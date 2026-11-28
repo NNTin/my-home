@@ -4,7 +4,6 @@ import { defaultHomeFile, defaultSeedFiles } from '../paths';
 import type { Db } from './types';
 import { homeStore } from './homes';
 
-/** Reads and validates a home file; throws with path-based messages when it is invalid. */
 export async function readHomeFile(file: string): Promise<HomeModel> {
   let json: unknown;
   try {
@@ -24,10 +23,6 @@ export interface SeedResult {
   status: 'inserted' | 'replaced' | 'unchanged';
 }
 
-/**
- * Loads a home file into the database. Idempotent: an existing home with the same id is left
- * alone unless `replace` is set.
- */
 export async function seed(
   db: Db,
   { file = defaultHomeFile, replace = false }: { file?: string; replace?: boolean } = {},
@@ -41,7 +36,6 @@ export async function seed(
   return { id: model.id, status: (await store.insert(model)) ? 'inserted' : 'unchanged' };
 }
 
-/** Seeds `files` in order (the oldest home is shown first); defaults to `defaultSeedFiles`. */
 export async function seedHomes(
   db: Db,
   { files = defaultSeedFiles, replace = false }: { files?: string[]; replace?: boolean } = {},

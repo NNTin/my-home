@@ -20,7 +20,6 @@ import { seed } from '../src/db/seed';
 import { clearMedia, createTestApp, testImage, uploadPayload } from './helpers';
 import { mockHomeFile } from './fixtures';
 
-// Mock home, level `souterrain`: the bedroom is x -5…-0.5, z 1…4; the kitchen x 1.5…5, z -4…0.5.
 const inBedroom = { x: -3, y: -1, z: 2.5 };
 const inKitchen = { x: 3, y: -1, z: -2 };
 const meta = (overrides: Partial<CreatePhotoMeta> = {}): CreatePhotoMeta => ({
@@ -181,7 +180,6 @@ describe('photos API', () => {
   });
 
   describe('sensor snapshot', () => {
-    // Orientation only, made-up values: what a phone reports when a photo is taken.
     const sensors = {
       source: 'sensor' as const,
       alpha: 271.5,
@@ -228,7 +226,6 @@ describe('photos API', () => {
         (await inject('PATCH', `/api/photos/${photo.id}`, { pose })).json(),
       );
       expect(moved.pose).toEqual(pose);
-      // What the sensors said at the shot stays, next to the corrected pose.
       expect(moved.sensors).toEqual(sensors);
 
       const manual = { source: 'manual' as const, yaw: 1, pitch: 0.2 };
@@ -386,7 +383,6 @@ describe('photos API', () => {
         undoneById: null,
         canUndo: true,
       });
-      // The owner's change on top, without a reason.
       await inject('PATCH', `/api/photos/${photo.id}`, { pose: { ...corrected, yaw: 0.7 } });
       const [latest, first] = await history(photo.id);
       expect(latest).toMatchObject({ actor: 'owner', reason: null, canUndo: true });
@@ -408,7 +404,6 @@ describe('photos API', () => {
       await asAgent('PATCH', `/api/photos/${photo.id}`, { pose: b });
       const [second, first] = await history(photo.id);
 
-      // The first change is not the latest pose any more.
       const blocked = await asAgent(
         'POST',
         `/api/photos/${photo.id}/pose-history/${first!.id}/undo`,
@@ -437,7 +432,6 @@ describe('photos API', () => {
       const [undo, secondNow, firstNow] = await history(photo.id);
       expect(undo).toMatchObject({ id: undone.change.id, canUndo: true });
       expect(secondNow).toMatchObject({ undoneById: undone.change.id, canUndo: false });
-      // Back at its pose, the first change can be undone now: to the pose of the upload.
       expect(firstNow).toMatchObject({ canUndo: true });
       const toStart = await inject(
         'POST',
@@ -446,7 +440,6 @@ describe('photos API', () => {
       expect(Photo.parse(toStart.json().photo).pose).toEqual(photo.pose);
     });
 
-    /** Hold the first mutation before commit until the competing mutation is waiting. */
     const overlap = async <T, U>(first: () => PromiseLike<T>, second: () => PromiseLike<U>) => {
       const { db, driver } = ctx.database;
       const signal = () => {
@@ -491,8 +484,6 @@ describe('photos API', () => {
           }),
         ]);
         if (driver === 'postgres') {
-          // PGlite queues transactions on one connection. Postgres must actually block a
-          // second backend on the first: observe the server, not elapsed time or sleeps.
           const deadline = Date.now() + 5_000;
           for (;;) {
             const result = (await db.execute(sql`
@@ -637,7 +628,6 @@ describe('photos API', () => {
         room: { id: 'souterrain-bedroom', name: 'Guest room' },
       });
 
-      // Another branch's model: the bedroom is gone and a new room covers its floor.
       await replaceModel((model) => {
         const bedroom = model.rooms.find((r) => r.id === 'souterrain-bedroom')!;
         bedroom.id = 'souterrain-study';
@@ -652,7 +642,6 @@ describe('photos API', () => {
         capturedRoomStatus: 'missing',
         room: { id: 'souterrain-study', name: 'Study' },
       });
-      // Both the old and the new room id find the photo.
       expect(await ids('?roomId=souterrain-bedroom')).toEqual([photo.id]);
       expect(await ids('?roomId=souterrain-study')).toEqual([photo.id]);
     });
@@ -685,7 +674,6 @@ describe('photos API', () => {
 
     it('stores subjects on upload and resolves their names and status', async () => {
       const photo = await upload({ subjects: [bedroomWindow, casement, bedroomWindow] });
-      // Subjects linked together are sorted by kind, then id; duplicates are dropped.
       expect(photo.subjects).toEqual([
         { ...casement, name: 'Casement window', status: 'current' },
         { ...bedroomWindow, name: expect.any(String), status: 'current' },
@@ -723,7 +711,6 @@ describe('photos API', () => {
       expect(updated.subjects.map((s) => s.id)).toEqual(['souterrain-bedroom-window']);
       expect(await ids('?subject=use:souterrain-bedroom-window')).toEqual([b.id, a.id]);
       expect(await ids('?subject=type:window.casement')).toEqual([]);
-      // Other fields leave the subjects alone.
       const noted = Photo.parse(
         (await inject('PATCH', `/api/photos/${b.id}`, { note: 'x' })).json(),
       );
@@ -760,7 +747,6 @@ describe('photos API', () => {
         [bed.id, bed.name, 'missing'],
         ['souterrain-bedroom-window', null, 'missing'],
       ]);
-      // The link itself is kept, so the filter still finds the photo.
       expect(await ids('?subject=use:souterrain-bedroom-window')).toEqual([photo.id]);
     });
 
@@ -789,13 +775,11 @@ describe('photos API', () => {
       const deleted = Photo.parse((await inject('DELETE', `/api/photos/${photo.id}`)).json());
       expect(deleted.deletedAt).not.toBeNull();
       expect(Date.parse(deleted.purgeAt!) - Date.parse(deleted.deletedAt!)).toBe(30 * 86_400_000);
-      // Deleting again keeps the first deletion time.
       const again = Photo.parse((await inject('DELETE', `/api/photos/${photo.id}`)).json());
       expect(again.deletedAt).toBe(deleted.deletedAt);
 
       expect(await ids()).toEqual([kept.id]);
       expect(await trash()).toMatchObject({ photos: [{ id: photo.id }], retentionDays: 30 });
-      // Still reachable by id, with its image, so the trash view can show it.
       expect((await inject('GET', `/api/photos/${photo.id}`)).statusCode).toBe(200);
       expect((await inject('GET', `/api/photos/${photo.id}/thumbnail`)).statusCode).toBe(200);
 
@@ -858,7 +842,6 @@ describe('photos API', () => {
         .set({ deletedAt: daysAgo(29) })
         .where(eq(photos.id, recent.id));
 
-      // Listing the trash applies the retention; the server also does it hourly.
       expect((await trash()).photos.map((p) => p.id)).toEqual([recent.id]);
       expect((await inject('GET', `/api/photos/${expired.id}`)).statusCode).toBe(404);
       expect(await ids()).toEqual([live.id]);

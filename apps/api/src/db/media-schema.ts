@@ -14,18 +14,9 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
-/**
- * The `media` schema: photos and photo requests. It is kept apart from `public` so the staging
- * reset (which drops `public` and `drizzle`) never touches it, and it has its own migrations in
- * `media-migrations/` (hand-written, expand-only; see docs/photos.md), not drizzle-kit's.
- *
- * Nothing here references `public` by foreign key: `drop schema public cascade` would silently
- * drop such a constraint. Homes, levels, rooms and requests are referenced by id only.
- */
 export const MEDIA_SCHEMA = 'media';
 export const media = pgSchema(MEDIA_SCHEMA);
 
-/** node-postgres returns a Buffer, PGlite a Uint8Array. */
 const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
   dataType: () => 'bytea',
   fromDriver: (value) => Buffer.from(value.buffer, value.byteOffset, value.byteLength),
@@ -33,7 +24,6 @@ const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
-/** Metadata and pose of a photo; the image bytes are in `photo_blobs` and `photo_thumbnails`. */
 export const photos = media.table(
   'photos',
   {
@@ -87,7 +77,6 @@ export const photoThumbnails = media.table('photo_thumbnails', {
   data: bytea('data').notNull(),
 });
 
-/** The types and uses a photo shows (soft references, resolved on read). */
 export const photoSubjects = media.table(
   'photo_subjects',
   {
@@ -130,7 +119,6 @@ export const photoRequests = media.table(
 );
 export type PhotoRequestRow = typeof photoRequests.$inferSelect;
 
-/** Every change of a photo's pose, with its actor, so a correction can be told apart and undone. */
 export const photoPoseChanges = media.table(
   'photo_pose_changes',
   {

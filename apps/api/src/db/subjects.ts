@@ -4,7 +4,6 @@ import type { Db } from './types';
 import { homes } from './schema';
 import { placements } from './userdata-schema';
 
-/** What a use subject points at now: an opening in the model, or a placement (`removed`: in the trash). */
 export interface SubjectUse {
   name: string;
   levelId: string | null;
@@ -12,11 +11,6 @@ export interface SubjectUse {
   removed: boolean;
 }
 
-/**
- * Resolves subjects (types and uses) to their current names, caching what it reads per home.
- * Never fails: a home whose stored model this build cannot parse has no model uses, and every
- * unknown id is `missing`. A placement in the trash is `missing` too, but keeps its name.
- */
 export function subjectResolver(db: Pick<Db, 'select'>) {
   const cache = new Map<string, Promise<Map<string, SubjectUse>>>();
 
@@ -56,10 +50,8 @@ export function subjectResolver(db: Pick<Db, 'select'>) {
   };
 
   return {
-    /** The use with this id in the home, a placement in the trash included. */
     use: async (homeId: string, id: string) => (await usesOf(homeId)).get(id),
 
-    /** Names and status of subjects; use subjects need the home they belong to. */
     async refs(homeId: string | null, subjects: Subject[]): Promise<SubjectRef[]> {
       const uses =
         homeId !== null && subjects.some((s) => s.kind === 'use')

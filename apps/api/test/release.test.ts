@@ -27,7 +27,6 @@ const seedPlacements = (
 ).placements.length;
 const WINDOW = 'souterrain-kitchen-window';
 
-/** A data/homes folder with the given files. */
 async function folderWith(files: Record<string, unknown>) {
   const dir = await mkdtemp(join(tmpdir(), 'my-home-release-'));
   for (const [name, content] of Object.entries(files)) {
@@ -99,7 +98,6 @@ describe('the release job (dist/release.js)', () => {
     await runRelease(ctx.database, config(), log, first);
     const [before] = await stored();
 
-    // The same file again changes nothing.
     const again = await runRelease(ctx.database, config(), log, first);
     expect(again.homes[0]!.status).toBe('unchanged');
     expect((await stored())[0]!.updated_at).toEqual(before!.updated_at);
@@ -129,7 +127,6 @@ describe('the release job (dist/release.js)', () => {
     );
     expect(await stored()).toEqual(before);
 
-    // Even a staging reset does not happen.
     await expect(
       runRelease(
         ctx.database,
@@ -193,8 +190,6 @@ describe('the release job (dist/release.js)', () => {
       'release: home "mock-home" keeps 0 photo(s) and 1 photo request(s) (never deleted)',
     );
     expect((await stored()).map((h) => h.id)).toEqual(['home']);
-    // "home" keeps its placements: the seed's, and the unexported one in the trash (the seed
-    // sync moved it there).
     const kept = (await inject('GET', '/api/homes/home/placements?include=removed')).json().items;
     expect(kept).toHaveLength(seedPlacements + 1);
     expect(kept.filter((p: { removedAt: string | null }) => p.removedAt !== null)).toHaveLength(1);
@@ -237,7 +232,6 @@ describe('the release job (dist/release.js)', () => {
       }
       const incoming = await folderWith({
         'mock-home.json': variant({ name: 'Release version' }),
-        // Applying this seed would trash the draft placement and clear the override and note.
         'mock-home.seed.json': {
           schemaVersion: 1,
           homeId: 'mock-home',

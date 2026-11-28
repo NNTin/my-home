@@ -17,7 +17,6 @@ describe('resetDatabase', () => {
     await seed(db, { file: mockHomeFile });
 
     await resetDatabase(db);
-    // Both drivers return `{ rows }`; the shared Db type leaves the result untyped.
     const tables = (await db.execute(
       sql`select count(*)::int as count from information_schema.tables where table_schema = 'public'`,
     )) as unknown as { rows: { count: number }[] };

@@ -14,18 +14,11 @@ import {
 
 export interface PurgeReport {
   homeId: string;
-  /** Rows removed per table: the stored home and the home's `userdata` rows. */
   removed: Record<string, number>;
-  /** Photos and photo requests of the home: listed, never deleted (agents never delete photos). */
   photoIds: string[];
   photoRequests: number;
 }
 
-/**
- * Removes the stored home `homeId` and its `userdata` (placements, overrides, notes, history,
- * issued ids, settings, imports) in one transaction. Touches nothing of any other home. Photos and
- * photo requests are never deleted: they are only counted and their ids returned, for the log.
- */
 export async function purgeHome(db: Db, homeId: string): Promise<PurgeReport> {
   return db.transaction(async (tx) => {
     const removed: Record<string, number> = {};

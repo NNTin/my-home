@@ -4,7 +4,6 @@ import type { Config } from '../core/config';
 import type { Db } from '../db/types';
 import { useStore } from '../db/uses';
 
-/** The piece catalogue (shared definitions) and how often each type is used. */
 export const catalogRoutes =
   (db: Db, config: Pick<Config, 'userdataTrashRetentionDays'>): FastifyPluginAsyncZod =>
   async (app) => {

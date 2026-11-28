@@ -15,7 +15,6 @@ describe('the named layouts are gone', () => {
   afterAll(() => ctx.app.close());
 
   it('drops public.layouts and keeps userdata.imports', async () => {
-    // Both drivers return `{ rows }`; the shared Db type leaves the result untyped.
     const tables = (await ctx.database.db.execute(
       sql`select table_schema || '.' || table_name as name from information_schema.tables
           where table_name in ('layouts', 'imports') order by name`,

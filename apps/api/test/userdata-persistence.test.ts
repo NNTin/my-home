@@ -47,7 +47,6 @@ describe('the userdata schema outlives resets and other branches', () => {
     return Placement.parse(res.json());
   };
 
-  /** Everything a deploy must not change. */
   const snapshot = async () => ({
     placements: (await inject('GET', '/api/homes/mock-home/placements?include=removed')).json(),
     overrides: (await inject('GET', '/api/homes/mock-home/opening-overrides')).json(),
@@ -99,7 +98,6 @@ describe('the userdata schema outlives resets and other branches', () => {
       await seedHomes(ctx.database.db, { files: testSeedFiles });
       expect(await snapshot()).toEqual(before);
     }
-    // The next id continues after the ones issued before the deploys.
     expect((await place()).id).toBe('souterrain-bed-3');
   });
 

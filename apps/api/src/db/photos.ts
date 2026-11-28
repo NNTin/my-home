@@ -43,10 +43,6 @@ type UpdateBody = z.output<typeof UpdatePhotoBody>;
 type ListQuery = z.output<typeof ListPhotosQuery>;
 type CreateRequest = z.output<typeof CreatePhotoRequestBody>;
 
-/**
- * Just the parts of a stored home that photos refer to. Read leniently, so a home written by
- * another branch's schema (or no home at all) leaves rooms unresolved instead of failing.
- */
 const StoredModelRooms = z.object({
   levels: z.array(z.looseObject({ id: z.string() })),
   rooms: z.array(
@@ -59,14 +55,12 @@ const StoredModelRooms = z.object({
   ),
 });
 
-/** A stored snapshot as far as this build understands it; one it cannot read counts as none. */
 const storedSensors = (value: unknown): PhotoSensors | null => {
   const parsed = PhotoSensors.nullable().safeParse(value ?? null);
   return parsed.success ? parsed.data : null;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Who a change is recorded for when the caller does not say (seeding, tests). */
 const DEFAULT_ACTOR = { actor: 'owner', source: 'default', username: null } as const;
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
 
@@ -75,7 +69,6 @@ export type UndoPoseResult =
   | { status: 'undone'; change: PhotoPoseChange; photo: Photo }
   | { status: 'not-found' | 'already-undone' | 'changed-since' };
 
-/** A photo row's pose, as the api returns it. */
 const poseOfRow = (row: PhotoRow): PhotoPose => ({
   position: { x: row.x, y: row.y, z: row.z },
   yaw: row.yaw,
@@ -83,7 +76,6 @@ const poseOfRow = (row: PhotoRow): PhotoPose => ({
   ...(row.fovH !== null && { fovH: row.fovH }),
 });
 
-/** As stored: a pose without `fovH` has none (the column is set to null). */
 const storedPose = (pose: PhotoPose): PhotoPose => ({
   position: { x: pose.position.x, y: pose.position.y, z: pose.position.z },
   yaw: pose.yaw,
@@ -91,7 +83,6 @@ const storedPose = (pose: PhotoPose): PhotoPose => ({
   ...(pose.fovH !== undefined && { fovH: pose.fovH }),
 });
 
-/** Equal up to rounding (jsonb keeps numbers as decimals). */
 export function samePose(a: PhotoPose, b: PhotoPose): boolean {
   const close = (x: number, y: number) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x));
   return (
@@ -124,7 +115,6 @@ const toPoseChange = (
     canUndo: undoneById === null && samePose(current, row.after),
   });
 
-/** A unique-index violation (Postgres 23505), from node-postgres or PGlite, wrapped or not. */
 const isUniqueViolation = (error: unknown): boolean => {
   for (let e = error as { code?: string; cause?: unknown } | undefined; e; e = e.cause as never) {
     if (e.code === '23505') return true;
@@ -134,11 +124,6 @@ const isUniqueViolation = (error: unknown): boolean => {
 export type FulfilResult =
   { status: 'fulfilled'; request: PhotoRequest } | { status: 'not-found' | 'photo-not-found' };
 
-/**
- * Data access for photos and photo requests (the `media` schema). Deleting is always a soft
- * delete into the trash; rows only disappear through `purge*`, which the owner triggers or the
- * retention period does.
- */
 export function photoStore(db: Db, options: { retentionDays: number }) {
   const retentionMs = options.retentionDays * DAY_MS;
   const purgeAt = (deletedAt: Date | null) =>
@@ -194,7 +179,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       purgeAt: purgeAt(row.deletedAt),
     });
 
-  /** The subjects linked to each photo, in the order they were linked (then by kind and id). */
   const subjectsByPhoto = async (photoIds: string[]) => {
     const byPhoto = new Map<string, Subject[]>();
     if (photoIds.length === 0) return byPhoto;
@@ -214,7 +198,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     return byPhoto;
   };
 
-  /** Photos with their subjects resolved against the current model and placements. */
   const toPhotos = async (rows: PhotoRow[], model: ModelRooms | undefined): Promise<Photo[]> => {
     const links = await subjectsByPhoto(rows.map((r) => r.id));
     const resolver = subjectResolver(db);
@@ -227,7 +210,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
   const one = async (row: PhotoRow | undefined, model?: ModelRooms) =>
     row && (await toPhotos([row], model ?? (await modelRooms(row.homeId))))[0];
 
-  /** Links subjects to a photo; ones it already has are kept as they are. */
   const link = async (tx: Pick<Db, 'insert'>, photoId: string, subjects: Subject[]) => {
     if (subjects.length === 0) return;
     await tx
@@ -236,7 +218,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       .onConflictDoNothing();
   };
 
-  /** A photo answering a request of its own home shows the request's subject too. */
   const linkRequestSubject = async (
     tx: Pick<Db, 'insert' | 'select'>,
     photoId: string,
@@ -252,7 +233,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     }
   };
 
-  /** The captured room for a pose: what the caller recorded, else the room at the pose now. */
   const capturedRoom = (
     model: ModelRooms | undefined,
     levelId: string | null,
@@ -271,10 +251,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     return { capturedRoomId: room?.id ?? null, capturedRoomName: room?.name ?? null };
   };
 
-  /**
-   * The photos that answer each request. A request id on a photo is a soft reference (the copy
-   * tool keeps it), so only photos of the request's own home count as its answers.
-   */
   const photoIdsByRequest = async (requests: Pick<PhotoRequestRow, 'id' | 'homeId'>[]) => {
     const byRequest = new Map<string, string[]>();
     if (requests.length === 0) return byRequest;
@@ -339,7 +315,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     return row && (await toRequests([row]))[0];
   };
 
-  /** A photo linked to an open request of its own home fulfils it; any other link is just kept. */
   const fulfilOpenRequest = (tx: Pick<Db, 'update'>, requestId: string, homeId: string) =>
     tx
       .update(photoRequests)
@@ -352,13 +327,11 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         ),
       );
 
-  // Every pose writer takes this lock before reading state or checking undo eligibility.
   const lockPhoto = async (tx: Tx, id: string) => {
     const [current] = await tx.select().from(photos).where(eq(photos.id, id)).for('update');
     return current;
   };
 
-  /** Applies a correction and its history while the caller holds the photo row lock. */
   const updateLocked = async (
     tx: Tx,
     current: PhotoRow,
@@ -404,7 +377,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       await tx.delete(photoSubjects).where(eq(photoSubjects.photoId, id));
       await link(tx, id, body.subjects);
     }
-    // Linking a photo to a request answers it, exactly as uploading it for the request does.
     if (updated && body.requestId) {
       await linkRequestSubject(tx, id, body.requestId, updated.homeId);
       await fulfilOpenRequest(tx, body.requestId, updated.homeId);
@@ -430,7 +402,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
   };
 
   const store = {
-    /** Stores a processed upload; undefined when `meta.id` is already taken. */
     async create(
       homeId: string,
       meta: CreateMeta,
@@ -484,7 +455,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return one(row, model);
     },
 
-    /** Photos of a home that are not in the trash, newest first. */
     async list(homeId: string, query: ListQuery): Promise<{ items: Photo[]; total: number }> {
       const where = and(
         eq(photos.homeId, homeId),
@@ -521,7 +491,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         .where(where)
         .orderBy(desc(photos.takenAt), desc(photos.id));
 
-      // The resolved room depends on the current model, so a room filter is applied here.
       if (query.roomId !== undefined) {
         const matches = (await ordered).filter((row) => {
           if (row.capturedRoomId === query.roomId) return true;
@@ -537,7 +506,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return { items: await toPhotos(rows, model), total: total?.value ?? 0 };
     },
 
-    /** One photo, also when it is in the trash. */
     async get(id: string): Promise<Photo | undefined> {
       const [row] = await db.select().from(photos).where(eq(photos.id, id));
       return one(row);
@@ -557,10 +525,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row;
     },
 
-    /**
-     * Partial update. A changed pose is recorded in the photo's pose history with `actor`
-     * (`undoesId` when it undoes an earlier change); the sensor snapshot is left as it is.
-     */
     async update(
       id: string,
       body: UpdateBody,
@@ -584,7 +548,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return photo && { photo, change: row.change };
     },
 
-    /** The photo's pose changes, newest first; undefined when there is no such photo. */
     async poseHistory(id: string): Promise<PhotoPoseChange[] | undefined> {
       const [current] = await db.select().from(photos).where(eq(photos.id, id));
       if (!current) return undefined;
@@ -598,10 +561,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return rows.map((r) => toPoseChange(r, undoneBy.get(r.id) ?? null, pose));
     },
 
-    /**
-     * Puts the pose back to what it was before `changeId`, as a new change that undoes it.
-     * Refused when it was undone already or the pose has changed since.
-     */
     async undoPose(
       id: string,
       changeId: string,
@@ -640,7 +599,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       }
     },
 
-    /** Moves a photo to the trash (idempotent: the first deletion time is kept). */
     async softDelete(id: string): Promise<Photo | undefined> {
       const [row] = await db
         .update(photos)
@@ -659,7 +617,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return one(row);
     },
 
-    /** Deletes a photo and its image for good, but only from the trash. */
     async purge(id: string): Promise<PurgeResult> {
       const rows = await db
         .delete(photos)
@@ -670,14 +627,12 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row ? 'not-in-trash' : 'not-found';
     },
 
-    /** `actor` is the requester when the body does not declare one. */
     async createRequest(
       homeId: string,
       body: CreateRequest,
       actor: Pick<ResolvedActor, 'actor'>,
     ): Promise<PhotoRequest> {
       const model = await modelRooms(homeId);
-      // Only a use subject: the request is in the use's first room (or just on its level).
       let use: { levelId: string | null; roomIds: string[] } | undefined;
       if (body.roomId == null && body.position == null && body.subject?.kind === 'use') {
         use = await subjectResolver(db).use(homeId, body.subject.id);
@@ -715,7 +670,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return (await toRequests([row!]))[0]!;
     },
 
-    /** Requests of a home that are not in the trash, oldest first. */
     async listRequests(homeId: string, status: PhotoRequestStatus | 'all') {
       const rows = await db
         .select()
@@ -736,7 +690,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row && (await toRequests([row]))[0];
     },
 
-    /** Links a photo of the same home to the request and closes it as fulfilled. */
     async fulfilRequest(id: string, photoId: string): Promise<FulfilResult> {
       const [request] = await db.select().from(photoRequests).where(eq(photoRequests.id, id));
       if (!request) return { status: 'not-found' };
@@ -787,7 +740,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row ? 'not-in-trash' : 'not-found';
     },
 
-    /** The trash of a home, most recently deleted first. */
     async trash(homeId: string) {
       const model = await modelRooms(homeId);
       const photoRows = await db
@@ -807,7 +759,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       };
     },
 
-    /** Purges everything in a home's trash. */
     async emptyTrash(homeId: string) {
       const purgedPhotos = await db
         .delete(photos)
@@ -820,7 +771,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return { purgedPhotos: purgedPhotos.length, purgedRequests: purgedRequests.length };
     },
 
-    /** Purges what has been in the trash longer than the retention period, in every home. */
     async purgeExpired(now = new Date()) {
       const cutoff = new Date(now.getTime() - retentionMs);
       const purgedPhotos = await db

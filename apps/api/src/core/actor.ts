@@ -14,15 +14,6 @@ const header = (headers: IncomingHttpHeaders, name: string): string | undefined 
   return first ? first : undefined;
 };
 
-/**
- * Who is making a request (docs/userdata.md § Actor):
- *
- * 1. The SSO identity: on deployed hosts Traefik's forwardAuth sets `X-Authentik-Username` and
- *    replaces any copy the client sent. A username in `agentUsernames` is an agent, any other
- *    the owner.
- * 2. Otherwise the declared `X-My-Home-Actor: owner|agent` (local dev, tests, CI smoke).
- * 3. Otherwise the owner.
- */
 export function resolveActor(
   headers: IncomingHttpHeaders,
   config: Pick<Config, 'agentUsernames'>,

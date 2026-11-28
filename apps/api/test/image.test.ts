@@ -8,7 +8,6 @@ import {
 } from '../src/photos/image';
 import { testImage } from './helpers';
 
-// Synthetic metadata: a made-up camera and a made-up position, nothing real.
 const exif = {
   IFD0: { Make: 'TestCameraMaker', Model: 'TestCameraModel' },
   IFD3: {
@@ -41,7 +40,6 @@ describe('processImage', () => {
   });
 
   it('applies the EXIF orientation to the pixels before dropping the tag', async () => {
-    // Orientation 6: the stored pixels are landscape, the photo is portrait.
     const { image } = await processImage(
       await testImage({ width: 80, height: 40, orientation: 6 }),
     );
@@ -86,7 +84,6 @@ describe('processImage', () => {
       header.writeUInt32LE(body.length, 4);
       return Buffer.concat([header, body, Buffer.alloc(body.length % 2)]);
     };
-    /** Rebuilds a WebP from its chunks, each changed by `change`, with a correct RIFF size. */
     const rebuild = (file: Buffer, change: (name: string, body: Buffer) => Buffer[]) => {
       const chunks: Buffer[] = [];
       for (let offset = 12; offset < file.length;) {
@@ -114,7 +111,6 @@ describe('processImage', () => {
       expect((await sharp(copy.image.data).metadata()).format).toBe('webp');
     });
 
-    // Each of these files decodes fine: a container check alone would let the bytes through.
     it.each([
       [
         'behind the bitstream inside a lossy pixel chunk',
@@ -153,7 +149,6 @@ describe('processImage', () => {
     ])('drops bytes hidden %s', async (_where, build) => {
       const upload = await build();
       expect(upload.includes(SECRET)).toBe(true);
-      // Stored re-encoded, or refused: never as it came.
       let result: Awaited<ReturnType<typeof processImage>>;
       try {
         result = await processImage(upload);

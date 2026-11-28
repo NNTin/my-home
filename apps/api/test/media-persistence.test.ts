@@ -25,7 +25,6 @@ describe('the media schema outlives resets and other branches', () => {
   const inject = (method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) =>
     ctx.app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) });
   const rows = async <T>(query: ReturnType<typeof sql>) =>
-    // Both drivers return `{ rows }`; the shared Db type leaves the result untyped.
     ((await ctx.database.db.execute(query)) as unknown as { rows: T[] }).rows;
 
   const upload = async (meta: object = {}) => {
@@ -45,7 +44,6 @@ describe('the media schema outlives resets and other branches', () => {
     return Photo.parse(res.json());
   };
 
-  /** Everything a deploy must not change: metadata, image bytes, requests and the trash. */
   const snapshot = async () => ({
     photos: ListPhotosResponse.parse((await inject('GET', '/api/homes/mock-home/photos')).json()),
     requests: (await inject('GET', '/api/homes/mock-home/photo-requests?status=all')).json(),
@@ -106,7 +104,6 @@ describe('the media schema outlives resets and other branches', () => {
     const before = await snapshot();
     expect(before.photos.items.map((p) => p.id)).toEqual([kept.id]);
     expect(before.photos.items[0]!.sensors).toEqual(sensors);
-    // The photo's own subject, then the one of the request it answers.
     expect(before.photos.items[0]!.subjects.map((s) => `${s.kind}:${s.id}:${s.status}`)).toEqual([
       'type:window.casement:current',
       'use:souterrain-bedroom-window:current',
@@ -121,7 +118,6 @@ describe('the media schema outlives resets and other branches', () => {
     expect(before.blobs).toHaveLength(2);
     expect(before.thumbnails).toHaveLength(2);
 
-    // Exactly what `dist/reset.js` does on every staging deploy, twice over.
     for (let deploy = 0; deploy < 2; deploy++) {
       await resetDatabase(ctx.database.db);
       const tables = await rows<{ schema: string; count: number }>(sql`
@@ -144,7 +140,6 @@ describe('the media schema outlives resets and other branches', () => {
   });
 
   describe('migrations from branches deployed in any order', () => {
-    // What a newer branch might add: a column older code does not write, and a new table.
     const newer = mediaMigration(
       '9001_test_newer_branch',
       `alter table media.photos add column if not exists test_newer_column text default 'new';
@@ -158,7 +153,6 @@ describe('the media schema outlives resets and other branches', () => {
     const current = readMediaMigrations().map((m) => m.tag);
 
     afterAll(async () => {
-      // Leave the shared test database as other test files expect it.
       await ctx.database.db.execute(sql`drop table if exists media.test_newer_table`);
       await ctx.database.db.execute(sql`drop table if exists media.test_other_branch`);
       await ctx.database.db.execute(
@@ -176,16 +170,13 @@ describe('the media schema outlives resets and other branches', () => {
       ]);
       expect(await journal()).toEqual([...current, newer.tag]);
 
-      // The older branch deploys next: reset, then its own (smaller) migration set.
       await resetDatabase(ctx.database.db);
       await ctx.database.migrate();
       await seedHomes(ctx.database.db, { files: testSeedFiles });
       expect(await migrateMedia(ctx.database.db)).toEqual([]);
-      // The journal entry it does not know and the newer column and table are left alone.
       expect(await journal()).toEqual([...current, newer.tag]);
       expect(await rows(sql`select * from media.test_newer_table`)).toEqual([]);
 
-      // The older code still reads old photos and writes new ones.
       expect(Photo.parse((await inject('GET', `/api/photos/${before.id}`)).json())).toEqual(before);
       const after = await upload({ note: 'Taken on the older branch' });
       expect(
@@ -195,8 +186,6 @@ describe('the media schema outlives resets and other branches', () => {
     });
 
     it('applies a migration that sorts before ones already applied', async () => {
-      // Two branches each add a migration; whichever deploys second still gets its own applied,
-      // although a later-sorting one is already in the journal.
       const other = mediaMigration(
         '0000_a_test_other_branch',
         'create table if not exists media.test_other_branch (id text primary key);',
@@ -243,11 +232,9 @@ describe('the media schema outlives resets and other branches', () => {
       for (const pattern of forbidden) expect(text(file)).not.toMatch(pattern);
 
       for (const statement of mediaMigration(file, text(file)).statements) {
-        // Idempotent, and only inside the media schema.
         expect(statement).toMatch(
           /^(create table if not exists media\.|create (unique )?index if not exists \w+ on media\.|alter table media\.\w+ add column if not exists )/i,
         );
-        // A column added later must not break older code that does not write it.
         if (/^alter table/i.test(statement) && /\bnot null\b/i.test(statement)) {
           expect(statement).toMatch(/\bdefault\b/i);
         }

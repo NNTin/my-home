@@ -38,7 +38,7 @@ describe('placements', () => {
 
   describe('POST', () => {
     it('assigns the id and name and derives the room', async () => {
-      const bed = await place({ roomId: 'souterrain-kitchen' }); // a sent roomId is ignored
+      const bed = await place({ roomId: 'souterrain-kitchen' });
       expect(bed).toMatchObject({
         id: 'souterrain-bed-1',
         homeId: 'mock-home',
@@ -70,7 +70,6 @@ describe('placements', () => {
         roomId: null,
         name: 'Souterrain · Bed',
       });
-      // Ids issued earlier (even of purged placements) are skipped.
       await ctx.database.db
         .insert(issuedIds)
         .values({ homeId: 'mock-home', id: 'souterrain-bed-7' });
@@ -78,7 +77,6 @@ describe('placements', () => {
     });
 
     it('places outdoor pieces outside the rooms, named after the outdoor area they stand in', async () => {
-      // A 2.45 m pergola: outdoors nothing is too high (the level is 2.5 m, but no ceiling is over it).
       const pergola = await place({
         typeId: 'garden.pergola',
         position: { x: 0, z: -7 },
@@ -100,10 +98,8 @@ describe('placements', () => {
           status: 'ok',
         }),
       ]);
-      // Outside every outdoor area: the level's name, as for furniture.
       const far = await place({ typeId: 'garden.shrub', position: { x: 40, z: 40 } });
       expect(far.name).toBe('Souterrain · Shrub');
-      // Never in a room: placed there, or moved there.
       const inRoom = await inject('POST', url, {
         typeId: 'garden.chair',
         levelId: 'souterrain',
@@ -143,7 +139,6 @@ describe('placements', () => {
       });
       expect(Placement.parse(moved.json()).id).toBe(first.id);
       await inject('DELETE', `${url}/${second.id}?version=1`);
-      // A removed light's id is never handed to the next one.
       expect((await light(4)).id).toBe('souterrain-downlight-3');
       const uses = await inject('GET', '/api/homes/mock-home/uses?typeId=fixture.downlight');
       expect(
@@ -223,12 +218,10 @@ describe('placements', () => {
     });
 
     it('refuses a size change that pushes a fitting footprint out of its room (422)', async () => {
-      // Against the bedroom's east wall (x = -0.5): 1.6 m wide fits, 2.2 m does not.
       const bed = await place({ position: { x: -1.4, z: 2.5 } });
       const res = await inject('PATCH', `${url}/${bed.id}`, { version: 1, params: { width: 2.2 } });
       expect(res.statusCode).toBe(422);
       expect(res.json().message).toMatch(/reaches outside the room/);
-      // Already outside: no false rejection.
       const out = await place({ position: { x: -0.7, z: 2.5 } });
       const ok = await inject('PATCH', `${url}/${out.id}`, { version: 1, params: { width: 2 } });
       expect(ok.statusCode, ok.body).toBe(200);
@@ -279,7 +272,6 @@ describe('placements', () => {
         purgedPlacements: 1,
       });
       expect((await list('?include=removed')).map((p) => p.id)).toEqual([kept.id]);
-      // Its history went with it: the use is unknown now.
       expect((await inject('GET', `/api/homes/mock-home/uses/${gone.id}/history`)).statusCode).toBe(
         404,
       );

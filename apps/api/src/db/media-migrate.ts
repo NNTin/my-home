@@ -10,14 +10,11 @@ import {
 
 export type MediaMigration = SchemaMigration;
 
-/** One migration of the `media` schema from the text of its file. */
 export const mediaMigration = schemaMigration;
 
-/** The `media` migrations in file-name order. */
 export const readMediaMigrations = (folder = mediaMigrationsFolder): MediaMigration[] =>
   readSchemaMigrations(folder);
 
-/** Applies the `media` schema's migrations (photos); see `migrateSchema`. */
 export const migrateMedia = (db: Db, migrations = readMediaMigrations()): Promise<string[]> =>
   migrateSchema(db, {
     schema: MEDIA_SCHEMA,

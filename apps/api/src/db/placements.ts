@@ -34,7 +34,6 @@ export interface CreateInput {
   levelId: string;
   position: { x: number; z: number };
   rotationY: number;
-  /** The type's mounting and elevation when omitted (`mountingsFor`, `defaultElevation`). */
   mounting?: PlacementMounting;
   elevation?: number;
   params: Record<string, unknown>;
@@ -52,7 +51,6 @@ export interface UpdateInput {
   params?: Record<string, unknown>;
 }
 
-/** Every value of `key` anywhere in a home document (ids, names). */
 function collect(value: unknown, key: string, into = new Set<string>()): Set<string> {
   if (Array.isArray(value)) for (const item of value) collect(item, key, into);
   else if (value && typeof value === 'object') {
@@ -64,7 +62,6 @@ function collect(value: unknown, key: string, into = new Set<string>()): Set<str
   return into;
 }
 
-/** A placement's state as history stores it. */
 export const placementState = (row: PlacementRow): UseState => ({
   name: row.name,
   params: row.params,
@@ -79,7 +76,6 @@ export const placementState = (row: PlacementRow): UseState => ({
 
 export const notFound = (kind: string, id: string) => problem(404, `${kind} "${id}" not found`);
 
-/** A 409 `UseConflict`. */
 export const conflict = (message: string, currentVersion: number, conflicts: string[] = []) =>
   problem(409, message, { currentVersion, conflicts });
 
@@ -90,7 +86,6 @@ const stale = (row: { version: number }, given: number) =>
     ['version'],
   );
 
-/** Basic overrides of a type, or a 400 with the validation issues. */
 export function validOverrides(type: CatalogType, params: unknown): ParamValues {
   const parsed = basicOverridesSchema(type).safeParse(params);
   if (parsed.success) return parsed.data;
@@ -102,13 +97,11 @@ export function validOverrides(type: CatalogType, params: unknown): ParamValues 
   throw problem(400, `Invalid params: ${first.path}: ${first.message}`, { issues });
 }
 
-/** A 400 when the type cannot be mounted so. */
 const checkMounting = (type: CatalogType, mounting: PlacementMounting, elevation: number) => {
   const issue = mountingIssue(type, mounting, elevation);
   if (issue) throw problem(400, issue, { issues: [{ path: 'mounting', message: issue }] });
 };
 
-/** A 422 when an outdoor piece would stand in a room. */
 const checkOutside = (
   model: HomeModel,
   type: CatalogType,
@@ -119,7 +112,6 @@ const checkOutside = (
   if (issue) throw problem(422, issue, { issues: [{ path: 'position', message: issue }] });
 };
 
-/** A 422 when the piece reaches above the ceiling over it. */
 const tooHigh = (issues: string[]) =>
   problem(422, issues[0]!, { issues: issues.map((message) => ({ path: 'elevation', message })) });
 
@@ -143,11 +135,6 @@ const roomOf = (model: HomeModel, levelId: string, position: { x: number; z: num
   return ref ? model.rooms.find((r) => r.id === ref.id) : undefined;
 };
 
-/**
- * Furniture placements of a home (`userdata.placements`). Every change runs in one transaction
- * with its history row. Removing moves a placement to the trash; only the retention purge
- * deletes rows (with their history); issued ids are kept forever.
- */
 export function placementStore(db: Db, options: { retentionDays: number }) {
   const retentionMs = options.retentionDays * DAY_MS;
   const homes = homeStore(db);
@@ -187,11 +174,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     return row;
   };
 
-  /**
-   * `<apartment>-<type>-<n>`: the apartment of the room (without `apt-`), else the level; the
-   * type id's variant; 1 + the highest issued `n` of that prefix, skipping home-model ids. Issued
-   * in the transaction and never reused.
-   */
   const issueId = async (
     tx: Tx,
     homeId: string,
@@ -233,10 +215,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     }
   };
 
-  /**
-   * "<Room> · <Type>" (outside a room: the outdoor area's name, else the level's), numbered when the
-   * name is taken.
-   */
   const autoName = async (
     tx: Tx,
     homeId: string,
@@ -306,11 +284,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return toPlacement(row);
     },
 
-    /**
-     * Inserts a placement with an issued id (and a server name unless given) and its history row,
-     * in `tx`. The input is not validated: `create` checks it first; the layout import keeps
-     * unknown types and gone levels as they are (they show as needs-attention).
-     */
     async insert(
       tx: Tx,
       homeId: string,
@@ -324,7 +297,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
         ? roomOf(m, input.levelId, input.position)
         : undefined;
       const id = await issueId(tx, homeId, m, input.typeId, input.levelId, room);
-      // Outside every room: the outdoor area it stands in ("Souterrain patio"), else the level.
       const area = room ? undefined : outdoorAreaAt(m, input.position.x, input.position.z);
       const name =
         input.name ??
@@ -400,7 +372,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
         if (type && mounted) checkMounting(type, mounting, elevation);
         if (type && moved) checkOutside(m, type, levelId, position);
 
-        // Nor a change push a piece that fitted under the ceiling above it.
         if (type && (mounted || moved || !sameJson(params, current.params))) {
           const height = (
             p: ParamValues,
@@ -428,7 +399,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
           if (fitted.length === 0 && issues.length > 0) throw tooHigh(issues);
         }
 
-        // A size change must not push a footprint that fitted its room out of it.
         if (type && room && !sameJson(params, current.params)) {
           const at = { ...position, rotationY };
           const fitted = furnitureFitIssues(
@@ -458,7 +428,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
         };
         const before = placementState(current);
         if (sameJson(placementState({ ...current, ...next }), before)) {
-          return current; // nothing changed: no new version, no history
+          return current;
         }
         const [updated] = await tx
           .update(placements)
@@ -479,7 +449,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return toPlacement(row);
     },
 
-    /** Moves a placement to the trash (`removed`) or back (`restored`). */
     async setRemoved(
       homeId: string,
       id: string,
@@ -523,7 +492,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return toPlacement(row);
     },
 
-    /** The locked row and its state, for an undo in `tx`; undefined once purged. */
     async lockState(tx: Tx, homeId: string, id: string) {
       const [row] = await tx
         .select()
@@ -533,7 +501,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return row && { row, state: placementState(row) };
     },
 
-    /** Writes a state computed by an undo (no validation: it is a state the use had before). */
     async applyState(tx: Tx, row: PlacementRow, state: UseState) {
       const [updated] = await tx
         .update(placements)
@@ -556,10 +523,6 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return updated!;
     },
 
-    /**
-     * Deletes placements that have been in the trash longer than the retention period, with
-     * their history, in every home. Their ids stay in `issued_ids`, so they are never reused.
-     */
     async purgeExpired(now = new Date()) {
       const cutoff = new Date(now.getTime() - retentionMs);
       return db.transaction(async (tx) => {

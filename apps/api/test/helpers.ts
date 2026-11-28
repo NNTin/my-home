@@ -15,11 +15,6 @@ import {
   placements,
 } from '../src/db/userdata-schema';
 
-/**
- * Builds the app against in-memory PGlite, or against the Postgres in DATABASE_URL (CI).
- * Migrations run once per app; the tables are emptied so each test starts clean. Photos live in
- * their own schema: tests that create them call `clearMedia`.
- */
 export async function createTestApp(env: NodeJS.ProcessEnv = {}) {
   const config = loadConfig({
     ...process.env,
@@ -40,13 +35,11 @@ export async function createTestApp(env: NodeJS.ProcessEnv = {}) {
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 
-/** Empties the test database's photo tables (blobs and thumbnails cascade). */
 export async function clearMedia({ database }: Pick<TestApp, 'database'>) {
   await database.db.delete(photos);
   await database.db.delete(photoRequests);
 }
 
-/** Empties the test database's userdata tables (placements, overrides, history, ids, notes, settings, imports). */
 export async function clearUserdata({ database }: Pick<TestApp, 'database'>) {
   await database.db.delete(placements);
   await database.db.delete(openingOverrides);
@@ -57,7 +50,6 @@ export async function clearUserdata({ database }: Pick<TestApp, 'database'>) {
   await database.db.delete(imports);
 }
 
-/** `app.inject` with a JSON body; `actor` sends the declared `X-My-Home-Actor` header. */
 export function injector({ app }: Pick<TestApp, 'app'>) {
   return (
     method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
@@ -73,7 +65,6 @@ export function injector({ app }: Pick<TestApp, 'app'>) {
     });
 }
 
-/** A synthetic test image: a flat colour, no metadata unless `exif` is given. */
 export async function testImage(
   options: {
     width?: number;
@@ -92,7 +83,6 @@ export async function testImage(
   return image.toFormat(format).toBuffer();
 }
 
-/** A multipart upload for `app.inject`: the `meta` JSON part and the `image` file part. */
 export async function uploadPayload(meta: unknown, image: Buffer | undefined) {
   const form = new FormData();
   if (meta !== undefined) form.set('meta', typeof meta === 'string' ? meta : JSON.stringify(meta));

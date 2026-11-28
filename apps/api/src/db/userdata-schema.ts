@@ -13,22 +13,11 @@ import {
 } from 'drizzle-orm/pg-core';
 import { isNotNull, isNull } from 'drizzle-orm';
 
-/**
- * The `userdata` schema: what people change on a deployed environment, as opposed to what lives
- * in git (docs/userdata.md). Furniture placements, per-use parameter overrides of openings, the
- * history of every change (with its actor) and every furniture id ever issued.
- *
- * Like `media` it is kept apart from `public`, so the staging reset never touches it, and it has
- * hand-written, expand-only migrations in `userdata-migrations/` (not drizzle-kit's). Nothing here
- * references `public` by foreign key, and there are no CHECK constraints: enum values are
- * validated by the app, so adding one needs no migration.
- */
 export const USERDATA_SCHEMA = 'userdata';
 export const userdata = pgSchema(USERDATA_SCHEMA);
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
-/** Furniture uses (one set per home); `removedAt` puts one in the trash. */
 export const placements = userdata.table(
   'placements',
   {
@@ -41,9 +30,7 @@ export const placements = userdata.table(
     x: doublePrecision('x').notNull(),
     z: doublePrecision('z').notNull(),
     rotationY: doublePrecision('rotation_y').notNull(),
-    /** `floor`, `wall` or `ceiling` (validated by the api; no CHECK constraint). */
     mounting: text('mounting').$type<PlacementMounting>().notNull().default('floor'),
-    /** Height of the bottom above the level's floor; 0 under a ceiling. */
     elevation: doublePrecision('elevation').notNull().default(0),
     params: jsonb('params').$type<ParamValues>().notNull().default({}),
     version: integer('version').notNull().default(1),
@@ -59,7 +46,6 @@ export const placements = userdata.table(
 );
 export type PlacementRow = typeof placements.$inferSelect;
 
-/** Basic-parameter overrides of a git use (opening, roof window, outbuilding opening, gate). */
 export const openingOverrides = userdata.table(
   'opening_overrides',
   {
@@ -75,7 +61,6 @@ export const openingOverrides = userdata.table(
 );
 export type OpeningOverrideRow = typeof openingOverrides.$inferSelect;
 
-/** One row per change of a use; kept forever (a purged placement takes its rows with it). */
 export const history = userdata.table(
   'history',
   {
@@ -100,7 +85,6 @@ export const history = userdata.table(
 );
 export type HistoryRow = typeof history.$inferSelect;
 
-/** Every use id ever handed out, so an id is never reused (not even after a trash purge). */
 export const issuedIds = userdata.table(
   'issued_ids',
   {
@@ -111,7 +95,6 @@ export const issuedIds = userdata.table(
   (t) => [primaryKey({ columns: [t.homeId, t.id] })],
 );
 
-/** Free-text notes on a type (`homeId` null) or a use; `deletedAt` is a soft delete. */
 export const notes = userdata.table(
   'notes',
   {
@@ -130,7 +113,6 @@ export const notes = userdata.table(
 );
 export type NoteRow = typeof notes.$inferSelect;
 
-/** Per-home settings on top of the git model (the magnetic declination); history `use_kind` home. */
 export const homeSettings = userdata.table('home_settings', {
   homeId: text('home_id').primaryKey(),
   magneticDeclination: jsonb('magnetic_declination').$type<Bearing | null>(),

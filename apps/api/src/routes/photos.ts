@@ -39,13 +39,11 @@ const notFound = (kind: 'Photo' | 'Photo request', id: string) =>
 const badRequest = (message: string, extra: object = {}) =>
   error(400, 'Bad Request', message, extra);
 
-/** Reads the `meta` (JSON) and `image` (file) parts of an upload. */
 async function readUpload(request: FastifyRequest) {
   let meta: string | undefined;
   let image: Buffer | undefined;
   for await (const part of request.parts()) {
     if (part.type === 'file') {
-      // Every file part must be consumed; `toBuffer` fails with a 413 above the size limit.
       const data = await part.toBuffer();
       if (part.fieldname === 'image') image = data;
     } else if (part.fieldname === 'meta' && typeof part.value === 'string') {
@@ -55,10 +53,6 @@ async function readUpload(request: FastifyRequest) {
   return { meta, image };
 }
 
-/**
- * Photos with their pose, photo requests and the trash (docs/photos.md). Deleting moves an item
- * to the trash; only `purge` and `trash/empty` remove data, and those are the owner's actions.
- */
 export const photoRoutes =
   (
     db: Db,
@@ -157,7 +151,6 @@ export const photoRoutes =
           const image = await store.image(request.params.id, kind);
           if (!image) return reply.code(404).send(notFound('Photo', request.params.id));
           const etag = `"${image.sha256}-${kind}"`;
-          // The bytes of a photo never change, and the site is private (behind SSO).
           reply
             .header('cache-control', 'private, max-age=31536000, immutable')
             .header('etag', etag);
@@ -184,7 +177,6 @@ export const photoRoutes =
         )) ?? reply.code(404).send(notFound('Photo', request.params.id)),
     );
 
-    // Pose corrections (docs/photos.md § Correcting a pose): the history and its undo.
     app.get(
       '/photos/:id/pose-history',
       {
@@ -227,7 +219,6 @@ export const photoRoutes =
       },
     );
 
-    // Soft delete: the photo moves to the trash and can be restored until it is purged.
     app.delete(
       '/photos/:id',
       { schema: { params: PhotoParams, response: { 200: Photo, 404: ApiError } } },
@@ -349,7 +340,6 @@ export const photoRoutes =
         ),
     );
 
-    // Listing the trash also applies the retention period, so it never shows expired items.
     app.get(
       '/homes/:homeId/trash',
       { schema: { params: PhotoHomeParams, response: { 200: TrashResponse } } },

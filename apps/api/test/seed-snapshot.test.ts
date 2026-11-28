@@ -67,7 +67,6 @@ const seed = (version: 'a' | 'b', useId = openingId): HomeSeed =>
     ],
   });
 
-/** Pause once after a real SELECT finishes, before its result reaches the export's next read. */
 function afterSelect(table: PgTable, paused: () => Promise<void>) {
   const from = PgSelectBuilder.prototype.from;
   const spy = vi.spyOn(PgSelectBuilder.prototype, 'from').mockImplementation(function (
@@ -76,12 +75,11 @@ function afterSelect(table: PgTable, paused: () => Promise<void>) {
   ) {
     const query = from.call(this, source);
     if (source === table) {
-      // Only database-backed SELECTs reach this helper, not standalone SQL query builders.
       const executable = query as { execute: () => Promise<unknown[]> };
       const execute = executable.execute.bind(query);
       vi.spyOn(executable, 'execute').mockImplementationOnce(async () => {
         const rows = await execute();
-        spy.mockRestore(); // The concurrent import must not hit the pause too.
+        spy.mockRestore();
         await paused();
         return rows;
       });
@@ -149,8 +147,6 @@ describe('seed export snapshot', () => {
     it.skipIf(!process.env.DATABASE_URL)(
       `keeps the complete pre-import snapshot when an import commits after reading ${component}`,
       async () => {
-        // Renaming a synthetic opening makes a model/data mismatch observable through noteScope
-        // and semantic validation. No house geometry or real home data is changed.
         const modelB = HomeModel.parse(
           JSON.parse(JSON.stringify(modelA).replaceAll(openingId, `${openingId}-b`)),
         );
@@ -162,7 +158,6 @@ describe('seed export snapshot', () => {
           if (component === 'model') {
             expect(await homeStore(ctx.database.db).replace(nextModel)).toBe(true);
           }
-          // A separate pool connection commits the atomic seed import while the reader is paused.
           await imported(seedB);
           committed = true;
         });
@@ -171,8 +166,6 @@ describe('seed export snapshot', () => {
         expect(committed).toBe(true);
         expect(res.statusCode, res.body).toBe(200);
         const snapshot = HomeSeed.parse(res.json());
-        // Full equality catches mixed overrides/type notes and silently omitted new use notes;
-        // semantic validation alone would not catch all of those cases.
         expect(snapshot).toEqual(seedA);
         expect(res.body).toBe(formatSeed(seedA));
         expect(seedIssues(snapshot, modelA)).toEqual([]);

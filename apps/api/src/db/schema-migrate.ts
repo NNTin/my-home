@@ -5,13 +5,11 @@ import { sql } from 'drizzle-orm';
 import type { Db } from './types';
 
 export interface SchemaMigration {
-  /** The file name without `.sql`; the key in the journal. */
   tag: string;
   statements: string[];
   checksum: string;
 }
 
-/** One migration from the text of its file; statements are separated by `--> statement-breakpoint`. */
 export function schemaMigration(tag: string, text: string): SchemaMigration {
   return {
     tag,
@@ -23,7 +21,6 @@ export function schemaMigration(tag: string, text: string): SchemaMigration {
   };
 }
 
-/** The `*.sql` files of a folder in file-name order. */
 export function readSchemaMigrations(folder: string): SchemaMigration[] {
   return readdirSync(folder)
     .filter((file) => file.endsWith('.sql'))
@@ -32,31 +29,16 @@ export function readSchemaMigrations(folder: string): SchemaMigration[] {
 }
 
 export interface MigrateSchemaOptions {
-  /** The schema the migrations live in; its journal is `<schema>.schema_migrations`. */
   schema: string;
-  /** Read when `migrations` is not given. */
   folder: string;
-  /** The advisory lock key: one migrator per schema at a time. */
   lockKey: number;
   migrations?: SchemaMigration[];
 }
 
-/**
- * Applies a persistent schema's hand-written migrations (`media`, `userdata`) and returns the tags
- * it applied.
- *
- * Unlike drizzle's migrator this one is order-independent, because branches deploy to the shared
- * staging database in any order: every migration whose tag is not in the schema's journal
- * (`<schema>.schema_migrations`) is applied, whatever was applied before or after it, and journal
- * entries this build does not know (from a newer branch) are left alone. That is only safe
- * because the migrations are expand-only and idempotent (docs/photos.md, docs/userdata.md). Known
- * tags must retain their recorded checksums; all are verified before any pending SQL runs.
- */
 export async function migrateSchema(db: Db, options: MigrateSchemaOptions): Promise<string[]> {
   const migrations = options.migrations ?? readSchemaMigrations(options.folder);
   const schema = sql.identifier(options.schema);
   return db.transaction(async (tx) => {
-    // One migrator at a time; the lock is released with the transaction.
     await tx.execute(sql`select pg_advisory_xact_lock(${sql.raw(String(options.lockKey))})`);
     await tx.execute(sql`create schema if not exists ${schema}`);
     await tx.execute(sql`
@@ -70,7 +52,6 @@ export async function migrateSchema(db: Db, options: MigrateSchemaOptions): Prom
     )) as unknown as { rows: { tag: string; checksum: string }[] };
     const applied = new Map(journal.rows.map((row) => [row.tag, row.checksum]));
 
-    // Validate the entire known history before executing any pending migration statements.
     for (const migration of migrations) {
       if (applied.has(migration.tag) && applied.get(migration.tag) !== migration.checksum) {
         throw new Error(

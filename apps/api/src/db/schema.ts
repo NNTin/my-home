@@ -9,7 +9,6 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
-/** One row per home; `model` is the validated HomeModel document and `id` equals `model.id`. */
 export const homes = pgTable('homes', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

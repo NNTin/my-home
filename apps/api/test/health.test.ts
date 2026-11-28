@@ -42,7 +42,7 @@ describe('GET /api/health', () => {
   it.skipIf(!process.env.DATABASE_URL)(
     'survives postgres terminating idle pool clients',
     async () => {
-      await ctx.database.ping(); // leaves an idle client in ctx's pool
+      await ctx.database.ping();
       const killer = await createTestApp();
       try {
         await killer.database.db.execute(

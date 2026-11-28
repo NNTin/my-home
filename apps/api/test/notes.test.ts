@@ -62,7 +62,6 @@ describe('notes', () => {
     expect(deleted.statusCode).toBe(204);
     expect(deleted.body).toBe('');
     expect((await list(query)).map((n) => n.id)).toEqual([second.id]);
-    // A deleted note can be neither edited nor deleted again.
     expect((await inject('PATCH', `/api/notes/${first.id}`, { body: 'x' })).statusCode).toBe(404);
     const again = await inject('DELETE', `/api/notes/${first.id}`);
     expect(again.statusCode).toBe(404);
@@ -76,7 +75,6 @@ describe('notes', () => {
     expect((await list('subject=type:window.casement')).map((n) => n.body)).toEqual([
       'All replaced in 2019',
     ]);
-    // A homeId on a type listing changes nothing: type notes belong to no home.
     expect(await list('subject=type:window.casement&homeId=home')).toHaveLength(1);
     expect(await list('subject=use:souterrain-kitchen-window&homeId=home')).toEqual([]);
   });

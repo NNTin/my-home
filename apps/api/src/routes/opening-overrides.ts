@@ -13,7 +13,6 @@ import type { Config } from '../core/config';
 import type { Db } from '../db/types';
 import { openingOverrideStore } from '../db/opening-overrides';
 
-/** Basic-parameter overrides of the openings, roof windows and gates that live in git. */
 export const openingOverrideRoutes =
   (db: Db, config: Pick<Config, 'agentUsernames'>): FastifyPluginAsyncZod =>
   async (app) => {

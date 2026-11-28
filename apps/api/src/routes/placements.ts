@@ -16,10 +16,6 @@ import type { Config } from '../core/config';
 import type { Db } from '../db/types';
 import { placementStore } from '../db/placements';
 
-/**
- * Furniture placements (one set per home). The server assigns ids and names and derives the room
- * from the position; every change is recorded in the use's history with its actor.
- */
 export const placementRoutes =
   (
     db: Db,
@@ -52,7 +48,6 @@ export const placementRoutes =
         },
       },
       async (request, reply) => {
-        // A sent roomId is ignored: the store derives the room from the position.
         const placement = await store.create(
           request.params.homeId,
           request.body,
@@ -83,7 +78,6 @@ export const placementRoutes =
       },
     );
 
-    // Soft: the placement moves to the trash and is purged after the retention period.
     app.delete(
       '/homes/:homeId/placements/:id',
       {

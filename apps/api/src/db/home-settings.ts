@@ -13,12 +13,10 @@ const toHomeSettings = (homeId: string, row: HomeSettingsRow | undefined): HomeS
   updatedAt: row ? row.updatedAt.toISOString() : null,
 });
 
-/** What history stores for a home's settings. */
 export const settingsState = (
   row: Pick<HomeSettingsRow, 'magneticDeclination'> | undefined,
 ): UseState => ({ params: {}, magneticDeclination: row?.magneticDeclination ?? null });
 
-/** The effective model: the git document with the settings stored on top of it. */
 export function withSettings(model: HomeModel, settings: HomeSettings): HomeModel {
   if (!settings.magneticDeclination) return model;
   return {
@@ -27,11 +25,6 @@ export function withSettings(model: HomeModel, settings: HomeSettings): HomeMode
   };
 }
 
-/**
- * Per-home settings in `userdata.home_settings`, on top of the home model from git: the sync on
- * every deploy replaces the model but never these. Changes are recorded in history with
- * `use_kind = 'home'` and `use_id` = the home id, so the uses' undo endpoint undoes them.
- */
 export function homeSettingsStore(db: Db) {
   const find = async (tx: Db | Tx, homeId: string) => {
     const [row] = await tx.select().from(homeSettings).where(eq(homeSettings.homeId, homeId));
@@ -44,7 +37,6 @@ export function homeSettingsStore(db: Db) {
   };
 
   return {
-    /** The settings of a home (version 0 when never set); does not check that the home exists. */
     async find(homeId: string): Promise<HomeSettings> {
       return toHomeSettings(homeId, await find(db, homeId));
     },
@@ -54,7 +46,6 @@ export function homeSettingsStore(db: Db) {
       return toHomeSettings(homeId, await find(db, homeId));
     },
 
-    /** Sets the settings, guarded by `version` (0 creates them); a no-op writes nothing. */
     async put(
       homeId: string,
       input: { version: number; magneticDeclination: HomeSettings['magneticDeclination'] },
@@ -90,7 +81,6 @@ export function homeSettingsStore(db: Db) {
           : await tx
               .insert(homeSettings)
               .values({ homeId, magneticDeclination: declination })
-              // A concurrent first PUT may have created the row since the (empty) locking select.
               .onConflictDoNothing()
               .returning();
         if (!written) {
@@ -114,10 +104,8 @@ export function homeSettingsStore(db: Db) {
       return toHomeSettings(homeId, row);
     },
 
-    /** The current state for history (also when never set). */
     state: async (homeId: string) => settingsState(await find(db, homeId)),
 
-    /** The locked row and its state, for an undo in `tx`. */
     async lockState(tx: Tx, homeId: string) {
       const [row] = await tx
         .select()

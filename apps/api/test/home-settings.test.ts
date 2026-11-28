@@ -53,7 +53,6 @@ describe('home settings (the declination overlay)', () => {
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ currentVersion: 1, conflicts: ['version'] });
 
-    // The same value again writes nothing.
     expect((await put(1, measured)).json().version).toBe(1);
     expect((await put(1, null)).json()).toMatchObject({ version: 2, magneticDeclination: null });
 
@@ -75,7 +74,6 @@ describe('home settings (the declination overlay)', () => {
     await put(1, { value: 4, source: 'measured' });
     const [latest, first] = await history();
     expect(latest!.canUndo).toBe(true);
-    // The first change was changed again later: undo the later one first.
     const blocked = await inject(
       'POST',
       `/api/homes/mock-home/uses/mock-home/history/${first!.id}/undo`,
