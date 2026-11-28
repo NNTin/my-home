@@ -1,5 +1,3 @@
-// The import rules (import-layers.mjs) on made-up packages: a tree that follows every rule is
-// clean, and one import that breaks each rule is reported. Offline: `node --test tools/eslint`.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,7 +24,6 @@ const LAYERS = {
   testData: ['data/homes', 'packages/shared/test-fixtures'],
 };
 
-/** A repository that follows every rule. Each kind of import that is allowed is in it once. */
 const CLEAN = {
   'data/homes/home.json': '{}',
   'packages/shared/test-fixtures/mock-home.json': '{}',
@@ -60,7 +57,6 @@ const CLEAN = {
 const ORDER = 'import-layers/order';
 const CYCLE = 'import-layers/no-cycle';
 
-/** One broken rule each: the files that differ from the clean tree, and what must be reported. */
 const BROKEN = [
   {
     name: 'a folder imports a higher layer',
@@ -193,7 +189,6 @@ const BROKEN = [
     files: {
       'apps/api/src/paths.ts': "import { app } from './app';\nexport const folder = String(app);",
     },
-    // paths.ts → app.ts → db/client.ts → paths.ts is a cycle as well.
     expect: [
       ['apps/api/src/paths.ts', ORDER, 'order'],
       ['apps/api/src/paths.ts', CYCLE, 'cycle'],
@@ -218,7 +213,6 @@ const BROKEN = [
 const roots = [];
 after(() => roots.forEach((root) => rmSync(root, { recursive: true, force: true })));
 
-/** Writes the tree to a folder of its own and lints every source file of it. */
 function lint(files) {
   const repo = mkdtempSync(path.join(tmpdir(), 'import-layers-'));
   roots.push(repo);
@@ -278,7 +272,6 @@ describe('the layers of the repository (layers.mjs)', () => {
   it('are the tables of docs/architecture.md', () => {
     const page = readFileSync(path.join(repo, 'docs/architecture.md'), 'utf8');
     const names = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-    /** The first column's or the second's names, per row of the table under a heading. */
     const table = (heading, column) => {
       const start = page.indexOf(`\n${heading}\n`);
       assert.notEqual(start, -1, `no section ${heading}`);
@@ -300,7 +293,6 @@ describe('the layers of the repository (layers.mjs)', () => {
   });
 
   it('are excepted nowhere: no eslint-disable names these rules, and none is without a rule', () => {
-    // git grep ends with 1 when it finds nothing.
     const found = spawnSync(
       'git',
       ['grep', '-n', '-I', 'eslint-disable', '--', 'apps', 'packages/shared', 'tools'],

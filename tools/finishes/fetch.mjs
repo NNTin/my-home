@@ -1,11 +1,3 @@
-// The texture files of the finish library (docs/design/realistic-render.md §5.3).
-//
-//   pnpm finishes:fetch [finish id ...]   download, verify, convert, then write the manifest
-//   pnpm finishes:manifest                write apps/web/src/finishes/ASSETS.md from the files
-//
-// Runs on a developer machine or in an agent session, never in CI: CI only checks the result
-// (apps/web/src/finishes/assets.test.ts). Needs ImageMagick (`convert`, with WebP) and `unzip`.
-// Sources are CC0 libraries only. A texture is never made from one of the owner's photos.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -22,13 +14,8 @@ const pinsPath = join(dirname(fileURLToPath(import.meta.url)), 'checksums.json')
 const cache = join(tmpdir(), 'my-home-finishes');
 const USER_AGENT = 'my-home-finish-fetch';
 
-/** The size the sources are downloaded at: twice the largest file, so both sizes are scaled down. */
 const SOURCE = '2k';
 
-/**
- * WebP quality per map and size. Chosen so that the downloads stay within the budgets of §10.1
- * (the manifest test checks them); a normal map shows its artefacts as lighting, so it gets more.
- */
 const QUALITY = {
   color: { 512: 80, 1024: 74 },
   normal: { 512: 84, 1024: 80 },
@@ -54,10 +41,6 @@ async function json(url) {
   return response.json();
 }
 
-/**
- * Checksums the tool keeps itself, for a provider that publishes none (ambientCG): written on the
- * first download, compared on every later one.
- */
 const pins = existsSync(pinsPath) ? JSON.parse(readFileSync(pinsPath, 'utf8')) : {};
 function checkPin(name, data) {
   const sha256 = hash('sha256', data);
@@ -66,7 +49,6 @@ function checkPin(name, data) {
     throw new Error(`${name}: SHA-256 ${sha256} differs from the pinned ${pins[name]}`);
 }
 
-/** Poly Haven publishes an MD5 per file; each downloaded file is compared with it. */
 async function polyHavenSources(assetId, maps) {
   const files = await json(`https://api.polyhaven.com/files/${assetId}`);
   const key = { color: 'Diffuse', normal: 'nor_gl', roughness: 'Rough' };
@@ -83,7 +65,6 @@ async function polyHavenSources(assetId, maps) {
   return out;
 }
 
-/** ambientCG publishes sizes only: the archive's size is compared, and its SHA-256 is pinned. */
 async function ambientCgSources(assetId, maps) {
   const attribute = `${SOURCE.toUpperCase()}-JPG`;
   const found = await json(
@@ -152,8 +133,19 @@ function writeManifest() {
   console.log(`wrote ${manifestPath}`);
 }
 
+const USAGE = `The texture files of the finish library (docs/design/realistic-render.md §5.3).
+
+  pnpm finishes:fetch [finish id ...]   download, verify, convert, then write the manifest
+  pnpm finishes:manifest                write apps/web/src/finishes/ASSETS.md from the files
+
+Runs on a developer machine or in an agent session, never in CI: CI only checks the result
+(apps/web/src/finishes/assets.test.ts). Needs ImageMagick (\`convert\`, with WebP) and \`unzip\`.
+Sources are CC0 libraries only. A texture is never made from one of the owner's photos.`;
+
 const [command, ...ids] = process.argv.slice(2);
-if (command === 'fetch') {
+if (command === '--help') {
+  console.log(USAGE);
+} else if (command === 'fetch') {
   const textured = finishListing.filter((f) => f.texture);
   const unknown = ids.filter((id) => !textured.some((f) => f.id === id));
   if (unknown.length) throw new Error(`Not a textured finish: ${unknown.join(', ')}`);

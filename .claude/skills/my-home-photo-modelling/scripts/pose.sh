@@ -1,27 +1,37 @@
 #!/usr/bin/env bash
-# pose.sh <staging|production> <command> ...
-#
-# Corrects the stored pose of a photo (docs/photos.md § Correcting a pose), e.g. from a measure.py calibration.
-# Every change is recorded in the photo's pose history as the token's actor (agent) and can be undone; the
-# sensor snapshot is never sent, so it keeps what the phone measured. There is no delete: photos stay.
-#
-#   set <photo-id> [--from FILE] [--yaw RAD | --heading-deg DEG] [--pitch RAD | --pitch-deg DEG]
-#       [--fovh RAD | --fovh-deg DEG] [--x X] [--z Z] --reason TEXT [--dry-run]
-#                         --from takes measure.py output (its camera.pose) or a {"yaw","pitch","fovH"} object;
-#                         flags override it. --x/--z move the position on the plan (metres; the eye height y
-#                         stays), e.g. onto a refitted layout; without them the position stays. --dry-run prints
-#                         the change and sends nothing.
-#   history <photo-id>    the pose changes, newest first: when, who, before -> after, reason, change id
-#   undo <photo-id> <change-id>
-#                         puts the pose back as it was before that change (409 if it changed since)
 set -euo pipefail
 skill_scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../../my-home-environments/scripts/photos-lib.sh
 source "${MY_HOME_PHOTOS_LIB:-$skill_scripts/../../my-home-environments/scripts/photos-lib.sh}"
 
+usage_text() {
+  cat <<'USAGE'
+pose.sh <staging|production> <command> ...
+
+Corrects the stored pose of a photo (docs/photos.md § Correcting a pose), e.g. from a measure.py calibration.
+Every change is recorded in the photo's pose history as the token's actor (agent) and can be undone; the
+sensor snapshot is never sent, so it keeps what the phone measured. There is no delete: photos stay.
+
+  set <photo-id> [--from FILE] [--yaw RAD | --heading-deg DEG] [--pitch RAD | --pitch-deg DEG]
+      [--fovh RAD | --fovh-deg DEG] [--x X] [--z Z] --reason TEXT [--dry-run]
+                        --from takes measure.py output (its camera.pose) or a {"yaw","pitch","fovH"} object;
+                        flags override it. --x/--z move the position on the plan (metres; the eye height y
+                        stays), e.g. onto a refitted layout; without them the position stays. --dry-run prints
+                        the change and sends nothing.
+  history <photo-id>    the pose changes, newest first: when, who, before -> after, reason, change id
+  undo <photo-id> <change-id>
+                        puts the pose back as it was before that change (409 if it changed since)
+USAGE
+}
+
 usage() {
-  sed -n '2,17s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 3 ]] || usage
@@ -31,11 +41,8 @@ resolve_env "$env"
 require_tools jq awk
 [[ $id =~ ^[A-Za-z0-9-]+$ ]] || die "not a photo id: $id"
 
-# Pose fields as jq expressions on the current pose; numbers are checked before use.
 number() { [[ $2 =~ ^-?[0-9]+([.][0-9]+)?$ ]] || die "$1 needs a number, not '$2'"; }
-# rad <degrees> [sign]: radians, times sign (-1 turns a heading, clockwise, into a yaw).
 rad() { awk -v d="$1" -v s="${2:-1}" 'BEGIN { printf "%.6f", s * d * atan2(0, -1) / 180 }'; }
-# pose_line <pose JSON>: heading (degrees clockwise from plan north), pitch and fovH in degrees.
 pose_line() {
   jq -r '(1 | atan * 4) as $pi | def d: . * 180 / $pi * 10 | round / 10;
     "x \(.position.x * 100 | round / 100) z \(.position.z * 100 | round / 100) heading \(-.yaw | d | . - 360 * (. / 360 | floor))° pitch \(.pitch | d)° fovH \(if .fovH then (.fovH | d | tostring) + "°" else "-" end)"' <<<"$1"

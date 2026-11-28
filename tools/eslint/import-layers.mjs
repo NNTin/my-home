@@ -1,15 +1,3 @@
-/**
- * The import rules of the repository as an ESLint plugin (docs/architecture.md), fed with the
- * layers of `layers.mjs`. Two rules:
- *
- * - `order`: the package rules (no relative import out of a package, `@my-home/shared` by its
- *   entries, no production file imports a test file) for every file, and for the production files
- *   of `src` the layers and the lazy entries.
- * - `no-cycle`: no production file of `src` is in an import cycle, `import type` counted.
- *
- * `import type`, re-exports and `import()` are all imports here. Nothing is configured per file
- * and nothing can be excepted: the rules have no options.
- */
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -26,7 +14,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
       isFile.set(file, fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true);
     return isFile.get(file);
   };
-  /** The file a relative specifier names, or the path itself when no file is there. */
   const resolve = (from, specifier) => {
     const base = path.resolve(path.dirname(from), specifier.replace(/[?#].*$/, ''));
     for (const extension of EXTENSIONS) if (fileExists(base + extension)) return base + extension;
@@ -47,7 +34,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
   const inside = (dir, file) => file === dir || file.startsWith(dir + path.sep);
   const packageOf = (file) => known.find((pkg) => inside(pkg.dir, file));
 
-  /** Where a file stands in its package. */
   const place = (pkg, file) => {
     const rel = posix(path.relative(pkg.dir, file));
     const test =
@@ -60,7 +46,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
     return {
       rel,
       test,
-      /** A file of `src` that is not a test: the layers hold for it. */
       production: inSrc && !test,
       folder: !inSrc
         ? undefined
@@ -69,7 +54,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
           : pkg.layerOf.has(parts[1])
             ? parts[1]
             : ROOT,
-      /** As a lazy entry is written: its path in `src` without the extension. */
       module: inSrc ? rel.slice(4).replace(/\.tsx?$/, '') : undefined,
     };
   };
@@ -174,9 +158,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
           });
       };
 
-      // Only `import type …` and `export type …` are erased. With `verbatimModuleSyntax`
-      // (tsconfig.base.json), `import { type A } from './a'` stays as `import './a'`: the module
-      // is loaded, so it is an import of code.
       const typeOnly = (node) => node.importKind === 'type' || node.exportKind === 'type';
 
       return {
@@ -198,7 +179,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
           check(node, node.moduleReference.expression, typeOnly(node) ? 'type' : 'value'),
         ImportExpression: (node) =>
           check(node, node.source.type === 'Literal' ? node.source : undefined, 'dynamic'),
-        // `typeof import('…')`: the type of what an import() gives, so held to the same rule.
         TSImportType: (node) => {
           const source = node.source ?? node.argument?.literal ?? node.argument;
           check(node, source?.type === 'Literal' ? source : undefined, 'dynamic');
@@ -207,7 +187,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
     },
   };
 
-  /** The static imports between the production files of a package's `src`, and its cycles. */
   const graphs = new Map();
   const STALE = 30_000;
   const graphOf = (pkg) => {
@@ -227,13 +206,11 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
       const text = fs.readFileSync(file, 'utf8');
       for (const imported of ts.preProcessFile(text, true, false).importedFiles) {
         if (!imported.fileName.startsWith('.')) continue;
-        // `import('…')` and `typeof import('…')` are the lazy boundary, not a static import.
         if (/\(\s*$/.test(text.slice(Math.max(0, imported.pos - 40), imported.pos))) continue;
         const target = resolve(file, imported.fileName);
         if (edges.has(target) && target !== file) targets.push(target);
       }
     }
-    // Tarjan's strongly connected components: a component of two files or more is a cycle.
     const component = new Map();
     const index = new Map();
     const low = new Map();
@@ -266,7 +243,6 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
     graphs.set(pkg, graph);
     return graph;
   };
-  /** The shortest way back from `start` to `goal` inside their cycle. */
   const wayBack = (graph, start, goal) => {
     const members = graph.component.get(goal);
     const before = new Map([[start, undefined]]);

@@ -1,23 +1,28 @@
 #!/usr/bin/env node
-// Checks the web build against apps/web/bundle-budget.json (docs/design/realistic-render.md §10.2):
-// - the main chunk (the entry and everything it imports statically) has not grown beyond its budget;
-// - each lazy chunk is within its budget and is not imported statically by the main chunk; a lazy entry's
-//   `files` are assets it fetches (the denoiser's weights), counted as they are: the server does not gzip them;
-// - a lazy entry with an `ext` other than `.js` is a file fetched lazily (the painted toggle's WebP frames,
-//   docs/design/hud.md §9.4), counted as sent; it must not be named in index.html (it is no part of the first load)
-//   and its bytes must not be in the main chunk (only its URL: not inlined as a data URL);
-// - each script that loads first (a classic <script src> in index.html, ahead of the main chunk: the loading
-//   bar, docs/loading.md) is within its budget. It also prints what the first load fetches in all: index.html,
-//   those scripts, the main chunk and its CSS.
-// Run after `pnpm build`:  node tools/check-bundle.mjs [--dist DIR] [--budget FILE]
-// Exit 0 within budget, 1 over budget or on an error.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/design/realistic-render.md §10.2):
+- the main chunk (the entry and everything it imports statically) has not grown beyond its budget;
+- each lazy chunk is within its budget and is not imported statically by the main chunk; a lazy entry's
+  \`files\` are assets it fetches (the denoiser's weights), counted as they are: the server does not gzip them;
+- a lazy entry with an \`ext\` other than \`.js\` is a file fetched lazily (the painted toggle's WebP frames,
+  docs/design/hud.md §9.4), counted as sent; it must not be named in index.html (it is no part of the first load)
+  and its bytes must not be in the main chunk (only its URL: not inlined as a data URL);
+- each script that loads first (a classic <script src> in index.html, ahead of the main chunk: the loading
+  bar, docs/loading.md) is within its budget. It also prints what the first load fetches in all: index.html,
+  those scripts, the main chunk and its CSS.
+Run after \`pnpm build\`:  node tools/check-bundle.mjs [--dist DIR] [--budget FILE]
+Exit 0 within budget, 1 over budget or on an error.`;
+
 const args = process.argv.slice(2);
+if (args[0] === '--help') {
+  console.log(USAGE);
+  process.exit(0);
+}
 const option = (name, fallback) => {
   const at = args.indexOf(name);
   return at >= 0 && args[at + 1] ? path.resolve(args[at + 1]) : path.join(root, fallback);
@@ -29,7 +34,6 @@ const kB = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
 const gzipped = (file) => gzipSync(readFileSync(path.join(dist, file)), { level: 9 }).length;
 const raw = (file) => readFileSync(path.join(dist, file)).length;
 
-/** The chunks a chunk imports statically: `import"./x.js"` and `from"./x.js"`, not `import("./x.js")`. */
 function staticImports(file) {
   const code = readFileSync(path.join(dist, file), 'utf8');
   const found = new Set();
@@ -38,7 +42,6 @@ function staticImports(file) {
   return found;
 }
 
-/** The entry of index.html with every chunk it reaches by static imports. */
 function mainChunks() {
   const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
   const entries = [...html.matchAll(/<script[^>]+type="module"[^>]+src="\/([^"]+\.js)"/g)].map(
@@ -50,7 +53,6 @@ function mainChunks() {
   return [...reached];
 }
 
-/** The classic scripts of index.html: `<script src>` without `type="module"`, run before the main chunk. */
 function firstScripts() {
   const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
   return [...html.matchAll(/<script\b([^>]*)>/g)]
@@ -60,7 +62,6 @@ function firstScripts() {
     .filter(Boolean);
 }
 
-/** The stylesheets index.html links: the main chunk's CSS. */
 function firstStyles() {
   const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
   return [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="\/([^"]+\.css)"/g)].map(
@@ -97,7 +98,6 @@ function main() {
       else console.log(`${name.padEnd(13)} not built yet`);
       continue;
     }
-    // A file that is not code is sent as it is (WebP compresses itself; the server does not gzip it).
     const codeSize = files.reduce(
       (sum, file) => sum + (ext === '.js' ? gzipped(file) : raw(file)),
       0,
@@ -106,7 +106,6 @@ function main() {
       for (const file of files) {
         if (html.includes(file))
           failures.push(`the lazy file ${file} is named in index.html: it would load first`);
-        // Inlined, the main chunk would hold the file as base64 (a data URL) instead of its URL.
         const head = readFileSync(path.join(dist, file)).subarray(0, 48).toString('base64');
         if (mainCode.some((code) => code.includes(head)))
           failures.push(

@@ -1,8 +1,3 @@
-// Run by overlay-shots.sh; not meant to be called directly.
-//   node overlay-shots.mjs <out-dir> <home> <width> <height> <opacity> <photo-id>...   (SITE_BASE, SITE_HOST,
-//   SITE_TOKEN from with-site-token.sh; Playwright from MY_HOME_PLAYWRIGHT_DIR, outside the repository)
-// For each photo: open the gallery, select the photo, "View from here", hide the panels and shoot the model
-// (<id8>-model.png); then "Lay the photo over the 3D view" at the given opacity (<id8>-overlay.png).
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -12,7 +7,6 @@ const { chromium } = require('playwright');
 const { SITE_BASE, SITE_HOST, SITE_TOKEN = '' } = process.env;
 const [out, home, width, height, opacity, ...ids] = process.argv.slice(2);
 const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-// SwiftShader renders a frame in seconds, not milliseconds: screenshots need a long timeout.
 const SHOT_TIMEOUT = 120_000;
 const HIDE_UI = '.panel, .photos-panel, header, nav { visibility: hidden !important; }';
 
@@ -30,7 +24,6 @@ try {
       baseURL: SITE_BASE,
       viewport: { width: Number(width), height: Number(height) },
     });
-    // The token goes only to the environment's own host, never to third parties.
     await context.route('**/*', (route) => {
       const request = route.request();
       if (new URL(request.url()).host !== SITE_HOST) return route.continue();
@@ -57,7 +50,6 @@ try {
       await page.screenshot({ path: path.join(out, `${short}-model.png`), timeout: SHOT_TIMEOUT });
       await hidden.evaluate((node) => node.remove());
       await page.getByLabel('Lay the photo over the 3D view').check();
-      // By its label: the pose editor below it has range inputs too.
       await page.locator('.overlay-settings').getByLabel('Opacity').fill(opacity);
       await page.addStyleTag({ content: HIDE_UI });
       await page.waitForTimeout(2000);

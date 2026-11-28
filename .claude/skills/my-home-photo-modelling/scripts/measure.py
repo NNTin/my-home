@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the model from one photo: calibrate a pinhole camera, then cast pixels onto known planes.
+USAGE = """Measure the model from one photo: calibrate a pinhole camera, then cast pixels onto known planes.
 
     python3 -I measure.py SPEC.json        prints JSON (camera, height, points, projected)
 
@@ -59,7 +59,6 @@ def heading_vector(deg):
 
 
 def intersect_lines(lines):
-    """Least-squares intersection of image lines, each [[u1, v1], [u2, v2]]."""
     if len(lines) < 2:
         raise ValueError("a vanishing point needs at least two lines")
     a11 = a12 = a22 = b1 = b2 = 0.0
@@ -82,7 +81,6 @@ def vp_pixel(spec):
 
 
 class Camera:
-    """Camera axes: right, up, backward (right-handed, like the world: x east, y up, z south)."""
 
     def __init__(self, cx, cy, f, rotation):
         self.cx, self.cy, self.f, self.R = cx, cy, f, rotation
@@ -93,13 +91,11 @@ class Camera:
 
     @classmethod
     def from_vertical(cls, cx, cy, vp, heading, vvp, f=None):
-        """A horizontal direction and the vertical: the vertical VP is below the centre when looking down."""
         return cls.from_directions(
             cx, cy, vp, heading_vector(heading), vvp, lambda c2: [0.0, 1.0 if c2[1] > 0 else -1.0, 0.0], f)
 
     @classmethod
     def from_directions(cls, cx, cy, vp1, w1, vp2, world2, f=None):
-        """Two orthogonal world directions w1 and world2(camera direction of vp2), seen at vp1 and vp2."""
         a = (vp1[0] - cx, vp1[1] - cy)
         b = (vp2[0] - cx, vp2[1] - cy)
         if f is None:
@@ -119,7 +115,6 @@ class Camera:
 
     @classmethod
     def from_vp(cls, cx, cy, vp, heading, f):
-        """Zero roll: the second, orthogonal vanishing point lies on the same image row."""
         du = vp[0] - cx
         if abs(du) < 1e-3:
             du = 1e-3
@@ -144,13 +139,13 @@ class Camera:
     def pixel(self, d):
         c = [sum(self.R[j][i] * d[j] for j in range(3)) for i in range(3)]
         if c[2] >= 0:
-            return None  # behind the camera
+            return None
         s = -self.f / c[2]
         return [self.cx + c[0] * s, self.cy - c[1] * s]
 
     def info(self):
         fwd = norm(self.ray(self.cx, self.cy))
-        right = [self.R[i][0] for i in range(3)]  # the camera's x axis in the world; roll > 0: right side up
+        right = [self.R[i][0] for i in range(3)]
         roll = math.degrees(math.asin(max(-1.0, min(1.0, right[1]))))
         heading = math.atan2(fwd[0], -fwd[2])
         return {
@@ -169,7 +164,6 @@ class Camera:
 
 
 def cast(cam, px, plane, h, at):
-    """Where the pixel's ray meets the plane: offsets from the camera (dx east, dz south, height above floor)."""
     d = cam.ray(*px)
     if plane == "floor":
         plane = {"y": 0.0}
@@ -210,7 +204,6 @@ def build_camera(spec):
 
 
 def fit_height(cam, fit):
-    """Camera height that makes the vertical edge bottom->top exactly fit["size"] long."""
     d = cam.ray(*fit["bottom"])
     t = -1.0 / d[1]
     dx, dz = d[0] * t, d[2] * t
@@ -258,8 +251,11 @@ def run(spec):
 
 
 def main(argv):
-    if len(argv) != 2 or argv[1] in ("-h", "--help"):
-        print(__doc__, file=sys.stderr)
+    if len(argv) == 2 and argv[1] == "--help":
+        print(USAGE)
+        return 0
+    if len(argv) != 2 or argv[1] == "-h":
+        print(USAGE, file=sys.stderr)
         return 2
     with open(argv[1], encoding="utf-8") as fh:
         spec = json.load(fh)

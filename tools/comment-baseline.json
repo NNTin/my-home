@@ -1,14 +1,4 @@
 {
-  ".claude/skills/my-home-photo-modelling/scripts/fetch.sh": 9,
-  ".claude/skills/my-home-photo-modelling/scripts/grid.sh": 7,
-  ".claude/skills/my-home-photo-modelling/scripts/measure.py": 10,
-  ".claude/skills/my-home-photo-modelling/scripts/overlay-shots.mjs": 8,
-  ".claude/skills/my-home-photo-modelling/scripts/overlay-shots.sh": 8,
-  ".claude/skills/my-home-photo-modelling/scripts/pose.sh": 18,
-  ".claude/skills/my-home-photo-modelling/scripts/tools.sh": 8,
-  ".claude/skills/my-home-photo-modelling/tests/measure.test.sh": 13,
-  ".claude/skills/my-home-photo-modelling/tests/pose.test.sh": 8,
-  ".claude/skills/my-home-photo-modelling/tests/scripts.test.sh": 9,
   ".github/dependabot.yml": 1,
   ".github/workflows/ci.yml": 76,
   ".github/workflows/cleanup-packages.yml": 3,
@@ -24,14 +14,5 @@
   "charts/my-home/templates/deployments.yaml": 2,
   "charts/my-home/templates/release.yaml": 2,
   "charts/my-home/values.yaml": 8,
-  "docker-compose.yml": 4,
-  "pnpm-workspace.yaml": 5,
-  "tools/check-bundle.mjs": 18,
-  "tools/check-chart.sh": 7,
-  "tools/cleanup-packages.py": 1,
-  "tools/eslint/import-layers.mjs": 13,
-  "tools/eslint/import-layers.test.mjs": 8,
-  "tools/eslint/layers.mjs": 3,
-  "tools/finishes/fetch.mjs": 13,
-  "tools/stamp-chart-digests.py": 1
+  "docker-compose.yml": 4
 }
