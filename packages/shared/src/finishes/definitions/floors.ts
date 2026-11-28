@@ -17,7 +17,6 @@ export const floors: Finish[] = [
     name: 'Light tile, 60 cm',
     surfaces: ['floor', 'wall'],
     texture: { id: 'tile-light-60', maps: ['color', 'normal', 'roughness'] },
-    // The source's own scale is not used: the repeat is cut to 4 x 4 tiles, drawn at 60 cm each.
     tileSize: 2.4,
     tint: '#ffffff',
     tintable: true,

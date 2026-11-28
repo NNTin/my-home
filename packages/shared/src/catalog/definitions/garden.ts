@@ -1,11 +1,6 @@
 import { defineType } from '../types';
 import { choice, color, count, fixedLength, length } from './specs';
 
-// The `outdoor` kind: garden and patio pieces, placed like furniture (a placement each) but outside
-// the rooms. They stand on the ground where they are placed (the terrain's surface there), not on
-// their level's floor. Drawn by the piece modules in apps/web/src/catalog/garden/<name>/index.ts.
-// Default sizes come from the owner's photos of the souterrain patio and garden.
-
 export const pergola = defineType({
   id: 'garden.pergola',
   kind: 'outdoor',

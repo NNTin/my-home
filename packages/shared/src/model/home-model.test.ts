@@ -43,7 +43,6 @@ describe('HomeModel', () => {
     expect(home.outdoorAreas.map((a) => a.kind).sort()).toEqual(['driveway', 'garden', 'garden']);
     const souterrain = home.levels.find((l) => l.id === 'souterrain');
     expect(souterrain?.elevation.value).toBeLessThan(home.terrain.groundElevation.value);
-    // Partially sunken: the souterrain's walls reach above ground level.
     expect(souterrain!.elevation.value + souterrain!.height.value).toBeGreaterThan(0);
   });
 
@@ -55,7 +54,6 @@ describe('HomeModel', () => {
   });
 
   it('still accepts schema-1 documents without a roof or north bearing (4 levels, flat roof)', () => {
-    // The shape stored before the attic change: no roof/northBearing and a second floor.
     const home = mockHome();
     delete home.building.roof;
     delete home.building.northBearing;
@@ -101,7 +99,6 @@ describe('HomeModel', () => {
     ['real', realHome],
   ])('carries a source on every number in the %s home', (_, load) => {
     const offenders: string[] = [];
-    // Edge indexes are references, not measurements.
     const isIndex = (path: (string | number)[]) =>
       path.at(-1) === 'edge' || path.at(-2) === 'openEdges';
     const walk = (value: unknown, path: (string | number)[]) => {
@@ -198,7 +195,6 @@ describe('the real home', () => {
   const home = () => HomeModel.parse(realHome());
   const level = (id: string) => home().levels.find((l) => l.id === id)!;
   const patch = (id: string) => home().terrain.patches.find((p) => p.id === id)!;
-  /** Absolute height of an opening's sill or head. */
   const opening = (id: string) => {
     const model = home();
     const o = model.openings.find((x) => x.id === id)!;
@@ -260,7 +256,6 @@ describe('the souterrain apartment of the real home', () => {
   };
   const room = (id: string) => box(rooms.find((r) => r.id === id)!.outline);
   const wall = (id: string) => model.walls.find((w) => w.id === id)!;
-  /** Plan span of an opening along its (axis-aligned) wall. */
   const span = (id: string) => {
     const o = model.openings.find((x) => x.id === id)!;
     const w = wall(o.wallId);
@@ -295,7 +290,6 @@ describe('the souterrain apartment of the real home', () => {
       }),
     );
     const corridor = room('souterrain-corridor');
-    // North row, west to east, all north of the corridor.
     const north = ['stair-hall', 'work-room', 'bath-room', 'kitchen'].map((n) =>
       room(`souterrain-${n}`),
     );
@@ -304,10 +298,8 @@ describe('the souterrain apartment of the real home', () => {
       expect(r.z0).toBe(north[0]!.z0);
     });
     for (const r of north.slice(1)) expect(r.z1).toBeCloseTo(corridor.z0);
-    // The corridor runs from the stair hall to the east wall.
     expect(corridor.x0).toBeCloseTo(room('souterrain-stair-hall').x1);
     expect(corridor.x1).toBe(room('souterrain-kitchen').x1);
-    // South row: the living room reaches the south wall, the other two stop at the recess.
     const [living, boiler, bed] = ['living-room', 'boiler-room', 'bed-room'].map((n) =>
       room(`souterrain-${n}`),
     );
@@ -329,12 +321,10 @@ describe('the souterrain apartment of the real home', () => {
       'door-souterrain-work-room-corridor',
     ]);
     const corridor = room('souterrain-corridor');
-    // The patio door sits on the east wall's centre line, half its thickness outside the corridor.
     const east = corridor.x1 + wall('souterrain-wall-east').thickness.value / 2;
     for (const door of doors) {
       expect(door.type).toBe('door');
       const s = span(door.id);
-      // Every door lies on the corridor's edge, within the corridor's extent along that edge.
       const onEdge =
         [corridor.z0, corridor.z1].some(
           (z) => Math.abs(s.z0 - z) < 1e-6 && s.x0 >= corridor.x0 && s.x1 <= corridor.x1,
@@ -343,8 +333,6 @@ describe('the souterrain apartment of the real home', () => {
           (x) => Math.abs(s.x0 - x) < 1e-6 && s.z0 >= corridor.z0 && s.z1 <= corridor.z1,
         );
       if (door.id === 'door-souterrain-corridor-patio') {
-        // The patio door is where the corridor's east end is open to the kitchen: it starts on the
-        // corridor's edge and runs north into the kitchen's.
         const kitchen = room('souterrain-kitchen');
         expect(Math.abs(s.x0 - east)).toBeLessThan(1e-6);
         expect(s.z1).toBeGreaterThan(corridor.z0 + 0.25);
@@ -353,7 +341,6 @@ describe('the souterrain apartment of the real home', () => {
         continue;
       }
       expect([door.id, onEdge]).toEqual([door.id, true]);
-      // ... and within the other room's extent along it.
       const other = room(
         `souterrain-${door.id.replace('door-souterrain-', '').replace(/-?corridor-?/, '')}`,
       );
@@ -373,19 +360,16 @@ describe('the souterrain apartment of the real home', () => {
         w.levelId === 'souterrain' &&
         b.z0 === b.z1 &&
         Math.abs(b.z0 - kitchen.z1) < 0.2 &&
-        // The bath room's corridor wall reaches half its thickness past the corner, no further.
         b.x1 > kitchen.x0 + w.thickness.value / 2 + 1e-6
       );
     });
     expect(onBoundary).toEqual([]);
-    // The bath room next to it does have its corridor wall.
     expect(box([wall('souterrain-wall-bath-room-corridor').start]).z0).toBe(kitchen.z1);
   });
 
   it('opens the entrance onto the corridor, with its sunken steps, and the east window into the bed room', () => {
     const corridor = room('souterrain-corridor');
     const door = span('door-souterrain-corridor-patio');
-    // Its south part opens into the corridor, the rest into the kitchen beside it.
     expect(door.z1).toBeGreaterThan(corridor.z0);
     expect(door.z1).toBeLessThan(corridor.z1);
     expect(
@@ -400,7 +384,6 @@ describe('the souterrain apartment of the real home', () => {
     const window = span('window-souterrain-bed-room-east');
     expect(window.z0).toBeGreaterThan(bed.z0);
     expect(window.z1).toBeLessThan(bed.z1);
-    // The window stays clear of the sunken entry.
     expect(window.z0).toBeGreaterThan(entry.z1);
   });
 
@@ -429,7 +412,6 @@ describe('the souterrain apartment of the real home', () => {
         'door-souterrain-corridor-patio',
       ],
     ]);
-    // The patio door is the apartment's only exterior door, and it opens onto the patio.
     const exterior = model.openings.filter(
       (o) =>
         o.type !== 'window' &&
@@ -439,18 +421,15 @@ describe('the souterrain apartment of the real home', () => {
     expect(exterior.map((o) => o.id)).toEqual(['door-souterrain-corridor-patio']);
     const door = span('door-souterrain-corridor-patio');
     const patio = box(model.outdoorAreas.find((a) => a.id === 'patio-souterrain')!.outline);
-    // It opens onto the sunken entry, whose steps lead east up to the patio's north end.
     const entry = box(model.terrain.patches.find((p) => p.id === 'terrain-entry')!.outline);
     expect(entry.z0).toBeLessThan(patio.z0);
     expect(entry.z1).toBeGreaterThan(patio.z0);
-    // The patio itself is entered from the lane through the gate at its north end, the only gate.
     expect(model.fences!.filter((f) => f.kind === 'gate').map((f) => f.id)).toEqual([
       'gate-souterrain-patio-lane',
     ]);
     const gate = box(model.fences!.find((f) => f.id === 'gate-souterrain-patio-lane')!.path);
     expect(gate.x0).toBe(patio.x1);
     expect(gate.z0).toBe(patio.z0);
-    // It is in line with the top of the steps: from the gate straight down to the door.
     expect(gate.z0).toBeLessThan(entry.z1);
     expect(gate.z1).toBeGreaterThan(entry.z0);
     expect(gate.z0).toBeLessThan(door.z1);
@@ -461,11 +440,9 @@ describe('the souterrain apartment of the real home', () => {
     expect(at(5, -6.6)).toBe(2.15);
     expect(at(11, -8.5)).toBe(2.15);
     expect(at(8.9, -6.6)).toBe(2.0);
-    // The other rooms keep the level's clear height; an unknown level has none.
     expect(at(8, -8.5)).toBe(2.35);
     expect(at(11, -4)).toBe(2.35);
     expect(ceilingHeightAt(model, 'nowhere', 5, -6.6)).toBeUndefined();
-    // The box spans the corridor from the Bath room door's east casing to the kitchen opening.
     const box = model.ceilings!.find((c) => c.id === 'souterrain-ceiling-corridor-box')!;
     expect(box.outline.map((p) => p.x.value)).toEqual([8.2, 9.56, 9.56, 8.2]);
     expect(span('door-souterrain-corridor-bath-room').x1).toBeLessThan(8.2);
@@ -501,7 +478,6 @@ describe('the outside of the real home', () => {
     expect(area.slope).toEqual(slope.slope);
     expect(area).toMatchObject({ kind: 'embankment', name: 'Garden divider wall' });
     expect(area.ownerApartmentId).toBeUndefined();
-    // South of it lies the ground-floor garden, north of it the souterrain patio.
     const edge = (id: string) =>
       model.outdoorAreas.find((a) => a.id === id)!.outline.map((p) => p.z.value);
     expect(Math.min(...edge('garden-ground-floor').filter((z) => z > 0.4))).toBe(Math.max(...zs));
@@ -533,7 +509,6 @@ describe('the outside of the real home', () => {
       'path',
     ]);
     for (const area of entry) {
-      // Each surface lies on a terrain patch of the same height and slope.
       const under = model.terrain.patches.find(
         (p) =>
           p.elevation.value === area.elevation.value &&
@@ -560,7 +535,6 @@ describe('the outside of the real home', () => {
       ['fence-north', 'chain-link'],
       ['fence-west-driveway', 'trellis'],
     ]);
-    // The east line is continuous: each piece starts where the previous one ends, at its height.
     const east = model.fences!.filter((f) => f.path.every((p) => p.x.value === 19.3));
     expect(east).toHaveLength(5);
     expect(east.at(-1)!.elevation.value).toBe(patch('terrain-lower').elevation.value);
@@ -570,7 +544,6 @@ describe('the outside of the real home', () => {
         x: { value: before.path.at(-1)!.x.value },
         z: { value: before.path.at(-1)!.z.value },
       });
-      // Along the lane the pieces also meet in height; the last one stands on the garden level.
       if (f.id !== 'fence-east-souterrain-garden') {
         expect(f.elevation.value).toBe((before.endElevation ?? before.elevation).value);
       }
@@ -609,7 +582,6 @@ describe('the ground-floor garden of the real home', () => {
       expect(b.kind).toBe(kind);
       expect(b.floorElevation.value).toBe(garden.elevation.value);
       for (const p of b.footprint) {
-        // Inside the garden's main rectangle, clear of the terrace and the cut corner.
         expect(p.x.value).toBeGreaterThan(1.9);
         expect(p.x.value).toBeLessThan(15.5);
         expect(p.z.value).toBeGreaterThan(1.5);
@@ -620,7 +592,6 @@ describe('the ground-floor garden of the real home', () => {
 });
 
 describe('optional structures', () => {
-  /** Index and element of the entry with `id` (paths in issues use indexes). */
   const byId = <T extends { id: string }>(list: T[], id: string) => {
     const index = list.findIndex((e) => e.id === id);
     if (index < 0) throw new Error(`no fixture "${id}"`);
@@ -748,10 +719,8 @@ describe('optional structures', () => {
       entrance('e-other-room', 'souterrain-stair-hall', 'door-souterrain-corridor-bed-room'),
       entrance('e-far-wall', 'souterrain-kitchen', 'door-souterrain-corridor-living-room'),
       entrance('e-stair', 'souterrain-corridor', 'stair-souterrain-stair-hall-ground-floor'),
-      // Fine: a door leads into the rooms on both sides of its wall, a stair into both its ends.
       entrance('e-ok-door', 'souterrain-bed-room', 'door-souterrain-corridor-bed-room'),
       entrance('e-ok-door-2', 'souterrain-corridor', 'door-souterrain-corridor-bed-room'),
-      // ... and a door where two rooms meet without a wall into both of them.
       entrance('e-ok-open-end', 'souterrain-kitchen', 'door-souterrain-corridor-patio'),
     );
     expect(issuesOf(home)).toEqual([
@@ -1030,7 +999,6 @@ describe('finishes', () => {
     source: 'estimated-from-photo' as const,
     ...rest,
   });
-  /** The first room of the lowest level: the only level whose rooms take finishes. */
   const souterrainRoom = (home: HomeModel) => home.rooms.find((r) => r.levelId === 'souterrain')!;
 
   it('accepts the mock home, which names no finish', () => {
@@ -1055,13 +1023,11 @@ describe('finishes', () => {
         expect(use.source).toBe('estimated-from-photo');
         expect(use.photos?.length, use.note).toBeGreaterThan(0);
         expect(use.note?.length, use.finish).toBeGreaterThan(0);
-        // A tint is taken from two photos, or carried over from the room it was measured in.
         if (use.tint && !use.note?.includes('measured there')) {
           expect(use.photos!.length, use.note).toBeGreaterThanOrEqual(2);
         }
       }
     }
-    // Every room of the souterrain is decided, surface by surface.
     for (const room of home.rooms.filter((r) => r.levelId === 'souterrain')) {
       expect(Object.keys(room.finishes ?? {}).sort(), room.id).toEqual([
         'ceiling',
@@ -1206,7 +1172,6 @@ describe('finishes', () => {
           'only rooms of the lowest level ("souterrain") take finishes',
       })),
     );
-    // Even an empty object: the field itself is not allowed there.
     home.rooms.find((r) => r.id === 'first-floor-interior')!.finishes = {};
     delete home.rooms.find((r) => r.id === 'ground-floor-interior')!.finishes;
     expect(issuesOf(home)).toHaveLength(1);

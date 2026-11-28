@@ -1,22 +1,17 @@
 import { type HomeModel, openingTouchesRoom, wallLength } from './home-model';
 import type { TypeId } from '../catalog/ids';
 
-/** A use of a catalogue type that lives in the home model (git), not in the database. */
 export interface ModelUse {
   id: string;
   typeId: TypeId;
   name: string;
   kind: 'openings';
   placement: 'wall' | 'roof' | 'fence' | 'outbuilding';
-  /** The level of the wall (roof windows: the highest level, under the roof); null outside. */
   levelId: string | null;
-  /** Rooms the opening touches (both rooms for an interior door). */
   roomIds: string[];
-  /** For fit checks: the opening's width and height (a gate: its fence line's length). */
   hole?: { width: number; height: number };
 }
 
-/** Every opening, outbuilding opening, roof window and gate of a home, in document order. */
 export function modelUses(model: HomeModel): ModelUse[] {
   const walls = new Map(model.walls.map((w) => [w.id, w]));
   const uses: ModelUse[] = model.openings.map((o) => {

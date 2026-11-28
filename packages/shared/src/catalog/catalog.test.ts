@@ -273,7 +273,6 @@ describe('catalog', () => {
       /only placed pieces have a mounting/,
     );
     expect(() => createCatalog([{ ...light, placement: 'wall' }])).toThrow(/are placed/);
-    // Outdoor pieces are the garden family and stand on the ground.
     const pergola = type('garden.pergola');
     expect(() => createCatalog([{ ...pergola, family: 'furniture' }])).toThrow(/garden family/);
     expect(() => createCatalog([{ ...pergola, mounting: 'wall' }])).toThrow(/on the ground/);
@@ -338,17 +337,13 @@ describe('catalog', () => {
         },
       ]);
     expect(() => finishChoice('wood.veneer', 'plastic.matt')).not.toThrow();
-    // A finish the library does not have.
     expect(() => finishChoice('wood.veneer', 'wood.mahogany')).toThrow(
       /parameter "finish": "wood.mahogany" is not a finish of the library/,
     );
-    // A finish that exists, for floors: not for parts.
     expect(() => finishChoice('wood.oak-laminate', 'wood.veneer')).toThrow(
       /parameter "finish": the finish "wood.oak-laminate" is not for parts/,
     );
-    // Only the viewer draws it.
     expect(() => finishChoice('wood.veneer', 'cut.dark')).toThrow(/"cut.dark" is not for parts/);
-    // A plain choice may hold any values.
     expect(() =>
       createCatalog([
         {
@@ -380,7 +375,6 @@ describe('catalog', () => {
       expect(spec.tier).toBe('basic');
       for (const o of spec.options) expect(o.label).toBe(finishes.get(o.value)?.name);
     }
-    // The wall shelf's board: lacquer by default, as it has always looked, or oak veneer.
     expect(type('kitchen.wall-shelf').params.finish).toMatchObject({
       default: 'plastic.matt',
       options: [
@@ -390,7 +384,6 @@ describe('catalog', () => {
     });
     const shelf = type('kitchen.wall-shelf');
     expect(effectiveParams(shelf, { finish: 'wood.veneer' }).values.finish).toBe('wood.veneer');
-    // A stored value that is no option is ignored, never drawn.
     expect(effectiveParams(shelf, { finish: 'wood.oak-laminate' })).toMatchObject({
       values: { finish: 'plastic.matt' },
       ignored: ['finish'],
@@ -425,7 +418,6 @@ describe('catalog', () => {
         step: 0.05,
       });
     }
-    // Both wall window types share every parameter, so a git change of type keeps overrides valid.
     expect(type('window.casement').params).toEqual(type('window.tilt-turn').params);
   });
 });
@@ -462,7 +454,6 @@ describe('basic overrides', () => {
     expect(issues({ frameColor: 'white' })).toEqual(['frameColor']);
     expect(issues({ glassOpacity: 0.5 })).toEqual(['']);
     expect(issues({ colour: '#ffffff' })).toEqual(['']);
-    // Fractions from 0 to 1, choices among their options only.
     expect(issues({ shutterClosed: 1.2 })).toEqual(['shutterClosed']);
     expect(issues({ curtainClosed: -0.1 })).toEqual(['curtainClosed']);
     expect(issues({ shutter: 'half' })).toEqual(['shutter']);
@@ -553,7 +544,7 @@ describe('openingFitIssues', () => {
 
 describe('furnitureFitIssues', () => {
   const bed = type('furniture.bed');
-  const values = defaultParams(bed); // 1.6 x 2.0
+  const values = defaultParams(bed);
   const square = {
     outline: outline([
       [0, 0],
@@ -562,7 +553,6 @@ describe('furnitureFitIssues', () => {
       [0, 3],
     ]),
   };
-  // An L: 4 x 4 without its north-east quarter (x > 2, z < 2).
   const ell = {
     outline: outline([
       [0, 0],
@@ -581,13 +571,11 @@ describe('furnitureFitIssues', () => {
   });
 
   it('checks the rotated footprint', () => {
-    // 2.0 m along x once turned a quarter: still fits 3 m, but not when pushed to the side.
     const turned = { rotationY: Math.PI / 2 };
     expect(furnitureFitIssues(bed, values, { x: 1.5, z: 1.5, ...turned }, square)).toEqual([]);
     expect(furnitureFitIssues(bed, values, { x: 0.5, z: 1.5, ...turned }, square)).toEqual([
       'The bed (160.0 cm × 200.0 cm) reaches outside the room',
     ]);
-    // Turned 45°, the diagonal (2.56 m) needs more room than the 3 m square gives at its centre.
     expect(
       furnitureFitIssues(
         bed,
@@ -607,7 +595,6 @@ describe('furnitureFitIssues', () => {
   });
 
   it('catches a corner of a concave room that pokes into the footprint', () => {
-    // A square room with a thin wall spike from its south side up to (2, 2).
     const spiked = {
       outline: outline([
         [0, 0],
@@ -619,10 +606,8 @@ describe('furnitureFitIssues', () => {
         [0, 4],
       ]),
     };
-    // Every corner of the bed (x 1.2–2.8, z 1.5–3.5) is in the room; the spike's tip is in the bed.
     expect(furnitureFitIssues(bed, values, { x: 2, z: 2.5, rotationY: 0 }, spiked)).toHaveLength(1);
     expect(furnitureFitIssues(bed, values, { x: 1, z: 1.2, rotationY: 0 }, spiked)).toEqual([]);
-    // Flush with the tip is fine.
     expect(furnitureFitIssues(bed, values, { x: 2, z: 1, rotationY: 0 }, spiked)).toEqual([]);
   });
 
@@ -635,7 +620,6 @@ describe('furnitureFitIssues', () => {
         [0, 1.2],
       ]),
     };
-    // A 1.1 m disc at (0.56, 0.56) stays inside the box of the triangle but not the triangle.
     expect(
       furnitureFitIssues(table, defaultParams(table), { x: 0.6, z: 0.6, rotationY: 0 }, square),
     ).toEqual([]);

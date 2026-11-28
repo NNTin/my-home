@@ -1,13 +1,6 @@
 import { defineType } from '../types';
 import { choice, color, count, fixedLength, fraction, number } from './specs';
 
-/**
- * The standard German uPVC window (`catalog/openings/window.ts` in the web app): a frame
- * (Blendrahmen) set back in the wall, a sash (Flügel) per division with its glass, a handle on the
- * sash's opening side, an inside window board (Fensterbank innen) and an outside sill (Fensterbank
- * außen). Optional per use: a roller shutter (Rollladen) with its box outside on the facade or inside
- * over the window, and a curtain on a rod in the room. "Left" and "right" are as seen from the room.
- */
 const wallWindowParams = {
   frameColor: color('Frame colour', '#f7f7f5'),
   sashes: count('Sashes', 1, 1, 4, { minWidth: 0.25, one: 'sash', other: 'sashes' }),

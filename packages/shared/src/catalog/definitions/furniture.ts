@@ -1,8 +1,6 @@
 import { defineType } from '../types';
 import { color, count, fixedLength, length } from './specs';
 
-// Drawn by the piece modules in apps/web/src/catalog/furniture/<name>/index.ts.
-
 export const bed = defineType({
   id: 'furniture.bed',
   kind: 'furniture',

@@ -1,13 +1,6 @@
 import { defineType } from '../types';
 import { choice, color, fixedLength, length } from './specs';
 
-// The `fixtures` kind: built into the home, placed per environment like furniture (a placement
-// each). Drawn by the piece modules in apps/web/src/catalog/fixture/<name>/index.ts.
-//
-// Every placed fixture keeps its placement id for good (`souterrain-downlight-3`: issued once,
-// never reused, kept through moves, edits and the trash; docs/userdata.md), which is what a
-// smart-home link can refer to. So a type id here never changes once used.
-
 export const downlight = defineType({
   id: 'fixture.downlight',
   kind: 'fixtures',

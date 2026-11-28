@@ -4,18 +4,14 @@ import type { ParamValues } from '../catalog/params';
 import type { CatalogType } from '../catalog/types';
 
 const EPS = 1e-6;
-/** A corner on the room's outline (flush with a wall) still fits: 1 mm. */
-const TOLERANCE = 1e-3;
+const FIT_TOLERANCE_M = 1e-3;
+const ELLIPSE_SAMPLES = 16;
 
 const numberOf = (values: ParamValues, key: string): number | undefined => {
   const value = values[key];
   return typeof value === 'number' ? value : undefined;
 };
 
-/**
- * Why the values do not fit the hole of an opening, as sentences (empty when they fit). For now:
- * every counted part with a minimum width (a sash, a leaf) needs that much of the hole's width.
- */
 export function openingFitIssues(
   type: CatalogType,
   values: ParamValues,
@@ -36,10 +32,6 @@ export function openingFitIssues(
   return issues;
 }
 
-/**
- * A piece of furniture's size from its parameters: `width`, `depth` (or `length`, along the bed)
- * and `height`; a round piece's `diameter` is its width and depth.
- */
 export function furnitureSize(values: ParamValues): {
   width: number;
   depth: number;
@@ -49,18 +41,16 @@ export function furnitureSize(values: ParamValues): {
   return {
     width: numberOf(values, 'width') ?? diameter ?? 0,
     depth: numberOf(values, 'depth') ?? numberOf(values, 'length') ?? diameter ?? 0,
-    // A piece with a diameter and no height (a log lying down) is as high as it is thick.
     height: numberOf(values, 'height') ?? diameter ?? 0,
   };
 }
 
-/** Footprint points in the local frame: the rectangle's corners, or 16 samples of the ellipse. */
 function footprintPoints(type: CatalogType, values: ParamValues): [number, number][] {
   const { width, depth } = furnitureSize(values);
   const [rx, rz] = [width / 2, depth / 2];
   if (type.footprint === 'ellipse') {
-    return Array.from({ length: 16 }, (_, i) => {
-      const a = (i / 16) * 2 * Math.PI;
+    return Array.from({ length: ELLIPSE_SAMPLES }, (_, i) => {
+      const a = (i / ELLIPSE_SAMPLES) * 2 * Math.PI;
       return [Math.cos(a) * rx, Math.sin(a) * rz];
     });
   }
@@ -72,7 +62,6 @@ function footprintPoints(type: CatalogType, values: ParamValues): [number, numbe
   ];
 }
 
-/** Whether (x, z) is inside the polygon and more than `TOLERANCE` from its edges. */
 function strictlyInside(x: number, z: number, polygon: [number, number][]): boolean {
   let inside = false;
   let distance = Infinity;
@@ -84,16 +73,9 @@ function strictlyInside(x: number, z: number, polygon: [number, number][]): bool
     const t = length2 ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / length2)) : 0;
     distance = Math.min(distance, Math.hypot(x - ax - t * dx, z - az - t * dz));
   });
-  return inside && distance > TOLERANCE;
+  return inside && distance > FIT_TOLERANCE_M;
 }
 
-/**
- * Why a piece of furniture at a position does not fit its room (empty when it fits, or without a
- * room). The rotation is three.js `rotation.y`: a local point (x, z) lands at
- * `(x cos r + z sin r, -x sin r + z cos r)`, as in the web editor. It does not fit when a corner
- * of its footprint is outside the room, or, in a concave room, when a corner of the room pokes
- * into the footprint.
- */
 export function furnitureFitIssues(
   type: CatalogType,
   values: ParamValues,
@@ -108,7 +90,8 @@ export function furnitureFitIssues(
   ]);
   const outside = footprint.some(
     ([px, pz]) =>
-      !insideOutline(px, pz, room.outline) && distanceToOutline(px, pz, room.outline) > TOLERANCE,
+      !insideOutline(px, pz, room.outline) &&
+      distanceToOutline(px, pz, room.outline) > FIT_TOLERANCE_M,
   );
   const poking = room.outline.some((p) => strictlyInside(p.x.value, p.z.value, footprint));
   if (!outside && !poking) return [];

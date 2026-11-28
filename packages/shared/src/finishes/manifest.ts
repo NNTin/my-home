@@ -1,19 +1,11 @@
 import { deviceTextureFiles, textureFiles, textureMemoryBytes, type DeviceClass } from './textures';
 import type { Finish, ListedFinish } from './types';
 
-/**
- * The asset manifest `apps/web/src/finishes/ASSETS.md`: every texture file with its source,
- * licence, size and SHA-256. `tools/finishes/fetch.mjs` writes it and a unit test of the web app
- * compares it with the files, so the text is made in one place.
- */
-
-/** What is known of a file on disk, by its path under the textures folder. */
 export type FileFacts = ReadonlyMap<string, { bytes: number; sha256: string }>;
 
 const kb = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`;
 const mb = (bytes: number) => `${(bytes / 1_000_000).toFixed(2)} MB`;
 
-/** What a device downloads and holds for these finishes. */
 export function deviceTotals(finishes: readonly Finish[], device: DeviceClass, files: FileFacts) {
   const fetched = finishes.flatMap((f) => deviceTextureFiles(f, device));
   return {
@@ -23,7 +15,6 @@ export function deviceTotals(finishes: readonly Finish[], device: DeviceClass, f
   };
 }
 
-/** The manifest's text. A file missing from `files` is listed as missing, which fails the test. */
 export function assetManifest(finishes: readonly ListedFinish[], files: FileFacts): string {
   const textured = finishes.filter((f) => f.texture);
   const all = textured.flatMap(textureFiles);

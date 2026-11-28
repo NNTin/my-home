@@ -6,20 +6,6 @@ import { wallsAbout } from './definitions/walls.about';
 import { finishes, type FinishLibrary } from './library';
 import { TEXTURE_LICENCE, TEXTURE_PROVIDERS, type FinishAbout, type ListedFinish } from './types';
 
-/**
- * The finishes with what is said about them: a description each, and for a textured one the
- * source of its texture. The viewer draws without either, so they are no part of the library it
- * loads (`library.ts`): the catalogue page, the asset manifest and the fetch tool read this
- * list. It is an entry of its own, `@my-home/shared/finish-listing`, and not part of the
- * package's index: a bundler puts a module where its first importer is, and the index is in the
- * viewer's first chunk.
- */
-
-/**
- * Joins a library with what is said about its finishes. Throws on a finish without a
- * description, a textured one without a CC0 source, a plain one with a source, and an entry for
- * no finish, so a broken definition fails at import, in every test run.
- */
 export function createFinishListing(
   library: FinishLibrary,
   about: Readonly<Record<string, FinishAbout>>,
@@ -49,10 +35,6 @@ export function createFinishListing(
   });
 }
 
-/**
- * The groups' texts as one record. Throws on a finish that two groups describe: spreading the
- * groups into one object would keep the later entry and say nothing.
- */
 export function joinAbout(
   groups: readonly Readonly<Record<string, FinishAbout>>[],
 ): Record<string, FinishAbout> {
@@ -66,7 +48,6 @@ export function joinAbout(
   return joined;
 }
 
-/** Every finish with its description and source, in library order. */
 export const finishListing: readonly ListedFinish[] = createFinishListing(
   finishes,
   joinAbout([floorsAbout, wallsAbout, exteriorAbout, groundAbout, partsAbout]),

@@ -27,7 +27,6 @@ const bed: SeedPlacement = {
   params: { width: 1.8 },
 };
 
-// CI: every seed in data/homes is valid, fits its home and the catalogue, and is canonical.
 describe('the seeds in data/homes', () => {
   it('has the seed of home.json', () => {
     expect(seedFiles).toContain('home.seed.json');
@@ -76,7 +75,6 @@ describe('seedIssues', () => {
     expect(paths({ placements: [{ ...bed, id: home.rooms[0]!.id }] })).toEqual([
       'placements[0].id',
     ]);
-    // An outdoor piece stands outside the rooms: on the patio, not in the bed room.
     const pergola = { ...bed, id: 'souterrain-pergola-1', typeId: 'garden.pergola', params: {} };
     expect(paths({ placements: [{ ...pergola, position: { x: 16, z: -4 } }] })).toEqual([]);
     expect(seedIssues(seed({ placements: [pergola] }), home)).toEqual([
@@ -217,7 +215,6 @@ describe('mounting and elevation in the seed', () => {
     expect(issues(light)).toEqual([
       'A piece under the ceiling has no elevation: it hangs at the ceiling',
     ]);
-    // A downlight without a mounting stands on the floor: not one of its mountings.
     expect(
       issues({ ...light, mounting: undefined, elevation: undefined } as SeedPlacement),
     ).toEqual(['A downlight cannot be mounted on the floor']);

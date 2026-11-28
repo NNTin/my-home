@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { Id } from './home-model';
 
-/** A stored home without its model, as listed by `GET /api/homes`. */
 export const HomeSummary = z.object({
   id: Id,
   name: z.string().min(1).max(200),
@@ -24,7 +23,6 @@ export type ListHomesResponse = z.infer<typeof ListHomesResponse>;
 export const HomeParams = z.object({ id: Id });
 export type HomeParams = z.infer<typeof HomeParams>;
 
-/** Body of every 4xx/5xx response; validation failures list path-based `issues`. */
 export const ApiError = z.object({
   statusCode: z.number().int(),
   error: z.string(),

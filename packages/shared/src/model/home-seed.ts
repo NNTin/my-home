@@ -8,27 +8,10 @@ import { Id, type HomeModel } from './home-model';
 import { Subject } from './subjects';
 import { Actor, Elevation, MAX_NOTE_LENGTH, PlacementMounting, PlanPosition } from './userdata';
 
-/**
- * A home's seed (`data/homes/<home>.seed.json`, docs/deployment.md § The seed comes from git): how
- * the catalogue is used in the home, versioned in git like the home file. Every deploy makes the
- * environment's `userdata` match it: the active placements with their basic params, the opening
- * overrides and the notes (on uses of the home and on types). Not in it: history, issued ids,
- * photos, photo requests and the home settings.
- *
- * The file is canonical (`formatSeed`): lists sorted by stable id, keys in a fixed order, params
- * sorted by key, so a pull request's diff shows only what changed.
- */
-
 export const SEED_SCHEMA_VERSION = 1;
 
-/**
- * How history marks the seed's changes: actor `system` (an existing value, so an api from before
- * the seed still reads them during a rollout and after a rollback) with this `actorName`; an
- * import through the api appends who sent it: `seed import by nntin-bot`.
- */
 export const SEED_ACTOR_NAME = 'seed';
 
-/** Whether a history entry is a change the seed made (a deploy's sync or a seed import). */
 export const isSeedChange = (entry: { actor: string; actorName: string | null }) =>
   entry.actor === 'system' &&
   (entry.actorName === SEED_ACTOR_NAME ||
@@ -49,7 +32,6 @@ export const SeedPlacement = z.strictObject({
 });
 export type SeedPlacement = z.infer<typeof SeedPlacement>;
 
-/** The basic-parameter overrides of a git use; `typeId` is the use's type in the home model. */
 export const SeedOpeningOverride = z.strictObject({
   useId: Id,
   typeId: TypeId,
@@ -57,7 +39,6 @@ export const SeedOpeningOverride = z.strictObject({
 });
 export type SeedOpeningOverride = z.infer<typeof SeedOpeningOverride>;
 
-/** A note on a type (environment-wide) or on a use of this home, with who wrote it and when. */
 export const SeedNote = z.strictObject({
   id: z.uuid(),
   subject: Subject,
@@ -85,10 +66,6 @@ const sortedParams = (params: ParamValues): ParamValues =>
 
 const noteKey = (n: SeedNote) => `${n.subject.kind}\u0000${n.subject.id}\u0000${n.createdAt}`;
 
-/**
- * The seed in canonical form: placements by id, overrides by use id, notes by subject, then
- * creation time and id; every object's keys in schema order and params by key.
- */
 export function canonicalSeed(seed: HomeSeed): HomeSeed {
   return {
     schemaVersion: seed.schemaVersion,
@@ -123,14 +100,8 @@ export function canonicalSeed(seed: HomeSeed): HomeSeed {
   };
 }
 
-/** The seed file's text: canonical, two-space JSON with a final newline (stable under Prettier). */
 export const formatSeed = (seed: HomeSeed) => `${JSON.stringify(canonicalSeed(seed), null, 2)}\n`;
 
-/**
- * The seed with every placement's and override's params as the api stores them (parsed with the
- * type's basic schema: colours lower-cased). Params that do not parse are kept: `seedIssues`
- * reports them.
- */
 export function normalizeSeed(seed: HomeSeed): HomeSeed {
   const normalize = (typeId: string, params: ParamValues) => {
     const type = catalog.get(typeId);
@@ -147,7 +118,6 @@ export function normalizeSeed(seed: HomeSeed): HomeSeed {
   });
 }
 
-/** An empty seed: a home with no placements, overrides or notes. */
 export const emptySeed = (homeId: string): HomeSeed => ({
   schemaVersion: SEED_SCHEMA_VERSION,
   homeId,
@@ -161,7 +131,6 @@ export interface SeedIssue {
   message: string;
 }
 
-/** Every id anywhere in a home document (a placement id must not clash with one). */
 function modelIds(value: unknown, into = new Set<string>()): Set<string> {
   if (Array.isArray(value)) for (const item of value) modelIds(item, into);
   else if (value && typeof value === 'object') {
@@ -173,15 +142,6 @@ function modelIds(value: unknown, into = new Set<string>()): Set<string> {
   return into;
 }
 
-/**
- * Why a seed does not fit its home and the catalogue (empty when it does): every placement's type
- * is a furniture, fixture or outdoor type (an outdoor one outside the rooms), its mounting one the type
- * allows (`mountingsFor`), its params
- * are valid basic params, its level exists and its id
- * is unique and not a home-model id; every override is of a use in the model, for the use's
- * current type, with valid params that fit the hole; every note's type is in the catalogue and
- * its use in the model or the seed's placements; ids are unique.
- */
 export function seedIssues(seed: HomeSeed, model: HomeModel): SeedIssue[] {
   const issues: SeedIssue[] = [];
   const add = (path: string, message: string) => issues.push({ path, message });
@@ -263,8 +223,6 @@ export function seedIssues(seed: HomeSeed, model: HomeModel): SeedIssue[] {
   return issues;
 }
 
-// Requests and responses.
-
 export const SeedParams = z.object({ homeId: Id });
 
 const Ids = z.array(z.string());
@@ -272,17 +230,13 @@ const Ids = z.array(z.string());
 export const SeedNoteChanges = z.object({ created: Ids, updated: Ids, deleted: Ids });
 export type SeedNoteChanges = z.infer<typeof SeedNoteChanges>;
 
-/** What applying a seed changed in one home; every list empty = unchanged. */
 export const SeedChanges = z.object({
   homeId: Id,
   placements: z.object({ created: Ids, updated: Ids, restored: Ids, removed: Ids }),
-  /** `set`: created or changed; `cleared`: emptied, as the seed does not have it (rows are kept). */
   openingOverrides: z.object({ set: Ids, cleared: Ids }),
-  /** Notes on the home's uses. */
   notes: SeedNoteChanges,
 });
 export type SeedChanges = z.infer<typeof SeedChanges>;
 
-/** `PUT /api/homes/:homeId/seed`: what the import changed (type notes are environment-wide). */
 export const SeedSyncReport = z.object({ homes: z.array(SeedChanges), typeNotes: SeedNoteChanges });
 export type SeedSyncReport = z.infer<typeof SeedSyncReport>;

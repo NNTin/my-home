@@ -5,7 +5,6 @@ export const exterior: Finish[] = [
     id: 'render.facade',
     name: 'Facade render',
     surfaces: ['facade'],
-    // Relief only: the colour is the tint.
     texture: { id: 'render-facade', maps: ['normal'] },
     tileSize: 1.8,
     tint: '#ded8ca',

@@ -1,10 +1,6 @@
 import type { FinishAbout } from '../types';
 import { polyHaven } from './source';
 
-/**
- * What the catalogue page and the asset manifest say about the finishes of `walls.ts`
- * (`../listing.ts`). A module of its own: the viewer's first chunk holds none of it.
- */
 export const wallsAbout: Record<string, FinishAbout> = {
   'plaster.fine': {
     description: 'Painted fine plaster: a colour with a light relief, for walls and ceilings.',
