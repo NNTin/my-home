@@ -248,8 +248,15 @@ export const yamlComments = (source) => {
   return out.sort((a, b) => a.line - b.line);
 };
 
-const yamlFindings = (text) =>
-  yamlComments(text).filter(({ text: comment }) => !/^#\s*yaml-language-server:/.test(comment));
+const PINNED_ACTION = /^\s*(?:-\s+)?uses:\s+[\w./-]+@[0-9a-f]{40} # v\d+(?:\.\d+){0,2}$/;
+
+const yamlFindings = (text) => {
+  const lines = text.split('\n');
+  return yamlComments(text).filter(
+    ({ line, text: comment }) =>
+      !/^#\s*yaml-language-server:/.test(comment) && !PINNED_ACTION.test(lines[line - 1]),
+  );
+};
 
 const DOCKER_DIRECTIVE = /^#\s*(?:syntax|escape)=\S+\s*$/;
 

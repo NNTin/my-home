@@ -1,15 +1,10 @@
 name: CI
 
-# Every green build of main deploys to production (home.nntin.xyz); every green same-repo pull request push,
-# v* tag and manual dispatch deploys to the single shared staging environment (home-staging.nntin.xyz), where
-# the latest deploy wins. CI publishes images and a Helm chart (0.1.0-main.<run> / 0.1.0-staging.<run>) with the
-# image digests stamped in; Flux in NNTin/lair.nntin.xyz follows each channel. See docs/deployment.md.
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
-  # Deploys the selected branch or tag to staging, e.g. main to reset staging.
   workflow_dispatch:
 
 permissions:
@@ -24,16 +19,13 @@ env:
 
 jobs:
   changes:
-    # A pull request whose every changed file is documentation (docs-only.sh's allow-list) needs no deploy and no
-    # browser check: publish, deploy and staging-checks are skipped, and staging-checks-result says so. Pushes,
-    # tags and dispatches always run everything; so does any doubt (an error, an unreadable diff).
     runs-on: ubuntu-latest
     outputs:
       docs-only: ${{ steps.docs.outputs.docs-only }}
       files: ${{ steps.docs.outputs.files }}
     steps:
-      # Without the checkout the script is missing, and the verdict is "run everything".
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the base's docs-only script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         continue-on-error: true
         with:
@@ -46,12 +38,8 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -uo pipefail
-          # The base's copy of the script judges: a pull request that changes its list is not judged by its own.
-          # A base without it gives no script, and no script is "run everything".
           judge="$RUNNER_TEMP/docs-only.sh"
           git show "$BASE:.claude/skills/my-home-environments/scripts/docs-only.sh" > "$judge" || : > "$judge"
-          # Every commit of the pull request: its head against the merge base with its base.
-          # Only an exit 0 that ends in the line `docs-only` skips (an empty script exits 0 too).
           if verdict=$(bash "$judge" "$BASE" "$HEAD") && [ "$(tail -n1 <<<"$verdict")" = docs-only ]; then
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
             { echo 'files<<EOF'; sed '$d' <<<"$verdict"; echo EOF; } >> "$GITHUB_OUTPUT"
@@ -64,8 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # shellcheck is preinstalled on the runner; the skill tests are offline (gh is stubbed).
-      - run: shellcheck -x -P SCRIPTDIR .claude/skills/*/scripts/*.sh .claude/skills/*/tests/*.sh
+      - name: Shellcheck the skill scripts
+        run: shellcheck -x -P SCRIPTDIR .claude/skills/*/scripts/*.sh .claude/skills/*/tests/*.sh
       - run: for t in .claude/skills/*/tests/*.test.sh; do "$t"; done
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -78,8 +66,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      # The main chunk's growth and the lazy chunks against apps/web/bundle-budget.json.
-      - run: pnpm check:bundle
+      - name: Check the bundle budget
+        run: pnpm check:bundle
 
   test-postgres:
     runs-on: ubuntu-latest
@@ -148,14 +136,11 @@ jobs:
                 and .building.roof.type == "gable" and (.outdoorAreas | length) == 33'
           curl -fsS http://localhost:8080/api/homes/home/export | jq -e '.id == "home"'
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
-          # Deep links to the app's pages get index.html (the SPA fallback), revalidated on every
-          # load; unknown api paths are still the api's 404, not the fallback.
           for path in /catalog /catalog/ /catalog/furniture/furniture.bed; do
             curl -fsS -D page.headers "http://localhost:8080$path" | grep -q '<div id="root">'
             grep -qi '^cache-control: no-cache' page.headers
           done
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080/api/nope)" = 404
-          # The web app manifest and its icons (installable app).
           curl -fsS -D manifest.headers -o manifest.json http://localhost:8080/manifest.webmanifest
           grep -qi '^content-type: application/manifest+json' manifest.headers
           jq -e '.display == "standalone" and .start_url == "/"' manifest.json
@@ -182,7 +167,6 @@ jobs:
           jq -e '.params == {finish: "wood.veneer"}' <<<"$placed"
           curl -fsS "$base/homes/home/seed" -o seed.json
           jq -e --arg id "$id" '.placements | map(select(.id == $id))[0].params == {finish: "wood.veneer"}' seed.json
-          # Changed after the export, the import puts the exported choice back.
           version=$(jq -r '.version' <<<"$placed")
           curl -fsS -X PATCH "$base/homes/home/placements/$id" "${json[@]}" \
             -d "{\"version\":$version,\"params\":{\"finish\":\"plastic.matt\"}}" \
@@ -192,12 +176,10 @@ jobs:
           curl -fsS "$base/homes/home/placements" \
             | jq -e --arg id "$id" '.items | map(select(.id == $id))[0].params == {finish: "wood.veneer"}'
           curl -fsS "$base/homes/home/seed" | cmp - seed.json
-          # A finish that is no option of the type (a floor finish, an unknown one) is refused.
           for finish in wood.oak-laminate wood.mahogany; do
             test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/homes/home/placements" "${json[@]}" \
               -d "${shelf/wood.veneer/$finish}")" = 400
           done
-          # Leave the stack as it was for the steps that follow.
           jq '.placements |= map(select(.id != "'"$id"'"))' seed.json > empty.json
           curl -fsS -X PUT "$base/homes/home/seed" "${json[@]}" --data-binary @empty.json >/dev/null
           curl -fsS "$base/homes/home/placements" | jq -e --arg id "$id" '.items | all(.id != $id)'
@@ -205,7 +187,6 @@ jobs:
         run: |
           set -euo pipefail
           base=http://localhost:8080/api
-          # A 1200x900 PNG of noise, about 3 MB: bigger than nginx's default body limit, like a phone photo.
           python3 - <<'PY'
           import os, struct, zlib
           w, h = 1200, 900
@@ -227,27 +208,23 @@ jobs:
           curl -fsS "$base/photo-requests/$request" | jq -e --arg id "$id" '.status == "fulfilled" and .photoIds == [$id]'
           test "$(curl -fsS -o photo.webp -w '%{content_type}' "$base/photos/$id/image")" = image/webp
           sum=$(sha256sum < photo.webp)
-          # A stored photo uploaded again (the copy tool) is accepted and re-encoded like any upload.
           copy=$(curl -fsS -X POST "$base/homes/home/photos" \
             -F 'meta={"pose":{"position":{"x":0,"y":0,"z":0},"yaw":0,"pitch":0}}' -F 'image=@photo.webp' \
             | jq -er 'select(.image.width == 1200 and .image.contentType == "image/webp") | .id')
           curl -fsS -X DELETE "$base/photos/$copy" > /dev/null
           test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/photos/$copy/purge")" = 204
-          # Not an image: 415. Soft delete, trash, restore.
           test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$base/homes/home/photos" \
             -F "meta=$meta" -F 'image=@docker-compose.yml')" = 415
           curl -fsS -X DELETE "$base/photos/$id" | jq -e '.deletedAt != null and .purgeAt != null'
           curl -fsS "$base/homes/home/photos" | jq -e '.total == 0'
           curl -fsS "$base/homes/home/trash" | jq -e --arg id "$id" '.photos | map(.id) == [$id]'
           curl -fsS -X POST "$base/photos/$id/restore" | jq -e '.deletedAt == null'
-          # A staging deploy (the release job: reset public, migrate, sync the homes). Photos stay.
           docker compose run --rm --no-deps -e ALLOW_DATABASE_RESET=true -e RESET_PUBLIC=true \
             -e HOME_FILES=home.json api node dist/release.js
           curl -fsS "$base/homes" | jq -e '.items | map(.id) == ["home"]'
           curl -fsS "$base/photos/$id" | jq -e '.capturedRoomStatus == "current" and .room.id == "souterrain-kitchen"'
           curl -fsS "$base/photo-requests/$request" | jq -e '.status == "fulfilled"'
           test "$(curl -fsS "$base/photos/$id/image" | sha256sum)" = "$sum"
-          # A restart migrates again: still there.
           docker compose restart api
           docker compose up -d --no-build --wait --wait-timeout 120
           test "$(curl -fsS --retry 5 --retry-connrefused "$base/photos/$id/image" | sha256sum)" = "$sum"
@@ -256,10 +233,8 @@ jobs:
           set -euo pipefail
           base=http://localhost:8080/api
           home=$base/homes/home
-          # The JSON content type only with a body: Fastify answers 400 to an empty JSON body.
           agent=(-H 'X-My-Home-Actor: agent')
           json=(-H 'X-My-Home-Actor: agent' -H 'content-type: application/json')
-          # nginx passes the identity header on; the api maps the agent's username.
           curl -fsS "$base/whoami" -H 'X-Authentik-Username: nntin-bot' \
             | jq -e '. == {"username":"nntin-bot","actor":"agent","actorSource":"identity"}'
           curl -fsS "$base/whoami" "${agent[@]}" | jq -e '.actor == "agent" and .actorSource == "declared"'
@@ -278,38 +253,30 @@ jobs:
             | jq -e '.entry.action == "undo" and .use.overrides == {}'
           test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$home/uses/$id/history/$entry/undo")" = 409
           curl -fsS "$base/catalog/usage" | jq -e '.counts["furniture.bed"] >= 1'
-          # The declination is a setting on top of git's model.
           curl -fsS -X PUT "$home/settings" "${json[@]}" \
             --data '{"version":0,"magneticDeclination":{"value":2.5,"source":"measured"}}' | jq -e '.version == 1'
-          # A staging deploy (the release job): git's seed is authoritative, so the unexported
-          # placement goes to the trash (a `seed` change in its history); the declination stays.
           docker compose run --rm --no-deps -e ALLOW_DATABASE_RESET=true -e RESET_PUBLIC=true \
             -e HOME_FILES=home.json api node dist/release.js | tee release.log
           grep -q "release: home \"home\" seed applied: .*moved to the trash 1 ($id)" release.log
           curl -fsS "$home" | jq -e '.building.magneticDeclination.value == 2.5'
           curl -fsS "$home/uses/$id/history" | jq -e '.items | length == 4
             and .[0].actor == "system" and .[0].actorName == "seed" and .[0].action == "remove" and .[0].canUndo'
-          # A fresh database plus the seed equals the export, byte for byte.
           curl -fsS "$home/seed" | diff - data/homes/home.seed.json
-          # A production deploy: no reset, sync only home.json; nothing changes.
           docker compose run --rm --no-deps -e HOME_FILES=home.json api node dist/release.js \
             | tee release.log
           grep -q 'release: home "home" unchanged' release.log
           grep -q 'release: home "home" seed unchanged' release.log
           curl -fsS "$home/uses/$id/history" | jq -e '.items | length == 4'
-          # An invalid home file fails the release before writing anything.
           if docker compose run --rm --no-deps -e HOME_FILES=home.json,missing.json api node dist/release.js; then
             echo 'the release job accepted a missing home file' >&2
             exit 1
           fi
           curl -fsS "$base/homes" | jq -e '[.items[].id] == ["home"]'
-          # The rollback path stays available: the older entry points still run.
           docker compose run --rm --no-deps api node dist/migrate.js
           curl -fsS -X PUT "$home/settings" "${json[@]}" --data '{"version":1,"magneticDeclination":null}' \
             | jq -e '.version == 2'
           curl -fsS "$home/placements?include=removed" \
             | jq -e --arg id "$id" 'any(.items[]; .id == $id and .removedAt != null)'
-          # An import (export → import) changes nothing; the seed's placements are there.
           curl -fsS "$home/seed" -o seed.json
           curl -fsS -X PUT "$home/seed" "${json[@]}" --data @seed.json \
             | jq -e '.homes[0].placements.created == [] and .homes[0].openingOverrides.set == []'
@@ -332,8 +299,6 @@ jobs:
       - run: bash tools/check-chart.sh
 
   publish:
-    # Fork pull requests are validated only: no secrets, no images, no deploy.
-    # Nor a pull request that changes documentation only (the job changes).
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
       && needs.changes.outputs.docs-only != 'true'
@@ -362,7 +327,6 @@ jobs:
           short=${revision:0:7}
           channel=staging
           [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && channel=main
-          # main: :main :sha-<short>; PR: :pr-<n> :sha-<short>; v* tag: :vX.Y.Z (+ :latest on main); dispatch: :sha-<short>.
           tags=(sha-$short)
           if [ -n "$PR" ]; then
             tags+=(pr-$PR)
@@ -400,7 +364,6 @@ jobs:
           file: apps/api/Dockerfile
           push: true
           tags: ${{ steps.tags.outputs.api }}
-          # source links the package to this repository, so the workflow token can manage its versions.
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
@@ -414,7 +377,6 @@ jobs:
           file: apps/web/Dockerfile
           push: true
           tags: ${{ steps.tags.outputs.web }}
-          # source links the package to this repository, so the workflow token can manage its versions.
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
@@ -422,9 +384,6 @@ jobs:
           cache-to: type=gha,scope=web,mode=max
 
   deploy:
-    # One deploy per environment at a time. A newer pending deploy replaces an older pending one, and the chart
-    # is only published here, so the latest deploy wins and two deploys never race. GitHub records each run as a
-    # deployment of the environment and marks the previous one inactive, which the pull request shows.
     needs: publish
     runs-on: ubuntu-latest
     permissions:
@@ -462,7 +421,6 @@ jobs:
           echo "### Published my-home $version" >> "$GITHUB_STEP_SUMMARY"
           echo "Commit \`$REVISION\` → $CHANNEL (https://$HOST)" >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until the environment runs this commit
-        # Flux polls the chart channel every 2 minutes; the pre-deploy hook migrates (staging: resets) first.
         run: |
           set -uo pipefail
           for attempt in $(seq 1 90); do
@@ -509,7 +467,6 @@ jobs:
           NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
           SHARD: ${{ matrix.shard }}
         run: |
-          # The shard in an artifact's name: 2/4 is 2-of-4.
           echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
           if [ -n "$NNTIN_BOT_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -529,7 +486,6 @@ jobs:
         if: steps.token.outputs.present == 'true'
         run: |
           set -euo pipefail
-          # The first try installs them; if Chromium then lacks system libraries, those are installed too.
           if ! "$SCRIPTS/screenshot.sh" --check; then
             (cd "$HOME/.cache/my-home-environments/playwright" && node_modules/.bin/playwright install-deps chromium)
             "$SCRIPTS/screenshot.sh" --check
@@ -540,9 +496,8 @@ jobs:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
           SHARD: ${{ matrix.shard }}
         run: '"$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}'
-      # Canvas shots of the model only (no UI, no photo): the two shoots and their differences. One part per shard;
-      # staging-checks-result merges them into visual-diff-<commit>.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload the visual diff's canvas shots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.token.outputs.present == 'true' && matrix.check == 'visual-diff'
         with:
           name: visual-diff-${{ needs.publish.outputs.revision }}-shard-${{ steps.token.outputs.part }}
@@ -554,8 +509,6 @@ jobs:
           retention-days: 14
 
   staging-checks-result:
-    # One result for the browser checks: fails if any shard failed, was cancelled or skipped though staging was
-    # deployed; lists every staging-checks job. Merges the visual diff's shards into visual-diff-<commit>.
     needs: [changes, publish, deploy, staging-checks]
     if: always()
     runs-on: ubuntu-latest
