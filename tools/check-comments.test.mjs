@@ -84,6 +84,23 @@ describe('the baseline', () => {
     );
   });
 
+  it('fails on a reference in a comment where the baseline allows the comment', () => {
+    write('apps/web/src/a.ts', 'export const a = 1;\n// One.\n// Two (#63).\n');
+    write('tools/b.sh', '#!/usr/bin/env bash\n# Three, PR 4.\necho "# not one"\n');
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /apps\/web\/src\/a\.ts:3 {2}No issue or pull request reference/);
+    assert.match(result.stderr, /tools\/b\.sh:2 {2}No issue or pull request reference/);
+    assert.match(result.stderr, /2 issue or pull request references: no baseline allows one/);
+  });
+
+  it('never counts a reference in the baseline', () => {
+    write('apps/web/src/a.ts', 'export const a = 1;\n// One.\n// Two (#63).\n');
+    assert.equal(run('--update').status, 0);
+    assert.deepEqual(baseline(), { 'apps/web/src/a.ts': 1, 'tools/b.sh': 1 });
+    assert.equal(run().status, 1);
+  });
+
   it('lowers a count with --update, and removes a file that has none', () => {
     write('apps/web/src/a.ts', 'export const a = 1;\n// One.\n');
     write('tools/b.sh', '#!/usr/bin/env bash\n');
