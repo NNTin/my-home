@@ -7,7 +7,6 @@ import { testPlacement } from '../test/fixtures';
 import { stubScreen } from '../test/screen';
 import { isEditMode } from './editMode';
 
-// jsdom has no WebGL: the canvas is replaced by a stub exposing what it was asked to draw.
 let lastScene: SceneProps | undefined;
 vi.mock('../scene/Scene', () => ({
   Scene: (props: SceneProps) => {
@@ -18,7 +17,6 @@ vi.mock('../scene/Scene', () => ({
 
 const furniture = () => lastScene?.furniture ?? [];
 const panel = () => within(screen.getByRole('region', { name: 'Furniture' }));
-/** "Edit": the painted switch (sakuga-toggle, its fallback here): on is edit mode. */
 const toggle = () => screen.getByRole('switch', { name: 'Edit' });
 const badge = () => screen.queryByRole('status', { name: 'Edit mode' });
 const key = (k: string, mods: Partial<KeyboardEventInit> = {}) =>
@@ -38,7 +36,6 @@ async function open(mode?: Parameters<typeof stubScreen>[0]) {
 const writes = (api: ReturnType<typeof fakeApi>) =>
   api.fetch.mock.calls.filter(([, init]) => (init?.method ?? 'GET') !== 'GET');
 
-/** One pointer drag of the bed, as the scene reports it. */
 const drag = (to: [number, number]) => {
   const h = () => lastScene!.handlers;
   act(() => h().onMoveStart('bed-1'));
@@ -70,7 +67,6 @@ describe('edit mode on a desktop', () => {
     expect(furniture()[0]!.position).toEqual(before);
     expect(furniture()[0]!.rotationY).toBe(bed.rotationY);
 
-    // No editing shortcut works either.
     act(() => lastScene!.handlers.onSelect('bed-1'));
     key('r');
     key('d', { ctrlKey: true });
@@ -99,12 +95,10 @@ describe('edit mode on a desktop', () => {
     const selection = within(panel().getByLabelText('Selected item'));
     expect(panel().getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
     expect(selection.getByRole('link', { name: /Open piece page: Bed/ })).toBeInTheDocument();
-    // Escape closes it and gives the focus back to the label.
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Furniture' })).toBeNull();
     act(() => lastScene!.handlers.onSelect(undefined));
     expect(furniture()[0]!.selected).toBe(false);
-    // Deselected: the label goes with the outline.
     expect(screen.queryByRole('button', { name: /: details$/ })).toBeNull();
   });
 
@@ -164,7 +158,6 @@ describe('edit mode on a phone', () => {
     await open('portrait');
     expect(lastScene?.touch).toBe(true);
     expect(lastScene?.editable).toBe(false);
-    // Its splash rises over the view from the foot of the stage (§5.13).
     expect(toggle().closest('.stage-tools')).not.toBeNull();
     expect(
       within(screen.getByRole('toolbar', { name: 'Mode and level' })).queryByRole('switch'),

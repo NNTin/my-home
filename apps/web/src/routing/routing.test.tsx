@@ -32,7 +32,6 @@ describe('parseRoute', () => {
       { page: 'piece', kind: 'openings', typeId: 'window.tilt-turn' },
     ],
     ['/catalog/openings/gate.swing', { page: 'piece', kind: 'openings', typeId: 'gate.swing' }],
-    // Encoded ids are decoded first.
     [
       '/catalog/furniture/furniture%2Ebed',
       { page: 'piece', kind: 'furniture', typeId: 'furniture.bed' },
@@ -48,12 +47,12 @@ describe('parseRoute', () => {
     '/catalog//',
     '/catalog/furniture',
     '/catalog/furniture/',
-    '/catalog/outdoor/furniture.bed', // unknown kind
-    '/catalog/furniture/furniture.throne', // unknown type
-    '/catalog/openings/furniture.bed', // a type of another kind
-    '/catalog/furniture/Furniture.Bed', // not a type id
+    '/catalog/outdoor/furniture.bed',
+    '/catalog/furniture/furniture.throne',
+    '/catalog/openings/furniture.bed',
+    '/catalog/furniture/Furniture.Bed',
     '/catalog/furniture/furniture.bed/extra',
-    '/catalog/furniture/%E0%A4%A', // broken encoding
+    '/catalog/furniture/%E0%A4%A',
     '/index.html',
     '//',
     '/api/homes',
@@ -103,7 +102,6 @@ describe('navigation', () => {
     expect(where()).toMatchObject({ page: 'piece', typeId: 'furniture.bed' });
     expect(window.history.length).toBe(length + 1);
 
-    // The same address again adds nothing.
     act(() => navigate('/catalog/furniture/furniture.bed'));
     expect(window.history.length).toBe(length + 1);
   });
@@ -140,7 +138,6 @@ describe('scroll positions in history entries', () => {
     navigate('/catalog/furniture/furniture.bed');
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
     expect(window.history.state).toBeNull();
-    // A replace keeps the entry's state.
     window.history.replaceState({ scrollY: 12 }, '');
     navigate('/catalog/furniture/furniture.bed?p=x', { replace: true });
     expect(window.history.state).toEqual({ scrollY: 12 });
@@ -172,8 +169,6 @@ describe('scroll positions in history entries', () => {
 
 describe('Link', () => {
   const link = () => screen.getByRole('link', { name: 'Catalogue' });
-  // jsdom cannot load another document: whether the app took the click is recorded, and then
-  // the browser's own navigation is stopped.
   let leftToBrowser: boolean[] = [];
   const record = (e: Event) => {
     leftToBrowser.push(!e.defaultPrevented);

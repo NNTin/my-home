@@ -29,7 +29,6 @@ export function TopBar({
     <div className="topbar" role="toolbar" aria-label="Mode and level">
       <div className="topbar-row">
         <span className="hud-mode">Orbit</span>
-        {/* Walk is the primary (ドン) compact button (docs/design/hud.md §4.1). */}
         <SkButton
           className="hud-walk"
           size="compact"

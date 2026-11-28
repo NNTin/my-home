@@ -1,19 +1,7 @@
-/**
- * The HUD without Sakuga (docs/design/hud.md §7.5): each `sakuga-*` tag the app uses as a plain element without a
- * shadow root, its role and state as attributes on the host, Space and Enter handled, and the same events as the
- * real one. Its accessible name comes from its children or `label`, so Testing Library's
- * `getByRole('button', { name: 'Walk' })` finds it.
- *
- * Used twice: jsdom has no Sakuga (`test-setup.ts`), and a browser where `sakuga-hud` did not load or failed
- * (`main.tsx` runs after the deferred script either way): the HUD then works plain, without reactions. Only tags
- * still undefined are defined. `<sakuga-progress>` is not here: its wrapper has its own fallback.
- */
-
 const on = (el: Element, name: string, value: boolean) => el.toggleAttribute(name, value);
 const fire = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
 const isKey = (event: KeyboardEvent, ...keys: string[]) => keys.includes(event.key);
 
-/** A host that is its own control: focusable, Space and Enter act on it. */
 class Plain extends HTMLElement {
   static observedAttributes = ['disabled', 'label'];
   role_ = '';
@@ -25,7 +13,6 @@ class Plain extends HTMLElement {
   }
   connectedCallback() {
     if (this.role_) this.setAttribute('role', this.role_);
-    // The stand-in has no shadow root: the app's CSS draws it (styles.css, "Fallbacks").
     this.dataset.fallback = '';
     this.sync();
   }
@@ -55,7 +42,6 @@ class FallbackButton extends Plain {
   constructor() {
     super();
     this.addEventListener('keydown', (e) => {
-      // A link acts on Enter only, as a real one does.
       if (!isKey(e, ...(this.hasAttribute('href') ? ['Enter'] : [' ', 'Enter']))) return;
       e.preventDefault();
       this.click();
@@ -64,7 +50,6 @@ class FallbackButton extends Plain {
       if (this.disabled) return e.stopImmediatePropagation();
       if (this.getAttribute('type') === 'submit') this.closest('form')?.requestSubmit();
       const href = this.getAttribute('href');
-      // A link goes where it points, unless a listener took the click (the app's router: hud/SkLink).
       if (href !== null) queueMicrotask(() => e.defaultPrevented || location.assign(href));
     });
   }
@@ -72,7 +57,6 @@ class FallbackButton extends Plain {
     this.role_ = this.hasAttribute('href') ? 'link' : 'button';
     this.setAttribute('role', this.role_);
     super.sync();
-    // As the element: pressed="false" is a toggle that is off; no attribute, not a toggle.
     const pressed = this.getAttribute('pressed');
     if (pressed !== null) this.setAttribute('aria-pressed', String(pressed !== 'false'));
     else this.removeAttribute('aria-pressed');
@@ -84,12 +68,10 @@ class FallbackButton extends Plain {
   impact() {}
 }
 
-/** An icon button: a button named by its `label` (the icon is decoration). */
 class FallbackIconButton extends FallbackButton {
   static override observedAttributes = ['disabled', 'label', 'pressed', 'href', 'icon'];
 }
 
-/** A badge: a status (an alert when it warns), shown or not; a count is named by its `label` or hidden. */
 class FallbackBadge extends HTMLElement {
   static observedAttributes = ['shown', 'kind', 'count', 'label'];
   private own = false;
@@ -122,7 +104,6 @@ class FallbackBadge extends HTMLElement {
   }
 }
 
-/** The painted toggle: a switch, flipped by a click, Space or Enter. */
 class FallbackToggle extends Plain {
   static override observedAttributes = ['disabled', 'label', 'checked'];
   override role_ = 'switch';
@@ -214,14 +195,12 @@ class FallbackSlider extends Plain {
   override sync() {
     super.sync();
     this.setAttribute('aria-valuenow', String(this.value));
-    // The unit is read out too, as the element's (" m", "%").
     this.setAttribute('aria-valuetext', `${this.value}${this.getAttribute('unit') ?? '%'}`);
     this.setAttribute('aria-valuemin', String(this.num('min', 0)));
     this.setAttribute('aria-valuemax', String(this.num('max', 100)));
   }
 }
 
-/** A native input in the light DOM: React's wrapper hears its `input` and `change` bubble up. */
 class FallbackInput extends Plain {
   static override observedAttributes = ['disabled', 'label', 'placeholder', 'type'];
   input = document.createElement('input');
@@ -244,12 +223,10 @@ class FallbackInput extends Plain {
   }
 }
 
-/** Tabs from the `<option>` children, re-read when they change. */
 class FallbackTabs extends Plain {
   static override observedAttributes = ['label', 'selected'];
   private bar = document.createElement('span');
   private index = 0;
-  // The options changed (a home with other levels): read them again. Its own tab bar's changes are not theirs.
   private watch = new MutationObserver((list) => {
     if (list.some((m) => !this.bar.contains(m.target))) this.build();
   });
@@ -322,7 +299,6 @@ class FallbackTabs extends Plain {
   }
 }
 
-/** One choice of a few: a radiogroup of radio buttons from the `<option>` children, re-read when they change. */
 class FallbackSegmented extends HTMLElement {
   static observedAttributes = ['value', 'label'];
   private row = document.createElement('span');
@@ -373,7 +349,6 @@ class FallbackSegmented extends HTMLElement {
     this.current = options[at]?.value ?? '';
     const name = (o: HTMLOptionElement) => o.getAttribute('label') || (o.textContent ?? '');
     const buttons = [...this.row.children] as HTMLButtonElement[];
-    // The same options: only the choice moves (a rebuild would drop the focus a key has moved).
     const same =
       buttons.length === options.length &&
       buttons.every(
@@ -428,13 +403,11 @@ class FallbackToast extends Plain {
     this.sync();
     if (!this.status.isConnected) this.append(this.status);
   }
-  /** A warning's message is an alert, as the element's. */
   override sync() {
     this.status.setAttribute('role', this.getAttribute('kind') === 'warn' ? 'alert' : 'status');
   }
   show(text?: string) {
     this.status.textContent = text ?? this.getAttribute('message') ?? '';
-    // Hidden while it says nothing, as the element's toast is.
     this.status.hidden = !this.status.textContent;
     clearTimeout(this.timer);
     this.timer = setTimeout(
@@ -447,13 +420,11 @@ class FallbackToast extends Plain {
     this.status.textContent = '';
     this.status.hidden = true;
   }
-  /** Off the page: no timer left to fire. */
   disconnectedCallback() {
     clearTimeout(this.timer);
   }
 }
 
-/** A HUD part on a paper card: a region (a note's complementary, a dialog), named by `label`, gone while not shown. */
 class FallbackPanel extends HTMLElement {
   static observedAttributes = ['shown', 'label', 'kind'];
   private own: boolean | undefined;
@@ -481,10 +452,6 @@ class FallbackPanel extends HTMLElement {
   }
 }
 
-/**
- * A group that opens and closes: its `slot="summary"` child is the button. Closed, the page's CSS hides the rest
- * (styles.css, "Fallbacks"); in jsdom it stays in the DOM, as a closed `<details>`'s content does.
- */
 class FallbackFold extends HTMLElement {
   static observedAttributes = ['open'];
   get open() {
@@ -520,7 +487,6 @@ class FallbackFold extends HTMLElement {
   }
 }
 
-/** A paper card: a link with `href`, else a button; `selected` is its pressed (a link's current) state. */
 class FallbackCard extends FallbackButton {
   static override observedAttributes = ['disabled', 'label', 'selected', 'href', 'description'];
   get selected() {
@@ -545,10 +511,8 @@ class FallbackCard extends FallbackButton {
   }
 }
 
-/** The compass: a button named by its `label`, turned by the page's `--rose` (styles.css, "Fallbacks"). */
 class FallbackCompass extends FallbackButton {}
 
-/** The map's frame: its content is the app's; it places nothing (styles.css draws it). */
 class FallbackMap extends HTMLElement {
   connectedCallback() {
     this.dataset.fallback = '';
@@ -556,7 +520,6 @@ class FallbackMap extends HTMLElement {
   placed() {}
 }
 
-/** The movement pad's look: a knob the page moves with `move(dx, dy)` (styles.css draws them). */
 class FallbackPad extends HTMLElement {
   private knob = document.createElement('span');
   connectedCallback() {
@@ -568,21 +531,18 @@ class FallbackPad extends HTMLElement {
   }
 }
 
-/** The shutter's look: the control is the page's label or button around it (styles.css draws it). */
 class FallbackShutter extends HTMLElement {
   connectedCallback() {
     this.dataset.fallback = '';
   }
 }
 
-/** The phone's sheet: its size is the page's CSS, without the spring (styles.css, "Fallbacks"). */
 class FallbackSheet extends HTMLElement {
   connectedCallback() {
     this.dataset.fallback = '';
   }
 }
 
-/** The tags of `sakuga-hud` (apps/web/sakuga-plugin.ts `HUD_ELEMENTS`) and their plain stand-ins. */
 export const FALLBACKS: Record<string, CustomElementConstructor> = {
   'sakuga-button': FallbackButton,
   'sakuga-toggle': FallbackToggle,
@@ -604,12 +564,10 @@ export const FALLBACKS: Record<string, CustomElementConstructor> = {
   'sakuga-shutter': FallbackShutter,
 };
 
-/** Defines a plain stand-in for every HUD tag still undefined; returns the tags it defined. */
 export function installFallback(registry: CustomElementRegistry = customElements): string[] {
   const defined: string[] = [];
   for (const [tag, element] of Object.entries(FALLBACKS)) {
     if (registry.get(tag)) continue;
-    // A class can be defined once per registry: each tag gets its own subclass.
     registry.define(tag, class extends element {});
     defined.push(tag);
   }

@@ -8,35 +8,27 @@ import {
   type RefObject,
 } from 'react';
 
-/** How much of the screen the sheet takes: only its tabs, about half, or all of it. */
 export type SheetSnap = 'collapsed' | 'half' | 'full';
 
 export interface SheetTab<T extends string> {
   id: T;
   label: string;
   icon: string;
-  /** A count shown on the tab, when above zero (open photo requests). */
   badge?: number;
 }
 
-/** Share of the space below the top bar an open sheet takes, at the bottom and at the side. */
 const COMPACT_PERCENT = 28;
 const OPEN_SHARE = {
   bottom: { half: 0.5, full: 1 },
   side: { half: 0.45, full: 0.8 },
 };
 
-/**
- * The CSS size of the sheet at a snap point: its height at the bottom, its width at the side.
- * Collapsed, only the tab bar shows (`--sheet-collapsed` in the stylesheet).
- */
 export function sheetSize(snap: SheetSnap, side: boolean, compact = false): string {
   if (snap === 'collapsed') return 'var(--sheet-collapsed)';
   if (compact && !side && snap === 'half') return `${COMPACT_PERCENT}%`;
   return `${OPEN_SHARE[side ? 'side' : 'bottom'][snap] * 100}%`;
 }
 
-/** The snap point whose size is closest to `size`, both in pixels, for the end of a drag. */
 export function nearestSnap(
   size: number,
   available: number,
@@ -55,7 +47,6 @@ export function nearestSnap(
   )[0];
 }
 
-/** Pixels a pointer has to travel before a press on the tab bar counts as a drag. */
 const DRAG_THRESHOLD = 8;
 
 interface Props<T extends string> {
@@ -64,27 +55,18 @@ interface Props<T extends string> {
   onTab(id: T): void;
   snap: SheetSnap;
   onSnap(snap: SheetSnap): void;
-  /** At the right-hand side (a phone held across) instead of at the bottom. */
   side: boolean;
-  /** A short, read-only inspector uses a shallower middle snap in portrait. */
   compact?: boolean;
   children: ReactNode;
 }
 
 interface Drag {
   pointerId: number;
-  /** Pointer position along the drag axis, and the sheet's size, at the press. */
   from: number;
   size: number;
   moved: boolean;
 }
 
-/**
- * The phone's panel: a tab bar that is always there and one panel that opens above it (or beside
- * it). A tap on a tab opens its panel, a tap on the open tab or on the arrow closes it, and the
- * bar can be dragged between the snap points. The size while dragging stays in the DOM, so a
- * drag re-renders nothing.
- */
 export function Sheet<T extends string>({
   tabs,
   active,
@@ -102,7 +84,6 @@ export function Sheet<T extends string>({
   const open = snap !== 'collapsed';
   const axis = side ? 'width' : 'height';
 
-  // Some mobile browsers scroll the page under a drag in spite of `touch-action: none`.
   useEffect(() => {
     const element = bar.current;
     if (!element) return;
@@ -115,7 +96,6 @@ export function Sheet<T extends string>({
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     const element = sheet.current;
-    // A second finger does not take over a drag; a press that never became one is replaced.
     if (drag.current?.moved || !element || e.button > 0) return;
     const box = element.getBoundingClientRect();
     drag.current = { pointerId: e.pointerId, from: along(e), size: box[axis], moved: false };
@@ -126,18 +106,13 @@ export function Sheet<T extends string>({
     const d = drag.current;
     const element = sheet.current;
     if (!element || d?.pointerId !== e.pointerId) return;
-    // A mouse that moves over the bar with no button down is not dragging: its release was
-    // missed (outside the window).
     if (e.pointerType === 'mouse' && e.buttons === 0) return finish(e.pointerId);
-    // The sheet grows towards the top (or the left): against the pointer's coordinate.
     const delta = d.from - along(e);
     if (!d.moved) {
       if (Math.abs(delta) < DRAG_THRESHOLD) return;
       d.moved = true;
-      // Capture only now: a captured press would send the tap to the bar instead of its tab.
       e.currentTarget.setPointerCapture?.(e.pointerId);
       element.classList.add('dragging');
-      // The element stops its spring: the finger has the size.
       element.toggleAttribute('dragging', true);
     }
     const available = element.parentElement?.getBoundingClientRect()[axis] ?? Infinity;
@@ -156,13 +131,10 @@ export function Sheet<T extends string>({
     const collapsed = bar.current?.getBoundingClientRect()[axis] ?? 0;
     element.classList.remove('dragging');
     element.style[axis] = '';
-    // The element springs from the size the finger left to the snap's (the same snap, too).
     element.toggleAttribute('dragging', false);
     onSnap(nearestSnap(size, available, collapsed, side, compact));
   };
 
-  // The press ends wherever the pointer is released. Until it has become a drag the pointer is
-  // not captured, so a release over the panel or outside the sheet never reaches the bar.
   const finishRef = useRef(finish);
   useEffect(() => {
     finishRef.current = finish;
@@ -177,8 +149,6 @@ export function Sheet<T extends string>({
     };
   }, []);
 
-  // The tabs are one stop in the tab order; the arrow keys move between them (Home and End to
-  // the first and last), and Enter or Space opens the one in focus.
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
     const at = all.indexOf(document.activeElement as HTMLElement);
@@ -214,7 +184,6 @@ export function Sheet<T extends string>({
         className="sheet-bar"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        // The click that ends a drag belongs to the drag, not to the tab under the finger.
         onClickCapture={(e) => {
           if (!dragged.current) return;
           dragged.current = false;
@@ -287,11 +256,6 @@ export function Sheet<T extends string>({
   );
 }
 
-/**
- * `<sakuga-sheet>` (packages/sakuga-vfx/sheet): the paper and the motion. A new snap springs from the size on
- * screen (the one a drag left, too) to the page's CSS size, and lands with two puffs; the gestures and the tabs
- * stay here (docs/design/hud-v2/visual-design.md V9).
- */
 function SheetFrame({
   sheet,
   className,

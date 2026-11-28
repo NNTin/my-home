@@ -13,22 +13,16 @@ import { SkCard } from '../hud/SkCard';
 
 export interface SelectedInfo {
   name: string;
-  /** The type's name, e.g. "Bed". */
   typeName: string;
   where: string;
   problems: string[];
-  /** Its piece page, on this use. */
   href: string;
-  /** What it is fixed to, and what its type allows. */
   mounting: PlacementMounting;
   mountings: PlacementMounting[];
-  /** Height of its bottom above the floor, in metres (0 under a ceiling). */
   elevation: number;
-  /** Where it starts above the floor: the elevation, or the ceiling it hangs at. */
   hangsAt: number;
 }
 
-/** A selected window, door, roof window or gate. */
 export interface PieceInfo {
   name: string;
   typeName: string;
@@ -40,7 +34,6 @@ export interface RoomInfo {
   name: string;
   levelName: string;
   apartmentName?: string | undefined;
-  /** Frames the room and cuts away to its level. */
   onFocus(): void;
 }
 
@@ -48,7 +41,6 @@ export interface FlaggedItem {
   id: string;
   label: string;
   problems: string[];
-  /** The item has no usable level and can be moved to the current one. */
   canRelocate: boolean;
 }
 
@@ -65,11 +57,9 @@ interface AddProps {
 }
 
 interface Props {
-  /** Edit mode: without it the panel only shows, nothing in it changes the furniture. */
   editing: boolean;
   onCloseInspector?: (() => void) | undefined;
   onOpenFurniture?: (() => void) | undefined;
-  /** The placements are loading, or failed to load. */
   loading: boolean;
   error: string | undefined;
   sync: SyncState;
@@ -80,7 +70,6 @@ interface Props {
   onRotate(steps: number): void;
   onDuplicate(): void;
   onDelete(): void;
-  /** Sets the selected item's height above the floor, in metres. */
   onElevation(elevation: number): void;
   onMounting(mounting: PlacementMounting): void;
   settings: EditorSettings;
@@ -99,7 +88,6 @@ const statusText: Record<SyncStatus, string> = {
   conflict: 'Changed elsewhere',
 };
 
-/** "Open piece page" for the selected piece: its type's page, on this use. */
 export function PieceLink({ href, name }: { href: string; name: string }) {
   return (
     <Link className="button piece-link" to={href} aria-label={`Open piece page: ${name}`}>
@@ -117,10 +105,6 @@ const mountingLabel: Record<PlacementMounting, string> = {
   ceiling: 'Under the ceiling',
 };
 
-/**
- * The height of the item's bottom above the floor in centimetres: typed freely, saved (one edit,
- * one undo step) on Enter or when the field loses focus.
- */
 function HeightField({ value, onChange }: { value: number; onChange(metres: number): void }) {
   const [draft, setDraft] = useState<string>();
   const commit = () => {
@@ -143,7 +127,6 @@ function HeightField({ value, onChange }: { value: number; onChange(metres: numb
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit();
-            // The editor's shortcuts (Delete, R …) must not act while typing a height.
             e.stopPropagation();
           }}
           aria-label="Height above the floor in cm"
@@ -154,7 +137,6 @@ function HeightField({ value, onChange }: { value: number; onChange(metres: numb
   );
 }
 
-/** How the selected item is mounted: on the floor or a wall, and its height (or its ceiling's). */
 function Mounting({ selected, props }: { selected: SelectedInfo; props: Props }) {
   return (
     <div className="mounting">

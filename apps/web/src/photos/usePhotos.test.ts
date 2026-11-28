@@ -26,7 +26,6 @@ describe('usePhotos', () => {
     act(() => void result.current.reload());
     await waitFor(() => expect(answers).toHaveLength(2));
 
-    // The newer reload answers first, the older one afterwards with outdated data.
     await act(async () => answers[1]!(['new-a', 'new-b']));
     await waitFor(() => expect(result.current.photos.map((p) => p.id)).toEqual(['new-a', 'new-b']));
     await act(async () => answers[0]!(['stale']));

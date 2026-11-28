@@ -23,7 +23,6 @@ import { SkSlider } from '../hud/SkSlider';
 import { SkTabs } from '../hud/SkTabs';
 
 export interface OverlaySettings {
-  /** Whether the photo is laid over the 3D view while viewing from its pose. */
   on: boolean;
   opacity: number;
 }
@@ -35,21 +34,14 @@ interface Props {
   onTab(tab: PhotosTab): void;
   selectedId: string | undefined;
   onSelect(id: string | undefined): void;
-  /** The filters also decide which camera markers the 3D view shows. */
   filters: PhotoFilters;
   onFilters(filters: PhotoFilters): void;
-  /** Whether the 3D camera currently sits at the selected photo's pose. */
   viewing: boolean;
   onViewFromHere(on: boolean): void;
   overlay: OverlaySettings;
   onOverlay(overlay: OverlaySettings): void;
-  /** A pose being corrected and not saved yet, for the 3D view; undefined for the stored one. */
   onDraftPose?(pose: PhotoPose | undefined): void;
   onClose(): void;
-  /**
-   * Inside the phone's sheet, whose own tabs switch between the photos and the requests: no
-   * heading, no close button and no tab row, only a switch to the trash and back.
-   */
   compact?: boolean;
 }
 
@@ -77,7 +69,6 @@ function Thumbnail({
       loading="lazy"
     />
   );
-  // A card holding the image (docs/design/hud.md §4.6): selected is its pink shadow.
   return onClick ? (
     <SkCard
       className="thumbnail"
@@ -94,7 +85,6 @@ function Thumbnail({
 
 const signed = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value * 10) / 10}°`;
 
-/** Where the photo's heading came from, in a sentence. */
 export function sensorSummary(photo: Pick<Photo, 'sensors'>): string {
   const s = photo.sensors;
   if (!s) return 'Heading: no sensor data (taken before it was recorded).';
@@ -228,7 +218,6 @@ function Detail({
             setNewTag('');
           }}
         >
-          {/* A native field in the paper frame: Enter adds the tag (a form's submit). */}
           <SkField size="compact">
             <input
               type="text"
@@ -273,7 +262,6 @@ function Detail({
             Lay the photo over the 3D view
           </SkCheckbox>
           {overlay.on && (
-            // In percent, as it reads; the overlay keeps its fraction.
             <div className="field">
               <span aria-hidden="true">Opacity</span>
               <SkSlider
@@ -296,10 +284,6 @@ function Detail({
 
 const ignore = () => undefined;
 
-/**
- * The photo gallery: thumbnails with filters and a detail view, the photo requests, and the
- * trash. Deleting moves an item to the trash; only the trash tab deletes for good.
- */
 export function PhotosPanel({
   photos,
   levels,

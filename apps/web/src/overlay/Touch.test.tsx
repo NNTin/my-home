@@ -13,7 +13,6 @@ import { HINTS_SEEN_KEY } from './Hints';
 import { stageStatusText } from './StageTools';
 import { useKeyboardViewport } from './useKeyboardViewport';
 
-// jsdom has no WebGL: the canvas is replaced by a stub exposing what it was asked to draw.
 let lastScene: SceneProps | undefined;
 vi.mock('../scene/Scene', () => ({
   Scene: (props: SceneProps) => {
@@ -40,7 +39,6 @@ async function open(
 
 const bed = testPlacement({ id: 'bed-1', name: 'Bed' });
 
-/** Opens the app with one bed placed and waits until the scene shows it. */
 async function openWithBed(mode: Parameters<typeof stubScreen>[0]) {
   enterEditMode();
   const result = await open(mode, { placements: [bed] });
@@ -64,7 +62,6 @@ describe('furniture by touch', () => {
 
     act(() => lastScene!.handlers.onSelect('bed-1'));
     expect(lastScene?.toolbar?.name).toBe('Bed');
-    // No panel had to be opened for it.
     expect(sheet()).toHaveClass('sheet-collapsed');
 
     turn('desktop');
@@ -85,7 +82,6 @@ describe('furniture by touch', () => {
 
     act(() => lastScene!.toolbar!.onDuplicate());
     expect(furniture()).toHaveLength(2);
-    // The copy is the selected one now, and the toolbar is its toolbar.
     expect(furniture().find((f) => f.selected)?.id).not.toBe('bed-1');
 
     act(() => lastScene!.toolbar!.onDelete());
@@ -123,14 +119,12 @@ describe('furniture by touch', () => {
     expect(y()).toBeCloseTo(start + 0.05);
     act(() => lastScene!.toolbar!.onRaise!(-10));
     expect(y()).toBeCloseTo(start - 0.05);
-    // A drag into the room keeps it on its wall, moved along it.
     act(() => lastScene!.handlers.onMoveStart('cab-1'));
     act(() => lastScene!.handlers.onMove('cab-1', [4, -3]));
     act(() => lastScene!.handlers.onDragEnd());
     const moved = furniture().find((f) => f.id === 'cab-1')!;
     expect(moved.position[0]).toBeCloseTo(4);
     expect(moved.position[2]).toBeCloseTo(-3.675);
-    // A bed on the floor and a light under the ceiling have no ▲ ▼.
     act(() => lastScene!.handlers.onSelect('light-1'));
     expect(lastScene!.toolbar!.onRaise).toBeUndefined();
   });
@@ -150,14 +144,12 @@ describe('furniture by touch', () => {
     expect(sheet()).toHaveClass('sheet-collapsed');
     act(() => lastScene!.handlers.onSelect(undefined));
 
-    // A long press starts like a drag; it ends as "more" with the item where it was.
     const at = furniture()[0]!.position;
     act(() => lastScene!.handlers.onMoveStart('bed-1'));
     act(() => lastScene!.handlers.onLongPress!('bed-1'));
     expect(sheet()).toHaveClass('sheet-half');
     expect(tab(/Furniture/)).toHaveAttribute('aria-selected', 'true');
     expect(furniture()[0]).toMatchObject({ selected: true, position: at });
-    // Nothing was changed, so nothing is saved and nothing claims to be.
     expect(screen.queryByRole('status', { name: 'Status' })).not.toBeInTheDocument();
   });
 
@@ -214,7 +206,6 @@ describe('toolbarInView', () => {
     expect(toolbarInView({ x: -1.1, y: 0.9, z: 0.9 })).toBe(true);
   });
   it('hides it for an item behind the camera or well off-screen', () => {
-    // Behind the camera a point projects beyond the far plane, mirrored onto the screen.
     expect(toolbarInView({ x: 0.2, y: -0.3, z: 1.4 })).toBe(false);
     expect(toolbarInView({ x: 1.6, y: 0, z: 0.5 })).toBe(false);
     expect(toolbarInView({ x: 0, y: -2, z: 0.5 })).toBe(false);
@@ -228,7 +219,6 @@ describe('markerTapRadius', () => {
   });
   it('stops growing with the marker, but always covers the ball that is drawn', () => {
     expect(markerTapRadius(2, true)).toBe(0.8);
-    // Five times life-size: the ring is 1.35 m out, the target stays well inside it.
     expect(markerTapRadius(5, true)).toBe(0.8);
     expect(markerTapRadius(5, false)).toBeCloseTo(0.66);
     expect(markerTapRadius(5, false)).toBeGreaterThan(0.12 * 5);
@@ -252,7 +242,6 @@ describe('the foot of the 3D view on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: /Reset view/ }));
     expect(reset).toHaveBeenCalledOnce();
 
-    // "View from here" holds the camera at the photo's pose: nothing to reset.
     act(() => lastScene!.onSelectPhoto!('hallway'));
     fireEvent.click(await screen.findByRole('button', { name: 'View from here' }));
     expect(lastScene?.viewpoint).toBeDefined();
@@ -371,7 +360,6 @@ describe('useKeyboardViewport', () => {
     expect(root).toHaveClass('keyboard-open');
     expect(root.style.getPropertyValue('--app-height')).toBe('508px');
 
-    // The browser's own bars take far less than a keyboard.
     resize({ height: 790 });
     expect(root).not.toHaveClass('keyboard-open');
     expect(root.style.getPropertyValue('--app-height')).toBe('');
@@ -385,7 +373,6 @@ describe('useKeyboardViewport', () => {
   it('starts over when the phone is turned', () => {
     const resize = stubViewport(390, 844);
     render(<Probe enabled />);
-    // Held across the screen is lower, but that is not a keyboard.
     resize({ width: 844, height: 390 });
     expect(root).not.toHaveClass('keyboard-open');
     resize({ height: 170 });

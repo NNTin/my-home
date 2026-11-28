@@ -39,7 +39,6 @@ describe('the keys that apply', () => {
     reloadBindings();
     expect(slotsOf('delete')).toEqual(['Delete', null]);
     expect(boundAction('Backspace', 'edit')).toBeUndefined();
-    // Restored: the defaults again.
     restoreAll();
     expect(slotsOf('delete')).toEqual(['Delete', 'Backspace']);
   });
@@ -55,7 +54,6 @@ describe('the keys that apply', () => {
     reloadBindings();
     expect(bindingsOf('views')).toEqual(['v']);
     expect(bindingsOf('map')).toEqual(['k']);
-    // A reserved key and the fixed Escape are never taken from storage.
     expect(bindingsOf('north')).toEqual(['n']);
     expect(bindingsOf('escape')).toEqual(['Escape']);
     localStorage.setItem(BINDINGS_KEY, JSON.stringify({ v: 99, bindings: { map: ['k'] } }));
@@ -83,7 +81,6 @@ describe('the keys that apply', () => {
 
   it('finds a clash only where both actions can be active; reassigning is one change', () => {
     expect(conflictFor('views', 'm')?.id).toBe('map');
-    // Rotate (Edit) may reuse N (north-up, Orbit only): never active together.
     expect(conflictFor('rotate', 'n')).toBeUndefined();
     setSlot('rotate', 1, 'n');
     expect(boundAction('n', 'edit')?.id).toBe('rotate');
@@ -104,14 +101,12 @@ describe('the keys that apply', () => {
   });
 
   it('reads keys by their printed character, whatever the layout (QWERTZ, AZERTY)', () => {
-    // QWERTZ: the key printed Z is where Y is on QWERTY; Ctrl and the printed Z undo.
     expect(
       boundAction(
         chordOf({ key: 'z', ctrlKey: true, metaKey: false, shiftKey: false, altKey: false })!,
         'edit',
       )?.id,
     ).toBe('undo');
-    // AZERTY: Z walks forward only once bound to it; the printed key counts, not its place.
     setSlot('forward', 0, 'z');
     expect(heldAction('z')).toBe('forward');
     expect(heldAction('w')).toBeUndefined();
@@ -122,18 +117,15 @@ describe('Tools → Keyboard shortcuts', () => {
   it('records a key on a slot, refuses a reserved one, offers retry or reassignment on a clash, clears and restores', () => {
     render(<KeyboardShortcuts open />);
     const slot = (name: RegExp) => screen.getByRole('button', { name });
-    // Record B as Views' second key.
     fireEvent.click(slot(/^Open Views, key 2/));
     expect(slot(/^Open Views, key 2/)).toHaveTextContent('Press a key…');
     fireEvent.keyDown(slot(/^Open Views, key 2/), { key: 'b' });
     expect(bindingsOf('views')).toEqual(['v', 'b']);
-    // Escape cancels a capture; Ctrl+T is refused.
     fireEvent.click(slot(/^Open Views, key 1/));
     fireEvent.keyDown(slot(/^Open Views, key 1/), { key: 't', ctrlKey: true });
     expect(screen.getByRole('alert')).toHaveTextContent("browser's");
     fireEvent.keyDown(slot(/^Open Views, key 1/), { key: 'Escape' });
     expect(bindingsOf('views')).toEqual(['v', 'b']);
-    // M is the map's: retry or reassign.
     fireEvent.click(slot(/^Open Views, key 1/));
     fireEvent.keyDown(slot(/^Open Views, key 1/), { key: 'm' });
     const clash = screen.getByRole('alert');
@@ -141,7 +133,6 @@ describe('Tools → Keyboard shortcuts', () => {
     fireEvent.click(within(clash).getByRole('button', { name: 'Reassign' }));
     expect(bindingsOf('views')).toEqual(['m', 'b']);
     expect(bindingsOf('map')).toEqual([]);
-    // Clear a slot; restore all asks first when something was changed.
     fireEvent.click(screen.getByRole('button', { name: 'Clear Open Views, key 2' }));
     expect(bindingsOf('views')).toEqual(['m']);
     fireEvent.click(screen.getByRole('button', { name: 'Restore all defaults' }));

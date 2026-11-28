@@ -27,7 +27,6 @@ describe('the ground beyond the plot', () => {
       expect(color.getW(i)).toBe(r > 10.001 ? 0 : 1);
       if (r > 10.001) expect(r).toBeCloseTo(24);
     }
-    // One mesh, a few hundred triangles.
     expect(g.index!.count / 3).toBeLessThan(400);
   });
 });
@@ -37,7 +36,6 @@ describe('the near plane of a named view', () => {
     expect(nearFor(10, 30)).toBe(0.1);
     expect(nearFor(30, 30)).toBe(0.1);
     expect(nearFor(80, 30)).toBeCloseTo(45);
-    // Never beyond the nearest thing of the scene.
     expect(nearFor(120, 30)).toBeLessThan(120 - 30);
   });
 });

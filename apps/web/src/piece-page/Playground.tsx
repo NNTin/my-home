@@ -19,7 +19,6 @@ interface ControlProps<T extends ParamSpec['type'], V> {
   onChange(value: V): void;
 }
 
-/** A colour: the picker, a hex field (`#rgb` or `#rrggbb`) and a swatch; any colour, no presets. */
 function ColorControl({ spec, value, onChange }: ControlProps<'color', string>) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -66,7 +65,6 @@ function ColorControl({ spec, value, onChange }: ControlProps<'color', string>) 
   );
 }
 
-/** A length: a slider in 1 cm steps and a field in cm with one decimal, within the limits. */
 function LengthControl({ spec, value, onChange }: ControlProps<'length', number>) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -123,7 +121,6 @@ function LengthControl({ spec, value, onChange }: ControlProps<'length', number>
   );
 }
 
-/** A count: − value + within the limits. */
 function CountControl({ spec, value, onChange }: ControlProps<'count', number>) {
   const id = useId();
   const what = spec.label.toLowerCase();
@@ -162,7 +159,6 @@ function CountControl({ spec, value, onChange }: ControlProps<'count', number>) 
   );
 }
 
-/** A fraction: a slider from 0 to 100 % in the spec's steps, with the value in %. */
 function FractionControl({ spec, value, onChange }: ControlProps<'fraction', number>) {
   const step = Math.round(spec.step * 100);
   return (
@@ -186,7 +182,6 @@ function FractionControl({ spec, value, onChange }: ControlProps<'fraction', num
   );
 }
 
-/** A choice: a drop-down list of the spec's options. */
 function ChoiceControl({ spec, value, onChange }: ControlProps<'choice', string>) {
   const id = useId();
   return (
@@ -212,10 +207,6 @@ function ChoiceControl({ spec, value, onChange }: ControlProps<'choice', string>
   );
 }
 
-/**
- * The control of one basic parameter: a colour, a length in cm, a count, a fraction in % or a
- * choice. The playground and the per-use editor both use it.
- */
 export function BasicControl({
   spec,
   value,
@@ -241,7 +232,6 @@ export function BasicControl({
   }
 }
 
-/** A design value as text: lengths in cm, colours as their hex. */
 export function designText(spec: ParamSpec, value: string | number): string {
   if (spec.type === 'length' && typeof value === 'number') return formatCm(value);
   if (spec.type === 'number' && spec.unit) return `${value} ${spec.unit}`;
@@ -251,11 +241,6 @@ export function designText(spec: ParamSpec, value: string | number): string {
   return String(value);
 }
 
-/**
- * The parameter playground: a control per basic parameter of the type (generated from its
- * specs), the fit of the values, and "Reset to defaults". It only changes `overrides`; nothing is
- * saved.
- */
 export function Playground({
   type,
   values,
@@ -264,10 +249,8 @@ export function Playground({
   onChange,
 }: {
   type: CatalogType;
-  /** The effective values (defaults plus `overrides`). */
   values: ParamValues;
   overrides: ParamValues;
-  /** Why the values do not fit (openings: the preview hole). */
   issues: string[];
   onChange(overrides: ParamValues): void;
 }) {
@@ -302,7 +285,6 @@ export function Playground({
   );
 }
 
-/** The design parameters, read-only: they change only with a pull request. */
 export function DesignParams({ type, values }: { type: CatalogType; values: ParamValues }) {
   const design = Object.entries(type.params).filter(([, spec]) => spec.tier === 'design');
   return (

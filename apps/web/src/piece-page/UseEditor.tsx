@@ -14,13 +14,11 @@ import { overrideSummary, contextOfUse } from './uses';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 
-/** The overrides the type still takes (ignored keys are dropped: saving them would be refused). */
 export function savableOverrides(type: CatalogType, overrides: ParamValues): ParamValues {
   const { ignored } = effectiveParams(type, overrides);
   return Object.fromEntries(Object.entries(overrides).filter(([k]) => !ignored.includes(k)));
 }
 
-/** Equal overrides, whatever the key order. */
 export function sameOverrides(a: ParamValues, b: ParamValues): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
@@ -51,21 +49,11 @@ interface Props {
   homeId: string;
   use: Use;
   model: HomeModel | undefined;
-  /** The unsaved values (undefined: none, the form shows the saved ones). */
   draft: ParamValues | undefined;
   onDraft: Dispatch<SetStateAction<ParamValues | undefined>>;
-  /**
-   * Loads the home's uses again (after a write, or to see what changed elsewhere); false when that
-   * failed and the use shown is the one from before.
-   */
   onReload(): Promise<boolean>;
 }
 
-/**
- * The basic parameters of one use, saved to this environment's database: the playground's
- * controls, initialised with the use's values, each marked as overridden or the type default.
- * Furniture can also be renamed and moved to the trash.
- */
 export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }: Props) {
   const saved = savableOverrides(type, use.overrides);
   const current = draft ?? saved;
@@ -74,7 +62,6 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure>();
   const [name, setName] = useState(use.name);
-  // A placement (furniture or a fixture): PATCH, rename and remove; a git use: its override.
   const placed = use.source === 'db';
   const hole = contextOfUse(type, values, model, use.id);
   const issues =
@@ -96,7 +83,6 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
     setBusy(true);
     try {
       await action();
-      // Without a fresh copy the form keeps its values: they are what was saved.
       if (await onReload()) after?.();
       setFailure(undefined);
     } catch (err) {
@@ -112,7 +98,6 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
         placed
           ? placementsApi.update(homeId, use.id, { version: use.version, params: current })
           : openingOverridesApi.put(homeId, use.id, { version: use.version, params: current }),
-      // Edits and use switches replace the draft object: acknowledge only this revision.
       () => onDraft((latest) => (latest === draft ? undefined : latest)),
     );
 

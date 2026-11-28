@@ -1,4 +1,3 @@
-// The "Effects" switch (docs/design/hud.md §10.4): on by default, remembered on the device; off is calm (C3).
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EffectsSwitch } from '../overlay/QualityControl';
@@ -10,7 +9,6 @@ afterEach(() => {
   delete (window as { SakugaFX?: unknown }).SakugaFX;
 });
 
-/** The core as far as the setting uses it: `calm` (C3); no `later`, so the wait runs on the page's timers. */
 const stubSakuga = () => ((window as { SakugaFX?: { calm: boolean } }).SakugaFX = { calm: false });
 
 describe('the Effects switch', () => {
@@ -34,7 +32,7 @@ describe('the Effects switch', () => {
     const fx = stubSakuga();
     render(<EffectsSwitch />);
     fireEvent.click(screen.getByRole('switch', { name: 'Effects' }));
-    expect(fx.calm).toBe(false); // its own flip plays first
+    expect(fx.calm).toBe(false);
     vi.advanceTimersByTime(2000);
     expect(fx.calm).toBe(true);
   });

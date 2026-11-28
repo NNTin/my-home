@@ -7,13 +7,11 @@ import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkSlider } from '../hud/SkSlider';
 
-/** Recorded with a correction made here, in the photo's pose history. */
 export const GALLERY_REASON = 'corrected in the gallery against the model';
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 const toDegrees = (radians: number) => (radians * 180) / Math.PI;
 const tenth = (value: number) => Math.round(value * 10) / 10;
-/** Yaw for a heading in degrees clockwise from plan north (docs/photos.md § Pose conventions). */
 const yawOf = (heading: number) => {
   const yaw = toRadians(-heading);
   return Math.atan2(Math.sin(yaw), Math.cos(yaw));
@@ -66,17 +64,10 @@ const who = (change: PhotoPoseChange) =>
 interface Props {
   photo: Photo;
   photos: Pick<Photos, 'update' | 'undoPose'>;
-  /** The pose being tried, for the 3D view and the overlay; undefined when it is the stored one. */
   onDraft(pose: PhotoPose | undefined): void;
   api?: Pick<PhotosApi, 'poseHistory'>;
 }
 
-/**
- * Corrects a photo's heading, pitch and field of view while viewing from its pose with the photo
- * laid over the model: every change moves the 3D camera at once, Save stores it. Each saved
- * change goes into the photo's pose history with who made it and can be undone; the sensor
- * snapshot keeps what the phone measured.
- */
 export function PoseEditor({ photo, photos, onDraft, api = photosApi }: Props) {
   const stored = valuesOf(photo);
   const storedKey = JSON.stringify(stored);
@@ -85,7 +76,6 @@ export function PoseEditor({ photo, photos, onDraft, api = photosApi }: Props) {
   const [busy, setBusy] = useState(false);
   const changed = JSON.stringify(values) !== storedKey;
 
-  // A reload of the photo (after Save or Undo) starts from what is stored now.
   const [shownKey, setShownKey] = useState(storedKey);
   if (shownKey !== storedKey) {
     setShownKey(storedKey);
@@ -93,7 +83,6 @@ export function PoseEditor({ photo, photos, onDraft, api = photosApi }: Props) {
   }
   useEffect(() => {
     onDraft(changed ? poseOf(photo, values) : undefined);
-    // `photo` only matters through `values` and its position, which a correction keeps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changed, values, onDraft]);
   useEffect(() => () => onDraft(undefined), [onDraft]);

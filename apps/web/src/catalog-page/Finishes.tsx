@@ -7,12 +7,6 @@ import {
 import { finishListing } from '@my-home/shared/finish-listing';
 import { textureUrl } from '../finishes/urls';
 
-/**
- * The finishes of the library on the catalogue page (docs/catalog.md): what each is for, and for
- * a textured one where its texture comes from and under which licence. Finishes are chosen in
- * the home file; nothing here is a link to a page of its own.
- */
-
 const SURFACE_NAMES: Record<FinishSurface, string> = {
   floor: 'floors',
   wall: 'walls',
@@ -23,7 +17,6 @@ const SURFACE_NAMES: Record<FinishSurface, string> = {
   part: 'catalogue parts',
 };
 
-/** Whether a finish matches the search: name, description or id, any case. */
 export function finishMatches(finish: Finish, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q === '') return true;
@@ -32,11 +25,9 @@ export function finishMatches(finish: Finish, query: string): boolean {
   );
 }
 
-/** The finishes the page lists for a search, in library order. */
 export const listedFinishes = (query = ''): Finish[] =>
   finishListing.filter((f) => finishMatches(f, query));
 
-/** "For floors and walls"; a finish no home can name says who draws it. */
 export function surfacesText(finish: Pick<Finish, 'surfaces'>): string {
   const names = finish.surfaces.map((s) => SURFACE_NAMES[s]);
   if (names.length === 0) return 'Drawn by the viewer only';
@@ -45,7 +36,6 @@ export function surfacesText(finish: Pick<Finish, 'surfaces'>): string {
 }
 
 function FinishCard({ finish, device }: { finish: Finish; device: DeviceClass }) {
-  // The colour map this device would fetch anyway; a plain or relief-only finish shows its tint.
   const color = deviceTextureFiles(finish, device).find((f) => f.map === 'color');
   const image = color && textureUrl(color.path);
   const { source } = finish;

@@ -6,7 +6,6 @@ export type Usage =
   | { status: 'ready'; counts: Readonly<Record<string, number>> }
   | { status: 'error' };
 
-/** How often each type is used in this environment (`GET /api/catalog/usage`). */
 export function useUsage(): Usage {
   const [usage, setUsage] = useState<Usage>({ status: 'loading' });
   useEffect(() => {

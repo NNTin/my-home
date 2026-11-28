@@ -19,12 +19,10 @@ export interface ToolsMenuProps {
   onSelectHome(id: string): void;
   photoCount: number;
   openRequests: number;
-  /** The photos are the open surface. */
   photosOpen: boolean;
   onPhotos(): void;
   onFurniture(): void;
   status: StageStatus;
-  /** A touch screen: its gestures in the help. */
   touch: boolean;
   helpAsked?: number;
   onMeasure?: (() => void) | undefined;

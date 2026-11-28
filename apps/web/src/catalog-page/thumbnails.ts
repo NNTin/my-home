@@ -4,20 +4,8 @@ import type { Part } from '../catalog/types';
 import { thumbnailParts } from './preview';
 import { renderThumbnail } from './renderThumbnail';
 
-/**
- * Catalogue thumbnails: rendered in the browser from a type's parts, one at a time on one
- * offscreen renderer, and kept in the Cache Storage API. The key holds a hash of the parts, so a
- * design change makes a new thumbnail and an unchanged design is never rendered again
- * (docs/catalog.md).
- */
-
 export const THUMBNAIL_CACHE = 'my-home-thumbnails';
 
-/**
- * A short hash (FNV-1a, 32 bits, hex) of the parts as JSON. Tilted parts (`rotationX`) hash with
- * the renderer that first drew their tilt, so thumbnails rendered before it was drawn are not
- * reused; every other key is unchanged.
- */
 export function hashParts(parts: readonly Part[]): string {
   const tilted = parts.some((p) => p.rotationX !== undefined);
   const text = JSON.stringify(tilted ? { renderer: 2, parts } : parts);
@@ -29,23 +17,17 @@ export function hashParts(parts: readonly Part[]): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-/** `thumb:<typeId>:<hash>`: the cache entry of a type's thumbnail for these parts. */
 export const thumbnailKey = (typeId: string, parts: readonly Part[]) =>
   `thumb:${typeId}:${hashParts(parts)}`;
 
-/** Where rendered thumbnails are kept between visits. */
 export interface ThumbnailStore {
   get(key: string): Promise<Blob | undefined>;
-  /** Stores `blob` under `key` and forgets the type's other (older) thumbnails. */
   put(key: string, blob: Blob): Promise<void>;
-  /** Forgets the thumbnails of every type not in `typeIds` (types gone from the catalogue). */
   prune?(typeIds: ReadonlySet<string>): Promise<void>;
 }
 
-/** The type id in a `thumb:<typeId>:<hash>` key. */
 const typeOfKey = (key: string) => key.split(':')[1];
 
-/** The Cache Storage API; entries are requests to `/__thumbnails/<key>`, never fetched. */
 export function cacheStorageStore(name = THUMBNAIL_CACHE): ThumbnailStore {
   const url = (key: string) =>
     new URL(`/__thumbnails/${encodeURIComponent(key)}`, window.location.origin).href;
@@ -75,7 +57,6 @@ export function cacheStorageStore(name = THUMBNAIL_CACHE): ThumbnailStore {
   };
 }
 
-/** Kept for this page only: where the Cache Storage API is missing (no secure context). */
 export function memoryStore(): ThumbnailStore {
   const blobs = new Map<string, Blob>();
   return {
@@ -88,7 +69,6 @@ export function memoryStore(): ThumbnailStore {
 }
 
 export interface Thumbnailer {
-  /** An image URL of the thumbnail for these parts: cached, or rendered after any before it. */
   get(typeId: string, parts: readonly Part[]): Promise<string>;
 }
 
@@ -102,7 +82,6 @@ export function createThumbnailer({
   toUrl?(blob: Blob): string;
 }): Thumbnailer {
   const urls = new Map<string, Promise<string>>();
-  // One render at a time: each waits for the one before it, failed or not.
   let queue: Promise<unknown> = Promise.resolve();
   const rendered = (parts: readonly Part[]) => {
     const next = queue.then(() => render(parts));
@@ -122,7 +101,6 @@ export function createThumbnailer({
       let url = urls.get(key);
       if (!url) {
         url = load(key, parts);
-        // A failed render is tried again on the next visit, not on every scroll.
         urls.set(key, url);
       }
       return url;
@@ -134,15 +112,10 @@ let shared: Thumbnailer | undefined;
 const thumbnailer = () => {
   if (shared) return shared;
   const store = typeof caches === 'undefined' ? memoryStore() : cacheStorageStore();
-  // Once per page load: the thumbnails of types that left the catalogue are never shown again.
   void store.prune?.(new Set(catalog.types.map((t) => t.id))).catch(() => undefined);
   return (shared = createThumbnailer({ store, render: renderThumbnail }));
 };
 
-/**
- * The thumbnail of `type` once its card has come into view (`element`); undefined until it is
- * ready, or when it cannot be drawn (no WebGL): the card shows the type's icon meanwhile.
- */
 export function useThumbnail(type: CatalogType, element: Element | null): string | undefined {
   const [url, setUrl] = useState<string>();
   useEffect(() => {

@@ -25,7 +25,6 @@ const override: OpeningOverride = {
 
 const header = () => within(document.querySelector('.page-header') as HTMLElement);
 const edit = () => header().getByRole('switch', { name: 'Edit' });
-/** "Done" is the same switch, turned off. */
 const done = edit;
 
 afterEach(() => {
@@ -115,7 +114,6 @@ describe('the piece page in view mode', () => {
     openPiece('/catalog/openings/window.casement', {}, { editing: false });
     await screen.findByText(/uses? in this environment/);
     fireEvent.click(edit());
-    // To another piece, with no reload: still in edit mode.
     act(() => navigate('/catalog/furniture/furniture.bed'));
     await screen.findByRole('heading', { level: 1, name: /Bed/ });
     await screen.findByText(/uses? in this environment/);

@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { FrameControl } from '../scene/Frame';
 import { exportImage } from './exportImage';
 
-/** A canvas and a frame loop that record what the export does with them. */
 function fake({ ready = true, width = 1440, height = 900 } = {}) {
   const log: string[] = [];
   let ratio = 1.5;
@@ -52,11 +51,9 @@ describe('the image export', () => {
       'draw beautiful at 2, letters hidden',
       'toBlob at 2',
       'ratio 1.5',
-      // The tier that was on screen, at the canvas' own size.
       'draw fast at 1.5, letters shown',
     ]);
     expect(f.letters.visible).toBe(true);
-    // What was hidden before stays hidden.
     expect(f.hiddenHandle.visible).toBe(false);
     expect(f.wall.visible).toBe(true);
   });

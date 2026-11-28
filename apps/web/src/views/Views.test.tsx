@@ -5,7 +5,6 @@ import type { SceneProps } from '../scene/Scene';
 import { fakeApi, homeSummary } from '../test/fakeApi';
 import { openLevelPicker, shownScene, stubScreen } from '../test/screen';
 
-// jsdom has no WebGL: the canvas is a stub that records what it would be given.
 let lastScene: SceneProps | undefined;
 vi.mock('../scene/Scene', () => ({
   Scene: (props: SceneProps) => {
@@ -17,7 +16,6 @@ vi.mock('../scene/Scene', () => ({
 const levelsShown = () => new Set(lastScene && shownScene(lastScene).walls.map((w) => w.levelId));
 const query = () => Object.fromEntries(new URLSearchParams(window.location.search));
 
-/** Opens the app at `path` and waits for the named views' chunk: its control is in the panel. */
 async function open(path: string) {
   fakeApi({ homes: [homeSummary('mock-home', 'Mock home')], models: {} });
   window.history.replaceState(null, '', path);
@@ -28,7 +26,6 @@ async function open(path: string) {
   return within(await screen.findByRole('group', { name: 'Views' }, { timeout: 10_000 }));
 }
 
-/** "Cut at" is a sakuga-slider (its fallback here): set its value and say so, as a drag does. */
 function setCut(views: ReturnType<typeof within>, value: string) {
   act(() => {
     const slider = views.getByRole('slider', { name: 'Cut at' }) as HTMLElement & { value: string };
@@ -69,7 +66,6 @@ describe('named views in the viewer', () => {
       quality: 'fast',
     });
     expect(lastScene?.frame).toMatchObject({ fov: 20 });
-    // The address still names the view, with everything else it had.
     expect(query()).toEqual({ view: 'cutaway', level: 'ground-floor', quality: 'fast' });
   });
 
@@ -78,7 +74,6 @@ describe('named views in the viewer', () => {
     window.history.replaceState(null, '', '/?view=eye');
     render(<App />);
     await screen.findByTestId('scene');
-    // Whatever is drawn first, a capture must wait while the view is still to come.
     if (lastScene?.rigView === undefined) expect(lastScene?.busy).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Views' }));
     await screen.findByRole('group', { name: 'Views' }, { timeout: 10_000 });
@@ -92,7 +87,6 @@ describe('named views in the viewer', () => {
     expect(query()).toEqual({ hints: 'off' });
     expect(lastScene?.lettersHidden).toBe(false);
     expect(lastScene?.labels.length).toBeGreaterThan(0);
-    // The backdrop and the light of the view are kept, and the camera is not moved.
     expect(lastScene).toMatchObject({ rigView: { kind: 'cutaway' }, backdrop: 'studio-light' });
     expect(lastScene?.frame?.key).toBe(before);
     expect(views.getByRole('radio', { name: 'Cutaway' })).toHaveAttribute('aria-checked', 'true');
@@ -108,7 +102,6 @@ describe('named views in the viewer', () => {
     expect(query()).toMatchObject({ hints: 'off', view: 'eye', room: 'souterrain-hallway' });
     expect(lastScene).toMatchObject({ rigView: { kind: 'eye' }, backdrop: 'studio-light' });
     expect(lastScene?.frame).toMatchObject({ fov: 70 });
-    // From inside: the whole house, ceilings on.
     expect(levelsShown()).toEqual(new Set(['souterrain', 'ground-floor', 'first-floor']));
 
     fireEvent.change(views.getByLabelText('Room'), { target: { value: 'souterrain-kitchen' } });
@@ -118,7 +111,6 @@ describe('named views in the viewer', () => {
     expect(query()).toEqual({ hints: 'off', view: 'cutaway', level: 'souterrain' });
     expect(levelsShown()).toEqual(new Set(['souterrain']));
 
-    // "Free" shows again what was shown before the first named view.
     fireEvent.click(views.getByRole('radio', { name: 'Free' }));
     expect(query()).toEqual({ hints: 'off' });
     expect(levelsShown()).toEqual(new Set(['souterrain']));
@@ -141,7 +133,6 @@ describe('named views in the viewer', () => {
     fireEvent.change(views.getByLabelText('Backdrop'), { target: { value: 'studio-light' } });
     expect(lastScene?.backdrop).toBe('studio-light');
     expect(screen.getByRole('button', { name: 'Views' })).toHaveAttribute('tone', 'dark');
-    // A chosen backdrop is the named views' too.
     fireEvent.change(views.getByLabelText('Backdrop'), { target: { value: 'sky' } });
     fireEvent.click(views.getByRole('radio', { name: 'Cutaway' }));
     expect(lastScene?.backdrop).toBe('sky');
@@ -151,7 +142,6 @@ describe('named views in the viewer', () => {
     await open('/?view=cutaway&focus=souterrain-kitchen-window');
     expect(lastScene).toMatchObject({ rigView: { kind: 'cutaway' }, backdrop: 'studio-light' });
     expect(lastScene?.frame?.fov).toBe(20);
-    // The window's own frame: a sphere of well under a metre around it.
     expect(lastScene?.frame?.radius).toBeLessThan(2);
   });
 
@@ -163,7 +153,6 @@ describe('named views in the viewer', () => {
     await act(() => import('./render-views'));
     expect(lastScene?.walk).toBeDefined();
     expect(lastScene?.rigView).toBeUndefined();
-    // Nothing is still to come while walking: a capture of the walk can settle.
     expect(lastScene?.busy).toBe(false);
     expect(query()).toMatchObject({ view: 'cutaway' });
     fireEvent.click(screen.getByRole('button', { name: /Exit|Leave|Done/ }));
@@ -186,9 +175,7 @@ describe('named views in the viewer', () => {
     const before = lastScene?.frame?.key;
     setCut(views, '3.5');
     expect(query()).toEqual({ view: 'section', look: 'east', at: '3.5', quality: 'fast' });
-    // Moving the cut does not move the camera.
     expect(lastScene?.frame?.key).toBe(before);
-    // Looking from another side does.
     fireEvent.change(views.getByLabelText('Looking'), { target: { value: 'south' } });
     expect(query()).toMatchObject({ view: 'section', look: 'south' });
     expect(lastScene?.frame?.key).not.toBe(before);

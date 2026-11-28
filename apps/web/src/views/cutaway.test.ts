@@ -6,11 +6,6 @@ import { buildHome } from '../builder/buildHome';
 import { shellItems } from '../builder/drawList';
 import { batches, shapeGeometry } from '../scene/batches';
 
-/**
- * The cut caps of a cutaway (docs/design/realistic-render.md §7.2) and the neutral shells of the
- * levels that are not modelled inside (§7.5).
- */
-
 const home = buildHome(HomeModel.parse(structuredClone(realHomeJson)));
 const mock = buildHome(HomeModel.parse(structuredClone(mockHomeJson)));
 
@@ -26,11 +21,9 @@ describe('the tops of cut walls', () => {
       const top = items.get(f.id)!;
       expect(top, f.id).toMatchObject({ finish: 'cut.dark', closed: false });
       expect(top.group, f.id).toMatchObject({ kind: 'cut', levelId: f.levelId });
-      // Every vertex of the top looks up.
       const normal = shapeGeometry(top.shape).getAttribute('normal');
       for (let i = 0; i < normal.count; i++) expect(normal.getY(i)).toBeGreaterThan(0.5);
     }
-    // Nothing else of a wall is dark: the sill of a window is the reveal's.
     for (const f of scene.wallFaces.filter((x) => x.part !== 'top'))
       expect(f.finish.finish, f.id).not.toBe('cut.dark');
     expect(scene.wallFaces.some((f) => f.id.includes(':sill-'))).toBe(true);
@@ -52,7 +45,6 @@ describe('the levels above the one modelled inside', () => {
     expect(upper.size).toBe(2);
     for (const f of [...home.roomFloors, ...home.roomCeilings, ...home.ceilings])
       if (upper.has(f.levelId)) expect(f.finish.finish, f.id).toBe('shell.neutral');
-    // Every face of a wall that borders a room.
     const inner = home.wallFaces.filter((f) => upper.has(f.levelId) && f.roomId !== undefined);
     expect(inner.length).toBeGreaterThan(10);
     for (const face of inner) expect(face.finish.finish, face.id).toBe('shell.neutral');

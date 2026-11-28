@@ -27,14 +27,12 @@ const override = (params: OpeningOverride['params'], version = 1): OpeningOverri
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
 
-/** Opens a window's editor through its row's Edit button. */
 async function edit(useId: string, name: string) {
   await screen.findByText(/uses? in this environment/);
   fireEvent.click(rowOf('mock-home', useId).getByRole('button', { name: `Edit ${name}` }));
   return within(screen.getByRole('region', { name: `Edit ${name}` }));
 }
 
-/** Holds a successful write or its refresh until the test releases it. */
 function holdSaveResponse(api: ReturnType<typeof openPiece>, phase: 'write' | 'refresh') {
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -82,13 +80,10 @@ describe('the per-use editor', () => {
     const rows = [...document.querySelectorAll('.use-editor .use-param-source')].map(
       (r) => r.textContent,
     );
-    // Frame colour, then the other nine basic parameters (sashes, handle, board, shutter, curtain).
     expect(rows).toEqual(['Overridden Reset to type default', ...Array(9).fill('Type default')]);
-    // The kitchen window is 150 cm wide, with a 90 cm sill (the preview hole is 120 cm).
     expect(dimension('Width')).toBe('150.0 cm');
     expect(dimension('Sill height')).toBe('90.0 cm');
     expect(inspector!.parts[0]!.color).toBe('#383e42');
-    // Unsaved values show in the preview.
     fireEvent.click(editor.getByRole('button', { name: 'More sashes' }));
     expect(document.querySelector('.piece-showing')).toHaveTextContent('with unsaved changes');
     expect(dimension('Sash 2 width')).toBeDefined();
@@ -162,7 +157,6 @@ describe('the per-use editor', () => {
       fireEvent.click(editor.getByRole('button', { name: 'Save' }));
       await pending.wait();
       const other = await edit('souterrain-bedroom-window', 'Bedroom · front window');
-      // Even an equal-valued draft belongs to a different use/revision.
       fireEvent.click(other.getByRole('button', { name: 'More sashes' }));
       await pending.release();
       await waitFor(() =>
@@ -263,7 +257,6 @@ describe('the per-use editor', () => {
       overrides: [override({ frameColor: '#383e42' })],
     });
     const editor = await edit(kitchen, 'Kitchen · back window');
-    // Someone else saves meanwhile.
     api.overrides.set(`mock-home/${kitchen}`, override({ frameColor: '#000000' }, 2));
     fireEvent.click(editor.getByRole('button', { name: 'More sashes' }));
     fireEvent.click(editor.getByRole('button', { name: 'Save' }));
@@ -273,7 +266,6 @@ describe('the per-use editor', () => {
     expect(await editor.findByRole('status', { name: '' })).toHaveTextContent(
       'Saved now: frame colour #000000',
     );
-    // The unsaved values are still in the form, and saving now uses the new version.
     expect(editor.getByRole('textbox', { name: 'Frame colour, hex' })).toHaveValue('#383e42');
     expect(editor.getByRole('status', { name: 'Sashes' })).toHaveTextContent('2');
     fireEvent.click(editor.getByRole('button', { name: 'Save' }));
@@ -289,7 +281,6 @@ describe('the per-use editor', () => {
     const api = openPiece('/catalog/openings/window.casement');
     const editor = await edit(kitchen, 'Kitchen · back window');
     const real = api.fetch.getMockImplementation()!;
-    // From now on the where-used list fails; the save itself works.
     api.fetch.mockImplementation((url: string, init?: RequestInit) =>
       /\/uses\?typeId=/.test(url)
         ? Promise.resolve(
@@ -306,7 +297,6 @@ describe('the per-use editor', () => {
       await screen.findByText(/Saved, but the list could not be refreshed/),
     ).toBeInTheDocument();
     expect(api.overrides.get(`mock-home/${kitchen}`)!.params).toEqual({ sashes: 2 });
-    // No error state: the rows and the open editor stay, with the values that were saved.
     expect(
       rowOf('mock-home', 'souterrain-bedroom-window').getByText('Bedroom · front window'),
     ).toBeTruthy();
@@ -325,7 +315,6 @@ describe('the per-use editor', () => {
     fireEvent.click(
       rowOf('mock-home', 'souterrain-bed-1').getByRole('button', { name: 'Edit Bedroom · Bed' }),
     );
-    // Furniture is previewed at its own size.
     expect(dimension('Width')).toBe('180.0 cm');
     const editor = within(screen.getByRole('region', { name: 'Edit Bedroom · Bed' }));
     fireEvent.change(editor.getByRole('textbox', { name: 'Name' }), {

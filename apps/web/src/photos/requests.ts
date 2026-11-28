@@ -1,10 +1,8 @@
 import type { PhotoRequest } from '@my-home/shared';
 
-/** Requests still waiting for a photo: open and not in the trash. */
 export const openRequests = (requests: PhotoRequest[]) =>
   requests.filter((r) => r.status === 'open' && r.deletedAt === null);
 
-/** A figure within this distance of a request's spot is "there". */
 export const REQUEST_REACH = 1.5;
 
 interface Standing {
@@ -14,10 +12,6 @@ interface Standing {
   roomId?: string | undefined;
 }
 
-/**
- * The open request the next photo answers: the one the owner picked, else the nearest one whose
- * spot the figure stands at, else one that only names the room the figure is in.
- */
 export function activeRequest(
   requests: PhotoRequest[],
   figure: Standing,

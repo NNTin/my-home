@@ -17,36 +17,20 @@ import { previewContext, ROOM_SIDE_TO_CAMERA } from '../catalog-page/preview';
 import type { PieceContext } from '../catalog/types';
 import { openRequests } from '../photos/requests';
 
-/**
- * The piece page's uses, as pure functions: where-used grouped by home and level, the
- * needs-attention entries, a short summary of a use's overrides, the context its preview is drawn
- * in, and the `#use=<useId>` anchor of the address.
- */
-
-/** Everything the piece page loaded about one home of this environment. */
 export interface HomeData {
   home: HomeSummary;
   model: HomeModel | undefined;
-  /** The uses of this page's type (where-used). */
   uses: Use[];
-  /** Every placement of the home, the trashed ones included (furniture types only, else []). */
   placements: Placement[];
   photos: Photo[];
   requests: PhotoRequest[];
-  /** Why the home could not be loaded (it is shown, the other homes still work). */
   error?: string;
-  /**
-   * Why the last reload failed (after a write that worked): the data shown is the one before, and
-   * the notice says it may be out of date. Cleared by the next reload that works.
-   */
   notice?: string;
 }
 
-/** A use in a list: the use and the home it is in. */
 export interface UseRow {
   homeId: string;
   use: Use;
-  /** The override is for an opening that is no longer in the home model. */
   orphan: boolean;
 }
 
@@ -59,12 +43,10 @@ export interface LevelGroup {
 export interface HomeGroup {
   data: HomeData;
   levels: LevelGroup[];
-  /** Placements of this type in the home's trash (furniture). */
   trash: Placement[];
 }
 
 export interface WhereUsed {
-  /** The uses in this environment, as the catalogue counts them (orphan overrides left out). */
   count: number;
   attention: UseRow[];
   homes: HomeGroup[];
@@ -72,10 +54,6 @@ export interface WhereUsed {
 
 const OUTSIDE = { id: '', name: 'Outside the levels' };
 
-/**
- * The uses of every home, grouped by home, then by level (in the model's order) and sorted by
- * room within a level. Uses that need attention are listed apart, first, and not again below.
- */
 export function whereUsed(type: CatalogType, homes: HomeData[]): WhereUsed {
   let count = 0;
   const attention: UseRow[] = [];
@@ -114,14 +92,12 @@ export function whereUsed(type: CatalogType, homes: HomeData[]): WhereUsed {
   return { count, attention, homes: groups };
 }
 
-/** One overridden value for people: "width 180.0 cm", "2 sashes", or a colour with its swatch. */
 export interface OverrideText {
   key: string;
   text: string;
   color?: string;
 }
 
-/** The overrides of a use as short texts, in the type's parameter order. */
 export function overrideSummary(type: CatalogType, overrides: ParamValues): OverrideText[] {
   const { ignored } = effectiveParams(type, overrides);
   return Object.entries(type.params)
@@ -152,11 +128,6 @@ export function overrideSummary(type: CatalogType, overrides: ParamValues): Over
     });
 }
 
-/**
- * Where a use is drawn on the piece page: a wall opening in its real hole (width, height, the
- * wall's depth and its sill), an outbuilding opening or a roof window in its real size, furniture
- * at its effective size. A gate stands on its own (its fence line is no hole), as in the preview.
- */
 export function contextOfUse(
   type: CatalogType,
   values: ParamValues,
@@ -196,11 +167,9 @@ export function contextOfUse(
   return preview;
 }
 
-/** The photos linked to a use. */
 export const photosOfUse = (photos: Photo[], useId: string) =>
   photos.filter((p) => p.subjects.some((s) => s.kind === 'use' && s.id === useId));
 
-/** The photos of a type: linked to the type itself or to one of its uses in that home. */
 export function photosOfType(typeId: string, homes: HomeData[]): Photo[] {
   return homes.flatMap((data) => {
     const uses = new Set(data.uses.map((u) => u.id));
@@ -212,18 +181,14 @@ export function photosOfType(typeId: string, homes: HomeData[]): Photo[] {
   });
 }
 
-/** The open photo requests about a use. */
 export const requestsOfUse = (requests: PhotoRequest[], useId: string) =>
   openRequests(requests).filter((r) => r.subject?.kind === 'use' && r.subject.id === useId);
 
-/** `#use=<useId>`: the use to open; undefined without one. */
 export function hashedUseId(hash: string): string | undefined {
   const value = new URLSearchParams(hash.replace(/^#/, '')).get('use');
   return value === null || value === '' ? undefined : value;
 }
 
-/** The anchor of a use: `#use=<useId>`. */
 export const hashOfUse = (useId: string) => `#use=${encodeURIComponent(useId)}`;
 
-/** The DOM id of a use's row (ids of different homes may be equal). */
 export const rowId = (homeId: string, useId: string) => `use-${homeId}-${useId}`;

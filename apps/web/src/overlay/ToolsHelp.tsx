@@ -26,7 +26,6 @@ const list = (rows: [string, string][]) => (
   </dl>
 );
 
-/** Folded away until wanted: the hand's gestures for this device (§ Utility, "Tools"; touch instructions first). */
 export function ToolsHelp({ touch }: { touch: boolean }) {
   return (
     <SkFold className="toggle-group" size="compact" title="Gestures">

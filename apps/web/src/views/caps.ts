@@ -15,41 +15,20 @@ import {
 } from '../builder/drawList';
 import { shapeGeometry } from '../scene/batches';
 
-/**
- * The solids a section caps (docs/design/realistic-render.md §7.2). A cut solid is closed with a
- * stencil cap: its back and front faces count, in the stencil buffer, how many solids the cut
- * plane is inside of at each pixel, and a quad on the plane is drawn where that is not zero. The
- * count does not depend on how solids overlap or touch, as walls do at every corner and opening.
- *
- * There are two caps: `soil.plain` for the terrain and `cut.dark` for everything else. Each is
- * counted and drawn on its own, the terrain first, so where a wall stands in soil the wall's cap
- * wins. The counting meshes are the closed solids again, positions only, merged by what is shown
- * and hidden together: a few meshes, two draw calls each. Each solid is counted a hair larger than
- * it is drawn (`CAP_OVERLAP`), so that solids which touch leave no seam in the cap.
- */
-
-/** Which cap closes a solid. */
 export type CapKind = 'soil' | 'dark';
 export const CAP_FINISH: Record<CapKind, string> = {
   soil: TERRAIN_FINISH.finish,
   dark: CUT_FINISH.finish,
 };
 
-/** The closed solids of one cap that are shown and hidden together, as one geometry. */
 export interface CapSolids {
   key: string;
   cap: CapKind;
-  /** What shows and hides them (`groupShown`); undefined: always shown. */
   group?: DrawGroup;
   geometry: BufferGeometry;
-  /** How many draw items were merged. */
   items: number;
 }
 
-/**
- * Whether a section caps the item: a closed solid that is drawn opaque. Glass and wire mesh are
- * cut and stay open: a dark slab in a window pane would be no pane.
- */
 export const capped = (item: DrawItem): boolean => item.closed && !item.material?.transparent;
 
 const matrix = new Matrix4();
@@ -57,15 +36,8 @@ const box = new Box3();
 const middle = new Vector3();
 const size = new Vector3();
 
-/**
- * Every counted solid is this much larger on each side, in metres. Solids that only touch (a wall
- * on the wall below, two stretches of one wall) are triangles that do not share their edges:
- * where they meet, rounding can leave a pixel to neither, and the count there falls to nothing.
- * Solids that overlap have no such pixel, and a count of two is capped like a count of one.
- */
 export const CAP_OVERLAP = 0.0015;
 
-/** Grows a solid about the middle of its bounds, in its own frame, by `CAP_OVERLAP` on each side. */
 function grow(g: BufferGeometry): BufferGeometry {
   g.computeBoundingBox();
   box.copy(g.boundingBox!).getCenter(middle);
@@ -97,10 +69,6 @@ function mergePositions(items: readonly DrawItem[]): BufferGeometry {
   return geometry;
 }
 
-/**
- * The counting geometry of draw items: one per cap and per group that is shown and hidden as a
- * whole. Fences, outbuildings and furniture are always shown, each kind as one.
- */
 export function capSolids(items: readonly DrawItem[]): CapSolids[] {
   const byKey = new Map<string, { cap: CapKind; group?: DrawGroup; items: DrawItem[] }>();
   for (const item of items.filter(capped)) {
@@ -120,11 +88,9 @@ export function capSolids(items: readonly DrawItem[]): CapSolids[] {
   }));
 }
 
-/** The draw items of the home's shell, outdoors and built-in pieces, in the world. */
 export function homeItems(scene: HomeScene): DrawItem[] {
   return [
     ...shellItems(scene),
-    // A wall is drawn as faces, which have no inside: it is counted as its solid stretches.
     ...wallSolidItems(scene),
     ...scenePieceDraws(scene).flatMap((p) =>
       partItems(p.parts, p.id, p.group, transform(p.position, p.rotationY, p.rotationX)),
@@ -132,16 +98,11 @@ export function homeItems(scene: HomeScene): DrawItem[] {
   ];
 }
 
-/** The draw items of the furniture that is drawn, in the world. */
 export const furnitureItems = (placements: readonly PlacementDraw[]): DrawItem[] =>
   placements.flatMap((p) =>
     partItems(p.parts, p.id, { kind: 'placement', id: p.id }, transform(p.position, p.rotationY)),
   );
 
-/**
- * The quad of a cap: a rectangle on the cut plane that covers the scene, facing the camera's
- * side, with texture coordinates in metres. `across` is the horizontal direction in the plane.
- */
 export function capQuad(
   plane: { normal: Vec3; constant: number },
   bounds: { min: Vec3; max: Vec3 },
@@ -154,8 +115,6 @@ export function capQuad(
     0,
     (bounds.min[2] + bounds.max[2]) / 2,
   ];
-  // The point of the plane nearest the scene's middle, and a rectangle around it that reaches
-  // past the scene in every direction.
   const off = nx * middle[0] + nz * middle[2] + plane.constant;
   const [cx, cz] = [middle[0] - nx * off, middle[2] - nz * off];
   const half = Math.hypot(bounds.max[0] - bounds.min[0], bounds.max[2] - bounds.min[2]) / 2 + 2;
@@ -172,7 +131,6 @@ export function capQuad(
   const uv = new Float32Array(8);
   corners.forEach(([a, y], i) => {
     position.set([cx + across[0] * a, y, cz + across[2] * a], i * 3);
-    // Towards the camera of the section: against the look.
     normal.set([-nx, 0, -nz], i * 3);
     colors.set(color, i * 3);
     uv.set([a, y], i * 2);

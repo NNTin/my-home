@@ -1,15 +1,10 @@
 import type { Photo } from '@my-home/shared';
 
-/** What the gallery narrows the photos by; an empty string means "any". */
 export interface PhotoFilters {
-  /** A level id, or `outdoors` for photos without a level. */
   level: string;
-  /** A room id: matches the captured room or the room the pose lies in now. */
   room: string;
   tag: string;
-  /** A request id, or `any` for photos that answer some request. */
   request: string;
-  /** Days as `YYYY-MM-DD` in local time, both inclusive. */
   from: string;
   to: string;
 }
@@ -43,7 +38,6 @@ export function filterPhotos(photos: Photo[], f: PhotoFilters): Photo[] {
   });
 }
 
-/** The name to show for a photo's room, and whether that room is gone from the current model. */
 export function roomLabel(photo: Photo): { name: string; missing: boolean } {
   if (photo.capturedRoomStatus === 'missing') {
     return {
@@ -60,7 +54,6 @@ export interface Option {
   label: string;
 }
 
-/** The rooms and tags that occur in the photos, for the filter menus. */
 export function filterOptions(photos: Photo[]): { rooms: Option[]; tags: string[] } {
   const rooms = new Map<string, string>();
   const tags = new Set<string>();

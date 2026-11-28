@@ -3,9 +3,7 @@ import type { Vec3 } from '../geom/types';
 import { visibleScene, type Visibility } from '../builder/visibility';
 import { pointInPolygon } from '../geom/geometry';
 
-/** How far above or below a room's floor a click on it may land (its finish, a threshold). */
 const FLOOR_SLACK = 0.25;
-/** How far either side of an opening's middle a room is looked for: past any wall's half thickness. */
 const SIDE_PROBE = 0.35;
 
 export function roomFloorAt(
@@ -19,7 +17,6 @@ export function roomFloorAt(
     .sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0];
 }
 
-/** What "Focus room" frames: the room's middle, and the sphere around its floor. */
 export function roomFocus(room: RoomFloorDescriptor): { center: Vec3; radius: number } {
   const xs = room.outline.map((p) => p[0]);
   const zs = room.outline.map((p) => p[1]);
@@ -34,7 +31,6 @@ export function roomFocus(room: RoomFloorDescriptor): { center: Vec3; radius: nu
 export function openingSides(scene: HomeScene, opening: OpeningDescriptor): string[] {
   const floors = scene.roomFloors.filter((r) => r.levelId === opening.levelId);
   const [cx, , cz] = opening.center;
-  // The opening's local z is its wall's normal.
   const [nx, nz] = [Math.sin(opening.rotationY), Math.cos(opening.rotationY)];
   const sides = [1, -1].map((s) => {
     const p: [number, number] = [cx + nx * SIDE_PROBE * s, cz + nz * SIDE_PROBE * s];

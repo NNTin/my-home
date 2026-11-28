@@ -33,8 +33,6 @@ describe('where-used', () => {
     cleanup();
     vi.unstubAllGlobals();
     window.location.hash = '';
-    // jsdom says "hashchange" in a task of its own: let it arrive now, not in the next test's page (a second
-    // scroll to its use).
     await new Promise((r) => setTimeout(r, 0));
   });
 
@@ -42,14 +40,12 @@ describe('where-used', () => {
     openPiece('/catalog/openings/door.interior', twoHomes);
     expect(await screen.findByText('8 uses in this environment')).toBeInTheDocument();
     const homes = [...document.querySelectorAll('.uses-home')];
-    // Each home is a fold (sakuga-fold), titled by its name.
     expect(homes.map((h) => h.querySelector('[slot=summary]')!.textContent)).toEqual([
       'Mock home',
       'Other home',
     ]);
     const first = within(homes[0] as HTMLElement);
     expect(first.getByRole('region', { name: 'Souterrain' })).toBeInTheDocument();
-    // Sorted by room within the level.
     expect([...homes[0]!.querySelectorAll('.use-name')].map((n) => n.textContent)).toEqual([
       'Bathroom door',
       'Bedroom door',
@@ -89,7 +85,6 @@ describe('where-used', () => {
     ]);
     expect(attention.getByText('ignored: bogus')).toBeInTheDocument();
     expect(attention.getByText('not in the home model any more')).toBeInTheDocument();
-    // The orphan is not counted, has no model link or editor, and keeps its history.
     expect(usesSection().getByText('15 uses in this environment')).toBeInTheDocument();
     const orphan = rowOf('mock-home', 'old-window');
     expect(orphan.queryByRole('link', { name: /in model/ })).not.toBeInTheDocument();
@@ -97,7 +92,6 @@ describe('where-used', () => {
     expect(orphan.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
     fireEvent.click(orphan.getByRole('button', { name: 'Show history of old-window' }));
     expect(await orphan.findByRole('region', { name: 'History' })).toBeInTheDocument();
-    // Listed once: not again under its level.
     expect(document.querySelectorAll('#use-mock-home-souterrain-kitchen-window')).toHaveLength(1);
     expect(api.calls('DELETE', /./)).toEqual([]);
   });

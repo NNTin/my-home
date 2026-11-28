@@ -10,7 +10,6 @@ import type { HomeData } from './uses';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 
-/** The levels of a home that have rooms, in the model's order. */
 const levelsWithRooms = (model: HomeModel) =>
   model.levels.filter((l) => model.rooms.some((r) => r.levelId === l.id));
 
@@ -23,22 +22,15 @@ const firstRoom = (model: HomeModel | undefined, levelId: string) =>
 interface PlaceProps {
   type: CatalogType;
   homes: HomeData[];
-  /** The playground's overrides: the new use starts with them. */
   params: ParamValues;
   defaultHomeId: string | undefined;
 }
 
-/** "Place" is offered in edit mode only (the piece page's header turns it on). */
 export function Place(props: PlaceProps) {
   const [editing] = useEditMode();
   return editing ? <PlaceForm {...props} /> : null;
 }
 
-/**
- * "Place" for a furniture type: pick a home, a level and a room; the piece is put on a free spot
- * of that room (as the viewer's furniture panel places it) with the playground's values, then the
- * viewer opens on it to fine-tune the position and rotation.
- */
 function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
   const id = useId();
   const usable = homes.filter((h) => h.model && levelsWithRooms(h.model).length > 0);

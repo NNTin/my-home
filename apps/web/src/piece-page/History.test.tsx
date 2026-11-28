@@ -13,11 +13,9 @@ vi.mock('../catalog-page/renderThumbnail', () => ({
 const kitchen = 'souterrain-kitchen-window';
 const url = `/api/homes/mock-home/opening-overrides/${kitchen}`;
 
-/** Writes an override through the fake api, as an agent or another tab would. */
 const put = (version: number, params: Record<string, string | number>) =>
   fetch(url, { method: 'PUT', body: JSON.stringify({ version, params }) });
 
-/** An older change by the owner, signed on (identity). */
 const ownerEntry: HistoryEntry = {
   id: '11111111-1111-4111-8111-111111111111',
   homeId: 'mock-home',
@@ -89,10 +87,8 @@ describe('the history of a use', () => {
     expect(undone).toHaveClass('undone');
     expect(undone!.querySelector('s')).toHaveTextContent('frame colour #f7f7f5 → #383e42');
     expect(undone).toHaveTextContent(/undone by an agent at/);
-    // The undo itself can be undone.
     expect(within(undo as HTMLElement).getByRole('button', { name: /^Undo/ })).toBeEnabled();
     expect(within(undone as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
-    // The row follows: no overrides any more.
     await waitFor(() =>
       expect(rowOf('mock-home', kitchen).getByLabelText('Overrides')).toHaveTextContent(
         'Type defaults',
@@ -104,7 +100,6 @@ describe('the history of a use', () => {
     openPiece('/catalog/openings/window.casement');
     await put(0, { frameColor: '#383e42' });
     const history = await openHistory();
-    // Changed again while the list was open.
     await put(1, { frameColor: '#000000' });
     fireEvent.click(history.getByRole('button', { name: /^Undo/ }));
     expect(await history.findByRole('alert')).toHaveTextContent(

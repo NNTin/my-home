@@ -6,12 +6,6 @@ export type OverrideMap = ReadonlyMap<string, ParamValues>;
 
 const EMPTY: OverrideMap = new Map();
 
-/**
- * The home's opening overrides (`GET /opening-overrides`) as `useId → params`, for
- * `buildHome(model, overrides)`. Reloaded when the tab becomes visible again; the map keeps its
- * identity while nothing changed, so the house is not rebuilt. A failed load draws the house
- * from the model alone; invalid or stale overrides are ignored by `effectiveParams`.
- */
 export function useOpeningOverrides(
   homeId: string,
   visibleAgain: number,
@@ -30,9 +24,7 @@ export function useOpeningOverrides(
         const key = JSON.stringify(entries);
         setOverrides((current) => (current.key === key ? current : { key, map: new Map(entries) }));
       })
-      .catch(() => {
-        // Offline or aborted: keep what is drawn.
-      });
+      .catch(() => {});
     return () => controller.abort();
   }, [api, homeId, visibleAgain]);
   return overrides.map;

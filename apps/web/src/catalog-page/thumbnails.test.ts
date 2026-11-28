@@ -29,7 +29,6 @@ describe('thumbnail cache key', () => {
     expect(hashParts(wider)).not.toBe(hashParts(parts));
     const recoloured = parts.map((p, i) => (i === 0 ? { ...p, color: '#000000' } : p));
     expect(hashParts(recoloured)).not.toBe(hashParts(parts));
-    // A tilted part changes the hash, and so does its tilt.
     const tilted = parts.map((p, k) => (k === 0 ? { ...p, rotationX: 0.2 } : p));
     expect(hashParts(tilted)).not.toBe(hashParts(parts));
     expect(hashParts(tilted.map((p, k) => (k === 0 ? { ...p, rotationX: 0.3 } : p)))).not.toBe(
@@ -72,7 +71,6 @@ describe('createThumbnailer', () => {
       thumbnailKey('b.x', other),
     ]);
 
-    // A later visit (a new page) finds them in the store.
     const again = createThumbnailer({ store, render, toUrl: () => 'blob:cached' });
     expect(await again.get('a.x', parts)).toBe('blob:cached');
     expect(render).toHaveBeenCalledTimes(2);
@@ -90,7 +88,6 @@ describe('createThumbnailer', () => {
 });
 
 describe('cacheStorageStore', () => {
-  /** Enough of the Cache Storage API: one cache, keyed by URL. */
   function stubCaches() {
     const entries = new Map<string, Response>();
     const cache = {
@@ -109,7 +106,6 @@ describe('cacheStorageStore', () => {
   it('keeps one thumbnail per type, and prunes the types no longer in the catalogue', async () => {
     const entries = stubCaches();
     const store = cacheStorageStore();
-    // jsdom's Blob is not one Node's Response takes.
     const blob = new NodeBlob(['png'], { type: 'image/png' }) as unknown as Blob;
     await store.put('thumb:furniture.bed:00000001', blob);
     await store.put('thumb:furniture.bed:00000002', blob);
@@ -132,16 +128,13 @@ describe('thumbnail parts', () => {
     const light = catalog.get('fixture.downlight')!;
     const [housing, trim, lens] = previewParts(light);
     const [housingUp, trimUp, lensUp] = thumbnailParts(light);
-    // In the house the housing is above the ceiling (y > 0) and the lens below it.
     expect(housing!.center[1]).toBeGreaterThan(0);
     expect(lens!.center[1]).toBeLessThan(0);
     expect(housingUp!.center[1]).toBeCloseTo(-housing!.center[1]);
-    // The lens sits back in the trim ring, on the camera's side of the ceiling.
     expect(lensUp!.center[1]).toBeGreaterThan(0);
     expect(lensUp!.center[1]).toBeLessThan(trimUp!.center[1] + trimUp!.size[1] / 2);
     expect(lensUp!.size).toEqual(lens!.size);
     expect(trimUp!.center[1]).toBeCloseTo(-trim!.center[1]);
-    // Each part is turned over with the piece: the ring's bevel faces the camera.
     expect(trimUp!.rotationX).toBe(Math.PI);
     const drawn = partBatches([trimUp!])[0]!.geometry;
     drawn.computeBoundingBox();

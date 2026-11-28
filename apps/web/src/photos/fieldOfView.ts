@@ -1,4 +1,3 @@
-/** A phone's main camera, when the photo does not say: about 26 mm (35 mm equivalent). */
 export const DEFAULT_FOCAL_LENGTH_35MM = 26;
 
 export function horizontalFov(

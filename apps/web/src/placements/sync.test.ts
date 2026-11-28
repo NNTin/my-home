@@ -69,7 +69,7 @@ describe('PlacementSync', () => {
 
     const moved = { ...items[0]!, position: { x: -3.5, z: 2.5 }, params: { width: 1.8 } };
     const fresh = editorItem({ id: 'new-1', name: '', typeId: 'furniture.desk' });
-    sync.edit([moved, fresh]); // the chair is gone
+    sync.edit([moved, fresh]);
     await sync.flush();
 
     expect(writes()).toEqual([
@@ -83,7 +83,6 @@ describe('PlacementSync', () => {
       position: { x: -3.5, z: 2.5 },
       params: { width: 1.8 },
     });
-    // The server's id and name come back to the editor.
     expect(synced).toEqual([
       ['new-1', { ...fresh, id: 'souterrain-desk-1', name: 'Bedroom · Desk' }],
     ]);
@@ -91,7 +90,6 @@ describe('PlacementSync', () => {
     expect(sync.current.status).toBe('saved');
     expect(states).toContain('saving');
 
-    // Edits under the temporary id (made before the remap reached the editor) go to the stable one.
     sync.edit([moved, { ...fresh, rotationY: 1 }]);
     await sync.flush();
     expect(writes().at(-1)).toBe('PATCH /souterrain-desk-1');
@@ -103,7 +101,7 @@ describe('PlacementSync', () => {
     const items = sync.open([bed, chair]);
     sync.edit([items[0]!]);
     await sync.flush();
-    sync.edit(items); // undo
+    sync.edit(items);
     await sync.flush();
     expect(writes()).toEqual([
       'DELETE /souterrain-chair-1?version=1',
@@ -134,9 +132,8 @@ describe('PlacementSync', () => {
     const { sync, writes, server } = setup({ api });
     const [b] = sync.open([bed, chair]);
     sync.edit([{ ...b!, rotationY: 1 }, toEditorItem(chair)]);
-    await new Promise((r) => setTimeout(r, 1)); // the first PATCH is on its way
+    await new Promise((r) => setTimeout(r, 1));
     sync.edit([{ ...b!, rotationY: 2 }, toEditorItem(chair)]);
-    // Edits made before a call starts are sent together: the latest state.
     sync.edit([
       { ...b!, rotationY: 3 },
       { ...toEditorItem(chair), rotationY: 1 },
@@ -184,7 +181,7 @@ describe('PlacementSync', () => {
     first.server.fetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
     const [b] = first.sync.open([bed, chair]);
     const fresh = editorItem({ id: 'new-1', name: '', typeId: 'furniture.desk' });
-    first.sync.edit([{ ...b!, rotationY: 1 }, fresh]); // and the chair deleted
+    first.sync.edit([{ ...b!, rotationY: 1 }, fresh]);
     await first.sync.flush();
     first.sync.close();
     expect(ops.saved.map((o) => `${o.op} ${o.id}`)).toEqual([
@@ -193,7 +190,6 @@ describe('PlacementSync', () => {
       'delete souterrain-chair-1',
     ]);
 
-    // "Reload": a new sync with the same storage, the server unchanged.
     const second = setup({ ops });
     const shown = second.sync.open([bed, chair]);
     expect(shown.map((i) => [i.id, i.rotationY])).toEqual([
@@ -224,14 +220,13 @@ describe('PlacementSync', () => {
   it('reloads the item on a 409 and reports "changed elsewhere"', async () => {
     const { server, sync, synced } = setup();
     const [b, c] = sync.open([bed, chair]);
-    server.touch(bed.id, { rotationY: 2 }); // an agent turned it
+    server.touch(bed.id, { rotationY: 2 });
     sync.edit([{ ...b!, position: { x: -3.2, z: 2.5 } }, c!]);
     await sync.flush();
     expect(synced).toEqual([[bed.id, { ...toEditorItem(bed), rotationY: 2 }]]);
     expect(sync.current).toMatchObject({ status: 'conflict', changedElsewhere: ['Bedroom · Bed'] });
     expect(server.placements.get(bed.id)).toMatchObject({ rotationY: 2, version: 2 });
 
-    // The next edit is saved on the new version and ends the conflict.
     sync.edit([{ ...b!, rotationY: 2, position: { x: -3.2, z: 2.5 } }, c!]);
     await sync.flush();
     expect(server.placements.get(bed.id)).toMatchObject({
@@ -252,24 +247,21 @@ describe('PlacementSync', () => {
           status: 422,
         }),
     );
-    sync.edit([{ ...b!, params: { width: 2.2 } }, c!]); // a bed that no longer fits its room
+    sync.edit([{ ...b!, params: { width: 2.2 } }, c!]);
     await sync.flush();
     server.fetch.mockImplementation(realFetch);
     expect(sync.current).toMatchObject({
       status: 'rejected',
       error: expect.stringMatching(/too wide/),
     });
-    // The editor gets the server's copy back; nothing is pending or kept for the next visit.
     expect(synced).toEqual([[bed.id, toEditorItem(bed)]]);
     expect(sync.idle).toBe(true);
     expect(ops.saved).toEqual([]);
 
-    // The tab's reload (visible again) applies: an agent's edit shows up.
     server.touch(chair.id, { rotationY: 1 });
     const { items } = await placementsApi.list('mock-home');
     expect(sync.refresh(items)?.find((i) => i.id === chair.id)?.rotationY).toBe(1);
 
-    // A fresh visit (a new sync on the same storage and server) replays nothing.
     const before = writes().length;
     const again = new PlacementSync({
       homeId: 'mock-home',
@@ -283,7 +275,6 @@ describe('PlacementSync', () => {
     expect(writes()).toHaveLength(before);
     again.close();
 
-    // The next edit is saved and ends "Not saved".
     sync.edit([
       { ...b!, params: { width: 2 } },
       { ...c!, rotationY: 1 },
@@ -343,7 +334,6 @@ describe('PlacementSync', () => {
   it('lists pending ops from the known and the desired items', () => {
     const k = new Map([[bed.id, { item: toEditorItem(bed), version: 4, removed: false }]]);
     expect(pendingOps(k, new Map([[bed.id, toEditorItem(bed)]]))).toEqual([]);
-    // Key order of params does not matter (jsonb reorders them).
     const a = { ...toEditorItem(bed), params: { width: 1.8, color: '#112233' } };
     const b = { ...a, params: { color: '#112233', width: 1.8 } };
     const known = new Map([[bed.id, { item: a, version: 1, removed: false }]]);

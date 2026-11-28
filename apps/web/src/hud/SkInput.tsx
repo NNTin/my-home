@@ -2,7 +2,6 @@ import { createElement } from 'react';
 import { useHost, useListeners, useProperties } from './useElement';
 
 export interface SkInputProps {
-  /** Its accessible name. */
   label: string;
   value: string;
   type?: 'text' | 'search' | 'email' | 'url' | 'tel' | 'password';
@@ -12,7 +11,6 @@ export interface SkInputProps {
   onInput(value: string): void;
 }
 
-/** `<sakuga-input>` (packages/sakuga-vfx/input): one line of text, dust where the caret is. */
 export function SkInput({
   label,
   value,

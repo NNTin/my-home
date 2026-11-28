@@ -37,7 +37,6 @@ async function openRow() {
   return within(rowOf('mock-home', kitchen).getByRole('group', { name: 'Photos' }));
 }
 
-/** Every element that could delete a photo or a request. */
 const deleteControls = () =>
   screen
     .queryAllByRole('button')
@@ -75,11 +74,8 @@ describe('photos and notes on the piece page', () => {
     const strip = typeSection().getByRole('list', { name: 'Photos of Casement window' });
     fireEvent.click(within(strip).getAllByRole('button')[0]!);
     const close = within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' });
-    // The sakuga-button itself, not the span the viewer finds it through.
     expect(close.tagName).toBe('SAKUGA-BUTTON');
     expect(document.activeElement).toBe(close);
-    // The element delegates the focus into its shadow root (a browser): its own button holds it there. The jsdom
-    // fallback is the button itself, without a shadow root.
     const inner = close.shadowRoot?.activeElement ?? close;
     if (close.shadowRoot) expect(inner.tagName).toBe('BUTTON');
   });
@@ -93,7 +89,6 @@ describe('photos and notes on the piece page', () => {
     expect(viewer.getByRole('button', { name: 'Close' })).toHaveFocus();
     const gallery = viewer.getByRole('link', { name: 'Open in the gallery' });
     gallery.focus();
-    // Opening a use re-renders the whole page, the viewer's parent included.
     window.location.hash = `#use=${kitchen}`;
     await waitFor(() =>
       expect(
@@ -115,7 +110,6 @@ describe('photos and notes on the piece page', () => {
     fireEvent.click(linkPhoto);
     expect(linkPhoto).toHaveAttribute('aria-expanded', 'true');
     const picker = within(group.getByRole('group', { name: 'Link a photo' }));
-    // The kitchen's other photo only, until the room filter is off.
     expect(picker.getAllByRole('button')).toHaveLength(1);
     fireEvent.click(picker.getByRole('checkbox', { name: /Only photos in Kitchen/ }));
     expect(picker.getAllByRole('button')).toHaveLength(4);
@@ -130,7 +124,6 @@ describe('photos and notes on the piece page', () => {
     await waitFor(() =>
       expect(rowOf('mock-home', kitchen).getByText('📷 2 photos')).toBeInTheDocument(),
     );
-    // Unlinking keeps the photo and its other subjects.
     fireEvent.click(group.getAllByRole('button', { name: /^Unlink Kitchen/ })[0]!);
     await waitFor(() => expect(writes(api).filter((w) => w.startsWith('PATCH'))).toHaveLength(2));
     expect(writes(api).every((w) => w.startsWith('PATCH /api/photos/'))).toBe(true);
@@ -201,7 +194,6 @@ describe('photos and notes on the piece page', () => {
     ).toBeInTheDocument();
     fireEvent.click(rowNotes.getByRole('button', { name: 'Delete note' }));
     expect(await rowNotes.findByText('No notes yet.')).toBeInTheDocument();
-    // The type's note is still there; deleting sent no JSON content type (an empty body).
     expect(typeNotes.getByText('Same frames everywhere')).toBeInTheDocument();
     const del = api.calls('DELETE', /\/api\/notes\//)[0]![1]!;
     expect(del.headers).toBeUndefined();

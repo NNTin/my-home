@@ -26,11 +26,6 @@ const placed = furnitureViews(
 const items = [...homeItems(home), ...furnitureItems(placed)];
 const solids = capSolids(items);
 
-/**
- * What the stencil counts along a ray from `from` in direction `d`: a face the ray leaves through
- * adds one, a face it enters through takes one away. For closed solids that is the number of
- * solids `from` is inside of, whatever the direction.
- */
 function count(geometries: BufferGeometry[], from: Vec3, d: Vec3): number {
   let total = 0;
   for (const g of geometries) {
@@ -39,7 +34,6 @@ function count(geometries: BufferGeometry[], from: Vec3, d: Vec3): number {
       const [ax, ay, az] = [p[i]!, p[i + 1]!, p[i + 2]!];
       const [e1x, e1y, e1z] = [p[i + 3]! - ax, p[i + 4]! - ay, p[i + 5]! - az];
       const [e2x, e2y, e2z] = [p[i + 6]! - ax, p[i + 7]! - ay, p[i + 8]! - az];
-      // Möller–Trumbore.
       const [px, py, pz] = [
         d[1] * e2z - d[2] * e2y,
         d[2] * e2x - d[0] * e2z,
@@ -55,14 +49,12 @@ function count(geometries: BufferGeometry[], from: Vec3, d: Vec3): number {
       if (v < 0 || u + v > 1) continue;
       const t = (e2x * qx + e2y * qy + e2z * qz) / det;
       if (t <= 0) continue;
-      // det > 0: the triangle faces the ray's origin, the ray enters there.
       total += det > 0 ? -1 : 1;
     }
   }
   return total;
 }
 
-/** Numbers in [0, 1) that are the same on every run. */
 function random(seedValue: number) {
   let s = seedValue;
   return () => {
@@ -96,7 +88,6 @@ describe('what a section caps', () => {
     expect(soil).toHaveLength(1);
     expect(soil[0]).toMatchObject({ group: { kind: 'terrain' }, items: home.terrain.length });
     const dark = solids.filter((s) => s.cap === 'dark');
-    // A wall is drawn as faces, which are no solids: it is counted as its solid stretches.
     expect(items.filter((i) => i.shape.kind === 'polygon').some(capped)).toBe(false);
     for (const wall of home.walls) expect(items.filter((i) => i.id === wall.id)).toHaveLength(1);
     expect(dark.reduce((n, s) => n + s.items, 0)).toBe(
@@ -108,7 +99,6 @@ describe('what a section caps', () => {
     expect(solids.length).toBeLessThanOrEqual(20);
     const always = solids.filter((s) => !s.group);
     expect(always.map((s) => s.key).sort()).toEqual(['dark|placement', 'dark|structure']);
-    // What is hidden with a level is not capped: every other mesh follows a group of the home.
     const hidden = { ...wholeVisibility(home), hiddenLevels: ['first-floor'] };
     const shown = solids.filter((s) => !s.group || groupShown(s.group, home, hidden));
     expect(shown.length).toBeLessThan(solids.length);
@@ -138,7 +128,6 @@ describe('the count a cap is drawn by', () => {
         expect(count(geometries, point, direction()), `${cap} at ${point.join(', ')}`).toBe(first);
         if (first > 0) inside += 1;
       }
-      // The sample is worth something: some points are inside a solid, some are not.
       expect(inside, cap).toBeGreaterThan(0);
       expect(inside, cap).toBeLessThan(60);
     }
@@ -151,10 +140,8 @@ describe('the count a cap is drawn by', () => {
       expect(count(dark, wall.center, ray), wall.id).toBeGreaterThan(0);
     for (const room of home.roomFloors.filter((r) => r.levelId === 'souterrain')) {
       const [x, y, z] = room.labelAt;
-      // Above the furniture, below the ceiling and any lowered one.
       expect(count(dark, [x, y + 1.85, z], ray), room.roomId).toBe(0);
     }
-    // Under the lawn there is soil, and no soil in a room.
     const soil = geometriesOf('soil');
     const lawn = home.terrain.find((t) => t.id === 'terrain-south')!;
     const [lx, lz] = lawn.outline[0]!;
@@ -166,7 +153,6 @@ describe('the count a cap is drawn by', () => {
 
 describe('solids that touch', () => {
   it('are counted a hair larger than they are drawn, so no seam is left between them', () => {
-    // Two boxes, one on the other: at the height where they meet, inside both footprints.
     const stacked = (y: number): DrawItem => ({
       id: `box-${y}`,
       group: { kind: 'structure', id: 's' },
@@ -182,7 +168,6 @@ describe('solids that touch', () => {
     expect(pair!.items).toBe(2);
     expect(count([pair!.geometry], [0.3, 1, 0], [0, 0, 1])).toBe(2);
     expect(count([pair!.geometry], [0.3, 1 + CAP_OVERLAP / 2, 0.01], [0.1, 0.2, 1])).toBe(2);
-    // And no further than that hair.
     expect(count([pair!.geometry], [1 + 2 * CAP_OVERLAP, 1, 0], [0, 0, 1])).toBe(0);
     pair!.geometry.dispose();
   });
@@ -201,7 +186,6 @@ describe('the quad of a cap', () => {
     for (let i = 0; i < position.count; i++) {
       const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
       expect(nx * x + nz * z + plane.constant).toBeCloseTo(0, 5);
-      // It faces the camera: against the look.
       expect(normal.getX(i)).toBeCloseTo(-nx);
       expect(normal.getZ(i)).toBeCloseTo(-nz);
       const across = -nz * x + nx * z;
@@ -211,7 +195,6 @@ describe('the quad of a cap', () => {
     expect(low).toBeLessThan(min[1]);
     expect(high).toBeGreaterThan(max[1]);
     expect(right - left).toBeGreaterThan(Math.max(max[0] - min[0], max[2] - min[2]));
-    // Texture coordinates in metres.
     const uv = quad.getAttribute('uv');
     expect(uv.getX(1) - uv.getX(0)).toBeCloseTo(right - left, 4);
     expect(uv.getY(2) - uv.getY(1)).toBeCloseTo(high - low, 4);

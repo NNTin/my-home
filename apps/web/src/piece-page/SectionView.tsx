@@ -2,7 +2,6 @@ import { useId } from 'react';
 import type { SectionRole, SectionShape } from '../catalog/types';
 import { sectionBounds, type SectionLabel } from './section';
 
-/** Legend names, in the order the legend lists them. */
 const ROLE_NAMES: Partial<Record<SectionRole, string>> = {
   wall: 'Wall',
   frame: 'Frame',
@@ -19,13 +18,8 @@ const ROLE_NAMES: Partial<Record<SectionRole, string>> = {
 };
 const nameOf = (role: SectionRole) => ROLE_NAMES[role] ?? role[0]!.toUpperCase() + role.slice(1);
 
-/** SVG units are millimetres; y points down in SVG, so heights are negated. */
 const MM = 1000;
 
-/**
- * The section of an opening as SVG: the cut rectangles by role (the wall hatched, glass see-through),
- * the floor, and the opening and sill heights beside the drawing. No WebGL: tested in jsdom.
- */
 export function SectionView({
   shapes,
   labels,
@@ -33,7 +27,6 @@ export function SectionView({
 }: {
   shapes: SectionShape[];
   labels: SectionLabel[];
-  /** The floor's height, drawn as a line (wall openings and gates). */
   floor?: number | undefined;
 }) {
   const hatch = `hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -41,7 +34,6 @@ export function SectionView({
   const { z, y } = sectionBounds(shapes);
   const height = (y[1] - y[0]) * MM;
   const pad = Math.max(height * 0.06, 40);
-  // Room on the right for the height marks.
   const marks = height * 0.35;
   const view = [
     z[0] * MM - pad,
@@ -56,7 +48,6 @@ export function SectionView({
     (a, b) =>
       Object.keys(ROLE_NAMES).indexOf(a) - Object.keys(ROLE_NAMES).indexOf(b) || a.localeCompare(b),
   );
-  // The heights from the top of the opening and from the floor (see sectionLabels).
   const opening = shapes.filter((s) => s.role !== 'wall');
   const openingTop = Math.max(...opening.map((s) => s.y[1]), y[0]);
   const marksAt = (label: SectionLabel): [number, number] =>

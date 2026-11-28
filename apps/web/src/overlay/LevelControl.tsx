@@ -5,17 +5,12 @@ import { HudIcon } from '../hud/HudIcon';
 import { SkButton } from '../hud/SkButton';
 import { SkSegmented } from '../hud/SkSegmented';
 
-/**
- * A level's name for a narrow button: "First floor (attic)" becomes "Attic" and "Ground floor"
- * becomes "Ground". The full name stays the button's accessible name.
- */
 export function shortLevelName(name: string): string {
   const bracketed = /\(([^)]+)\)\s*$/.exec(name)?.[1];
   const short = (bracketed ?? name.replace(/\s+floor$/i, '')).trim();
   return short === '' ? name : short.charAt(0).toUpperCase() + short.slice(1);
 }
 
-/** A single cutaway level chip opens the existing keyboard-operable Sakuga selector. */
 export function LevelControl({
   scene,
   visibility,
@@ -48,7 +43,6 @@ export function LevelControl({
     return () => document.removeEventListener('pointerdown', dismissOutside);
   }, [open, onDismiss]);
   const roof = roofIndex(scene);
-  // Top down like the building: the roof first, the lowest level last.
   const roofOption = { id: 'roof', name: 'Roof', label: 'Roof', index: roof };
   const options = [
     roofOption,

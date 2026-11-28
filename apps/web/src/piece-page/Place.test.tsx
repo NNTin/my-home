@@ -38,7 +38,6 @@ describe('Place', () => {
     expect(selected('Home')).toBe('Other home');
     expect(selected('Level')).toBe('Souterrain');
     expect(selected('Room')).toBe('Hallway');
-    // Only levels with rooms are offered; the rooms are those of the level.
     expect(
       within(place().getByRole('combobox', { name: 'Level' }))
         .getAllByRole('option')
@@ -82,7 +81,6 @@ describe('Place', () => {
       params: { width: 1.8 },
     });
     expect(typeof body.rotationY).toBe('number');
-    // In the bedroom, clear of the chair already there.
     expect(roomAt(mockHome, 'souterrain', body.position)?.id).toBe('souterrain-bedroom');
     expect(body.position).not.toEqual(testPlacement().position);
     await waitFor(() => expect(window.location.pathname).toBe('/'));

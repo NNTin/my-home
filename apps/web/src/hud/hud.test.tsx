@@ -1,5 +1,3 @@
-// The HUD's wrappers (docs/design/hud.md §7.2) on the plain stand-ins of fallback.ts (§7.5), as every jsdom test
-// sees them: found by role and name, driven by touch and keys, and a value from code dispatches nothing.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -259,7 +257,6 @@ describe('SkTabs', () => {
     rerender(<SkTabs label="Photos panel" tabs={tabs} value="requests" onChange={onChange} />);
     expect(screen.getByRole('tab', { name: 'Requests' })).toHaveAttribute('aria-selected', 'true');
     expect(onChange).toHaveBeenCalledTimes(2);
-    // Tabs that change are read again.
     rerender(
       <SkTabs
         label="Photos panel"
@@ -280,7 +277,6 @@ describe('SkToast', () => {
     act(() => toast.current?.show('Not found in this home'));
     expect(screen.getByRole('status')).toHaveTextContent('Not found in this home');
     act(() => toast.current?.hide());
-    // Hidden while it says nothing, as the element's toast is.
     expect(screen.queryByRole('status')).toBeNull();
   });
 
@@ -323,7 +319,6 @@ describe('the containers', () => {
     fireEvent.click(summary);
     expect(fold).toHaveAttribute('open');
     expect(summary).toHaveAttribute('aria-expanded', 'true');
-    // A click in its body is the body's.
     fireEvent.click(screen.getByRole('button', { name: 'Hide all' }));
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(fold).toHaveAttribute('open');
@@ -370,7 +365,6 @@ describe('SkSegmented: the app owns the choice', () => {
     );
     fireEvent.click(screen.getByRole('radio', { name: 'Sensors' }));
     expect(onChange).toHaveBeenCalledWith('sensors');
-    // The app kept Manual (a permission refused): the switch shows it again.
     await act(() => new Promise((r) => setTimeout(r, 0)));
     expect(screen.getByRole('radio', { name: 'Manual' })).toHaveAttribute('aria-checked', 'true');
   });

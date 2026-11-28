@@ -14,11 +14,6 @@ import {
   type ViewKind,
 } from './named';
 
-/**
- * The "Views" control of the View panel (docs/design/realistic-render.md §7.1, §7.3): the named
- * views, what each can be set to, and the backdrop.
- */
-
 const LABEL: Record<ViewKind, string> = {
   cutaway: 'Cutaway',
   section: 'Section',
@@ -35,23 +30,14 @@ const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
 export interface ViewsControlProps {
   scene: HomeScene;
-  /** The named view whose look the scene has; undefined in the free view. */
   view: NamedView | undefined;
-  /** Opens a named view, or with undefined goes back to the free view ("Reset view"). */
   onView(view: NamedView | undefined): void;
   backdrop: Backdrop;
   onBackdrop(backdrop: Backdrop): void;
-  /** The level a cutaway opens on: the one being looked into. */
   levelId?: string | undefined;
-  /** "Save image" (§7.4); `saving` while one is being drawn. */
   onSave(): void;
   saving: boolean;
-  /**
-   * "Render" (§9): turns render mode on and off. Not given where it is not offered: on a phone,
-   * and while the view is a photo's.
-   */
   onRender?: (() => void) | undefined;
-  /** Render mode is on. */
   rendering?: boolean;
 }
 
@@ -75,7 +61,6 @@ export function ViewsControl({
   return (
     <fieldset className="views-control">
       <legend>Views</legend>
-      {/* One choice of four: a segmented row (docs/design/hud.md §4.4). */}
       <SkSegmented
         label="View"
         size="compact"
@@ -113,7 +98,6 @@ export function ViewsControl({
                 value={view.look}
                 onChange={(e) => {
                   const look = LOOKS.find((l) => l === e.target.value) ?? view.look;
-                  // The same share of the way through the house, seen from the new side.
                   const share = view.at / (sectionRange(scene, view.look).depth || 1);
                   onView({ kind: 'section', look, at: share * sectionRange(scene, look).depth });
                 }}

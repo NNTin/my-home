@@ -4,25 +4,20 @@ import type { Box, Vec3 } from '../geom/types';
 import { roofIndex, showUpTo, type Visibility } from '../builder/visibility';
 import { href } from '../routing';
 
-/** A git use the viewer draws: a window or door (house or outbuilding), a roof window, a gate. */
 export interface ScenePiece {
   id: string;
   typeId: string;
   name: string;
   kind: 'opening' | 'roof-window' | 'gate';
-  /** The level it belongs to; none for outbuildings and gates. */
   levelId?: string;
   apartmentId?: string;
-  /** In an exterior wall, an outbuilding or outdoors: looked at from outside. */
   exterior: boolean;
   center: Vec3;
-  /** Of the sphere around it, in metres. */
   radius: number;
 }
 
 const boxRadius = (b: Box) => Math.hypot(...b.size) / 2;
 
-/** The bounding sphere of boxes (gates: their posts and panels). */
 function sphereOf(boxes: Box[]): { center: Vec3; radius: number } {
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
@@ -37,7 +32,6 @@ function sphereOf(boxes: Box[]): { center: Vec3; radius: number } {
   return { center, radius: Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 };
 }
 
-/** Every piece of the home model in the scene, by use id. */
 export function scenePieces(scene: HomeScene): Map<string, ScenePiece> {
   const pieces = new Map<string, ScenePiece>();
   const wallKind = new Map(scene.walls.map((w) => [w.wallId, w.kind]));
@@ -95,26 +89,17 @@ export function scenePieces(scene: HomeScene): Map<string, ScenePiece> {
   return pieces;
 }
 
-/** What `frame` in the scene needs: look at `center` from direction `from` (a unit vector). */
 export interface FrameRequest {
   center: Vec3;
   radius: number;
   from: Vec3;
-  /** The camera's field of view, in degrees; unchanged when omitted. A named view sets it (§7.1). */
   fov?: number;
-  /** Fit this instead of the sphere: half the width across the view and half the height, in metres. */
   extent?: [number, number];
-  /** Stand exactly this far from `center`. */
   distance?: number;
 }
 
 const DEG = Math.PI / 180;
 
-/**
- * Where to look at a use from. Pieces outside are seen from outside, along the direction from the
- * building's middle to them, slightly from above; interior doors and furniture from high above,
- * into the cutaway; roof windows from above the roof.
- */
 export function frameFor(
   scene: Pick<HomeScene, 'bounds'>,
   target: { center: Vec3; radius: number; exterior: boolean; kind?: ScenePiece['kind'] },
@@ -138,7 +123,6 @@ export function frameFor(
   };
 }
 
-/** The cutaway that shows a use on `levelId` (roof windows: with the roof), in view. */
 export function focusVisibility(
   scene: Pick<HomeScene, 'levels'>,
   v: Visibility,
@@ -147,13 +131,11 @@ export function focusVisibility(
   const level = scene.levels.find((l) => l.id === target.levelId);
   if (!level) return v;
   return {
-    // Every level up to the target's is checked: the first view hides the upper ones.
     ...showUpTo(scene, v, target.kind === 'roof-window' ? roofIndex(scene) : level.index),
     hiddenApartments: v.hiddenApartments.filter((id) => id !== target.apartmentId),
   };
 }
 
-/** `/catalog/<kind>/<typeId>?home=<id>#use=<useId>`: the piece page, on this use. */
 export function piecePageHref(typeId: string, homeId: string, useId: string): string {
   const kind = catalog.get(typeId)?.kind ?? 'furniture';
   return `${href({ page: 'piece', kind, typeId }, { home: homeId })}#use=${encodeURIComponent(useId)}`;

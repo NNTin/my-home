@@ -8,7 +8,6 @@ import { hint, useBindings } from '../keys/bindings';
 import { LevelControl } from './LevelControl';
 import { StatusBadge, type StageStatus } from './StageTools';
 
-/** What the desktop's one shared surface shows (Photos is its own: the photos panel). */
 export type Surface = 'views' | 'tools' | 'add' | 'furniture' | 'inspector' | 'map';
 
 export function HudCorners({
@@ -28,7 +27,6 @@ export function HudCorners({
   visibility: Visibility;
   onChange(visibility: Visibility): void;
   onWalk(): void;
-  /** The open surface, if it is one of these. */
   surface: Surface | 'photos' | undefined;
   onSurface(surface: 'views' | 'tools'): void;
   status: StageStatus;
@@ -41,7 +39,6 @@ export function HudCorners({
   return (
     <>
       <div className="hud-corner hud-top-left" role="toolbar" aria-label="Mode and level">
-        {/* The mode, read: Orbit here; Walk has its own HUD with its Exit (§ Primary). */}
         <span className="hud-mode">Orbit</span>
         <SkButton
           className="hud-walk"

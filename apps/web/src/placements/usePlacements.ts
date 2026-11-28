@@ -6,7 +6,6 @@ import { PlacementSync, type OpStore, type PlacementsClient, type SyncState } fr
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/** Counts the times the tab became visible again (0 at first), so data edited elsewhere reloads. */
 export function useVisibleAgain(): number {
   const [count, setCount] = useState(0);
   useEffect(() => {
@@ -22,12 +21,6 @@ export function useVisibleAgain(): number {
 const sameItems = (a: readonly EditorItem[], b: readonly EditorItem[]) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/**
- * The home's one placement set in the editor: loads `GET /placements`, replays changes this
- * browser had not saved yet, and saves every committed edit item by item through
- * `PlacementSync` (never during a drag). When the tab becomes visible again (`visibleAgain`) and
- * nothing is pending, the placements are reloaded, so agents' edits show up.
- */
 export function usePlacements(
   homeId: string,
   visibleAgain: number,
@@ -51,7 +44,6 @@ export function usePlacements(
     [homeId, api, ops],
   );
 
-  // Load once per home; StrictMode's second mount must not load (and replay) twice.
   const started = useRef<PlacementSync>(undefined);
   useEffect(() => {
     if (started.current === sync) return;
@@ -66,13 +58,11 @@ export function usePlacements(
       .finally(() => setLoading(false));
   }, [api, homeId, sync]);
 
-  // Save committed edits; live drag updates only move the item on screen.
   useEffect(() => {
     if (loading || editor.drag) return;
     sync.edit(editor.items);
   }, [editor.items, editor.drag, loading, sync]);
 
-  // Back in the tab: take what agents or other tabs changed meanwhile.
   const items = useRef(editor.items);
   useEffect(() => {
     items.current = editor.items;
@@ -87,16 +77,12 @@ export function usePlacements(
         const next = sync.refresh(placements);
         if (next && !sameItems(next, items.current)) dispatch({ type: 'refresh', items: next });
       })
-      .catch(() => {
-        // Offline: keep what is shown; the next visit retries.
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [api, homeId, sync, visibleAgain]);
 
-  // Leaving the home: stop retrying (pending changes stay in this browser). StrictMode remounts
-  // at once, so only close when still unmounted.
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;

@@ -10,24 +10,15 @@ import { NEAR, useFrameControl } from '../scene/Frame';
 import type { NamedView } from './named';
 import { SectionCut } from './SectionCut';
 
-/**
- * What a named view adds to the scene (docs/design/realistic-render.md §7.2, §7.3): the neutral
- * ground the plot stands on, a depth range that fits a camera standing far away, and for a
- * section its cut with its caps (`SectionCut.tsx`).
- */
-
-/** The ground's colour under each backdrop: neutral, a little darker than a light backdrop. */
 const GROUND: Record<Backdrop, string> = {
   sky: '#d9dcd8',
   'studio-light': '#e9e9e6',
   'studio-dark': '#3c3e42',
 };
 const SEGMENTS = 64;
-/** The ground is solid out to this many plot radii, then fades into the backdrop until `FADE_END`. */
 const FADE_START = 1.05;
 const FADE_END = 2.4;
 
-/** A disc that lies flat, solid to `inner` and fading to nothing at `outer`: colours with alpha. */
 export function groundGeometry(inner: number, outer: number, color: string): BufferGeometry {
   const [r, g, b] = linearRgb(color);
   const count = 1 + SEGMENTS * 2;
@@ -59,11 +50,6 @@ export function groundGeometry(inner: number, outer: number, color: string): Buf
   return geometry;
 }
 
-/**
- * Where the ground lies: at the foot of the ground block, around the middle of the plot. The
- * plot's edges are at different heights (the street, the lower garden), so a plane at one ground
- * level would hover over the one or bury the other; the block stands on it like a model on a table.
- */
 export function groundPlace(scene: Pick<HomeScene, 'bounds' | 'terrain' | 'slabs'>) {
   const { min, max } = scene.bounds;
   const bottoms = [...scene.terrain, ...scene.slabs].map((p) => p.bottom);
@@ -73,16 +59,9 @@ export function groundPlace(scene: Pick<HomeScene, 'bounds' | 'terrain' | 'slabs
   } as const;
 }
 
-/**
- * The near plane for a camera at `distance` from the middle of a scene of `radius`: as far out as
- * the scene allows. A named view's narrow field of view puts the camera 40 to 120 m away, where
- * a near plane of 10 cm leaves the depth buffer steps of millimetres to centimetres: surfaces
- * a centimetre apart would flicker.
- */
 export const nearFor = (distance: number, radius: number): number =>
   Math.max(NEAR, (distance - radius) * 0.9);
 
-/** The ground of a named view under a backdrop, and where it lies: also what render mode traces. */
 export function stageGround(
   scene: Pick<HomeScene, 'bounds' | 'terrain' | 'slabs'>,
   backdrop: Backdrop,
@@ -104,7 +83,6 @@ export function Stage({
   scene: HomeScene;
   view: NamedView;
   backdrop: Backdrop;
-  /** What is shown of the home, and the furniture that is drawn: a section caps what it cuts. */
   visibility: Visibility;
   furniture: readonly PlacementDraw[];
 }) {
@@ -113,11 +91,9 @@ export function Stage({
     [scene, backdrop],
   );
   useEffect(() => () => ground.dispose(), [ground]);
-  // Whatever the stage draws is compiled before its first frame (§4.5).
   const frame = useFrameControl();
   useEffect(() => frame?.materialsChanged(), [frame]);
 
-  // The whole scene, with its height, around the ground's middle.
   const radius = Math.hypot(place.radius, scene.bounds.max[1] - place.center[1]);
   const inside = view.kind === 'eye';
   const get = useThree((s) => s.get);
@@ -127,7 +103,6 @@ export function Stage({
     const { position } = c;
     const distance = Math.hypot(position.x - x, position.y - y, position.z - z);
     const near = inside ? NEAR : nearFor(distance, radius);
-    // Not for every step of a zoom: a change of a tenth, or back to the viewer's own.
     if (near === c.near || (near !== NEAR && Math.abs(near - c.near) < c.near * 0.1)) return;
     c.near = near;
     c.updateProjectionMatrix();
@@ -148,7 +123,6 @@ export function Stage({
       )}
       <mesh
         geometry={ground}
-        // The material of every translucent part: nothing new to compile (§4.5).
         material={batchMaterial({ transparent: true, depthWrite: false })}
         position={place.center}
         renderOrder={-1}

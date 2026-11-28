@@ -15,10 +15,8 @@ interface Props {
   onChange(visibility: Visibility): void;
   quality: Quality;
   onQuality(quality: Quality): void;
-  /** "Plan colours": room floors in the colours that tell rooms apart, not their finishes. */
   planColours: boolean;
   onPlanColours(on: boolean): void;
-  /** The "Views" control (`views/ViewsControl.tsx`), once its lazy chunk is here. */
   views?: ReactNode;
   phone?: boolean;
 }
@@ -33,7 +31,6 @@ interface Item {
 interface Group {
   name: string;
   items: Item[];
-  /** Shows or hides every item of the group. */
   setAll(shown: boolean): void;
 }
 
@@ -49,7 +46,6 @@ export function ViewPanel({
   phone = true,
 }: Props) {
   const set = (patch: Partial<Visibility>) => onChange({ ...visibility, ...patch });
-  /** The hidden ids of a group that is shown or hidden as a whole. */
   const hidden = (all: { id: string }[], shown: boolean) => (shown ? [] : all.map((x) => x.id));
 
   const groups: Group[] = [
@@ -97,7 +93,6 @@ export function ViewPanel({
   return (
     <SkPanel className="overlay panel view-panel" label="View controls">
       <h1>View</h1>
-      {/* The settings that stand alone: painted switches, their words left (§4.8, §5.13). */}
       <SkToggle
         className="toggle"
         size="compact"

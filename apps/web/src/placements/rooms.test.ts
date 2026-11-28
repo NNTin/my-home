@@ -11,10 +11,8 @@ describe('rooms in the viewer', () => {
     const v = defaultVisibility(scene);
     const room = scene.roomFloors.find((r) => r.levelId === 'souterrain')!;
     expect(roomFloorAt(scene, v, [room.labelAt[0], room.y, room.labelAt[2]])?.id).toBe(room.id);
-    // Far outside the house, or a metre above the floor: none.
     expect(roomFloorAt(scene, v, [500, room.y, 500])).toBeUndefined();
     expect(roomFloorAt(scene, v, [room.labelAt[0], room.y + 1, room.labelAt[2]])).toBeUndefined();
-    // Its level hidden: its rooms are not picked.
     const hidden = { ...v, hiddenLevels: ['souterrain'] };
     expect(roomFloorAt(scene, hidden, [room.labelAt[0], room.y, room.labelAt[2]])).toBeUndefined();
   });

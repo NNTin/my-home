@@ -14,7 +14,6 @@ const when = (iso: string) =>
 
 const photoName = (photo: Photo) => `${roomLabel(photo).name}, ${when(photo.takenAt)}`;
 
-/** Thumbnails; a tap opens the photo. */
 function PhotoStrip({
   photos,
   label,
@@ -37,15 +36,8 @@ function PhotoStrip({
   );
 }
 
-/**
- * One photo, large, with where and when it was taken and what it shows. Read-only here: notes,
- * tags and deleting stay in the viewer's gallery, which "Open in the gallery" leads to.
- */
 export function PhotoViewer({ photo, onClose }: { photo: Photo; onClose(): void }) {
-  // The focus goes to Close: the button inside its element.
   const close = useRef<HTMLSpanElement>(null);
-  // The latest `onClose`, so the effect below runs once per open photo, not on every render of
-  // the parent (which passes a new function each time).
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -94,7 +86,6 @@ export function PhotoViewer({ photo, onClose }: { photo: Photo; onClose(): void 
   );
 }
 
-/** Photos with a viewer for the one tapped. */
 export function PhotoList({ photos, label }: { photos: Photo[]; label: string }) {
   const [open, setOpen] = useState<Photo>();
   if (photos.length === 0) return <p className="piece-note">No photos yet.</p>;
@@ -108,11 +99,6 @@ export function PhotoList({ photos, label }: { photos: Photo[]; label: string })
 
 const asSubjects = (photo: Photo) => photo.subjects.map(({ kind, id }) => ({ kind, id }));
 
-/**
- * The photos of one use, "Link a photo…" from the home's photos (newest first, those of the
- * use's room by default), and the open photo requests about it. Nothing here deletes a photo or a
- * request.
- */
 export function UsePhotos({
   homeId,
   use,
@@ -123,11 +109,9 @@ export function UsePhotos({
 }: {
   homeId: string;
   use: Use;
-  /** Every photo of the home, newest first. */
   photos: Photo[];
   requests: PhotoRequest[];
   roomName(id: string): string | undefined;
-  /** After linking or unlinking: the home's photos are loaded again. */
   onChanged(): Promise<unknown>;
 }) {
   const [picking, setPicking] = useState(false);
