@@ -19,7 +19,6 @@ import {
   type FurnitureBlocker,
 } from './world';
 
-// The real home: room, door, stair and terrain positions are those of data/homes/home.json.
 const home = HomeModel.parse(structuredClone(realHomeJson));
 const scene = buildHome(home);
 const world = buildWalkWorld(home, scene);
@@ -32,7 +31,6 @@ const stand = (x: number, z: number, y = SOUTERRAIN): Footing => {
   if (!placed) throw new Error(`nothing to stand on at ${x}, ${z}`);
   return placed;
 };
-/** Walks towards each point in turn, in small moves like a held joystick. */
 const go = (from: Footing, points: Vec2[], w = world): Footing => {
   let at = from;
   for (const [x, z] of points) {
@@ -65,7 +63,6 @@ describe('walking through the souterrain apartment', () => {
 
   it('is stopped by the wall beside the door', () => {
     const end = go(stand(9.5, -6.6), [[9.5, -3.5]]);
-    // Wall centre line at z -5.91, 0.24 thick.
     expect(end.z).toBeCloseTo(-5.91 - 0.12 - FIGURE_RADIUS, 2);
     expect(roomOf(end)).toBe('souterrain-corridor');
   });
@@ -142,7 +139,6 @@ describe('walking through the souterrain apartment', () => {
 });
 
 describe('the stair between the souterrain and the ground floor', () => {
-  // The walking line going up: north along the hall's west wall, east across the landing, south.
   const path: Vec2[] = [
     [0.985, -7.645],
     [0.985, -9.965],
@@ -154,16 +150,13 @@ describe('the stair between the souterrain and the ground floor', () => {
 
   it('climbs to the ground floor clockwise and comes back down', () => {
     let at = stand(0.985, -7.2);
-    // From the foot of the stair (still on the floor) over the landing to the last tread.
     const heights: number[] = [];
-    // Stop 5 cm short of the first tread and of the end of the last one, not on their edges.
     const foot: Vec2 = [path[0]![0], path[0]![1] + 0.05];
     const top: Vec2 = [path[3]![0], path[3]![1] - 0.05];
     for (const corner of [foot, path[1]!, path[2]!, top]) {
       at = go(at, [corner]);
       heights.push(at.y);
     }
-    // Eight risers to the landing, which is level from one flight to the other, then five more.
     expect(heights[0]).toBe(SOUTERRAIN);
     expect(heights[1]).toBeCloseTo(LANDING);
     expect(heights[2]).toBeCloseTo(LANDING);
@@ -193,22 +186,18 @@ describe('the stair between the souterrain and the ground floor', () => {
     const onFlight = go(stand(0.985, -7.2), [[0.985, -8.6]]);
     expect(onFlight.y).toBeGreaterThan(SOUTERRAIN + 0.5);
     const sideways = go(onFlight, [[2.2, -8.6]]);
-    // The railing's board is 4 cm thick about x 1.5375.
     expect(sideways.x).toBeCloseTo(1.5375 - 0.02 - FIGURE_RADIUS, 2);
     expect(sideways.y).toBe(onFlight.y);
-    // And from the upper flight towards the lower one.
     const upper = go(stand(0.985, -7.2), [path[0]!, path[1]!, path[2]!, [2.09, -9]]);
     const back = go(upper, [[0.9, -9]]);
     expect(back.x).toBeCloseTo(1.5375 + 0.02 + FIGURE_RADIUS, 2);
     expect(back.y).toBe(upper.y);
 
-    // On the ground floor, walking at the opening in the floor from the east and from the south.
     const upstairs = go(stand(5, -9.5, 0), [[1.5, -9.5]]);
     expect(upstairs.y).toBe(0);
     expect(upstairs.x).toBeGreaterThan(2.59);
     const over = go(stand(1, -6.5, 0), [[1, -9.5]]);
     expect(over.y).toBe(0);
-    // The floor goes on over the first two steps of the lower flight.
     expect(over.z).toBeCloseTo(-8.165, 1);
   });
 
@@ -218,7 +207,6 @@ describe('the stair between the souterrain and the ground floor', () => {
     const off = go(first, [[2.09, -7.85]]);
     expect(off).toMatchObject({ y: SOUTERRAIN, levelId: 'souterrain' });
     expect(off.x).toBeCloseTo(2.09, 1);
-    // Under the upper flight: on, until the treads overhead are lower than the figure is tall.
     const under = go(off, [[2.09, -10.2]]);
     expect(under.y).toBe(SOUTERRAIN);
     expect(under.z).toBeLessThan(-8.5);
@@ -235,7 +223,6 @@ describe('the stair between the souterrain and the ground floor', () => {
 
 describe('walking outside', () => {
   it('leaves by the patio door, across the landing and up the steps onto the patio', () => {
-    // From the corridor through the door's middle, east along the flight of seven rises.
     const steps = [stand(12.5, -7.4)];
     for (const x of [14, 16.2, 16.95, 18.5]) steps.push(go(steps.at(-1)!, [[x, -7.4]]));
     expect(steps.map((s) => s.y)).toEqual([SOUTERRAIN, SOUTERRAIN, -2.464, -2.057, PATIO]);
@@ -247,7 +234,6 @@ describe('walking outside', () => {
       undefined,
     ]);
     expect(steps.at(-1)!.x).toBeCloseTo(18.5, 1);
-    // And back in.
     expect(go(steps.at(-1)!, [[12.5, -7.4]])).toMatchObject({
       y: SOUTERRAIN,
       levelId: 'souterrain',
@@ -256,7 +242,6 @@ describe('walking outside', () => {
 
   it('cannot climb out of the sunken entry at its sides', () => {
     const pit = go(stand(12.5, -7.4), [[14, -7.4]]);
-    // The retaining walls are the entry's sides, z -8.1 and -6.7: the figure stays on the landing.
     for (const [z, side] of [
       [-9.5, -8.1],
       [-5.5, -6.7],
@@ -295,12 +280,10 @@ describe('start pose', () => {
   it('starts just inside the patio door of the real home, facing into the corridor', () => {
     const start = startPose(home, world)!;
     expect(start).toMatchObject({ y: SOUTERRAIN, levelId: 'souterrain' });
-    // In front of the door's corridor part (z -6.9 to -7.265; its north part opens into the kitchen).
     expect(start.z).toBeCloseTo(-7.08, 1);
     expect(start.x).toBeGreaterThan(12);
     expect(start.x).toBeLessThan(13);
     expect(roomOf(start)).toBe('souterrain-corridor');
-    // Facing west, along -x.
     expect(start.yaw).toBeCloseTo(Math.PI / 2);
   });
 
@@ -313,7 +296,6 @@ describe('start pose', () => {
     expect(roomOf(start)).toBe('souterrain-stair-hall');
     expect(start.x).toBeCloseTo(0.985);
     expect(start.z).toBeCloseTo(-7.145);
-    // Looking north, up the first flight.
     expect(start.yaw).toBeCloseTo(0);
   });
 

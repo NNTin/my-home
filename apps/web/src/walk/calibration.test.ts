@@ -10,7 +10,6 @@ const outlineOf = (roomId: string) =>
 
 describe('calibration targets', () => {
   it('offers the doors and windows of the room the figure is in, nearest first', () => {
-    // In the bed room, a metre and a half inside its corridor door.
     const targets = calibrationTargets(
       home,
       'souterrain',
@@ -27,7 +26,6 @@ describe('calibration targets', () => {
     expect(targets.map((t) => t.distance)).toEqual(
       [...targets.map((t) => t.distance)].sort((a, b) => a - b),
     );
-    // Nothing from other rooms or other levels.
     for (const target of targets)
       expect(target.id).toMatch(/bed-room|souterrain-window|souterrain-door/);
     expect(targets.some((t) => t.id.includes('work-room') || t.id.includes('bath-room'))).toBe(

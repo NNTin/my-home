@@ -59,7 +59,6 @@ describe('useQuality', () => {
     expect(result.current[0]).toBe('beautiful');
     expect(window.localStorage.getItem(QUALITY_KEY)).toBe('beautiful');
     unmount();
-    // The next visit, without the parameter.
     window.history.replaceState(null, '', '/');
     expect(renderHook(() => useQuality(true)).result.current[0]).toBe('beautiful');
   });

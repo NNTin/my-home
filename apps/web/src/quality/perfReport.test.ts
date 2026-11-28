@@ -49,7 +49,6 @@ const context: PerfContext = {
   time: new Date('2026-11-21T10:15:30.123Z'),
 };
 
-/** The table as cells: one array per line. */
 const table = (text: string) =>
   text
     .trimEnd()

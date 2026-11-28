@@ -5,7 +5,6 @@ import type { Vec2 } from '../geom/types';
 
 export function RoomOutline({ outline, y }: { outline: Vec2[]; y: number }) {
   const { fill, line } = useMemo(() => {
-    // The shape in plan (x, -z), turned to lie on the floor: (x, 0, z).
     const fill = new ShapeGeometry(new Shape(outline.map(([x, z]) => new Vector2(x, -z))));
     fill.rotateX(-Math.PI / 2);
     const line = new BufferGeometry().setFromPoints(outline.map(([x, z]) => new Vector3(x, 0, z)));
@@ -18,7 +17,6 @@ export function RoomOutline({ outline, y }: { outline: Vec2[]; y: number }) {
     },
     [fill, line],
   );
-  // Frames are drawn on demand: a new outline asks for one.
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => invalidate(), [invalidate, fill, y]);
   return (

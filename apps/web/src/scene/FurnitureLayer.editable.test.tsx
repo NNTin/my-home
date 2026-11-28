@@ -22,7 +22,6 @@ const handlers = (): FurnitureHandlers => ({
   onDragEnd: vi.fn(),
 });
 
-/** Every object of the scene that listens for a pointer event, by event name. */
 const listeners = async (editable: boolean) => {
   const renderer = await ReactThreeTestRenderer.create(
     <FurnitureLayer items={[item]} handlers={handlers()} editable={editable} />,

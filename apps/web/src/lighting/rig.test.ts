@@ -45,7 +45,6 @@ describe('the light rig', () => {
   });
 
   it('puts the sun of a section behind the camera, so the cut faces it looks at are lit', () => {
-    // Looking north (-z) the camera stands in the south (+z); looking east (+x), in the west.
     expect(rigFor({ kind: 'section', look: 'north' }).sun.direction[2]).toBeGreaterThan(0);
     expect(rigFor({ kind: 'section', look: 'south' }).sun.direction[2]).toBeLessThan(0);
     expect(rigFor({ kind: 'section', look: 'east' }).sun.direction[0]).toBeLessThan(0);

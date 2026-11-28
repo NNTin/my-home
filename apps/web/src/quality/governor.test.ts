@@ -11,7 +11,6 @@ import {
 } from './governor';
 import type { Quality } from './setting';
 
-/** A clock that only moves when the test says so. */
 function fakeClock() {
   let time = 0;
   let next = 1;
@@ -57,7 +56,6 @@ function setup(options: { setting?: Quality; ready?: boolean; stepDown?: boolean
   const { clock, advance } = fakeClock();
   const governor = new FrameGovernor(clock, { stepDown: options.stepDown ?? true });
   const seen: string[] = [];
-  /** What the frame loop was asked and told. */
   const loop = { pending: false, requests: 0, steps: [] as Quality[] };
   governor.attach({
     onChange: (state, tier) => seen.push(`${state}/${tier}`),
@@ -68,16 +66,13 @@ function setup(options: { setting?: Quality; ready?: boolean; stepDown?: boolean
   if (options.setting) governor.setSetting(options.setting);
   if (options.ready) governor.setBeautifulReady(true);
   loop.requests = 0;
-  /** The tiers of the frames drawn. */
   const tiers: string[] = [];
-  /** Draws a frame `ms` after the last one; `took` is how long drawing it takes. */
   const frame = (ms: number, patch?: Partial<FrameReport>, took = 0) => {
     advance(ms);
     tiers.push(governor.frameStarted());
     advance(took);
     governor.frameDrawn(report(patch));
   };
-  /** Draws the frames the governor asked for, as the frame loop would. */
   const drawRequested = (took = 0) => {
     while (loop.requests > 0) {
       loop.requests = 0;
@@ -102,7 +97,6 @@ describe('the frame governor', () => {
     expect(still).toBe(0);
     governor.setMoving('drag', false);
     expect(still).toBe(1);
-    // Nothing was moving: nothing stopped.
     governor.setMoving('drag', false);
     expect(still).toBe(1);
   });
@@ -169,7 +163,6 @@ describe('the frame governor', () => {
       expect(governor.tier()).toBe('fast');
       expect(governor.perf()).toMatchObject({ setting, beautifulReady: false });
     }
-    // A new setting draws a frame: `fast` is what the governor starts with.
     expect(loop.requests).toBe(2);
   });
 
@@ -210,7 +203,6 @@ describe('the frame governor', () => {
     frame(0);
     frame(16);
     expect(governor.perf()).toMatchObject({ recentDrawCalls: 280, recentFrames: 2 });
-    // Settled, but drawn less than 3 seconds ago: still counted.
     advance(SETTLE_MS);
     expect(governor.perf()).toMatchObject({ state: 'settled', recentDrawCalls: 280 });
     advance(RECENT_MS);
@@ -222,10 +214,8 @@ describe('the frame governor', () => {
     frame(0);
     advance(SETTLE_MS + RECENT_MS);
     expect(governor.perf()).toMatchObject({ state: 'settled', recentDrawCalls: 0 });
-    // Something asks for a frame every second with nothing moving: a stray loop.
     for (let i = 0; i < 5; i++) frame(1000);
     advance(SETTLE_MS);
-    // The view counts as settled between those frames, and the number still shows them.
     expect(governor.perf()).toMatchObject({
       state: 'settled',
       recentDrawCalls: 3 * 140,
@@ -266,7 +256,6 @@ describe('the tiers (docs/design/realistic-render.md §3.5)', () => {
     advance(SETTLE_MS);
     expect(tiers).toEqual(['beautiful', 'beautiful']);
     expect(seen.at(-1)).toBe('settled/beautiful');
-    // Nothing more is drawn at rest.
     expect(loop.requests).toBe(0);
   });
 
@@ -279,7 +268,6 @@ describe('the tiers (docs/design/realistic-render.md §3.5)', () => {
     for (let i = 0; i < 5; i++) frame(16);
     governor.setMoving('orbit', false);
     expect(tiers).toEqual(Array(5).fill('fast'));
-    // 200 ms without a frame request: the refined frame is asked for, the view not settled yet.
     advance(SETTLE_MS - 1);
     expect(loop.requests).toBe(0);
     advance(1);
@@ -287,7 +275,6 @@ describe('the tiers (docs/design/realistic-render.md §3.5)', () => {
     expect(governor.state).toBe('moving');
     drawRequested(120);
     expect(tiers.slice(5)).toEqual(['beautiful']);
-    // Drawn: settled at once, with the beautiful frame on screen, and nothing more is drawn.
     expect(governor.state).toBe('settled');
     expect(seen.at(-1)).toBe('settled/beautiful');
     advance(10 * SETTLE_MS);
@@ -415,7 +402,6 @@ describe('the tiers (docs/design/realistic-render.md §3.5)', () => {
 });
 
 describe('waiting for the GPU', () => {
-  /** A loop whose GPU reports back only when the test says so. */
   function slowGpu(setting: Quality) {
     const { clock, advance } = fakeClock();
     const governor = new FrameGovernor(clock);
@@ -434,7 +420,6 @@ describe('waiting for the GPU', () => {
       governor.frameDrawn(report());
       return tier;
     };
-    /** The GPU has drawn everything it was given. */
     const gpuDone = () => waits.splice(0).forEach((done) => done());
     return { governor, advance, frame, gpuDone, requested: () => requests };
   }
@@ -511,14 +496,12 @@ describe('stepping down (§3.4)', () => {
     frame(slow);
     expect(loop.steps).toEqual(['auto']);
     expect(governor.perf()).toMatchObject({ setting: 'beautiful', steppedDown: 'auto' });
-    // From now on: fast while moving, one beautiful frame at rest.
     frame(slow);
     expect(tiers.at(-1)).toBe('fast');
     governor.setMoving('orbit', false);
     advance(SETTLE_MS);
     drawRequested();
     expect(tiers.at(-1)).toBe('beautiful');
-    // One toast, not one per frame.
     expect(loop.steps).toEqual(['auto']);
   });
 
@@ -547,7 +530,6 @@ describe('stepping down (§3.4)', () => {
     const { governor, frame, loop } = setup({ setting: 'beautiful', ready: true });
     governor.setMoving('orbit', true);
     frame(0);
-    // Every second frame compiles and is slow; the others are quick.
     for (let i = 0; i < 4 * STEP_DOWN_FRAMES; i++)
       frame(i % 2 ? 900 : 16, { compiled: i % 2 === 1 });
     expect(loop.steps).toEqual([]);
@@ -568,7 +550,6 @@ describe('stepping down (§3.4)', () => {
     drawRequested(SLOW_REFINE_MS + 1);
     expect(loop.steps).toEqual(['fast']);
     expect(governor.perf().steppedDown).toBe('fast');
-    // No refined frame any more: the view settles with its fast frame.
     frame(1000);
     advance(SETTLE_MS);
     expect(loop.requests).toBe(0);
@@ -595,7 +576,6 @@ describe('stepping down (§3.4)', () => {
     governor.setMoving('orbit', true);
     frame(0);
     for (let i = 0; i < STEP_DOWN_FRAMES; i++) frame(slow);
-    // Now as `auto`: a fast frame while moving, then the refined one, which is too slow as well.
     frame(slow);
     governor.setMoving('orbit', false);
     advance(SETTLE_MS);

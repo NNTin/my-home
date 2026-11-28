@@ -16,23 +16,23 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `apps/web`
 
-| Layer | Folders                                                   | What is there                                                 |
-| ----- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| 0     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`  | leaves: vectors and plan maths, the api client, the addresses |
-| 1     | `hud`                                                     | the Sakuga wrappers                                           |
-| 2     | `catalog`                                                 | the piece modules                                             |
-| 3     | `builder`                                                 | home model to draw list                                       |
-| 4     | `editor`                                                  | the furniture editor's maths                                  |
-| 5     | `finishes`, `lighting`                                    | materials and textures; lamps and the light rig               |
-| 6     | `placements`, `editMode`, `quality`, `compass`, `measure` |                                                               |
-| 7     | `photos`                                                  |                                                               |
-| 8     | `walk`                                                    |                                                               |
-| 9     | `overlay`                                                 | the viewer's HUD                                              |
-| 10    | `scene`                                                   | composes the 3D view                                          |
-| 11    | `views`                                                   | the named views (lazy)                                        |
-| 12    | `render-mode`, `catalog-page`, `hud-measure`              | lazy pages and render mode                                    |
-| 13    | `piece-page`                                              | lazy                                                          |
-| 14    | `(root)`                                                  | `main.tsx`, `App.tsx`, `Viewer.tsx`                           |
+| Layer | Folders                                                             | What is there                                                                                                 |
+| ----- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 0     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `storage` | leaves: vectors and plan maths, the api client, the addresses, a write to the browser's storage that may fail |
+| 1     | `hud`                                                               | the Sakuga wrappers                                                                                           |
+| 2     | `catalog`                                                           | the piece modules                                                                                             |
+| 3     | `builder`                                                           | home model to draw list                                                                                       |
+| 4     | `editor`                                                            | the furniture editor's maths                                                                                  |
+| 5     | `finishes`, `lighting`                                              | materials and textures; lamps and the light rig                                                               |
+| 6     | `placements`, `editMode`, `quality`, `compass`, `measure`           |                                                                                                               |
+| 7     | `photos`                                                            |                                                                                                               |
+| 8     | `walk`                                                              |                                                                                                               |
+| 9     | `overlay`                                                           | the viewer's HUD                                                                                              |
+| 10    | `scene`                                                             | composes the 3D view                                                                                          |
+| 11    | `views`                                                             | the named views (lazy)                                                                                        |
+| 12    | `render-mode`, `catalog-page`, `hud-measure`                        | lazy pages and render mode                                                                                    |
+| 13    | `piece-page`                                                        | lazy                                                                                                          |
+| 14    | `(root)`                                                            | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                           |
 
 ### `apps/api`
 

@@ -2,15 +2,6 @@ import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three';
 import type { Vec3 } from '../geom/types';
 import type { CutPlane } from '../views/traceInputs';
 
-/**
- * The cut of a section in render mode (docs/design/realistic-render.md §9): a real cut of the
- * geometry, not a clipping plane. The viewer hides what is in front of the plane pixel by pixel
- * and still lets it throw its shadow; a path tracer needs the front of the house gone, so that
- * daylight falls into the cut rooms. What is drawn is clipped triangle by triangle, and a closed
- * solid that the plane goes through is closed again with a flat cap, as the viewer's stencil caps
- * close it on screen (§7.2).
- */
-
 function distances(geometry: BufferGeometry, { normal: [nx, ny, nz], constant }: CutPlane) {
   const position = geometry.getAttribute('position');
   const d = new Float64Array(position.count);
@@ -27,11 +18,6 @@ function* triangles(geometry: BufferGeometry): Generator<[number, number, number
   }
 }
 
-/**
- * The part of a geometry that is kept by the plane, with every attribute carried along a cut
- * edge. Returns the geometry itself when the plane does not touch it, and undefined when nothing
- * of it is kept.
- */
 export function clipGeometry(
   geometry: BufferGeometry,
   plane: CutPlane,
@@ -54,7 +40,6 @@ export function clipGeometry(
     });
     return (copied[i] = vertices++);
   };
-  // A cut edge is shared by two triangles: its new vertex is made once.
   const crossings = new Map<number, number>();
   const cross = (a: number, b: number) => {
     const key = a < b ? a * d.length + b : b * d.length + a;
@@ -95,17 +80,10 @@ export function clipGeometry(
   return clipped;
 }
 
-/** Points nearer than this are one point: a tenth of a millimetre. */
 const WELD = 1e4;
 const keyOf = ([x, y, z]: Vec3) =>
   `${Math.round(x * WELD)},${Math.round(y * WELD)},${Math.round(z * WELD)}`;
 
-/**
- * Where the surface of a closed solid meets the plane: closed loops of points, in the world.
- * Each triangle the plane goes through gives one edge, directed by the triangle's own facing, so
- * the outline of the solid runs one way round and the outline of a hollow in it the other.
- * An outline that does not close (the solid was not closed after all) is left out.
- */
 export function sectionLoops(geometry: BufferGeometry, plane: CutPlane): Vec3[][] {
   const d = distances(geometry, plane);
   const position = geometry.getAttribute('position');
@@ -117,7 +95,6 @@ export function sectionLoops(geometry: BufferGeometry, plane: CutPlane): Vec3[][
     return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
   };
 
-  /** Edges by the key of the point they start at. */
   const edges = new Map<string, { from: Vec3; to: Vec3; used: boolean }[]>();
   for (const corners of triangles(geometry)) {
     const ends: Vec3[] = [];
@@ -128,7 +105,6 @@ export function sectionLoops(geometry: BufferGeometry, plane: CutPlane): Vec3[][
     if (ends.length !== 2) continue;
     let [from, to] = ends as [Vec3, Vec3];
     if (keyOf(from) === keyOf(to)) continue;
-    // The triangle's normal, and with it the way round: along `normal of triangle x plane normal`.
     const [a, b, c] = [point(corners[0]), point(corners[1]), point(corners[2])];
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -165,9 +141,7 @@ export function sectionLoops(geometry: BufferGeometry, plane: CutPlane): Vec3[][
   return loops;
 }
 
-/** Two axes of the plane, with `u x v = normal`: across (horizontal for an upright plane) and up. */
 function planeAxes([nx, ny, nz]: Vec3): { u: Vec3; v: Vec3 } {
-  // Upright planes cut a section: across is level. A level plane takes x as its first axis.
   const level = Math.hypot(nx, nz);
   const u: Vec3 = level > 1e-6 ? [nz / level, 0, -nx / level] : [1, 0, 0];
   const v: Vec3 = [ny * u[2] - nz * u[1], nz * u[0] - nx * u[2], nx * u[1] - ny * u[0]];
@@ -187,15 +161,6 @@ function inside(point: Vector2, outline: readonly Vector2[]): boolean {
   return within;
 }
 
-/**
- * The cap of cut solids: the outlines of each solid on the plane (`sectionLoops`) filled in,
- * facing the side that was cut away, where the camera of a section stands. An outline that runs
- * the other way round is a hollow of the outline around it and stays open. Each solid is filled
- * for itself: solids that overlap, as walls do at every corner, give caps that overlap. The cap
- * lies `lift` metres in front of the plane, so that one cap can lie over another (a wall's over
- * the soil's, §7.2). Texture coordinates are metres on the plane; `color` is the vertex colour,
- * linear.
- */
 export function capGeometry(
   solids: readonly (readonly (readonly Vec3[])[])[],
   plane: CutPlane,
@@ -211,7 +176,6 @@ export function capGeometry(
       .map((points) => ({ points, flat: points.map(flat) }))
       .map((loop) => ({ ...loop, area: area(loop.flat) }))
       .filter((loop) => Math.abs(loop.area) > 1e-8);
-    // Seen with `u` to the right and `v` up, a solid's own outline runs clockwise (`sectionLoops`).
     const outer = outlines
       .filter((loop) => loop.area < 0)
       .map((loop) => ({ ...loop, holes: [] as typeof outlines }));
@@ -240,7 +204,6 @@ export function capGeometry(
       solid.holes.map((hole) => hole.flat),
     ) as [number, number, number][];
     for (const [a, b, c] of faces) {
-      // Towards the camera: clockwise with `u` right and `v` up is anticlockwise from its side.
       const [pa, pb, pc] = [flats[a]!, flats[b]!, flats[c]!];
       const turn = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x);
       if (turn < 0) index.push(base + a, base + b, base + c);

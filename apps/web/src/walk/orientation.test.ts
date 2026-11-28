@@ -19,9 +19,7 @@ const rad = (degrees: number) => (degrees * Math.PI) / 180;
 const near = (actual: number, expected: number) =>
   expect(degrees180(actual - expected)).toBeCloseTo(0, 4);
 
-/** Device angles of a phone whose axes point along the given earth directions (east, north, up). */
 function anglesFor(x: number[], y: number[], z: number[]) {
-  // R = Rz(alpha)·Rx(beta)·Ry(gamma) has columns x, y, z: read the angles back from them.
   const beta = Math.asin(y[2]!);
   const alpha = Math.atan2(-y[0]!, y[1]!);
   const gamma = Math.atan2(-x[2]!, z[2]!);
@@ -40,7 +38,6 @@ describe('camera direction from the device angles', () => {
 
   it('tilting the phone changes the pitch and leaves the bearing alone', () => {
     for (const bearing of [0, 90, 200]) {
-      // beta 90 is upright; less looks down at the floor, more looks up.
       const down = cameraOrientation({ alpha: 360 - bearing, beta: 60, gamma: 0 });
       near(down.bearing, bearing);
       expect(deg(down.pitch)).toBeCloseTo(-30);
@@ -51,18 +48,15 @@ describe('camera direction from the device angles', () => {
   });
 
   it('is the same view in landscape, either way round', () => {
-    // Facing north, top of the device to the left (west): x up, y west, z towards the viewer (south).
     const left = anglesFor([0, 0, 1], [-1, 0, 0], [0, -1, 0]);
     const viaLeft = cameraOrientation(left, 90);
     near(viaLeft.bearing, 0);
     expect(viaLeft.pitch).toBeCloseTo(0);
     expect(viaLeft.roll).toBeCloseTo(0);
-    // Top of the device to the right (east): x down, y east.
     const right = anglesFor([0, 0, -1], [1, 0, 0], [0, -1, 0]);
     const viaRight = cameraOrientation(right, 270);
     near(viaRight.bearing, 0);
     expect(viaRight.roll).toBeCloseTo(0);
-    // The same device pose read with the wrong screen angle only shows as a quarter turn of roll.
     expect(Math.abs(deg(cameraOrientation(left, 0).roll))).toBeCloseTo(90);
     near(cameraOrientation(left, 0).bearing, 0);
   });
@@ -70,7 +64,6 @@ describe('camera direction from the device angles', () => {
   it('landscape facing east, tilted down 20°', () => {
     const c = Math.cos(rad(20));
     const s = Math.sin(rad(20));
-    // View (the phone's -z) is east and 20° down; the top of the device points north.
     const angles = anglesFor([-s, 0, c], [0, 1, 0], [-c, 0, s]);
     const o = cameraOrientation(angles, 90);
     near(o.bearing, 90);
@@ -155,10 +148,7 @@ describe('tilt on its own', () => {
   });
 
   it('is the same in landscape: tilting the phone up looks up', () => {
-    // Landscape, top of the device to the left, camera level: beta 0, gamma -90.
     expect(deg(tiltReading({ alpha: 90, beta: 0, gamma: -90 }, 90)!.pitch)).toBeCloseTo(0);
-    // The same pose with the camera tipped down by 25°, then up by 25°: in landscape it is gamma
-    // (and the flip of beta) that carries the tilt.
     expect(deg(tiltReading({ alpha: 90, beta: 0, gamma: -65 }, 90)!.pitch)).toBeCloseTo(-25);
     expect(deg(tiltReading({ alpha: 90, beta: 180, gamma: 65 }, 90)!.pitch)).toBeCloseTo(25);
   });
@@ -182,7 +172,6 @@ describe('from the compass to the plan', () => {
 
   it('plan heading = true bearing + northBearing', () => {
     const reading = { magneticBearing: 74, pitch: 0.1, roll: 0, accuracy: undefined };
-    // 74 + 3 - 7 = 70 true; + 20 = 90 clockwise of -z: looking along +x.
     const target = followTarget(reading, settings);
     expect(target.yaw).toBeCloseTo(yawFromCompass(70, 20));
     expect(facing(target.yaw).map((v) => Math.round(v * 1000) / 1000 + 0)).toEqual([1, 0]);
@@ -203,9 +192,7 @@ describe('from the compass to the plan', () => {
   });
 
   it('calibrates: the offset that makes the phone agree with a known direction in the model', () => {
-    // The owner points at a door that lies at plan heading 90 (true bearing 70 with north at 20).
     const doorYaw = yawFromCompass(70, 20);
-    // The phone says magnetic 60; with 3° declination that is 63 true: 7° short.
     const offset = calibrationOffset(doorYaw, 60, settings);
     expect(offset).toBeCloseTo(7);
     const calibrated = followTarget(
@@ -213,7 +200,6 @@ describe('from the compass to the plan', () => {
       { ...settings, calibration: offset },
     );
     expect(calibrated.yaw).toBeCloseTo(doorYaw);
-    // Across north, the offset stays small.
     expect(
       calibrationOffset(yawFromCompass(2, 0), 357, { northBearing: 0, declination: 0 }),
     ).toBeCloseTo(5);
@@ -224,7 +210,6 @@ describe('from the compass to the plan', () => {
 });
 
 describe('smoothing', () => {
-  /** Runs the filter for `seconds` at 60 frames a second, as the walk loop does. */
   const settle = (from: number, to: number, seconds: number, moving = false) => {
     let state = { value: from, moving };
     for (let t = 0; t < seconds; t += 1 / 60)
@@ -236,12 +221,10 @@ describe('smoothing', () => {
     const after = settle(0, rad(90), 0.3).value;
     expect(deg(after)).toBeGreaterThan(86);
     expect(deg(after)).toBeLessThanOrEqual(90);
-    // And is well on its way after a tenth of a second, so it feels direct.
     expect(deg(settle(0, rad(90), 0.1).value)).toBeGreaterThan(60);
   });
 
   it('crosses north the short way, without a jump', () => {
-    // From 350° to 10°: 20° of turning, never the long way round.
     let state = { value: yawFromCompass(350, 0), moving: false };
     const target = yawFromCompass(10, 0);
     let previous = state.value;
@@ -272,7 +255,6 @@ describe('smoothing', () => {
     const rested = settle(still, still + rad(10), 1);
     expect(rested.moving).toBe(false);
     expect(Math.abs(deg(rested.value) - 50)).toBeLessThan(0.21);
-    // Resting there, jitter of over a degree to either side leaves it alone.
     for (const wobble of [1.2, -1.2]) {
       expect(easeAngle(rested.value, still + rad(10 + wobble), 1 / 60, false).value).toBe(
         rested.value,
@@ -281,7 +263,6 @@ describe('smoothing', () => {
   });
 
   it('blends in from far away when a mode is switched on, even for a small difference', () => {
-    // `moving: true` from the start: also a difference inside the dead-band is closed.
     expect(Math.abs(deg(settle(0, rad(1), 0.5, true).value) - 1)).toBeLessThan(0.21);
     expect(settle(0, rad(1), 0.5, false).value).toBe(0);
   });

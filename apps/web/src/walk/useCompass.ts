@@ -14,77 +14,39 @@ import {
   type OrientationSample,
   type SensorReading,
 } from './orientation';
+import { storedIfPossible } from '../storage/storedIfPossible';
 
-/**
- * Who sets the view's angle while walking. `sensors`: the phone's orientation drives heading and
- * tilt and the owner only walks. `manual`: the sensors are not listened to at all, and the owner
- * turns and tilts by hand.
- */
 export type CameraMode = 'manual' | 'sensors';
 
-/** How the sensors are doing for one part of the view (heading or tilt). */
-export type FollowStatus =
-  /** Manual mode: this part of the view is set by hand. */
-  | 'off'
-  /** Sensor mode, no usable sensor event yet. */
-  | 'waiting'
-  /** The phone drives this part of the view. */
-  | 'on'
-  /** Sensor mode, but the page is hidden or not focused; it resumes by itself. */
-  | 'paused';
+export type FollowStatus = 'off' | 'waiting' | 'on' | 'paused';
 
-/** Why Sensor mode fell back to Manual. */
-export type Refusal =
-  /** The browser (iOS) asked and the owner said no. */
-  | 'denied'
-  /** The permission request failed. */
-  | 'unavailable'
-  /** The browser sent no usable compass or tilt data in time. */
-  | 'no-events';
+export type Refusal = 'denied' | 'unavailable' | 'no-events';
 
 export interface CompassState {
-  /** Whether this device reports its orientation at all. */
   supported: boolean;
-  /** The camera mode in force; Manual until Sensor mode is allowed. */
   mode: CameraMode;
-  /** The compass sets the heading. */
   heading: FollowStatus;
-  /** The phone's tilt sets the pitch. */
   tilt: FollowStatus;
-  /** Following is held back from outside (a photo is being reviewed); not a fault. */
   held: boolean;
-  /** Why the last switch to Sensor mode fell back to Manual, if it did. */
   refusal: Refusal | undefined;
-  /** iOS: ± degrees, negative when unreliable. Undefined when the phone does not say. */
   accuracy: number | undefined;
-  /** This device's calibration offset in degrees. */
   calibration: number;
-  /** Switches the camera mode; Sensor mode asks for permission first where the browser wants that. */
   setMode(mode: CameraMode): void;
-  /**
-   * Calibrates against the model: the phone is pointing where the figure would look at `yaw`.
-   * False when there is no compass reading to calibrate with.
-   */
   calibrateTo(yaw: number): boolean;
   resetCalibration(): void;
-  /** What to store with a photo taken now: the sensor snapshot, or a note that it was manual. */
   snapshot(): PhotoSensors;
 }
 
-/** A mode counts as silent when no usable event arrives within this time. */
 export const NO_EVENTS_MS = 2000;
 export const CALIBRATION_KEY = 'my-home.compass.calibration';
-/** The camera mode chosen last on this device. */
 export const CAMERA_MODE_KEY = 'my-home.walk.cameraMode';
 
 type PermissionRequest = { requestPermission?: () => Promise<'granted' | 'denied'> };
 
-/** Whether switching the sensors on needs a tap that asks for permission (iOS). */
 export const needsPermission = () =>
   typeof DeviceOrientationEvent !== 'undefined' &&
   typeof (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission === 'function';
 
-/** The camera mode chosen last on this device; Manual when none was. */
 export function storedCameraMode(): CameraMode {
   try {
     return localStorage.getItem(CAMERA_MODE_KEY) === 'sensors' ? 'sensors' : 'manual';
@@ -94,15 +56,12 @@ export function storedCameraMode(): CameraMode {
 }
 
 function storeCameraMode(mode: CameraMode) {
-  try {
+  storedIfPossible(() => {
     if (mode === 'manual') localStorage.removeItem(CAMERA_MODE_KEY);
     else localStorage.setItem(CAMERA_MODE_KEY, mode);
-  } catch {
-    // Private mode or a full store: the choice then lasts for this visit only.
-  }
+  });
 }
 
-/** `screen.orientation.angle`, or the older `window.orientation`; 0 when neither exists. */
 export function screenAngle(): number {
   const modern = typeof screen !== 'undefined' ? screen.orientation?.angle : undefined;
   if (typeof modern === 'number') return modern;
@@ -120,40 +79,23 @@ function storedCalibration(): number {
 }
 
 function storeCalibration(value: number) {
-  try {
+  storedIfPossible(() => {
     if (value === 0) localStorage.removeItem(CALIBRATION_KEY);
     else localStorage.setItem(CALIBRATION_KEY, String(value));
-  } catch {
-    // Private mode or a full store: the offset then lasts for this visit only.
-  }
+  });
 }
 
-/** The latest of what the sensors said, per kind of reading. */
 interface Last {
-  /** The event the compass reading came from. */
   compass?: { sample: OrientationSample; reading: SensorReading; screenAngle: number };
-  /** The event the tilt came from (any event with `beta` and `gamma`). */
   tilt?: { sample: OrientationSample; pitch: number; roll: number; screenAngle: number };
 }
 
 interface Options {
-  /** `building.northBearing` and `building.magneticDeclination` of the home. */
   northBearing: number;
   declination: number;
-  /** Where the smoothed view goes: the walk loop's follow target. */
   setFollow(target: FollowTarget | undefined): void;
-  /** The figure as it stands now, for the snapshot. */
   getFigure(): Figure;
-  /**
-   * Stops following for as long as it is true, with Sensor mode left on: while a photo is being
-   * reviewed, the view must stay where it was when the photo was taken.
-   */
   held?: boolean;
-  /**
-   * The mode to start in. Sensor mode starts at once where the browser asks no permission, and
-   * where it grants it without a tap (Chrome on Android); an iPhone wants a tap on the switch, so
-   * it starts in Manual mode, without a complaint.
-   */
   initialMode?: CameraMode;
 }
 
@@ -161,18 +103,6 @@ type Heard = 'waiting' | 'on';
 const statusOf = (wanted: boolean, paused: boolean, heard: Heard): FollowStatus =>
   !wanted ? 'off' : paused ? 'paused' : heard;
 
-/**
- * The phone's orientation sensors drive the figure's view in Sensor mode:
- *
- * - **heading**: the compass turns the figure, so facing a wall in the real room faces it in the
- *   model. Needs a compass reading (an absolute event, or Safari's heading).
- * - **tilt**: tilting the phone up and down tilts the view. Needs only gravity.
- *
- * Sensor events only set a target; the walk loop eases the figure towards it (see `useWalk`).
- * In Manual mode nothing listens to the sensors. When Sensor mode is refused or no data arrives,
- * it falls back to Manual and says why. The mode and the calibration offset are kept per device
- * in localStorage.
- */
 export function useCompass({
   northBearing,
   declination,
@@ -193,14 +123,10 @@ export function useCompass({
   const [paused, setPaused] = useState(false);
 
   const last = useRef<Last>({});
-  // Whether the sensors are being followed right now (Sensor mode, and not paused or held).
   const live = useRef(false);
   const settings = useRef<CompassSettings>({ northBearing, declination, calibration });
 
-  /** The owner picked a mode on the switch: a later answer to the quiet request below is too late. */
   const chosen = useRef(false);
-  // Sensor mode to come back to where the browser has a permission function: ask without a tap.
-  // Chrome answers at once; Safari refuses a request that no tap started, and Manual stays.
   useEffect(() => {
     if (initialMode !== 'sensors' || !supported || !needsPermission()) return;
     let current = true;
@@ -216,11 +142,9 @@ export function useCompass({
     return () => {
       current = false;
     };
-    // Only for the mode the walk starts in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Sends the latest readings to the walk loop with the current settings. */
   const apply = useCallback(() => {
     const { compass, tilt } = last.current;
     const yaw =
@@ -233,7 +157,6 @@ export function useCompass({
     if (live.current) apply();
   }, [northBearing, declination, calibration, apply]);
 
-  // After a hold the modes listen afresh, like after a pause.
   useEffect(() => {
     if (!held) return;
     return () => {
@@ -243,13 +166,10 @@ export function useCompass({
     };
   }, [held]);
 
-  // Following pauses while the page is hidden or another window has the focus, and starts
-  // listening afresh when it comes back.
   useEffect(() => {
     if (!wanted) return;
     const update = () => {
       const away = document.visibilityState === 'hidden' || !document.hasFocus();
-      // Readings from before a pause are too old to follow or to store with a photo.
       if (away) last.current = {};
       setPaused(away);
       setHeardCompass('waiting');
@@ -266,13 +186,10 @@ export function useCompass({
   }, [wanted]);
 
   useEffect(() => {
-    // In Manual mode, and while paused or held, nothing listens; the cleanup of the last run has
-    // stopped the following.
     if (!wanted || paused || held) return;
     live.current = true;
     apply();
     const heard = { compass: false, tilt: false };
-    // Nothing usable in time (a desktop browser, a phone without a compass): back to Manual.
     const silent = setTimeout(() => {
       if (heard.compass && heard.tilt) return;
       storeCameraMode('manual');
@@ -292,7 +209,6 @@ export function useCompass({
         webkitCompassHeading: e.webkitCompassHeading,
         webkitCompassAccuracy: e.webkitCompassAccuracy,
       };
-      // The screen orientation is read with every event, so landscape needs no extra step.
       const angle = screenAngle();
       const tilt = tiltReading(sample, angle);
       if (tilt) {
@@ -300,7 +216,6 @@ export function useCompass({
         if (!heard.tilt) setHeardTilt('on');
         heard.tilt = true;
       }
-      // A relative event next to the absolute ones is not a compass reading: it is left alone.
       const reading = sensorReading(sample, angle);
       if (reading) {
         last.current.compass = { sample, reading, screenAngle: angle };
@@ -310,7 +225,6 @@ export function useCompass({
       }
       apply();
     };
-    // Chrome sends compass-referenced events separately; Safari uses the plain event.
     window.addEventListener('deviceorientationabsolute', onOrientation);
     window.addEventListener('deviceorientation', onOrientation);
     return () => {
@@ -343,7 +257,6 @@ export function useCompass({
       };
       const request = (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission;
       if (!request) return start();
-      // iOS asks the user, and only from a tap.
       request.call(DeviceOrientationEvent).then(
         (result) => (result === 'granted' ? start() : setRefusal('denied')),
         () => setRefusal('unavailable'),
@@ -355,7 +268,6 @@ export function useCompass({
   const setCalibration = useCallback((value: number) => {
     const rounded = Math.round(degrees180(value) * 10) / 10;
     storeCalibration(rounded);
-    // The ref is updated at once, so a drag turns the view without waiting for a render.
     settings.current = { ...settings.current, calibration: rounded };
     setCalibrationState(rounded);
   }, []);
@@ -380,8 +292,6 @@ export function useCompass({
     const compass = live.current ? last.current.compass : undefined;
     const tilt = live.current ? last.current.tilt : undefined;
     const used = compass ?? tilt;
-    // `sensor` says the heading was measured. A photo with only the tilt from the phone keeps
-    // the raw tilt values, but its heading was set by hand.
     if (!used) return { source: 'manual', yaw: figure.yaw, pitch: figure.pitch, capturedAt };
     const { sample } = used;
     const { declination: applied, calibration: offset, northBearing: north } = settings.current;
@@ -403,7 +313,6 @@ export function useCompass({
         magneticBearing: compass.reading.magneticBearing,
         declination: applied,
         calibrationOffset: offset,
-        // The smoothed view the photo is saved with, as a true bearing; the raw one is above.
         trueBearing: bearingOfYaw(figure.yaw, north),
       }),
       yaw: figure.yaw,
@@ -431,11 +340,9 @@ export function useCompass({
   };
 }
 
-/** What the HUD says about the sensors; empty when there is nothing to say. */
 export function compassStatusText(
   state: Pick<CompassState, 'heading' | 'tilt' | 'refusal'> & { held?: boolean },
 ): string {
-  // Held on purpose: nothing to report.
   if (state.held) return '';
   if (state.refusal === 'denied') {
     return 'The phone did not allow its motion sensors: Manual mode. Drag the view to look around.';

@@ -32,7 +32,6 @@ describe('grabPhoto', () => {
         takePhoto = () => (photo instanceof Error ? Promise.reject(photo) : Promise.resolve(photo));
       },
     );
-    // The photo is never decoded: its header says which way up it is.
     vi.stubGlobal('createImageBitmap', decode);
   };
 
@@ -44,7 +43,6 @@ describe('grabPhoto', () => {
     const photo = new Blob([jpegHeader(3000, 4000)]);
     withImageCapture(photo);
     expect(await grabPhoto(video, track)).toBe(photo);
-    // Taken across, and turned upright by its EXIF orientation: also the right way up.
     const turned = new Blob([jpegHeader(4000, 3000, 6)]);
     withImageCapture(turned);
     expect(await grabPhoto(video, track)).toBe(turned);

@@ -12,7 +12,6 @@ import { describe, expect, it } from 'vitest';
 import { capGeometry, clipGeometry, sectionLoops } from './cut';
 import type { CutPlane } from '../views/traceInputs';
 
-/** Keeps x >= 0.25: a section that looks along +x from the left. */
 const PLANE: CutPlane = { normal: [1, 0, 0], constant: -0.25 };
 
 function surface(geometry: BufferGeometry): number {
@@ -29,7 +28,6 @@ function surface(geometry: BufferGeometry): number {
   return sum;
 }
 
-/** The facing of each triangle, summed: where the surface looks on the whole. */
 function facing(geometry: BufferGeometry): Vector3 {
   const position = geometry.getAttribute('position');
   const index = geometry.index!;
@@ -44,7 +42,6 @@ function facing(geometry: BufferGeometry): Vector3 {
   return sum;
 }
 
-/** A square tube along z: 2 m outside, 1 m inside, 1 m long. */
 function tube(): BufferGeometry {
   const square = (half: number) =>
     [
@@ -69,19 +66,16 @@ describe('clipping a geometry by the cut', () => {
   });
 
   it('keeps the part behind the plane, open where it was cut', () => {
-    // A cube of 1 m about the origin, cut at x = 0.25: a quarter of its length is kept.
     const clipped = clipGeometry(new BoxGeometry(1, 1, 1), PLANE)!;
     const position = clipped.getAttribute('position');
     for (let i = 0; i < position.count; i++)
       expect(position.getX(i)).toBeGreaterThanOrEqual(0.25 - 1e-6);
-    // The face at +x and a quarter of the four faces around it; no face on the plane.
     expect(surface(clipped)).toBeCloseTo(1 + 4 * 0.25, 5);
   });
 
   it('carries every attribute along a cut edge', () => {
     const box = new BoxGeometry(1, 1, 1);
     const count = box.getAttribute('position').count;
-    // A colour that is the vertex's own x: on the cut it must read 0.25.
     const color = new Float32Array(count * 4);
     for (let i = 0; i < count; i++)
       color.set([box.getAttribute('position').getX(i), 0, 0, 1], i * 4);
@@ -121,7 +115,6 @@ describe('the outline of a cut solid', () => {
   });
 
   it('is two loops for a tube cut across: its outside and its hollow', () => {
-    // Cut across the tube's length: the plane z = 0.5, looking along +z.
     const loops = sectionLoops(tube(), { normal: [0, 0, 1], constant: -0.5 });
     expect(loops).toHaveLength(2);
   });
@@ -164,7 +157,6 @@ describe('the cap of a cut solid', () => {
   it('leaves the hollow of a tube open', () => {
     const plane: CutPlane = { normal: [0, 0, 1], constant: -0.5 };
     const cap = capGeometry([sectionLoops(tube(), plane)], plane, [1, 1, 1])!;
-    // 2 x 2 m less the hollow of 1 x 1 m.
     expect(surface(cap)).toBeCloseTo(3, 5);
     expect(facing(cap).normalize().z).toBeCloseTo(-1, 5);
   });
@@ -178,7 +170,6 @@ describe('the cap of a cut solid', () => {
   });
 
   it('caps a solid that stands in another one too', () => {
-    // A small box inside a large one: two caps, one over the other, not a hole in the large one.
     const solids = [
       sectionLoops(new BoxGeometry(1, 4, 4), PLANE),
       sectionLoops(new BoxGeometry(1, 1, 1), PLANE),

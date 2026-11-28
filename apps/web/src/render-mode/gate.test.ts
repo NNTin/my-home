@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// The tracer needs WebGPU (D99); these tests are about the page's settings and sizes only.
 vi.mock('./tracer', () => ({ BOUNCES: 8, SAMPLE_TARGET: 256, Trace: {}, loadDenoiser: vi.fn() }));
 
 const { chunkSize, gateDenoiser, gateSettings } = await import('./gate');
@@ -60,7 +59,6 @@ describe("a lazy chunk's size on the measuring page", () => {
     vi.stubGlobal('fetch', fetched);
     const size = await chunkSize('render-path');
     expect(size).toMatchObject({ served: 301_000, decoded: 1_003_000, encoding: 'gzip' });
-    // Each file again, from the cache, gzipped by the browser: a run of one letter is small.
     expect(fetched).toHaveBeenCalledTimes(2);
     expect(fetched).toHaveBeenCalledWith('https://home.example/assets/render-path-AbC1.js', {
       cache: 'force-cache',

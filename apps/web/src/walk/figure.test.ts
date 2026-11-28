@@ -22,7 +22,6 @@ import {
 import { horizontalFov } from '../photos/fieldOfView';
 import { buildWalkWorld, EYE_HEIGHT, FIGURE_RADIUS } from './world';
 
-// Mock home, souterrain (floor at -1.2): the hallway is x -0.5…1.5, z -4…4.
 const world = buildWalkWorld(mockHome, buildHome(mockHome));
 const figure = (overrides: Partial<Figure> = {}): Figure => ({
   x: 0.5,
@@ -58,11 +57,9 @@ describe('heading and pitch', () => {
   });
 
   it('turns a compass bearing into a yaw using the north bearing of the plan', () => {
-    // North is -z: looking north is yaw 0, east (clockwise) is yaw -90°.
     expect(yawFromCompass(0, 0)).toBeCloseTo(0);
     expect(yawFromCompass(90, 0)).toBeCloseTo(-Math.PI / 2);
     expect(yawFromCompass(270, 0)).toBeCloseTo(Math.PI / 2);
-    // True north is 20° clockwise of -z: looking north means looking 20° clockwise of -z.
     expect(yawFromCompass(0, 20)).toBeCloseTo((-20 * Math.PI) / 180);
     expect(round(facing(yawFromCompass(70, 20)))).toEqual([1, 0]);
   });
@@ -79,19 +76,15 @@ describe('heading and pitch', () => {
   });
 
   it('derives the horizontal field of view from the focal length and the picture size', () => {
-    // 26 mm on a 4:3 phone picture: about 69° across, 55° upright.
     expect((horizontalFov(4000, 3000) * 180) / Math.PI).toBeCloseTo(69.4, 0);
     expect((horizontalFov(3000, 4000) * 180) / Math.PI).toBeCloseTo(54.9, 0);
     expect(horizontalFov(4000, 3000, 13)).toBeGreaterThan(horizontalFov(4000, 3000, 26));
   });
 
   it('puts the 36 mm side on the long edge, so a 4:3 portrait is wider than 3:2 film', () => {
-    // The owner's phone, 23 mm: calibrated from vanishing points at 1.318 across and
-    // 1.05 to 1.14 upright. The old code stored 0.962 upright (36 x 24 mm held upright).
     expect(horizontalFov(2560, 1920, 23)).toBeCloseTo(1.3281, 4);
     expect(horizontalFov(1920, 2560, 23)).toBeCloseTo(2 * Math.atan(13.5 / 23), 6);
     expect(horizontalFov(1920, 2560, 23)).toBeCloseTo(1.0614, 3);
-    // 3:2 upright is the film frame itself, 16:9 upright the 4:3 sensor cut at the top and bottom.
     expect(horizontalFov(2000, 3000, 23)).toBeCloseTo(2 * Math.atan(12 / 23), 6);
     expect(horizontalFov(1080, 1920, 23)).toBeCloseTo(2 * Math.atan((18 * 9) / 16 / 23), 6);
     expect(horizontalFov(1920, 1080, 23)).toBeCloseTo(horizontalFov(2560, 1920, 23), 6);
@@ -100,7 +93,6 @@ describe('heading and pitch', () => {
   it('gives a 4:3 portrait about 1.06 rad for a camera calibrated at 1.318 across', () => {
     const focal = 18 / Math.tan(1.318 / 2);
     expect(horizontalFov(2560, 1920, focal)).toBeCloseTo(1.318, 6);
-    // 2 · atan(0.75 · tan(1.318 / 2)): the same camera held upright.
     expect(horizontalFov(1920, 2560, focal)).toBeCloseTo(1.0525, 3);
   });
 
@@ -139,7 +131,6 @@ describe('movement', () => {
   });
 
   it('is stopped by a wall and keeps its place', () => {
-    // East wall of the hallway at x 1.5 (0.12 thick).
     let at = figure({ yaw: -Math.PI / 2 });
     for (let i = 0; i < 100; i++) at = advance(world, at, { ...NO_INPUT, forward: 1 }, 0.05);
     expect(at.x).toBeLessThanOrEqual(1.5 - FIGURE_RADIUS);
@@ -169,7 +160,6 @@ describe('inputs', () => {
     expect(inputFromPad(0, -1)).toEqual({ forward: 1, strafe: 0, turn: 0 });
     expect(inputFromPad(-1, 0)).toMatchObject({ forward: 0, turn: 1 });
     expect(inputFromPad(0.5, 0.5)).toMatchObject({ forward: -0.5, turn: -0.5 });
-    // While the compass turns the figure, left and right sidestep instead of turning.
     expect(inputFromPad(0.5, -1, true)).toEqual({ forward: 1, strafe: 0.5, turn: 0 });
   });
 

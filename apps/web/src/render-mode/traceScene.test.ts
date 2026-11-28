@@ -21,7 +21,6 @@ import {
   whenTexturesArrived,
 } from './traceScene';
 
-/** "Our home" with its seed, as the measuring page gets it. */
 const model = HomeModel.parse(structuredClone(homeJson));
 const seed = HomeSeed.parse(structuredClone(seedJson));
 const scene = buildHome(model);
@@ -37,7 +36,6 @@ const items = seed.placements.map((p) => ({
   ...(p.elevation !== undefined && p.elevation !== 0 && { elevation: p.elevation }),
   params: { ...p.params },
 }));
-/** Textures that arrive at once, without a file. */
 const materials = () =>
   new FinishMaterials(
     new FinishTextures(
@@ -63,7 +61,6 @@ describe('the scene render mode traces', () => {
   it('measures some of them when the address names them', () => {
     const { views: only } = gateSettings('?render=measure&views=eye,section,nonsense');
     expect(only).toEqual(['eye', 'section']);
-    // In the fixed order, whatever the address' order.
     expect(gateViews(scene, only).map((v) => v.kind)).toEqual(['section', 'eye']);
     expect(gateSettings('?render=measure').views).toEqual([]);
   });
@@ -71,7 +68,6 @@ describe('the scene render mode traces', () => {
   it("is the viewer's batches of what the view shows, and the ground", () => {
     const cutaway = traceMeshes(viewInputs(inputs(), named('cutaway')));
     const whole = traceMeshes(viewInputs(inputs(), named('eye')));
-    // The cutaway hides the upper levels and the roof: fewer meshes than the whole house.
     expect(cutaway.length).toBeGreaterThan(50);
     expect(whole.length).toBeGreaterThan(cutaway.length);
     expect(cutaway.some((m) => m.key.startsWith('roof'))).toBe(false);
@@ -94,7 +90,6 @@ describe('the scene render mode traces', () => {
     expect(triangles(meshes)).toBeLessThan(triangles(uncut));
     for (const mesh of meshes) {
       const position = mesh.geometry.getAttribute('position');
-      // A cap lies a millimetre in front of the plane, to lie over the soil's.
       const allowed = mesh.key.startsWith('cap:') ? -0.0011 : -1e-4;
       for (let i = 0; i < position.count; i++) {
         const d =
@@ -107,7 +102,6 @@ describe('the scene render mode traces', () => {
     }
     const caps = meshes.filter((m) => m.key.startsWith('cap:'));
     expect(caps.map((m) => m.finish).sort()).toEqual([CAP_FINISH.dark, CAP_FINISH.soil].sort());
-    // Walls, slabs and the roof of a house cut through its middle: tens of square metres.
     const dark = caps.find((m) => m.finish === CAP_FINISH.dark)!;
     expect(dark.geometry.index!.count / 3).toBeGreaterThan(50);
   });
@@ -120,7 +114,6 @@ describe('the scene render mode traces', () => {
     await whenTexturesArrived(set, used);
     expect(set.textures.pending).toBe(0);
     expect(set.textures.maps('wood.oak-laminate').color).toBeDefined();
-    // Asked again, with everything there: at once.
     await whenTexturesArrived(set, used);
   });
 
@@ -138,7 +131,6 @@ describe('the scene render mode traces', () => {
       expect(lamp.distance).toBeGreaterThan(0);
       expect(lamp.intensity).toBeCloseTo(65 * traced.rig.lamps.intensity, 6);
     }
-    // The studio's intensity is the rig's own, not lowered under the ceiling.
     expect(built.scene.environment).toBeDefined();
     expect(built.scene.environmentIntensity).toBe(traced.rig.environment);
     expect(built.scene.background).toBeNull();
@@ -153,7 +145,6 @@ describe('the scene render mode traces', () => {
     const built = buildTraceScene(traced);
     const meshes = built.scene.children.filter((c): c is Mesh => c instanceof Mesh);
     const used = new Set(meshes.map((m) => m.material as MeshStandardMaterial));
-    // A handful of materials for a few hundred meshes.
     expect(used.size).toBeLessThan(60);
     const viewers = traced.materials.material('paint.plain');
     for (const material of used) {
@@ -170,7 +161,6 @@ describe('the scene render mode traces', () => {
     const cutaway = frameCamera(viewFrame(scene, named('cutaway')), 16 / 9);
     expect(cutaway.fov).toBe(20);
     expect(cutaway.aspect).toBeCloseTo(16 / 9, 6);
-    // South-east and above: +x is east, +z is south.
     expect(cutaway.position.x).toBeGreaterThan(0);
     expect(cutaway.position.y).toBeGreaterThan(10);
     const eye = frameCamera(viewFrame(scene, named('eye')), 16 / 9);

@@ -4,14 +4,6 @@ import { Vector3 } from 'three';
 import type { RoomLabel } from '../builder/visibility';
 import { projectLabel } from '../geom/projectLabel';
 
-/**
- * Room names are plain DOM over the canvas, placed from inside it. They are not drei `Html`: that
- * mounts a React root of its own per label and unmounts it while the parent is committing, which
- * React cannot finish cleanly (a `removeChild` NotFoundError when the labels change as walk mode
- * is left, see docs/walking.md).
- */
-
-/** Outside the canvas: one element per room name, positioned by `RoomLabelTracker`. */
 export function RoomLabels({
   labels,
   layerRef,
@@ -30,7 +22,6 @@ export function RoomLabels({
   );
 }
 
-/** Inside the canvas: moves the label elements to where their rooms are on every frame drawn. */
 export function RoomLabelTracker({
   labels,
   layerRef,
@@ -41,7 +32,6 @@ export function RoomLabelTracker({
   const invalidate = useThree((s) => s.invalidate);
   const byId = useMemo(() => new Map(labels.map((l) => [l.id, l.at])), [labels]);
   const point = useMemo(() => new Vector3(), []);
-  // Where frames are drawn on demand, new labels ask for one to be placed.
   useEffect(() => invalidate(), [byId, invalidate]);
   useFrame(({ camera, size }) => {
     for (const el of layerRef.current?.children ?? []) {

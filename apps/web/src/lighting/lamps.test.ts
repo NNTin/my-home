@@ -68,17 +68,14 @@ describe('the lamp pool', () => {
     const emitters = [emitter('a1', 1), emitter('a2', 3), emitter('b1', 5), emitter('b2', 7)];
     const first = assignPool(empty(2), emitters, [0, 0, 2], everywhere);
     expect(first).toEqual(['a1', 'a2']);
-    // The focus moves to the other room while both rooms are seen (an orbit view): nothing jumps.
     expect(assignPool(first, emitters, [8, 0, 2], everywhere)).toEqual(['a1', 'a2']);
   });
 
   it('reassigns a light only when the room of its emitter is not seen', () => {
     const emitters = [emitter('a1', 1), emitter('a2', 3), emitter('b1', 5), emitter('b2', 7)];
     const first = assignPool(empty(2), emitters, [0, 0, 2], everywhere);
-    // The eye is in room b: lamps of room a are out of sight and move over, the nearest first.
     const inB = (e: Emitter) => e.roomId === 'b';
     expect(assignPool(first, emitters, [8, 1.6, 2], inB)).toEqual(['b2', 'b1']);
-    // An unassigned light (intensity 0) is free at any time.
     expect(assignPool(['a1', undefined], emitters, [0, 0, 2], everywhere)).toEqual(['a1', 'a2']);
   });
 
@@ -89,9 +86,7 @@ describe('the lamp pool', () => {
 
   it('ends a range at the bounds of the room: its farthest corner', () => {
     const at: Vec3 = [1, 2.25, 2];
-    // The farthest corner is 3 m along x, 2 m along z and 2.25 m down.
     expect(roomRange(at, 6, rooms[0])).toBeCloseTo(Math.hypot(3, 2, 2.25), 6);
-    // A shorter declared range stays; without a room the declared range stands.
     expect(roomRange(at, 2, rooms[0])).toBe(2);
     expect(roomRange(at, 6, undefined)).toBe(6);
   });
@@ -150,8 +145,6 @@ describe('the lamps of "Our home"', () => {
     for (const e of emitters) {
       const view = views.find((v) => v.id === e.id)!;
       expect(e.position[1]).toBeLessThan(view.position[1]);
-      // Each is in a room of the souterrain. The kitchen is smaller than a downlight reaches,
-      // so its lamps end at it; the corridor is long, and a lamp there may reach its own 6 m.
       expect(e.roomId).toMatch(/^souterrain-(kitchen|corridor)$/);
       expect(e.range).toBeGreaterThan(2);
       expect(e.range).toBeLessThanOrEqual(6);

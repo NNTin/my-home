@@ -1,11 +1,6 @@
 import type { HomeSettingsApi } from '../api';
 import type { DeclinationSource } from './WalkHud';
 
-/**
- * Saves the magnetic declination entered in walk mode as the home's setting (stored on top of
- * the git model, so a deploy keeps it) and returns the saved value in degrees. It reads the
- * current version first, so another tab's change is overwritten, never refused.
- */
 export async function saveHomeDeclination(
   api: Pick<HomeSettingsApi, 'get' | 'put'>,
   homeId: string,

@@ -14,43 +14,23 @@ import {
   sub,
 } from '../geom/geometry';
 
-/**
- * Where a figure can walk: pure geometry derived from the home model and its render
- * descriptors, no three.js. Two kinds of things matter:
- *
- * - **Surfaces** carry the figure: level floors, stair treads, terrain patches and outbuilding
- *   floors. The figure stands on the surface under it that is within one step of its feet, so
- *   stairs, outdoor steps and gentle slopes work, and a drop or a bank that is too high or too
- *   steep stops it.
- * - **Blockers** stop it sideways: walls (with their doorways left open), fences (gates are
- *   open), outbuilding walls and furniture. Each blocks only where it overlaps the figure's body
- *   in height, so walls of another level do not matter.
- */
-
-/** The figure's body: a circle on the plan, this tall, with its eyes at `EYE_HEIGHT`. */
 export const FIGURE_RADIUS = 0.22;
 export const FIGURE_HEIGHT = 1.7;
 export const EYE_HEIGHT = 1.6;
-/** Highest step the figure takes up or down; a riser is at most 0.19 m, outdoor steps 0.32 m. */
 export const MAX_STEP = 0.4;
-/** Steepest slope it walks on (rise per metre run): about 31°. */
 export const MAX_GRADIENT = 0.6;
-/** Half the thickness of a fence, which the model describes as a line. */
 const FENCE_HALF_THICKNESS = 0.04;
 
 export interface Surface {
   kind: 'floor' | 'stair' | 'terrain';
-  /** The level of a floor; for a stair tread the level it is nearer to. */
   levelId?: string;
   outline: Vec2[];
   holes: Vec2[][];
-  /** Points this close outside the outline still stand on it (doorways in exterior walls). */
   margin: number;
   heightAt(point: Vec2): number;
 }
 
 export interface Blocker {
-  /** Convex polygon on the plan. */
   polygon: Vec2[];
   bottom: number;
   top: number;
@@ -61,13 +41,10 @@ export interface WalkWorld {
   blockers: Blocker[];
 }
 
-/** Where the figure's feet are. */
 export interface Footing {
   x: number;
   z: number;
-  /** Height of the feet. */
   y: number;
-  /** The level it is on indoors (or on a stair); undefined outdoors. */
   levelId?: string;
 }
 
@@ -86,7 +63,6 @@ const boxPolygon = (box: Box): Vec2[] => {
   ).map((p) => add(rotate(p, box.rotationY), center));
 };
 
-/** The parts `[from, to]` of a line of `length` left over when the `gaps` are cut out. */
 function withoutGaps(total: number, gaps: [number, number][]): [number, number][] {
   const sorted = [...gaps].sort((a, b) => a[0] - b[0]);
   const parts: [number, number][] = [];
@@ -101,7 +77,6 @@ function withoutGaps(total: number, gaps: [number, number][]): [number, number][
 
 const passable = (type: string) => type === 'door' || type === 'french-door';
 
-/** Rectangles along `start`-`end` for every part that is not a doorway. */
 function wallPieces(
   start: Vec2,
   end: Vec2,
@@ -118,10 +93,8 @@ function wallPieces(
 
 export interface FurnitureBlocker {
   levelId: string;
-  /** Convex footprint on the plan. */
   polygon: Vec2[];
   height: number;
-  /** Height of its bottom above the floor (0 when omitted): a microwave on the worktop. */
   bottom?: number;
 }
 
@@ -134,7 +107,6 @@ export function buildWalkWorld(
   const surfaces: Surface[] = [];
   const blockers: Blocker[] = [];
 
-  // Floors reach to the middle of the exterior walls; a doorway needs the other half too.
   const exterior = model.walls.filter((w) => w.kind === 'exterior').map((w) => w.thickness.value);
   const threshold = Math.max(0, ...exterior) / 2 + 0.05;
   for (const slab of scene.slabs) {
@@ -166,7 +138,6 @@ export function buildWalkWorld(
     }
   }
 
-  // A railing stops the figure, from the foot of its board to the top of its handrail.
   for (const { railing } of scene.stairs) {
     for (const stringer of railing.rails.filter((r) => r.part === 'stringer')) {
       const handrail = railing.rails.find(
@@ -271,11 +242,6 @@ const onSurface = (surface: Surface, point: Vec2) =>
   pointInPolygon(point, surface.outline, surface.margin) &&
   !surface.holes.some((hole) => pointInPolygon(point, hole));
 
-/**
- * The surface that carries a figure at `point` whose feet are at `y`: the highest one within one
- * step, since surfaces are solid below (a tread over the floor carries, not the floor under it).
- * Nothing within a step means a drop, a bank or a void.
- */
 export function supportAt(
   world: WalkWorld,
   point: Vec2,
@@ -290,8 +256,6 @@ export function supportAt(
     }
   }
   if (!best) return undefined;
-  // No headroom: something to stand on hangs over this spot lower than the figure is tall
-  // (the underside of a stair flight).
   const blocked = world.surfaces.some((surface) => {
     if (surface.kind !== 'stair' || !onSurface(surface, point)) return false;
     const height = surface.heightAt(point);
@@ -300,7 +264,6 @@ export function supportAt(
   return blocked ? undefined : best;
 }
 
-/** The closest point on the boundary of a polygon. */
 function closestOnBoundary(point: Vec2, polygon: Vec2[]): Vec2 {
   let best: Vec2 = polygon[0]!;
   let bestDistance = Infinity;
@@ -322,7 +285,6 @@ function closestOnBoundary(point: Vec2, polygon: Vec2[]): Vec2 {
 const overlapsBody = (blocker: Blocker, y: number) =>
   blocker.top > y + MAX_STEP && blocker.bottom < y + FIGURE_HEIGHT;
 
-/** Moves a circle at `point` out of every blocker it overlaps; undefined when it stays stuck. */
 function pushOut(world: WalkWorld, point: Vec2, y: number, radius: number): Vec2 | undefined {
   let p = point;
   const near = world.blockers.filter((b) => overlapsBody(b, y));
@@ -335,7 +297,6 @@ function pushOut(world: WalkWorld, point: Vec2, y: number, radius: number): Vec2
       const inside = pointInPolygon(p, blocker.polygon);
       if (!inside && distance >= radius - 1e-9) continue;
       if (distance < 1e-9) return undefined;
-      // Outside: away from the boundary until the circle clears it. Inside: through it.
       const push = inside ? -(distance + radius) : radius - distance;
       p = add(p, scale(offset, push / distance));
       moved = true;
@@ -367,13 +328,8 @@ function tryMove(world: WalkWorld, from: Footing, target: Vec2, radius: number) 
   return support && footing(free, support);
 }
 
-/** Longest stretch moved in one go, so a fast figure cannot skip through a thin wall. */
 const SUBSTEP = 0.08;
 
-/**
- * Walks the figure by `delta` on the plan. It slides along walls and furniture, climbs steps and
- * slopes, and stops at anything it cannot pass. Returns the same footing when it cannot move.
- */
 export function walk(
   world: WalkWorld,
   from: Footing,
@@ -389,7 +345,6 @@ export function walk(
     const here: Vec2 = [at.x, at.z];
     const next =
       tryMove(world, at, add(here, step), radius) ??
-      // Blocked by a drop or a corner: keep the part of the move along one axis.
       (Math.abs(step[0]) >= Math.abs(step[1])
         ? (tryMove(world, at, add(here, [step[0], 0]), radius) ??
           tryMove(world, at, add(here, [0, step[1]]), radius))
@@ -398,11 +353,9 @@ export function walk(
     if (!next) break;
     at = next;
   }
-  // Pressed against something: not moving, rather than creeping by rounding errors.
   return Math.hypot(at.x - from.x, at.z - from.z) < 1e-6 && at.y === from.y ? from : at;
 }
 
-/** Puts a figure down at a plan point: on the surface nearest to height `y` there. */
 export function placeAt(world: WalkWorld, point: Vec2, y: number): Footing | undefined {
   let best: { y: number; surface: Surface } | undefined;
   for (const surface of world.surfaces) {
@@ -413,12 +366,6 @@ export function placeAt(world: WalkWorld, point: Vec2, y: number): Footing | und
   return best && footing(point, best);
 }
 
-/**
- * Where the figure may be set down at a plan point near height `y` (a tap on the map): on
- * something it can stand on with headroom, and clear of walls, fences and furniture by the same
- * rules as walking (a spot right next to a wall moves out of it a little). Undefined where it
- * cannot stand.
- */
 export function standAt(
   world: WalkWorld,
   point: Vec2,
@@ -437,13 +384,8 @@ export interface StartPose extends Footing {
   yaw: number;
 }
 
-/** Yaw (counter-clockwise from above, 0 = looking along -z) that looks along a plan direction. */
 export const yawTowards = ([dx, dz]: Vec2) => Math.atan2(-dx, -dz);
 
-/**
- * Where the figure starts: just inside the first entrance that is a door, facing into the room.
- * Without one it starts at the foot of an entrance stair, else in the middle of the first room.
- */
 export function startPose(model: HomeModel, world: WalkWorld): StartPose | undefined {
   const levelOf = (id: string) => model.levels.find((l) => l.id === id)?.elevation.value ?? 0;
   const entrances = model.apartments.flatMap((a) => a.entrances ?? []);
@@ -461,8 +403,6 @@ export function startPose(model: HomeModel, world: WalkWorld): StartPose | undef
       const inward = scale(normal, side);
       const inside = (along: number) =>
         pointInPolygon(add(add(start, scale(dir, along)), scale(inward, reach)), outline);
-      // In front of the middle of the part of the door that opens into the room: a door where two
-      // rooms meet without a wall (the corridor's end open to the kitchen) opens into both.
       const alongs = Array.from(
         { length: 21 },
         (_, i) => door.offset.value + (door.width.value * i) / 20,
@@ -483,7 +423,6 @@ export function startPose(model: HomeModel, world: WalkWorld): StartPose | undef
     const path = stair.path.map(toVec2);
     const up = room.levelId === stair.levelId;
     const [end, next] = up ? [path[0]!, path[1]!] : [path.at(-1)!, path.at(-2)!];
-    // One step back from the end of the stair, looking along it.
     const along = scale(sub(next, end), 1 / (length(sub(next, end)) || 1));
     const placed = placeAt(world, sub(end, scale(along, 0.5)), levelOf(room.levelId));
     if (placed) return { ...placed, yaw: yawTowards(along) };
