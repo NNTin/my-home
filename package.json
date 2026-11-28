@@ -11,7 +11,7 @@
     "dev": "pnpm --parallel --filter @my-home/api --filter @my-home/web dev",
     "build": "pnpm -r --workspace-concurrency=1 build",
     "check:bundle": "node tools/check-bundle.mjs",
-    "lint": "eslint . --quiet && node tools/check-comments.mjs",
+    "lint": "eslint . --rule 'comments/no-comments: off' --rule 'comments/no-reference-title: off' && node tools/check-comments.mjs",
     "lint:comments": "node tools/check-comments.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -40,7 +40,7 @@
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,tsx}": [
-      "eslint --fix --no-warn-ignored --quiet",
+      "eslint --fix --no-warn-ignored --rule 'comments/no-comments: off' --rule 'comments/no-reference-title: off'",
       "node tools/check-comments.mjs",
       "prettier --write"
     ],

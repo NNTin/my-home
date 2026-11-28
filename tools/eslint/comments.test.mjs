@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
-import { Linter } from 'eslint';
+import { fileURLToPath } from 'node:url';
+import { ESLint, Linter } from 'eslint';
 import {
   COMMENT_MESSAGE,
   COMMENT_RULES,
@@ -172,4 +175,42 @@ describe('the test titles', () => {
   it('reads only test functions', () => {
     assert.deepEqual(lint("export const label = (s) => s;\nlabel('see #12');", 'a.mjs'), []);
   });
+});
+
+describe('the eslint runs of pnpm lint and the commit hook', () => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url));
+  const manifest = JSON.parse(readFileSync(path.join(repo, 'package.json'), 'utf8'));
+  const runs = {
+    lint: manifest.scripts.lint.split('&&')[0],
+    hook: manifest['lint-staged']['*.{js,mjs,cjs,ts,tsx}'][0],
+  };
+  const SOURCE = [
+    "import { useEffect } from 'react';",
+    'export function Probe({ value }: { value: number }) {',
+    '  // a note',
+    '  useEffect(() => {',
+    '    console.log(value);',
+    '  }, []);',
+    '  return null;',
+    '}',
+  ].join('\n');
+
+  for (const [name, command] of Object.entries(runs))
+    it(`${name} shows every other warning and leaves the comments to the check`, async () => {
+      assert.doesNotMatch(command, /--quiet/);
+      const ruleConfig = Object.fromEntries(
+        [...command.matchAll(/--rule '([^:']+):\s*(\w+)'/g)].map(([, rule, level]) => [
+          rule,
+          level,
+        ]),
+      );
+      assert.deepEqual(Object.keys(ruleConfig).sort(), [...COMMENT_RULES].sort());
+      const eslint = new ESLint({ cwd: repo, overrideConfig: { rules: ruleConfig } });
+      const [result] = await eslint.lintText(SOURCE, {
+        filePath: path.join(repo, 'apps/web/src/probe.tsx'),
+      });
+      const rules = result.messages.map((message) => message.ruleId);
+      assert.ok(rules.includes('react-hooks/exhaustive-deps'), JSON.stringify(result.messages));
+      assert.ok(!rules.some((rule) => COMMENT_RULES.includes(rule)), JSON.stringify(rules));
+    });
 });
