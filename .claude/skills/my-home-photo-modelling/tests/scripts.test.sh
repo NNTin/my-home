@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Offline tests for fetch.sh, grid.sh, overlay-shots.sh (argument checks only) and tools.sh: photos.sh and
-# ImageMagick are stubbed, nothing touches the network. Run:
-#   .claude/skills/my-home-photo-modelling/tests/scripts.test.sh
 # shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
@@ -9,7 +6,6 @@ repo=$(cd "$scripts/../../../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# photos.sh stub: list answers two photos, download writes <id>.webp and <id>.json into --dir.
 cat >"$work/photos.sh" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -39,7 +35,6 @@ case $cmd in
   *) exit 9 ;;
 esac
 STUB
-# convert stub: logs its arguments and creates the output file (the last argument).
 cat >"$work/convert" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$CONVERT_LOG"
@@ -67,7 +62,6 @@ check() {
 fails() { ! "$@" >/dev/null 2>&1; }
 has() { grep -qF -- "$2" <<<"$1"; }
 
-# fetch.sh
 out=$("$scripts/fetch.sh" staging --dir "$work/p" --grid aaaaaaaa-1)
 check "fetch downloads into the given directory" test -f "$work/p/aaaaaaaa-1.webp"
 check "fetch converts to JPEG" test -f "$work/p/aaaaaaaa-1.jpg"
@@ -83,7 +77,6 @@ check "fetch refused before creating anything in the repository" test ! -e "$rep
 check "fetch needs ids or filters" fails "$scripts/fetch.sh" staging
 check "fetch rejects a bad --size" fails "$scripts/fetch.sh" staging --size big aaaaaaaa-1
 
-# grid.sh
 : >"$CONVERT_LOG"
 printf 'x' >"$work/in.webp"
 "$scripts/grid.sh" "$work/in.webp" "$work/g.png" --step 100 >/dev/null
@@ -101,14 +94,12 @@ check "grid scales lines with the zoom" has "$log" "line 200,0 200,200"
 check "grid rejects a malformed crop" fails "$scripts/grid.sh" "$work/in.webp" "$work/x.png" --crop 10x10
 check "grid needs an existing image" fails "$scripts/grid.sh" "$work/missing.webp" "$work/x.png"
 
-# overlay-shots.sh: argument checks only (no browser in this test)
 check "overlay-shots needs photo ids" fails "$scripts/overlay-shots.sh" staging
 check "overlay-shots rejects a bad viewport" fails "$scripts/overlay-shots.sh" staging --viewport big abc
 check "overlay-shots rejects an opacity out of range" fails "$scripts/overlay-shots.sh" staging --opacity 2 abc
 missing=$(MY_HOME_PLAYWRIGHT_DIR="$work/none" "$scripts/overlay-shots.sh" staging abc 2>&1 || true)
 check "overlay-shots explains a missing Playwright" has "$missing" "screenshot.sh --check"
 
-# tools.sh
 check "tools.sh without a command prints its usage" fails "$scripts/tools.sh"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"

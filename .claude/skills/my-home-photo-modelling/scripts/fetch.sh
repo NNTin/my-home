@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# fetch.sh <staging|production> [--dir DIR] [--home ID] [--grid] [--size PX] (<photo-id>... | -- <photos.sh list filters>)
-#
-# Downloads photos with my-home-environments' photos.sh into a temp directory OUTSIDE the repository (default:
-# a new mktemp -d), converts each to a JPEG the image reader can open (<id>.jpg, long side --size, default 1600;
-# with --grid also <id>.grid.png at full resolution, see grid.sh), and prints one line per photo: id, captured
-# room, position, heading/pitch in degrees, the stored fovH and whether the heading was measured or set by hand.
-# With "--" the remaining arguments are photos.sh list filters (e.g. -- --near 11,-8,3 --level souterrain).
-# Never commit, upload or keep the files: delete the directory when done (it is printed last).
 set -euo pipefail
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd "$script_dir/../../../.." && pwd)
@@ -17,9 +9,27 @@ die() {
   printf '%s: %s\n' "${0##*/}" "$*" >&2
   exit 1
 }
+usage_text() {
+  cat <<'USAGE'
+fetch.sh <staging|production> [--dir DIR] [--home ID] [--grid] [--size PX] (<photo-id>... | -- <photos.sh list filters>)
+
+Downloads photos with my-home-environments' photos.sh into a temp directory OUTSIDE the repository (default:
+a new mktemp -d), converts each to a JPEG the image reader can open (<id>.jpg, long side --size, default 1600;
+with --grid also <id>.grid.png at full resolution, see grid.sh), and prints one line per photo: id, captured
+room, position, heading/pitch in degrees, the stored fovH and whether the heading was measured or set by hand.
+With "--" the remaining arguments are photos.sh list filters (e.g. -- --near 11,-8,3 --level souterrain).
+Never commit, upload or keep the files: delete the directory when done (it is printed last).
+USAGE
+}
+
 usage() {
-  sed -n '2,10s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 1 ]] || usage
@@ -66,7 +76,6 @@ for id in "${ids[@]}"; do
   [[ -f $meta && -f $image ]] || die "download of $id is incomplete"
   "$convert_bin" "$image" -resize "${size}x${size}>" -quality 85 "$dir/$id.jpg"
   [[ -z $grid ]] || "$script_dir/grid.sh" "$image" "$dir/$id.grid.png" >/dev/null
-  # heading = degrees clockwise from plan north = -yaw (docs/home-model.md § Orientation)
   jq -r 'def deg: . * 180 / 3.141592653589793;
     [(.id[0:8]), (.capturedRoomName // .room.name // "-"),
       ((.pose.position.x * 100 | round) / 100), ((.pose.position.z * 100 | round) / 100),

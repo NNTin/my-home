@@ -1,20 +1,30 @@
 #!/usr/bin/env bash
-# tools.sh check | install
-#
-# check: reports the tools this skill uses and exits 1 when a required one is missing. Required: jq, python3,
-#   ImageMagick (convert, identify) and a TrueType font for grid labels. Optional: node with
-#   my-home-environments' Playwright (overlay-shots.sh), and a numpy + OpenCV venv (line detection, PnP) in
-#   MY_HOME_PHOTO_TOOLS (default ~/.cache/my-home-photo-tools/venv-cv).
-# install: creates that venv user-wide, outside the repository, without sudo. The NUC's python3 has no pip or
-#   ensurepip, so it bootstraps pip with get-pip.py. Heavy steps run in ao-heavy. Idempotent.
 set -euo pipefail
 tools_dir=${MY_HOME_PHOTO_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/my-home-photo-tools}
 venv=${MY_HOME_PHOTO_TOOLS:-$tools_dir/venv-cv}
 playwright_dir=${MY_HOME_PLAYWRIGHT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright}
 
+usage_text() {
+  cat <<'USAGE'
+tools.sh check | install
+
+check: reports the tools this skill uses and exits 1 when a required one is missing. Required: jq, python3,
+  ImageMagick (convert, identify) and a TrueType font for grid labels. Optional: node with
+  my-home-environments' Playwright (overlay-shots.sh), and a numpy + OpenCV venv (line detection, PnP) in
+  MY_HOME_PHOTO_TOOLS (default ~/.cache/my-home-photo-tools/venv-cv).
+install: creates that venv user-wide, outside the repository, without sudo. The NUC's python3 has no pip or
+  ensurepip, so it bootstraps pip with get-pip.py. Heavy steps run in ao-heavy. Idempotent.
+USAGE
+}
+
 usage() {
-  sed -n '2,9s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 heavy() {
   if command -v ao-heavy >/dev/null 2>&1 && [[ ${AO_HEAVY_ACTIVE:-} != 1 ]]; then

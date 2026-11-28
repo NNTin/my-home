@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Delete old pull request images and staging charts from GHCR (see .github/workflows/cleanup-packages.yml).
-
-A version is deleted only when it is older than MAX_AGE_DAYS and not among the KEEP newest candidates, so
-whatever staging currently runs stays pullable.
-  images (my-home-api, my-home-web): versions with a pr-* tag and no main, v* or latest tag
-  chart (charts/my-home): versions tagged 0.1.0-staging.*
-"""
 import datetime
 import json
 import os

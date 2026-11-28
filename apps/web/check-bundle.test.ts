@@ -117,3 +117,11 @@ describe("check-bundle: a lazy file with an ext (the toggle's WebP)", () => {
     expect(result.stderr).toMatch(/the main chunk holds the bytes of the lazy file/);
   });
 });
+
+describe('check-bundle: --help', () => {
+  it('prints its usage and exits 0', () => {
+    const result = spawnSync('node', [tool, '--help'], { encoding: 'utf8' });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^Run after `pnpm build`: {2}node tools\/check-bundle\.mjs/m);
+  });
+});

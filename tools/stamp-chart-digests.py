@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Write published image digests into the chart so a packaged chart deploys without extra values.
-
-Usage: stamp-chart-digests.py API_DIGEST WEB_DIGEST [VALUES_FILE]
-"""
 import pathlib
 import re
 import sys
+
+USAGE = """Write published image digests into the chart so a packaged chart deploys without extra values.
+
+Usage: stamp-chart-digests.py API_DIGEST WEB_DIGEST [VALUES_FILE]
+"""
+
+if sys.argv[1:] == ['--help']:
+    print(USAGE, end='')
+    sys.exit(0)
 
 DIGEST = re.compile(r'^sha256:[a-f0-9]{64}$')
 digests = {'api': sys.argv[1], 'web': sys.argv[2]}

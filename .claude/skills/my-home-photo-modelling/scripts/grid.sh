@@ -1,19 +1,29 @@
 #!/usr/bin/env bash
-# grid.sh <in-image> <out.png> [--step PX] [--crop WxH+X+Y] [--zoom PERCENT]
-#
-# Draws a labelled pixel grid over a photo so coordinates can be read off it: a line every --step pixels
-# (default 100; yellow, every 5th red) and labels "x,y" in ORIGINAL image pixels (also inside a crop), so the
-# numbers can go straight into measure.py. --crop cuts a region first (full resolution) and --zoom enlarges it
-# for small details (hinges, handles, unit joints). Needs ImageMagick (convert); MY_HOME_CONVERT overrides it.
 set -euo pipefail
 
 die() {
   printf '%s: %s\n' "${0##*/}" "$*" >&2
   exit 1
 }
+usage_text() {
+  cat <<'USAGE'
+grid.sh <in-image> <out.png> [--step PX] [--crop WxH+X+Y] [--zoom PERCENT]
+
+Draws a labelled pixel grid over a photo so coordinates can be read off it: a line every --step pixels
+(default 100; yellow, every 5th red) and labels "x,y" in ORIGINAL image pixels (also inside a crop), so the
+numbers can go straight into measure.py. --crop cuts a region first (full resolution) and --zoom enlarges it
+for small details (hinges, handles, unit joints). Needs ImageMagick (convert); MY_HOME_CONVERT overrides it.
+USAGE
+}
+
 usage() {
-  sed -n '2,9s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 convert_bin=${MY_HOME_CONVERT:-convert}
@@ -43,7 +53,6 @@ else
   read -r w h <<<"$dims"
 fi
 
-# ImageMagick has no default font on the NUC: pick a TrueType font explicitly.
 font=${MY_HOME_GRID_FONT:-}
 if [[ -z $font ]] && command -v fc-match >/dev/null 2>&1; then
   font=$(fc-match -f '%{file}' 'Liberation Sans:bold' 2>/dev/null || true)

@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# overlay-shots.sh <staging|production> [--out DIR] [--home ID] [--viewport WxH] [--opacity 0.1-1] <photo-id>...
-#
-# "View from here" for each photo, shot twice in headless Chromium: the model alone (<id8>-model.png) and with
-# the photo laid over it (<id8>-overlay.png, default opacity 0.5). Read-only. Default viewport 1440x1080: below
-# about 900 px wide the phone layout's sheet covers half the view. The shots go to --out (default: a new
-# mktemp -d; never the repository) and contain the photo, so delete them when done like the photos themselves.
-# Uses my-home-environments' Playwright install (screenshot.sh --check installs it) and runs in ao-heavy.
 set -euo pipefail
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 env_scripts=$script_dir/../../my-home-environments/scripts
@@ -17,9 +10,26 @@ die() {
   printf '%s: %s\n' "${0##*/}" "$*" >&2
   exit 1
 }
+usage_text() {
+  cat <<'USAGE'
+overlay-shots.sh <staging|production> [--out DIR] [--home ID] [--viewport WxH] [--opacity 0.1-1] <photo-id>...
+
+"View from here" for each photo, shot twice in headless Chromium: the model alone (<id8>-model.png) and with
+the photo laid over it (<id8>-overlay.png, default opacity 0.5). Read-only. Default viewport 1440x1080: below
+about 900 px wide the phone layout's sheet covers half the view. The shots go to --out (default: a new
+mktemp -d; never the repository) and contain the photo, so delete them when done like the photos themselves.
+Uses my-home-environments' Playwright install (screenshot.sh --check installs it) and runs in ao-heavy.
+USAGE
+}
+
 usage() {
-  sed -n '2,8s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 1 ]] || usage
@@ -55,7 +65,6 @@ else
 fi
 
 run=(node "$script_dir/overlay-shots.mjs" "$out" "$home" "$width" "$height" "$opacity" "${ids[@]}")
-# Chromium with SwiftShader is heavy: share the AO queue when it exists (ao-heavy is reentrant).
 if command -v ao-heavy >/dev/null 2>&1 && [[ ${AO_HEAVY_ACTIVE:-} != 1 ]]; then
   run=(ao-heavy "${run[@]}")
 fi
