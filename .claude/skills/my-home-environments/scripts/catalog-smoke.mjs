@@ -1,13 +1,3 @@
-// Run by catalog-smoke.sh; not meant to be called directly.
-//   node catalog-smoke.mjs <out.png> [home-id]   (SITE_BASE, SITE_TOKEN from with-site-token.sh)
-// Smoke test of the catalogue pages on a desktop screen (1440x900) and a phone (390x844, touch):
-// the entry from the viewer, both kinds, search, thumbnails, use counts, deep links, reload and the
-// back button; every type's piece page (3D, dimensions in cm, the section of openings) and the
-// playground; `/?focus=<an opening>` in the viewer; the piece page's uses (where-used, the editor
-// and its history, Place). It never writes: every write is refused, or (Save, Place) answered
-// inside the browser. SMOKE_SHARD=i/n runs one of CI's shards: <screen>/catalogue (every step but the
-// piece pages) and <screen>/piece/<type> are its parts (parts.mjs). Playwright is loaded from MY_HOME_PLAYWRIGHT_DIR.
-/* global document, window, caches */
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
@@ -50,7 +40,6 @@ const MOUNTED_TYPES = {
   'fixture.radiator': { kind: 'fixtures', mounting: /^Hangs on a wall, its bottom 10\.0 cm/ },
 };
 
-/** Smallest comfortable touch target, in CSS pixels. */
 const TOUCH = 44;
 const CARD = '[data-type-id]:is(a, sakuga-card)';
 const PIECE = '/catalog/furniture/furniture.bed';
@@ -81,11 +70,9 @@ async function smoke(out, homeId) {
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const blocked = [];
-  /** Writes answered inside the browser. */
   const faked = [];
   const lap = stopwatch();
   try {
-    // A shard (SMOKE_SHARD=i/n, parts.mjs) needs every part's name first: the types the catalogue lists.
     const sharded = Boolean(process.env.SMOKE_SHARD);
     const listed = sharded ? await listTypes(browser, host, at('/catalog')) : [];
     const parts = sharded
@@ -99,18 +86,12 @@ async function smoke(out, homeId) {
       : null;
     const runs = (part) => !parts || parts.has(part);
     for (const { label, viewport, across, ...device } of SCREENS) {
-      /**
-       * A fresh browser context: no cookies, no cache, no history. Every write is refused, unless
-       * `fake(method, path, body)` answers it inside the browser (Save, Place): the smoke never
-       * writes on a deployed environment.
-       */
       const open = async ({ fake } = {}) => {
         const context = await browser.newContext({ viewport, ...device });
         await context.route('**/*', (route) => {
           const request = route.request();
           const url = new URL(request.url());
           if (url.host !== host) return route.continue();
-          // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
           if (answeredInfrastructure(route, host)) return;
           const method = request.method();
           if (method !== 'GET' && method !== 'HEAD') {
@@ -136,7 +117,6 @@ async function smoke(out, homeId) {
       };
       const press = (locator) => (device.hasTouch ? locator.tap() : locator.click());
       const path = (page) => new URL(page.url()).pathname;
-      /** Whether `locator` shows within a generous budget: a slow software render is not a crash. */
       const shows = (locator) =>
         locator.waitFor({ timeout: 60_000 }).then(
           () => true,
@@ -148,7 +128,6 @@ async function smoke(out, homeId) {
       };
 
       if (runs(`${label}/catalogue`)) {
-        // 0. `/?focus=<id>` frames an opening of the home and shows its chip.
         {
           const { context: focusContext, page: focused, errors: focusErrors } = await open();
           await focused.goto(at('/'), { waitUntil: 'domcontentloaded', timeout: 60_000 });
@@ -184,16 +163,13 @@ async function smoke(out, homeId) {
             `${label}: the focused opening is in view`,
             await focused.evaluate((scene) => document.querySelector(scene)?.width > 0, SCENE),
           );
-          await focused.waitForTimeout(1500); // the camera has moved and the frame is drawn
-          // Best effort: the viewer draws continuously, which software rendering can make slow.
+          await focused.waitForTimeout(1500);
           const shot = out.replace(/\.png$/, `-focus${device.hasTouch ? '-phone' : ''}.png`);
           await focused
             .screenshot({ path: shot, timeout: 60_000 })
             .then(() => console.log(`screenshot ${shot}`))
             .catch((error) => console.log(`no focus screenshot: ${redact(error.message)}`));
           focusUrl.searchParams.set('focus', 'catalog-smoke-nope');
-          // Not `networkidle`: the message shows for a few seconds, and the page keeps fetching
-          // (finish textures) for longer than that.
           await focused.goto(focusUrl.href, { waitUntil: 'domcontentloaded', timeout: 60_000 });
           const alert = focused.getByRole('alert').filter({ hasText: 'Not found in this home' });
           check(
@@ -212,9 +188,7 @@ async function smoke(out, homeId) {
         }
         lap(`${label}/focus`);
 
-        // 1. From the viewer to the catalogue.
         const { context, page, errors } = await open();
-        // The first-run hints of the phone would lie over the top bar.
         const viewerUrl = new URL(at('/'));
         viewerUrl.searchParams.set('hints', 'off');
         await page.goto(viewerUrl.href, { waitUntil: 'networkidle', timeout: 60_000 });
@@ -232,9 +206,6 @@ async function smoke(out, homeId) {
         const entry = page.getByRole('link', { name: /Catalogue$/ }).first();
         await entry.waitFor({ timeout: 30_000 });
         if (device.hasTouch) {
-          // Its hit area, not its box: the compact icon button draws a 34 px face and takes touches
-          // TOUCH px around it inside its shadow root (docs/design/hud.md §3.3). The middle of each
-          // edge of the TOUCH-px square around its centre, 1 px inside, and the centre must land on it.
           const box = await entry.boundingBox();
           const missed = await entry.evaluate((e, min) => {
             const owner = e.getRootNode().host ?? e;
@@ -248,7 +219,6 @@ async function smoke(out, homeId) {
               [cx, cy + h],
               [cx, cy],
             ].filter(([x, y]) => {
-              // A finger touches the screen only: a probe past its edge comes back to it.
               const hit = document.elementFromPoint(
                 Math.min(Math.max(x, 0), document.documentElement.clientWidth - 1),
                 Math.min(Math.max(y, 0), document.documentElement.clientHeight - 1),
@@ -271,7 +241,6 @@ async function smoke(out, homeId) {
         check(`${label}: the viewer is gone`, (await page.locator(SCENE).count()) === 0);
 
         lap(`${label}/entry`);
-        // 2. Both kinds, cards, counts, thumbnails.
         for (const kind of ['Windows & doors', 'Furniture']) {
           check(
             `${label}: "${kind}" is shown`,
@@ -312,7 +281,6 @@ async function smoke(out, homeId) {
             `${groups.join(', ')}; ${fixtureCards.join(', ')}`,
           );
         }
-        // The outdoor kind (garden and patio pieces) is a section of its own; a build before it has none.
         const gardenListed = [...listed].filter((id) => id.startsWith('garden.'));
         if (gardenListed.length === 0) {
           console.log(`skip  ${label}: this build has no outdoor types`);
@@ -361,7 +329,6 @@ async function smoke(out, homeId) {
             () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
           );
           check(`${label}: the finishes do not make the page scroll sideways`, !wide);
-          // A card holds its text: nothing in it reaches past its frame.
           const spills = await page.evaluate(
             () =>
               [...document.querySelectorAll('[data-finish-id] .finish')].filter(
@@ -401,7 +368,6 @@ async function smoke(out, homeId) {
         }
 
         lap(`${label}/kinds`);
-        // 3. Search filters.
         const search = page.getByRole('searchbox', { name: 'Search the catalogue' });
         await search.fill('casement');
         await page.waitForTimeout(300);
@@ -419,7 +385,6 @@ async function smoke(out, homeId) {
         await page.waitForTimeout(300);
         check(`${label}: clearing the search shows everything`, (await cards.count()) === total);
 
-        // Every control and link says what it is; nothing scrolls sideways on the phone.
         const unnamed = await page
           .locator('a, button, select, input:not([type=hidden]), textarea')
           .evaluateAll((controls) =>
@@ -497,7 +462,6 @@ async function smoke(out, homeId) {
         }
 
         lap(`${label}/search`);
-        // 4. A card opens its page; the back button returns to the catalogue, then to the viewer.
         await press(page.locator(`${CARD}[data-type-id="furniture.bed"]`));
         const opened = await shows(page.getByRole('heading', { level: 1, name: /Bed/ }));
         check(`${label}: a card opens its piece page`, opened && path(page) === PIECE, page.url());
@@ -526,7 +490,6 @@ async function smoke(out, homeId) {
         await context.close();
 
         lap(`${label}/card`);
-        // 5. A deep link in a fresh context, and a reload.
         const deep = await open();
         const response = await deep.page.goto(at(PIECE), {
           waitUntil: 'networkidle',
@@ -548,7 +511,6 @@ async function smoke(out, homeId) {
           loaded && path(deep.page) === PIECE,
         );
         check(`${label}: its title is the piece`, (await deep.page.title()) === 'Bed · my-home');
-        // The loading screen (apps/web/src/loading) follows the page's lazy chunk, plays its end and goes.
         check(
           `${label}: the loading screen goes once the page is in`,
           await loadingScreenGone(deep.page).then(
@@ -563,7 +525,6 @@ async function smoke(out, homeId) {
         );
         check(`${label}: a reload keeps the piece page`, reloaded && path(deep.page) === PIECE);
         await press(deep.page.getByRole('link', { name: '← Catalogue' }));
-        // The URL and the rendered catalogue heading, under load a software render takes its time.
         const backHome = await shows(
           deep.page.getByRole('heading', { level: 1, name: 'Catalogue' }),
         );
@@ -590,8 +551,6 @@ async function smoke(out, homeId) {
 
         lap(`${label}/deep-link`);
       }
-      // 6. Every type's piece page: the 3D inspector, dimensions in cm, the section of openings,
-      // and the playground (which never writes: see "nothing was written").
       const pages = await open();
       const p = pages.page;
       await p.goto(at('/catalog'), { waitUntil: 'networkidle', timeout: 60_000 });
@@ -639,7 +598,6 @@ async function smoke(out, homeId) {
           `${canvas ? SCENE : 'no canvas'}; ${labels.join(', ')}`,
         );
         if (id.startsWith('garden.')) {
-          // Outdoor pieces stand on the ground outside; agents place them (Place adds to a room).
           const text = (
             (await p
               .locator('.piece-mounting')
@@ -689,13 +647,11 @@ async function smoke(out, homeId) {
               kindLine.startsWith(mounted.kind === 'fixtures' ? 'Fixtures' : 'Furniture'),
             `${href}; ${kindLine}; ${text}`,
           );
-          // Place is shown once the where-used has loaded, for every placed type.
           await p
             .getByText(/uses? in this environment/)
             .first()
             .waitFor({ timeout: 20_000 })
             .catch(() => {});
-          // Placing is edit mode's: a visit starts in view mode, where there is no Place.
           const viewPlace = await p.getByRole('button', { name: 'Place…' }).count();
           check(`${label}: ${id} offers no Place in view mode`, viewPlace === 0, `${viewPlace}`);
           await press(p.getByRole('switch', { name: 'Edit', exact: true }));
@@ -748,7 +704,6 @@ async function smoke(out, homeId) {
       }
 
       if (runs(`${label}/catalogue`)) {
-        // The playground: a colour and a size change the preview live, and nothing is sent.
         await p.goto(at('/catalog/furniture/furniture.bed'), {
           waitUntil: 'networkidle',
           timeout: 60_000,
@@ -855,7 +810,6 @@ async function smoke(out, homeId) {
   }
 }
 
-/** The type ids the catalogue lists, in its order: what a shard splits (with the screens). */
 async function listTypes(browser, host, url) {
   const context = await browser.newContext();
   await context.route('**/*', (route) => {
@@ -879,7 +833,6 @@ async function listTypes(browser, host, url) {
 
 const WINDOW = 'window.casement';
 
-/** Waits for `fn` (in the page) to be true; false after `timeout` ms. */
 const until = (page, fn, arg, timeout = 30_000) =>
   page.waitForFunction(fn, arg, { timeout }).then(
     () => true,
@@ -890,7 +843,6 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
   const url = (p) => new URL(p, base).href;
   let facts;
 
-  // Where-used, read-only.
   {
     const { context, page, errors } = await open();
     await page.goto(url('/'), { waitUntil: 'domcontentloaded', timeout: 60_000 });
@@ -950,8 +902,6 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
     await context.close();
   }
 
-  // A window of the first home: its editor opens from `#use=`, the edit is sent (the PUT is
-  // answered inside the browser with an error: nothing is saved), and the history opens, read-only.
   {
     const puts = [];
     const fake = (method, path, body) => {
@@ -986,7 +936,6 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
       );
       const row = page.locator(`[id="use-${facts.home}-${picked.id}"]`);
       const editor = page.getByRole('region', { name: `Edit ${picked.name}` });
-      // View mode (the default): the use shows its history, with no editor and nothing to undo.
       check(
         `${label}: in view mode #use= opens the history, with no editor, Edit or Undo`,
         (await row
@@ -1047,7 +996,6 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
     await context.close();
   }
 
-  // Place, with the POST answered in the browser.
   const placeHome = facts.home;
   {
     const posts = [];

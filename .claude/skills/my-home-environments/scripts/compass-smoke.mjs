@@ -1,15 +1,3 @@
-// Run by compass-smoke.sh; not meant to be called directly.
-//   node compass-smoke.mjs <out.png> <photo>   (SITE_BASE, SITE_TOKEN from with-site-token.sh)
-// Smoke test of the camera modes in walk mode, on a phone-sized screen, with MOCKED orientation
-// events: no real device is involved. Manual mode ignores the sensors; Sensor mode follows heading
-// and tilt and ignores every drag (only walking). Covers the Android path (absolute alpha), the iOS
-// path (webkitCompassHeading after a permission tap), the crossing of north, landscape, the compass
-// rose, the fallback to Manual without data, the mode kept over a reload and the sensor snapshot of
-// a captured photo.
-// Read-only: the upload of that photo is intercepted in the browser and answered here, so nothing
-// reaches the environment's photo store and there is nothing to remove afterwards.
-// The functions handed to page.evaluate() and addInitScript() run in the page, not in Node:
-/* global window, screen, DeviceOrientationEvent */
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
@@ -33,10 +21,8 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push(name);
 };
 const deg = (radians) => (radians * 180) / Math.PI;
-/** Smallest difference between two angles in degrees. */
 const apart = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 const errors = [];
-/** sessionStorage key of the pose the mocked phone holds over a reload (see `hold`). */
 const HELD_KEY = 'compass-smoke.held';
 
 async function open(browser, initScript) {
@@ -45,26 +31,19 @@ async function open(browser, initScript) {
     hasTouch: true,
     isMobile: true,
   });
-  // The site token goes only to the environment's own host.
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
-    // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
     if (answeredInfrastructure(route, host)) return;
-    // Read-only: no write leaves the browser (nothing is stored on a deployed environment).
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), ...auth } });
   });
-  // No camera in the page: the shutter falls back to the camera-app file input, which takes the
-  // synthetic photo (the camera in the page has its own smoke test, camera-smoke.sh).
   await context.addInitScript(() => {
     Object.defineProperty(window.navigator, 'mediaDevices', {
       configurable: true,
       value: undefined,
     });
   });
-  // A phone held still keeps reporting its orientation, from the first moment of every page load:
-  // `hold()` stores the pose for this tab, and each page sends it as an Android phone does.
   await context.addInitScript((key) => {
     const init = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
     if (!init) return;
@@ -90,7 +69,6 @@ async function open(browser, initScript) {
 
   const read = async () => {
     const data = await hud.evaluate((element) => ({ ...element.dataset }));
-    // Plan heading: degrees clockwise from the plan's -z.
     return {
       heading: ((-deg(Number(data.yaw)) % 360) + 360) % 360,
       pitch: deg(Number(data.pitch)),
@@ -99,7 +77,6 @@ async function open(browser, initScript) {
       mode: data.mode,
     };
   };
-  /** Polls until the view has settled where `done` wants it, or 15 s have passed. */
   const settle = async (done) => {
     const deadline = Date.now() + 15_000;
     let state = await read();
@@ -109,10 +86,6 @@ async function open(browser, initScript) {
     }
     return state;
   };
-  /**
-   * Like `settle`, but also waits until the sensor smoothing has stopped moving the view: `done` holds
-   * and two consecutive reads agree within 0.1°. A later read (a photo's pose) then matches this one.
-   */
   const settleStill = async (done) => {
     const deadline = Date.now() + 15_000;
     let before = await read();
@@ -127,7 +100,6 @@ async function open(browser, initScript) {
     }
     return state;
   };
-  /** A mocked sensor event, dispatched as the browser would. */
   const send = (type, init) =>
     page.evaluate(
       ([type, init]) => {
@@ -141,7 +113,6 @@ async function open(browser, initScript) {
       },
       [type, init],
     );
-  /** Android: the phone upright in portrait, its camera facing `bearing`, tilted to `beta`. */
   const pose = (bearing, beta = 90) => ({
     alpha: (360 - bearing) % 360,
     beta,
@@ -149,13 +120,11 @@ async function open(browser, initScript) {
     absolute: true,
   });
   const face = (bearing, beta) => send('deviceorientationabsolute', pose(bearing, beta));
-  /** The phone held still facing `bearing`: it keeps reporting, also through a reload. */
   const hold = (bearing, beta) =>
     page.evaluate(
       ([key, init]) => window.sessionStorage.setItem(key, JSON.stringify(init)),
       [HELD_KEY, pose(bearing, beta)],
     );
-  /** The held phone stops reporting. */
   const release = () =>
     page.evaluate((key) => {
       window.clearInterval(window.__held);
@@ -169,7 +138,6 @@ async function open(browser, initScript) {
   const mode = (name) => page.getByRole('radio', { name });
   const openOptions = () => button('Walk options').click();
   await openOptions();
-  /** A mouse drag on the view from the middle of the screen by (dx, dy). */
   const drag = async (dx, dy) => {
     await page.mouse.move(195, 420);
     await page.mouse.down();
@@ -200,13 +168,11 @@ async function android(browser, home) {
   const north = home.building.northBearing?.value ?? 0;
   const declination = home.building.magneticDeclination?.value ?? 0;
   const plan = (bearing) => bearing + declination + north;
-  // Chromium has the permission function but refuses it without a device; Android Chrome grants it.
   const s = await open(browser, () => {
     DeviceOrientationEvent.requestPermission = () => Promise.resolve('granted');
   });
   const start = await s.read();
 
-  // Manual mode, the default: the sensors are not listened to at all.
   check(
     'it starts in Manual mode, with one Sensors/Manual switch',
     start.mode === 'manual' &&
@@ -233,7 +199,6 @@ async function android(browser, home) {
     Math.abs(looked.pitch - start.pitch - 10) < 1 && apart(turned.heading, start.heading + 10) < 3,
   );
 
-  // Sensor mode: heading and tilt from the phone.
   await s.mode(/Sensors/).click();
   await s.face(0, 60);
   const down = await s.settle((v) => Math.abs(v.pitch + 30) < 3 && apart(v.heading, plan(0)) < 3);
@@ -252,7 +217,6 @@ async function android(browser, home) {
   check('Sensor mode: the ▲▼ buttons are hidden', (await s.button('Look up').count()) === 0);
   await s.page.screenshot({ path: out.replace(/\.png$/, '-tilt-up.png'), timeout: 120_000 });
 
-  // Heading from the compass.
   const seen = [];
   for (const bearing of [0, 90, 180, 270]) {
     await s.face(bearing);
@@ -267,7 +231,6 @@ async function android(browser, home) {
     `      (bearing -> plan heading: ${seen.join(', ')}; north ${north}°, declination ${declination}°)`,
   );
 
-  // Across north: 350 -> 358 -> 2 -> 10, never the long way round.
   await s.face(350);
   let previous = await s.settle((v) => apart(v.heading, plan(350)) < 3);
   let smooth = true;
@@ -280,10 +243,8 @@ async function android(browser, home) {
   }
   check('north is crossed the short way, in small steps', smooth);
 
-  // Jitter inside the dead-band does not move the view.
   await s.face(90);
   await s.settle((v) => apart(v.heading, plan(90)) < 3);
-  // Let the view come to rest before judging whether it moves.
   await s.page.waitForTimeout(1500);
   const still = await s.read();
   for (const wobble of [91, 89.2, 90.6]) await s.face(wobble);
@@ -293,7 +254,6 @@ async function android(browser, home) {
     apart((await s.read()).heading, still.heading) < 0.3,
   );
 
-  // A relative event is never used as a compass.
   await s.send('deviceorientation', { alpha: 200, beta: 90, gamma: 0, absolute: false });
   await s.page.waitForTimeout(1200);
   check(
@@ -301,7 +261,6 @@ async function android(browser, home) {
     apart((await s.read()).heading, still.heading) < 0.3,
   );
 
-  // Landscape, top of the device to the left, camera level and facing north.
   await s.screenAngle(90);
   await s.send('deviceorientationabsolute', { alpha: 90, beta: 0, gamma: -90, absolute: true });
   const landscape = await s.settle((v) => apart(v.heading, plan(0)) < 3 && Math.abs(v.pitch) < 3);
@@ -317,7 +276,6 @@ async function android(browser, home) {
   );
   await s.screenAngle(0);
 
-  // The compass rose in first person.
   const rose = () =>
     s.page.locator('.compass').evaluate((e) => parseFloat(e.style.getPropertyValue('--rose')));
   await s.face(0);
@@ -334,17 +292,12 @@ async function android(browser, home) {
     `${roseNorth.toFixed(0)}° -> ${roseEast.toFixed(0)}°`,
   );
 
-  // A photo taken now stores the sensor snapshot.
   await s.face(90, 75);
-  // The mocked beta 75 is a pitch of -15°: wait until the smoothing has come to rest there, so the
-  // photo's stored pose, taken a moment later, is the same view.
   const shot = await s.settleStill(
     (v) => Math.abs(v.pitch + 15) < 1 && apart(v.heading, plan(90)) < 1,
   );
   await s.page.locator('.shutter input').setInputFiles(photoFile);
   await s.page.getByLabel('Note').fill('compass-smoke: not stored');
-  // The upload never leaves the browser: it is caught here, its `meta` part is read, and the page
-  // gets the answer the api would give. Nothing is stored.
   let meta;
   await s.page.route('**/api/homes/*/photos', async (route) => {
     const request = route.request();
@@ -413,11 +366,9 @@ async function android(browser, home) {
   );
   await s.button('Done').click();
 
-  // With the sheet closed the sensors listen afresh: the next event has the phone drive the view.
   await s.face(90, 75);
   await s.settle((v) => apart(v.heading, plan(90)) < 3);
   await s.page.waitForTimeout(1500);
-  // Sensor mode is walking only: no drag turns or tilts the view, nor corrects the compass.
   const before = await s.read();
   await s.drag(35, 0);
   await s.drag(0, -120);
@@ -430,7 +381,6 @@ async function android(browser, home) {
     `${before.heading.toFixed(1)}° -> ${after.heading.toFixed(1)}°`,
   );
   check('and no offset appears', !/offset/.test(await s.page.locator('.walk-bar').innerText()));
-  // The pad's left and right sidestep; nothing turns.
   const pad = await s.page.getByRole('application', { name: 'Movement pad' }).boundingBox();
   const cx = pad.x + pad.width / 2;
   const cy = pad.y + pad.height / 2;
@@ -517,7 +467,6 @@ async function ios(browser, home) {
     'a granted permission switches Sensor mode on',
     (await s.page.evaluate(() => window.__asked)) === 2 && (await s.read()).mode === 'sensors',
   );
-  // On iOS alpha is not earth-referenced; the heading comes from webkitCompassHeading.
   const safari = (heading, beta = 90) =>
     s.send('deviceorientation', {
       alpha: 42,
@@ -553,7 +502,6 @@ async function ios(browser, home) {
   );
   await s.page.screenshot({ path: out.replace(/\.png$/, '-ios.png'), timeout: 120_000 });
 
-  // No data at all: back to Manual with a message.
   await s.mode(/Manual/).click();
   await s.mode(/Sensors/).click();
   const fallen = await s.settle((v) => v.mode === 'manual');
@@ -573,7 +521,6 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 try {
-  // Reading only: the homes, for the north bearing and the declination to expect.
   const api = async (pathname) => {
     const response = await fetch(base + pathname, { redirect: 'manual', headers: auth });
     if (!response.ok) throw new Error(`GET ${pathname}: HTTP ${response.status}`);

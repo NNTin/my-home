@@ -1,10 +1,3 @@
-// Run by visual-diff.sh compare; not meant to be called directly.
-//   node visual-diff.mjs '<[{view, a, b, diff}]>'
-// Identical bytes (sha256) count as identical without decoding. Otherwise both PNGs are decoded in headless
-// Chromium (canvas getImageData), differing pixels are counted and a diff PNG is written: pixels that differ by
-// more than SMALL levels in a channel red, smaller differences (rounding) amber, the rest a faded copy of A. The
-// table also gives the largest difference of a channel. Exit 0 when every view is identical, 5 when some differ,
-// 1 on an error.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -16,12 +9,8 @@ const { chromium } = require('playwright');
 const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-/* global Image, ImageData, document -- diffInPage runs in the browser page */
-
-/** Differences of at most this many levels (of 255) in every channel count as small. */
 const SMALL = 2;
 
-/** In the page: decodes two PNG data URLs and returns the differing pixel counts and a diff PNG. */
 async function diffInPage([a, b, small]) {
   const load = (src) =>
     new Promise((resolve, reject) => {
