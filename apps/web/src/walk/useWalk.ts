@@ -149,16 +149,12 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
     };
     frame = requestAnimationFrame(tick);
 
-    // The keys bound to the movement actions now (keys/bindings, HUD v2 #205): a held physical key stands for its
-    // action's axis until it comes up.
     const pressed = new Map<string, string>();
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented) return;
       if (isTyping(e.composedPath?.()[0] ?? e.target)) return;
       const chord = chordOf(e);
       let action = chord && heldAction(chord);
-      // Shift held while walking (a habit from games) keeps walking: a Shift chord bound to nothing in Walk falls back
-      // to its key without Shift; a key bound with Shift on purpose still wins (#219 review).
       if (!action && chord?.startsWith('Shift+') && !boundAction(chord, 'walk')) {
         action = heldAction(chord.slice('Shift+'.length));
       }
@@ -181,7 +177,6 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
       keys.current.clear();
       pad.current = NO_INPUT;
     };
-    // Held input lets go when the page is hidden, the window loses the focus, or a field takes the keys (#204).
     const hidden = () => document.hidden && release();
     const field = (e: FocusEvent) => isTyping(e.target) && release();
     window.addEventListener('keydown', down);

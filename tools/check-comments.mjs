@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findings, kindOf } from './comments/scan.mjs';
+import { NEVER_IN_BASELINE } from './eslint/comments.mjs';
 
 export const NOT_COVERED = [
   /^packages\/sakuga-vfx\//,
@@ -71,8 +72,21 @@ const scan = (repo, files) =>
     files.map((file) => [file, findings(file, readFileSync(path.join(repo, file), 'utf8'))]),
   );
 
+const neverInBaseline = (finding) => NEVER_IN_BASELINE.has(finding.message);
+
+const baselined = (found) =>
+  Object.fromEntries(
+    Object.entries(found).map(([file, list]) => [
+      file,
+      list.filter((finding) => !neverInBaseline(finding)),
+    ]),
+  );
+
 const counted = (found) =>
-  Object.fromEntries(Object.entries(found).map(([file, list]) => [file, list.length]));
+  Object.fromEntries(Object.entries(baselined(found)).map(([file, list]) => [file, list.length]));
+
+const show = (file, finding) =>
+  `${file}:${finding.line}  ${finding.message}${finding.comment ? `  ${finding.comment}` : ''}`;
 
 export const main = (args, { log = console.log, error = console.error } = {}) => {
   const repo = repoRoot();
@@ -125,19 +139,23 @@ export const main = (args, { log = console.log, error = console.error } = {}) =>
     repo,
     scope.filter((file) => existsSync(path.join(repo, file))),
   );
-  const { over, under } = compare(baseline, found, scope);
+  const references = Object.entries(found).flatMap(([file, list]) =>
+    list.filter(neverInBaseline).map((finding) => show(file, finding)),
+  );
+  for (const line of references) error(line);
+  if (references.length > 0)
+    error(`${references.length} issue or pull request references: no baseline allows one.\n`);
+  const counts = baselined(found);
+  const { over, under } = compare(baseline, counts, scope);
   for (const { file, count, allowed } of over) {
-    for (const finding of found[file])
-      error(
-        `${file}:${finding.line}  ${finding.message}${finding.comment ? `  ${finding.comment}` : ''}`,
-      );
+    for (const finding of counts[file]) error(show(file, finding));
     error(`${file}: ${count} comments, the baseline allows ${allowed}.\n`);
   }
   for (const { file, count, allowed } of under)
     error(
       `${file}: ${count} comments, the baseline says ${allowed}: lower the baseline: \`${UPDATE}\``,
     );
-  if (over.length > 0 || under.length > 0) return 1;
+  if (references.length > 0 || over.length > 0 || under.length > 0) return 1;
   log(`comments: ${scope.length} files, none above or below ${BASELINE}.`);
   return 0;
 };

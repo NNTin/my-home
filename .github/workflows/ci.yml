@@ -168,7 +168,6 @@ jobs:
           set -euo pipefail
           base=http://localhost:8080/api
           curl -fsS "$base/homes/home/placements" | jq -e '.items | type == "array"'
-          # The named layouts are gone (#56): their routes are the api's 404.
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/homes/home/layouts")" = 404
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/layouts/some-id")" = 404
       - name: Smoke test a finish choice through the seed
@@ -176,7 +175,6 @@ jobs:
           set -euo pipefail
           base=http://localhost:8080/api
           json=(-H 'content-type: application/json')
-          # A finish chosen for a placement (#116): set, exported in the seed, imported again, unchanged.
           shelf='{"typeId":"kitchen.wall-shelf","levelId":"souterrain","position":{"x":9.685,"z":-8.985},
             "rotationY":1.5707963267948966,"mounting":"wall","elevation":1.52,"params":{"finish":"wood.veneer"}}'
           placed=$(curl -fsS -X POST "$base/homes/home/placements" "${json[@]}" -d "$shelf")
@@ -480,14 +478,6 @@ jobs:
           exit 1
 
   staging-checks:
-    # The browser checks of a pull request on staging (docs/deployment.md § Checks on staging): walk mode, the
-    # phone layout with the frame loop, budgets and named views, the catalogue with every piece page, and every
-    # fixed view shot twice. Read-only.
-    # They need the nntin-bot GitHub token to pass staging's SSO (secret NNTIN_BOT_TOKEN); without it they are
-    # skipped with a warning. Staging is shared: a check counts only if staging ran this commit before and
-    # after it, and fails with "another deploy came first" otherwise (run the job again).
-    # The long checks run in shards (#237): each runs part of the check's parts, balanced by their measured time
-    # (scripts/parts.mjs, shard-weights.json); every part is in exactly one shard. staging-checks-result sums up.
     name: staging-checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: [publish, deploy]
     if: needs.publish.outputs.channel == 'staging'

@@ -3,12 +3,6 @@ import { box } from '../catalog/parts';
 import type { Part, PieceContext } from '../catalog/types';
 import { STUB_HEAD, STUB_SIDE, WALL_COLOR } from './section';
 
-/**
- * How the piece page shows a piece placed in a room on its own, before #63 mounts it in the house:
- * pure, in the piece's local frame (the furniture frame: origin at its bottom, its back at
- * -depth / 2; a ceiling piece's origin is the ceiling).
- */
-
 /** The ceiling's colour in the viewer. */
 const CEILING_COLOR = '#f1efe9';
 /** A stand-in worktop under a piece that stands on one (the microwave). */

@@ -458,7 +458,6 @@ body {
   cursor: grab;
 }
 
-/* The pad's look and motion (sakuga-pad, §5.10, HUD v2 #202): the control is the .joystick around it. */
 .joystick > sakuga-pad {
   position: absolute;
   inset: 0;
@@ -479,7 +478,6 @@ body {
   background: none;
 }
 
-/* The shutter's look and beats (sakuga-shutter, §5.11, HUD v2 #202): the control is the label or button around it. */
 .shutter > sakuga-shutter {
   width: 100%;
   height: 100%;
@@ -1787,7 +1785,6 @@ body {
   margin: 0 0.75rem 0.75rem 0;
 }
 
-/* The selection's label (#201): the lower left, away from the selection and the actions. */
 .hud-bottom-left {
   bottom: 1rem;
   left: 1rem;
@@ -1806,7 +1803,6 @@ body {
 /* The one open surface, at the right above the actions; the column itself takes no input. */
 .hud-surface {
   position: absolute;
-  /* Below the orientation area at the upper right: the compass and the map entry (#202). */
   top: 8.5rem;
   right: 1rem;
   bottom: 4.5rem;
@@ -1867,7 +1863,6 @@ body {
   margin-top: 0.5rem;
 }
 
-/* Tools (HUD v2 #203): the status in words, the help's lists, the diagnostics. */
 .tools-status {
   margin: 0.5rem 0 0.25rem;
 }
@@ -1897,7 +1892,6 @@ body {
   font-size: 0.8125rem;
 }
 
-/* Tools → Keyboard shortcuts (HUD v2 #205): one row per action, its two keys, clear and reset. */
 .shortcuts h2 {
   margin: 0.5rem 0 0.125rem;
   font-size: 0.75rem;
@@ -1954,8 +1948,6 @@ body {
   color: var(--sk-dim);
 }
 
-/* The measure tool (HUD v2 #206): the keyboard's cross over the view and the task bar; a paper strip like render
-   mode's, at the foot of the stage between the corners (on a phone, at its head, clear of the compass). */
 .measure-cross {
   position: absolute;
   z-index: 6;
@@ -2360,7 +2352,6 @@ body:has(.page) {
   }
 }
 
-/* The readout lets touches through to the view; its buttons take theirs (the old native rule said so, #168 PR 7/4). */
 .perf-readout sakuga-button {
   pointer-events: auto;
   touch-action: manipulation;

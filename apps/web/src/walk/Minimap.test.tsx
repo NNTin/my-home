@@ -231,7 +231,7 @@ describe('Minimap', () => {
   });
 });
 
-describe("Orbit's floor overview (HUD v2 #202)", () => {
+describe("Orbit's floor overview", () => {
   it('shows the level from above, north up, with no figure; closing hands back', () => {
     const onClose = vi.fn();
     render(

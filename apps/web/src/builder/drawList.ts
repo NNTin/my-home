@@ -197,7 +197,6 @@ const fenceFinishes = {
   post: paint('#3d4043'),
   'chain-link': paint('#4a4e52'),
   privacy: paint('#8a8780'),
-  // The dark-brown stain of the lattice and its posts, from 8808ee82 (#147).
   trellis: paint('#4a342c'),
 } as const;
 

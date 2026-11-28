@@ -10,12 +10,6 @@ import {
   type Context,
 } from './actions';
 
-/**
- * The bindings that apply (HUD v2 #205, hotkeys.md § Discovery and configuration): each action's two slots, its
- * defaults unless this browser changed them. Saved per browser, versioned; a slot cleared on purpose (`null`) stays
- * distinct from one never touched (absent). A bad or unknown saved entry falls back to its default and costs no other.
- */
-
 export const BINDINGS_KEY = 'my-home.keys';
 const VERSION = 1;
 /** Two slots per action, so an arrow or a platform alternate can stay. */

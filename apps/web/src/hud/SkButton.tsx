@@ -18,7 +18,6 @@ export interface SkButtonProps {
   variant?: 'primary' | 'secondary';
   /** `compact`: the phone's bars and the floating tools (docs/design/hud.md §3.3). */
   size?: 'compact';
-  /** `clear`: the resting HUD over the scene (HUD v2, #199): no box at rest, a crisp edge; focus and pressed as ever. */
   appearance?: 'clear';
   /** With `clear`: `dark` (ink, for light scenes, the default) or `light` (paper, for dark scenes). */
   tone?: 'dark' | 'light';

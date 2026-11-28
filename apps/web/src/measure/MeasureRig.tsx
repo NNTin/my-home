@@ -88,10 +88,6 @@ export interface MeasureRigProps {
   labelRef: RefObject<HTMLElement | null>;
 }
 
-/**
- * Inside the canvas while measuring (HUD v2 #206): turns a click or a tap on the model into a point, and draws the
- * two points and the line between them over everything, as an overlay (not part of an exported image).
- */
 export function MeasureRig({ points, onPick, pickRef, labelRef }: MeasureRigProps) {
   const { gl, camera, scene, invalidate } = useThree();
   const onPickRef = useRef(onPick);

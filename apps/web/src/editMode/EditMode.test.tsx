@@ -79,7 +79,6 @@ describe('edit mode on a desktop', () => {
     expect(furniture()).toHaveLength(1);
     expect(furniture()[0]!.rotationY).toBe(bed.rotationY);
 
-    // The inspector, from the selection's label (HUD v2 #201), offers no way to place or change.
     fireEvent.click(screen.getByRole('button', { name: /: details$/ }));
     expect(screen.queryByRole('button', { name: 'Add furniture' })).not.toBeInTheDocument();
     expect(panel().queryByRole('group', { name: 'Bed room' })).not.toBeInTheDocument();
@@ -93,7 +92,6 @@ describe('edit mode on a desktop', () => {
     await open();
     act(() => lastScene!.handlers.onSelect('bed-1'));
     expect(furniture()[0]!.selected).toBe(true);
-    // A short label at the edge; the inspector opens from it (HUD v2 #201).
     expect(screen.queryByRole('region', { name: 'Furniture' })).toBeNull();
     const label = screen.getByRole('button', { name: /: details$/ });
     fireEvent.click(label);
@@ -181,7 +179,6 @@ describe('edit mode on a phone', () => {
     const before = furniture()[0]!.position;
     drag([2, 2]);
     expect(furniture()[0]!.position).toEqual(before);
-    // Details opens the inspector in the sheet: the Furniture tab on the selection (HUD v2 #201).
     fireEvent.click(within(view).getByRole('button', { name: 'Bed: details' }));
     expect(screen.getByRole('tab', { name: /Furniture/ })).toHaveAttribute('aria-selected', 'true');
     expect(panel().getByRole('heading', { name: 'Bed' })).toBeInTheDocument();

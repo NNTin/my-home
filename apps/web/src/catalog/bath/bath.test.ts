@@ -5,11 +5,6 @@ import { BUDGETS } from '../../quality/perfReport';
 import { partBatches } from '../../scene/PartsMesh';
 import { pieces } from '../registry';
 
-/**
- * The bath room's pieces (#146): the corner bathtub, the walk-in shower, the wall-hung toilet, the
- * washbasin cabinet, the tiled ledge, and the washing machine with a dryer on it.
- */
-
 function draw(id: string, overrides: Record<string, unknown> = {}) {
   const type = catalog.get(id)!;
   const { values } = effectiveParams(type, overrides);

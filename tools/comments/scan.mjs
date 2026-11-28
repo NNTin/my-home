@@ -4,6 +4,7 @@ import {
   COMMENT_MESSAGE,
   COMMENT_RULES,
   REFERENCE,
+  REFERENCE_MESSAGE,
   standaloneConfig,
 } from '../eslint/comments.mjs';
 
@@ -353,7 +354,12 @@ export const findings = (file, text) => {
   if (kind === undefined) return [];
   return SCANNERS[kind](text, file).map((finding) => ({
     line: finding.line,
-    message: kind === 'script' ? finding.text : COMMENT_MESSAGE,
+    message:
+      kind === 'script'
+        ? finding.text
+        : REFERENCE.test(finding.text)
+          ? REFERENCE_MESSAGE
+          : COMMENT_MESSAGE,
     comment: kind === 'script' ? undefined : finding.text,
   }));
 };

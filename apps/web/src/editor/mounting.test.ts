@@ -24,7 +24,7 @@ const kitchen = { levelId: 'souterrain', roomId: 'souterrain-kitchen' };
 const place = (typeId: string, items: EditorItem[] = [], id = typeId) =>
   createItem(ctx, items, { id, typeId, ...kitchen });
 
-describe('wall- and ceiling-mounted items (#63)', () => {
+describe('wall- and ceiling-mounted items', () => {
   it('hangs a new wall cabinet on a wall at its type’s height', () => {
     const cabinet = place('kitchen.wall-cabinet');
     expect(cabinet).toMatchObject({

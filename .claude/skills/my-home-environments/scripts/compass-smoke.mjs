@@ -447,10 +447,6 @@ async function android(browser, home) {
   );
   await s.page.screenshot({ path: out, timeout: 120_000 });
 
-  // The mode is kept over a reload, and comes back on by itself where no permission is asked.
-  // The phone keeps reporting its orientation through the reload, as a real one does, from the
-  // first moment of the new page: without any data Sensor mode falls back to Manual after 2 s,
-  // and a deployed page is often still loading 2 s after Sensor mode is back (#86).
   await s.hold(90);
   await s.page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
   await s.hud.waitFor({ timeout: 60_000 });

@@ -4,7 +4,7 @@ import { ACTIONS, actionFor, chordOf, keptByTarget, keyLabel } from './actions';
 const press = (key: string, mods: Partial<KeyboardEvent> = {}) =>
   chordOf({ key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods });
 
-describe('the viewer’s actions (HUD v2 #204)', () => {
+describe('the viewer’s actions', () => {
   it('reads a key press as a chord: letters by their printed character, symbols as typed', () => {
     expect(press('v')).toBe('v');
     expect(press('W', { shiftKey: true })).toBe('Shift+w');
@@ -29,7 +29,6 @@ describe('the viewer’s actions (HUD v2 #204)', () => {
     expect(actionFor('Mod+d', 'edit')).toBeUndefined();
     expect(actionFor('Mod+Shift+z', 'edit')?.id).toBe('redo');
     expect(actionFor('Ctrl+y', 'edit')?.id).toBe('redo');
-    // Delete, or Backspace: a Mac laptop has no forward Delete (#218 review).
     expect(actionFor('Delete', 'edit')?.id).toBe('delete');
     expect(actionFor('Backspace', 'edit')?.id).toBe('delete');
     expect(actionFor('Backspace', 'orbit')).toBeUndefined();
@@ -59,7 +58,7 @@ describe('the viewer’s actions (HUD v2 #204)', () => {
     expect(keptByTarget(event(document.body))).toBe(false);
   });
 
-  it('gives every action a name and keys for the help and the settings; Measure starts with none (#206)', () => {
+  it('gives every action a name and keys for the help and the settings; Measure starts with none', () => {
     for (const a of ACTIONS) {
       expect(a.name.length, a.id).toBeGreaterThan(0);
       if (a.id === 'measure') expect(a.keys, a.id).toEqual([]);

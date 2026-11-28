@@ -85,7 +85,7 @@ describe('heading and pitch', () => {
     expect(horizontalFov(4000, 3000, 13)).toBeGreaterThan(horizontalFov(4000, 3000, 26));
   });
 
-  it('puts the 36 mm side on the long edge, so a 4:3 portrait is wider than 3:2 film (#70)', () => {
+  it('puts the 36 mm side on the long edge, so a 4:3 portrait is wider than 3:2 film', () => {
     // The owner's phone, 23 mm: calibrated from vanishing points at 1.318 across and
     // 1.05 to 1.14 upright. The old code stored 0.962 upright (36 x 24 mm held upright).
     expect(horizontalFov(2560, 1920, 23)).toBeCloseTo(1.3281, 4);

@@ -33,11 +33,9 @@ export interface PieceInfo {
   name: string;
   typeName: string;
   href: string;
-  /** The spaces an opening links ("Living room", "outside"), where the model's rooms say so (#201). */
   between?: string[];
 }
 
-/** A selected room (HUD v2 #201): picked on its floor in view mode. */
 export interface RoomInfo {
   name: string;
   levelName: string;

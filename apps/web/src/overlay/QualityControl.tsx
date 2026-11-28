@@ -31,10 +31,6 @@ export function QualityControl({
   );
 }
 
-/**
- * Effects: off is calm, as reduced motion (C3, §10.4): for a slow phone or a quiet evening. In Tools since HUD v2 #203;
- * view quality stays with Views.
- */
 export function EffectsSwitch() {
   const [effects, setEffects] = useEffectsSetting();
   return (

@@ -2,12 +2,6 @@ import type { OpeningType } from './opening-type';
 import type { CatalogKind, TypeId } from './ids';
 import type { ParamSpec } from './params';
 
-/**
- * Where a piece sits: in a wall (or an outbuilding edge), a roof plane, a fence line, or placed
- * (`floor`: a database placement on a level, in a room or, outdoor pieces, on the ground outside;
- * `mounting` says on what it hangs there).
- * (Called `Placement` until #39, which gave that name to the stored furniture placement record.)
- */
 export type PlacementKind = 'wall' | 'roof' | 'fence' | 'floor';
 
 /** What a piece placed in a room is fixed to: it stands on the floor, hangs on a wall or the ceiling. */

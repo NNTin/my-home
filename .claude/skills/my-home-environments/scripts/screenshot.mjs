@@ -47,13 +47,6 @@ async function check() {
 /** How long a shot waits for the view to settle: a software renderer takes seconds per frame. */
 const SETTLED_TIMEOUT_MS = 240_000;
 
-/**
- * Waits for the settled frame (docs/design/realistic-render.md §6.7): the frame governor marks the
- * canvas `data-frame="settled"` once the last frame is drawn and nothing asks for another. With
- * `?quality=auto` or `beautiful` in the address it also waits for the beautiful tier, which comes
- * with a lazy chunk after the first frames. A build before #110 has no such mark and is not waited
- * for; a view that does not settle in time is shot as it is, with a warning.
- */
 async function settled(page) {
   const canvas = page.locator(SCENE).first();
   if ((await canvas.getAttribute('data-frame').catch(() => null)) === null) return;

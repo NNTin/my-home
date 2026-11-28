@@ -7,6 +7,9 @@ export const COMMENT_MESSAGE =
   'No comments. Say it with a name, a type or a test; put the reason in the pull request. (#241)';
 export const TITLE_MESSAGE =
   'No issue or pull request reference in a test title. Say what the test proves. (#241)';
+export const REFERENCE_MESSAGE =
+  'No issue or pull request reference in a comment: delete the comment, the baseline allows none. (#241)';
+export const NEVER_IN_BASELINE = new Set([REFERENCE_MESSAGE, TITLE_MESSAGE]);
 
 const TEST_FUNCTIONS = new Set(['it', 'test', 'describe']);
 const TEST_MODIFIERS = new Set([
@@ -117,14 +120,17 @@ const noComments = {
     type: 'suggestion',
     docs: { description: 'Only comments a tool reads' },
     schema: [],
-    messages: { comment: COMMENT_MESSAGE },
+    messages: { comment: COMMENT_MESSAGE, reference: REFERENCE_MESSAGE },
   },
   create(context) {
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments())
           if (!allowedComment(comment, context.filename))
-            context.report({ loc: comment.loc, messageId: 'comment' });
+            context.report({
+              loc: comment.loc,
+              messageId: REFERENCE.test(comment.value) ? 'reference' : 'comment',
+            });
       },
     };
   },

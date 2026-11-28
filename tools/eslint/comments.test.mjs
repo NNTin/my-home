@@ -8,6 +8,7 @@ import {
   COMMENT_MESSAGE,
   COMMENT_RULES,
   REFERENCE,
+  REFERENCE_MESSAGE,
   TITLE_MESSAGE,
   standaloneConfig,
 } from './comments.mjs';
@@ -127,6 +128,19 @@ describe('the comments that fail, with their line', () => {
   it('reports with the message of the epic', () => {
     const [message] = linter.verify('// a note\n', standaloneConfig, 'a.ts');
     assert.equal(message.message, COMMENT_MESSAGE);
+  });
+
+  it('reports a comment that cites an issue or pull request with its own message', () => {
+    const messages = (code) =>
+      linter
+        .verify(code, standaloneConfig, 'a.ts')
+        .filter((message) => COMMENT_RULES.includes(message.ruleId))
+        .map((message) => message.message);
+    assert.deepEqual(messages('// the stair (#63)\nexport {};'), [REFERENCE_MESSAGE]);
+    assert.deepEqual(messages('export {};\n// eslint-disable-next-line no-console -- see PR 12'), [
+      REFERENCE_MESSAGE,
+    ]);
+    assert.deepEqual(messages('/* paints #fff */\nexport {};'), [COMMENT_MESSAGE]);
   });
 
   it('cannot be switched off by a directive', () => {

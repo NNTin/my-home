@@ -103,13 +103,11 @@ export function PieceToolbar({
   typeName: string;
   /** Its piece page; a room has none. */
   href?: string | undefined;
-  /** Opens the inspector: the sheet's Furniture tab on the selection (HUD v2 #201). */
   onDetails(): void;
   onClose(): void;
 }) {
   return (
     <div className="item-toolbar piece-toolbar" role="toolbar" aria-label={`${name}: piece`}>
-      {/* Its name is the label: a tap opens the inspector, as the desktop's edge label (HUD v2 #201). */}
       <SkButton
         className="item-toolbar-name"
         size="compact"

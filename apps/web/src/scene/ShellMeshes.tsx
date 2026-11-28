@@ -27,10 +27,6 @@ export interface PieceHandlers {
   onSelectPiece(id: string | undefined): void;
   /** Glows like selected furniture (after `?focus=` or a click, for a moment). */
   highlightId?: string | undefined;
-  /**
-   * A click on the shell (no piece in front): where it landed, for the room under it (HUD v2 #201). Without it the
-   * shell takes no clicks, and a click on it is "missed" (deselects).
-   */
   onSelectRoom?(point: [number, number, number]): void;
 }
 

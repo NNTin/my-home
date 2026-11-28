@@ -11,7 +11,6 @@ import { WALK_SESSION_KEY } from './walk/walkSession';
 // jsdom has no WebGL, so the R3F canvas is replaced with a stub that exposes what it would draw.
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
-/** The desktop's surfaces open from the lower right corner (HUD v2 #200). */
 const views = async () => fireEvent.click(await screen.findByRole('button', { name: 'Views' }));
 const tools = async () => fireEvent.click(await screen.findByRole('button', { name: 'Tools' }));
 vi.mock('./scene/Scene', () => ({
@@ -348,7 +347,7 @@ describe('App', () => {
     });
   });
 
-  it('opens one surface at a time from the corner; Escape closes it and gives the focus back (HUD v2 #200)', async () => {
+  it('opens one surface at a time from the corner; Escape closes it and gives the focus back', async () => {
     stubApi();
     render(<App />);
     await views();
@@ -369,7 +368,7 @@ describe('App', () => {
     expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
   });
 
-  it('opens the floor overview from the orientation corner, one surface at a time (HUD v2 #202)', async () => {
+  it('opens the floor overview from the orientation corner, one surface at a time', async () => {
     stubApi();
     render(<App />);
     await views();
@@ -382,14 +381,13 @@ describe('App', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Floor overview' }));
   });
 
-  it('has help, Effects and the diagnostics in Tools (HUD v2 #203)', async () => {
+  it('has help, Effects and the diagnostics in Tools', async () => {
     stubApi();
     render(<App />);
     await tools();
     const menu = within(screen.getByRole('region', { name: 'Tools' }));
     expect(menu.getByRole('switch', { name: 'Effects' })).toBeChecked();
     expect(menu.getByRole('group', { name: 'Gestures' })).toHaveTextContent('Wheel');
-    // The keys that apply, the list `?` opens too (#205).
     expect(menu.getByRole('group', { name: 'Keyboard shortcuts' })).toHaveTextContent('Shift+D');
     // Status in words, as well as the badge's look.
     expect(menu.getByRole('status')).toHaveTextContent(/saved|Loading/);
@@ -402,7 +400,7 @@ describe('App', () => {
     expect(window.location.search).not.toContain('perf');
   });
 
-  it('measures between two points from Tools, by click and by the keyboard’s cross; Escape ends it (HUD v2 #206)', async () => {
+  it('measures between two points from Tools, by click and by the keyboard’s cross; Escape ends it', async () => {
     stubApi();
     render(<App />);
     await tools();
@@ -455,7 +453,7 @@ describe('App', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tools' }));
   });
 
-  it('ends the measurement on entering Edit, and has no Measure in Tools there (HUD v2 #206)', async () => {
+  it('ends the measurement on entering Edit, and has no Measure in Tools there', async () => {
     stubApi();
     render(<App />);
     await tools();
@@ -468,13 +466,12 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: 'Measure a distance' })).toBeNull();
   });
 
-  it('routes the viewer’s keys: one Escape layer per press, ? and V open Tools and Views (HUD v2 #204)', async () => {
+  it('routes the viewer’s keys: one Escape layer per press, ? and V open Tools and Views', async () => {
     stubApi();
     render(<App />);
     await screen.findByTestId('scene');
     const key = (k: string, init: KeyboardEventInit = {}) =>
       fireEvent.keyDown(window, { key: k, ...init });
-    // ? : Tools with the keyboard shortcuts unfolded (the same list as Tools', #205).
     key('?', { shiftKey: true });
     expect(screen.getByRole('group', { name: 'Keyboard shortcuts' })).toHaveAttribute('open');
     // A selected room and an open surface: Escape closes the surface first, then clears the selection.
@@ -510,7 +507,6 @@ describe('App', () => {
       render(<App />);
       expect(await screen.findByTestId('scene')).toBeInTheDocument();
       expect(document.title).toBe('my-home');
-      // At rest the desktop is the corners alone (HUD v2 #200).
       expect(screen.getByRole('toolbar', { name: 'Mode and level' })).toBeInTheDocument();
       expect(screen.getByRole('toolbar', { name: 'Views, Edit and Tools' })).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();

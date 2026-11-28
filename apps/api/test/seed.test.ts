@@ -276,7 +276,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
         agent,
       );
       expect(bed.statusCode, bed.body).toBe(201);
-      // On a wall and under the ceiling (#63): their mounting and elevation go through the seed.
       for (const body of [
         {
           typeId: 'kitchen.wall-cabinet',
@@ -372,7 +371,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       });
     });
 
-    it('a finish chosen for a placement goes through the seed unchanged (#116)', async () => {
+    it('a finish chosen for a placement goes through the seed unchanged', async () => {
       const shelf = {
         typeId: 'kitchen.wall-shelf',
         levelId: 'souterrain',

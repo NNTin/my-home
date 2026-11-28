@@ -85,20 +85,18 @@ describe('picking a window, door or gate', () => {
     act(() => lastScene!.handlers.onSelect('souterrain-bed-1'));
     act(() => lastScene!.pieces!.onSelectPiece('souterrain-living-door'));
     expect(lastScene!.furniture.some((f) => f.selected)).toBe(false);
-    // Its label at the edge opens the inspector (HUD v2 #201).
     fireEvent.click(screen.getByRole('button', { name: 'Living room door: details' }));
     expect(panel().getByRole('heading', { name: 'Living room door' })).toBeInTheDocument();
     expect(panel().getByLabelText('Selected piece')).toHaveTextContent('Interior door');
     expect(lastScene!.pieces?.highlightId).toBe('souterrain-living-door');
     // Clicking a wall in front of it, or empty space, puts it away.
     act(() => lastScene!.pieces!.onSelectPiece(undefined));
-    // With nothing selected and Edit off, the desktop rests: the furniture surface closes (HUD v2 #200).
     expect(screen.queryByLabelText('Selected piece')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Furniture' })).toBeNull();
   });
 });
 
-describe('picking a room (HUD v2 #201)', () => {
+describe('picking a room', () => {
   it('selects the room under a click on its floor: outline, label, inspector, Focus room', async () => {
     await openAt('?hints=off');
     const room = buildHome(mockHome).roomFloors.find((r) => r.name === 'Living room')!;

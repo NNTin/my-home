@@ -38,10 +38,6 @@ export interface MapSpot {
 interface Props {
   /** The walking figure; none in Orbit's floor overview. */
   figure?: Figure | undefined;
-  /**
-   * Orbit's floor overview (HUD v2 #202): this level, large, north up, no figure; closing calls `onClose`. It
-   * never moves the walking pose.
-   */
   overview?: { levelId: string; onClose(): void } | undefined;
   levels: ReadonlyMap<string, MinimapLevel>;
   /** The level shown while the figure is outdoors. */
@@ -328,7 +324,6 @@ export function Minimap({
       className="walk-map-large"
       aria-label={overview ? 'Floor overview' : 'Map'}
       onKeyDown={(e) => {
-        // Its own Escape: the viewer's keys leave a taken key alone (#204).
         if (e.key === 'Escape') {
           e.preventDefault();
           shrink();

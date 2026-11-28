@@ -178,7 +178,7 @@ describe('furniture types', () => {
     expect(furniture.get('bed')).toBeUndefined();
   });
 
-  it('offers and resolves wall, ceiling and worktop pieces too (#63)', () => {
+  it('offers and resolves wall, ceiling and worktop pieces too', () => {
     const offered = new Set(furniture.categories.flatMap((c) => c.types.map((t) => t.id)));
     for (const id of [
       'kitchen.wall-cabinet',

@@ -31,10 +31,6 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push(name);
 };
 
-/**
- * The kitchen, corridor and fixture types (#62): each must be on /catalog (under its kind), and its
- * piece page must say how it is mounted, and offer Place (on the floor, a wall or the ceiling).
- */
 const MOUNTED_TYPES = {
   'kitchen.base-cabinet': { kind: 'furniture', mounting: /^Stands on the floor\.$/ },
   'kitchen.wall-cabinet': { kind: 'furniture', mounting: /^Hangs on a wall, its bottom 133\.0 cm/ },
@@ -56,7 +52,6 @@ const MOUNTED_TYPES = {
 
 /** Smallest comfortable touch target, in CSS pixels. */
 const TOUCH = 44;
-// A type's card: a sakuga-card since HUD v2 #200 (its link is in its shadow root), a plain link before.
 const CARD = '[data-type-id]:is(a, sakuga-card)';
 const PIECE = '/catalog/furniture/furniture.bed';
 const SCREENS = [
@@ -71,10 +66,6 @@ const SCREENS = [
   },
 ];
 
-/**
- * The piece page's 3D / Section switch: a sakuga-segmented's radio since #168 PR 7/2, a button on an older
- * build (staging may run one).
- */
 const viewSwitch = (p, name) =>
   p
     .getByRole('radio', { name, exact: true })
@@ -229,14 +220,11 @@ async function smoke(out, homeId) {
         await page.goto(viewerUrl.href, { waitUntil: 'networkidle', timeout: 60_000 });
         onHost(page);
         await page.waitForSelector(SCENE, { timeout: 30_000 });
-        // The first frames and the finish textures keep a software renderer busy for many seconds;
-        // a click waits for the page. A build from #110 on marks the canvas when the view has settled.
         if ((await page.locator(SCENE).first().getAttribute('data-frame')) !== null) {
           await page
             .waitForSelector('canvas[data-frame="settled"]', { timeout: 240_000 })
             .catch(() => {});
         }
-        // In Tools since HUD v2 #200 (a menu over the stage tools, or the desktop's surface); at rest before.
         const toolsButton = page.getByRole('button', { name: 'Tools', exact: true });
         if ((await toolsButton.count()) > 0) {
           await (device.hasTouch ? toolsButton.tap() : toolsButton.click());
@@ -292,7 +280,6 @@ async function smoke(out, homeId) {
         }
         const cards = page.locator(CARD);
         const total = await cards.count();
-        // #62: the fixtures are a section of their own (a build before #62 has none: skipped).
         const listed = new Set(
           await cards.evaluateAll((links) => links.map((a) => a.dataset.typeId)),
         );
@@ -355,7 +342,6 @@ async function smoke(out, homeId) {
           counted.length === total && counted.every((t) => /^\d+ uses?$/.test(t)),
           counted.slice(0, 4).join(', '),
         );
-        // The finishes of the library, after the kinds (a build before #112 has none).
         const finishCards = page.locator('[data-finish-id]');
         const finishCount = await finishCards.count();
         if (finishCount === 0) console.log(`skip  ${label}: finishes (a build before #112)`);
@@ -807,8 +793,6 @@ async function smoke(out, homeId) {
             .locator(
               '.piece-page button, .playground-field, .playground-color, .playground-slider, .piece-toggle, .page-back',
             )
-            // Hit-tested (scene.mjs missedTouches): a compact Sakuga control (the Edit switch) draws a face
-            // smaller than 44 px and takes touches 44 px across inside its shadow root (#168 PR 4).
             .evaluateAll(missedTouches, TOUCH);
           check(
             `${label}: piece page controls take a touch at least ${TOUCH} px across`,
@@ -902,13 +886,6 @@ const until = (page, fn, arg, timeout = 30_000) =>
     () => false,
   );
 
-/**
- * 7. The piece page's uses (#45). Where-used of `door.interior` in the first home (read-only), with
- * the catalogue's count. A window's editor opens from `#use=`; on the desktop its Save sends the
- * edit, which the browser answers with an error (nothing is stored), and its history opens
- * read-only. Place on the bed's page, with the POST answered inside the browser: no placement is
- * created. No write ever reaches a deployed environment.
- */
 async function usesStep({ label, device, open, press, base, homeId, shot }) {
   const url = (p) => new URL(p, base).href;
   let facts;
@@ -933,8 +910,6 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
       timeout: 60_000,
     });
     await page.locator('.piece-page h1').waitFor({ timeout: 30_000 });
-    // A build from before #45 (production before its merge, an older branch on staging) has no
-    // uses on the piece page: say so and leave the rest of this step out.
     if ((await page.getByRole('region', { name: 'Uses' }).count()) === 0) {
       console.log(
         `skip  ${label}: this build's piece page has no uses (before #45): step 7 left out`,

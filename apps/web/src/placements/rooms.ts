@@ -8,10 +8,6 @@ const FLOOR_SLACK = 0.25;
 /** How far either side of an opening's middle a room is looked for: past any wall's half thickness. */
 const SIDE_PROBE = 0.35;
 
-/**
- * The room whose floor a point lies on (HUD v2 #201): of the rooms shown, the one whose outline holds it at the
- * height of its floor; none on a wall, outdoors or between levels.
- */
 export function roomFloorAt(
   scene: HomeScene,
   v: Visibility,
@@ -35,10 +31,6 @@ export function roomFocus(room: RoomFloorDescriptor): { center: Vec3; radius: nu
   };
 }
 
-/**
- * The spaces an opening links (#201: "linked spaces when the model supplies them"): the room on each side of its
- * wall on its level, or "outside". Empty when neither side is a room the model knows.
- */
 export function openingSides(scene: HomeScene, opening: OpeningDescriptor): string[] {
   const floors = scene.roomFloors.filter((r) => r.levelId === opening.levelId);
   const [cx, , cz] = opening.center;

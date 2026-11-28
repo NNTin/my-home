@@ -3,10 +3,6 @@ import { useEffect, useMemo } from 'react';
 import { BufferGeometry, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 import type { Vec2 } from '../geom/types';
 
-/**
- * The selected room's outline (HUD v2 #201): its floor in a light primary tint with a violet line around it, just
- * above the floor. Flat colours, no light: it reads on any finish and draws nothing else again.
- */
 export function RoomOutline({ outline, y }: { outline: Vec2[]; y: number }) {
   const { fill, line } = useMemo(() => {
     // The shape in plan (x, -z), turned to lie on the floor: (x, 0, z).

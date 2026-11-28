@@ -4,21 +4,6 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Plugin } from 'vite';
 
-/**
- * Sakuga VFX in the web build (packages/sakuga-vfx/AGENTS.md, docs/design/hud.md §7.1, §9).
- *
- * Two classic scripts, never modules and never in the main chunk:
- * - `sakuga-progress-<hash>.js`, blocking, before `<title>`: the loading bar, upstream's `progress.js` as it
- *   is, with the core inside. It sets `window.SakugaFX` from the first paint (#166).
- * - `sakuga-hud-<hash>.js`, deferred, right after it: every other element the app uses, each **without its core
- *   block** (the progress bar's core serves them all: "the core once", owner's answer 5 on #167), and the icons.
- *   Deferred scripts run in document order before the module entry, so every element is defined before React
- *   mounts. If it fails to load, the main chunk defines plain fallbacks (`src/hud/fallback.ts`).
- *
- * The package's files stay as upstream shapes them; only this build output leaves the core out. Both are cached
- * for good, like every hashed asset. The dev server serves them from the package.
- */
-
 /** The elements in `sakuga-hud`, in the package's `NAMES` order. A family's PR adds its own (§12). */
 export const HUD_ELEMENTS = [
   'button',

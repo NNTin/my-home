@@ -1,10 +1,6 @@
 import { defineType } from '../types';
 import { choice, color, count, fixedLength, length } from './specs';
 
-// The bath room's sanitary ware and what is built around it. Drawn by the piece modules in
-// apps/web/src/catalog/bath/<name>/index.ts. Sizes from the owner's photos of the souterrain
-// bath room (#146): 2505beb2, 5726165a, c3d258bf.
-
 /** Which side of a corner piece stands at the second wall: the back is always at a wall. */
 const corner = choice('Corner', { left: 'Wall on the left', right: 'Wall on the right' });
 

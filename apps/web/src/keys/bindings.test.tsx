@@ -24,7 +24,7 @@ afterEach(() => {
 
 const stored = () => JSON.parse(localStorage.getItem(BINDINGS_KEY) ?? 'null');
 
-describe('the keys that apply (HUD v2 #205)', () => {
+describe('the keys that apply', () => {
   it('starts from the defaults; a change is saved per browser and survives a reload', () => {
     expect(bindingsOf('views')).toEqual(['v']);
     setSlot('views', 1, 'b');
@@ -118,7 +118,7 @@ describe('the keys that apply (HUD v2 #205)', () => {
   });
 });
 
-describe('Tools → Keyboard shortcuts (HUD v2 #205)', () => {
+describe('Tools → Keyboard shortcuts', () => {
   it('records a key on a slot, refuses a reserved one, offers retry or reassignment on a clash, clears and restores', () => {
     render(<KeyboardShortcuts open />);
     const slot = (name: RegExp) => screen.getByRole('button', { name });

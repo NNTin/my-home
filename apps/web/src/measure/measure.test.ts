@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { distance, metres, NO_MEASUREMENT, status, withPoint, type Point } from './measure';
 
-describe('the measure tool (HUD v2 #206)', () => {
+describe('the measure tool', () => {
   it('measures the straight line between two known points, in metres', () => {
     expect(distance([0, 0, 0], [3, 0, 4])).toBe(5);
     // A floor corner to the ceiling corner opposite: the space diagonal.

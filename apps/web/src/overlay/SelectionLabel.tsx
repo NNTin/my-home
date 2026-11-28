@@ -1,10 +1,6 @@
 import { HudIcon } from '../hud/HudIcon';
 import { SkButton } from '../hud/SkButton';
 
-/**
- * The selection's short edge label (HUD v2 #201, docs/design/hud-v2/layers.md § Contextual): its name at the lower
- * left, away from the selection, a clear control on the scene. It opens and closes the inspector.
- */
 export function SelectionLabel({
   name,
   open,

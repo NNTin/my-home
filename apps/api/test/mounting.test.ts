@@ -12,7 +12,7 @@ const url = '/api/homes/mock-home/placements';
 // z = -3.675; a 60 cm base cabinet at z = -3.55.
 const WALL_CABINET_Z = -3.85 + 0.35 / 2;
 
-describe('wall- and ceiling-mounted placements (#63)', () => {
+describe('wall- and ceiling-mounted placements', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let inject: ReturnType<typeof injector>;
   beforeAll(async () => {

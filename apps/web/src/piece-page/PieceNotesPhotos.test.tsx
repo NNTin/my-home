@@ -69,7 +69,7 @@ describe('photos and notes on the piece page', () => {
     expect(rowOf('mock-home', kitchen).getByText('📷 1 photo')).toBeInTheDocument();
   });
 
-  it('puts the focus on the viewer’s Close button itself when a photo opens (#222 review)', async () => {
+  it('puts the focus on the viewer’s Close button itself when a photo opens', async () => {
     openPiece('/catalog/openings/window.casement', { photos });
     await screen.findByText(/uses in this environment/);
     const strip = typeSection().getByRole('list', { name: 'Photos of Casement window' });
@@ -109,7 +109,6 @@ describe('photos and notes on the piece page', () => {
     const api = openPiece('/catalog/openings/window.casement', { photos });
     const group = await openRow();
     expect(group.getByRole('list', { name: 'Photos of Kitchen · back window' })).toBeTruthy();
-    // A disclosure (#222 review): it says whether the picker is open, and is no toggle.
     const linkPhoto = group.getByRole('button', { name: 'Link a photo…' });
     expect(linkPhoto).toHaveAttribute('aria-expanded', 'false');
     expect(linkPhoto).not.toHaveAttribute('aria-pressed');

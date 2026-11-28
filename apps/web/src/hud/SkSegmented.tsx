@@ -28,8 +28,6 @@ export function SkSegmented<V extends string>({
   onChange,
 }: SkSegmentedProps<V>) {
   const [host, setHost] = useHost<HTMLElement & { value: string }>();
-  // The choice is the app's: a pick the app does not take (a mode that falls back, a permission refused) goes back
-  // to the app's value once React has had its turn, quietly (#168 PR 7/3).
   const latest = useRef(value);
   useEffect(() => {
     latest.current = value;

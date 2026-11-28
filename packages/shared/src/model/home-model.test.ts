@@ -456,7 +456,7 @@ describe('the souterrain apartment of the real home', () => {
     expect(gate.z0).toBeLessThan(door.z1);
   });
 
-  it('lowers the ceiling of the corridor and the kitchen to 2.15, and to 2.00 under the box (#61)', () => {
+  it('lowers the ceiling of the corridor and the kitchen to 2.15, and to 2.00 under the box', () => {
     const at = (x: number, z: number) => ceilingHeightAt(model, 'souterrain', x, z);
     expect(at(5, -6.6)).toBe(2.15);
     expect(at(11, -8.5)).toBe(2.15);

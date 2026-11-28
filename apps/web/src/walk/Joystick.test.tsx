@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Joystick } from './Joystick';
 
-describe('the movement pad (HUD v2 #202)', () => {
+describe('the movement pad', () => {
   it('is the control; its knob, sakuga-pad, follows the press and goes back on release', () => {
     const onChange = vi.fn();
     render(<Joystick onChange={onChange} />);

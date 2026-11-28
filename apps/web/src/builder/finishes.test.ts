@@ -121,7 +121,6 @@ describe('wall faces', () => {
       expect(face.roomId, face.id).toBe(room?.id);
       if (room) bordering += 1;
     }
-    // One face per room a wall borders: no longer one per stretch between openings.
     expect(bordering).toBeGreaterThan(30);
   });
 
@@ -282,7 +281,7 @@ describe('finishes of the home model', () => {
   });
 });
 
-describe('the finishes of the real home (#113)', () => {
+describe('the finishes of the real home', () => {
   const real = buildHome(HomeModel.parse(structuredClone(realHomeJson)));
   const items = shellItems(real);
   const item = (id: string) => items.find((i) => i.id === id)!;
@@ -302,7 +301,6 @@ describe('the finishes of the real home (#113)', () => {
     expect(walls('bath-room')).toEqual(new Set(['tile.light-60']));
     expect(walls('corridor')).toEqual(new Set(['plaster.fine']));
     expect(walls('kitchen')).toEqual(new Set(['paint.plain']));
-    // The stair hall (#145): the corridor's floor carried on, and its plaster.
     expect(item('souterrain-stair-hall:floor')).toMatchObject({
       finish: 'wood.oak-laminate',
       tint: '#edd5b0',
@@ -315,7 +313,7 @@ describe('the finishes of the real home (#113)', () => {
     });
   });
 
-  it('tiles the bath room floor in its own tint, darker than its walls (#146)', () => {
+  it('tiles the bath room floor in its own tint, darker than its walls', () => {
     expect(item('souterrain-bath-room:floor')).toMatchObject({
       finish: 'tile.light-60',
       tint: '#c2b7a8',

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { COMMENT_MESSAGE, REFERENCE_MESSAGE } from '../eslint/comments.mjs';
 import { findings, kindOf } from './scan.mjs';
 
 const lines = (file, text) => findings(file, text).map((finding) => finding.line);
@@ -134,6 +135,22 @@ describe('the scripts', () => {
   it('reports a file it cannot parse', () => {
     const [finding] = findings('apps/web/src/a.ts', 'export const = ;');
     assert.match(finding.message, /^cannot be read/);
+  });
+});
+
+describe('a reference in a comment', () => {
+  const messages = (file, text) => findings(file, text).map((finding) => finding.message);
+
+  it('has its own message in every kind of file', () => {
+    assert.deepEqual(messages('tools/a.sh', '# see #12\n# A note.\nx=1'), [
+      REFERENCE_MESSAGE,
+      COMMENT_MESSAGE,
+    ]);
+    assert.deepEqual(messages('a.yml', 'a: 1 # issue 4'), [REFERENCE_MESSAGE]);
+    assert.deepEqual(messages('a.css', '/* HUD v2 #200 */\n.a { color: #fff; }'), [
+      REFERENCE_MESSAGE,
+    ]);
+    assert.deepEqual(messages('a.ts', 'export {};\n// (#63)'), [REFERENCE_MESSAGE]);
   });
 });
 

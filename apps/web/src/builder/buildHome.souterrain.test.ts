@@ -286,7 +286,6 @@ describe('fences', () => {
       [2, 2],
     ]);
     expect(corner.panels.map((p) => p.rotationY)).toEqual([expect.closeTo(0), -Math.PI / 2]);
-    // Its brick pillar is a catalogue piece (garden.pillar), not a post (#147).
     expect(corner.posts[0]!.size[0]).toBe(0.07);
   });
 

@@ -32,11 +32,6 @@ import {
   type NoteRow,
 } from './userdata-schema';
 
-/**
- * The `userdata.imports` source of the named layouts' one-time import (#44, removed in #56). The
- * sync still records it as skipped for every seeded home, so an older api's release job never
- * imports layouts over a seeded placement set.
- */
 const LAYOUTS_SOURCE = 'layouts';
 
 /**

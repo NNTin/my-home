@@ -92,7 +92,7 @@ describe('SkIconButton', () => {
   });
 });
 
-describe('the clear appearance (HUD v2, #199)', () => {
+describe('the clear appearance', () => {
   it('reaches the elements as attributes; the control and its name stay', () => {
     render(
       <>
@@ -292,7 +292,7 @@ describe('SkToast', () => {
   });
 });
 
-describe('the containers (HUD v2, #200)', () => {
+describe('the containers', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));
 
   it('SkPanel is a region named by its label, a note complementary; arriving, it is shown after its first render', () => {
@@ -354,7 +354,7 @@ describe('the containers (HUD v2, #200)', () => {
   });
 });
 
-describe('SkSegmented: the app owns the choice (#168 PR 7/3)', () => {
+describe('SkSegmented: the app owns the choice', () => {
   it('goes back to the app’s value when the app does not take a pick', async () => {
     const onChange = vi.fn();
     render(
@@ -376,7 +376,7 @@ describe('SkSegmented: the app owns the choice (#168 PR 7/3)', () => {
   });
 });
 
-describe('SkButton as a disclosure (#168 PR 7/3)', () => {
+describe('SkButton as a disclosure', () => {
   it('says aria-expanded, not aria-pressed', () => {
     const { rerender } = render(
       <SkButton expanded={false} onClick={() => {}}>

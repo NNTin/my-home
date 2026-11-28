@@ -249,7 +249,7 @@ describe('WalkHud', () => {
     expect(live()).toBe(before);
   });
 
-  it('keeps walking with Shift held, unless Shift with the key is bound on purpose (#219 review)', async () => {
+  it('keeps walking with Shift held, unless Shift with the key is bound on purpose', async () => {
     render(<Harness />);
     fireEvent.keyDown(window, { key: 'W', shiftKey: true });
     await waitFor(() => expect(at().z).toBeLessThan(-0.1));
@@ -267,7 +267,7 @@ describe('WalkHud', () => {
     }
   });
 
-  it('lets go of a held key when the page is hidden or a field takes the keys (HUD v2 #204)', async () => {
+  it('lets go of a held key when the page is hidden or a field takes the keys', async () => {
     render(<Harness />);
     fireEvent.keyDown(window, { key: 'w' });
     await waitFor(() => expect(at().z).toBeLessThan(-0.1));
@@ -448,7 +448,6 @@ describe('WalkHud', () => {
       fireEvent.keyUp(window, { key: 'q' });
       expect(at().yaw).toBeCloseTo(before.yaw, 3);
       expect(pitch()).toBeCloseTo(before.pitch, 3);
-      // A drag is no calibration any more.
       expect(screen.getByRole('status', { name: 'Compass' })).not.toHaveTextContent('offset');
       // Pushed up, the pad walks where the phone points: east.
       firePointer(pad, 'pointerdown', 0, -44);
@@ -510,7 +509,6 @@ describe('WalkHud', () => {
       await waitFor(() =>
         expect(screen.getByRole('status', { name: 'Compass' })).toBeInTheDocument(),
       );
-      // A disclosure: it says whether the calibration section is open (#222 review).
       expect(screen.getByRole('button', { name: 'Calibrate' })).toHaveAttribute(
         'aria-expanded',
         'false',

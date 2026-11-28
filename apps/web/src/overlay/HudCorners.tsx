@@ -11,11 +11,6 @@ import { StatusBadge, type StageStatus } from './StageTools';
 /** What the desktop's one shared surface shows (Photos is its own: the photos panel). */
 export type Surface = 'views' | 'tools' | 'add' | 'furniture' | 'inspector' | 'map';
 
-/**
- * The desktop's resting HUD (HUD v2 #200, docs/design/hud-v2/layers.md § Primary): the mode, Walk and the level
- * at the upper left; Views, Edit and Tools at the lower right, clear controls on the scene. Only the controls take
- * input: the corners themselves pass drags, clicks and the wheel to the 3D view.
- */
 export function HudCorners({
   scene,
   visibility,
@@ -36,14 +31,12 @@ export function HudCorners({
   /** The open surface, if it is one of these. */
   surface: Surface | 'photos' | undefined;
   onSurface(surface: 'views' | 'tools'): void;
-  /** Loading and saving: the status badge beside the actions, as on a phone (#203). */
   status: StageStatus;
   levelOpen: boolean;
   onLevelToggle(): void;
   onLevelDismiss(): void;
   tone: 'dark' | 'light';
 }) {
-  // The current keys, on the controls' hints (#205): a change of a binding shows here at once.
   useBindings();
   return (
     <>

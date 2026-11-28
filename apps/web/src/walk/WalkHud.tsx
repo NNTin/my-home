@@ -203,12 +203,6 @@ export function WalkHud({
     onCamera?.(cameraOpen);
   }, [cameraOpen, onCamera]);
   useEffect(() => () => onCamera?.(false), [onCamera]);
-  // Back from the camera app with the page still alive: whatever it hands back (or not) arrives
-  // in this page, so nothing is lost any more.
-  // Only a return counts: the page must have been left (hidden, or the focus lost) first. A
-  // picker closed without a photo usually says so (`cancel`, see `FileInput`); where it says
-  // nothing and never took the focus either (an action sheet on the page), the next touch on the
-  // page shows that the owner is back.
   useEffect(() => {
     if (!away) return;
     let left = false;
@@ -821,7 +815,6 @@ function FileInput({
   );
 }
 
-/** `<sakuga-shutter>`: the shutter's look and beats, inside the page's own label or button (HUD v2 #202). */
 function Shutter() {
   return createElement('sakuga-shutter', { 'aria-hidden': 'true' });
 }

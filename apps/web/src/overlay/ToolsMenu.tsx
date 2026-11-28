@@ -23,21 +23,14 @@ export interface ToolsMenuProps {
   photosOpen: boolean;
   onPhotos(): void;
   onFurniture(): void;
-  /** Loading and saving, in words (#203). */
   status: StageStatus;
   /** A touch screen: its gestures in the help. */
   touch: boolean;
-  /** How many times `?` asked for the keys: the shortcuts open unfolded (#204, #205). */
   helpAsked?: number;
-  /** Starts the measure tool (#206); absent where it does not apply (Walk, Edit, render mode). */
   onMeasure?: (() => void) | undefined;
   className?: string;
 }
 
-/**
- * Tools (HUD v2 #200): what leaves the resting view, with its full names. The home, the photos with their count
- * and the catalogue; on the desktop it is the open surface, on a phone a menu over the stage tools.
- */
 export function ToolsMenu({
   homes,
   homeId,
@@ -93,15 +86,12 @@ export function ToolsMenu({
           <HudIcon name="furniture" /> Furniture controls
         </SkButton>
       </div>
-      {/* Status in words: what the badge says, and "All is well" when it says nothing (#203). */}
       <p className={said?.warn ? 'tools-status warning' : 'tools-status'} role="status">
         {said?.text ?? 'All changes saved'}
       </p>
       <EffectsSwitch />
       <ToolsHelp touch={touch} />
-      {/* The keys that apply, and their settings (#205); `?` opens it here. */}
       <KeyboardShortcuts key={helpAsked} open={helpAsked > 0} />
-      {/* A distance between two points of the model, and their coordinates (#206). */}
       {onMeasure && (
         <SkButton className="tools-measure" size="compact" variant="secondary" onClick={onMeasure}>
           Measure a distance{hint('measure')}

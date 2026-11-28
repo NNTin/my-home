@@ -196,7 +196,6 @@ describe('furniture editor', () => {
     key('r');
     expect(furniture()[0]!.rotationY).toBeCloseTo(Math.PI / 2);
     await waitSaved();
-    // Ctrl+D is the browser's (a bookmark): it duplicates nothing and is not taken. Shift+D duplicates (#204).
     expect(fireEvent.keyDown(window, { key: 'd', ctrlKey: true })).toBe(true);
     expect(furniture()).toHaveLength(1);
     key('D', { shiftKey: true });

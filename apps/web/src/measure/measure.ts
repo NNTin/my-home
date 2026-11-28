@@ -1,8 +1,3 @@
-/**
- * The measure tool (HUD v2 #206): two points of the model, the straight line between them and the model-local
- * coordinates of the last point picked. Transient: nothing here is saved, and the model is never written.
- */
-
 /** A point in the model's own frame, metres (docs/home-model.md § Conventions). */
 export type Point = readonly [x: number, y: number, z: number];
 

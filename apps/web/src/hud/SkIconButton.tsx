@@ -43,7 +43,6 @@ export interface SkIconButtonProps {
   /** `puff`: a puff where the icon was (delete). */
   hit?: 'puff';
   size?: 'compact';
-  /** `clear`: the resting HUD over the scene (HUD v2, #199): no box at rest, a crisp edge; focus and pressed as ever. */
   appearance?: 'clear';
   /** With `clear`: `dark` (ink, for light scenes, the default) or `light` (paper, for dark scenes). */
   tone?: 'dark' | 'light';

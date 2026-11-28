@@ -28,7 +28,6 @@ const tab = (name: RegExp) => screen.getByRole('tab', { name });
 const topBar = () => within(screen.getByRole('toolbar'));
 const level = (name: string) => openLevelPicker().getByRole('radio', { name });
 const region = (name: string) => screen.queryByRole('region', { name });
-/** Tools, in the stage tools (HUD v2 #200). */
 const tools = () => fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
 
 async function open(
@@ -60,7 +59,7 @@ describe('phone layout', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('rests on a desktop screen: the corners, no panel (HUD v2 #200)', async () => {
+  it('rests on a desktop screen: the corners, no panel', async () => {
     await open('desktop');
     expect(viewer()).not.toHaveClass('mobile');
     expect(region('View controls')).not.toBeInTheDocument();
@@ -87,7 +86,6 @@ describe('phone layout', () => {
       '📷Photos',
       '📌Requests',
     ]);
-    // The mode, Walk and the level; the home, the photos and the catalogue are in Tools (HUD v2 #200).
     expect(topBar().getByText('Orbit')).toBeInTheDocument();
     expect(topBar().getByRole('button', { name: 'Walk and take photos' })).toBeInTheDocument();
     expect(topBar().queryByRole('button', { name: /Photos/ })).toBeNull();
@@ -336,7 +334,6 @@ describe('phone layout', () => {
     expect(region('Furniture')).toBeInTheDocument();
 
     turn('desktop');
-    // The desktop rests: its corners, the surfaces closed (HUD v2 #200).
     expect(screen.getByRole('toolbar', { name: 'Views, Edit and Tools' })).toBeInTheDocument();
     expect(region('Furniture')).not.toBeInTheDocument();
     expect(region('Panels')).not.toBeInTheDocument();
@@ -363,7 +360,7 @@ describe('phone layout', () => {
     expect(screen.getByText(testRequest().reason)).toBeInTheDocument();
   });
 
-  it('closes the Tools menu with Escape and gives the focus back to Tools (HUD v2 #200)', async () => {
+  it('closes the Tools menu with Escape and gives the focus back to Tools', async () => {
     await open('portrait');
     tools();
     expect(region('Tools')).toBeInTheDocument();
