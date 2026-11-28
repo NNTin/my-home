@@ -6,8 +6,6 @@ import { heightFitIssues, mountHeight, mountingIssue, mountIssues, wallBehind } 
 const d = (value: number) => ({ value, source: 'mock' as const });
 const pt = (x: number, z: number) => ({ x: d(x), z: d(z) });
 
-// One room 4 x 3 m on level "l", a 20 cm wall along its north side (z = 0, face at z = 0.1),
-// and a box lowering the ceiling to 2.00 over its west metre.
 const model = {
   levels: [{ id: 'l', height: d(2.35) }],
   walls: [{ id: 'north', levelId: 'l', start: pt(0, 0), end: pt(4, 0), thickness: d(0.2) }],
@@ -20,7 +18,6 @@ const model = {
 const type = (id: string) => catalog.get(id)!;
 const cabinet = type('kitchen.wall-cabinet');
 const values = { width: 0.6, depth: 0.35, height: 0.68 };
-// Back to the north wall: rotation 0 has the back at local -z, i.e. north.
 const onWall = { levelId: 'l', x: 2, z: 0.1 + 0.35 / 2, rotationY: 0 };
 
 describe('mounting', () => {
@@ -57,7 +54,6 @@ describe('mounting', () => {
     expect(heightFitIssues(model, cabinet, values, onWall, 'wall', 1.7)).toEqual([
       'The wall cabinet (68.0 cm high, 170.0 cm above the floor) reaches above the ceiling at 235.0 cm',
     ]);
-    // Under the box (2.00 m) the default 1.33 + 0.68 m is 1 cm too high.
     expect(
       heightFitIssues(model, cabinet, values, { ...onWall, x: 0.5 }, 'wall', 1.33),
     ).toHaveLength(1);

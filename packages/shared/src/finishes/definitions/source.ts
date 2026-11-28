@@ -1,10 +1,8 @@
 import { TEXTURE_LICENCE, type FinishSource } from '../types';
 
-/** The day the starting library was downloaded. */
-const FETCHED = '2026-11-23';
+const STARTING_LIBRARY_FETCHED = '2026-11-23';
 
-/** A texture from Poly Haven (polyhaven.com): every asset there is CC0. */
-export const polyHaven = (assetId: string, fetched = FETCHED): FinishSource => ({
+export const polyHaven = (assetId: string, fetched = STARTING_LIBRARY_FETCHED): FinishSource => ({
   provider: 'Poly Haven',
   assetId,
   url: `https://polyhaven.com/a/${assetId}`,
@@ -12,11 +10,10 @@ export const polyHaven = (assetId: string, fetched = FETCHED): FinishSource => (
   fetched,
 });
 
-/** A texture from ambientCG (ambientcg.com): every asset there is CC0. */
 export const ambientCg = (
   assetId: string,
   rest: Pick<FinishSource, 'crop'> = {},
-  fetched = FETCHED,
+  fetched = STARTING_LIBRARY_FETCHED,
 ): FinishSource => ({
   provider: 'ambientCG',
   assetId,

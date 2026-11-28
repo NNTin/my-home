@@ -1,7 +1,6 @@
 import { defineType } from '../types';
 import { color, fixedLength } from './specs';
 
-/** A gate is a fence of `kind: 'gate'`: posts and level panels (`buildFence` in the web builder). */
 export const swingGate = defineType({
   id: 'gate.swing',
   kind: 'openings',

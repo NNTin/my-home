@@ -14,12 +14,6 @@ export interface FinishLibrary {
 const unit = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
 const unique = (list: readonly unknown[]) => new Set(list).size === list.length;
 
-/**
- * Builds a finish library from an explicit list (no `import.meta.glob`: the api is bundled by
- * esbuild). Throws on an invalid or duplicate id, a tint that is not `#rrggbb`, a texture without
- * a tile size and a plain finish with one, so a broken definition fails at import, in every test
- * run. A finish's description and its texture's source are checked by `listing.ts`.
- */
 export function createFinishLibrary(finishes: readonly Finish[]): FinishLibrary {
   const byId = new Map<string, Finish>();
   const sets = new Set<string>();
@@ -54,7 +48,6 @@ export function createFinishLibrary(finishes: readonly Finish[]): FinishLibrary 
   return { finishes: [...byId.values()], get: (id) => byId.get(id) };
 }
 
-/** Every finish, in library order: floors, walls and ceilings, exterior, ground, parts. */
 export const finishes = createFinishLibrary([
   ...floors,
   ...walls,
@@ -63,10 +56,6 @@ export const finishes = createFinishLibrary([
   ...parts,
 ]);
 
-/**
- * Why a part of a catalogue piece may not name this finish, or undefined: the library must have
- * it, for the surface `part` (docs/design/realistic-render.md §5.7).
- */
 export function partFinishProblem(
   id: string,
   library: FinishLibrary = finishes,

@@ -18,7 +18,6 @@ export interface Catalog {
   get(id: string): CatalogType | undefined;
 }
 
-/** Why a parameter spec is invalid, or undefined. */
 function specProblem(spec: ParamSpec): string | undefined {
   switch (spec.type) {
     case 'color':
@@ -46,17 +45,11 @@ function specProblem(spec: ParamSpec): string | undefined {
       if (values.length < 2) return 'a choice needs at least two options';
       if (new Set(values).size !== values.length) return 'duplicate option values';
       if (!values.includes(spec.default)) return `default ${spec.default} is not an option`;
-      // A choice of finish offers only finishes a part may have.
       return spec.finish ? values.map((v) => partFinishProblem(v)).find(Boolean) : undefined;
     }
   }
 }
 
-/**
- * Builds a catalogue from an explicit list of types (no `import.meta.glob`: the api is bundled by
- * esbuild). Throws on an invalid id, a duplicate id, `min > max` or a default outside its limits,
- * so a broken definition fails at import, in every test run.
- */
 export function createCatalog(types: readonly CatalogType[]): Catalog {
   const byId = new Map<string, CatalogType>();
   for (const type of types) {
@@ -90,7 +83,6 @@ export function createCatalog(types: readonly CatalogType[]): Catalog {
   return { types: [...byId.values()], get: (id) => byId.get(id) };
 }
 
-/** Every piece type, in catalogue order (windows, doors, gates, furniture, kitchen, bath room, fixtures, garden). */
 export const catalog = createCatalog([
   ...windows,
   ...doors,

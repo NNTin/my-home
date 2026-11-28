@@ -1,6 +1,5 @@
 import type { Finish } from '../types';
 
-/** Finishes of catalogue parts: a part names one as `material.finish` (§5.7 of the design). */
 export const parts: Finish[] = [
   {
     id: 'wood.veneer',
@@ -17,7 +16,6 @@ export const parts: Finish[] = [
     id: 'fabric.weave',
     name: 'Woven fabric',
     surfaces: ['part'],
-    // Relief only: the colour is the tint.
     texture: { id: 'fabric-weave', maps: ['normal'] },
     tileSize: 0.271,
     tint: '#d9d4c7',

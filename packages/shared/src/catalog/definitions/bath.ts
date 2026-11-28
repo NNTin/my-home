@@ -1,7 +1,6 @@
 import { defineType } from '../types';
 import { choice, color, count, fixedLength, length } from './specs';
 
-/** Which side of a corner piece stands at the second wall: the back is always at a wall. */
 const corner = choice('Corner', { left: 'Wall on the left', right: 'Wall on the right' });
 
 export const cornerTub = defineType({

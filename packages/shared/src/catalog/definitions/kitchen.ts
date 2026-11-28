@@ -1,7 +1,6 @@
 import { defineType } from '../types';
 import { choice, color, count, finishChoice, fixedLength, length, number } from './specs';
 
-/** The longest run the types allow: the souterrain kitchen's north wall is about 3.4 m inside. */
 const MAX_RUN = 4.2;
 
 export const baseCabinet = defineType({
@@ -83,7 +82,6 @@ export const wallShelf = defineType({
   elevation: 1.52,
   params: {
     color: color('Colour', '#3d2c20'),
-    // The board's finish, tinted with its colour: lacquer as it has always looked, or oak veneer.
     finish: finishChoice('Finish', ['plastic.matt', 'wood.veneer']),
     width: length('Length', 3.0, 0.3, MAX_RUN),
     depth: length('Depth', 0.25, 0.12, 0.4),

@@ -166,7 +166,6 @@ describe('the finish library', () => {
       'the crop is a share',
     );
     expect(broken({ 'tile.gone': { description: 'x' } })).toThrow('described, but not defined');
-    // Two groups' files that describe the same finish: neither entry is dropped in silence.
     expect(
       joinAbout([{ 'paint.test': said['paint.test'] }, { 'wood.test': said['wood.test'] }]),
     ).toEqual(said);
@@ -215,7 +214,6 @@ describe('texture files per device', () => {
 });
 
 describe('default finishes', () => {
-  /** A resolved finish names a finish of the library that may be used on that surface. */
   const expectFits = (resolved: ResolvedFinish, surface: FinishSurface, what: string) => {
     const finish = finishes.get(resolved.finish);
     expect(finish, what).toBeDefined();
@@ -303,7 +301,6 @@ describe('default finishes', () => {
     for (const kind of OutbuildingKind.options) {
       expectFits(outbuildingFinishes({ kind }).walls, 'facade', kind);
     }
-    // As the outbuildings have always been coloured.
     expect(outbuildingFinishes({ kind: 'shed' }).walls).toEqual({
       finish: 'paint.plain',
       tint: '#9a7b56',

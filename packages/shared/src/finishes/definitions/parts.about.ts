@@ -1,10 +1,6 @@
 import type { FinishAbout } from '../types';
 import { polyHaven } from './source';
 
-/**
- * What the catalogue page and the asset manifest say about the finishes of `parts.ts`
- * (`../listing.ts`). A module of its own: the viewer's first chunk holds none of it.
- */
 export const partsAbout: Record<string, FinishAbout> = {
   'wood.veneer': {
     description: 'Oak veneer with a straight grain, for furniture fronts, tops and shelves.',

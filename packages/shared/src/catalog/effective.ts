@@ -3,7 +3,6 @@ import { HexColor } from '../finishes/color';
 import type { ParamSpec, ParamValues } from './params';
 import type { CatalogType } from './types';
 
-/** The zod schema for one value of a parameter, with its limits. */
 function valueSchema(spec: ParamSpec): z.ZodType<string | number> {
   switch (spec.type) {
     case 'color':
@@ -24,15 +23,10 @@ function valueSchema(spec: ParamSpec): z.ZodType<string | number> {
 const basicEntries = (type: CatalogType) =>
   Object.entries(type.params).filter(([, spec]) => spec.tier === 'basic');
 
-/** Every parameter at its default. */
 export function defaultParams(type: CatalogType): ParamValues {
   return Object.fromEntries(Object.entries(type.params).map(([key, spec]) => [key, spec.default]));
 }
 
-/**
- * What a use may change: only basic parameters, each optional and within its limits; colours
- * are lower-cased. Unknown and design keys are rejected (a strict object), with path-based issues.
- */
 export function basicOverridesSchema(type: CatalogType): z.ZodType<ParamValues> {
   const shape = Object.fromEntries(
     basicEntries(type).map(([key, spec]) => [key, valueSchema(spec).optional()]),
@@ -40,11 +34,6 @@ export function basicOverridesSchema(type: CatalogType): z.ZodType<ParamValues> 
   return z.strictObject(shape) as unknown as z.ZodType<ParamValues>;
 }
 
-/**
- * The values a use is drawn with: the defaults, with every valid override applied. Unknown,
- * design-only or invalid keys are listed in `ignored` instead of throwing, so stale stored data
- * never breaks a render.
- */
 export function effectiveParams(
   type: CatalogType,
   overrides?: unknown,

@@ -1,8 +1,6 @@
 import { finishes } from '../../finishes/library';
 import { FRACTION_STEP, LENGTH_STEP, type ParamSpec, type ParamTier } from '../params';
 
-/** Shorthands for the definitions; not exported from the package. */
-
 export const color = (label: string, value: string, tier: ParamTier = 'basic'): ParamSpec => ({
   type: 'color',
   tier,
@@ -10,7 +8,6 @@ export const color = (label: string, value: string, tier: ParamTier = 'basic'): 
   default: value,
 });
 
-/** A basic length with limits. */
 export const length = (label: string, value: number, min: number, max: number): ParamSpec => ({
   type: 'length',
   tier: 'basic',
@@ -21,7 +18,6 @@ export const length = (label: string, value: number, min: number, max: number): 
   step: LENGTH_STEP,
 });
 
-/** A design length: fixed by the type, so its only allowed value is the default. */
 export const fixedLength = (label: string, value: number): ParamSpec => ({
   type: 'length',
   tier: 'design',
@@ -56,7 +52,6 @@ export const number = (label: string, value: number, unit?: string): ParamSpec =
   ...(unit && { unit }),
 });
 
-/** A basic share from 0 to 1 (shown in %), such as how far a shutter or curtain is closed. */
 export const fraction = (label: string, value: number): ParamSpec => ({
   type: 'fraction',
   tier: 'basic',
@@ -65,7 +60,6 @@ export const fraction = (label: string, value: number): ParamSpec => ({
   step: FRACTION_STEP,
 });
 
-/** A basic choice of one of `options` (value → label), the first entry's value as the default. */
 export const choice = (
   label: string,
   options: Record<string, string>,
@@ -78,10 +72,6 @@ export const choice = (
   options: Object.entries(options).map(([v, l]) => ({ value: v, label: l })),
 });
 
-/**
- * A basic choice of finish for a type's parts: the options are finish ids, named as the library
- * names them, the first the default. `catalog` checks that each is a finish a part may have.
- */
 export const finishChoice = (label: string, ids: readonly string[]): ParamSpec => ({
   type: 'choice',
   tier: 'basic',

@@ -5,7 +5,6 @@ export const walls: Finish[] = [
     id: 'plaster.fine',
     name: 'Fine plaster',
     surfaces: ['wall', 'ceiling'],
-    // Relief only: the colour is the tint.
     texture: { id: 'plaster-fine', maps: ['normal'] },
     tileSize: 1,
     tint: '#f2efe8',

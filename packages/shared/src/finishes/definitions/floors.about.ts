@@ -1,10 +1,6 @@
 import type { FinishAbout } from '../types';
 import { ambientCg, polyHaven } from './source';
 
-/**
- * What the catalogue page and the asset manifest say about the finishes of `floors.ts`
- * (`../listing.ts`). A module of its own: the viewer's first chunk holds none of it.
- */
 export const floorsAbout: Record<string, FinishAbout> = {
   'wood.oak-laminate': {
     description: 'Light oak planks, as laminate or parquet flooring. Also the default of stairs.',
