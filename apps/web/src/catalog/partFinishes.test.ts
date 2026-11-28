@@ -19,16 +19,10 @@ import { partBatches } from '../scene/PartsMesh';
 import { box } from './parts';
 import { pieces } from './registry';
 
-/**
- * Finishes on the parts of catalogue pieces (docs/design/realistic-render.md §5.7): a part names
- * a finish, its colour is the tint, and a type offers a choice of finishes as a parameter.
- */
-
 const group = { kind: 'placement', id: 'p' } as const;
 const drawn = (material: Parameters<typeof box>[4], color = '#806040') =>
   partItems([box([0, 0.5, 0], [1, 1, 1], color, 'body', material)], 'p', group)[0]!;
 
-/** Every set of values a type can be drawn with that differs in a choice: one option at a time. */
 function choices(type: CatalogType): ParamValues[] {
   const base = defaultParams(type);
   return [
@@ -68,7 +62,6 @@ describe('a part with a finish', () => {
     expect(item.material).toEqual({ transparent: true, opacity: 0.3 });
     expect(item.castShadow).toBe(false);
     expect(drawn({ finish: 'metal.brushed', roughness: 0.9 }).material).toBeUndefined();
-    // Without a finish the part's own settings stay.
     expect(drawn({ roughness: 0.9 }).material).toEqual({ roughness: 0.9 });
   });
 
@@ -95,7 +88,6 @@ describe('a part with a finish', () => {
     const [veneer, metal, plain] = meshes;
     expect(metal!.geometry.getAttribute('uv')).toBeUndefined();
     expect(plain!.geometry.getAttribute('uv')).toBeUndefined();
-    // A box projection in the part's own frame: the 2 m wide front runs from -1 to 1.
     const uv = veneer!.geometry.getAttribute('uv');
     const us = [...Array(uv.count).keys()].map((i) => uv.getX(i));
     expect(Math.min(...us)).toBeCloseTo(-1);
@@ -136,7 +128,6 @@ describe('the material of a part’s finish', () => {
     expect(glowing.emissiveIntensity).toBe(0.4);
     expect(plain.emissive.getHexString()).toBe('000000');
     expect(glowing.map).toBe(PLACEHOLDERS.color);
-    // The same slots as the plain one: the same shader program.
     expect(Object.keys(glowing).filter((k) => k.endsWith('Map') && glowing[k as 'map'])).toEqual(
       Object.keys(plain).filter((k) => k.endsWith('Map') && plain[k as 'map']),
     );

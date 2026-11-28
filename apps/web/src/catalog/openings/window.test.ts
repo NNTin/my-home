@@ -13,7 +13,6 @@ const ctx = (outside: 1 | -1 = 1): PieceContext => ({
   outside,
 });
 const of = (parts: Part[], role: Part['role']) => parts.filter((p) => p.role === role);
-/** The z range of a part. */
 const zs = (p: Part) => [p.center[2] - p.size[2] / 2, p.center[2] + p.size[2] / 2] as const;
 
 describe('windowParts', () => {
@@ -28,7 +27,6 @@ describe('windowParts', () => {
     expect(of(parts, 'sill')).toHaveLength(1);
     expect(of(parts, 'shutter')).toHaveLength(0);
     expect(of(parts, 'curtain')).toHaveLength(0);
-    // uPVC and boards are lacquer, the pane is glass; the lever and the board have rounded edges.
     expect(
       parts.filter((p) => p.role !== 'glass').every((p) => p.material?.finish === 'plastic.matt'),
     ).toBe(true);
@@ -61,11 +59,9 @@ describe('windowParts', () => {
       const [board] = of(parts, 'board');
       const [sill] = of(parts, 'sill');
       const frame = of(parts, 'frame')[0]!;
-      // Towards the outdoors, in local z: the sill beyond the facade, the board past the inner face.
       const out = (z: number) => z * outside;
       expect(Math.max(...zs(sill!).map(out))).toBeCloseTo(d / 2 + 0.05, 9);
       expect(Math.min(...zs(board!).map(out))).toBeCloseTo(-d / 2 - 0.03, 9);
-      // The frame is set back 12 cm from the facade and 7 cm deep.
       expect(Math.max(...zs(frame).map(out))).toBeCloseTo(d / 2 - 0.12, 9);
       expect(Math.min(...zs(frame).map(out))).toBeCloseTo(d / 2 - 0.19, 9);
     },
@@ -89,11 +85,9 @@ describe('windowParts', () => {
   it('puts the handle on the side the use asks for, as seen from the room', () => {
     const handleX = (over: ParamValues, outside: 1 | -1) =>
       of(windowParts(ID, values(over), ctx(outside)), 'handle')[0]!.center[0];
-    // Seen from the room, right is -x when the outdoors is +z, and +x when it is -z.
     expect(handleX({ handleSide: 'right' }, 1)).toBeLessThan(0);
     expect(handleX({ handleSide: 'left' }, 1)).toBeGreaterThan(0);
     expect(handleX({ handleSide: 'right' }, -1)).toBeGreaterThan(0);
-    // Two sashes: both handles towards the middle.
     const two = of(windowParts(ID, values({ sashes: 2 }), { ...ctx(), width: 1.6 }), 'handle');
     const plates = two.filter((h) => h.size[1] === 0.075).map((h) => h.center[0]);
     expect(plates).toHaveLength(2);
@@ -110,9 +104,7 @@ describe('windowParts', () => {
     expect(slats({ shutter: 'outside', shutterClosed: 0 })).toHaveLength(0);
     const [half] = slats({ shutter: 'outside', shutterClosed: 0.5 });
     expect(half!.size[1]).toBeCloseTo(0.5, 9);
-    // Hanging from the top of the hole.
     expect(half!.center[1] + half!.size[1] / 2).toBeCloseTo(0.5, 9);
-    // Box outside on the facade; inside a lid on the room side, the slats in the outer reveal.
     const box = (shutter: string) =>
       of(windowParts(ID, values({ shutter }), ctx()), 'shutter').find((p) => p.center[1] > 0.5)!;
     expect(zs(box('outside'))[0]).toBeCloseTo(0.18, 9);
@@ -132,18 +124,14 @@ describe('windowParts', () => {
         'curtain',
       ).find((p) => p.size[1] < 0.05)!;
     const top = (p: Part) => p.center[1] + p.size[1] / 2;
-    // Room to spare: 15 cm over the hole, as designed.
     expect(rod().center[1]).toBeCloseTo(0.5 + 0.15, 9);
     expect(rod(0.6).center[1]).toBeCloseTo(0.5 + 0.15, 9);
-    // The living room: head 2.25, ceiling 2.35, so 10 cm. The rod's top stays 3 cm under the ceiling.
     expect(top(rod(0.1))).toBeCloseTo(0.5 + 0.1 - 0.03, 9);
-    // The panels hang from the rod.
     const panels = of(
       windowParts(ID, values({ curtain: 'both' }), { ...ctx(), headroom: 0.1 }),
       'curtain',
     ).filter((p) => p.size[1] > 0.5);
     for (const p of panels) expect(top(p)).toBeLessThan(0.5 + 0.1);
-    // No room at all: the rod sits on the hole's top instead of above it.
     expect(rod(0).center[1]).toBeCloseTo(0.5 + 0.011, 9);
   });
 
@@ -154,12 +142,9 @@ describe('windowParts', () => {
     expect(open).toHaveLength(2);
     expect(open[0]!.center[1] - open[0]!.size[1] / 2).toBeCloseTo(-0.5 - 1.1 + 0.015, 9);
     const closed = panels({ curtain: 'both', curtainClosed: 1 });
-    // Closed, the two panels meet in the middle of the 1.5 m rod.
     expect(closed[0]!.size[0]).toBeCloseTo(0.75, 9);
     expect(closed[0]!.size[0]).toBeGreaterThan(open[0]!.size[0]);
-    // In the room, beyond the window board.
     for (const p of open) expect(zs(p)[1]).toBeLessThan(-0.18);
-    // One panel on the left as seen from the room: +x when the outdoors is +z.
     expect(panels({ curtain: 'left' })[0]!.center[0]).toBeGreaterThan(0);
     expect(panels({ curtain: 'right' })[0]!.center[0]).toBeLessThan(0);
   });

@@ -3,11 +3,6 @@ import { box, colorParam, numberParam } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
-/**
- * A wall cabinet: a lacquered carcass and a row of doors, flat (push to open) or with bar handles
- * of brushed metal near the bottom. Its frame starts at the cabinet's bottom, the back against the
- * wall (-z); the mounting height is the placement's (the type's `elevation` by default).
- */
 export default definePiece({
   id: 'kitchen.wall-cabinet',
   parts: (values) => {

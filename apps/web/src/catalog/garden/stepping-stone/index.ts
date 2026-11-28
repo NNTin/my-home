@@ -2,7 +2,6 @@ import { colorParam, lathe } from '../../parts';
 import { definePiece } from '../../types';
 import { roundDimensions, sizeOf } from '../../furniture/size';
 
-/** A round slab lying in the lawn, its top just above the grass and its upper edge worn round. */
 export default definePiece({
   id: 'garden.stepping-stone',
   parts: (values) => {

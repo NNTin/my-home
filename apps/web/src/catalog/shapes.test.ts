@@ -13,18 +13,12 @@ import { box, cylinder, extrude, lathe, roundedBox, tilted } from './parts';
 import { pieces } from './registry';
 import type { Part } from './types';
 
-/**
- * The part shapes of docs/design/realistic-render.md §8.2: rounded boxes, extruded outlines and
- * lathed profiles, from the helper to the geometry, and the three types that use them.
- */
-
 const geometryOf = (part: Part) => shapeGeometry(partShape(part).shape);
 const triangles = (g: BufferGeometry) =>
   (g.index ? g.index.count : g.getAttribute('position').count) / 3;
 const extent = (g: BufferGeometry) =>
   new Box3().setFromBufferAttribute(g.getAttribute('position') as never).getSize(new Vector3());
 
-/** Every triangle's own normal agrees with the normals of its corners: the faces look outwards. */
 function facesAgreeWithNormals(g: BufferGeometry) {
   const position = g.getAttribute('position');
   const normal = g.getAttribute('normal');
@@ -41,7 +35,6 @@ function facesAgreeWithNormals(g: BufferGeometry) {
       b.fromBufferAttribute(position, j).sub(a),
       c.fromBufferAttribute(position, k).sub(a),
     );
-    // A triangle at a lathe's axis or between a doubled point has no area and no side.
     if (face.length() < 1e-12) continue;
     n.fromBufferAttribute(normal, i)
       .add(b.fromBufferAttribute(normal, j))
@@ -93,7 +86,6 @@ describe('part helpers', () => {
   });
 
   it('an extruded outline turns about its origin, not about its middle', () => {
-    // Turned by -90°, the outline's x runs along the piece's z.
     const part = extrude(
       [1, 1, 1],
       [
@@ -130,7 +122,6 @@ describe('part helpers', () => {
       'body',
     );
     expect(part).toMatchObject({ shape: 'lathe', center: [0, 1.2, 0], size: [0.6, 0.4, 0.6] });
-    // A radius is never negative, and a module that gives one is told in development.
     expect(warn).toHaveBeenCalledWith('lathe: a negative radius is drawn as 0', expect.anything());
     warn.mockRestore();
     expect(part.shape === 'lathe' && part.profile).toEqual([
@@ -167,7 +158,6 @@ describe('the draw shapes of parts', () => {
       closed: true,
     });
     expect(c!.shape).toEqual({ kind: 'cylinder', diameter: 1, height: 2 });
-    // Elliptic: scaled along z.
     expect(c!.matrix[10]).toBe(0.5);
   });
 
@@ -196,7 +186,6 @@ describe('the draw shapes of parts', () => {
         '#112233',
         'body',
       ),
-      // A ring: it ends where it starts.
       lathe(
         [0, 0, 0],
         [
@@ -297,14 +286,12 @@ describe('the geometry of the part shapes', () => {
       p.fromBufferAttribute(position, i);
       n.fromBufferAttribute(normal, i);
       expect(n.length()).toBeCloseTo(1, 6);
-      // Every vertex lies `radius` out from the inner box, along its normal.
       const inner = p.clone().addScaledVector(n, -0.05);
       expect(Math.abs(inner.x)).toBeLessThanOrEqual(0.2 + 1e-6);
       expect(Math.abs(inner.y)).toBeLessThanOrEqual(0.1 + 1e-6);
       expect(Math.abs(inner.z)).toBeLessThanOrEqual(0.15 + 1e-6);
     }
     expect(facesAgreeWithNormals(g)).toBe(true);
-    // The flat of a face is flat: the vertices of the face's middle look straight out.
     const flat = [...Array(position.count).keys()].filter(
       (i) => Math.abs(normal.getY(i) - 1) < 1e-9,
     );
@@ -333,7 +320,6 @@ describe('the geometry of the part shapes', () => {
           .toArray()
           .map((n) => +n.toFixed(6)),
       ).toEqual([0.3, 0.4, 0.5]);
-      // Two caps of n - 2 triangles and two triangles a side.
       expect(triangles(g)).toBe(4 * o.length - 4);
       expect(facesAgreeWithNormals(g)).toBe(true);
     }
@@ -362,7 +348,6 @@ describe('the geometry of the part shapes', () => {
     ).toEqual([0.6, 0.4, 0.6]);
     expect(triangles(g)).toBe(5 * 24 * 2);
     expect(facesAgreeWithNormals(g)).toBe(true);
-    // A point given twice is a sharp edge: the base looks straight down right up to its rim.
     const [position, normal] = [g.getAttribute('position'), g.getAttribute('normal')];
     const base = [...Array(position.count).keys()].filter((i) => normal.getY(i) < -0.999);
     expect(base.some((i) => Math.hypot(position.getX(i), position.getZ(i)) > 0.19)).toBe(true);
@@ -372,7 +357,6 @@ describe('the geometry of the part shapes', () => {
     for (const type of catalog.types) {
       for (const part of previewParts(type)) {
         const size = extent(geometryOf(part)).toArray();
-        // An elliptic cylinder is a round one scaled along z.
         if (part.shape === 'cylinder') size[2] = part.size[2];
         size.forEach((n, i) => expect(n, `${type.id} ${part.shape}`).toBeCloseTo(part.size[i]!, 6));
       }
@@ -434,7 +418,6 @@ describe('the new shapes on the piece page', () => {
         '#112233',
         'post',
       ),
-      // Beside the plane: not cut.
       lathe(
         [2, 0, 0],
         [
@@ -452,7 +435,6 @@ describe('the new shapes on the piece page', () => {
     ).toEqual([
       ['body', -0.2, 0.2, 0, 1],
       ['detail', 0.85, 1.15, 0, 0.2],
-      // The chord of a circle of radius 0.5 at 0.3 from its middle: ±0.4.
       ['post', 1.6, 2.4, 0, 1],
     ]);
   });
@@ -477,7 +459,6 @@ describe('the types rebuilt with the new shapes', () => {
       (p) => p.shape === 'extrude',
     );
     expect(hooks).toHaveLength(18);
-    // A hook hangs in front of the rail, below it, its side view across the wall.
     const rail = shapesOf('kitchen.wall-shelf', { rail: 'hooks' })[1]!;
     for (const hook of hooks) {
       expect(hook.rotationY).toBe(-Math.PI / 2);
@@ -517,26 +498,22 @@ describe('the types rebuilt with the new shapes', () => {
       const size = furnitureSize(values);
       const resolved = furniture.resolve(id)!;
       expect(resolved.size).toEqual(size);
-      // The footprint is the rectangle or the ellipse of the size.
       const xs = resolved.footprint.map((p) => p[0]);
       const zs = resolved.footprint.map((p) => p[1]);
       expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(size.width);
       expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(size.depth);
       const lines = pieces.get(id)!.dimensions(values, previewContext(type, values));
       expect(lines[0]!.value).toBe(size.width);
-      // No part reaches out of the footprint's box.
       const { min, max } = boundsOf(resolved.parts);
       expect(min[0]).toBeGreaterThanOrEqual(-size.width / 2 - 1e-9);
       expect(max[0]).toBeLessThanOrEqual(size.width / 2 + 1e-9);
       expect(min[2]).toBeGreaterThanOrEqual(-size.depth / 2 - 1e-9);
-      // The microwave's keys and its dial stand off its front.
       expect(max[2]).toBeLessThanOrEqual(size.depth / 2 + 0.02);
     },
   );
 });
 
 describe('triangles per type', () => {
-  /** A type's triangles at its default size, as the viewer merges it. */
   const trianglesOf = (id: string) =>
     partBatches(previewParts(catalog.get(id)!)).reduce((n, m) => n + m.triangles, 0);
 

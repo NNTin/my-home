@@ -7,13 +7,6 @@ import { drawList, partItems, type DrawItem } from '../builder/drawList';
 import { goldenJson } from '../test/drawRecords';
 import { furniture, unknownParts } from './furniture';
 
-/**
- * Golden draw lists (see `goldenJson`): the ordered draw items of the home, of the mock home and
- * of each catalogue type at its default size. They must not change unless a PR changes a design
- * on purpose; such a PR updates them (`vitest -u`) and says so. See docs/adding-piece-type.md.
- */
-
-/** The types at their default size, each in its own frame; then an unknown type. */
 function typeItems(types = furniture.categories.flatMap((c) => c.types)): DrawItem[] {
   const size = { width: 0.6, depth: 0.6, height: 0.6 };
   return [

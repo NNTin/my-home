@@ -5,11 +5,6 @@ import { roundDimensions, sizeOf } from '../size';
 
 const TOP = 0.04;
 
-/**
- * A round top on a turned pedestal: a wide foot, a column that swells in its lower half, and a
- * plate under the top. The top is oak veneer stained to its colour, or lacquer for a colour
- * lighter than oak; the pedestal is lacquered (a grain does not go round a turning).
- */
 export default definePiece({
   id: 'furniture.table',
   parts: (values) => {

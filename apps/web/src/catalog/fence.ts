@@ -4,18 +4,13 @@ import { EPS, rotationFor } from '../geom/plan';
 
 type FenceKind = NonNullable<HomeModel['fences']>[number]['kind'];
 
-/** The sizes a fence line is built with. A gate takes them from its type's parameters. */
 export interface FenceSpec {
-  /** Posts are square: this wide and deep. */
   postSize: number;
-  /** How far a post stands above its panels. */
   postExtra: number;
   panelDepth: number;
-  /** Posts stand at most this far apart. */
   bay: number;
 }
 
-/** Fence posts stand at most this far apart (fences other than gates). */
 export const FENCE_BAY = 2.5;
 const FENCE_POST: Record<Exclude<FenceKind, 'gate'>, number> = {
   'chain-link': 0.08,
@@ -30,11 +25,6 @@ export const fenceSpec = (kind: Exclude<FenceKind, 'gate'>): FenceSpec => ({
   bay: FENCE_BAY,
 });
 
-/**
- * Posts and panels along a fence line through `points`. The ground runs linearly from `start` to
- * `end` along the whole path; each bay's panel is level, at the ground height of its middle, so a
- * fence on a slope steps down bay by bay.
- */
 export function fenceLine(
   id: string,
   points: Vec2[],
@@ -53,7 +43,6 @@ export function fenceLine(
 
   const posts: (Box & { id: string })[] = [];
   const panels: (Box & { id: string })[] = [];
-  // Neighbouring panels differ by at most this much in height; posts cover half of it each way.
   const step = (Math.abs(end - start) / Math.max(total, EPS)) * spec.bay;
   const post = ([x, z]: Vec2, distance: number, rotationY: number) => {
     const ground = groundAt(distance);
@@ -89,7 +78,6 @@ export function fenceLine(
   return { posts, panels };
 }
 
-/** A board, lath or rail of a fence: an outline in its bay's upright plane, `depth` thick. */
 export interface FenceSlat {
   id: string;
   center: Vec3;
@@ -98,20 +86,12 @@ export interface FenceSlat {
   outline: Vec2[];
 }
 
-/** Boards, laths and rails are this thick. */
 const SLAT_DEPTH = 0.02;
-/** A privacy fence: upright boards this wide, a centimetre apart, their tops a little uneven. */
 const BOARD = 0.11;
-/**
- * A trellis: laths 3 cm wide in a diagonal lattice, this far apart along the bay. A lath leans
- * at 45 degrees, so it takes the square root of two times its width of the bay's length.
- */
 const LATH = 0.03 * Math.SQRT2;
 const LATTICE = 0.16;
-/** The rails a wire mesh hangs between. */
 const RAIL = 0.04;
 
-/** What is left of a convex outline where `a x + b y <= c`. */
 const cut = (outline: Vec2[], a: number, b: number, c: number): Vec2[] =>
   outline.flatMap((p, i) => {
     const q = outline[(i + 1) % outline.length]!;
@@ -124,12 +104,6 @@ const cut = (outline: Vec2[], a: number, b: number, c: number): Vec2[] =>
     return kept;
   });
 
-/**
- * What fills the bays of a fence between its posts (docs/design/realistic-render.md §8.3):
- * upright boards (privacy), a diagonal lattice cut to the bay (trellis), or the two rails of a
- * wire mesh (chain-link; the mesh itself is the bay's translucent panel). Outlines are in the
- * panel's own frame, about its middle.
- */
 export function fenceSlats(
   kind: Exclude<FenceKind, 'gate'>,
   panels: (Box & { id: string })[],

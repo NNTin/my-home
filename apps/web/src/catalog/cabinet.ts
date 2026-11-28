@@ -2,27 +2,13 @@ import type { Vec2 } from '../geom/types';
 import { box, extrude, shade, strip, veneerTint } from './parts';
 import type { Part, PartMaterial } from './types';
 
-/** Shared pieces of cabinets (kitchen units, the shoe cabinet), in the furniture frame. */
-
-/** Lacquer and laminate: carcasses and fronts. */
 export const LACQUER: PartMaterial = { finish: 'plastic.matt' };
-/**
- * Dark hardware: handles, rails, hooks, taps. The part's colour tints the metal. A metal mirrors
- * what is around it, and under a ceiling that is little (docs/design/realistic-render.md D81): a
- * part in a bright steel or chrome colour is `LACQUER`, or it reads as charcoal.
- */
 export const METAL: PartMaterial = { finish: 'metal.brushed' };
 
-/** Glass and glass ceramic: glossy, and see-through only where the part says `transparent`. */
 export const GLASS: PartMaterial = { finish: 'glass.clear' };
 
-/** Cloth and woven mesh: a sling seat, a cushion. The weave is a relief; the part's colour shows. */
 export const FABRIC: PartMaterial = { finish: 'fabric.weave' };
 
-/**
- * A wooden board's colour and finish: oak veneer stained to `color`, or lacquer where the colour
- * is lighter than oak (`veneerTint`).
- */
 export function wood(color: string): { color: string; material: PartMaterial } {
   const stain = veneerTint(color);
   return stain
@@ -30,29 +16,18 @@ export function wood(color: string): { color: string; material: PartMaterial } {
     : { color, material: LACQUER };
 }
 
-/** Board thickness of carcasses and fronts. */
 export const BOARD = 0.018;
-/** The gap between neighbouring fronts. */
 export const FRONT_GAP = 0.003;
 
 export const clamp = (value: number, min: number, max: number) =>
   min > max ? (min + max) / 2 : Math.min(max, Math.max(min, value));
 
-/**
- * The centre (local x) of an inset of `size` placed `at` metres from the left end of a run `width`
- * long, kept inside the run.
- */
 export const alongRun = (at: number, size: number, width: number) =>
   clamp(at, size / 2, width - size / 2) - width / 2;
 
-/** How many parts of at least `min` metres fit across `width`, between 1 and `wanted`. */
 export const fittingParts = (wanted: number, width: number, min: number) =>
   Math.max(1, Math.min(Math.round(wanted), Math.floor(width / min)));
 
-/**
- * An open box (sides, top, bottom and back) whose front is open at z = `front`, standing on
- * `bottom`: what shows through a glass door or an open shelf.
- */
 export function carcass(
   w: number,
   bottom: number,
@@ -76,10 +51,8 @@ export function carcass(
   ];
 }
 
-/** How far a bar handle stands off its front, the bar's thickness and its width. */
 const HANDLE = { reach: 0.03, gauge: 0.007, width: 0.011 };
 
-/** A bar handle seen along its width: two short posts and the bar, `length` over all. */
 const handleOutline = (length: number): Vec2[] => {
   const [end, out] = [length / 2 - HANDLE.gauge / 2, HANDLE.reach - HANDLE.gauge / 2];
   return strip(
@@ -93,10 +66,6 @@ const handleOutline = (length: number): Vec2[] => {
   );
 };
 
-/**
- * A bar handle on two posts, of brushed metal unless a `material` is given, centred on (x, y) and standing off a front at
- * z = `face`: lying, or `upright`.
- */
 export function handle(
   x: number,
   y: number,
@@ -108,7 +77,6 @@ export function handle(
 ): Part {
   const outline = handleOutline(length);
   if (upright)
-    // Seen from its side: the outline's x runs out of the front (-π/2 lays it along z).
     return extrude(
       [x, y, face],
       outline.map(([along, out]): Vec2 => [out, along]),
@@ -118,7 +86,6 @@ export function handle(
       -Math.PI / 2,
       material,
     );
-  // Seen from above and laid down: the outline's y becomes the piece's z.
   return {
     ...extrude(
       [x, y - HANDLE.reach / 2, face + HANDLE.reach / 2],
@@ -133,11 +100,6 @@ export function handle(
   };
 }
 
-/**
- * A row of `count` doors across `width` (centred on x = 0), from `bottom` to `top`, their faces at
- * z = `face`. The handles (when a colour is given) sit on the opening edges: a single door opens
- * on its left, a pair in the middle, and an even row is pairs.
- */
 export function doors(
   count: number,
   width: number,
@@ -162,7 +124,6 @@ export function doors(
       ),
     );
     if (bar) {
-      // An even row is pairs, an odd one opens towards its middle.
       const side = count === 1 ? -1 : count % 2 ? (i < count / 2 ? 1 : -1) : i % 2 ? -1 : 1;
       const x = cx + side * (dw / 2 - 0.04);
       parts.push(handle(x, bar.y, face, bar.length, bar.color, true));

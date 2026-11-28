@@ -21,7 +21,6 @@ describe('garden pieces', () => {
     expect(flowers).toHaveLength(14);
     expect(plain.filter((p) => p.role === 'detail')).toHaveLength(0);
     expect(flowers.every((p) => p.color === '#c23b4e')).toBe(true);
-    // Out on the bush, not hidden in it: at least as far out as the slice they sit on.
     for (const f of flowers) expect(Math.hypot(f.center[0], f.center[2])).toBeGreaterThan(0.1);
   });
 
@@ -87,7 +86,6 @@ describe('garden pieces', () => {
   });
 });
 
-/** The garden pieces as rebuilt for docs/design/realistic-render.md step 6b. */
 describe('the rebuilt garden pieces', () => {
   const trianglesOf = (parts: Part[]) => partBatches(parts).reduce((n, m) => n + m.triangles, 0);
 
@@ -131,7 +129,6 @@ describe('the rebuilt garden pieces', () => {
       const parts = draw(id, overrides);
       expect(partBatches(parts)).toHaveLength(meshes);
       expect(trianglesOf(parts)).toBeLessThanOrEqual(BUDGETS.trianglesPerPiece);
-      // A leaning leg or blade dips a few millimetres into the ground at its foot.
       expect(boundsOf(parts).min[1]).toBeGreaterThanOrEqual(-0.01);
       for (const part of parts)
         for (const n of [...part.center, ...part.size]) expect(Number.isFinite(n)).toBe(true);
@@ -156,7 +153,6 @@ describe('the rebuilt garden pieces', () => {
     const type = catalog.get(id)!;
     const size = furnitureSize(effectiveParams(type, overrides).values);
     const { min, max } = boundsOf(draw(id, overrides));
-    // Flowers stand a few centimetres proud of the leaves.
     const slack = id === 'garden.shrub' ? 0.06 : 1e-6;
     expect(min[0]).toBeGreaterThanOrEqual(-size.width / 2 - slack);
     expect(max[0]).toBeLessThanOrEqual(size.width / 2 + slack);
@@ -176,7 +172,6 @@ describe('the rebuilt garden pieces', () => {
       const ends = blocks.map((b) => [b.center[0] - b.size[0] / 2, b.center[0] + b.size[0] / 2]);
       expect(ends[0]![0]).toBeCloseTo(-size.width / 2);
       expect(ends.at(-1)![1]).toBeCloseTo(size.width / 2);
-      // Nothing floats: each block overlaps the one before it, and all stand on the ground.
       ends.slice(1).forEach(([from], i) => expect(from).toBeLessThan(ends[i]![1]! - 0.1));
       for (const b of blocks) {
         expect(b.center[1] - b.size[1] / 2).toBeCloseTo(0);
@@ -198,11 +193,9 @@ describe('the rebuilt garden pieces', () => {
       const values = effectiveParams(type, overrides).values;
       const size = furnitureSize(values);
       const [trunk, middle, ...clumps] = draw('garden.tree', overrides);
-      // The clear height is the parameter's, or at most six tenths of the tree.
       const clear = Math.min(Number(values.trunkHeight), size.height * 0.6);
       expect(trunk!.role).toBe('post');
       expect(middle!.center[1] - middle!.size[1] / 2).toBeCloseTo(clear);
-      // Nothing floats: the trunk ends inside the crown's middle, and every clump starts in it.
       expect(trunk!.size[1]).toBeGreaterThan(clear + 0.1);
       expect(trunk!.size[1]).toBeLessThan(middle!.center[1] + middle!.size[1] / 2);
       expect(clumps).toHaveLength(6);
@@ -214,7 +207,6 @@ describe('the rebuilt garden pieces', () => {
       const { min, max } = boundsOf([trunk!, middle!, ...clumps]);
       expect(max[1]).toBeCloseTo(size.height);
       expect(max[0] - min[0]).toBeGreaterThan(size.width * 0.9);
-      // Open, like the pergola: one walks and sits under a tree.
       expect(type.footprint).toBe('none');
     },
   );
@@ -226,10 +218,8 @@ describe('the rebuilt garden pieces', () => {
     expect(tubes.every((p) => p.material?.finish === 'metal.brushed')).toBe(true);
     const sling = parts.filter((p) => p.material?.finish === 'fabric.weave');
     expect(sling).toHaveLength(2);
-    // The armrests lie 20 cm over the seat.
     const { max } = boundsOf([tubes[0]!]);
     expect(max[1]).toBeCloseTo(0.45 + 0.2 + 0.0125);
-    // The frame stands on the ground at the footprint's front.
     const all = boundsOf(parts);
     expect(all.max[2]).toBeCloseTo(0.31);
     expect(all.max[1]).toBeCloseTo(1.05, 1);
@@ -248,7 +238,6 @@ describe('the rebuilt garden pieces', () => {
     const slats = parts.filter((p) => p.rotationY === Math.PI / 2);
     expect(slats).toHaveLength(4);
     expect(slats.every((p) => p.material?.finish === 'wood.veneer')).toBe(true);
-    // The default grey is lighter than oak: lacquer.
     expect(draw('garden.bench')[0]!.material).toEqual({ finish: 'plastic.matt' });
   });
 
@@ -258,7 +247,6 @@ describe('the rebuilt garden pieces', () => {
     expect(roof.role).toBe('panel');
     expect(roof.shape).toBe('extrude');
     expect(roof.size[0]).toBeCloseTo(3.2 + 0.1);
-    // Waves of 1.2 cm to each side, 4 mm thick: more than a flat sheet, far less than a rafter.
     expect(roof.size[1]).toBeGreaterThan(0.024);
     expect(roof.size[1]).toBeLessThan(0.035);
     expect(roof.rotationX).toBeCloseTo(Math.atan2(2.45 - 2.15, 2.6));
@@ -269,7 +257,6 @@ describe('the rebuilt garden pieces', () => {
     const glass = boundsOf([table.at(-1)!]);
     for (const rail of table.filter((p) => p.role === 'frame' && p.size[1] === 0.05))
       expect(rail.center[1] + rail.size[1] / 2).toBeCloseTo(glass.min[1]);
-    // Along the roof's normal the sheet's troughs are where the rafters' tops are (2 mm in them).
     const pergola = draw('garden.pergola');
     const sheet = pergola.at(-1)!;
     const rafter = pergola.find((p) => p.rotationX !== undefined && p.role === 'frame')!;
@@ -279,14 +266,12 @@ describe('the rebuilt garden pieces', () => {
     expect(sheet.center[1] - sheet.size[1] / 2).toBeGreaterThan(
       rafter.center[1] + rafter.size[1] / 2 - 0.005,
     );
-    // The bench's posts stand behind the back slats and touch them.
     const bench = draw('garden.bench');
     const posts = bench.filter((p) => p.rotationX !== undefined && p.role === 'frame');
     const slats = bench.filter((p) => p.rotationX !== undefined && p.role === 'body');
     expect(posts).toHaveLength(2);
     expect(slats).toHaveLength(3);
     const middle = slats[1]!;
-    // At the middle slat's height the post's centre line is this far behind the slat's.
     const at = (p: Part, y: number) => p.center[2] + (y - p.center[1]) * Math.tan(-0.2);
     const behind = at(middle, middle.center[1]) - at(posts[0]!, middle.center[1]);
     expect(behind).toBeGreaterThan(0.02);
@@ -300,7 +285,6 @@ describe('the rebuilt garden pieces', () => {
     expect(leaves.every((p) => p.shape === 'lathe')).toBe(true);
     const flowers = parts.filter((p) => p.role === 'detail');
     for (const f of flowers) {
-      // Within a clump's box, grown by the flower.
       const on = leaves.slice(1).some((c) => {
         const { min, max } = boundsOf([c]);
         return [0, 1, 2].every(
@@ -329,7 +313,6 @@ describe('the rebuilt garden pieces', () => {
     expect(right[1]!).toBeLessThan(right[2]!);
     expect(right[2]).toBeCloseTo(0.4);
     expect(boundsOf(parts).min[0]).toBeCloseTo(-0.4);
-    // The cut lies inside the bark.
     expect(parts[4]!.size[0]).toBeLessThan(parts[0]!.size[0]);
   });
 

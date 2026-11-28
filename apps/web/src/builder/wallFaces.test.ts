@@ -9,9 +9,6 @@ import { groupShown, shellItems } from './drawList';
 import { defaultVisibility, visibleScene, wholeVisibility } from './visibility';
 import { faceRegions, wallFaceShapes, type WallCut, type WallFacesInput } from './wallFaces';
 
-// Walls drawn face by face (docs/design/realistic-render.md §8.1): one polygon per face, so a
-// wall with openings has no seams.
-
 const realModel = HomeModel.parse(structuredClone(realHomeJson));
 const home = buildHome(realModel);
 const mock = buildHome(HomeModel.parse(structuredClone(mockHomeJson)));
@@ -27,7 +24,6 @@ const area = (p: readonly (readonly number[])[]) =>
       return sum + x! * ny! - nx! * y!;
     }, 0),
   ) / 2;
-/** The area of a face polygon in the wall's (x, y): its outline without its holes. */
 const faceArea = (f: { outline: Vec3[]; holes: Vec3[][] }) =>
   area(f.outline) - f.holes.reduce((sum, h) => sum + area(h), 0);
 
@@ -90,7 +86,6 @@ describe('a wall face without its openings', () => {
     expect(region!.holes).toEqual([]);
     expect(region!.outline).toHaveLength(8);
     expect(area(region!.outline)).toBeCloseTo(4 * 2.5 - 0.8 * 2, 9);
-    // Anticlockwise, like every outline.
     const signed = region!.outline.reduce((sum, [x, y], i, all) => {
       const [nx, ny] = all[(i + 1) % all.length]!;
       return sum + x * ny - nx * y;
@@ -138,7 +133,6 @@ describe('the faces of one wall', () => {
       const g = shapeGeometry({ kind: 'polygon', outline: f.outline, holes: f.holes });
       const normal = g.getAttribute('normal');
       const [x, y, z] = f.outline[0]!;
-      // A reveal looks into its opening, away from the solid wall beside it.
       const from: Vec3 = f.part === 'reveal' ? [f.id.includes('w:') ? 1.5 : 3, 1.5, 0] : inside;
       const away =
         (x - from[0]) * normal.getX(0) + (y - from[1]) * normal.getY(0) + z * normal.getZ(0);
@@ -165,10 +159,8 @@ describe('the faces of one wall', () => {
       expect(f.finish).toBe(front ? paint : facade);
       expect(f.openingId).toBe('w');
       const zs = f.outline.map((p) => p[2]);
-      // From the long face to the middle of the wall, where the frame stands.
       expect([Math.min(...zs), Math.max(...zs)]).toEqual(front ? [0, 0.12] : [-0.12, 0]);
     }
-    // A door has no sill: its reveal is the two jambs and the head.
     const door = wallFaceShapes(wall({ cuts: [cut('d', 1, 1.8, 0, 2)] }));
     expect(door.filter((f) => f.part === 'reveal').map((f) => f.id.split(':')[2])).toEqual([
       'left-front',
@@ -197,13 +189,11 @@ describe('the faces of one wall', () => {
     const corners = (f: (typeof faces)[number]) => [f.outline, ...f.holes].flat();
     const long = faces.filter((f) => f.part === 'front' || f.part === 'back');
     const longCorners = new Set(long.flatMap(corners).map(key));
-    // Every corner of a reveal, a top or an end that lies in a long face's plane is a corner there.
     for (const f of faces.filter((x) => x.part !== 'front' && x.part !== 'back')) {
       for (const p of corners(f).filter((q) => Math.abs(q[2]) === 0.12)) {
         expect(longCorners.has(key(p)), `${f.id} ${key(p)}`).toBe(true);
       }
     }
-    // And the other way round, along the top: where two rooms meet, the top has a vertex.
     const top = faces.find((f) => f.part === 'top')!;
     expect(top.outline.map(key)).toContain('2.3,2.5,0.12');
     expect(top.outline.map(key)).not.toContain('2.3,2.5,-0.12');
@@ -218,7 +208,6 @@ describe('the faces of one wall', () => {
   });
 
   it('under a pitched roof the long faces and the top follow the roof', () => {
-    // A gable end: the roof rises to the middle of the wall and falls again.
     const chain: Vec2[] = [
       [0, 1],
       [2, 2.5],
@@ -230,7 +219,6 @@ describe('the faces of one wall', () => {
     const tops = faces.filter((f) => f.part === 'top');
     expect(tops).toHaveLength(2);
     expect(tops[0]!.outline.map((p) => p[1])).toEqual([1, 2.5, 2.5, 1]);
-    // The ends are as high as the roof is there.
     expect(Math.max(...faces.find((f) => f.id === 'start')!.outline.map((p) => p[1]))).toBe(1);
   });
 });
@@ -274,7 +262,6 @@ describe('the wall faces of a home', () => {
   );
 
   it('a long face is the wall’s rectangle without its openings, whatever rooms it borders', () => {
-    // The walls of the two lower levels: none is trimmed by the roof.
     for (const w of realModel.walls.filter((x) => x.levelId !== 'first-floor')) {
       const openings = realModel.openings.filter((o) => o.wallId === w.id);
       const open = openings.reduce((sum, o) => sum + o.width.value * o.height.value, 0);
@@ -282,7 +269,6 @@ describe('the wall faces of a home', () => {
         const faces = home.wallFaces.filter((f) => f.wallId === w.id && f.part === part);
         const drawn = faces.reduce((sum, f) => sum + faceArea(f), 0);
         expect(drawn, `${w.id} ${part}`).toBeCloseTo(wallLength(w) * w.height.value - open, 6);
-        // A window is a hole, a door a notch: never a stretch of its own.
         const windows = openings.filter((o) => o.sill.value > 0).length;
         expect(
           faces.reduce((n, f) => n + f.holes.length, 0),
@@ -293,14 +279,12 @@ describe('the wall faces of a home', () => {
   });
 
   it('where two walls go on in one line, no end face stands between them', () => {
-    // The corridor's north wall is two walls of the model, end to end.
     const a = home.wallFaces.filter((f) => f.wallId === 'souterrain-wall-work-room-corridor');
     const b = home.wallFaces.filter((f) => f.wallId === 'souterrain-wall-bath-room-corridor');
     expect(a.some((f) => f.part === 'end')).toBe(false);
     expect(b.filter((f) => f.part === 'end').map((f) => f.id)).toEqual([
       'souterrain-wall-bath-room-corridor/end',
     ]);
-    // That one end stands free in the corridor, towards the kitchen, and is drawn like its walls.
     expect(b.find((f) => f.part === 'end')).toMatchObject({
       roomId: 'souterrain-corridor',
       finish: { finish: 'plaster.fine' },
@@ -333,16 +317,12 @@ describe('the wall faces of a home', () => {
     const whole = wholeVisibility(home);
     const cutaway = defaultVisibility(home);
     const group = (levelId: string) => ({ kind: 'cut' as const, levelId });
-    // The first view looks into the souterrain: its wall tops show.
     expect(groupShown(group('souterrain'), home, cutaway)).toBe(true);
     expect(groupShown(group('ground-floor'), home, cutaway)).toBe(false);
-    // The closed house: every top is under the level above or the roof.
     for (const level of home.levels) expect(groupShown(group(level.id), home, whole)).toBe(false);
-    // Without the roof the attic's walls end in cut faces.
     const open = { ...whole, maxLevelIndex: home.levels.length - 1 };
     expect(groupShown(group('first-floor'), home, open)).toBe(true);
     expect(groupShown(group('ground-floor'), home, open)).toBe(false);
-    // The descriptors of a visibility follow the same rule.
     const parts = (v: typeof whole) => new Set(visibleScene(home, v).wallFaces.map((f) => f.part));
     expect(parts(whole).has('top')).toBe(false);
     expect(parts(cutaway).has('top')).toBe(true);

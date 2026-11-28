@@ -7,7 +7,6 @@ import { buildHome } from './buildHome';
 import type { Vec2 } from '../geom/types';
 import { toOutline } from '../geom/plan';
 
-/** A part's centre on the plan: the opening's rotation about y (three.js), then its position. */
 function planPoint(
   center: [number, number, number],
   at: [number, number, number],
@@ -55,7 +54,6 @@ describe('the curtain rod in the real home', () => {
       (o) => o.id === id,
     )!;
     const rod = built.parts.find((p) => p.role === 'curtain' && p.size[1] < 0.05)!;
-    // Above the floor: the opening's centre height plus the rod's top in the opening's frame.
     const rodTop = opening.sill.value + opening.height.value / 2 + rod.center[1] + rod.size[1] / 2;
     expect(rodTop).toBeLessThanOrEqual(level.height.value - 0.03 + 1e-9);
     expect(rodTop).toBeGreaterThan(opening.sill.value + opening.height.value);

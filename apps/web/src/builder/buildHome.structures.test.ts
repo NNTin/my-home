@@ -40,7 +40,6 @@ describe('slopes', () => {
     expect(slope.slope).toMatchObject({ high: -0.05, low: -1.65 });
     const path = scene.outdoorAreas.find((a) => a.id === 'garden-divider')!;
     expect(path.slope!.low).toBeCloseTo(-1.65 + SURFACE_OFFSET);
-    // Flat patches stay flat.
     expect(scene.terrain.find((t) => t.id === 'terrain-lower')!.slope).toBeUndefined();
   });
 });
@@ -60,7 +59,6 @@ describe('outbuildings', () => {
     expect(new Set(b.walls.map((w) => w.id.split(':')[1]))).toEqual(new Set(['0', '1', '2', '3']));
     const door = b.openings[0]!;
     expect(door.type).toBe('garage-door');
-    // Edge 0 runs east along z = -5.02 from x = -4.73; the door is 0.45 m in and 2.5 m wide.
     expect(door.center[0]).toBeCloseTo(-4.73 + 0.45 + 1.25);
     expect(door.center[1]).toBeCloseTo(-0.2 + 1.05);
     expect(door.center[2]).toBeCloseTo(-5.02);
@@ -102,11 +100,8 @@ describe('outbuildings', () => {
   it('bound their rotated walls exactly, without terrain around them', () => {
     const model = home();
     model.terrain.patches = model.terrain.patches.filter((p) => p.id === 'terrain-light-well');
-    // A flat roof keeps the house within its footprint (z >= -10.77), no overhang.
     model.building.roof = { type: 'flat' };
     const { min } = buildHome(model).bounds;
-    // The garage's outside faces reach x -4.85 and z -10.95 (its walls along z included); wall
-    // centres alone would give -10.83.
     expect(min[0]).toBeCloseTo(-4.85);
     expect(min[2]).toBeCloseTo(-10.95);
   });
@@ -121,7 +116,6 @@ describe('roof windows', () => {
     expect(w).toMatchObject({ id: 'roof-window-south', levelId: 'first-floor', rotationY: 0 });
     expect(w!.tilt).toBeCloseTo((29 * Math.PI) / 180);
     expect(w!.size).toEqual([0.8, expect.any(Number), 1.35]);
-    // Along the ridge from the footprint's west end; on the south (max z) plane.
     expect(w!.center[0]).toBeCloseTo(0.18 + 7.92 + 0.4);
     expect(w!.center[2]).toBeGreaterThan(gable.ridge);
     const top = roofUnderside(gable, w!.center[2]) + gable.thickness * Math.hypot(1, gable.slope);
@@ -138,7 +132,6 @@ describe('roof windows', () => {
     expect(size[0]).toBeCloseTo(1.3);
     expect(size[2]).toBeCloseTo(0.8);
     expect(center[1] + size[1] / 2).toBeCloseTo(7.05);
-    // Its foot is inside the roof where the roof is lowest under it: no gap on the lower side.
     const t = gable.thickness * Math.hypot(1, gable.slope);
     const lowest = roofUnderside(gable, center[2] - size[2] / 2) + t;
     expect(center[1] - size[1] / 2).toBeLessThan(lowest);

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { previewContext } from '../catalog-page/preview';
 import { pieces } from './registry';
 
-/** The values with every basic count at its maximum: the most lines a type draws. */
 function mostLines(type: CatalogType): ParamValues {
   const values = defaultParams(type);
   for (const [key, spec] of Object.entries(type.params)) {
@@ -22,7 +21,6 @@ describe('dimensions of every piece module', () => {
       for (const values of [defaultParams(type), mostLines(type)]) {
         const lines = linesOf(type, values);
         expect(lines.length).toBeGreaterThan(0);
-        // The 3D overlay draws at most 8 labels (drei <Html> is costly on phones).
         expect(lines.length).toBeLessThanOrEqual(8);
         for (const line of lines) {
           expect(line.value).toBeGreaterThan(0);
@@ -74,7 +72,6 @@ describe('dimensions of every piece module', () => {
   ])('%s: each %s line (%i) spans a gap between the drawn jambs and mullions', (id, key, n) => {
     const type = catalog.get(id)!;
     const values = { ...defaultParams(type), [key]: n };
-    // Wide enough for every count; a 7 cm frame member.
     const ctx = { width: 1.4, height: 1.4, wallDepth: 0.36 };
     const module = pieces.get(id)!;
     const members = module

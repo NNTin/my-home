@@ -4,14 +4,8 @@ import { sizeOf } from '../../furniture/size';
 import { bushProfile } from '../plants';
 import { jitter } from '../random';
 
-/** The masses of leaves that grow out of the crown's middle. */
 const CLUMPS = 6;
 
-/**
- * A broadleaved tree: a trunk that tapers into its crown, and a crown made like a shrub's, a
- * rounded middle with clumps of leaves growing out of it all round. The crown starts where the
- * trunk's clear height ends, at most six tenths of the way up.
- */
 export default definePiece({
   id: 'garden.tree',
   parts: (values) => {
@@ -21,7 +15,6 @@ export default definePiece({
     const crown = h - clear;
     const girth = Math.min(0.5, 0.05 + h * 0.025);
     return [
-      // Into the crown by a third of it: no leaf mass hangs free of the trunk.
       lathe(
         [0, 0, 0],
         [
@@ -37,7 +30,6 @@ export default definePiece({
       lathe([0, clear, 0], bushProfile(w * 0.36, crown * 0.96, 0.25), leaf, 'body'),
       ...Array.from({ length: CLUMPS }, (_, i) => {
         const a = ((i + jitter(i) * 0.6) / CLUMPS) * 2 * Math.PI;
-        // A clump stands out to the crown's width; the first reaches the tree's top.
         const radius = w * (0.2 + 0.06 * jitter(i + 20));
         const reach = w / 2 - radius;
         const bottom = clear + crown * (0.02 + 0.2 * jitter(i + 40));

@@ -8,10 +8,6 @@ const SLAT = 0.025;
 const LEG = 0.06;
 const LEAN = 0.2;
 
-/**
- * A slatted bench of timber: two leg frames with a rail under the seat, a seat of slats (the
- * grain along them) and a leaning slatted backrest in front of two posts at the back (-z).
- */
 export default definePiece({
   id: 'garden.bench',
   parts: (values) => {

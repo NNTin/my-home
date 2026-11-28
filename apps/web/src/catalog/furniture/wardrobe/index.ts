@@ -3,13 +3,8 @@ import { box, colorParam, shade } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
-/** The plinth under the doors, standing back from them. */
 const PLINTH = 0.06;
 
-/**
- * A wardrobe: the carcass on a plinth, under a top that stands a little proud, and pairs of doors
- * (one pair for each 1.2 m of width, at least one) with bar handles where each pair meets.
- */
 export default definePiece({
   id: 'furniture.wardrobe',
   parts: (values) => {

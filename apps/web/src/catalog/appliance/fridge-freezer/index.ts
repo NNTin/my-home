@@ -4,18 +4,10 @@ import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
 const DOOR = 0.04;
-/** The seal between the body and the doors. */
 const SEAL = 0.006;
-/** The doors end this far over the floor, over a dark kick strip. */
 const KICK = 0.04;
-/** How far the doors' edges are rounded. */
 const EDGE = 0.008;
 
-/**
- * A freestanding fridge-freezer: the body, a dark seal, the fridge door over the freezer door
- * (their edges rounded), a kick strip under them, and bar handles: upright on the fridge door,
- * lying on the freezer's. Steel is drawn as lacquer in its colour (D81).
- */
 export default definePiece({
   id: 'appliance.fridge-freezer',
   parts: (values) => {
@@ -25,8 +17,6 @@ export default definePiece({
     const f = clamp(numberParam(values, 'freezer'), 0.2, h - 0.3);
     const face = d / 2;
     const dark = shade(color, -0.75);
-    // The fridge door's handle starts 10 cm over the freezer and ends under the door's top,
-    // however low the fridge is.
     const grip = Math.min(0.5, h - f - 0.15);
     const door = (bottom: number, top: number) =>
       roundedBox(

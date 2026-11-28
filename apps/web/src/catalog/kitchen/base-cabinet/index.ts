@@ -28,27 +28,18 @@ import type { ParamValues } from '@my-home/shared';
 import { definePiece } from '../../types';
 import { sizeOf } from '../../furniture/size';
 
-/** The worktop's overhang past the fronts. */
 const OVERHANG = 0.02;
-/** The plinth stands back from the fronts. */
 const PLINTH_SETBACK = 0.05;
 const DRAWER = 0.15;
 const SINK = { width: 0.78, depth: 0.5, bowl: 0.4 };
 const HOB = { induction: 0.6, downdraft: 0.8, depth: 0.52 };
 const OVEN = { width: 0.596, height: 0.595, panel: 0.1 };
-/** Bright steel is drawn as lacquer in its colour: a metal would mirror the dim room (D81). */
 const STEEL = '#b7b9bb';
 const KNOB = '#9a9da0';
 
-/** The tap seen from its side: up from the worktop, over in a half round, and a little down. */
 const TAP = strip([[0, 0], ...arc([0.075, 0.22], 0.075, Math.PI, 0.35, 6)], 0.024);
 
-/**
- * The stretches of the run that carry fronts, as [from, to] along x: the whole run, or what is
- * left on both sides of a built-in oven, which is a unit of its own.
- */
 function stretches(values: ParamValues, w: number): { oven?: number; runs: [number, number][] } {
-  // A run shorter than an oven has none.
   if (String(values.oven) !== 'built-in' || w < OVEN.width) return { runs: [[-w / 2, w / 2]] };
   const oven = alongRun(numberParam(values, 'ovenAt'), OVEN.width, w);
   const runs: [number, number][] = [
@@ -58,18 +49,9 @@ function stretches(values: ParamValues, w: number): { oven?: number; runs: [numb
   return { oven, runs: runs.filter(([from, to]) => to - from > 0.02) };
 }
 
-/** The units of one stretch share it evenly, as close to `unitWidth` as fits. */
 const unitsOf = (values: ParamValues, length: number) =>
   fittingParts(length / numberParam(values, 'unitWidth'), length, 0.15);
 
-/**
- * A run of base units: plinth, carcass, fronts and one worktop over the whole run. The units share
- * the run evenly, as close to `unitWidth` as fits; a built-in oven is a unit of its own, and the
- * others share what is left on its two sides. The sink, hob and oven sit at their distance from
- * the run's left end (seen from the front), kept inside the run. The worktop is oak veneer
- * stained to its colour (lacquer for a colour lighter than oak), the handles and the tap brushed
- * metal, the hob and the oven's door glass.
- */
 export default definePiece({
   id: 'kitchen.base-cabinet',
   parts: (values) => {
@@ -106,7 +88,6 @@ export default definePiece({
           LACQUER,
         ),
       );
-      // A filler strip beside the oven has no handle.
       if (bar && width >= 0.15)
         parts.push(handle(cx, bottom + height - 0.04, face, Math.min(0.32, width * 0.6), metal));
     };
@@ -132,8 +113,6 @@ export default definePiece({
       const oy = bottom + OVEN.height / 2;
       const panel = bottom + OVEN.height - OVEN.panel / 2;
       const oven = colorParam(values, 'ovenColor');
-      // A blind under the oven, then the oven: its steel panel with a display and two knobs over
-      // the glass door.
       addFront(ox, OVEN.width, plinth, bottom - plinth, false);
       parts.push(
         box(
@@ -177,8 +156,6 @@ export default definePiece({
       const bowl = Math.min(SINK.bowl, sw * 0.55);
       const bx = sx - sw / 2 + bowl / 2 + 0.03;
       const back = -SINK.depth / 2 + 0.045;
-      // An inset sink: its rim on the worktop, the bowl with its drain, the drainer's grooves, and
-      // the tap behind the bowl with its lever.
       parts.push(
         slab([sx, h + 0.003, 0.01], [sw, 0.006, SINK.depth], 0.03, sink, 'detail', LACQUER),
         slab(
@@ -218,7 +195,6 @@ export default definePiece({
         slab([hx, h + 0.003, 0.01], [hw, 0.006, HOB.depth], 0.008, glass, 'detail', GLASS),
       );
       if (hob === 'downdraft') {
-        // The extractor's slot runs front to back across the middle, under a grille.
         parts.push(
           slab(
             [hx, h + 0.0065, 0.01],

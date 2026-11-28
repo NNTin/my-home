@@ -5,16 +5,10 @@ import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
 const TOP = 0.03;
-/** The legs' square section, and how far they stand in from the top's edges. */
 const LEG = 0.04;
 const INSET = 0.06;
-/** The frame under the top between the legs. */
 const APRON = 0.07;
 
-/**
- * A dining table: a wooden top with the grain along it (veneer stained to its colour, or lacquer
- * for a colour lighter than oak) on four square metal legs joined by a frame under the top.
- */
 export default definePiece({
   id: 'furniture.dining-table',
   parts: (values) => {

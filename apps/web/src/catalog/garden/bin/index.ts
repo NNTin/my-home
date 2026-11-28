@@ -5,13 +5,8 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
 const WHEEL = 0.2;
 const LID = 0.04;
-/** The body narrows by this much towards its foot, at the front and at the back. */
 const TAPER = 0.05;
 
-/**
- * A wheelie bin: a body that narrows to its foot, a lid that overhangs it a little, two wheels
- * and a handle at the back (-z), where the lid is hinged.
- */
 export default definePiece({
   id: 'garden.bin',
   parts: (values) => {
@@ -20,7 +15,6 @@ export default definePiece({
     const wheel = colorParam(values, 'wheelColor');
     const top = h - LID;
     const [front, back] = [d / 2 - 0.02, -d / 2 + 0.04];
-    // The body's side view (z along x, y up), extruded across the width.
     const side: [number, number][] = [
       [back + TAPER, 0.04],
       [front - TAPER, 0.04],

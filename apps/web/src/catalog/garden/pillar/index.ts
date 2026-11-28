@@ -4,7 +4,6 @@ import { definePiece } from '../../types';
 const CAP = 0.08;
 const CAP_OVER = 0.03;
 
-/** A square brick pillar under a concrete cap that overhangs it on every side. */
 export default definePiece({
   id: 'garden.pillar',
   parts: (values) => {

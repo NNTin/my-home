@@ -7,14 +7,8 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
 const TUBE = 0.025;
 const LEAN = 0.18;
-/** The armrests lie this far over the seat. */
 const ARM = 0.2;
 
-/**
- * A stackable patio chair: on each side a tube bent into the front leg and the armrest, and one
- * that is the back leg and leans back as the backrest's post; cross tubes at the seat and the
- * top; a woven sling for the seat and the high backrest.
- */
 export default definePiece({
   id: 'garden.chair',
   parts: (values) => {
@@ -25,7 +19,6 @@ export default definePiece({
     const back = h - seat;
     const lean = Math.sin(LEAN) * back;
     const [front, rear] = [d / 2 - TUBE / 2, -d / 2 + TUBE];
-    // The side frame seen from the side: the outline's x runs to the chair's front.
     const tubes: Vec2[][] = [
       [
         [front, 0],

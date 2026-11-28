@@ -17,7 +17,6 @@ describe('the ground outdoor pieces stand on', () => {
     expect(at(18, -4)).toBe(-1.65);
     expect(at(14.5, -7.4)).toBe(-2.6);
     expect(at(16.2, -7.4)).toBe(-2.464);
-    // The slope from the south garden down to the patio lies between its two levels.
     const slope = at(17, 0);
     expect(slope).toBeGreaterThan(-1.65);
     expect(slope).toBeLessThanOrEqual(-0.05);
@@ -43,9 +42,7 @@ describe('outdoor pieces in the editor', () => {
   it('stay outside when dragged: never into the house, never onto the road', () => {
     const chair = item('c', 'garden.chair', 16, -4);
     expect(moveItem(ctx, chair, [17, -3]).position).toEqual({ x: 17, z: -3 });
-    // Towards the bed room: it stops outside the facade (x 13.42).
     expect(moveItem(ctx, chair, [11, -4]).position.x).toBeGreaterThanOrEqual(13.42);
-    // Through the lane fence onto the lane: it stays on the patio.
     expect(moveItem(ctx, chair, [21, -4]).position.x).toBeLessThan(19.3);
   });
 

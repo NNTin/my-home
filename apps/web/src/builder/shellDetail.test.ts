@@ -13,9 +13,6 @@ import {
 import { groupShown, shellItems } from './drawList';
 import { defaultVisibility, visibleScene, wholeVisibility } from './visibility';
 
-// Shell detail (docs/design/realistic-render.md §8.1): skirting, door reveals and thresholds,
-// and the trim of the roof, as builder descriptors and draw items.
-
 const model = HomeModel.parse(structuredClone(realHomeJson));
 const home = buildHome(model);
 const mock = buildHome(HomeModel.parse(structuredClone(mockHomeJson)));
@@ -34,13 +31,10 @@ describe('skirting', () => {
     for (const s of home.skirting) {
       expect(s.levelId).toBe('souterrain');
       const wall = wallOf(s.wallId);
-      // From the wall's foot to 7 cm above the floor's surface.
       expect(s.size[1]).toBeCloseTo(SURFACE_OFFSET + height, 9);
       expect(s.center[1] - s.size[1] / 2).toBeCloseTo(-2.6, 9);
-      // A board on a long face is as deep as a skirting; one around an end as wide as the wall.
       const onEnd = /skirting:(start|end)$/.test(s.id);
       expect(s.size[2]).toBeCloseTo(onEnd ? wall.thickness.value + 2 * depth : depth, 9);
-      // It lies against the face: its middle is half a wall and half a board from the wall's line.
       const [sx, sz] = [wall.start.x.value, wall.start.z.value];
       const length = wallLength(wall);
       const [dx, dz] = [(wall.end.x.value - sx) / length, (wall.end.z.value - sz) / length];
@@ -62,13 +56,11 @@ describe('skirting', () => {
       const mid = door.offset.value + door.width.value / 2;
       for (const s of home.skirting.filter((x) => x.wallId === wall.id && x.size[2] === depth)) {
         const along = (s.center[0] - sx) * dx + (s.center[2] - sz) * dz;
-        // The middle of the doorway is not within the board.
         expect(Math.abs(along - mid), `${s.id} at ${door.id}`).toBeGreaterThanOrEqual(
           s.size[0] / 2 + door.width.value / 2 - 1e-9,
         );
       }
     }
-    // The kitchen's outer wall has a window and no door: one board along the whole room.
     const kitchen = home.skirting.filter(
       (s) => s.roomId === 'souterrain-kitchen' && s.wallId === 'souterrain-wall-north',
     );
@@ -128,7 +120,6 @@ describe('door reveals and thresholds', () => {
       for (const jamb of [left!, right!]) expect(jamb.size).toEqual([t, door.height.value, depth]);
       expect(head!.size[0]).toBeCloseTo(door.width.value - 2 * t, 9);
       expect(head!.size.slice(1)).toEqual([t, depth]);
-      // The head's top is the top of the hole; the jambs stand in the hole's two sides.
       expect(head!.center[1] + t / 2).toBeCloseTo(-2.6 + door.height.value, 9);
       const frame = home.openings.find((o) => o.id === door.id)!;
       const span = Math.hypot(
@@ -158,7 +149,6 @@ describe('door reveals and thresholds', () => {
       expect(threshold.size[1]).toBeCloseTo(SURFACE_OFFSET + SHELL_DETAIL.threshold.height, 9);
       expect(threshold.center[1] - threshold.size[1] / 2).toBeCloseTo(base, 9);
       expect(threshold.size[2]).toBe(wallOf(d.wallId).thickness.value);
-      // It stays within the wall: no corner is outside the opening's own box.
       const opening = home.openings.find((o) => o.id === d.openingId)!;
       expect(threshold.center[0]).toBeCloseTo(opening.center[0], 9);
       expect(threshold.center[2]).toBeCloseTo(opening.center[2], 9);
@@ -171,13 +161,11 @@ describe('door reveals and thresholds', () => {
     for (const d of outer) {
       expect(d.parts.map((p) => p.part)).toEqual(['threshold']);
       expect(d.parts[0]!.finish).toBe(SHELL_DETAIL.threshold.finish);
-      // The wall's reveal faces line the opening: indoors the room's finish, outdoors the facade.
       const reveals = home.wallFaces.filter((f) => f.openingId === d.openingId);
       expect(reveals).toHaveLength(6);
       expect(new Set(reveals.map((f) => f.finish.finish)).has('render.facade')).toBe(true);
     }
     const patio = home.wallFaces.filter((f) => f.openingId === 'door-souterrain-corridor-patio');
-    // The door to the patio stands where the kitchen opens to the corridor.
     expect(new Set(patio.map((f) => f.roomId))).toEqual(new Set([undefined, 'souterrain-kitchen']));
     expect(new Set(patio.map((f) => f.finish.finish))).toEqual(
       new Set(['render.facade', 'paint.plain']),
@@ -232,7 +220,6 @@ describe('the trim of the roof', () => {
       ['roof:gutter:max', 'gutter'],
     ]);
     for (const t of home.roofTrim) {
-      // In the frame of the roof's planes, and as long as they are.
       expect(t.center).toEqual(planes[0]!.center);
       expect(t.rotationY).toBe(planes[0]!.rotationY);
       expect(t.depth).toBe(planes[0]!.depth);
@@ -254,7 +241,6 @@ describe('the trim of the roof', () => {
       ['max', planes[1]!],
     ] as const) {
       const side = name === 'min' ? -1 : 1;
-      // The plane's eave edge: its outer two points.
       const [low, high] = [plane.outline[1]!, plane.outline[2]!];
       const board = bounds(`roof:eaves-board:${name}`);
       expect(side < 0 ? board.x[1] : board.x[0]).toBeCloseTo(low[0], 9);
@@ -263,7 +249,6 @@ describe('the trim of the roof', () => {
       expect(board.y[0]).toBeLessThan(low[1]);
       const gutter = bounds(`roof:gutter:${name}`);
       expect(gutter.x[1]! - gutter.x[0]!).toBeCloseTo(2 * SHELL_DETAIL.gutter.radius, 9);
-      // Outside the board, its rim below the roof's top edge.
       expect(side < 0 ? gutter.x[1] : gutter.x[0]).toBeCloseTo(
         side < 0 ? board.x[0]! : board.x[1]!,
         9,

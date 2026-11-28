@@ -2,10 +2,8 @@ import { colorParam, extrude } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
-/** How far the top edges are bevelled, at most a third of the thickness. */
 const BEVEL = 0.02;
 
-/** A concrete kerb: its cross-section with both top edges bevelled, run along its length (x). */
 export default definePiece({
   id: 'garden.kerb',
   parts: (values) => {

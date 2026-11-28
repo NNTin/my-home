@@ -4,7 +4,6 @@ import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
-/** A low lacquered cabinet: doors over an open shelf near the floor, round knobs at the doors' top. */
 export default definePiece({
   id: 'furniture.shoe-cabinet',
   parts: (values) => {

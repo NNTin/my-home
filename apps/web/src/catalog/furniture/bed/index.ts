@@ -7,11 +7,6 @@ import { furnitureDimensions, sizeOf } from '../size';
 const RAIL = 0.03;
 const HEADBOARD = 0.08;
 
-/**
- * A bed: a wooden frame on legs (side rails, a foot rail and a headboard at the back), a mattress
- * with rounded edges, two pillows at the head and a duvet over the rest. `height` is the top of
- * the mattress; the headboard is 1.8 times as high.
- */
 export default definePiece({
   id: 'furniture.bed',
   parts: (values) => {
@@ -41,7 +36,6 @@ export default definePiece({
         ),
       ),
       soft(
-        // From the headboard's face to the foot rail.
         [0, (frame + h) / 2 - 0.02, z - RAIL / 2],
         [w - 2 * RAIL - 0.01, h - frame + 0.04, lying - RAIL],
         0.05,
@@ -55,8 +49,6 @@ export default definePiece({
           colorParam(values, 'pillowColor'),
         ),
       ),
-      // The duvet lies over the mattress from where the pillows end to the foot, and hangs over
-      // its sides.
       soft([0, h - 0.03, z + 0.1925], [w - 0.02, 0.14, lying - 0.405], 0.06, shade(linen, -0.07)),
     ];
   },

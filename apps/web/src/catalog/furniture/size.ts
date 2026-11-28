@@ -2,13 +2,8 @@ import { furnitureSize, type ParamValues } from '@my-home/shared';
 import { dimension } from '../parts';
 import type { DimensionLine } from '../types';
 
-/** A piece of furniture's size from its effective values (see `furnitureSize`). */
 export const sizeOf = furnitureSize;
 
-/**
- * Width along the front edge, depth (a bed's length) along the right side, height up the back
- * right corner.
- */
 export function furnitureDimensions(values: ParamValues): DimensionLine[] {
   const { width: w, depth: d, height: h } = furnitureSize(values);
   return [
@@ -18,7 +13,6 @@ export function furnitureDimensions(values: ParamValues): DimensionLine[] {
   ];
 }
 
-/** A round piece: the diameter across the front, the height at its right edge. */
 export function roundDimensions(values: ParamValues): DimensionLine[] {
   const { width: w, height: h } = furnitureSize(values);
   return [

@@ -3,15 +3,8 @@ import { box, colorParam, rod, roundedBox, shade } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
-/** How far the body's edges and corners are rounded. */
 const CORNER = 0.012;
 
-/**
- * A freestanding microwave: the body with rounded edges on four feet, the door's glass window on
- * the left of its front and the control panel on the right, with a display, three rows of keys and
- * a dial. It stands on a worktop: its frame starts there (the type's elevation is the worktop
- * height).
- */
 export default definePiece({
   id: 'appliance.microwave',
   parts: (values) => {
@@ -51,7 +44,6 @@ export default definePiece({
         'detail',
         LACQUER,
       ),
-      // From the top of the panel down: the display, the keys, the dial.
       box(
         [px, bottom + tall * 0.88, face + 0.0045],
         [panel - 0.04, tall * 0.13, 0.001],

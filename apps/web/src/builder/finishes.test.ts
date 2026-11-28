@@ -7,10 +7,6 @@ import { buildHome, type HomeScene, type WallFace } from './buildHome';
 import { PLAN_COLORS, shellItems } from './drawList';
 import { toOutline } from '../geom/plan';
 
-// Finishes in the builder and the draw list (docs/design/realistic-render.md §5.4, §5.5): defaults
-// by kind, wall faces by room, UV frames, and "Plan colours".
-
-/** The real home as its defaults draw it: its own finishes are taken out. */
 const realModel = () => withoutFinishes(HomeModel.parse(structuredClone(realHomeJson)));
 const mockModel = () => HomeModel.parse(structuredClone(mockHomeJson));
 const home = buildHome(realModel());
@@ -22,17 +18,14 @@ const chosen = (finish: string, rest: Record<string, unknown> = {}) => ({
   ...rest,
 });
 
-/** The two long faces of walls: what borders a room or is the building's outside. */
 const longFaces = (scene: HomeScene) =>
   scene.wallFaces.filter((f) => f.part === 'front' || f.part === 'back');
 
-/** The plan point just in front of a long face, where its room is. */
 function inFront(face: WallFace): [number, number] {
   const [x, , z] = face.center;
   const along = face.outline.reduce((sum, p) => sum + p[0], 0) / face.outline.length;
   const across = face.outline[0]![2] + Math.sign(face.outline[0]![2]) * 0.05;
   const [c, sn] = [Math.cos(face.rotationY), Math.sin(face.rotationY)];
-  // The wall's frame turned by `rotationY` about y.
   return [x + along * c + across * sn, z - along * sn + across * c];
 }
 
@@ -136,7 +129,6 @@ describe('wall faces', () => {
     );
     expect(outer.length).toBeGreaterThanOrEqual(exterior.size);
     for (const face of outer) expect(face.finish.finish).toBe('render.facade');
-    // No room is ever drawn with the facade.
     for (const face of home.wallFaces.filter((f) => f.roomId)) {
       expect(face.finish.finish).not.toBe('render.facade');
     }
@@ -156,7 +148,6 @@ describe('wall faces', () => {
       expect(f.finish).toEqual({ finish: 'plaster.fine', tint: '#dde6ee', rotation: 0 });
     }
     for (const f of of('souterrain-corridor')) expect(f.finish.finish).toBe('paint.plain');
-    // Some wall has the kitchen on one side and another room on the other.
     expect(
       realModel().walls.some((w) => {
         const own = longFaces(scene).filter((f) => f.wallId === w.id);
@@ -254,7 +245,6 @@ describe('finishes of the home model', () => {
       shellItems(home).filter((i) => i.finish === 'render.facade' && i.group.kind === 'level')
         .length,
     );
-    // A chimney that names no finish has the facade's.
     expect(facade.filter((i) => i.group.kind === 'roof').map((i) => i.id)).toEqual([
       'roof-chimney',
     ]);
@@ -292,7 +282,6 @@ describe('the finishes of the real home', () => {
         finish: 'wood.oak-laminate',
         tint: '#edd5b0',
       });
-      // Planks run east-west, along the corridor: no quarter turn.
       expect(item(`souterrain-${room}:floor`).uv, room).toBeUndefined();
     }
     const faces = real.wallFaces;
@@ -340,7 +329,6 @@ describe('the finishes of the real home', () => {
   it('leaves the levels above as neutral shells', () => {
     expect(item('ground-floor-interior:floor').finish).toBe('shell.neutral');
     expect(item('ground-floor-interior:ceiling').finish).toBe('shell.neutral');
-    // The attic is under the roof: it has a floor and no ceiling surface.
     expect(item('first-floor-interior:floor').finish).toBe('shell.neutral');
   });
 });

@@ -4,16 +4,9 @@ import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
-/** From this height on the piece is two machines: a dryer on the washing machine. */
 export const COLUMN_FROM = 1.2;
-/** How far the door and the controls stand in front of the body. */
 const FRONT = 0.02;
 
-/**
- * A front loader: the body on its feet, the control panel with its display and dial, and the
- * round door, a dark ring around its glass. From 1.2 m of height two of them stand on each
- * other, the dryer on the washing machine.
- */
 export default definePiece({
   id: 'appliance.washing-machine',
   parts: (values) => {
@@ -28,7 +21,6 @@ export default definePiece({
     for (let i = 0; i < count; i++) {
       const y = i * each;
       parts.push(
-        // On its feet, or on the machine below: 1 cm shows between them.
         box(
           [0, y + 0.005, -FRONT / 2],
           [w - 0.06, 0.01, d - FRONT - 0.06],

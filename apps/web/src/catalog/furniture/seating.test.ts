@@ -6,11 +6,6 @@ import { BUDGETS } from '../../quality/perfReport';
 import { partBatches } from '../../scene/PartsMesh';
 import { pieces } from '../registry';
 
-/**
- * Seating and tables as rebuilt for docs/design/realistic-render.md step 6b: sofa, chair, table,
- * desk, bed.
- */
-
 function draw(id: string, overrides: Record<string, unknown> = {}) {
   const type = catalog.get(id)!;
   const { values } = effectiveParams(type, overrides);
@@ -49,7 +44,6 @@ describe('seating and tables', () => {
       expect(min[0]).toBeGreaterThanOrEqual(-size.width / 2 - 1e-6);
       expect(max[0]).toBeLessThanOrEqual(size.width / 2 + 1e-6);
       expect(min[2]).toBeGreaterThanOrEqual(-size.depth / 2 - 1e-6);
-      // A desk drawer's handle stands off its front, inside the top's overhang.
       expect(max[2]).toBeLessThanOrEqual(size.depth / 2 + 1e-6);
     },
   );
@@ -72,7 +66,6 @@ describe('seating and tables', () => {
     expect(slats.center[1] + slats.size[1] / 2).toBeCloseTo(
       mattress.center[1] - mattress.size[1] / 2,
     );
-    // A sofa's cushions sink into its base; a table's top lies on its pedestal.
     const table = draw('furniture.table').parts;
     expect(table[1]!.center[1] + table[1]!.size[1] / 2).toBeCloseTo(
       table[0]!.center[1] - table[0]!.size[1] / 2,
@@ -87,7 +80,6 @@ describe('seating and tables', () => {
     ] as const) {
       const { parts, size } = draw('furniture.sofa', { width });
       const soft = parts.filter((p) => p.shape === 'roundedBox');
-      // The back, two arms, and a seat and a back cushion a seat.
       expect(soft).toHaveLength(3 + 2 * seats);
       expect(soft.every((p) => p.material?.finish === 'fabric.weave')).toBe(true);
       expect(parts.filter((p) => p.role === 'detail')).toHaveLength(4);
@@ -105,22 +97,18 @@ describe('seating and tables', () => {
       const face = back.center[2] + back.size[2] / 2;
       leaning.forEach((cushion, i) => {
         const seatTop = seats[i]!.center[1] + seats[i]!.size[1] / 2;
-        // The cushion's lower edges, turned about its middle by its lean.
         const [sin, cos] = [Math.sin(cushion.rotationX!), Math.cos(cushion.rotationX!)];
         const corner = (z: number) => {
           const [y0, z0] = [-cushion.size[1] / 2, (z * cushion.size[2]) / 2];
           return [cushion.center[1] + y0 * cos - z0 * sin, cushion.center[2] + y0 * sin + z0 * cos];
         };
         const [front, rear] = [corner(1), corner(-1)];
-        // Both lower edges are in the seat cushion, by no more than 3 cm: no slit, nothing buried.
         for (const edge of [front, rear]) {
           expect(edge[0]!).toBeLessThanOrEqual(seatTop - 0.004);
           expect(edge[0]!).toBeGreaterThan(seatTop - 0.03);
         }
-        // Its lower back edge is on the back's face, and it leans back from there.
         expect(rear[1]!).toBeCloseTo(face);
         expect(cushion.rotationX).toBeLessThan(0);
-        // It stays under the sofa's height and over the seat cushion's footprint.
         expect(boundsOf([cushion]).max[1]).toBeLessThanOrEqual(size.height);
         expect(front[1]!).toBeLessThan(seats[i]!.center[2] + seats[i]!.size[2] / 2);
       });
@@ -138,7 +126,6 @@ describe('seating and tables', () => {
       expect(max[1]).toBeLessThanOrEqual(size.height);
       expect(min[2]).toBeCloseTo(-size.depth / 2, 2);
     }
-    // The seat is at 46 cm, with rounded corners.
     const seat = parts.find((p) => p.shape === 'extrude' && p.rotationX === Math.PI / 2)!;
     expect(seat.center[1] + seat.size[2] / 2).toBeCloseTo(0.46);
     expect(parts.filter((p) => p.rotationX !== undefined && p.shape === 'box')).toHaveLength(2);
@@ -162,7 +149,6 @@ describe('seating and tables', () => {
     expect(wide.filter((p) => p.role === 'handle')).toHaveLength(3);
     const narrow = draw('furniture.desk', { width: 1.1 }).parts;
     expect(narrow.filter((p) => p.role === 'leaf')).toHaveLength(0);
-    // The top's grain runs along it.
     expect(wide[0]!.rotationY).toBe(Math.PI / 2);
   });
 
@@ -174,8 +160,6 @@ describe('seating and tables', () => {
     expect(mattress!.center[1] + mattress!.size[1] / 2).toBeCloseTo(size.height);
     expect(duvet!.center[1] + duvet!.size[1] / 2).toBeGreaterThan(size.height);
     expect(boundsOf(parts).max[1]).toBeCloseTo(size.height * 1.8);
-    // The mattress lies against the headboard and the foot rail; the duvet starts where the
-    // pillows end.
     const headboard = parts[0]!;
     const pillow = soft[1]!;
     expect(mattress!.center[2] - mattress!.size[2] / 2).toBeCloseTo(

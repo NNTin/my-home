@@ -7,7 +7,6 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 const LEG = 0.035;
 const TOP = 0.012;
 
-/** A patio table: four metal legs, a frame under the edge and a glass top with rounded corners. */
 export default definePiece({
   id: 'garden.table',
   parts: (values) => {

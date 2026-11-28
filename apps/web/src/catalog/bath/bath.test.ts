@@ -14,7 +14,6 @@ function draw(id: string, overrides: Record<string, unknown> = {}) {
   return { parts: piece.parts(values, ctx), size, values, ctx, piece };
 }
 
-/** Every type at its defaults and at the limits a use may choose, with its number of meshes. */
 const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.corner-tub', {}, 2],
   ['bath.corner-tub', { width: 1.2, depth: 1.7, height: 0.45, corner: 'right' }, 2],
@@ -59,7 +58,6 @@ describe('the bath room pieces', () => {
     const { parts, size } = draw(id, overrides);
     const { min, max } = boundsOf(parts);
     expect(min[1]).toBeGreaterThanOrEqual(-1e-6);
-    // A handle stands off its front: the shower door's, at the side, by 5.2 cm.
     const off = id === 'bath.shower' ? 0.052 : 0;
     expect(min[0]).toBeGreaterThanOrEqual(-size.width / 2 - off - 1e-6);
     expect(max[0]).toBeLessThanOrEqual(size.width / 2 + off + 1e-6);
@@ -82,10 +80,8 @@ describe('the bath room pieces', () => {
       const { parts, size } = draw('bath.corner-tub', { corner });
       const wall = corner === 'left' ? -1 : 1;
       const [floor, walls, front, apron] = parts.map((p) => boundsOf([p]));
-      // The rim reaches the corner; the front and the apron reach the open ends of both walls.
       expect(walls!.min[2]).toBeCloseTo(-size.depth / 2);
       expect(wall * (wall < 0 ? walls!.min[0] : walls!.max[0])).toBeCloseTo(size.width / 2);
-      // The apron is the footprint's front; the rim stands behind it, its thickness inside.
       for (const [round, inside] of [
         [front!, 0.02],
         [apron!, 0],
@@ -97,12 +93,10 @@ describe('the bath room pieces', () => {
         );
         expect(round.min[2]).toBeCloseTo(-size.depth / 2, 2);
       }
-      // Nothing floats: the rim and the apron stand on the floor, the bowl's floor is inside.
       for (const part of [walls!, front!, apron!]) expect(part.min[1]).toBeCloseTo(0);
       expect(apron!.max[1]).toBeCloseTo(size.height - 0.03);
       expect(walls!.max[1]).toBeCloseTo(size.height);
       expect(floor!.max[1]).toBeCloseTo(size.height - 0.42);
-      // The far corner of the footprint is free: the front is round.
       const far = parts.flatMap((p) => {
         const b = boundsOf([p]);
         return -wall * (wall < 0 ? b.max[0] : b.min[0]) > size.width / 2 - 0.05 &&
@@ -121,17 +115,14 @@ describe('the bath room pieces', () => {
       const panes = parts.filter((p) => p.role === 'glass');
       expect(panes).toHaveLength(2);
       expect(panes.every((p) => p.material?.transparent)).toBe(true);
-      // Drawn last, over what stands behind them.
       expect(parts.slice(-2)).toEqual(panes);
       const [front, side] = panes;
       expect(front!.center[2]).toBeCloseTo(size.depth / 2 - 0.015);
       expect(open * side!.center[0]).toBeCloseTo(size.width / 2 - 0.015);
       const posts = parts.filter((p) => p.role === 'frame' && p.size[1] === size.height);
       expect(posts).toHaveLength(3);
-      // Each pane ends at a post on both ends.
       expect(front!.size[0]).toBeCloseTo(size.width - 0.06);
       expect(side!.size[2]).toBeCloseTo(size.depth - 0.06);
-      // The handle is outside the side pane and touches it.
       const handle = boundsOf(parts.filter((p) => p.role === 'frame' && p.size[2] === 0.014));
       expect(open > 0 ? handle.min[0] : -handle.max[0]).toBeCloseTo(size.width / 2 - 0.011);
       expect(Math.abs(open > 0 ? handle.max[0] : handle.min[0])).toBeCloseTo(
@@ -173,7 +164,6 @@ describe('the bath room pieces', () => {
       expect(basin.max[1]).toBeCloseTo(size.height);
       expect(boundsOf(fronts).max[1]).toBeCloseTo(basin.min[1] - 0.0015);
       expect(boundsOf([parts[0]!]).max[1]).toBeCloseTo(basin.min[1]);
-      // The fronts stand back under the basin's edge, and the handles stay under it too.
       expect(boundsOf(fronts).max[2]).toBeCloseTo(size.depth / 2 - 0.02);
       for (const handle of parts.filter((p) => p.role === 'handle')) {
         const bar = boundsOf([handle]);
@@ -195,14 +185,12 @@ describe('the bath room pieces', () => {
       expect(bodies).toHaveLength(machines);
       expect(parts.filter((p) => p.role === 'leaf')).toHaveLength(machines);
       expect(boundsOf(bodies).max[1]).toBeCloseTo(size.height);
-      // Each body stands on its feet, and the feet on the floor or on the machine below.
       const feet = parts.filter((p) => p.size[1] === 0.01);
       bodies.forEach((body, i) => {
         const foot = boundsOf([feet[i]!]);
         expect(foot.max[1]).toBeCloseTo(boundsOf([body]).min[1]);
         expect(foot.min[1]).toBeCloseTo((i * height) / machines);
       });
-      // The door is inside its machine's front, under the control panel.
       for (const door of parts.filter((p) => p.role === 'leaf')) {
         const ring = boundsOf([door]);
         expect(ring.max[0] - ring.min[0]).toBeLessThanOrEqual(size.width - 0.12 + 1e-6);

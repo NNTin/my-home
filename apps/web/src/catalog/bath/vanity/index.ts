@@ -16,17 +16,10 @@ import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 import { CERAMIC, WHITE } from '../sanitary';
 
-/** How far the drawer fronts stand back under the basin's edge. */
 const SETBACK = 0.02;
-/** The tap seen from its side: up from the basin, over in a half round, and a little down. */
 const TAP = strip([[0, 0], ...arc([0.05, 0.1], 0.05, Math.PI, 0.35, 5)], 0.02);
 const CHROME = '#c3c7cb';
 
-/**
- * A wall-hung washbasin cabinet, its back (-z) at the wall and the origin at its bottom: the
- * carcass, its drawer fronts with lying bar handles, and the ceramic basin as its top, with the
- * bowl, the drain and the tap behind it.
- */
 export default definePiece({
   id: 'bath.vanity',
   parts: (values) => {
@@ -64,7 +57,6 @@ export default definePiece({
     const back = -d / 2 + 0.06;
     parts.push(
       slab([0, body + basin / 2, 0], [w, basin, d], 0.015, WHITE, 'body', CERAMIC),
-      // The bowl and its drain, drawn on the basin.
       slab([0, h + 0.001, 0.03], [w - 0.12, 0.002, d - 0.2], 0.05, '#dededb', 'detail', LACQUER),
       { ...cylinder([0, h + 0.003, 0.03], 0.045, 0.002, CHROME, 'detail'), material: LACQUER },
       { ...cylinder([0, h + 0.02, back], 0.04, 0.04, CHROME, 'detail'), material: LACQUER },

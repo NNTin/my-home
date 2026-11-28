@@ -6,12 +6,6 @@ import { partBatches } from '../scene/PartsMesh';
 import { arc, plank, rod, roundedRect, slab, strip, veneerTint } from './parts';
 import type { Part } from './types';
 
-/**
- * The helpers the rebuilt pieces share (docs/design/realistic-render.md step 6b): outlines for
- * `extrude`, parts that lie down, and the stain of oak veneer.
- */
-
-/** The box around a part as the viewer draws it, in the piece's frame. */
 function drawn(part: Part) {
   const [mesh] = partBatches([part]);
   const box = new Box3().setFromBufferAttribute(mesh!.geometry.getAttribute('position') as never);
@@ -35,7 +29,6 @@ describe('outlines', () => {
     const ys = outline.map((p) => p[1]);
     expect([Math.min(...xs), Math.max(...xs)].map((n) => +n.toFixed(9))).toEqual([-0.4, 0.4]);
     expect([Math.min(...ys), Math.max(...ys)].map((n) => +n.toFixed(9))).toEqual([-0.25, 0.25]);
-    // A corner is cut: no point of the outline lies in the box's own corner.
     expect(outline.some(([x, y]) => Math.abs(x) > 0.39 && Math.abs(y) > 0.24)).toBe(false);
   });
 
@@ -50,7 +43,6 @@ describe('outlines', () => {
     );
     expect(outline).toHaveLength(6);
     const rounded = outline.map((p) => p.map((n) => +n.toFixed(9)));
-    // The left side of the way up and along, then back down the right side.
     expect(rounded).toEqual([
       [-0.05, 0],
       [-0.05, 1.05],
@@ -84,7 +76,6 @@ describe('parts that lie down', () => {
     const part = plank([0, 1, 0], [3, 0.04, 0.6], '#112233', 'board');
     expect(part.shape).toBe('box');
     expect(part.rotationY).toBe(Math.PI / 2);
-    // The part's own z, along which the veneer's grain runs on a face that looks up, is its length.
     expect(part.size).toEqual([0.6, 0.04, 3]);
     expect(drawn(part)).toEqual({ min: [-1.5, 0.98, -0.3], max: [1.5, 1.02, 0.3] });
   });
@@ -95,7 +86,6 @@ describe('parts that lie down', () => {
     expect([lying.min[0], lying.max[0]]).toEqual([0.04, 0.36]);
     expect([upright.min[1], upright.max[1]]).toEqual([0.34, 0.66]);
     for (const h of [lying, upright]) expect([h.min[2], h.max[2]]).toEqual([0.3, 0.33]);
-    // The bar is a strip of metal: narrow where it is not long.
     expect(lying.max[1]! - lying.min[1]!).toBeCloseTo(0.011);
     expect(upright.max[0]! - upright.min[0]!).toBeCloseTo(0.011);
     expect(handle(0, 0, 0, 0.3, '#333333').material).toEqual({ finish: 'metal.brushed' });

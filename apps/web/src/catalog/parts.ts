@@ -2,8 +2,6 @@ import { formatCm, type ParamValues } from '@my-home/shared';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { DimensionLine, Part, PartMaterial, PartRole } from './types';
 
-/** Building blocks for piece modules. */
-
 export const box = (
   center: Vec3,
   size: Vec3,
@@ -20,7 +18,6 @@ export const box = (
   ...(material && { material }),
 });
 
-/** An upright cylinder of `diameter` (or an elliptic one, `depth` across z). */
 export const cylinder = (
   center: Vec3,
   diameter: number,
@@ -37,7 +34,6 @@ export const cylinder = (
   role,
 });
 
-/** A box whose edges and corners are rounded by `radius`: at most half its smallest side. */
 export const roundedBox = (
   center: Vec3,
   size: Vec3,
@@ -56,12 +52,6 @@ const span = (values: number[]) => {
   return { middle: (min + max) / 2, size: max - min };
 };
 
-/**
- * A closed `outline` in x/y about `origin`, extruded through `depth` along z (half to each side
- * of the origin), then turned about the origin's y axis by `rotationY`: -π/2 lays the outline's x
- * along the piece's z (a moulding or a worktop edge that runs along x). The outline may wind
- * either way.
- */
 export function extrude(
   origin: Vec3,
   outline: Vec2[],
@@ -75,7 +65,6 @@ export function extrude(
   const y = span(outline.map((p) => p[1]));
   return {
     shape: 'extrude',
-    // The middle of the outline's box, turned with it.
     center: [
       origin[0] + x.middle * Math.cos(rotationY),
       origin[1] + y.middle,
@@ -90,11 +79,6 @@ export function extrude(
   };
 }
 
-/**
- * A `profile` of [radius, y] points about `origin`, turned about the origin's y axis: a pot, a
- * lamp shade, a turned leg. Give it from the bottom up along the outside (and back down the
- * inside for a hollow one), and a point twice for a sharp edge; see `PartShape`.
- */
 export function lathe(
   origin: Vec3,
   profile: Vec2[],
@@ -102,7 +86,6 @@ export function lathe(
   role: PartRole,
   material?: PartMaterial,
 ): Part {
-  // A radius below zero is a mistake of the module: it is drawn on the axis, and said in development.
   if (import.meta.env.DEV && profile.some((p) => p[0] < 0))
     console.warn('lathe: a negative radius is drawn as 0', profile);
   const radii = profile.map((p) => Math.max(0, p[0]));
@@ -120,10 +103,6 @@ export function lathe(
   };
 }
 
-/**
- * A cylinder lying down, along x or along z (a rail, a rung, a pipe). `center` is its middle; its
- * `size` stays the upright cylinder's, as for every tilted part.
- */
 export const rod = (
   center: Vec3,
   diameter: number,
@@ -139,11 +118,6 @@ export const rod = (
   ...(material && { material }),
 });
 
-/**
- * A board lying along x whose grain runs along x: a box turned a quarter. A texture is projected
- * in the part's own frame and the veneer's grain runs along the part's z on a face that looks up
- * (docs/design/realistic-render.md D73), so a worktop or a shelf is drawn this way.
- */
 export const plank = (
   center: Vec3,
   [length, thickness, depth]: Vec3,
@@ -155,14 +129,12 @@ export const plank = (
   rotationY: Math.PI / 2,
 });
 
-/** Points on an arc about `center`, from the angle `from` to `to` (radians, from +x towards +y). */
 export const arc = ([cx, cy]: Vec2, radius: number, from: number, to: number, steps = 3): Vec2[] =>
   Array.from({ length: steps + 1 }, (_, i) => {
     const a = from + ((to - from) * i) / steps;
     return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
   });
 
-/** The outline of a `width` x `height` rectangle about the origin, its corners rounded by `radius`. */
 export const roundedRect = (width: number, height: number, radius: number): Vec2[] =>
   [0, 1, 2, 3].flatMap((q) =>
     arc(
@@ -173,10 +145,6 @@ export const roundedRect = (width: number, height: number, radius: number): Vec2
     ),
   );
 
-/**
- * The outline of a strip `gauge` thick that follows `path`, its corners mitred: a bent bar or a
- * tube seen from its side (a handle, a hook, a tap, a chair's runner). For `extrude`.
- */
 export function strip(path: Vec2[], gauge: number): Vec2[] {
   const normals = path.slice(1).map(([x, y], i): Vec2 => {
     const [dx, dy] = [x - path[i]![0], y - path[i]![1]];
@@ -194,10 +162,6 @@ export function strip(path: Vec2[], gauge: number): Vec2[] {
   return [...side(gauge / 2), ...side(-gauge / 2).reverse()];
 }
 
-/**
- * A flat slab lying down, `width` along x and `depth` along z, its corners rounded by `radius`
- * in plan: an inset sink, a hob, a table top. `center` is its middle.
- */
 export const slab = (
   center: Vec3,
   [width, thickness, depth]: Vec3,
@@ -211,10 +175,6 @@ export const slab = (
     Math.PI / 2,
   );
 
-/**
- * A plan outline (`[x, z]` points in the piece's frame) standing from `bottom` to `top`: a tub's
- * wall, a bowl, a bent screen. Its `size` is the box before the tilt: `[x, z, height]`.
- */
 export function upright(
   outline: Vec2[],
   bottom: number,
@@ -239,10 +199,8 @@ export function upright(
   );
 }
 
-/** The part tilted about its own x axis by `angle` radians (see `Part.rotationX`). */
 export const tilted = (part: Part, angle: number): Part => ({ ...part, rotationX: angle });
 
-/** A numeric parameter; effective values always carry every key of their type. */
 export function numberParam(values: ParamValues, key: string): number {
   const value = values[key];
   if (typeof value !== 'number') throw new Error(`Parameter "${key}" is not a number`);
@@ -263,14 +221,8 @@ export const dimension = (from: Vec3, to: Vec3, value: number, name?: string): D
   ...(name && { name }),
 });
 
-/** The mean colour of the oak veneer's texture, 0 to 255 a channel. */
 const OAK = [161, 126, 87];
 
-/**
- * The tint that makes `wood.veneer` show `color`, as a stain does: a tint multiplies the texture,
- * so the colour is divided by the texture's own. Undefined for a colour lighter than oak in any
- * channel: no stain gives it, and the tint would be cut off at white.
- */
 export function veneerTint(color: string): string | undefined {
   const n = Number.parseInt(color.slice(1), 16);
   const tint = OAK.map((mean, i) => Math.round((((n >> (16 - 8 * i)) & 0xff) * 255) / mean));
@@ -278,7 +230,6 @@ export function veneerTint(color: string): string | undefined {
   return `#${tint.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Mixes a `#rrggbb` colour towards black (`amount` < 0) or white (`amount` > 0). */
 export function shade(color: string, amount: number) {
   const n = Number.parseInt(color.slice(1), 16);
   const target = amount < 0 ? 0 : 255;

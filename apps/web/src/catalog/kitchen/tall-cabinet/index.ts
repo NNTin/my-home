@@ -4,14 +4,8 @@ import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
-/** The frame of the glass door: a narrow profile around the pane. */
 const DOOR_FRAME = 0.02;
 
-/**
- * A tall cabinet: an open lacquered carcass with shelves and one full-height door, smoked glass
- * in a narrow frame (push to open: the shelves show through it) or solid with a bar handle of
- * brushed metal.
- */
 export default definePiece({
   id: 'kitchen.tall-cabinet',
   parts: (values) => {
@@ -41,7 +35,6 @@ export default definePiece({
         rail(dw / 2 - half, h / 2, [f, dh]),
         rail(0, h / 2 - dh / 2 + half, [dw - 2 * f, f]),
         rail(0, h / 2 + dh / 2 - half, [dw - 2 * f, f]),
-        // The pane last: it is see-through, and drawn over what stands behind it.
         box(
           [0, h / 2, z],
           [dw - 2 * f, dh - 2 * f, 0.006],
