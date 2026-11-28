@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Offline tests for docs-only.sh: which pull requests may skip the deploy and the browser checks on staging.
-# Run: .claude/skills/my-home-environments/tests/docs-only.test.sh
 # shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
@@ -20,7 +18,6 @@ check() {
   fi
 }
 
-# skips <paths...>: docs-only.sh --files says documentation only for these changed paths.
 skips() {
   printf '%s\n' "$@" | "$scripts/docs-only.sh" --files >"$work/out" 2>&1 && tail -n1 "$work/out" | grep -qx docs-only
 }
@@ -50,7 +47,6 @@ check 'a list of blank lines' runs '' ' '
 names_the_file() { printf 'docs/a.md\napps/x.ts\n' | { "$scripts/docs-only.sh" --files || true; } | tail -n1 | grep -qx 'not docs-only: apps/x.ts'; }
 check 'the verdict names the file that is not documentation' names_the_file
 
-# A repository: main, and a branch with several commits.
 repo=$work/repo
 git init -q -b main "$repo"
 g() { git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@"; }

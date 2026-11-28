@@ -1,18 +1,28 @@
 #!/usr/bin/env bash
-# site-curl.sh <staging|production> <path> [curl args...]
-#
-# One authenticated request to a my-home environment. Exchanges the nntin-bot GitHub token for a cached site
-# token, never follows redirects, and on a redirect to auth.nntin.xyz exchanges again and retries once.
-# Prints the response body to stdout. Exits 0 on 1xx-3xx, 22 on HTTP >= 400 (status on stderr), 1 on errors.
-# Extra args go to curl (-X, -H, -d, --json, ...); -L, -f, -o, -D and -w are not supported.
-# SITE_CURL_VERBOSE=1 prints the status line to stderr for every response.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+site-curl.sh <staging|production> <path> [curl args...]
+
+One authenticated request to a my-home environment. Exchanges the nntin-bot GitHub token for a cached site
+token, never follows redirects, and on a redirect to auth.nntin.xyz exchanges again and retries once.
+Prints the response body to stdout. Exits 0 on 1xx-3xx, 22 on HTTP >= 400 (status on stderr), 1 on errors.
+Extra args go to curl (-X, -H, -d, --json, ...); -L, -f, -o, -D and -w are not supported.
+SITE_CURL_VERBOSE=1 prints the status line to stderr for every response.
+USAGE
+}
+
 usage() {
-  sed -n '2,9s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 2 ]] || usage

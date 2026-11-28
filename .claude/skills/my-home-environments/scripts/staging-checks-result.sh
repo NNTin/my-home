@@ -1,23 +1,32 @@
 #!/usr/bin/env bash
-# staging-checks-result.sh
-#
-# The one result of a CI run's browser checks on staging (the job `staging-checks-result` of
-# .github/workflows/ci.yml), from the results of the jobs before it, in the environment:
-#   CHANNEL   publish's channel (staging, main or empty)    PUBLISH, DEPLOY, CHECKS  their jobs' results
-#   FORK      true for a pull request from a fork             TOKEN_SET  true when NNTIN_BOT_TOKEN is set
-#   DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
-#   RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
-# Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
-# GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed, or when there was nothing to check
-# (a push to main, a fork's pull request, documentation only, or no token: said so, never as "passed"); 1 when a shard failed, was
-# cancelled or skipped though staging was deployed, or the deploy did not happen.
 set -uo pipefail
+
+usage_text() {
+  cat <<'USAGE'
+staging-checks-result.sh
+
+The one result of a CI run's browser checks on staging (the job `staging-checks-result` of
+.github/workflows/ci.yml), from the results of the jobs before it, in the environment:
+  CHANNEL   publish's channel (staging, main or empty)    PUBLISH, DEPLOY, CHECKS  their jobs' results
+  FORK      true for a pull request from a fork             TOKEN_SET  true when NNTIN_BOT_TOKEN is set
+  DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
+  RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
+Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
+GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed, or when there was nothing to check
+(a push to main, a fork's pull request, documentation only, or no token: said so, never as "passed"); 1 when a shard failed, was
+cancelled or skipped though staging was deployed, or the deploy did not happen.
+USAGE
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
+}
 
 summary() {
   if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then cat >>"$GITHUB_STEP_SUMMARY"; else cat; fi
 }
 
-# verdict <exit> <heading> [text]: the first lines of the summary, then the table of shards (if any), and the exit.
 table=''
 verdict() {
   {
@@ -29,7 +38,6 @@ verdict() {
   exit "$1"
 }
 
-# shards: sets `table` to the run's staging-checks jobs and their conclusions; fails unless every one passed.
 shards() {
   local jobs
   jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
@@ -45,7 +53,6 @@ shards() {
 }
 
 if [[ ${DOCS_ONLY:-} == true ]]; then
-  # A state of its own, not a pass of the checks: the heading says so in the first line.
   {
     printf '### browser checks skipped: this pull request changes documentation only\n\n'
     printf 'Not deployed, nothing checked on staging (it keeps the commit it has). The files:\n\n'

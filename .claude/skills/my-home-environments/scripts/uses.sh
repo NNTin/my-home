@@ -1,40 +1,50 @@
 #!/usr/bin/env bash
-# uses.sh <staging|production> <command> [options]
-#
-# Uses of the piece catalogue (docs/userdata.md): the openings in git with their per-use overrides, and the
-# furniture placements. Every change is recorded in the use's history (actor: agent) and can be undone.
-#
-#   whoami                              the actor the api records for this token
-#   types                               the catalogue types with their parameters
-#   list [--type TYPEID] [--status ok|needs-attention] [--include removed]
-#                                       where-used: git uses, placements and orphans (+ placements in the trash)
-#   place --type TYPEID --level ID --at X,Z [--rotation-deg D] [--mount M] [--elevation-cm CM] [--param k=v]...
-#         [--name TEXT]
-#   set <useId> [--param k=v]... [--clear k]...      placement params, or an opening's override
-#   move <placementId> [--at X,Z] [--rotation-deg D] [--mount M] [--elevation-cm CM]   (at least one of them)
-#   rename <placementId> TEXT
-#   remove|restore <placementId>        to the trash (purged after 30 days) and back
-#   history <useId>                     newest first
-#   undo <useId> <entryId>
-#   notes <useId|typeId>                the notes on a use (of --home) or a type (environment-wide), oldest first
-#   note-add <useId|typeId> TEXT        a new note; ids with a "." are types (window.casement), others uses
-#   note-edit <noteId> TEXT             replaces a note's text
-#   note-delete <noteId>                deletes a note (soft); notes only, never photos
-#
-# --home ID (default: the first home; options may come before or after the command). --rotation-deg is rotationY in degrees (counter-clockwise from above).
-# --mount floor|wall|ceiling and --elevation-cm (the bottom's height above the floor; none under a ceiling) default to
-# the type's on place (docs/furniture.md § Mounting). A wall piece's back must touch a wall: place it flush yourself.
-# Reads (whoami, types, list, history, notes) are always fine. A write (place, set, move, rename, remove, restore, undo,
-# note-*) changes the owner's real data on a deployed environment, so it needs --allow-write: only for a change the
-# owner asked for, never for a test (there is no test home; API write tests run in CI against a throwaway database).
-# Every write first reads the current version.
 set -euo pipefail
 # shellcheck source=photos-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/photos-lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+uses.sh <staging|production> <command> [options]
+
+Uses of the piece catalogue (docs/userdata.md): the openings in git with their per-use overrides, and the
+furniture placements. Every change is recorded in the use's history (actor: agent) and can be undone.
+
+  whoami                              the actor the api records for this token
+  types                               the catalogue types with their parameters
+  list [--type TYPEID] [--status ok|needs-attention] [--include removed]
+                                      where-used: git uses, placements and orphans (+ placements in the trash)
+  place --type TYPEID --level ID --at X,Z [--rotation-deg D] [--mount M] [--elevation-cm CM] [--param k=v]...
+        [--name TEXT]
+  set <useId> [--param k=v]... [--clear k]...      placement params, or an opening's override
+  move <placementId> [--at X,Z] [--rotation-deg D] [--mount M] [--elevation-cm CM]   (at least one of them)
+  rename <placementId> TEXT
+  remove|restore <placementId>        to the trash (purged after 30 days) and back
+  history <useId>                     newest first
+  undo <useId> <entryId>
+  notes <useId|typeId>                the notes on a use (of --home) or a type (environment-wide), oldest first
+  note-add <useId|typeId> TEXT        a new note; ids with a "." are types (window.casement), others uses
+  note-edit <noteId> TEXT             replaces a note's text
+  note-delete <noteId>                deletes a note (soft); notes only, never photos
+
+--home ID (default: the first home; options may come before or after the command). --rotation-deg is rotationY in degrees (counter-clockwise from above).
+--mount floor|wall|ceiling and --elevation-cm (the bottom's height above the floor; none under a ceiling) default to
+the type's on place (docs/furniture.md § Mounting). A wall piece's back must touch a wall: place it flush yourself.
+Reads (whoami, types, list, history, notes) are always fine. A write (place, set, move, rename, remove, restore, undo,
+note-*) changes the owner's real data on a deployed environment, so it needs --allow-write: only for a change the
+owner asked for, never for a test (there is no test home; API write tests run in CI against a throwaway database).
+Every write first reads the current version.
+USAGE
+}
+
 usage() {
-  sed -n '2,30s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 2 ]] || usage
@@ -65,8 +75,6 @@ while [[ $# -gt 0 ]]; do
     *) args+=("$1") && shift ;;
   esac
 done
-# The command is the first word that is not an option, so options may also come before it
-# (uses.sh staging --home home notes <id>).
 [[ ${#args[@]} -gt 0 ]] || usage
 command=${args[0]}
 args=("${args[@]:1}")
@@ -74,13 +82,11 @@ args=("${args[@]:1}")
 [[ -z $mount || $mount =~ ^(floor|wall|ceiling)$ ]] || die "--mount takes floor, wall or ceiling"
 [[ -z $elevation || $elevation =~ ^[0-9]+([.][0-9]+)?$ ]] || die "--elevation-cm takes centimetres, e.g. 133"
 
-# mounting_json: the --mount and --elevation-cm fields of a placement body (elevation in metres).
 mounting_json() {
   jq -nc --arg m "$mount" --arg e "$elevation" \
     '(if $m == "" then {} else {mounting: $m} end) + (if $e == "" then {} else {elevation: ($e | tonumber / 100)} end)'
 }
 
-# uapi <path> [curl args...]: an api request that declares the agent (the SSO identity wins where present).
 uapi() {
   local path=$1
   shift
@@ -88,7 +94,6 @@ uapi() {
 }
 base() { printf '/api/homes/%s' "$home"; }
 
-# The k=v pairs as a JSON object: numbers stay numbers, anything else is a string.
 params_json() {
   local pair out='{}'
   for pair in "${params[@]}"; do
@@ -103,13 +108,11 @@ position_json() {
 }
 radians() { jq -n --argjson d "$1" '$d * 3.141592653589793 / 180'; }
 
-# placement <id>: the placement, in the trash or not.
 placement() {
   uapi "$(base)/placements?include=removed" | jq -e --arg id "$1" '.items[] | select(.id == $id)' ||
     die "no placement '$1' in home '$home'"
 }
 
-# subject_json <useId|typeId>: the note subject; type ids have a dot, use ids never do.
 subject_json() {
   local kind=use
   if [[ $1 == *.* ]]; then kind='type'; fi
@@ -192,7 +195,6 @@ case "$command" in
   remove)
     [[ ${#args[@]} -eq 1 ]] || usage
     version=$(placement "${args[0]}" | jq -r '.version')
-    # A soft delete: the placement goes to the trash (restorable, undoable). Never photos.
     uapi "$(base)/placements/${args[0]}?version=$version" -X DELETE | jq .
     ;;
   restore)
@@ -228,7 +230,6 @@ case "$command" in
     ;;
   note-delete)
     [[ ${#args[@]} -eq 1 ]] || usage
-    # A soft delete of a note. Never photos.
     uapi "/api/notes/${args[0]}" -X DELETE
     printf 'deleted note %s\n' "${args[0]}" >&2
     ;;

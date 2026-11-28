@@ -1,27 +1,37 @@
 #!/usr/bin/env bash
-# photo-requests.sh <staging|production> <command> [options]
-#
-# Ask the owner for a new photo instead of guessing (docs/photos.md). The owner sees open requests on the
-# phone as a target marker, walks the figure there and takes the photo, which fulfils the request.
-#
-#   create --reason TEXT [--room ID] [--at X,Z] [--level ID] [--yaw RAD | --heading-deg DEG] [--pitch RAD]
-#          [--subject use:<useId>|type:<typeId>] [--home ID]
-#                                       needs --room, --at, both, or a use subject (the server then puts the
-#                                       request in the use's first room); prints the request
-#   list [--status open|fulfilled|cancelled|all] [--home ID]     default: open
-#   get <request-id>
-#   close <request-id> [--photo PHOTO_ID]
-#                                       with --photo: fulfilled by that photo; without: cancelled
-#
-# --at is a plan position in metres (x east, z south). --yaw is radians, counter-clockwise seen from above,
-# 0 looking along -z; --heading-deg is the same direction in degrees clockwise from -z (plan north).
 set -euo pipefail
 # shellcheck source=photos-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/photos-lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+photo-requests.sh <staging|production> <command> [options]
+
+Ask the owner for a new photo instead of guessing (docs/photos.md). The owner sees open requests on the
+phone as a target marker, walks the figure there and takes the photo, which fulfils the request.
+
+  create --reason TEXT [--room ID] [--at X,Z] [--level ID] [--yaw RAD | --heading-deg DEG] [--pitch RAD]
+         [--subject use:<useId>|type:<typeId>] [--home ID]
+                                      needs --room, --at, both, or a use subject (the server then puts the
+                                      request in the use's first room); prints the request
+  list [--status open|fulfilled|cancelled|all] [--home ID]     default: open
+  get <request-id>
+  close <request-id> [--photo PHOTO_ID]
+                                      with --photo: fulfilled by that photo; without: cancelled
+
+--at is a plan position in metres (x east, z south). --yaw is radians, counter-clockwise seen from above,
+0 looking along -z; --heading-deg is the same direction in degrees clockwise from -z (plan north).
+USAGE
+}
+
 usage() {
-  sed -n '2,18s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 2 ]] || usage

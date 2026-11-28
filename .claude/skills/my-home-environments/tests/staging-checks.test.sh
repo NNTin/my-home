@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
-# Offline tests for staging-checks.sh: site-curl.sh and the checks it runs are stubbed, nothing touches the
-# network or a browser.
-# Run: .claude/skills/my-home-environments/tests/staging-checks.test.sh
 # shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Staging answers the commits in $STUB_COMMITS, one per call (the last one from then on).
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -18,7 +14,6 @@ read -r -a commits <<<"$STUB_COMMITS"
 at=$((calls < ${#commits[@]} ? calls : ${#commits[@]} - 1))
 printf '{"commit":"%s"}\n' "${commits[$at]}"
 STUB
-# A smoke prints its checks and exits as $STUB_SMOKE_EXIT says.
 cat >"$work/smoke" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >"$STUB_DIR/args"
@@ -30,7 +25,6 @@ echo "time  layout 12.5 s"
 [[ ${STUB_SMOKE_EXIT:-0} -eq 0 ]] || echo "FAIL  the sheet opens"
 exit "${STUB_SMOKE_EXIT:-0}"
 STUB
-# visual-diff: shoot writes nothing; compare prints the table in $STUB_TABLE and exits 5 when it has a DIFFERS.
 cat >"$work/visual-diff.sh" <<'STUB'
 #!/usr/bin/env bash
 if [[ $1 != compare ]]; then
@@ -42,7 +36,6 @@ cat "$STUB_TABLE"
 grep -q DIFFERS "$STUB_TABLE" && exit 5
 exit 0
 STUB
-# seed.sh export: the seeds in $STUB_SEEDS, one per call (the last one from then on).
 cat >"$work/seed.sh" <<'STUB'
 #!/usr/bin/env bash
 calls=$(cat "$STUB_DIR/seed-calls" 2>/dev/null || echo 0)
@@ -70,7 +63,6 @@ check() {
   fi
 }
 
-# run <commits staging answers> <args...>: the exit code in $code, the output in $work/out, the summary in $work/summary.
 run() {
   local commits=$1
   shift
@@ -128,7 +120,6 @@ check 'a smoke does not read the seed' test ! -e "$work/seed-calls"
 run 'abc abc' visual-diff abc
 check 'a comparison without a table fails' test "$code" -eq 1
 
-# Shards: the same check on part of the parts, counted and summed up apart.
 run 'abc abc' mobile abc --shard 2/4
 check 'a shard passes on the commit' test "$code" -eq 0
 check 'the smoke runs that shard' grep -q -- '--shard 2/4' "$work/args"

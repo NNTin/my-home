@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
-# raise-env-issue.sh [--dry-run] [--force] <staging|production> <summary> [details-file]
-#
-# Reports a broken environment in NNTin/my-home. Runs env-status.sh first and refuses (exit 3) unless it
-# reports BROKEN: exit 4 plus a 'result BROKEN' line. A script or tool error, a slow or failed deploy within
-# STALE_MINUTES of publishing, or a CI failure is not an environment issue. --force overrides that for a human
-# decision. Looks for an open issue labelled 'environment' whose title starts with '[env] <env>:' and comments
-# there; otherwise creates '[env] <env>: <summary>' (and the label if it is missing). The body is the summary,
-# the details file and the env-status.sh output, with everything token-shaped redacted. --dry-run only prints
-# what it would do.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 LABEL=environment
 
+usage_text() {
+  cat <<'USAGE'
+raise-env-issue.sh [--dry-run] [--force] <staging|production> <summary> [details-file]
+
+Reports a broken environment in NNTin/my-home. Runs env-status.sh first and refuses (exit 3) unless it
+reports BROKEN: exit 4 plus a 'result BROKEN' line. A script or tool error, a slow or failed deploy within
+STALE_MINUTES of publishing, or a CI failure is not an environment issue. --force overrides that for a human
+decision. Looks for an open issue labelled 'environment' whose title starts with '[env] <env>:' and comments
+there; otherwise creates '[env] <env>: <summary>' (and the label if it is missing). The body is the summary,
+the details file and the env-status.sh output, with everything token-shaped redacted. --dry-run only prints
+what it would do.
+USAGE
+}
+
 usage() {
-  sed -n '2,11s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 dry_run=0 force=0
@@ -42,7 +52,6 @@ if [[ -n $details_file ]]; then
 fi
 status_rc=0
 status=$("$(dirname "${BASH_SOURCE[0]}")/env-status.sh" "$SITE_ENV" 2>&1) || status_rc=$?
-# Exit 4 alone is not enough: also require the result line, so a script or tool error never files an issue.
 if [[ $status_rc != 4 ]] || ! grep -qE '^  result +BROKEN$' <<<"$status"; then
   if ((!force)); then
     redact <<<"$status" >&2

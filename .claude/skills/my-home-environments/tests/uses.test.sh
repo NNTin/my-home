@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Offline tests for uses.sh: site-curl.sh is stubbed, nothing touches the network.
-# Run: .claude/skills/my-home-environments/tests/uses.test.sh
 # shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The stub logs every call as "<env> <path> <args...>" and answers from canned JSON.
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -153,7 +150,6 @@ done
 check "a refused write sends nothing" test ! -s "$STUB_LOG"
 check "a command is required" fails "$u" staging --home home
 
-# The only DELETEs in uses.sh move a placement to the trash and soft-delete a note; nothing touches photos.
 check "uses.sh deletes nothing but placements and notes (soft)" \
   test "$(grep -cE -- '-X +DELETE' "$u")" = "$(grep -cE -- '/(placements|notes)/.*-X DELETE' "$u")"
 check "uses.sh never touches photos or purges" fails grep -qE -- '/photos[/?"]|/photo-requests|/purge|trash/empty' "$u"

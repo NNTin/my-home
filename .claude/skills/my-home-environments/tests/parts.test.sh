@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
-# Offline tests for parts.mjs, how CI splits a browser check over shards: every part runs in exactly one shard,
-# for any number of shards, and every shard computes the same split.
-# Run: .claude/skills/my-home-environments/tests/parts.test.sh
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
-# The views visual-diff.sh shoots, in its order (its `views` function).
 views=$(sed -n "/^views() {/,/^EOF/p" "$scripts/visual-diff.sh" | sed '1,2d;$d' | paste -sd, -)
 
-# visual-diff.sh refuses a shard it has no part for before it reaches the network (node's exit is seen).
 code=0
 said=$("$scripts/visual-diff.sh" staging shoot --out "$(mktemp -d)" --shard 5/4 2>&1) || code=$?
 [[ $code -eq 1 && $said == *'--shard must be I/N'* ]] || {

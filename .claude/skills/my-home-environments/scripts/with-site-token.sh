@@ -1,17 +1,27 @@
 #!/usr/bin/env bash
-# with-site-token.sh <staging|production> -- <command...>
-#
-# Runs the command with SITE_TOKEN, SITE_BASE, SITE_HOST and SITE_TOKEN_EXPIRES_AT (unix seconds) in its
-# environment only. The token is never printed. It is valid for this host only and lives at least
-# SITE_TOKEN_MIN_TTL seconds (default 600) after start; long jobs should handle the 302 to auth.nntin.xyz.
-# Example: with-site-token.sh staging -- sh -c 'curl -fsS -H "Authorization: Bearer $SITE_TOKEN" "$SITE_BASE/api/homes"'
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+with-site-token.sh <staging|production> -- <command...>
+
+Runs the command with SITE_TOKEN, SITE_BASE, SITE_HOST and SITE_TOKEN_EXPIRES_AT (unix seconds) in its
+environment only. The token is never printed. It is valid for this host only and lives at least
+SITE_TOKEN_MIN_TTL seconds (default 600) after start; long jobs should handle the 302 to auth.nntin.xyz.
+Example: with-site-token.sh staging -- sh -c 'curl -fsS -H "Authorization: Bearer $SITE_TOKEN" "$SITE_BASE/api/homes"'
+USAGE
+}
+
 usage() {
-  sed -n '2,7s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 3 && $2 == -- ]] || usage

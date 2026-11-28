@@ -1,26 +1,36 @@
 #!/usr/bin/env bash
-# seed.sh <staging|production> <command> [options]
-#
-# The home's seed (docs/deployment.md § The seed comes from git): its placements with their params, the opening
-# overrides and the notes, in the canonical format of data/homes/<home>.seed.json. Git is authoritative: every
-# deploy makes the environment match the seed of the deployed commit, so an edit in the app or by an agent is a
-# draft until it is exported into a pull request.
-#
-#   export                  the environment's state as a seed file, on stdout:
-#                           seed.sh staging export > data/homes/home.seed.json
-#   diff [--file PATH]      the drift between git (default data/homes/<home>.seed.json) and the environment, as a
-#                           unified diff ("-" git, "+" environment); exit 0 none, 5 drift
-#   import [--file PATH]    applies a seed to the environment now (history by "seed"), as the next deploy would;
-#                           needs --allow-write (the owner's real data). The deploy after it applies git's seed again.
-#
-# --home ID (default: the first home). Run from the repository root.
 set -euo pipefail
 # shellcheck source=photos-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/photos-lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+seed.sh <staging|production> <command> [options]
+
+The home's seed (docs/deployment.md § The seed comes from git): its placements with their params, the opening
+overrides and the notes, in the canonical format of data/homes/<home>.seed.json. Git is authoritative: every
+deploy makes the environment match the seed of the deployed commit, so an edit in the app or by an agent is a
+draft until it is exported into a pull request.
+
+  export                  the environment's state as a seed file, on stdout:
+                          seed.sh staging export > data/homes/home.seed.json
+  diff [--file PATH]      the drift between git (default data/homes/<home>.seed.json) and the environment, as a
+                          unified diff ("-" git, "+" environment); exit 0 none, 5 drift
+  import [--file PATH]    applies a seed to the environment now (history by "seed"), as the next deploy would;
+                          needs --allow-write (the owner's real data). The deploy after it applies git's seed again.
+
+--home ID (default: the first home). Run from the repository root.
+USAGE
+}
+
 usage() {
-  sed -n '2,17s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 2 ]] || usage
@@ -49,7 +59,6 @@ fi
 [[ -n $home ]] || home=$(default_home "$env")
 [[ -n $file ]] || file="data/homes/$home.seed.json"
 
-# The seed as the environment has it; the api answers the canonical text, byte for byte the file's format.
 exported() {
   api "$env" "/api/homes/$home/seed" -H 'X-My-Home-Actor: agent'
 }

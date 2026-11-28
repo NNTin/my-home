@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Offline tests for infrastructure.mjs, the filter the browser scripts share: Cloudflare's own requests are
-# answered inside the browser and are no write of the app; everything else stays under the read-only guard.
-# Run: .claude/skills/my-home-environments/tests/infrastructure.test.sh
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 
@@ -77,7 +74,6 @@ check('a write of the app is left to the caller, untouched: the read-only guard 
 console.log(`${passed} passed, 0 failed`);
 JS
 
-# Every script that guards its requests uses the filter, right after it has let other hosts through.
 fail=0
 for script in "$scripts"/*.mjs; do
   guards=$(grep -c "host !== host) return route.continue();" "$script" || true)

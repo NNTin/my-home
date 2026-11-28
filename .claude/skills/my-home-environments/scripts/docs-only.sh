@@ -1,26 +1,35 @@
 #!/usr/bin/env bash
-# docs-only.sh <base> <head>
-# docs-only.sh --files            (the changed paths on stdin, one per line)
-#
-# Whether a pull request changes documentation only, so CI can skip its deploy and browser checks on staging.
-# Compares <head> with its merge base with <base> (every commit of the pull request, not only the last push),
-# a rename counting as its old and its new path. An allow-list: every path must be one of
-#   docs/**                                  the project docs
-#   *.md at the repository root, CLAUDE.md   AGENTS.md, README.md
-#   .claude/skills/**/*.md                   the skills' texts, but not under a scripts/ or tests/ folder
-#   packages/sakuga-vfx/AGENTS.md
-# Not on it, on purpose: data/** (what the views draw), apps/web/src/finishes/ASSETS.md (a test reads it),
-# images under apps/web/public, .github/**, charts/**, any package.json.
-# Prints the paths, then `docs-only` or `not docs-only: <path>` on the last line.
-# Exit 0 documentation only; 1 anything else runs everything: another file, an empty diff, or an error.
 set -uo pipefail
 
+usage_text() {
+  cat <<'USAGE'
+docs-only.sh <base> <head>
+docs-only.sh --files            (the changed paths on stdin, one per line)
+
+Whether a pull request changes documentation only, so CI can skip its deploy and browser checks on staging.
+Compares <head> with its merge base with <base> (every commit of the pull request, not only the last push),
+a rename counting as its old and its new path. An allow-list: every path must be one of
+  docs/**                                  the project docs
+  *.md at the repository root, CLAUDE.md   AGENTS.md, README.md
+  .claude/skills/**/*.md                   the skills' texts, but not under a scripts/ or tests/ folder
+  packages/sakuga-vfx/AGENTS.md
+Not on it, on purpose: data/** (what the views draw), apps/web/src/finishes/ASSETS.md (a test reads it),
+images under apps/web/public, .github/**, charts/**, any package.json.
+Prints the paths, then `docs-only` or `not docs-only: <path>` on the last line.
+Exit 0 documentation only; 1 anything else runs everything: another file, an empty diff, or an error.
+USAGE
+}
+
 usage() {
-  sed -n '2,15s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 1
 }
 
-# documentation <path>: whether the path is on the allow-list.
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
+}
+
 documentation() {
   case "$1" in
     .claude/skills/*/scripts/* | .claude/skills/*/tests/*) return 1 ;;
