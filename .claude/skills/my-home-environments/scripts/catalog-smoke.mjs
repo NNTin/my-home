@@ -197,7 +197,7 @@ async function smoke(out, homeId) {
         await page.waitForSelector(SCENE, { timeout: 30_000 });
         if ((await page.locator(SCENE).first().getAttribute('data-frame')) !== null) {
           await page
-            .waitForSelector('canvas[data-frame="settled"]', { timeout: 240_000 })
+            .waitForSelector(`${SCENE}[data-frame="settled"]`, { timeout: 240_000 })
             .catch(() => {});
         }
         const toolsButton = page.getByRole('button', { name: 'Tools', exact: true });

@@ -39,7 +39,7 @@ async function settled(page) {
   const quality = new URL(page.url()).searchParams.get('quality');
   const tier = quality === 'auto' || quality === 'beautiful' ? '[data-tier="beautiful"]' : '';
   await page
-    .waitForSelector(`canvas[data-frame="settled"]${tier}`, { timeout: SETTLED_TIMEOUT_MS })
+    .waitForSelector(`${SCENE}[data-frame="settled"]${tier}`, { timeout: SETTLED_TIMEOUT_MS })
     .catch(() =>
       console.log(`warning: the view did not settle${tier && ' in the beautiful tier'}`),
     );
