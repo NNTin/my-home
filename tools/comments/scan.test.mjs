@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { COMMENT_MESSAGE, REFERENCE_MESSAGE } from '../eslint/comments.mjs';
-import { findings, kindOf } from './scan.mjs';
+import { findings, kindOf, MARKDOWN_MESSAGE } from './scan.mjs';
 
 const lines = (file, text) => findings(file, text).map((finding) => finding.line);
 
@@ -162,6 +162,49 @@ describe('a reference in a comment', () => {
   });
 });
 
+describe('references in Markdown', () => {
+  const found = (text) => findings('docs/a.md', text).map((finding) => finding.comment);
+
+  it('reports each form of an issue or pull request reference, with its own message', () => {
+    for (const [text, reference] of [
+      ['Built in #205.', '#205'],
+      ['See NNTin/lair.nntin.xyz#10 for the rest.', 'NNTin/lair.nntin.xyz#10'],
+      [
+        '[the epic](https://github.com/NNTin/my-home/issues/106)',
+        'github.com/NNTin/my-home/issues/',
+      ],
+      ['[polish](https://github.com/NNTin/my-home/pull/248)', 'github.com/NNTin/my-home/pull/'],
+      ['As PR 7 said.', 'PR 7'],
+      ['As PR #12 said.', 'PR #12'],
+      ['A grey of #222 in prose is a reference.', '#222'],
+      ['- **A rule** (#117): text', '#117'],
+    ])
+      assert.deepEqual(found(text), [reference], text);
+    assert.equal(findings('docs/a.md', '#12 here')[0].message, MARKDOWN_MESSAGE);
+  });
+
+  it('passes colours, headings, anchors and code', () => {
+    for (const text of [
+      '# A heading\n\n## 12. Rollout',
+      'The ink is `#1d1a4a`, the paper `#fff`.',
+      'A grey of `#222` and `#333333` in code.',
+      '```css\n.a { color: #222; }\n```',
+      '| `--sk-ink` | `#1d1a4a` |',
+      'See [the rollout](#12-rollout) and [questions](#14-open-questions).',
+      'A colour like #a1b2c3 or #fafafa.',
+      'Part 7 runs after HUD v2.',
+    ])
+      assert.deepEqual(found(text), [], text);
+  });
+
+  it('reports the line of each reference', () => {
+    assert.deepEqual(
+      findings('AGENTS.md', 'one\ntwo #123\nthree').map((finding) => finding.line),
+      [2],
+    );
+  });
+});
+
 describe('the kinds of file', () => {
   it('knows each covered name', () => {
     assert.deepEqual(
@@ -178,6 +221,7 @@ describe('the kinds of file', () => {
         'a.tpl',
         'a.css',
         'a.html',
+        'a.md',
         'apps/web/Dockerfile',
         'Dockerfile.dev',
       ].map(kindOf),
@@ -194,6 +238,7 @@ describe('the kinds of file', () => {
         'yaml',
         'css',
         'html',
+        'markdown',
         'dockerfile',
         'dockerfile',
       ],
@@ -201,8 +246,7 @@ describe('the kinds of file', () => {
   });
 
   it('covers nothing else', () => {
-    assert.deepEqual(['a.md', 'a.json', 'a.sql', '.env.example', 'LICENSE'].map(kindOf), [
-      undefined,
+    assert.deepEqual(['a.json', 'a.sql', '.env.example', 'LICENSE'].map(kindOf), [
       undefined,
       undefined,
       undefined,

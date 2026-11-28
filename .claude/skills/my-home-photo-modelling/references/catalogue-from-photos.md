@@ -1,7 +1,7 @@
 # From photos to catalogue pieces
 
 Extending the catalogue is a recurring task: the owner photographs a room, the patio or the garden, and asks for
-what is in it. The workflow is **identify → reuse or add a type (PR 1) → place (PR 2, the seed)**. The patio and
+what is in it. The workflow is **identify → reuse or add a type (its own pull request) → place (another one, the seed)**. The patio and
 garden of the souterrain went this way: the `outdoor` kind, ten `garden.*` types, then their placements.
 
 ## 1. Identify

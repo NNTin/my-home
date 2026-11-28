@@ -14,7 +14,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24 (`.
   furniture, kitchen units, appliances, the bath room's pieces, the `fixtures` kind: lights, the radiator, and the `outdoor` kind: patio and
   garden pieces), auto-registered (`docs/adding-piece-type.md`); the furniture (one placement set per home) and its editor in `docs/furniture.md`;
   the viewer's HUD layout (the desktop's corners and one surface, the phone's top bar, Tools and sheet) in
-  `docs/mobile.md`; the desktop rests with no panel open: a test or smoke opens **Views** or **Tools** first (#200)
+  `docs/mobile.md`; the desktop rests with no panel open: a test or smoke opens **Views** or **Tools** first
 - `packages/shared/src/finishes/`: the finish library (surface materials: one definition per finish, its
   description and texture source apart in `definitions/*.about.ts`), and
   `apps/web/src/finishes/`: their texture files (CC0 only, `ASSETS.md`), loader and materials; a room or exterior
@@ -93,14 +93,14 @@ are verified**, and the machine is for writing the change.
   queue.
 - **Updating goldens:** `pnpm --filter @my-home/web exec vitest run src/catalog/golden.test.ts
 src/catalog/shapes.test.ts -u`, the flag **last**. `-u` takes the word after it: `vitest run -u <file>` runs
-  other files, updates nothing in that one and still says "passed" (#117).
+  other files, updates nothing in that one and still says "passed".
 - **Run prettier from the repository root** (`node_modules/.bin/prettier --write apps/web/src/...`). From
   `apps/web` it does not see the root's ignore file and reformats the goldens in `__golden__/`, which then fail.
 - **A local look at one view** (a shell change you must see before a push): the api on PGlite and Vite, started
   directly, and one `screenshot.mjs` at a time. Vite listens on `localhost` only: `SITE_BASE=http://localhost:<port>`,
-  not `127.0.0.1` (connection refused, #145). `?view=eye&room=<id>&look=<deg>` stands back in the room.
+  not `127.0.0.1` (connection refused). `?view=eye&room=<id>&look=<deg>` stands back in the room.
 - **`overlay-shots.sh` takes about 6 minutes a photo here** (SwiftShader) and holds the heavy slot all along:
-  a batch of 20 blocks every install and test for two hours (#148). Shoot only the poses that settle a question,
+  a batch of 20 blocks every install and test for two hours. Shoot only the poses that settle a question,
   in batches of a few; a night photo or a pose far off measures nothing.
 - **A measurement only another device can make** (a real graphics card, the owner's phone): add a page that
   makes it, reachable by a URL parameter and lazy like the rest. Opened, it runs by itself and ends with
@@ -129,7 +129,7 @@ What reading CI has taught us:
   skip without the secret `NNTIN_BOT_TOKEN`; tell the owner). A pull request that changes documentation only
   (`docs-only.sh`'s allow-list) skips publish, deploy and the staging checks: `staging-checks-result` says so in its
   first line. A source file anywhere in the pull request runs everything.
-- **A staging check runs in shards** (#237): a failing shard names its parts in its summary
+- **A staging check runs in shards**: a failing shard names its parts in its summary
   (`Shard: mobile 3/4: …`), and its "Time per part" table says where the minutes went. A shard that grew is
   rebalanced (`docs/deployment.md` § Changing the shards), never cut short.
 - **A job's log is only available once the whole run is complete,** and GitHub re-runs one job per attempt:
@@ -137,39 +137,39 @@ What reading CI has taught us:
 - **`gh run rerun <run> --failed` hides every job's log again** until the re-run is complete: read the logs you
   need (check counts, draw calls) before you re-run a flaky job.
 - **`walk`'s "a tap on the enlarged map puts the figure at the stair" is no flake any more:** it read the figure
-  before the app had moved it (#150 to #162) and now waits for the map to close and the figure to arrive (#172).
+  before the app had moved it and now waits for the map to close and the figure to arrive.
   If it fails, look for the cause in your change instead of re-running.
 - **What the page gets on a CI runner is not what it gets here:** Cloudflare adds its analytics beacon
   (`POST /cdn-cgi/rum`) there. The browser scripts answer `/cdn-cgi/*` themselves
   (`scripts/infrastructure.mjs`); a new script must use the same filter.
 - **The mobile smoke turns the desktop view with the wheel at (720, 360) of 1440×900:** a HUD box that grows
   over that point takes the input ("input draws fast frames: 0 frames"). Staging's texts are longer than a local
-  PGlite's ("Photos (104) · 6 open" widened the control panel in #188): probe staging's
+  PGlite's ("Photos (104) · 6 open" widened the control panel): probe staging's
   `document.elementsFromPoint` before blaming the renderer.
-- **A compact HUD control is 34 px with its 44 px hit area inside its shadow root** (#168 PR 3): a smoke checks
+- **A compact HUD control is 34 px with its 44 px hit area inside its shadow root**: a smoke checks
   a touch size by hit-testing (`mobile-smoke.mjs`), never by measuring a box; Playwright's CSS reaches the 34 px
   inner `<button>` too.
-- **Compact controls side by side need 12 px between them, and must not be stretched** (#168 PR 7): their 44 px hit
+- **Compact controls side by side need 12 px between them, and must not be stretched**: their 44 px hit
   areas around a 34 px face overlap when closer, and a host stretched by its row (`align-items: stretch`) keeps its face
   at the top, so the hit area misses its own box. Centre rows; `missedTouches` (`scripts/scene.mjs`) finds both.
-- **A bare `canvas` selector is not the 3D view any more** (#166): the HUD's Sakuga effects draw on a canvas over
+- **A bare `canvas` selector is not the 3D view any more**: the HUD's Sakuga effects draw on a canvas over
   the page and on one in a control's shadow root (Playwright's CSS reaches into it). Use `SCENE` from
   `scripts/scene.mjs`, and wait for `loadingScreenGone` before a shot.
-- **The main chunk is one file** since #119 (`codeSplitting` in `apps/web/vite.config.ts`): what a lazy chunk
-  imports no longer cuts it in pieces that compress worse (1.4 kB in #116). Piece modules are in it (the builder
-  needs them for the first frame): a rebuilt type costs about 0.1 kB (#117). Read `pnpm check:bundle` in the
-  `check` job. A classic script in `index.html` (the loading bar, #166) is not in the main chunk: it has a
+- **The main chunk is one file** (`codeSplitting` in `apps/web/vite.config.ts`): what a lazy chunk
+  imports no longer cuts it in pieces that compress worse (1.4 kB once). Piece modules are in it (the builder
+  needs them for the first frame): a rebuilt type costs about 0.1 kB. Read `pnpm check:bundle` in the
+  `check` job. A classic script in `index.html` (the loading bar) is not in the main chunk: it has a
   `first` budget, and the check prints the first load in all.
 - **A file a lazy chunk fetches counts in its budget** (`"files"` in `bundle-budget.json`, as sent: the server
-  does not gzip `.tza`): the denoiser's weights, 641 kB of `render-denoise`'s 781 kB (#119). The smoke's
+  does not gzip `.tza`): the denoiser's weights, 641 kB of `render-denoise`'s 781 kB. The smoke's
   "nothing before Render" filter (`mobile-smoke.mjs`) lists them too.
 - **What only a lazy page reads must not be exported by `@my-home/shared`'s index:** the index is in the main
   chunk, and a bundler keeps a module where its first importer is. Texts and tables for the catalogue page go
-  in a module of their own behind an entry of the package (`@my-home/shared/finish-listing`: 1.2 kB, #118).
+  in a module of their own behind an entry of the package (`@my-home/shared/finish-listing`: 1.2 kB).
 - **Headless Chromium has WebGPU, drawn by the processor** (a fallback adapter, SwiftShader): seen on the
   agents' machine, expected on a runner. The path tracer does not run on it: its kernels never finish
   compiling, or the GPU process dies and takes the page's WebGL context along. The app treats such a browser as
-  one without WebGPU; a traced image is the owner's check (#119).
+  one without WebGPU; a traced image is the owner's check.
 - **A smoke's screenshots are not artifacts:** a page can show the owner's photos. Only `visual-diff` uploads
   (canvas shots of the model).
 - **Staging is shared:** a check counts only for the commit staging ran before and after it, and the owner may
@@ -177,19 +177,19 @@ What reading CI has taught us:
 
 - **A window `keydown` listener re-added on every render misses the key that re-rendered:** React renders a key's
   update at once, and the listener taken off mid-event is not called. One listener calling the latest handler
-  through a ref (the viewer's Escape, #200); jsdom's `fireEvent` did not show it, the real key did.
+  through a ref (the viewer's Escape); jsdom's `fireEvent` did not show it, the real key did.
 
-- **The Sakuga clock sleeps at rest** (#168): a HUD element runs frames only while awake (a press, a key, an
+- **The Sakuga clock sleeps at rest**: a HUD element runs frames only while awake (a press, a key, an
   attribute, a spring moved). A new element's state that moves outside its springs must call `wake()` or say
   `busy()`, or it freezes (`packages/sakuga-vfx/AGENTS.md` § Changes made here).
 
 - **The catalogue smoke pins the "Fixtures" section to its two types** (Heating, Lighting:
-  `catalog-smoke.mjs`). A new built-in piece is kind `furniture` (the bath room's are, #146), or the check
+  `catalog-smoke.mjs`). A new built-in piece is kind `furniture` (the bath room's are), or the check
   changes with the owner's leave.
 - **The worktree has no `node_modules`:** `pnpm install --frozen-lockfile --prefer-offline` takes seconds (the
   store is on the machine). The binaries are in the root's `node_modules/.bin` only: `pnpm --filter
 @my-home/web exec vitest run <files>`.
-- **A file that finds others from its own place breaks silently when it moves** (#225): `tsc` sees nothing in
+- **A file that finds others from its own place breaks silently when it moves**: `tsc` sees nothing in
   `new URL('../…', import.meta.url)` (the fixtures of `packages/shared`'s tests) or in `import.meta.glob`.
   `apps/api/src/paths.ts` must stay directly in `src`: the bundle in `dist/` resolves the same paths from there.
 
@@ -223,7 +223,7 @@ and the owner are.
   ceilings, floor levels, and the furniture and fixtures (catalogue types and placements).
 - **A stair is its walking line and its width** (`docs/home-model.md` § Stairs): the builder
   (`apps/web/src/builder/stair.ts`) makes the steps, the flights, the landing and the railing from them. Count the
-  risers in the photos first: fourteen equal ones are the model's 2.6 m (#145; the upper flight's count is asked
+  risers in the photos first: fourteen equal ones are the model's 2.6 m (the upper flight's count is asked
   in a photo request).
 - **Finishes are appearance, and may be refined from photos**: the finish of a souterrain room's floor, walls and
   ceiling, of the facade, the roof, outdoor areas, outbuildings and stairs is a value in `home.json` with its

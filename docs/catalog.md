@@ -98,7 +98,7 @@ What the page writes is in [its uses](#uses-on-the-piece-page), below the playgr
 
 ## Uses on the piece page
 
-Below the playground and the design parameters, the page acts on **this environment's** data (#45; APIs in
+Below the playground and the design parameters, the page acts on **this environment's** data (APIs in
 [userdata.md](userdata.md) and [photos.md](photos.md)). Agents may use all of it; photos are never deleted here.
 
 - **View mode and edit mode** ([docs/furniture.md](furniture.md#view-mode-and-edit-mode)): the page's header has
@@ -228,7 +228,7 @@ tests mock `Inspector` (no WebGL in jsdom); the section is SVG and is tested as 
 
 ## Wall windows (`window.casement`, `window.tilt-turn`)
 
-The standard German uPVC window, from the owner's photos (#47; `apps/web/src/catalog/openings/window.ts`).
+The standard German uPVC window, from the owner's photos (`apps/web/src/catalog/openings/window.ts`).
 From the outdoors in:
 
 - an aluminium **outside sill** (Fensterbank außen), 5 cm past the facade;
@@ -249,10 +249,10 @@ privacy film (seen on several souterrain windows) are not modelled. Per-window v
 the seed (`data/homes/home.seed.json`: set on staging with `uses.sh set`, then exported), never in `home.json`. Both types share every parameter, so a git
 change from one to the other keeps a use's overrides.
 
-## Kitchen, corridor and fixture types (#62)
+## Kitchen, corridor and fixture types
 
-From the corridor survey (#60): the souterrain kitchen and corridor. Sizes are defaults (basic parameters with
-limits); each placement sets its own (#64). The kitchen soffit is geometry, not a type.
+From the corridor survey: the souterrain kitchen and corridor. Sizes are defaults (basic parameters with
+limits); each placement sets its own. The kitchen soffit is geometry, not a type.
 
 | Type                       | Mounting                     | Defaults                                                              | Basic besides colours and sizes                                                                                                      |
 | -------------------------- | ---------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -272,7 +272,7 @@ in "Bath room", below); the fixtures are kind `fixtures`
 (categories "Lighting" and "Heating"), placed like furniture, each with its own stable placement id
 ([userdata.md](userdata.md#ids-and-names-of-new-furniture-and-fixtures)).
 
-## Bath room types (#146)
+## Bath room types
 
 From the owner's photos of the souterrain bath room (`2505beb2`, `5726165a`, `c3d258bf`). All are kind
 `furniture`, category "Bath room"; the sanitary ware is the family `bath`. Sizes are defaults: each placement
@@ -295,7 +295,7 @@ in its colour (D81).
 - Not types yet, for want of a photo that shows them whole: a mirror or cabinet over the washbasin, the wall
   cabinet beside the window. A door has no leaf (D82), so the hooks on the door have nowhere to hang.
 
-## Street side (#147)
+## Street side
 
 From the street-side reference images (`1bc79960`, `56b09dad`, `8808ee82`, `a8359a1e`; cited by id only). The
 wheelie bin, the brick pillar at the end of the trellis fence and the kerb along the front garden are outdoor
@@ -307,7 +307,7 @@ It shows and hides with that level, like the rest of the facade it hangs on.
 | -------------------------- | ---------------------- | -------------------------------------------------------------- | ------------------------------- |
 | `appliance.satellite-dish` | wall, bottom at 240 cm | 80 cm across, as deep; a bracket, the receiver on an arm; open |                                 |
 
-## Hall, living and work room types (#148)
+## Hall, living and work room types
 
 From the photo drift audit: objects in the owner's photos that no type drew (`8631d272`, `95302bfd`,
 `0b683b6f`, `458ffbe5` for the stair hall; `bcc9f58e` for the living room). Kind `furniture`; sizes are
@@ -321,7 +321,7 @@ defaults, each placement sets its own.
 
 - A **rug or mat** is footprint `none`: it collides with nothing and the walking figure walks over it, like a
   stepping stone. A doormat and a living-room rug are the same type in another size.
-- The **wardrobe**'s depth is a basic parameter since #148 (35 to 65 cm, 60 by default): the stair hall's
+- The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default): the stair hall's
   cabinet is shallower than a bedroom wardrobe.
 
 ## Patio and garden types (outdoor)

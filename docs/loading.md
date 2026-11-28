@@ -1,7 +1,7 @@
 # The loading screen
 
 While the app loads, a card with Sakuga VFX's progress bar (`<sakuga-progress>`, `packages/sakuga-vfx/progress`)
-stands in the middle of the page. It replaced the plain "Loading home…" and "Loading…" texts (#166).
+stands in the middle of the page. It replaced the plain "Loading home…" and "Loading…" texts.
 
 ## It comes first
 
@@ -19,9 +19,9 @@ stands in the middle of the page. It replaced the plain "Loading home…" and "L
   document order before the module entry, so every element is defined before React mounts; if it fails to load,
   the main chunk defines plain fallbacks (`apps/web/src/hud/fallback.ts`). Its budget: `first.sakuga-hud`, 50 kB
   gzipped.
-- Its size has a budget of its own: `first` in `apps/web/bundle-budget.json` (25 kB gzipped; 21.0 kB in #166).
+- Its size has a budget of its own: `first` in `apps/web/bundle-budget.json` (25 kB gzipped; 21.0 kB when it came).
   `pnpm check:bundle` measures each classic script of `index.html` and prints the first load in all (index.html,
-  those scripts, the main chunk and its CSS: 487.3 kB in #166, 464.6 kB before).
+  those scripts, the main chunk and its CSS: 487.3 kB with it, 464.6 kB before).
 
 ## It shows real progress only
 

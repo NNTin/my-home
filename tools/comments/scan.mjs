@@ -333,6 +333,40 @@ export const htmlFindings = (text) => {
   return out;
 };
 
+export const MARKDOWN_MESSAGE =
+  'No issue or pull request reference in Markdown: say what it means, not where it was decided. (#241)';
+
+const REPO_REFERENCE = /[\w.-]+\/[\w.-]+#[1-9]\d{0,3}(?![\w-])/;
+const CODE_COLOUR = /^#(?:\d{3}|\d{6})$/;
+const MARKDOWN_REFERENCE = new RegExp(`${REPO_REFERENCE.source}|${REFERENCE.source}`, 'gi');
+
+export const markdownReferences = (text) => {
+  const out = [];
+  let fence = null;
+  text.split('\n').forEach((line, index) => {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (marker !== null) {
+      if (fence === null) fence = marker[1][0];
+      else if (marker[1][0] === fence) fence = null;
+      return;
+    }
+    const spans =
+      fence === null
+        ? [...line.matchAll(/(`+)[^`]*?\1/g)].map((span) => [
+            span.index,
+            span.index + span[0].length,
+          ])
+        : [];
+    for (const match of line.matchAll(MARKDOWN_REFERENCE)) {
+      const code =
+        fence !== null || spans.some(([from, to]) => match.index >= from && match.index < to);
+      if (code && CODE_COLOUR.test(match[0])) continue;
+      out.push({ line: index + 1, text: match[0] });
+    }
+  });
+  return out;
+};
+
 export const kindOf = (file) => {
   const name = path.posix.basename(file);
   if (name.startsWith('Dockerfile')) return 'dockerfile';
@@ -343,6 +377,7 @@ export const kindOf = (file) => {
   if (['yml', 'yaml', 'tpl'].includes(extension)) return 'yaml';
   if (extension === 'css') return 'css';
   if (extension === 'html') return 'html';
+  if (extension === 'md') return 'markdown';
   return undefined;
 };
 
@@ -354,6 +389,7 @@ const SCANNERS = {
   dockerfile: dockerfileFindings,
   css: (text) => cssComments(text),
   html: htmlFindings,
+  markdown: markdownReferences,
 };
 
 export const findings = (file, text) => {
@@ -364,9 +400,11 @@ export const findings = (file, text) => {
     message:
       kind === 'script'
         ? finding.text
-        : REFERENCE.test(finding.text)
-          ? REFERENCE_MESSAGE
-          : COMMENT_MESSAGE,
+        : kind === 'markdown'
+          ? MARKDOWN_MESSAGE
+          : REFERENCE.test(finding.text)
+            ? REFERENCE_MESSAGE
+            : COMMENT_MESSAGE,
     comment: kind === 'script' ? undefined : finding.text,
   }));
 };

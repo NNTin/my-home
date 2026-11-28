@@ -16,8 +16,7 @@ description: >-
 Both are behind authentik SSO. Agents exchange the **nntin-bot** GitHub token (`GH_TOKEN`, `GITHUB_TOKEN` or
 `gh auth token`) at `POST <base>/agent-auth/token` for a per-host site token valid for 1 hour, sent as
 `Authorization: Bearer`. A missing or expired token gets a **302 to `https://auth.nntin.xyz`**, not a 401.
-`GET /api/health/live` is public and returns the deployed `commit`. The full instruction sheet, API overview and
-error table are in [issue #9](https://github.com/NNTin/my-home/issues/9); deploys in `docs/deployment.md`.
+`GET /api/health/live` is public and returns the deployed `commit`. Deploys are in `docs/deployment.md`.
 
 **Homes come from git**: every deploy replaces the stored homes with the deployed commit's `data/homes` (the release
 job's log names the uses that need attention afterwards). **Changing the house = a PR to `data/homes`**;
@@ -159,14 +158,14 @@ With `S=.claude/skills/my-home-environments/scripts`:
   other lamps (a phone), and the shader program count and the compile counter are what they were. The readout's
   **Copy** is clicked once per device at rest: the clipboard holds the markdown table (commit, mode, viewport,
   browser, this device's budgets), the button says "Copied", nothing is drawn, and the copied idle count is 0; the
-  table is printed, to paste into a pull request. A build
-  before #110 skips the frame loop, one before #111 the lamps, one before #123 the copy. Then the **named views**
+  table is printed, to paste into a pull request.
+  Then the **named views**
   (`docs/views.md`), on a phone and on a desktop: `?view=cutaway` and `?view=eye` open from their links, settle,
   keep their address and show no room names, and "Free" and "Cutaway" switch back and forth without a compile; `?view=section` stays within the whole house's draw-call budget,
   also with its cut moved by the slider (the address follows), and switching it off ("Free") and on again
   compiles no shader; and **Save image** downloads `my-home-section-<date>-<time>.png` at twice the canvas size
-  with `quality=fast` in the address, after which the canvas has its own size again. A build before #114 skips
-  them, one without the section its part. Then **render mode** (`docs/render-mode.md`): "Render" is in the Views
+  with `quality=fast` in the address, after which the canvas has its own size again.
+  Then **render mode** (`docs/render-mode.md`): "Render" is in the Views
   control on a desktop and not on a phone, its chunk `render-path` is not asked for before the press, and after
   it a browser without a graphics card for WebGPU (a runner, the agents' machine) shows "This browser cannot
   make path-traced renders", downloads nothing and keeps its tier and view. Read-only: every
@@ -184,10 +183,10 @@ With `S=.claude/skills/my-home-environments/scripts`:
   playground changes the bed's colour and width live (and refuses 500 cm), and on the phone the inspector takes
   40 % of the height upright and stays usable across. In the viewer, `/?focus=<a window of the home>` selects it
   (the chip shows its name and links its piece page) and an unknown id says "Not found in this home".
-  The kitchen, corridor and fixture types (#62) are all listed, **Fixtures** is a section of its own (Heating,
+  The kitchen, corridor and fixture types are all listed, **Fixtures** is a section of its own (Heating,
   Lighting), and each of their piece pages is under its kind, says how the piece is mounted and offers **Place**
-  only when it stands on the floor; a desktop screenshot of each (`<out>-<family>-<variant>.png`). A build before
-  #62 skips these checks. The patio and garden types (kind `outdoor`) are a section of their own, **Outdoor**, and
+  only when it stands on the floor; a desktop screenshot of each (`<out>-<family>-<variant>.png`).
+  The patio and garden types (kind `outdoor`) are a section of their own, **Outdoor**, and
   each of their piece pages is under `/catalog/outdoor/`, says it stands on the ground outside and offers no
   **Place**, not even in edit mode; a build without outdoor types skips this.
   The piece page's uses: where-used of `door.interior` in the first home (the count equals the catalogue's, every

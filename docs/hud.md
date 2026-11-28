@@ -1,7 +1,7 @@
 # The HUD
 
 The HUD is Sakuga VFX (`packages/sakuga-vfx`, read its `AGENTS.md` first), built family by family after the
-design `docs/design/hud.md` (#167, #168). This page says what exists and how the app uses it.
+design `docs/design/hud.md`. This page says what exists and how the app uses it.
 
 ## Loading
 
@@ -34,13 +34,13 @@ design `docs/design/hud.md` (#167, #168). This page says what exists and how the
 - **Tests:** jsdom has no Sakuga. `test-setup.ts` installs the fallback, so tests find the HUD by role and name
   (`getByRole('button', { name: 'Walk' })`) and drive it with clicks and keys.
 - `sakuga()` (`hud/sakuga.ts`) is `window.SakugaFX` with types, or undefined where it did not run.
-- **What is Sakuga so far (PR 3, buttons):** the phone's top bar (Walk, Photos with its count, Catalogue), the stage
+- **What is Sakuga so far (buttons):** the phone's top bar (Walk, Photos with its count, Catalogue), the stage
   tools (Reset view, the status badge), the furniture and piece toolbars (`SkIconButton`), the hints' "Got it", the
   edit badge and the viewer's warnings (`SkNotice`: `sakuga-toast kind="warn"`). `SkButton` and `SkIconButton` take
   `href` (a real link; `useLink` sends a plain click through the router), `pressed` (a toggle, even when off) and
   `size="compact"`; `SkBadge` takes `shown` (it pops in or shrinks away), `kind`, `count`, `done`, `duration`.
   `HudIcon` puts an ink-line icon in a control's text.
-- **What PR 4 added (choices):** `SkSegmented` (the levels, the quality, the named views), `SkField` (the selects and
+- **The choices:** `SkSegmented` (the levels, the quality, the named views), `SkField` (the selects and
   the furniture panel's number), `SkToggle` (the painted switch: Edit, Room names, Plan colours, Effects; its words
   flip it too), compact `SkCheckbox` in the panels' lists, `SkSlider` for "Cut at". Edit is in the stage tools on a
   phone, on its own line under the home's name on a desktop, and on the piece page's second header line.
@@ -57,7 +57,7 @@ design `docs/design/hud.md` (#167, #168). This page says what exists and how the
   `SakugaFX.stats` says how many frames it ran.
 - **Effects scale with their element** (C2): `--sk-fx-scale` (0.7 for compact controls).
 - **`SakugaFX.calm = true`** turns every effect off (C3), as reduced motion does. The app's "Effects" switch sets
-  it (PR 4 of #168).
+  it.
 
 ## The measuring page: `/?hud=measure`
 

@@ -5,7 +5,7 @@ The folders of each package import each other in one direction only. The order i
 commit hook and CI's `check` job). This page explains the order and the rules. The tables below repeat the
 file, and a test fails when they differ from it.
 
-Why: before #225, 17 of the 22 folders of `apps/web/src` formed one import cycle. A folder said nothing about
+Why: before the layers, 17 of the 22 folders of `apps/web/src` formed one import cycle. A folder said nothing about
 what its files could depend on, and a lazy chunk could grow by one import from the wrong side. Now a folder's
 place in the table says what it may use, and a file that needs more is in the wrong folder.
 
@@ -105,7 +105,7 @@ And for the production files of `src` (test files are held to rules 1 to 3 only:
 
 The rules have no options, and there is no list of allowed imports. A test fails when an `eslint-disable`
 comment names one of them, or names no rule at all. If an import seems to need an exception, a file is in the
-wrong folder: move it, or move the part of it that both sides need into a lower folder (#225 did this for the
+wrong folder: move it, or move the part of it that both sides need into a lower folder (this was done for the
 52 imports that broke the order).
 
 What to do with a report:

@@ -13,13 +13,11 @@ the camera, fix the scale, then cast pixels onto known planes.
     gave 1.318;
   - portrait photos (1920×2560) should be **1.061 rad (61°, f ≈ 1630 px)**: a two-VP calibration of the
     L-kitchen photo 17409fa3 (worktop, drawer and plinth lines, read in zoomed crops) gave 1.048 with no roll,
-    and two corridor photos (the corridor's VP plus the converging door frames) gave 1.07 and 1.14. Until #70 the
-    app stored 0.962 (55°) for them; the four on staging were corrected with `pose.sh`. An earlier note here said
-    ≈1.30 for portrait: that was wrong. The same kitchen photo read without zooming gives 1.31 with a 4° roll,
+    and two corridor photos (the corridor's VP plus the converging door frames) gave 1.07 and 1.14. The same kitchen photo read without zooming gives 1.31 with a 4° roll,
     so read the lines in crops and distrust a fit with a large roll.
   - Physically, one camera has one f in pixels: a portrait photo's f is its landscape twin's, so its fovH is
     `2·atan(0.75·tan(fovH_landscape / 2))`. Use that to check a calibration.
-- In the #60 corridor photos the pitch was really −2° to −17° (stored −14°), and headings were 15–20° off.
+- In the corridor photos the pitch was really −2° to −17° (stored −14°), and headings were 15–20° off.
 - **The position is not where the owner stood.** For an answered photo request, the stored position is the
   request's target spot: the owner accepts it, then stands where the view works. One answer stored at x 8.7
   showed a door that is at x ≈ 10.3–11.2.
@@ -28,7 +26,7 @@ the camera, fix the scale, then cast pixels onto known planes.
   - Then chain the other features from that anchor, using near distances only.
 - So calibrate from the image. Use the stored pose only as a rough start.
 - **The stored height is the walking figure's eye (floor + 1.6 m), not the phone's:** a photo taken looking down
-  from 1.25 m (the bath room floor, #146) shows far things higher than the model's "view from here" does, by
+  from 1.25 m (the bath room floor) shows far things higher than the model's "view from here" does, by
   100 px at 3 m. `pose.sh` cannot change it: judge an overlay by the order and sides of things, and project model
   points with `measure.py` (`"at"`, `"height"`, `"project"`) for the distances.
 
@@ -95,7 +93,7 @@ Write pixel coordinates in **original image pixels** (the grid labels).
 Every calibration prints `camera.pose` (yaw, pitch, fovH in radians, the photo pose convention). Store it with
 `pose.sh <env> set <photo-id> --from <measure output> --reason "…"` so the overlay and later measurements start
 from it; the position is not changed (anchor positions on fixed features, below). When the model's layout is refitted
-(walls moved, #78), move the photo with `--x`/`--z` so it stands where it did relative to the rooms: `pose.sh <env> set <id>
+(walls moved), move the photo with `--x`/`--z` so it stands where it did relative to the rooms: `pose.sh <env> set <id>
 --x 6.63 --z -6.74 --reason "onto the refitted corridor"`. A fovH alone (for example
 recomputed for a format) is `pose.sh <env> set <id> --fovh 1.0614 --reason "…"`.
 
@@ -121,7 +119,7 @@ known length standing on the floor). Then check it with a second reference in th
 | Window (German)                | common widths 0.885 / 1.01 / 1.135 (rough opening); sill heights ≈0.9 inside, higher in basements            |                                                                         |
 
 A **tiled floor is a ruler:** two joints and one known length beside them (a door's clear opening on its threshold)
-give the tile size, and then every foot on the floor is a count of tiles (the bath room's 60 cm tiles, #146). Far
+give the tile size, and then every foot on the floor is a count of tiles (the bath room's 60 cm tiles). Far
 points of a photo tilted down move 0.3 m for 3° of pitch: fix the pitch on a wall foot whose place is known.
 
 Ratio tests need no calibration. Use them first:
@@ -168,7 +166,7 @@ on a far door. `"project"` with `"at"` draws model points into the photo, to com
   A tread seen from above hides the riser under it; the lowest bright line is the first nosing, not the floor.
 - **The nosings of a flight give three numbers, not four.** They are equal steps on one line, so one photo fixes
   the ratio of going to rise only together with the camera's pitch: a pitch 3° off moved the going from 0.245 to
-  0.28 (#145). Take the rise from the level difference and the count, and the going from a **fixed length**: the
+  0.28. Take the rise from the level difference and the count, and the going from a **fixed length**: the
   room's length less the landing, in goings (the foot of the stair to the far wall came out the same, 6.8 goings,
   with two different calibrations).
 - A flight's width against its riser's height in a level photo is a ratio test (5.4 risers wide: 1.0 m).
