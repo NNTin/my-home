@@ -108,8 +108,7 @@ fovH = 2 · atan(18 mm · across / f),  across = 1 for a landscape picture, w / 
 ```
 
 The equivalent focal length puts the 36 mm side of the film frame on the picture's **long** edge. A phone's
-picture is 4:3, so its short edge spans 27 mm, not the 24 mm of the 3:2 film frame. Until #70 the app used
-24 mm, and every upright photo stored a view about 10 % too narrow (0.962 instead of 1.061 rad at 23 mm). A
+picture is 4:3, so its short edge spans 27 mm, not the 24 mm of the 3:2 film frame. A
 16:9 picture is the 4:3 sensor with the top and bottom cut off, so the same formula holds.
 
 - **Camera app and gallery:** `f` is the EXIF `FocalLengthIn35mmFilm` (the only value read from the file); the

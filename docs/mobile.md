@@ -2,7 +2,7 @@
 
 On a phone the 3D view fills the screen and the controls stay out of its way: a **top bar** for what is used
 most, and one **sheet** with the panels. A desktop screen rests on its corners and opens one surface at a time
-(HUD v2 #200, [`docs/design/hud-v2/layers.md`](design/hud-v2/layers.md) § Primary; below, § The desktop).
+(HUD v2, [`docs/design/hud-v2/layers.md`](design/hud-v2/layers.md) § Primary; below, § The desktop).
 
 ## When the phone layout is used
 
@@ -30,15 +30,15 @@ screen while the page is open (turning the phone, resizing a window), and what w
 
 At the foot of the 3D view, within thumb reach: **Edit**, the painted switch that turns
 [edit mode](furniture.md#view-mode-and-edit-mode) on (an "Edit mode" badge shows while it is on), **Tools**, **Reset
-view** and the status chip. **Tools** opens a menu above them with what left the top bar in HUD v2 (#200): the home
+view** and the status chip. **Tools** opens a menu above them with what left the top bar in HUD v2: the home
 (its name, or a selector when there are several), **Photos (n)** (opens the gallery in the sheet, says the open
 photo requests; pressed again while the photos show, it closes the sheet) and **Catalogue** (a link, keeping
-`?home=`). Below them (HUD v2 #203): the status in words, **Effects**, **Gestures** (folded: this device's gestures),
-**Keyboard shortcuts** (folded: every action's keys, to change, clear or reset; #205), **Measure a distance** (Orbit only, #206: its task bar at the head of the stage, left of the compass; a tap on the model is a point) and **Diagnostics** (the performance readout, the measuring pages). A choice closes the menu; Escape or Tools again closes it and gives the focus back to Tools.
+`?home=`). Below them: the status in words, **Effects**, **Gestures** (folded: this device's gestures),
+**Keyboard shortcuts** (folded: every action's keys, to change, clear or reset), **Measure a distance** (Orbit only: its task bar at the head of the stage, left of the compass; a tap on the model is a point) and **Diagnostics** (the performance readout, the measuring pages). A choice closes the menu; Escape or Tools again closes it and gives the focus back to Tools.
 
 ## The desktop
 
-The compass is at the upper right (the orientation area, HUD v2 #202), as on a phone; the surfaces open below it.
+The compass is at the upper right (the orientation area), as on a phone; the surfaces open below it.
 Under the compass, **Floor overview** opens the level in view from above, north up (the walking figure is never
 moved): on a desktop as the open surface, on a phone at the foot of the view above the tab bar.
 
@@ -49,7 +49,7 @@ clicks and the wheel reach the 3D view between the controls. One surface opens a
 show/hide groups), **Tools** (the menu above), the photos (from Tools; Tools over them goes back to its menu) and the
 furniture panel, which opens with Edit and is the selection's inspector: a selection shows a short label at the
 lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; outside Edit it closes when the selection
-ends (HUD v2 #201). On a phone the selected window, door, gate or item shows a chip at the top: its name opens the
+ends. On a phone the selected window, door, gate or item shows a chip at the top: its name opens the
 sheet's Furniture tab on it. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
 its label shows, and its inspector says its level and offers **Focus room**. A selected door or window says which
 spaces it links. A trigger

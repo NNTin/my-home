@@ -157,9 +157,9 @@ float next to it, and a long press on an item opens the panel.
 | `Ctrl+Shift+Z` / `Ctrl+Y` | redo                                       |
 | `Escape`                  | one layer: close what is open, or deselect |
 
-The keys come from the viewer's one action list (HUD v2 #204, `apps/web/src/keys/actions.ts`, `docs/design/hud-v2/hotkeys.md`):
+The keys come from the viewer's one action list (`apps/web/src/keys/actions.ts`, `docs/design/hud-v2/hotkeys.md`):
 `Ctrl+D` is left to the browser (a bookmark); `Backspace` deletes too (a Mac laptop has no forward `Delete`). Tools →
-Keyboard shortcuts lists them all and changes them (#205); `?` opens it. The table gives the defaults.
+Keyboard shortcuts lists them all and changes them; `?` opens it. The table gives the defaults.
 
 (`Cmd` instead of `Ctrl` on macOS.) Moves are constrained and snapped in this order:
 
@@ -217,10 +217,10 @@ and params, since collision checks and snapping resolve every item on each point
 
 ## The named layouts (removed)
 
-Earlier versions kept named furniture layouts per home (`public.layouts`, `/api/homes/:homeId/layouts`). #44
-replaced them with the one placement set above: the release job imported a home's most recently updated layout
+Earlier versions kept named furniture layouts per home (`public.layouts`, `/api/homes/:homeId/layouts`). The
+placements replaced them with the one placement set above: the release job imported a home's most recently updated layout
 into its placements once (`import` history rows by `system`) and recorded it in `userdata.imports` as
-`(home, 'layouts')`; the seed sync still writes that row, as skipped, for every home it syncs. #56 removed the
-import and the api (#104), and one release later the table (Drizzle migration `0003_drop_layouts`):
+`(home, 'layouts')`; the seed sync still writes that row, as skipped, for every home it syncs. The import
+and the api were removed, and one release later the table (Drizzle migration `0003_drop_layouts`):
 `/api/homes/:homeId/layouts` and `/api/layouts/:id` are the api's 404. `userdata.imports` stays as the record; a
-rollback past #104 is in [deployment.md](deployment.md#roll-back-production).
+rollback past their removal is in [deployment.md](deployment.md#roll-back-production).

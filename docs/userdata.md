@@ -89,7 +89,7 @@ journal, replays changed SQL or resets the schema. A test lints the migration fi
 ### Backups
 
 Production's daily dump includes every schema. Staging's dump covers `media` only until the infrastructure
-follow-up of #39 adds `userdata` ([deployment.md](deployment.md#databases-and-backups)).
+follow-up adds `userdata` ([deployment.md](deployment.md#databases-and-backups)).
 
 ## Actor
 
@@ -141,7 +141,7 @@ nothing (the same params, name or position again) writes nothing: no new version
   prefix in `issued_ids`. Ids that clash with a home-model id are skipped; ids stay within 64 characters. The id
   never changes and is **never reused**, not after a purge nor after the piece moves to another apartment.
 - That makes the id the **stable handle of a fixture**: each placed downlight is its own placement
-  (`souterrain-downlight-3`), kept through moves, edits, renames and the trash, so a smart-home link (#62) can
+  (`souterrain-downlight-3`), kept through moves, edits, renames and the trash, so a smart-home link can
   refer to it by id. Replacing a light by removing it and placing a new one gives the new one a new id; to keep
   the link, move or edit the existing placement instead. Type ids never change once used, either.
 - **Name** `<Room> · <Type>` ("Bedroom · Bed"), outside any room `<Level> · <Type>`; when the name is taken in the

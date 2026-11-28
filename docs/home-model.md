@@ -227,7 +227,7 @@ the walk world ignore ceilings: a door must simply fit under the ceiling it stan
 
 `kind` is `chain-link` (a wire mesh between two rails), `privacy` (upright boards), `trellis` (a
 diagonal lattice of laths on wooden posts; a brick pillar where one stands is the catalogue piece
-`garden.pillar`, #147) or `gate`. `elevation` is the ground height at the start of `path`; with `endElevation`
+`garden.pillar`) or `gate`. `elevation` is the ground height at the start of `path`; with `endElevation`
 the ground runs linearly to that height at the end, and the fence steps down bay by bay (posts at
 most 2.5 m apart). A gate is its own short fence of kind `gate` in the fence line, with an id that
 names what it connects, and the catalogue type `"typeId": "gate.swing"` (other fence kinds have no
@@ -460,7 +460,7 @@ roof) is derived from geodata and fixed; refinements change only the inside (rul
   the fences, the drainage strips, the garden shed and the compost, from street-level and aerial
   photos. The north facade was only seen at
   a grazing angle.
-- **measured**: the souterrain room layout and its wall thicknesses (#78). The owner measured every
+- **measured**: the souterrain room layout and its wall thicknesses. The owner measured every
   room's inside size except the boiler room's. One uniform outer wall thickness (0.48) and one
   uniform inner wall thickness (0.24) were fitted by least squares, so the rooms fill the fixed
   exterior. Each room is within about 5 cm of its measured size, except the living room's depth
@@ -535,11 +535,11 @@ There are exactly **two ways into the apartment** (`apartments[].entrances`):
 | `entrance-souterrain-stair-hall` | Stair hall entrance | the house's entrance on the ground floor, then down `stair-souterrain-stair-hall-ground-floor` into the stair hall, then `door-souterrain-corridor-stair-hall`                                                                     |
 | `entrance-souterrain-patio`      | Patio entrance      | from the lane through `gate-souterrain-patio-lane` (north end of the patio), west down the straight flight of the sunken entry (seven stone steps) and across its landing, then `door-souterrain-corridor-patio` into the corridor |
 
-The stair in the stair hall climbs clockwise (#145, from the owner's photos): eight risers north along
+The stair in the stair hall climbs clockwise (from the owner's photos): eight risers north along
 the west wall, a landing across the north end under the window, and six back south along the east wall,
 with the railing between the two flights and a storage space under the upper one. The ground floor and the attic are not laid out yet: each has
 one placeholder room covering its floor. The corridor and the kitchen have a suspended ceiling at 2.15
-with a box down to 2.00 at the east end of the corridor's north wall (#61); the level's clear height stays 2.35.
+with a box down to 2.00 at the east end of the corridor's north wall; the level's clear height stays 2.35.
 Never add the house's address or location (coordinates, map
 links, tile IDs, place names) to the repo.
 

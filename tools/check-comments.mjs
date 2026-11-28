@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findings, kindOf } from './comments/scan.mjs';
@@ -11,7 +11,6 @@ export const NOT_COVERED = [
   /^packages\/shared\/schema\/home-model\.schema\.json$/,
   /^pnpm-lock\.yaml$/,
   /\.sql$/,
-  /\.md$/,
   /(?:^|\/)\.env\.example$/,
   /(?:^|\/)\.gitignore$/,
   /(?:^|\/)\.prettierignore$/,
@@ -27,7 +26,13 @@ const repoRoot = () =>
 const tracked = (repo) =>
   execFileSync('git', ['ls-files', '-z'], { cwd: repo, encoding: 'utf8' })
     .split('\0')
-    .filter((file) => file !== '' && covered(file) && existsSync(path.join(repo, file)));
+    .filter(
+      (file) =>
+        file !== '' &&
+        covered(file) &&
+        existsSync(path.join(repo, file)) &&
+        !lstatSync(path.join(repo, file)).isSymbolicLink(),
+    );
 
 const show = (file, finding) =>
   `${file}:${finding.line}  ${finding.message}${finding.comment ? `  ${finding.comment}` : ''}`;

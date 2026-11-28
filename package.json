@@ -44,11 +44,11 @@
       "node tools/check-comments.mjs",
       "prettier --write"
     ],
-    "*.{yml,yaml,css,html}": [
+    "*.{yml,yaml,css,html,md}": [
       "node tools/check-comments.mjs",
       "prettier --write"
     ],
-    "*.{json,md}": "prettier --write",
+    "*.json": "prettier --write",
     "*.{sh,py,tpl}": "node tools/check-comments.mjs",
     "**/Dockerfile*": "node tools/check-comments.mjs"
   }

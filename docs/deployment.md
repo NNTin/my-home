@@ -181,7 +181,7 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 
 ### Changing the shards
 
-The run is as long as its longest shard (about 6 minutes after the deploy, #237). When one grows:
+The run is as long as its longest shard (about 6 minutes after the deploy). When one grows:
 
 1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.
 2. Refresh `shard-weights.json` from that run's tables. A new part (a new piece type, a new view) weighs the median
@@ -193,7 +193,7 @@ The run is as long as its longest shard (about 6 minutes after the deploy, #237)
    `catalog-smoke.mjs`, the views of `visual-diff.sh`), never shortened: no check is dropped, sampled or loosened.
 5. Prove that every check still runs once: with `CHECK_NAMES=<file>` a smoke writes each check's result and name
    (`staging-checks.sh` keeps them in `<out>/<check>.names`). The names of all shards together must equal those of
-   one unsharded run of the same commit (#250 did it with a temporary matrix row per check and a names artifact).
+   one unsharded run of the same commit (for example with a temporary matrix row per check and a names artifact).
    `tests/parts.test.sh` checks the split itself.
 
 ### The secret `NNTIN_BOT_TOKEN`
@@ -240,7 +240,7 @@ previous api version: add columns and tables, backfill, and drop only in a later
 reads them.
 
 A rollback deploys the older commit's `data/homes` too: its release job syncs those files. A rollback to a release
-from **before the release job** (before #41, when production ran only `dist/migrate.js`) keeps the newer home
+from **before the release job** (when production ran only `dist/migrate.js`) keeps the newer home
 document, which that release may not parse (its `GET /api/homes/:id` then fails). Re-deploy forward instead.
 
 A rollback to a release from **before the seed** (before `data/homes/home.seed.json`) has no seed sync: its release
@@ -249,9 +249,9 @@ job leaves placements, overrides and notes exactly as the last seeded deploy lef
 history rows use the existing actor `system` (named `seed`), so that older api still lists and undoes them. A
 rollback to a release **with** the seed applies that older commit's seed.
 
-`public.layouts` is dropped (migration `0003_drop_layouts`) one release after #104 removed the layouts api and the
-one-time layout import (#56). A rollback to that release works unchanged: nothing in it reads the table. A
-rollback to a release from **before #104** finds no layouts table: that release's job migrates, syncs the homes
+`public.layouts` is dropped (migration `0003_drop_layouts`) one release after the release that removed the layouts api and the
+one-time layout import. A rollback to that release works unchanged: nothing in it reads the table. A
+rollback to a release from **before the layouts api was removed** finds no layouts table: that release's job migrates, syncs the homes
 and applies its seed, then fails in the one-time layout import (`relation "layouts" does not exist`). Helm aborts the upgrade and the newer pods keep serving, with
 the older commit's homes and seed already applied. Re-deploy forward, or first recreate the empty table (it held
 nothing anyone uses: the import has run for every home and is recorded in `userdata.imports`), then roll back:
@@ -301,8 +301,8 @@ NNTin/lair.nntin.xyz; this repository only states what it needs from both of the
 | Request size   | the ingress in front of the web container accepts request bodies of at least 32 MB (photo uploads)                                                                   |
 
 `userdata` is small (one row per placement, per overridden opening and per change; a few MB at most). Production's
-full dump already includes it; adding it to the staging dump is an infrastructure follow-up of #39 in
-NNTin/lair.nntin.xyz, and until then staging's `userdata` is test data that a database loss would take with it.
+full dump already includes it; adding it to the staging dump is an infrastructure follow-up in
+the infrastructure repository, and until then staging's `userdata` is test data that a database loss would take with it.
 
 A staging backup may leave out `public` and `drizzle`: they are recreated by every deploy. Production's `public`
 holds only what git restores on every deploy (the homes). The api's memory limit

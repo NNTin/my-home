@@ -87,7 +87,7 @@ samples. A raw time therefore includes the denoiser's passes before it; `&weight
 
 **A chunk's three sizes.** The budget (`apps/web/bundle-budget.json`, D104, D116) is the built files gzipped at
 level 9, which CI measures (`pnpm check:bundle`). What a browser downloads is what the server sends: nginx
-(`apps/web/nginx/default.conf.template`) gzips at level 6 since #185 (at its default level 1 it was about a fifth
+(`apps/web/nginx/default.conf.template`) gzips at level 6 (at its default level 1 it is about a fifth
 larger). The page gzips the files once more in the browser, at level 6: about a kilobyte over CI's number. The
 budgets in the report's rows are read from `bundle-budget.json`.
 

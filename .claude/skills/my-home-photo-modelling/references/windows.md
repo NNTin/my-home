@@ -1,6 +1,6 @@
 # German windows and doors: what the photos show
 
-From #47 (souterrain windows) and #60 (corridor). Catalogue types: `window.tilt-turn`, `window.casement`,
+From the souterrain windows and the corridor. Catalogue types: `window.tilt-turn`, `window.casement`,
 `window.roof`, `door.interior`, `door.exterior`, `door.french`.
 
 ## Windows
@@ -11,7 +11,7 @@ From #47 (souterrain windows) and #60 (corridor). Catalogue types: `window.tilt-
   with a cover on the frame). The handle sits mid-height on the opposite side, pointing down when closed.
 - **Casement only (Dreh):** side hinges, no bottom corner pivot.
 - Practically every modern German uPVC window with one handle is tilt-turn. Still say "from the fittings, not
-  seen open" and ask the owner to confirm. Read the photos' notes first: on #47 the owner wrote "This window
+  seen open" and ask the owner to confirm. Read the photos' notes first: once the owner wrote "This window
   can tilt and swing open", which settles it.
 - From **outside**, a closed window shows nothing of its hinges, so the type can't be told; only a tilted sash
   shows it. Don't classify other apartments' windows from outside.
@@ -46,7 +46,7 @@ is the same for every wall window. What differs per window is a **basic paramete
 Fabric roller blinds, pleated blinds (Plissee) and privacy film are **not** modelled (neither shutter nor
 curtain). Mention them in the PR or in the use's note.
 
-### Setting the values (#47 phase C)
+### Setting the values
 
 - **Pairs of windows** (two openings with a pier, one curtain rod over both, as in the living room): each window
   gets its outer panel. `curtain: left` goes on the window that is on the left as seen from the room, `right` on the

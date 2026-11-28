@@ -76,6 +76,15 @@ describe('the check', () => {
     assert.equal(run(path.join(work, 'README.md')).status, 0);
   });
 
+  it('fails on a reference in Markdown, and reads a symlink once', () => {
+    write('AGENTS.md', '# Agents\n\nThe rule (#123).\n');
+    spawnSync('ln', ['-s', 'AGENTS.md', 'CLAUDE.md'], { cwd: work });
+    const result = run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /AGENTS\.md:3 {2}No issue or pull request reference in Markdown/);
+    assert.doesNotMatch(result.stderr, /CLAUDE\.md/);
+  });
+
   it('takes no options', () => {
     assert.equal(run('--update').status, 2);
     assert.equal(run('--create').status, 2);
@@ -91,10 +100,17 @@ describe('the files it covers', () => {
       'apps/web/src/catalog/__golden__/a.ts',
       'pnpm-lock.yaml',
       'apps/api/media-migrations/0001.sql',
-      'docs/a.md',
+      'packages/sakuga-vfx/AGENTS.md',
     ])
       assert.equal(covered(file), false, file);
-    for (const file of ['apps/web/src/a.tsx', 'charts/my-home/values.yaml', 'apps/web/Dockerfile'])
+    for (const file of [
+      'apps/web/src/a.tsx',
+      'charts/my-home/values.yaml',
+      'apps/web/Dockerfile',
+      'docs/a.md',
+      'AGENTS.md',
+      '.claude/skills/a/SKILL.md',
+    ])
       assert.equal(covered(file), true, file);
   });
 });
