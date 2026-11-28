@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Offline tests for staging-checks-result.sh, the one result of a run's browser checks: gh is stubbed.
-# Run: .claude/skills/my-home-environments/tests/staging-checks-result.test.sh
 # shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# gh api prints the jobs in $STUB_JOBS (the --jq filter applied by jq), or fails when it is "error".
 mkdir -p "$work/bin"
 cat >"$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
@@ -33,7 +30,6 @@ check() {
 job() { printf '{"name":"%s","conclusion":%s}' "$1" "$2"; }
 passed_jobs="{\"jobs\":[$(job 'staging-checks (walk)' '"success"'),$(job 'staging-checks (mobile 1/4)' '"success"'),$(job 'staging-checks-result' null),$(job check '"success"')]}"
 
-# run [VAR=value]...: the deployed, token-holding defaults overridden; exit in $code, summary in $work/summary.
 run() {
   rm -f "$work/summary"
   code=0

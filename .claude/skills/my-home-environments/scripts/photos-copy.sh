@@ -1,23 +1,33 @@
 #!/usr/bin/env bash
-# photos-copy.sh <from-env> <to-env> [--home ID] [--to-home ID] [--since TIME] [--dry-run]
-#
-# Copies photos from one environment's photo store to the other's, e.g. photos the owner took on staging to
-# production: photos-copy.sh staging production --dry-run. Never automatic; run it when the owner asks.
-#
-# - A photo keeps its id, pose, time, captured room, note, tags and request id. The destination re-encodes the
-#   image like every upload, so a copy costs one more lossy generation. Photos whose id already exists on the
-#   destination (also in its trash) are skipped, so the copy can be repeated.
-# - Only adds photos: nothing is changed or deleted on either side. Photos in the source's trash are not copied.
-# - --since TIME copies photos taken at or after that time (ISO 8601). --home defaults to the source's first
-#   home; --to-home defaults to the same id.
-# - --dry-run lists what would be copied and changes nothing.
 set -euo pipefail
 # shellcheck source=photos-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/photos-lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+photos-copy.sh <from-env> <to-env> [--home ID] [--to-home ID] [--since TIME] [--dry-run]
+
+Copies photos from one environment's photo store to the other's, e.g. photos the owner took on staging to
+production: photos-copy.sh staging production --dry-run. Never automatic; run it when the owner asks.
+
+- A photo keeps its id, pose, time, captured room, note, tags and request id. The destination re-encodes the
+  image like every upload, so a copy costs one more lossy generation. Photos whose id already exists on the
+  destination (also in its trash) are skipped, so the copy can be repeated.
+- Only adds photos: nothing is changed or deleted on either side. Photos in the source's trash are not copied.
+- --since TIME copies photos taken at or after that time (ISO 8601). --home defaults to the source's first
+  home; --to-home defaults to the same id.
+- --dry-run lists what would be copied and changes nothing.
+USAGE
+}
+
 usage() {
-  sed -n '2,13s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 2 ]] || usage
@@ -63,9 +73,6 @@ copied=0
 while IFS= read -r photo; do
   id=$(jq -r .id <<<"$photo")
   api "$from" "/api/photos/$id/image" >"$work/image.webp"
-  # The destination resolves the room against its own model; the captured room travels as recorded.
-  # The sensor snapshot and the links to types and uses (subjects) travel along when there are any;
-  # the destination resolves the subjects against its own model and placements.
   jq -c '{id, levelId, pose, takenAt, note, tags, requestId, capturedRoomId, capturedRoomName}
     + (if .sensors then {sensors} else {} end)
     + (if (.subjects // []) != [] then {subjects: (.subjects | map({kind, id}))} else {} end)' \

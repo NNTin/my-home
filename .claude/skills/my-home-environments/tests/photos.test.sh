@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Offline tests for photos.sh, photo-requests.sh and photos-copy.sh: site-curl.sh is stubbed, nothing touches
-# the network. Run: .claude/skills/my-home-environments/tests/photos.test.sh
 # shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The stub logs every call as "<env> <path> <args...>" and answers from canned JSON.
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -87,12 +84,9 @@ check "annotate links and unlinks subjects (the whole list is sent)" \
 check "annotate keeps a subject already linked once" \
   logged 'staging /api/photos/ccc -X PATCH --json {"tags":["wall"],"subjects":[{"kind":"use","id":"w1"}]}'
 
-# Agents never remove photos: the scripts offer no way to.
 for command in delete purge restore; do
   check "photos.sh has no $command command" fails "$scripts/photos.sh" staging "$command" aaa
 done
-# That holds for every script of the skill, the browser-driven smoke tests included. (uses.sh moves furniture
-# placements to their trash; tests/uses.test.sh checks that this is its only DELETE.)
 others=()
 for f in "$scripts"/*.sh "$scripts"/*.mjs; do [[ ${f##*/} == uses.sh ]] || others+=("$f"); done
 check "no script sends a DELETE" fails grep -lE -- "-X +DELETE|method: *'DELETE'" "${others[@]}"

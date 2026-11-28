@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Offline tests for the env-status.sh deploy policy: gh is stubbed, nothing touches the network.
-# Run: .claude/skills/my-home-environments/tests/env-status.test.sh
 set -euo pipefail
 # shellcheck source=../scripts/env-status.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../scripts/env-status.sh"
 
 ago() { date -u -d "-$1 min" +%FT%TZ; }
 
-# Stub state: HEAD (main), RUNS (gh run list JSON), JOBS[run id] (gh run view --json jobs).
 HEAD=
 RUNS='[]'
 declare -A JOBS=()
@@ -21,14 +18,12 @@ gh() {
   esac
 }
 
-# run_json <id> <event> <branch> <sha>
 run_json() {
   jq -nc --argjson id "$1" --arg event "$2" --arg branch "$3" --arg sha "$4" --arg at "$(ago 120)" \
     '{databaseId: $id, event: $event, headBranch: $branch, headSha: $sha, status: "completed",
       conclusion: null, createdAt: $at, url: "https://example.test/run/\($id)"}'
 }
 
-# jobs_json <publish status> <publish conclusion|""> <publish completed minutes ago|""> <deploy conclusion|"">
 jobs_json() {
   local completed=null
   [[ -n $3 ]] && completed="\"$(ago "$3")\""
@@ -91,7 +86,6 @@ RUNS="[]"
 check_production old0000000000
 expect "production: no CI run for HEAD yet" PENDING
 
-# Staging: newest run is a PR still publishing, then a tag that published; a fork PR never publishes.
 RUNS="[$(run_json 13 pull_request feat/x pr0000000000 | jq -c --arg at "$(ago 2)" '.createdAt = $at'),
   $(run_json 12 pull_request fork-branch fork00000000 | jq -c --arg at "$(ago 5)" '.createdAt = $at'),
   $(run_json 11 push v1.2.3 tag0000000000 | jq -c --arg at "$(ago 30)" '.createdAt = $at'),
@@ -110,7 +104,6 @@ expect "staging: tag published 20 min ago, deploy failed" DEPLOYING
   echo "FAIL  staging message or ref: $fresh_msg / $staging_ref"
 }
 
-# A newer PR whose publish failed is named as well; the skipped fork run is not.
 RUNS=$(jq -c --arg at "$(ago 1)" '[.[0] | .databaseId = 14 | .headBranch = "feat/y" | .createdAt = $at] + .' \
   <<<"$RUNS")
 JOBS[14]=$(jobs_json completed failure 1 "")

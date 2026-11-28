@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Offline tests for seed.sh: site-curl.sh is stubbed, nothing touches the network.
-# Run: .claude/skills/my-home-environments/tests/seed.test.sh
 # shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The stub logs every call as "<env> <path> <args...>" and answers the seed in $STUB_SEED.
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -64,7 +61,6 @@ check "import puts the file" logged "staging /api/homes/home/seed -H X-My-Home-A
 check "a command is required" fails "$s" staging --home home
 check "unknown commands are refused" fails "$s" staging purge
 
-# seed.sh reads and imports seeds; it never deletes anything and never touches photos.
 check "seed.sh sends no DELETE" fails grep -qE -- '-X +DELETE' "$s"
 check "seed.sh never touches photos" fails grep -qE -- '/photos[/?"]|/photo-requests|/purge' "$s"
 

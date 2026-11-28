@@ -1,30 +1,40 @@
 #!/usr/bin/env bash
-# photos.sh <staging|production> <command> [options]
-#
-# The owner's photos of the home, each with the pose it was taken from (docs/photos.md).
-#
-#   list [filters]                      photos as a JSON array, newest first
-#   get <photo-id>                      one photo's metadata
-#   download [--dir DIR] [--thumbnail] <photo-id>... | [filters]
-#                                       saves <id>.webp and <id>.json into DIR (default: a new temp dir)
-#   annotate <photo-id> [--note TEXT] [--tag TAG]... [--subject S]... [--no-subject S]...
-#                                       sets the note, adds tags, links (--subject) or unlinks (--no-subject)
-#                                       a type or use: S is type:<typeId> or use:<useId>
-#   sensors <photo-id>                  the phone's sensor snapshot of a photo: whether its heading was
-#                                       measured by the compass or set by hand, accuracy, tilt, declination
-#
-# Filters: --home ID (default: the first home), --level ID, --room ID, --near X,Z,RADIUS (metres on the plan),
-#          --tag TAG, --request ID, --since TIME, --until TIME (ISO 8601, by the time the photo was taken),
-#          --subject type:<typeId>|use:<useId> (photos linked to that type or use)
-#
-# There is no delete command on purpose: only the owner deletes photos, in the app.
 set -euo pipefail
 # shellcheck source=photos-lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/photos-lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+photos.sh <staging|production> <command> [options]
+
+The owner's photos of the home, each with the pose it was taken from (docs/photos.md).
+
+  list [filters]                      photos as a JSON array, newest first
+  get <photo-id>                      one photo's metadata
+  download [--dir DIR] [--thumbnail] <photo-id>... | [filters]
+                                      saves <id>.webp and <id>.json into DIR (default: a new temp dir)
+  annotate <photo-id> [--note TEXT] [--tag TAG]... [--subject S]... [--no-subject S]...
+                                      sets the note, adds tags, links (--subject) or unlinks (--no-subject)
+                                      a type or use: S is type:<typeId> or use:<useId>
+  sensors <photo-id>                  the phone's sensor snapshot of a photo: whether its heading was
+                                      measured by the compass or set by hand, accuracy, tilt, declination
+
+Filters: --home ID (default: the first home), --level ID, --room ID, --near X,Z,RADIUS (metres on the plan),
+         --tag TAG, --request ID, --since TIME, --until TIME (ISO 8601, by the time the photo was taken),
+         --subject type:<typeId>|use:<useId> (photos linked to that type or use)
+
+There is no delete command on purpose: only the owner deletes photos, in the app.
+USAGE
+}
+
 usage() {
-  sed -n '2,21s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 2 ]] || usage

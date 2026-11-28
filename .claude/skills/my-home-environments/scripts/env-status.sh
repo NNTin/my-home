@@ -1,17 +1,4 @@
 #!/usr/bin/env bash
-# env-status.sh [staging|production|all]   (default: all)
-#
-# Checks each environment: public /api/health/live (deployed commit), authenticated /api/health and /, and
-# whether the deployed commit has caught up. Expected commit: production = origin/main HEAD; staging = the
-# newest same-repo PR push, v* tag or dispatch whose CI publish job succeeded.
-#   OK         runs the expected commit
-#   DEPLOYING  image published less than STALE_MINUTES (default 60) ago, even if the deploy job failed
-#   PENDING    image not published yet (CI still running); CI_FAILED: publish failed. CI issues, not BROKEN
-#   BROKEN     down or unhealthy on every probe (ENV_STATUS_PROBES, default 4, every ENV_STATUS_PROBE_INTERVAL
-#              seconds, default 40), or the image was published more than STALE_MINUTES ago and the
-#              environment still runs another commit
-# Exits 4 when any environment is BROKEN, 0 when none is, 2 on usage errors and 1 on script or tool errors.
-# Prints no tokens.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -21,27 +8,39 @@ PROBES=${ENV_STATUS_PROBES:-4}
 PROBE_INTERVAL=${ENV_STATUS_PROBE_INTERVAL:-40}
 RUN_FIELDS=databaseId,event,headBranch,headSha,status,conclusion,createdAt,url
 
+usage_text() {
+  cat <<'USAGE'
+env-status.sh [staging|production|all]   (default: all)
+
+Checks each environment: public /api/health/live (deployed commit), authenticated /api/health and /, and
+whether the deployed commit has caught up. Expected commit: production = origin/main HEAD; staging = the
+newest same-repo PR push, v* tag or dispatch whose CI publish job succeeded.
+  OK         runs the expected commit
+  DEPLOYING  image published less than STALE_MINUTES (default 60) ago, even if the deploy job failed
+  PENDING    image not published yet (CI still running); CI_FAILED: publish failed. CI issues, not BROKEN
+  BROKEN     down or unhealthy on every probe (ENV_STATUS_PROBES, default 4, every ENV_STATUS_PROBE_INTERVAL
+             seconds, default 40), or the image was published more than STALE_MINUTES ago and the
+             environment still runs another commit
+Exits 4 when any environment is BROKEN, 0 when none is, 2 on usage errors and 1 on script or tool errors.
+Prints no tokens.
+USAGE
+}
+
 usage() {
-  sed -n '2,14s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
 }
 
 line() { printf '  %-8s %s\n' "$1" "$2"; }
 
-# minutes_since <ISO-8601 time>
 minutes_since() { echo $((($(date +%s) - $(date -d "$1" +%s)) / 60)); }
 
-# fields <jq paths...>: one line of the given fields joined by \x1f, a non-whitespace IFS character, so that
-# empty fields (a null .conclusion while a run is in progress) do not collapse the way tabs do under read.
 fields() { jq -r "[$(IFS=, && echo "$*")] | map(. // \"\" | tostring) | join(\"\\u001f\")"; }
 
-# GitHub lookups. They return raw JSON so the tests can stub gh.
 main_head() { gh api "repos/$MY_HOME_REPO/commits/main" | jq -r '.sha // empty'; }
 runs_list() { gh run list -R "$MY_HOME_REPO" -w ci.yml --json "$RUN_FIELDS" "$@"; }
 run_jobs() { gh run view "$1" -R "$MY_HOME_REPO" --json jobs; }
 
-# publish_info <run id>: sets pub_state (pending|failed|skipped|success), pub_done (completion time), pub_note
-# (publish/deploy job outcome) and failed (failed job names) for one CI run.
 publish_info() {
   local jobs
   jobs=$(run_jobs "$1") || jobs='{"jobs":[]}'
@@ -55,7 +54,6 @@ publish_info() {
   if [[ $pub_status == completed && $pub_conclusion == success ]]; then
     pub_state=success
   elif [[ -z $failed && $pub_status == completed && $pub_conclusion =~ ^(skipped|cancelled)$ ]]; then
-    # Fork pull requests skip publishing; superseded pushes are cancelled. Neither is a failure.
     pub_state=skipped
   elif [[ $pub_status == completed || -n $failed ]]; then
     pub_state=failed
@@ -65,7 +63,6 @@ publish_info() {
   pub_note="publish ${pub_conclusion:-${pub_status:-not started}}, deploy ${dep_conclusion:-${dep_status:-not started}}"
 }
 
-# classify <live sha> <expected sha> <label> <run json or empty>: sets fresh_state and fresh_msg.
 classify() {
   local live=$1 expected=$2 label=$3 run=$4 id url age
   if [[ $live == "$expected" ]]; then
@@ -97,7 +94,6 @@ classify() {
   fresh_msg+=": $url"
 }
 
-# check_production <live sha>
 check_production() {
   local live=$1 head run
   head=$(main_head 2>/dev/null) || head=
@@ -110,7 +106,6 @@ check_production() {
   classify "$live" "$head" "main HEAD ${head:0:7}" "$run"
 }
 
-# describe_run <run json>: "PR #N (branch)", "tag vX" or "dispatch of X".
 describe_run() {
   local event branch pr
   IFS=$'\x1f' read -r event branch < <(fields .event .headBranch <<<"$1")
@@ -125,14 +120,12 @@ describe_run() {
   esac
 }
 
-# check_staging <live sha>: also sets staging_ref (what staging runs, when derivable).
 check_staging() {
   local live=$1 runs candidates count i run expected="" label="" newer=""
   runs=$(runs_list -L 40 2>/dev/null) || {
     fresh_state=UNKNOWN fresh_msg="could not list CI runs"
     return
   }
-  # Runs that deploy to staging, newest first. Fork pull requests never publish, so they drop out below.
   candidates=$(jq -c '[.[] | select(.event == "pull_request" or .event == "workflow_dispatch"
     or (.event == "push" and .headBranch != "main"))] | sort_by(.createdAt) | reverse' <<<"$runs")
   run=$(jq -c --arg sha "$live" '[.[] | select(.headSha == $sha)][0] // empty' <<<"$candidates")
@@ -146,7 +139,6 @@ check_staging() {
       label="${expected:0:7} ($(describe_run "$run"))"
       break
     fi
-    # Name the newest run that has not published (yet), so a failing PR is visible here too.
     if [[ -z $newer ]]; then
       case "$pub_state" in
         pending) newer="$(describe_run "$run") is still publishing" ;;
@@ -163,8 +155,6 @@ check_staging() {
   return 0
 }
 
-# probe_env <commit file>: one round of live/health/web checks. Prints its lines; exits non-zero on failure.
-# Run it in a subshell: a failed token exchange or login redirect dies, and that only ends the subshell.
 probe_env() {
   local ok=0 live_json commit
   live_json=$(curl -sS --max-time 20 "$SITE_BASE/api/health/live" 2>&1) || live_json=
@@ -227,7 +217,6 @@ main() {
       printf '  (probe %s of %s failed, retrying in %ss)\n' "$attempt" "$PROBES" "$PROBE_INTERVAL" >&2
       sleep "$PROBE_INTERVAL"
     done
-    # A died exchange or login redirect leaves "env-status.sh: <message>"; show it as an auth line.
     out=$'\n'"$out"
     out=${out//$'\n'"${0##*/}: "/$'\n'"  auth     FAILED: "}
     redact <<<"${out#$'\n'}"
@@ -255,5 +244,6 @@ main() {
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  [[ ${1-} != --help ]] || { usage_text; exit 0; }
   main "$@"
 fi

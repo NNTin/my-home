@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Offline tests for the raise-env-issue.sh gate: env-status.sh and gh are stubbed, nothing is posted.
-# Run: .claude/skills/my-home-environments/tests/raise-env-issue.test.sh
 set -euo pipefail
 scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)"
 work=$(mktemp -d)
@@ -19,7 +17,6 @@ EOF
 chmod +x "$work/bin/gh"
 
 pass=0 fail=0
-# case <name> <stub exit code> <stub result line> <want exit code> [raise-env-issue args...]
 case_() {
   local name=$1 stub_rc=$2 result=$3 want=$4 rc=0
   shift 4
@@ -39,7 +36,6 @@ case_() {
 case_ "BROKEN (exit 4 + result line) raises" 4 BROKEN 0
 case_ "not broken (exit 0) refuses" 0 DEPLOYING 3
 case_ "script error (exit 1) refuses even with a BROKEN line" 1 BROKEN 3
-# A real tooling error: env-status.sh dies on jq under set -e before printing any result line.
 tooling_error() {
   local rc=0
   printf '#!/usr/bin/env bash\nset -euo pipefail\necho "staging  https://home-staging.nntin.xyz"\n%s\n' \

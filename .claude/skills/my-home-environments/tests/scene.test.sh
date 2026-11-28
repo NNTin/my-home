@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Offline tests for scene.mjs, what the browser scripts wait for and shoot: the scene's canvas is never one of
-# the HUD's effect layers (packages/sakuga-vfx), and the loading screen is waited for until it has gone.
-# Run: .claude/skills/my-home-environments/tests/scene.test.sh
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 

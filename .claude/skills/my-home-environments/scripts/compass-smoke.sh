@@ -1,23 +1,33 @@
 #!/usr/bin/env bash
-# compass-smoke.sh <staging|production> [--out file.png]
-#
-# Smoke test of the camera modes of walk mode (Sensors / Manual) on a phone-sized screen (390x844) in
-# headless Chromium, with MOCKED orientation events, on the Android path (absolute alpha) and the iOS path
-# (permission tap, webkitCompassHeading). Manual: orientation events change nothing, drag and ▲ do. Sensors:
-# the mocked phone turns and tilts the figure (north crossed smoothly, jitter ignored, landscape), drags
-# change nothing, ▲▼ are hidden, the pad sidesteps; refusal and silence fall back to Manual; the mode
-# survives a reload; a captured photo stores the sensor snapshot. Exit 0 when every check passes.
-# Read-only, like walk-smoke.sh: the photo it "takes" is synthetic and its upload is intercepted in the
-# browser, so nothing is stored, changed or deleted on the environment.
-# A real phone is still needed for what mocks cannot show: see the checklist in docs/walking.md.
 set -euo pipefail
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=lib.sh
 source "$script_dir/lib.sh"
 
+usage_text() {
+  cat <<'USAGE'
+compass-smoke.sh <staging|production> [--out file.png]
+
+Smoke test of the camera modes of walk mode (Sensors / Manual) on a phone-sized screen (390x844) in
+headless Chromium, with MOCKED orientation events, on the Android path (absolute alpha) and the iOS path
+(permission tap, webkitCompassHeading). Manual: orientation events change nothing, drag and ▲ do. Sensors:
+the mocked phone turns and tilts the figure (north crossed smoothly, jitter ignored, landscape), drags
+change nothing, ▲▼ are hidden, the pad sidesteps; refusal and silence fall back to Manual; the mode
+survives a reload; a captured photo stores the sensor snapshot. Exit 0 when every check passes.
+Read-only, like walk-smoke.sh: the photo it "takes" is synthetic and its upload is intercepted in the
+browser, so nothing is stored, changed or deleted on the environment.
+A real phone is still needed for what mocks cannot show: see the checklist in docs/walking.md.
+USAGE
+}
+
 usage() {
-  sed -n '2,12s/^# \{0,1\}//p' "$0" >&2
+  usage_text >&2
   exit 2
+}
+
+[[ ${1-} != --help ]] || {
+  usage_text
+  exit 0
 }
 
 [[ $# -ge 1 ]] || usage
@@ -33,11 +43,9 @@ out=${out:-${TMPDIR:-/tmp}/my-home-$SITE_ENV-compass-$(date +%Y%m%d-%H%M%S).png}
 [[ $out == /* ]] || out="$PWD/$out"
 [[ $out == *.png ]] || die "--out must end in .png"
 
-# Installs the pinned Playwright and Chromium if they are missing.
 "$script_dir/screenshot.sh" --check >/dev/null
 export MY_HOME_PLAYWRIGHT_DIR=${MY_HOME_PLAYWRIGHT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright}
 
-# A synthetic photo to capture: a small grey PNG, made here so that no image file lives in the repository.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 node -e '

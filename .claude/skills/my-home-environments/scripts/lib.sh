@@ -1,15 +1,9 @@
 # shellcheck shell=bash disable=SC2034 # variables here are used by the sourcing scripts
-# Shared helpers for the my-home environment scripts. Source it; do not run it.
-#
-# Tokens never reach stdout, argv or a log: curl reads the Authorization header from a process substitution
-# (-H @file), and the site token cache is a 0600 file in a 0700 directory.
 
 MY_HOME_REPO=${MY_HOME_REPO:-NNTin/my-home}
 MY_HOME_BOT_LOGIN=${MY_HOME_BOT_LOGIN:-nntin-bot}
 AUTH_HOST=auth.nntin.xyz
-# Exchange again when the cached site token has less than this many seconds left.
 SITE_TOKEN_REFRESH_SECONDS=${SITE_TOKEN_REFRESH_SECONDS:-300}
-# Longest retry_after_seconds a 429 may ask for before we give up instead of waiting.
 SITE_AUTH_MAX_WAIT_SECONDS=${SITE_AUTH_MAX_WAIT_SECONDS:-90}
 SITE_AUTH_CACHE_DIR=${SITE_AUTH_CACHE_DIR:-${XDG_RUNTIME_DIR:-$HOME/.cache}/my-home-agent-auth}
 
@@ -29,7 +23,6 @@ require_tools() {
   done
 }
 
-# resolve_env <staging|production>: sets SITE_ENV, SITE_HOST and SITE_BASE.
 resolve_env() {
   case "${1:-}" in
     staging | stg) SITE_ENV=staging SITE_HOST=home-staging.nntin.xyz ;;
@@ -39,7 +32,6 @@ resolve_env() {
   SITE_BASE="https://$SITE_HOST"
 }
 
-# github_token: sets GITHUB_AUTH_TOKEN from GH_TOKEN, GITHUB_TOKEN or `gh auth token`.
 github_token() {
   GITHUB_AUTH_TOKEN=${GH_TOKEN:-${GITHUB_TOKEN:-}}
   if [[ -z $GITHUB_AUTH_TOKEN ]] && command -v gh >/dev/null 2>&1; then
@@ -57,7 +49,6 @@ ensure_cache_dir() {
   chmod 700 "$SITE_AUTH_CACHE_DIR"
 }
 
-# check_bot_login: verifies once per GitHub token (cached by its sha256, never the token) that it is nntin-bot.
 check_bot_login() {
   local digest marker login
   digest=$(printf '%s' "$GITHUB_AUTH_TOKEN" | sha256sum | cut -c1-32)
@@ -79,7 +70,6 @@ check_bot_login() {
   (umask 077 && printf '%s' "$login" >"$marker")
 }
 
-# exchange_site_token: POST $SITE_BASE/agent-auth/token and cache the result. Retries once after a short 429.
 exchange_site_token() {
   local attempt body status error wait cache tmp
   github_token
@@ -133,7 +123,6 @@ exchange_site_token() {
   done
 }
 
-# site_token [--force]: sets SITE_TOKEN and SITE_TOKEN_EXPIRES_AT for $SITE_HOST, exchanging only when needed.
 site_token() {
   local cache="$SITE_AUTH_CACHE_DIR/$SITE_HOST.json" expires
   if [[ ${1:-} != --force && -f $cache ]]; then
@@ -149,8 +138,6 @@ site_token() {
   SITE_TOKEN_EXPIRES_AT=$(jq -r .expires_at "$cache")
 }
 
-# site_request <path> [curl args...]: one request without following redirects. Writes the body to
-# $SITE_RESPONSE_BODY and headers to $SITE_RESPONSE_HEADERS; sets SITE_STATUS and SITE_LOCATION.
 site_request() {
   local path=$1
   shift
@@ -158,18 +145,14 @@ site_request() {
   : >"$SITE_RESPONSE_HEADERS"
   curl -sS --max-time "${SITE_CURL_MAX_TIME:-60}" -D "$SITE_RESPONSE_HEADERS" -o "$SITE_RESPONSE_BODY" \
     -H @<(auth_header "$SITE_TOKEN") "$@" "$SITE_BASE$path" || return
-  # The last status line wins (skips "100 Continue").
   SITE_STATUS=$(awk '/^HTTP\//{code=$2} END{print code}' "$SITE_RESPONSE_HEADERS")
   SITE_LOCATION=$(awk 'tolower($1)=="location:"{sub(/\r$/,""); print $2}' "$SITE_RESPONSE_HEADERS" | tail -n1)
 }
 
-# is_login_redirect: true when the last response sent us to the authentik login page.
 is_login_redirect() {
   [[ $SITE_STATUS == 30[1237] && $SITE_LOCATION == "https://$AUTH_HOST"* ]]
 }
 
-# authed_request <path> [curl args...]: site_request with the token, re-exchanging and retrying once on a
-# redirect to the login page.
 authed_request() {
   site_token
   site_request "$@" || return
@@ -181,8 +164,6 @@ authed_request() {
   return 0
 }
 
-# redact: masks anything token-shaped (JWTs, GitHub tokens) and the live token values, for text we publish.
-# Literal values are replaced in bash so they never appear in another process's argv.
 redact() {
   local text secret
   text=$(sed -E \
