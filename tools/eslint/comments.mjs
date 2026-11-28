@@ -8,8 +8,7 @@ export const COMMENT_MESSAGE =
 export const TITLE_MESSAGE =
   'No issue or pull request reference in a test title. Say what the test proves. (#241)';
 export const REFERENCE_MESSAGE =
-  'No issue or pull request reference in a comment: delete the comment, the baseline allows none. (#241)';
-export const NEVER_IN_BASELINE = new Set([REFERENCE_MESSAGE, TITLE_MESSAGE]);
+  'No issue or pull request reference in a comment: delete the comment. (#241)';
 
 const TEST_FUNCTIONS = new Set(['it', 'test', 'describe']);
 const TEST_MODIFIERS = new Set([

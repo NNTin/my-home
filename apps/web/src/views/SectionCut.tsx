@@ -117,7 +117,7 @@ export function SectionCut({
       frame?.materialsChanged();
       frame?.castersChanged();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- switches the cut on and off; moving it is the next effect
   }, [cut, gl, frame]);
   useEffect(() => {
     cut.move([nx, ny, nz], constant);

@@ -30,25 +30,30 @@ file and an entry in `catalog.ts`). The spec shorthands are in `definitions/spec
 
 ```ts
 export const lamp = defineType({
-  id: 'furniture.lamp', // <family>.<variant>; never changes once used
+  id: 'furniture.lamp',
   kind: 'furniture',
   family: 'furniture',
   name: 'Floor lamp',
   description: 'Shown as the catalogue tooltip.',
   icon: '💡',
-  category: 'Lighting', // furniture: catalogue group, spelled like rooms ("Bed room")
-  placement: 'floor', // furniture and fixtures: in a room
-  mounting: 'floor', // 'floor' | 'wall' | 'ceiling'; with `elevation`: the default bottom height
+  category: 'Lighting',
+  placement: 'floor',
+  mounting: 'floor',
   params: {
-    color: color('Colour', '#e8d9a8'), // basic: a use may change it
-    diameter: length('Diameter', 0.4, 0.3, 0.6), // basic, with limits, metres
-    height: fixedLength('Height', 1.6), // design: fixed by the type
+    color: color('Colour', '#e8d9a8'),
+    diameter: length('Diameter', 0.4, 0.3, 0.6),
+    height: fixedLength('Height', 1.6),
   },
-  snapping: { wall: 'none' }, // 'back' | 'any' | 'none'
-  footprint: 'ellipse', // or 'rectangle' (default), from the effective width/depth, or 'none'
+  snapping: { wall: 'none' },
+  footprint: 'ellipse',
 });
 ```
 
+- `id` is `<family>.<variant>` and never changes once used. `category` (furniture and fixtures) is the
+  catalogue group, spelled like the rooms ("Bed room"). `placement: 'floor'` puts furniture and fixtures in a
+  room. `snapping.wall` is `'back'`, `'any'` or `'none'`; `footprint` is `'rectangle'` (the default, from the
+  effective width and depth), `'ellipse'` or `'none'`. Lengths are metres: `length('Diameter', 0.4, 0.3, 0.6)`
+  is a basic parameter with its limits, `fixedLength` a design one.
 - **Basic** parameters are what a use may override (within `min`/`max`); **design** parameters belong
   to the type. Furniture sizes come from `width`, `depth` (or `length`) and `height`, or `diameter`
   (`furnitureSize`).
@@ -88,7 +93,7 @@ import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
 export default definePiece({
-  id: 'furniture.lamp', // must match the folder: catalog/furniture/lamp/
+  id: 'furniture.lamp',
   parts: (values) => {
     const { width: w, height: h } = sizeOf(values);
     const color = colorParam(values, 'color');
@@ -102,6 +107,8 @@ export default definePiece({
 });
 ```
 
+- The piece's `id` is the type's, and its folder is the id's: `furniture.lamp` lives in
+  `catalog/furniture/lamp/`.
 - `parts(values, ctx)` is **pure**: the same values give the same parts, and valid values never
   throw (clamp instead, as `fittingCount` does for sashes that do not fit). `values` are the
   effective values (defaults plus a use's overrides); read them with `numberParam`/`colorParam`.
@@ -200,10 +207,8 @@ export default definePiece({
 
 ## 3. Check it
 
-```sh
-pnpm --filter @my-home/web test   # registry parity, piece and golden tests
-pnpm dev                          # furniture: the type appears in the "Add to ..." catalogue
-```
+- `pnpm --filter @my-home/web test`: registry parity, piece and golden tests
+- `pnpm dev`: furniture: the type appears in the "Add to ..." catalogue
 
 The registry rejects a module whose `id` does not match its folder, that lacks `parts` or
 `dimensions`, has no shared type or is missing for a type, with the file path in the error, so a

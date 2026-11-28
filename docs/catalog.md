@@ -213,14 +213,11 @@ CI runs `catalog-smoke.sh` on staging after every deploy of a pull request: the 
 ([deployment.md](deployment.md#checks-on-staging)). Read the job; run it by hand only for an environment CI does
 not check.
 
-```sh
-S=.claude/skills/my-home-environments/scripts
-$S/catalog-smoke.sh staging                                    # desktop and phone: deep links, reload, back,
-                                                               # every piece page, sections, the playground,
-                                                               # uses: editor, history, Place (all writes faked)
-$S/screenshot.sh staging --path '/catalog' --out /tmp/catalog.png
-$S/screenshot.sh staging --viewport 390x844 --touch --path '/catalog' --out /tmp/catalog-phone.png
-```
+With `S=.claude/skills/my-home-environments/scripts`:
+
+- `$S/catalog-smoke.sh staging`: desktop and phone: deep links, reload, back, every piece page, sections, the playground, uses: editor, history, Place (all writes faked)
+- `$S/screenshot.sh staging --path '/catalog' --out /tmp/catalog.png`
+- `$S/screenshot.sh staging --viewport 390x844 --touch --path '/catalog' --out /tmp/catalog-phone.png`
 
 Tests: `apps/web/src/routing/routing.test.tsx`, `apps/web/src/catalog-page/Catalog.test.tsx`,
 `apps/web/src/catalog-page/thumbnails.test.ts`, `apps/web/src/piece-page/*.test.ts(x)` (playground, section,

@@ -216,7 +216,7 @@ function FrameView({ frame }: { frame: (FrameRequest & { key: number }) | undefi
     if (get().controls) return apply();
     const id = requestAnimationFrame(apply);
     return () => cancelAnimationFrame(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new frame request moves the camera, not a re-render of the same one
   }, [get, key]);
   return null;
 }

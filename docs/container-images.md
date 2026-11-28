@@ -78,17 +78,21 @@ api health endpoints:
 `docker-compose.yml` runs `postgres`, `api` and `web` with healthchecks and `depends_on`, and
 publishes the web app on `http://localhost:${WEB_PORT:-8080}`.
 
+Published images (`IMAGE_TAG` defaults to `main`):
+
 ```sh
-# Published images (IMAGE_TAG defaults to main)
 docker compose pull
 docker compose up -d --no-build
 IMAGE_TAG=v1.2.3 docker compose up -d --no-build
-
-# Build from the working tree instead
-docker compose up -d --build
-
-curl http://localhost:8080/api/health
-docker compose down -v   # stop and delete the database volume
 ```
+
+Built from the working tree instead:
+
+```sh
+docker compose up -d --build
+```
+
+Then `curl http://localhost:8080/api/health`; `docker compose down -v` stops the stack and deletes the
+database volume.
 
 If the GHCR packages are private, log in first: `echo $TOKEN | docker login ghcr.io -u <user> --password-stdin`.

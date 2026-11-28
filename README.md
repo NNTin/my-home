@@ -23,9 +23,11 @@ Requirements: Node 24 (`nvm use`) and pnpm via Corepack (`corepack enable`). Doc
 
 ```sh
 pnpm install
-cp .env.example .env   # optional; every variable has a default
+cp .env.example .env
 pnpm dev
 ```
+
+Copying `.env.example` is optional: every variable has a default.
 
 `pnpm dev` starts the api on <http://localhost:3000> and the web app on <http://localhost:5173>.
 The Vite dev server proxies `/api` to the api (`API_URL`). On start-up the api applies migrations and,

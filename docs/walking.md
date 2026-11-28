@@ -266,11 +266,10 @@ both.
 
 ## Testing on an environment
 
-```sh
-S=.claude/skills/my-home-environments/scripts
-$S/walk-smoke.sh staging                                   # the movement pad, the minimap and the stair
-$S/compass-smoke.sh staging                                # Sensors and Manual with mocked sensor events
-$S/camera-smoke.sh staging                                 # taking a photo with a fake camera, and a reload
-$S/mobile-smoke.sh staging                                 # the phone layout around it (docs/mobile.md)
-$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,2000
-```
+With `S=.claude/skills/my-home-environments/scripts`:
+
+- `$S/walk-smoke.sh staging`: the movement pad, the minimap and the stair
+- `$S/compass-smoke.sh staging`: Sensors and Manual with mocked sensor events
+- `$S/camera-smoke.sh staging`: taking a photo with a fake camera, and a reload
+- `$S/mobile-smoke.sh staging`: the phone layout around it (docs/mobile.md)
+- `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,2000`

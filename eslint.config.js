@@ -51,8 +51,9 @@ export default tseslint.config(
   },
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    ignores: ['packages/sakuga-vfx/**'],
     plugins: { comments },
-    rules: Object.fromEntries(COMMENT_RULES.map((rule) => [rule, 'warn'])),
+    rules: Object.fromEntries(COMMENT_RULES.map((rule) => [rule, 'error'])),
   },
   prettier,
 );

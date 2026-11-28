@@ -142,7 +142,7 @@ export function useCompass({
     return () => {
       current = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only for the mode the walk starts in
   }, []);
 
   const apply = useCallback(() => {
