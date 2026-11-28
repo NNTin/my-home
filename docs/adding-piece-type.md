@@ -214,6 +214,9 @@ The registry rejects a module whose `id` does not match its folder, that lacks `
 `dimensions`, has no shared type or is missing for a type, with the file path in the error, so a
 broken piece fails the tests and the build.
 
+The catalogue smoke pins the "Fixtures" section to its two types, Heating and Lighting (`catalog-smoke.mjs`): a
+new built-in piece is kind `furniture`, as the bath room's are, or the smoke changes with the owner's leave.
+
 ## Golden draw lists
 
 [`catalog/golden.test.ts`](../apps/web/src/catalog/golden.test.ts) builds the **draw list** of both homes and of
@@ -222,8 +225,12 @@ matrix, finish and tint, material settings, shadow flags, in draw order) with th
 `apps/web/src/catalog/__golden__/`. The draw list ([`builder/drawList.ts`](../apps/web/src/builder/drawList.ts)) is
 everything the renderer is given; how it is merged into meshes is not recorded. **A design change updates the
 goldens in the same PR and says so**: run `pnpm --filter @my-home/web exec vitest run
-src/catalog/golden.test.ts src/catalog/shapes.test.ts -u` (the flag last: it takes the word after it) and review the diff (one line per solid). A refactor must leave them
-unchanged. A new type changes no golden until a home or the furniture list uses it (the furniture
+src/catalog/golden.test.ts src/catalog/shapes.test.ts -u` (the flag last: it takes the word after it, so
+`vitest run -u <file>` runs other files, updates nothing in that one and still says "passed") and review the diff
+(one line per solid). A refactor must leave them unchanged. A piece of another family may use a shared helper
+(`catalog/cabinet.ts`): changing one changes that family's goldens too, so read `git diff --stat` of `__golden__`
+before a commit. Run prettier from the repository root: from `apps/web` it does not see the root's ignore file and
+reformats the goldens, which then fail. A new type changes no golden until a home or the furniture list uses it (the furniture
 golden lists every furniture type, so a new furniture type adds its lines). `triangles.json` beside them
 lists the triangles of every type; a new type adds its line.
 

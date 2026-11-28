@@ -178,6 +178,10 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts
   stay usable by hand for debugging one failing check.
+- **A job's log is there only once the whole run is complete,** and GitHub re-runs one job per attempt:
+  re-running jobs one by one, or while someone else does, hides the logs for a long time.
+  `gh run rerun <run-id> --failed` hides every job's log again until the re-run is complete: read the logs you
+  need first.
 
 ### Changing the shards
 

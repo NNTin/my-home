@@ -164,6 +164,7 @@ on a far door. `"project"` with `"at"` draws model points into the photo, to com
 
 - **Count first.** Risers and treads per flight, from below and from above: a count is exact, a going is not.
   A tread seen from above hides the riser under it; the lowest bright line is the first nosing, not the floor.
+- Fourteen equal risers are the model's 2.6 m; the upper flight's count is asked in a photo request.
 - **The nosings of a flight give three numbers, not four.** They are equal steps on one line, so one photo fixes
   the ratio of going to rise only together with the camera's pitch: a pitch 3° off moved the going from 0.245 to
   0.28. Take the rise from the level difference and the count, and the going from a **fixed length**: the

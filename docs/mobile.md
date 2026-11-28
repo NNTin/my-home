@@ -254,6 +254,10 @@ inside the middle 80 %).
 The size of a sheet being dragged stays in the DOM and never reaches React state: a re-render of the viewer per
 pointer move would rebuild the whole scene description.
 
+A window `keydown` listener re-added on every render misses the key that re-rendered: React renders a key's update
+at once, and a listener taken off mid-event is not called. The viewer has one listener that calls the latest
+handler through a ref (its Escape). jsdom's `fireEvent` does not show the difference; a real key does.
+
 Tests: `apps/web/src/Mobile.test.tsx` (the furniture through the app, with `stubScreen()` from
 `src/test/screen.ts` standing in for `matchMedia`), `apps/web/src/overlay/Sheet.test.tsx` and
 `apps/web/src/overlay/Touch.test.tsx` (toolbar, long press, reset view, status chip, hints, keyboard).
@@ -270,3 +274,12 @@ With `S=.claude/skills/my-home-environments/scripts`:
 `mobile-smoke.sh` checks that a fresh visit is in view mode and that a drag there moves nothing, then taps Edit, places, drags, rotates, duplicates and deletes a furniture item with real touch events. Every
 placement write is answered inside the browser (route interception), so it changes nothing on the environment. Headless Chromium says nothing
 about how smooth the view is on a real phone, or about notches and browser bars: those need the phone.
+
+- **The desktop rests with no panel open:** a test or smoke opens **Views** or **Tools** first.
+- **The mobile smoke turns the desktop view with the wheel at (720, 360) of 1440×900:** a HUD box that grows over
+  that point takes the input ("input draws fast frames: 0 frames"). Staging's texts are longer than a local
+  PGlite's (the photo count widens the control panel): probe staging's `document.elementsFromPoint` before
+  blaming the renderer.
+- **Compact controls side by side need 12 px between them and must not be stretched:** their 44 px hit areas
+  overlap when closer, and a host stretched by its row (`align-items: stretch`) keeps its face at the top, so the
+  hit area misses its own box. Centre rows; `missedTouches` (`scripts/scene.mjs`) finds both.

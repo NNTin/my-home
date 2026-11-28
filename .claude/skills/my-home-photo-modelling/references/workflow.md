@@ -31,6 +31,9 @@
   view** at an opacity of 0.5.
 - Use a desktop viewport (1440×1080, the default). Below about 900 px wide, the phone sheet covers half the view.
   SwiftShader needs long screenshot timeouts, which the script sets.
+- On the agents' machine `overlay-shots.sh` takes about 6 minutes a photo and holds the heavy slot all along: a
+  batch of 20 blocks every install and test for two hours. Shoot only the poses that settle a question, a few at
+  a time; a night photo or a pose far off measures nothing.
 - The overlay is good for gross errors (an opening missing, a wall in the wrong place, a door on the wrong side).
   It is not good for centimetres: the opacity is low-contrast, and the stored poses are hand-set (heading, pitch
   and the default `fovH` are often off by 10–20°; see [measuring.md](measuring.md#stored-poses)). If the overlay

@@ -808,7 +808,7 @@ the family's controls once, say what looked wrong), and the last one lists the w
 ### 10.2 A measuring page
 
 What only the owner's phone can tell is whether effects over the view cost frames while walking or orbiting. The
-page, following `AGENTS.md` (§ Where tests run) and `/?render=measure`: **`/?hud=measure`**, a lazy chunk,
+page, following `AGENTS.md` (§ This machine) and `/?render=measure`: **`/?hud=measure`**, a lazy chunk,
 built with the rollout's first part (agreed, 2026-11-26):
 
 1. Opens the viewer, waits for the scene, then measures four runs of 5 s each: the camera turning by script

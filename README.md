@@ -117,8 +117,8 @@ docker-compose.yml   postgres + api + web
 - Logs are structured JSON (pino); pretty-printed in an interactive dev terminal.
 - api tests must pass on both PGlite and Postgres; web tests never need WebGL.
 - Conventional commit messages. CI runs lint, format:check, typecheck, the tests, the build and the checks on
-  staging on every push; agents run only the quick checks of their own change locally (`AGENTS.md` § Where tests
-  run).
+  staging on every push; agents run only the quick checks of their own change locally (`AGENTS.md` § This
+  machine).
 
 ## Docker and CI
 

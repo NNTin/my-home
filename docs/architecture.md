@@ -76,6 +76,10 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.
 
+What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
+bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
+(`@my-home/shared/finish-listing`).
+
 ## The rules
 
 `import-layers/order`, for every file of the three packages:
@@ -100,6 +104,10 @@ And for the production files of `src` (test files are held to rules 1 to 3 only:
 `import-layers/no-cycle`:
 
 8. **No import cycle between files**, `import type` counted. `import()` does not count: it is the lazy boundary.
+
+A file that finds others from its own place breaks silently when it moves: `tsc` sees nothing in
+`new URL('../…', import.meta.url)` (the fixtures of `packages/shared`'s tests) or in `import.meta.glob`.
+`apps/api/src/paths.ts` stays directly in `src`: the bundle in `dist/` resolves the same paths from there.
 
 ## No exceptions
 
