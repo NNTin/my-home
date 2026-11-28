@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { findings, kindOf } from './scan.mjs';
+
+const lines = (file, text) => findings(file, text).map((finding) => finding.line);
+
+const cases = {
+  shell: {
+    file: 'tools/a.sh',
+    clean: [
+      '#!/usr/bin/env bash\nset -eu',
+      '# shellcheck source=lib.sh\n. lib.sh',
+      '# shellcheck disable=SC2016 # the jq program\njq "$x"',
+      'echo "# not a comment" \'# nor this\'',
+      'curl https://example.org/page#section',
+      'echo "${#list[@]}" "${name#prefix}" $# $((16#ff))',
+      "cat <<EOF\n# inside a heredoc\nEOF\ncat <<-'END'\n\t# inside\n\tEND\necho done",
+      'x="$(printf "%s" "#a") # b"',
+      "printf $'\\x23 not a comment'",
+    ],
+    failing: [
+      ['set -eu\n# The steps run in order.', [2]],
+      ['run() { # explained\n  :\n}', [1]],
+      ['# shellcheck disable=SC2016 # see #12\nx=1', [1]],
+      ['x=1\n# x=2', [2]],
+      ['cat <<EOF\n# body\nEOF\n# after', [4]],
+      ['echo a\n#!/bin/sh', [2]],
+    ],
+  },
+  python: {
+    file: 'tools/a.py',
+    clean: [
+      '#!/usr/bin/env python3\nimport sys',
+      'print("# not a comment", \'#\')',
+      'x = """\n# not a comment\n"""',
+      'url = "https://example.org/#a"',
+      'f(\n    "a string argument"\n)',
+      'x = "a".strip()',
+    ],
+    failing: [
+      ['import sys\n# The program.', [2]],
+      ['"""The module."""\nimport sys', [1]],
+      ['def f():\n    """What f does.\n\n    More.\n    """\n    return 1', [2]],
+      ['x = 1  # one', [1]],
+    ],
+  },
+  yaml: {
+    file: '.github/workflows/a.yml',
+    clean: [
+      '# yaml-language-server: $schema=x.json\non: push',
+      "color: '#fff'\nother: \"#000 and it's\"",
+      'run: echo "# title"',
+      'steps:\n  - run: |\n      echo "# title"\n      cat <<EOF\n      # in a heredoc\n      EOF\n  - name: x',
+      'text: |\n  # this is the value of text\n  more\nnext: 1',
+      'url: https://example.org/page#section',
+      "say: 'it''s # here'",
+      'image: ${{ github.sha }}',
+    ],
+    failing: [
+      ['# The workflow.\non: push', [1]],
+      ['on: push # always', [1]],
+      [
+        'jobs:\n  a:\n    steps:\n      - run: |\n          set -eu\n          # The step.\n          make\n      # after the step',
+        [6, 8],
+      ],
+      ['steps:\n  - run: >-\n      echo a # b', [3]],
+      [
+        "steps:\n  - run: |\n      cat <<'PY'\n      # in a heredoc\n      PY\n      # after it",
+        [6],
+      ],
+    ],
+  },
+  helm: {
+    file: 'charts/x/templates/_helpers.tpl',
+    clean: ['{{- define "x" -}}\nname: {{ .Values.name | quote }}\n{{- end }}'],
+    failing: [
+      ['{{/* The labels. */}}\n{{- define "x" -}}\n{{- end }}', [1]],
+      ['{{- define "x" -}}\n{{- /*\n  More.\n*/ -}}\na: 1 # b\n{{- end }}', [2, 5]],
+    ],
+  },
+  dockerfile: {
+    file: 'apps/api/Dockerfile',
+    clean: [
+      '# syntax=docker/dockerfile:1\n# escape=\\\nFROM node',
+      'FROM node\nRUN echo "#" && echo \\#x',
+      'FROM node\nRUN <<EOF\n# in a heredoc\nEOF\nCMD ["node"]',
+    ],
+    failing: [
+      ['# syntax=docker/dockerfile:1\n# Build from the root.\nFROM node', [2]],
+      ['FROM node\n  # indented', [2]],
+      ['FROM node\n# syntax=docker/dockerfile:1', [2]],
+    ],
+  },
+  css: {
+    file: 'apps/web/src/a.css',
+    clean: [
+      ".a { color: #fff; background: url(//example.org/x.png); content: '/* no */'; }",
+      '#app > .panel { border: 1px solid #1a2b3c; }',
+    ],
+    failing: [
+      ['.a {\n  /* The panel. */\n  color: red;\n}', [2]],
+      ['/*\n * Licence.\n */\n.a {}\n.b { /* c */ }', [1, 5]],
+    ],
+  },
+  html: {
+    file: 'apps/web/index.html',
+    clean: [
+      '<!doctype html>\n<meta name="theme-color" content="#1d2129" />\n<a href="#top">top</a>',
+      '<style>\n  .a { color: #fff; }\n</style>\n<script type="module" src="/src/main.tsx"></script>',
+      '<script>\n  const url = "https://example.org/#a";\n</script>',
+    ],
+    failing: [
+      ['<head>\n  <!-- The loading screen. -->\n</head>', [2]],
+      ['<style>\n  .a {\n    /* Live. */\n  }\n</style>', [3]],
+      ['<p>a</p>\n<script>\n  // A note.\n  const a = 1;\n</script>', [3]],
+    ],
+  },
+};
+
+for (const [kind, { file, clean, failing }] of Object.entries(cases))
+  describe(`the ${kind} scanner`, () => {
+    for (const text of clean)
+      it(`passes: ${text.replaceAll('\n', ' ⏎ ')}`, () => assert.deepEqual(lines(file, text), []));
+    for (const [text, expected] of failing)
+      it(`reports line ${expected.join(', ')}: ${text.replaceAll('\n', ' ⏎ ')}`, () =>
+        assert.deepEqual(lines(file, text), expected));
+  });
+
+describe('the scripts', () => {
+  it('reports a prose comment in a TypeScript file with its line', () => {
+    assert.deepEqual(lines('apps/web/src/a.ts', 'export {};\n// A note.'), [2]);
+  });
+
+  it('reports a file it cannot parse', () => {
+    const [finding] = findings('apps/web/src/a.ts', 'export const = ;');
+    assert.match(finding.message, /^cannot be read/);
+  });
+});
+
+describe('the kinds of file', () => {
+  it('knows each covered name', () => {
+    assert.deepEqual(
+      [
+        'a.ts',
+        'a.tsx',
+        'a.js',
+        'a.mjs',
+        'a.cjs',
+        'a.sh',
+        'a.py',
+        'a.yml',
+        'a.yaml',
+        'a.tpl',
+        'a.css',
+        'a.html',
+        'apps/web/Dockerfile',
+        'Dockerfile.dev',
+      ].map(kindOf),
+      [
+        'script',
+        'script',
+        'script',
+        'script',
+        'script',
+        'shell',
+        'python',
+        'yaml',
+        'yaml',
+        'yaml',
+        'css',
+        'html',
+        'dockerfile',
+        'dockerfile',
+      ],
+    );
+  });
+
+  it('covers nothing else', () => {
+    assert.deepEqual(['a.md', 'a.json', 'a.sql', '.env.example', 'LICENSE'].map(kindOf), [
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+});

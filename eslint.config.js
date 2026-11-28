@@ -3,6 +3,7 @@ import prettier from 'eslint-config-prettier';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { COMMENT_RULES, comments } from './tools/eslint/comments.mjs';
 import { importLayers } from './tools/eslint/import-layers.mjs';
 import * as layers from './tools/eslint/layers.mjs';
 
@@ -13,7 +14,6 @@ export default tseslint.config(
       '**/coverage/',
       '**/.data/',
       'apps/api/drizzle/',
-      // Sakuga VFX: upstream's files, kept as upstream wrote them (packages/sakuga-vfx/AGENTS.md).
       'packages/sakuga-vfx/*',
       '!packages/sakuga-vfx/test/',
     ],
@@ -32,10 +32,13 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    // The layers of each package, its lazy entries and the package rules (docs/architecture.md).
-    // The rules take no options: what they allow is declared in tools/eslint/layers.mjs alone.
     plugins: { 'import-layers': importLayers({ repo: import.meta.dirname, ...layers }) },
     rules: { 'import-layers/order': 'error', 'import-layers/no-cycle': 'error' },
+  },
+  {
+    files: ['**/*.{js,mjs,cjs,ts,tsx}'],
+    plugins: { comments },
+    rules: Object.fromEntries(COMMENT_RULES.map((rule) => [rule, 'warn'])),
   },
   prettier,
 );
