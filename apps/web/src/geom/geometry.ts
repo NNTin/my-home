@@ -1,11 +1,5 @@
 import type { Vec2 } from './types';
 
-/**
- * 2D plan geometry for the furniture editor: plain numbers, no three.js. Plan points are `[x, z]`
- * (x east, z south). A rotation `r` about +y turns local `(x, z)` into
- * `(x cos r + z sin r, -x sin r + z cos r)`, the same as three.js `rotation.y`.
- */
-
 export type { Vec2 };
 
 export const add = (a: Vec2, b: Vec2): Vec2 => [a[0] + b[0], a[1] + b[1]];
@@ -20,20 +14,16 @@ export const rotate = ([x, z]: Vec2, r: number): Vec2 => {
   return [x * c + z * s, -x * s + z * c];
 };
 
-/** The plan angle of a direction, in the same sense as `rotationY` (counter-clockwise from above). */
 export const angleOf = ([x, z]: Vec2) => Math.atan2(-z, x);
 
-/** Normalises an angle to (-π, π]. */
 export function normalizeAngle(a: number) {
   const t = a % (2 * Math.PI);
   const n = t > Math.PI ? t - 2 * Math.PI : t <= -Math.PI ? t + 2 * Math.PI : t;
   return Object.is(n, -0) ? 0 : n;
 }
 
-/** Smallest signed difference `a - b`, in (-π, π]. */
 export const angleDiff = (a: number, b: number) => normalizeAngle(a - b);
 
-/** Corners of a `width` (local x) by `depth` (local z) rectangle centred on the origin. */
 export const rectangle = (width: number, depth: number): Vec2[] => [
   [-width / 2, -depth / 2],
   [width / 2, -depth / 2],
@@ -41,11 +31,9 @@ export const rectangle = (width: number, depth: number): Vec2[] => [
   [-width / 2, depth / 2],
 ];
 
-/** A local polygon placed at `position` with rotation `rotationY`. */
 export const transform = (polygon: Vec2[], position: Vec2, rotationY: number): Vec2[] =>
   polygon.map((p) => add(rotate(p, rotationY), position));
 
-/** Rectangle around the segment `start`-`end`, `thickness` wide (a wall piece). */
 export function segmentRectangle(start: Vec2, end: Vec2, thickness: number): Vec2[] {
   const d = sub(end, start);
   const len = length(d) || 1;
@@ -60,7 +48,6 @@ export function distanceToSegment(p: Vec2, a: Vec2, b: Vec2) {
   return length(sub(p, add(a, scale(ab, t))));
 }
 
-/** Point in polygon (ray casting); points within `tolerance` of an edge count as inside. */
 export function pointInPolygon(p: Vec2, polygon: Vec2[], tolerance = 0): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -76,7 +63,6 @@ export function pointInPolygon(p: Vec2, polygon: Vec2[], tolerance = 0): boolean
   return inside;
 }
 
-/** Area-weighted centroid (vertex average for degenerate polygons). */
 export function centroid(polygon: Vec2[]): Vec2 {
   let area = 0;
   let cx = 0;
@@ -124,10 +110,6 @@ function project(polygon: Vec2[], axis: Vec2): [number, number] {
   return [min, max];
 }
 
-/**
- * Whether two convex polygons overlap by more than `tolerance` (separating axis theorem).
- * Polygons that only touch, such as an item snapped against a wall, do not overlap.
- */
 export function convexOverlap(a: Vec2[], b: Vec2[], tolerance = 1e-3): boolean {
   if (!boundsOverlap(boundsOf(a), boundsOf(b), tolerance)) return false;
   for (const polygon of [a, b]) {
@@ -146,7 +128,6 @@ export function convexOverlap(a: Vec2[], b: Vec2[], tolerance = 1e-3): boolean {
   return true;
 }
 
-/** Regular polygon approximating a circle or ellipse, for round footprints. */
 export const ellipse = (width: number, depth: number, segments = 16): Vec2[] =>
   Array.from({ length: segments }, (_, i) => {
     const a = (i / segments) * 2 * Math.PI;

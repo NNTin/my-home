@@ -55,7 +55,6 @@ describe('editorReducer', () => {
     const held = run([{ type: 'dragStart', id: 'a' }, { type: 'dragCancel' }], placed);
     expect(held.drag).toBeUndefined();
     expect(held.items).toBe(placed.items);
-    // Nothing to save: the revision is what autosave watches.
     expect(held.revision).toBe(placed.revision);
     expect(held.selectedId).toBe('a');
   });
@@ -86,11 +85,9 @@ describe('editorReducer', () => {
     expect(synced.selectedId).toBe('souterrain-bed-1');
     expect(synced.history.past).toHaveLength(1);
     expect(synced.history.past[0]!.changes.map((c) => c.id)).toEqual(['a', 'souterrain-bed-1']);
-    // Undo removes the stable id, redo brings it back under it.
     expect(run([{ type: 'undo' }], synced).items).toEqual([]);
     expect(run([{ type: 'undo' }, { type: 'redo' }], synced).items).toEqual([a, stable]);
 
-    // A conflict reload: gone elsewhere.
     const gone = run([{ type: 'synced', from: 'souterrain-bed-1', item: undefined }], synced);
     expect(gone.items).toEqual([a]);
     expect(gone.selectedId).toBeUndefined();

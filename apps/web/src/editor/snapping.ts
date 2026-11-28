@@ -13,12 +13,9 @@ import {
 } from '../geom/geometry';
 
 export const DEFAULT_GRID_STEP = 0.1;
-/** Walls closer than this (25 cm) pull an item flush against them. */
 export const WALL_SNAP_DISTANCE = 0.25;
-/** Items within this angle (12°) of a wall's direction are turned to line up with it. */
 export const WALL_SNAP_ANGLE = (12 * Math.PI) / 180;
 
-/** Rounds to a multiple of `step`, then to micrometres to drop floating-point noise. */
 const round = (value: number, step: number) =>
   Math.round(Math.round(value / step) * step * 1e6) / 1e6;
 
@@ -27,11 +24,9 @@ export const snapToGrid = ([x, z]: Vec2, step = DEFAULT_GRID_STEP): Vec2 => [
   round(z, step),
 ];
 
-/** Snaps an angle to multiples of `step` (radians); `step <= 0` only normalises it. */
 export const snapAngle = (angle: number, step: number) =>
   normalizeAngle(step > 0 ? round(angle, step) : angle);
 
-/** Rotation from dragging a handle around `center` from `start` to `current`. */
 export function rotationFromDrag(
   center: Vec2,
   start: Vec2,
@@ -46,15 +41,12 @@ export function rotationFromDrag(
 
 interface Face {
   wallId: string;
-  /** A point on the face and its unit direction along the wall. */
   origin: Vec2;
   dir: Vec2;
-  /** Unit normal pointing from the wall towards the item. */
   normal: Vec2;
   length: number;
 }
 
-/** The face of `wall` on the side of `center`. */
 function faceTowards(wall: PlanWall, center: Vec2): Face | undefined {
   const along = sub(wall.end, wall.start);
   const len = length(along);
@@ -75,10 +67,8 @@ function faceTowards(wall: PlanWall, center: Vec2): Face | undefined {
   };
 }
 
-/** Rotation that turns the item's front (local +z) to `normal`, i.e. its back to the wall. */
 const facing = (normal: Vec2) => Math.atan2(normal[0], normal[1]);
 
-/** Gap between the face and the footprint (negative when it pokes through), if it is in reach. */
 function gapTo(face: Face, polygon: Vec2[]): number | undefined {
   let min = Infinity;
   let from = Infinity;
@@ -90,7 +80,6 @@ function gapTo(face: Face, polygon: Vec2[]): number | undefined {
     from = Math.min(from, t);
     to = Math.max(to, t);
   }
-  // The item must be alongside the wall, not beyond its ends.
   if (to <= 0 || from >= face.length) return undefined;
   return min;
 }
@@ -98,12 +87,10 @@ function gapTo(face: Face, polygon: Vec2[]): number | undefined {
 export interface SnapInput {
   position: Vec2;
   rotationY: number;
-  /** Local footprint. */
   footprint: Vec2[];
   rule: WallSnap;
   walls: PlanWall[];
   distance?: number;
-  /** How far the second wall (into a corner) pulls; `distance` when omitted. */
   cornerDistance?: number;
   angle?: number;
 }
@@ -114,11 +101,6 @@ export interface SnapResult {
   wallIds: string[];
 }
 
-/**
- * Wall snapping: lines the item up with the nearest wall within reach (its back for `back`,
- * any side for `any`), moves it flush against that wall's face, then does the same with one
- * more wall at an angle to the first so items settle into corners.
- */
 export function snapToWalls(input: SnapInput): SnapResult {
   const { footprint, rule, walls } = input;
   const reach = input.distance ?? WALL_SNAP_DISTANCE;
@@ -143,11 +125,9 @@ export function snapToWalls(input: SnapInput): SnapResult {
       if (snapped.some((s) => Math.abs(dot(s.dir, face.dir)) > 0.5)) continue;
       let r = rotationY;
       if (pass === 0) {
-        // The first wall may turn the item to line up with it.
         r = targetRotation(face, rotationY);
         if (Math.abs(angleDiff(r, rotationY)) > maxAngle) continue;
       } else if (Math.abs(Math.sin(2 * angleDiff(rotationY, facing(face.normal)))) > 1e-3) {
-        // A second wall only counts when the item is already square to it.
         continue;
       }
       const gap = gapTo(face, transform(footprint, position, r));
@@ -157,7 +137,6 @@ export function snapToWalls(input: SnapInput): SnapResult {
     }
     if (!best) break;
     rotationY = normalizeAngle(best.rotationY);
-    // Re-measure after turning, then move along the face normal by the gap.
     const gap = gapTo(best.face, transform(footprint, position, rotationY)) ?? best.gap;
     position = sub(position, scale(best.face.normal, gap));
     snapped.push(best.face);
@@ -165,5 +144,4 @@ export function snapToWalls(input: SnapInput): SnapResult {
   return { position, rotationY, wallIds: snapped.map((f) => f.wallId) };
 }
 
-/** The local front direction of an item in plan coordinates (handy for tests and handles). */
 export const frontOf = (rotationY: number) => rotate([0, 1], rotationY);

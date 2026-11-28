@@ -80,10 +80,8 @@ describe('history', () => {
       before: { id: 'souterrain-bed-1', name: 'Bedroom · Bed', position: temp.position },
       after: { id: 'souterrain-bed-1', name: 'Bedroom · Bed', position: { x: 0, z: 0 } },
     });
-    // Pure: the input is unchanged; an unknown id changes nothing.
     expect(undone.history.past[0]!.changes[0]!.id).toBe('new-1');
     expect(remapId(history, 'zzz', 'y')).toEqual(history);
-    // Undo after the remap removes the stable id.
     const items = [a, { ...temp, id: 'souterrain-bed-1', name: 'Bedroom · Bed' }];
     expect(undo(remapped, items)!.items).toEqual([a]);
   });

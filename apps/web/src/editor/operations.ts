@@ -26,16 +26,10 @@ import {
   type SnapResult,
 } from './snapping';
 
-/**
- * Editing operations on furniture items: pure functions of the home, the furniture types and
- * settings. An item is sized from its type's effective values (`EditorItem.params` as overrides).
- */
-
 export interface EditorSettings {
   grid: boolean;
   gridStep: number;
   wallSnap: boolean;
-  /** Rotation step in radians for `R` and the rotate handle; 0 = free. */
   rotationStep: number;
 }
 
@@ -50,7 +44,6 @@ export interface EditorContext {
   furniture: FurnitureRegistry;
   plans: Map<string, FloorPlan>;
   settings: EditorSettings;
-  /** What heights depend on: the levels and lowered ceilings, the walls wall pieces hang on. */
   model: Pick<HomeModel, 'levels' | 'ceilings' | 'walls' | 'rooms'>;
 }
 
@@ -77,19 +70,12 @@ export const positionOf = (item: EditorItem): Vec2 => [item.position.x, item.pos
 export const worldFootprint = (ctx: EditorContext, item: EditorItem, at = positionOf(item)) =>
   transform(localFootprint(ctx, item), at, item.rotationY);
 
-/** How far a dragged wall piece looks for a wall to hang on (1 m). */
 export const WALL_MOUNT_REACH = 1;
-/** How far a ceiling piece counts as hanging down, for collisions (5 cm). */
 export const CEILING_HANG = 0.05;
 
-/** The ceiling over the item's position, above its level's floor. */
 const ceilingAt = (ctx: EditorContext, item: EditorItem, [x, z] = positionOf(item)) =>
   ceilingHeightAt(ctx.model, item.levelId, x, z);
 
-/**
- * The heights the item takes up above its level's floor: from its elevation up by its height, or
- * for a ceiling piece the last few centimetres under the ceiling over it.
- */
 export function heightRange(
   ctx: EditorContext,
   item: EditorItem,
@@ -103,7 +89,6 @@ export function heightRange(
   return { bottom, top: bottom + (typeOf(ctx, item)?.size ?? UNKNOWN_SIZE).height };
 }
 
-/** Where the item's frame starts above its level's floor: its elevation, or the ceiling over it. */
 export const mountHeightOf = (ctx: EditorContext, item: EditorItem): number =>
   mountingOfItem(item) === 'ceiling' ? (ceilingAt(ctx, item) ?? 0) : elevationOfItem(item);
 
@@ -113,7 +98,6 @@ const placedFootprint = (ctx: EditorContext, item: EditorItem, at = positionOf(i
   ...heightRange(ctx, item, at),
 });
 
-/** Whether the item at `at` reaches above the ceiling over it. */
 function tooHigh(ctx: EditorContext, item: EditorItem, [x, z] = positionOf(item)): boolean {
   const type = typeOf(ctx, item);
   if (!type) return false;
@@ -125,10 +109,6 @@ function tooHigh(ctx: EditorContext, item: EditorItem, [x, z] = positionOf(item)
   );
 }
 
-/**
- * A wall piece at `p` hung on the nearest wall within `WALL_MOUNT_REACH`: its back flush against
- * the wall's face, turned to it (and into a corner when there is one). Undefined without a wall.
- */
 function hangOnWall(
   ctx: EditorContext,
   plan: FloorPlan,
@@ -149,14 +129,11 @@ function hangOnWall(
     });
   const any = snap(Math.PI);
   if (any.wallIds.length === 0) return undefined;
-  // A wall it already lines up with wins unless another is clearly nearer, so a piece dragged
-  // along its wall does not jump to the next wall at the corner.
   const keep = snap(WALL_SNAP_ANGLE);
   const moved = (s: SnapResult) => length(sub(s.position, p));
   return keep.wallIds.length > 0 && moved(keep) <= moved(any) + WALL_KEEP_MARGIN ? keep : any;
 }
 
-/** How much nearer another wall must be before a dragged wall piece changes walls (15 cm). */
 const WALL_KEEP_MARGIN = 0.15;
 
 const withPosition = (
@@ -177,14 +154,11 @@ const withPosition = (
   };
 };
 
-/** Flags for items whose references no longer resolve; such items are kept, never deleted. */
 export interface ItemIssues {
   unknownType: boolean;
   missingLevel: boolean;
   missingRoom: boolean;
-  /** A wall piece whose back is not against a wall (its wall is gone or moved). */
   offWall: boolean;
-  /** It reaches above the ceiling over it. */
   aboveCeiling: boolean;
 }
 
@@ -210,7 +184,6 @@ function isOffWall(ctx: EditorContext, item: EditorItem): boolean {
 export const hasIssues = (i: ItemIssues) =>
   i.unknownType || i.missingLevel || i.missingRoom || i.offWall || i.aboveCeiling;
 
-/** Footprint collisions of all items, level by level. */
 export function collisions(ctx: EditorContext, items: EditorItem[]): Map<string, Collision> {
   const result = new Map<string, Collision>();
   const byLevel = new Map<string, EditorItem[]>();
@@ -229,11 +202,9 @@ export function collisions(ctx: EditorContext, items: EditorItem[]): Map<string,
 
 const others = (items: EditorItem[], id: string) => items.filter((i) => i.id !== id);
 
-/** An open piece (a pergola, a stepping stone) takes no floor space: it collides with nothing. */
 const isOpen = (ctx: EditorContext, item: EditorItem) => typeOf(ctx, item)?.open ?? false;
 const isOutdoor = (ctx: EditorContext, item: EditorItem) => typeOf(ctx, item)?.outdoor ?? false;
 
-/** Whether `item` at `p` is inside its area and collides with nothing. */
 function fitsAt(
   ctx: EditorContext,
   plan: FloorPlan,
@@ -254,10 +225,6 @@ function fitsAt(
   return !findCollisions(placed, plan.walls).has(item.id);
 }
 
-/**
- * The first free spot for `item` in a room (`placementPosition`); a wall piece hung on the
- * nearest wall to each candidate.
- */
 function freeSpot(
   ctx: EditorContext,
   plan: FloorPlan,
@@ -283,7 +250,6 @@ function freeSpot(
   return withPosition(ctx, at, positionOf(at), at.rotationY);
 }
 
-/** A new item of `typeId` in `roomId` on `levelId`, at the first free spot near the room centre. */
 export function createItem(
   ctx: EditorContext,
   items: EditorItem[],
@@ -298,7 +264,6 @@ export function createItem(
     typeId: string;
     levelId: string;
     roomId?: string;
-    /** Basic overrides: the free spot is found for the size they give. */
     params?: EditorItem['params'];
   },
 ): EditorItem {
@@ -314,10 +279,6 @@ export function createItem(
   return freeSpot(ctx, plan, draft, roomId, items);
 }
 
-/**
- * Moves an item towards `target` (the pointer on the floor): grid snapping, then wall snapping
- * (which may also turn it to face away from the wall), then the stay-inside constraint.
- */
 export function moveItem(ctx: EditorContext, item: EditorItem, target: Vec2): EditorItem {
   const plan = ctx.plans.get(item.levelId);
   if (!plan) return item;
@@ -327,7 +288,6 @@ export function moveItem(ctx: EditorContext, item: EditorItem, target: Vec2): Ed
   const type = typeOf(ctx, item);
   const onWall = mountingOfItem(item) === 'wall';
   if (onWall) {
-    // A wall piece always hangs on a wall: it slides along it and jumps to the nearest one.
     const hung = hangOnWall(ctx, plan, item, p, rotationY);
     if (!hung) return item;
     p = hung.position;
@@ -351,18 +311,11 @@ export function moveItem(ctx: EditorContext, item: EditorItem, target: Vec2): Ed
     (q) => transform(local, q, rotationY),
     isOutdoor(ctx, item),
   );
-  // Sliding along the apartment's edge would take a wall piece off its wall.
   if (onWall && (constrained[0] !== p[0] || constrained[1] !== p[1])) return item;
-  // Nor may a move take a piece that fits under the ceiling under a lower one (a box).
   if (!tooHigh(ctx, item) && tooHigh(ctx, item, constrained)) return item;
   return withPosition(ctx, item, constrained, rotationY);
 }
 
-/**
- * Sets the height of the item's bottom above the floor, in whole centimetres from 0 up to where
- * its top meets the ceiling over it (so the api never refuses it as too high), at most
- * `MAX_ELEVATION`; a ceiling piece has none.
- */
 export function setElevation(ctx: EditorContext, item: EditorItem, elevation: number): EditorItem {
   const mounting = mountingOfItem(item);
   if (mounting === 'ceiling' || !Number.isFinite(elevation)) return item;
@@ -377,12 +330,6 @@ export function setElevation(ctx: EditorContext, item: EditorItem, elevation: nu
   return withMounting(item, mounting, cm);
 }
 
-/**
- * Changes what the item is fixed to (one of `mountingsFor` its type): a wall piece is hung on the
- * nearest wall and keeps its height, or, with no wall in reach, goes to the first free spot on a
- * wall of its room (`freeSpot`); without one nothing changes, so a wall piece is never off a wall.
- * On the floor it stands at the type's elevation (0 for a type that hangs on a wall).
- */
 export function setMounting(
   ctx: EditorContext,
   items: EditorItem[],
@@ -406,7 +353,6 @@ export function setMounting(
   return isOffWall(ctx, spot) ? item : spot;
 }
 
-/** Rotates by `steps` rotation steps (90° when rotation is free). */
 export function rotateItem(ctx: EditorContext, item: EditorItem, steps: number): EditorItem {
   const step = ctx.settings.rotationStep > 0 ? ctx.settings.rotationStep : Math.PI / 2;
   return setRotation(ctx, item, snapAngle(item.rotationY, step) + steps * step);
@@ -416,10 +362,6 @@ export function setRotation(ctx: EditorContext, item: EditorItem, rotationY: num
   return withPosition(ctx, item, positionOf(item), rotationY);
 }
 
-/**
- * A copy next to the original (or at the nearest free spot), under a new id and without a name
- * (the server names it, numbered: "Bedroom · Bed 2").
- */
 export function duplicateItem(
   ctx: EditorContext,
   items: EditorItem[],
@@ -431,7 +373,6 @@ export function duplicateItem(
   if (!plan) return copy;
   const [x, z] = positionOf(item);
   if (mountingOfItem(item) === 'wall') {
-    // Along the wall, next to the original.
     const step = (typeOf(ctx, item)?.size ?? UNKNOWN_SIZE).width + 0.02;
     const along = [1, -1, 2, -2].map((k): Vec2 => {
       const [dx, dz] = rotate([k * step, 0], item.rotationY);
@@ -462,7 +403,6 @@ export function duplicateItem(
   return withPosition(ctx, copy, spot ?? fallback);
 }
 
-/** Moves an item whose level or room is gone to a room on `levelId` (rescue after a building change). */
 export function relocateItem(
   ctx: EditorContext,
   items: EditorItem[],

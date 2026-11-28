@@ -22,15 +22,6 @@ import {
 import { vi } from 'vitest';
 import { mockHome } from './fixtures';
 
-/**
- * In-memory stand-in for the api behind `fetch`, enough for the web app: homes, their settings
- * (applied to the home as the api does) with versions and 409s, placements with versions, 409s
- * and the trash, opening overrides (with versions, 409s and fit 422s), where-used, the history of
- * every write with its undo, notes, and photos (with their subjects) and photo requests with their
- * trash. Tests inspect `placements` and change them with `touch` to simulate edits by an agent or
- * another tab.
- */
-
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const notFound = (message: string) => json({ statusCode: 404, error: 'Not Found', message }, 404);
@@ -50,11 +41,9 @@ export interface FakeApiOptions {
   overrides?: OpeningOverride[];
   photos?: Photo[];
   requests?: PhotoRequest[];
-  /** `GET /api/catalog/usage`; `'error'` answers 500. */
   usage?: Record<string, number> | 'error';
   history?: HistoryEntry[];
   notes?: Note[];
-  /** Who `GET /api/whoami` says writes; also the `actor` of the history it records. */
   actor?: 'owner' | 'agent';
 }
 
@@ -77,7 +66,6 @@ export function fakeApi({
   let serial = 0;
   const uuid = () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}`;
   const photos = new Map(initialPhotos.map((p) => [p.id, p]));
-  /** Pose changes of the photos, oldest first, as the api records them on PATCH. */
   const poseChanges: PhotoPoseChange[] = [];
   const requests = new Map(initialRequests.map((r) => [r.id, r]));
   const RETENTION_MS = 30 * 86_400_000;
@@ -98,7 +86,6 @@ export function fakeApi({
     );
   const modelOf = (id: string) =>
     (models[id] ?? (id === 'mock-home' ? mockHome : undefined)) as HomeModel | undefined;
-  /** As the api: `<level>-<variant>-<n>`, named "<Room> · <Type>". */
   const createPlacement = (homeId: string, body: Record<string, unknown>): Placement => {
     const type = catalog.get(body.typeId as string)!;
     const levelId = body.levelId as string;
@@ -140,7 +127,6 @@ export function fakeApi({
     rotationY: p.rotationY,
     removed: p.removedAt !== null,
   });
-  /** The use's state as history stores it; undefined when there is no such use. */
   const stateOf = (homeId: string, useId: string): UseState | undefined => {
     const p = placements.get(useId);
     if (p && p.homeId === homeId) return placementState(p);
@@ -155,7 +141,6 @@ export function fakeApi({
       p?.typeId ?? modelUses(modelOf(homeId) ?? mockHome).find((u) => u.id === useId)?.typeId;
     return typeId === undefined ? undefined : catalog.get(typeId);
   };
-  /** Fields an entry changed: `name`, `removed` and each `params.<key>`. */
   const changed = (e: Pick<HistoryEntry, 'before' | 'after'>) => {
     const before = e.before ?? { ...e.after!, removed: true };
     const after = e.after!;
@@ -233,7 +218,6 @@ export function fakeApi({
     historyRows.push(entry);
     return entry;
   };
-  /** Newest first, with `undoneById` and `canUndo` as the api works them out. */
   const entriesOf = (homeId: string, useId: string): HistoryEntry[] => {
     const current = stateOf(homeId, useId);
     const rows = historyRows.filter((e) => e.homeId === homeId && e.useId === useId);
@@ -281,7 +265,6 @@ export function fakeApi({
     [...placements.values()]
       .filter((p) => p.homeId === homeId && p.removedAt !== null)
       .map((p) => placementUse(modelOf(homeId)!, p));
-  /** As the api's where-used: git uses with their overrides, orphans, then active placements. */
   const usesOf = (homeId: string, model: HomeModel): Use[] => {
     const git = modelUses(model);
     const ids = new Set(git.map((u) => u.id));
@@ -685,11 +668,9 @@ export function fakeApi({
     }
     if ((m = /^\/api\/homes\/([^/]+)$/.exec(url))) {
       const id = decodeURIComponent(m[1]!);
-      // A saved home replaces the stored one, as `PUT /api/homes/:id` does.
       if (method === 'PUT') models[id] = body;
       const model = modelOf(id);
       if (!model) return notFound(`Home "${id}" not found`);
-      // The effective model: the declination setting on top of the stored one.
       const declination = settings.get(id)?.magneticDeclination;
       return json(
         declination
@@ -711,11 +692,9 @@ export function fakeApi({
     photos,
     poseChanges,
     requests,
-    /** Who the following writes are recorded as. */
     setActor(next: 'owner' | 'agent') {
       actor = next;
     },
-    /** Simulates an edit by an agent or another tab. */
     touch(id: string, patch: Partial<Placement> = {}) {
       const p = placements.get(id)!;
       placements.set(id, { ...p, ...patch, version: p.version + 1, updatedAt: now() });

@@ -23,7 +23,6 @@ const stored = {
   purgeAt: null,
 };
 
-/** A stand-in for XMLHttpRequest that the test completes by hand. */
 class FakeXhr {
   static last: FakeXhr;
   upload: { onprogress?: (e: object) => void } = {};

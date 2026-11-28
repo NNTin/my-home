@@ -1,28 +1,17 @@
 import type { EditorItem } from './item';
 import { diff, emptyHistory, record, redo, remapId, undo, type History } from './history';
 
-/**
- * Editor state as a pure reducer: the home's furniture items, the undo/redo history and the
- * selection. Callers compute new item lists with the operations in `operations.ts`; the reducer
- * records them as undoable commands. Drags update items live and become one command on release.
- */
 export interface EditorState {
   items: EditorItem[];
   history: History;
   selectedId?: string;
   drag?: { id: string; before: EditorItem };
-  /** Bumped on every change to `items`, so autosave can tell edits from loads. */
   revision: number;
 }
 
 export type EditorAction =
   | { type: 'load'; items: EditorItem[] }
-  /** Items reloaded from the server while nothing was pending: no undo entry, selection kept. */
   | { type: 'refresh'; items: EditorItem[] }
-  /**
-   * The server's copy of one item, not an edit: a created item's stable id and name (`from` is its
-   * temporary id), or an item reloaded after a conflict (`item` undefined: it is gone).
-   */
   | { type: 'synced'; from: string; item: EditorItem | undefined }
   | { type: 'select'; id?: string }
   | { type: 'edit'; label: string; items: EditorItem[]; selectedId?: string | null }
@@ -131,7 +120,6 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'dragCancel': {
       if (!state.drag) return state;
       const { before } = state.drag;
-      // A press that moved nothing (a long press) is not an edit: nothing to save.
       if (state.items.includes(before)) return withoutDrag(state);
       return {
         ...withoutDrag(state),

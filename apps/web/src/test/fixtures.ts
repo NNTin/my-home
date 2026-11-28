@@ -4,7 +4,6 @@ import type { EditorItem } from '../editor/item';
 
 export const mockHome = HomeModel.parse(mockHomeJson);
 
-/** A bed in the mock home's bedroom, as the editor holds it. */
 export const editorItem = (overrides: Partial<EditorItem> = {}): EditorItem => ({
   id: 'item-1',
   typeId: 'furniture.bed',
@@ -16,7 +15,6 @@ export const editorItem = (overrides: Partial<EditorItem> = {}): EditorItem => (
   ...overrides,
 });
 
-/** A stored placement: the bed in the mock home's bedroom. */
 export const testPlacement = (overrides: Partial<Placement> = {}): Placement => ({
   id: 'souterrain-bed-1',
   homeId: 'mock-home',
@@ -37,7 +35,6 @@ export const testPlacement = (overrides: Partial<Placement> = {}): Placement => 
   ...overrides,
 });
 
-/** A stored photo in the mock home's hallway (souterrain), looking north. */
 export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
   id: 'photo-1',
   homeId: 'mock-home',
@@ -63,7 +60,6 @@ export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
   ...overrides,
 });
 
-/** An open request by an agent for a photo in the mock home's kitchen. */
 export const testRequest = (overrides: Partial<PhotoRequest> = {}): PhotoRequest => ({
   id: 'request-1',
   homeId: 'mock-home',

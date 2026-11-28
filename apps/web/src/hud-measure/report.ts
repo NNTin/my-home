@@ -1,32 +1,19 @@
-/**
- * The HUD's measuring page as markdown (docs/design/hud.md §10.2): what the owner's phone says about effects over
- * the 3D view while orbiting and walking, and whether the Sakuga clock sleeps at rest (C1). Pure, so it is tested.
- */
-
 export type RunKind = 'orbit' | 'walk';
 
 export interface Run {
   kind: RunKind;
-  /** Effects fired over the view during the run. */
   effects: boolean;
-  /** When each 3D frame was drawn during the run (ms). */
   frameTimes: readonly number[];
-  /** Frames the Sakuga clock ran during the run, and the time it spent in them (ms). */
   sakugaFrames: number;
   sakugaMs: number;
-  /** Effects actually drawn: 0 when calm (reduced motion or Effects off) refused them. */
   fired: number;
 }
 
 export interface Rest {
-  /** Where in the measurement. */
   when: string;
-  /** Frames the Sakuga clock ran in `seconds` with nothing used. */
   frames: number;
   seconds: number;
-  /** A frame was still asked for at the end. */
   running: boolean;
-  /** The effects before it had not ended after the longest wait (a very slow device): it says nothing about C1. */
   unsettled?: boolean;
 }
 
@@ -37,19 +24,14 @@ export interface HudContext {
   viewport: { width: number; height: number };
   devicePixelRatio: number;
   reducedMotion: boolean;
-  /** SakugaFX.calm: no effects (reduced motion, or the app's Effects switch). */
   calm: boolean;
-  /** sakuga-hud ran: its elements are Sakuga's, not the plain fallback. */
   hud: boolean;
-  /** The core is there at all (the loading bar's script ran). */
   core: boolean;
 }
 
-/** Times from one frame to the next. */
 export const intervals = (times: readonly number[]) =>
   times.slice(1).map((time, i) => time - times[i]!);
 
-/** The p-th share of the sorted values (nearest rank); undefined for none. */
 export function percentile(values: readonly number[], p: number): number | undefined {
   if (values.length === 0) return undefined;
   const sorted = [...values].sort((a, b) => a - b);

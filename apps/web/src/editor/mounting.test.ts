@@ -16,8 +16,6 @@ import {
   setMounting,
 } from './operations';
 
-// The mock home's kitchen: x 1.5…5, z -4…0.5; the face of its 30 cm back wall at z = -3.85, of
-// the 12 cm hall wall at x = 1.56. The ceiling is at 2.50.
 const ctx = createContext(mockHome, furniture);
 const kitchen = { levelId: 'souterrain', roomId: 'souterrain-kitchen' };
 
@@ -34,7 +32,6 @@ describe('wall- and ceiling-mounted items', () => {
     });
     expect(issuesOf(ctx, cabinet)).toMatchObject({ offWall: false, aboveCeiling: false });
     expect(heightRange(ctx, cabinet)).toEqual({ bottom: 1.33, top: 1.33 + 0.68 });
-    // A downlight hangs at the ceiling; a bed stands on the floor (no fields: the defaults).
     const light = place('fixture.downlight');
     expect(light.mounting).toBe('ceiling');
     expect(light.elevation).toBeUndefined();
@@ -51,17 +48,14 @@ describe('wall- and ceiling-mounted items', () => {
       ...kitchen,
       position: { x: 3, z: -3.675 },
     });
-    // Dragged into the room: it stays on the back wall, flush, moved along it.
     const along = moveItem(ctx, cabinet, [4, -3.2]);
     expect(along.position.x).toBeCloseTo(4);
     expect(along.position.z).toBeCloseTo(-3.675);
     expect(along.rotationY).toBeCloseTo(0);
-    // Near the hall wall: it turns its back to it.
     const turned = moveItem(ctx, cabinet, [1.9, -1.5]);
     expect(turned.position.x).toBeCloseTo(1.56 + 0.35 / 2);
     expect(Math.abs(turned.rotationY)).toBeCloseTo(Math.PI / 2);
     expect(issuesOf(ctx, turned).offWall).toBe(false);
-    // In the middle of the room, more than 1 m from every wall: it does not move.
     expect(moveItem(ctx, cabinet, [3.3, -1.7])).toBe(cabinet);
   });
 
@@ -83,8 +77,7 @@ describe('wall- and ceiling-mounted items', () => {
   it('sets the height in whole centimetres up to the ceiling, never under one, and flags it above', () => {
     const cabinet = place('kitchen.wall-cabinet');
     expect(setElevation(ctx, cabinet, 1.4567).elevation).toBe(1.46);
-    expect(setElevation(ctx, cabinet, -1).elevation).toBeUndefined(); // 0: the default
-    // Never above the ceiling: at most up to it (2.50 - 0.68 m).
+    expect(setElevation(ctx, cabinet, -1).elevation).toBeUndefined();
     const high = setElevation(ctx, cabinet, 2);
     expect(high.elevation).toBe(1.82);
     expect(issuesOf(ctx, high).aboveCeiling).toBe(false);
@@ -106,12 +99,10 @@ describe('wall- and ceiling-mounted items', () => {
     const hung = setMounting(ctx, [shelf], shelf, 'wall');
     expect(hung.mounting).toBe('wall');
     expect(issuesOf(ctx, hung).offWall).toBe(false);
-    // More than 1 m from every wall: it goes to a free spot on a wall of its room, never off one.
     const middle = { ...shelf, position: { x: 3.3, z: -1.7 } };
     const moved = setMounting(ctx, [middle], middle, 'wall');
     expect(moved).toMatchObject({ mounting: 'wall', roomId: 'souterrain-kitchen' });
     expect(issuesOf(ctx, moved).offWall).toBe(false);
-    // On a level without any wall there is nowhere to hang it: nothing changes.
     const bare = createContext({ ...mockHome, walls: [] }, furniture);
     expect(setMounting(bare, [middle], middle, 'wall')).toBe(middle);
   });
@@ -151,7 +142,6 @@ describe('wall- and ceiling-mounted items', () => {
     const light = editorItem({ typeId: 'fixture.downlight', mounting: 'ceiling', ...kitchen });
     expect(mountHeightOf(low, { ...light, position: { x: 3, z: -2 } })).toBe(2.5);
     expect(mountHeightOf(low, { ...light, position: { x: 3, z: 0 } })).toBe(2);
-    // A wall cabinet at 1.40 (top 2.08) fits under 2.50 but not under the box.
     const cabinet = editorItem({
       typeId: 'kitchen.wall-cabinet',
       mounting: 'wall',

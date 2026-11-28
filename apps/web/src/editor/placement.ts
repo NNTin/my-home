@@ -2,18 +2,12 @@ import type { Vec2 } from '../geom/types';
 import type { FloorPlan, PlanRoom } from './floorPlan';
 import { add, centroid, pointInPolygon } from '../geom/geometry';
 
-/** Points within this distance (1 cm) of a room edge count as inside it. */
 export const INSIDE_TOLERANCE = 0.01;
 
 export function roomAt(plan: FloorPlan, point: Vec2): PlanRoom | undefined {
   return plan.rooms.find((r) => pointInPolygon(point, r.outline, INSIDE_TOLERANCE));
 }
 
-/**
- * The area an item may stand in: the rooms of the apartment it is in (or of any apartment when
- * it is in no room yet). Levels without rooms fall back to the building footprint. An outdoor
- * piece stands in the outdoor areas (not on a road).
- */
 export function allowedArea(plan: FloorPlan, center: Vec2, outdoor = false): Vec2[][] {
   if (outdoor) return plan.outdoor;
   if (plan.rooms.length === 0) return [plan.footprint];
@@ -22,7 +16,6 @@ export function allowedArea(plan: FloorPlan, center: Vec2, outdoor = false): Vec
   return plan.rooms.filter((r) => r.apartmentId === room.apartmentId).map((r) => r.outline);
 }
 
-/** Every corner and edge midpoint of the footprint lies in one of the area's polygons. */
 export function isInside(area: Vec2[][], polygon: Vec2[]): boolean {
   const samples = polygon.flatMap((p, i) => {
     const q = polygon[(i + 1) % polygon.length]!;
@@ -31,12 +24,6 @@ export function isInside(area: Vec2[][], polygon: Vec2[]): boolean {
   return samples.every((s) => area.some((a) => pointInPolygon(s, a, INSIDE_TOLERANCE)));
 }
 
-/**
- * Keeps a move inside the apartment. `footprintAt(p)` is the item's footprint at position `p`.
- * A move that would leave the area slides along the boundary (keeping one axis) or stays put.
- * An item that is already outside (e.g. after the building changed) may move freely as long as
- * its centre is in the area, so it can be rescued.
- */
 export function constrainMove(
   plan: FloorPlan,
   from: Vec2,
@@ -55,10 +42,6 @@ export function constrainMove(
   return from;
 }
 
-/**
- * Where a new item goes in a room: the room's centre, or the nearest free spot on a spiral
- * around it (25 cm steps, up to 3 m) where it fits inside the room without collisions.
- */
 export function placementPosition(
   plan: FloorPlan,
   roomId: string | undefined,

@@ -43,7 +43,6 @@ describe('?focus=<useId>', () => {
     const piece = scenePieces(buildHome(mockHome)).get(WINDOW)!;
     await vi.waitFor(() => expect(lastScene?.frame).toBeDefined());
     expect(lastScene!.frame).toMatchObject({ center: piece.center, radius: piece.radius });
-    // The view looks at the back wall from outside, from behind the house.
     expect(lastScene!.frame!.from[2]).toBeLessThan(0);
     expect(shown()!.openings.every((o) => o.levelId === 'souterrain')).toBe(true);
     expect(lastScene!.pieces?.highlightId).toBe(WINDOW);
@@ -60,7 +59,7 @@ describe('?focus=<useId>', () => {
     await vi.waitFor(() => expect(lastScene?.frame).toBeDefined());
     expect(lastScene!.furniture.find((f) => f.selected)?.id).toBe('souterrain-bed-1');
     expect(lastScene!.frame!.center[0]).toBe(-3);
-    expect(lastScene!.frame!.from[1]).toBeGreaterThan(0.8); // from high above, into the cutaway
+    expect(lastScene!.frame!.from[1]).toBeGreaterThan(0.8);
     expect(panel().getByLabelText('Selected item')).toHaveTextContent('Bedroom · Bed');
   });
 
@@ -89,7 +88,6 @@ describe('picking a window, door or gate', () => {
     expect(panel().getByRole('heading', { name: 'Living room door' })).toBeInTheDocument();
     expect(panel().getByLabelText('Selected piece')).toHaveTextContent('Interior door');
     expect(lastScene!.pieces?.highlightId).toBe('souterrain-living-door');
-    // Clicking a wall in front of it, or empty space, puts it away.
     act(() => lastScene!.pieces!.onSelectPiece(undefined));
     expect(screen.queryByLabelText('Selected piece')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Furniture' })).toBeNull();
@@ -102,21 +100,17 @@ describe('picking a room', () => {
     const room = buildHome(mockHome).roomFloors.find((r) => r.name === 'Living room')!;
     act(() => lastScene!.pieces!.onSelectRoom!([room.labelAt[0], room.y, room.labelAt[2]]));
     expect(lastScene!.roomOutline?.outline).toEqual(room.outline);
-    // A door behind the click is not frontmost and says "none": the room stays selected.
     act(() => lastScene!.pieces!.onSelectPiece(undefined));
     expect(lastScene!.roomOutline?.outline).toEqual(room.outline);
-    // Its label at the edge opens the inspector.
     fireEvent.click(screen.getByRole('button', { name: 'Living room: details' }));
     const selected = within(panel().getByLabelText('Selected room'));
     expect(selected.getByText('Living room')).toBeInTheDocument();
     const before = lastScene!.frame?.key ?? 0;
     fireEvent.click(selected.getByRole('button', { name: 'Focus room' }));
     expect(lastScene!.frame?.key).toBeGreaterThan(before);
-    // A click on empty space clears the outline and the label together.
     act(() => lastScene!.handlers.onSelect(undefined));
     expect(lastScene!.roomOutline).toBeUndefined();
     expect(screen.queryByRole('button', { name: 'Living room: details' })).toBeNull();
-    // A click on a wall picks no room.
     act(() => lastScene!.pieces!.onSelectRoom!([500, room.y, 500]));
     expect(lastScene!.roomOutline).toBeUndefined();
   });

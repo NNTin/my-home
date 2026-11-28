@@ -1,6 +1,3 @@
-// The web build's Sakuga step (sakuga-plugin.ts, docs/design/hud.md §9.4): `sakuga-hud` holds every HUD element
-// without its copy of the core, each ending in `component(window.SakugaFX)`, and index.html loads the progress bar
-// (with the core) before `sakuga-hud`, and `sakuga-hud` before the module entry.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +13,6 @@ import {
 
 const root = packageRoot();
 const element = (name: string) => readFileSync(path.join(root, name, `${name}.js`), 'utf8');
-/** jsdom has no types in this workspace: what this test uses of it. */
 interface Page extends Window {
   eval(code: string): unknown;
   close(): void;
@@ -26,7 +22,6 @@ const { JSDOM } = (await import(/* @vite-ignore */ jsdom)) as {
   JSDOM: new (html: string, options: object) => { window: Page };
 };
 
-/** A line only the core has. */
 const CORE_LINE = 'if (window.SakugaFX) return;';
 
 describe('sakuga-hud', () => {
@@ -44,7 +39,6 @@ describe('sakuga-hud', () => {
     expect(hud).not.toContain(CORE_LINE);
     expect(hud).not.toContain('class Spring');
     expect(hud).toContain('fx.icon = ');
-    // It is a fraction of the files it comes from: the core is about 40 kB of each.
     const whole = HUD_ELEMENTS.reduce((sum, name) => sum + element(name).length, 0);
     expect(hud.length).toBeLessThan(whole / 3);
   });
@@ -64,8 +58,6 @@ describe('sakuga-hud', () => {
   });
 
   it('runs on the progress bar’s core: every element is defined, the icons are there, no canvas takes a pointer', () => {
-    // A window of its own, without the app's fallback elements (test-setup.ts). Classic scripts, as the
-    // browser runs them: the progress bar first, then sakuga-hud.
     const { window: page } = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
       runScripts: 'outside-only',
       pretendToBeVisual: true,
@@ -84,8 +76,6 @@ describe('sakuga-hud', () => {
     expect(fx.icon('walk')).toMatch(/^<svg class="sk-icon"/);
     expect(fx.icon('nothing')).toBe('');
 
-    // The effects never take a pointer or touch from the view (§8.2): the canvas over the page, and the back
-    // layer inside every element.
     const pageStyle = page.document.head.textContent ?? '';
     expect(pageStyle).toMatch(/canvas\.sakuga-fx\{[^}]*pointer-events:none/);
     const button = page.document.createElement('sakuga-button');

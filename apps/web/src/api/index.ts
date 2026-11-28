@@ -36,7 +36,6 @@ interface Schema<T> {
   parse(value: unknown): T;
 }
 
-/** A non-2xx response; `message` reads `<METHOD> <url> failed: <api message or status>`. */
 export class ApiRequestError extends Error {
   constructor(
     message: string,
@@ -76,23 +75,17 @@ async function request<T>(
 
 const homeUrl = (id: string) => `/api/homes/${encodeURIComponent(id)}`;
 
-/** Typed API client; every response is validated with the shared schemas. */
 export const fetchHomes = (signal?: AbortSignal): Promise<ListHomesResponse> =>
   request('GET', '/api/homes', ListHomesResponse, { signal });
 
 export const fetchHome = (id: string, signal?: AbortSignal): Promise<HomeModel> =>
   request('GET', homeUrl(id), HomeModel, { signal });
 
-/** How often each catalogue type is used in this environment, over all homes. */
 export const catalogApi = {
   usage: (signal?: AbortSignal) =>
     request('GET', '/api/catalog/usage', CatalogUsageResponse, { signal }),
 };
 
-/**
- * A home's settings, stored on top of its git model (which every deploy replaces): the magnetic
- * declination. `put` throws an `ApiRequestError` with status 409 when `version` is stale.
- */
 export const homeSettingsApi = {
   get: (homeId: string, signal?: AbortSignal) =>
     request('GET', `${homeUrl(homeId)}/settings`, HomeSettings, { signal }),
@@ -104,12 +97,7 @@ export type HomeSettingsApi = typeof homeSettingsApi;
 const placementUrl = (homeId: string, id: string) =>
   `${homeUrl(homeId)}/placements/${encodeURIComponent(id)}`;
 
-/**
- * The home's furniture: one placement set per home (docs/furniture.md). Writes answer 409 (an
- * `ApiRequestError`, body `UseConflict`) when `version` is stale; removing moves to the trash.
- */
 export const placementsApi = {
-  /** Every placement, the trashed ones included (so an undone delete can be restored). */
   list: (homeId: string, signal?: AbortSignal) =>
     request('GET', `${homeUrl(homeId)}/placements?include=removed`, ListPlacementsResponse, {
       signal,
@@ -125,13 +113,11 @@ export const placementsApi = {
 };
 export type PlacementsApi = typeof placementsApi;
 
-/** Basic-parameter overrides of the home model's openings, roof windows and gates. */
 export const openingOverridesApi = {
   list: (homeId: string, signal?: AbortSignal) =>
     request('GET', `${homeUrl(homeId)}/opening-overrides`, ListOpeningOverridesResponse, {
       signal,
     }),
-  /** `version: 0` creates; 409 when stale, 422 (with `issues`) when it does not fit the hole. */
   put: (homeId: string, useId: string, body: PutOpeningOverrideBody) =>
     request(
       'PUT',
@@ -145,7 +131,6 @@ export type OpeningOverridesApi = typeof openingOverridesApi;
 const oneUseUrl = (homeId: string, useId: string) =>
   `${homeUrl(homeId)}/uses/${encodeURIComponent(useId)}`;
 
-/** Where-used, and the history of a use with its undo (docs/userdata.md). */
 export const usesApi = {
   whoami: (signal?: AbortSignal) => request('GET', '/api/whoami', WhoAmIResponse, { signal }),
   list: (homeId: string, typeId: string, signal?: AbortSignal) =>
@@ -157,7 +142,6 @@ export const usesApi = {
     ),
   history: (homeId: string, useId: string, signal?: AbortSignal) =>
     request('GET', `${oneUseUrl(homeId, useId)}/history`, ListHistoryResponse, { signal }),
-  /** 409 (body `UseConflict`) when a later change touched the same fields, or it was undone. */
   undo: (homeId: string, useId: string, entryId: string) =>
     request(
       'POST',
@@ -169,7 +153,6 @@ export type UsesApi = typeof usesApi;
 
 const subjectQuery = (subject: Subject) => encodeURIComponent(`${subject.kind}:${subject.id}`);
 
-/** Notes on a type (environment-wide) or on a use of a home; deleting is soft. */
 export const notesApi = {
   list: (subject: Subject, homeId?: string, signal?: AbortSignal) =>
     request(
@@ -189,10 +172,6 @@ export type NotesApi = typeof notesApi;
 
 const photoUrl = (id: string) => `/api/photos/${encodeURIComponent(id)}`;
 
-/**
- * Uploads a photo with its pose. Uses XMLHttpRequest, the only way to follow upload progress:
- * `onProgress` gets the fraction sent, from 0 to 1.
- */
 function uploadPhoto(
   homeId: string,
   meta: CreatePhotoMeta,
@@ -211,7 +190,6 @@ function uploadPhoto(
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && e.total > 0) onProgress?.(e.loaded / e.total);
     };
-    // Also what an expired sign-on looks like: its redirect to the login page is cross-origin.
     xhr.onerror = () => fail('no connection to the server (offline, or the sign-in has expired)');
     xhr.onabort = () => fail('cancelled');
     xhr.onload = () => {
@@ -226,7 +204,6 @@ function uploadPhoto(
         if (error.success) return fail(error.data.message, json);
         return fail(xhr.status === 413 ? '413, the photo is too large' : String(xhr.status), json);
       }
-      // A sign-on page that answered in place of the api.
       if (json === undefined) return fail('the sign-in has expired: reload the page');
       const photo = Photo.safeParse(json);
       if (photo.success) resolve(photo.data);
@@ -236,34 +213,25 @@ function uploadPhoto(
   });
 }
 
-/** Photos fetched per request: the largest page the api serves. */
 export const PHOTO_PAGE_SIZE = 500;
 
 const requestUrl = (id: string) => `/api/photo-requests/${encodeURIComponent(id)}`;
 
-/** Photos, photo requests and their trash (docs/photos.md). Deleting is a soft delete. */
 export const photosApi = {
   upload: uploadPhoto,
-  /**
-   * Every photo of the home that is not in the trash, newest first. The api pages its list; the
-   * gallery filters, counts and draws markers from all of them, so every page is fetched.
-   */
   async list(homeId: string, signal?: AbortSignal): Promise<ListPhotosResponse> {
     const items: Photo[] = [];
     for (;;) {
       const url = `${homeUrl(homeId)}/photos?limit=${PHOTO_PAGE_SIZE}&offset=${items.length}`;
       const page = await request('GET', url, ListPhotosResponse, { signal });
       items.push(...page.items);
-      // An empty page ends the loop too, should photos be deleted while paging.
       if (items.length >= page.total || page.items.length === 0)
         return { items, total: items.length };
     }
   },
   update: (id: string, body: UpdatePhotoBody) => request('PATCH', photoUrl(id), Photo, { body }),
-  /** The photo's pose changes with their actor, newest first (docs/photos.md § Correcting a pose). */
   poseHistory: (id: string, signal?: AbortSignal) =>
     request('GET', `${photoUrl(id)}/pose-history`, PhotoPoseHistoryResponse, { signal }),
-  /** 409 when it was undone already or the pose changed since. */
   undoPose: (id: string, changeId: string) =>
     request(
       'POST',

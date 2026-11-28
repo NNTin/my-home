@@ -7,10 +7,8 @@ import { sakuga } from './sakuga-plugin';
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, '../..', ''), ...process.env };
   return {
-    // Sakuga VFX: the loading bar first, then the HUD's elements (sakuga-plugin.ts).
     plugins: [react(), sakuga()],
     resolve: {
-      // n8ao names this package for a pass we do not use; it is not installed (D10 of the design).
       alias: {
         postprocessing: fileURLToPath(
           new URL('./src/beautiful/postprocessing-stub.ts', import.meta.url),
@@ -18,10 +16,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      // three.js + drei make up most of the main chunk; the path tracer is a lazy one.
       chunkSizeWarningLimit: 1700,
-      // A texture is a file a device fetches when a finish is first drawn, in one size
-      // (docs/design/realistic-render.md §5.3): never inlined into the script, however small.
       assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
       rolldownOptions: {
         output: { codeSplitting: { groups: [{ name: 'main', tags: ['$initial'] }] } },

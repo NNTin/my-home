@@ -1,12 +1,9 @@
-// tools/check-bundle.mjs (CI's `pnpm check:bundle`) on a made-up build: the script that loads first, a
-// classic <script> in index.html ahead of the main chunk (docs/loading.md), is measured against its budget.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-// vitest runs in apps/web (jsdom: import.meta.url is no file URL here).
 const tool = path.resolve(process.cwd(), '../../tools/check-bundle.mjs');
 const budget = {
   first: { 'sakuga-progress': { maxGzipBytes: 25_000, required: true } },
@@ -15,7 +12,6 @@ const budget = {
 };
 let dir = '';
 
-/** Random bytes do not compress: `size` bytes are about `size` gzipped. */
 const noise = (size: number) => {
   let text = '';
   while (text.length < size) text += Math.random().toString(36).slice(2);
@@ -52,7 +48,6 @@ describe('check-bundle: the script that loads first', () => {
       /sakuga-progress \d+\.\d kB gzipped, loaded first \(assets\/sakuga-progress-1234abcd\.js\), budget 25\.0 kB/,
     );
     expect(result.stdout).toMatch(/first load .*assets\/sakuga-progress-1234abcd\.js/);
-    // The module entry is the main chunk, not a first script.
     expect(result.stdout).not.toMatch(/loaded first \(assets\/index-a\.js\)/);
   });
 
@@ -69,7 +64,6 @@ describe('check-bundle: the script that loads first', () => {
   });
 });
 
-/** A made-up build with a lazy WebP file (the painted toggle's frames, docs/design/hud.md §9.4). */
 function buildWithWebp({ inHtml = false, inlined = false, bytes = 3000 } = {}) {
   dir = mkdtempSync(path.join(tmpdir(), 'check-bundle-'));
   mkdirSync(path.join(dir, 'assets'));
