@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 
@@ -62,7 +63,7 @@ const viewSwitch = (p, name) =>
     .first();
 
 async function smoke(out, homeId) {
-  const base = process.env.SITE_BASE;
+  const base = siteBase();
   const host = new URL(base).host;
   const query = homeId ? `?home=${encodeURIComponent(homeId)}` : '';
   const at = (p) => new URL(`${p}${query}`, base).href;

@@ -19,17 +19,15 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - `pnpm install --frozen-lockfile --prefer-offline`, then `pnpm dev`
 - `pnpm lint`, `pnpm format`, `pnpm typecheck`
 - One package's tests: `pnpm --filter @my-home/web exec vitest run <files>`
-- Goldens: `pnpm --filter @my-home/web exec vitest run src/catalog/golden.test.ts src/catalog/shapes.test.ts -u`,
-  the flag last
+- Goldens: `pnpm goldens:update`
 - After a schema change: `pnpm schema:generate` (HomeModel), `pnpm db:generate` (Drizzle); commit what they write
-- Run prettier from the repository root.
 
 ## This machine
 
 - Run locally only the commit hook, `tsc` of the package you touched and the test files you touched.
 - Leave the whole `pnpm test`, `pnpm build`, `pnpm check:bundle`, Docker, real Postgres and browser runs to CI.
 - Run one heavy command at a time, through the shared queue.
-- Start a dev server directly through its node entry; reach Vite on `localhost`, not `127.0.0.1`.
+- Start a dev server directly through its node entry.
 - Shoot overlays a few poses at a time.
 - For a measurement only another device can make, add a lazy page that prints paste-ready markdown, like
   `/?render=measure`; never fake its numbers.

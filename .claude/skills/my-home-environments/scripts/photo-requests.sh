@@ -68,6 +68,12 @@ case "$command" in
     [[ -n $reason ]] || die "create needs --reason"
     [[ -n $room || -n $at || $subject == use:* ]] || die "create needs --room, --at X,Z, both or --subject use:<id>"
     [[ -z $at || $at =~ ^-?[0-9.]+,-?[0-9.]+$ ]] || die "--at must be X,Z in metres, e.g. 4.5,-6"
+    if [[ -n $room ]]; then
+      model="$(dirname "${BASH_SOURCE[0]}")/../../../../data/homes/home.json"
+      room_level=$(jq -r --arg room "$room" '.rooms[] | select(.id == $room) | .levelId' "$model")
+      [[ -z $room_level || $room_level == souterrain ]] ||
+        die "$room is on $room_level: only the souterrain apartment is modelled inside. Ask for the other floors' windows from the garden, the patio or the street: --at X,Z without --room"
+    fi
     body=$(jq -nc --arg reason "$reason" --arg room "$room" --arg level "$level" --arg at "$at" \
       --arg yaw "$yaw" --arg pitch "$pitch" --arg subject "$subject" '
       {reason: $reason, requester: "agent"}

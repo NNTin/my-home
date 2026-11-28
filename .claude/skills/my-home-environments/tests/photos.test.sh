@@ -98,6 +98,15 @@ reset
 check "create posts an agent request" logged 'staging /api/homes/home/photo-requests -X POST --json {"reason":"Which wall has the window?","requester":"agent","roomId":"souterrain-kitchen","position":{"x":4.5,"z":-6},"yaw":-1.5707963267948966}'
 check "create needs a target" fails "$scripts/photo-requests.sh" staging create --reason x
 check "a type subject is no target" fails "$scripts/photo-requests.sh" staging create --reason x --subject type:window.casement
+reset
+check "create refuses a room above the souterrain" fails "$scripts/photo-requests.sh" staging create --reason x --room ground-floor-interior
+check "and sends nothing for it" not_logged "/photo-requests"
+refusal_says_how() {
+  local out
+  out=$("$scripts/photo-requests.sh" staging create --reason x --room first-floor-interior 2>&1) && return 1
+  grep -qF "garden, the patio or the street: --at X,Z without --room" <<<"$out"
+}
+check "the refusal says how to ask instead" refusal_says_how
 "$scripts/photo-requests.sh" staging create --home home --subject use:souterrain-kitchen-window --reason test >/dev/null
 check "create with only a use subject" logged 'staging /api/homes/home/photo-requests -X POST --json {"reason":"test","requester":"agent","subject":{"kind":"use","id":"souterrain-kitchen-window"}}'
 "$scripts/photo-requests.sh" staging list --status all >/dev/null

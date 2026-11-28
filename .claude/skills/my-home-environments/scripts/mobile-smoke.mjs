@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 
@@ -776,7 +777,7 @@ const overlap = (a, b) =>
   b.y < a.y + a.height - 1;
 
 async function smoke(out, homeId) {
-  const base = process.env.SITE_BASE;
+  const base = siteBase();
   const host = new URL(base).host;
   const browser = await chromium.launch({
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
