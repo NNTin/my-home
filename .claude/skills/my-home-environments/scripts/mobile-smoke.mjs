@@ -1324,6 +1324,10 @@ async function smoke(out, homeId) {
       '"Edit" turns edit mode on: the switch is on and an indicator shows',
       (await editing()) && (await editBadge.isVisible()),
     );
+    const addButton = page.getByRole('button', { name: 'Add furniture' });
+    const addPicker = page.getByRole('region', { name: 'Add furniture' });
+    const toolbar = page.getByRole('toolbar', { name: /: edit$/ });
+    await addButton.tap();
     const created = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
@@ -1332,12 +1336,16 @@ async function smoke(out, homeId) {
     );
     // A piece with a solid top (not a bed, whose top is mostly air above the mattress): the touch
     // further down aims at the middle of the item's top.
-    const catalog = furniture.locator('.catalog-item');
+    const catalog = addPicker.locator('.catalog-item');
     const solid = catalog.filter({ hasText: /wardrobe|desk|table/i });
     await ((await solid.count()) > 0 ? solid : catalog).first().tap();
-    await furniture.getByLabel('Selected item').waitFor({ timeout: 10_000 });
-    check('a tap in the catalog places an item and selects it', true);
+    await toolbar.waitFor({ timeout: 10_000 });
+    check(
+      'a tap in the catalog places an item, selects it and closes the picker',
+      !(await addPicker.isVisible()) && (await snap()) === 'collapsed',
+    );
     check('the placement is saved', (await created).ok());
+    await tab(/Furniture/).tap();
     await saved().waitFor({ timeout: 20_000 });
     check('the item is saved as one placement', active().length === 1, `${active().length}`);
     check(
@@ -1349,7 +1357,6 @@ async function smoke(out, homeId) {
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await settle();
     // The edit toolbar; in view mode the selected item shows the piece bar instead (same class).
-    const toolbar = page.getByRole('toolbar', { name: /: edit$/ });
     await toolbar.waitFor({ timeout: 10_000 });
     const view = await box(SCENE);
     const tools = await toolbar.boundingBox();
@@ -1450,8 +1457,8 @@ async function smoke(out, homeId) {
         /\/api\/homes\/[^/]+\/placements$/.test(new URL(response.url()).pathname),
       { timeout: 20_000 },
     );
-    if ((await snap()) === 'collapsed') await tab(/Furniture/).tap();
-    await furniture.getByRole('button', { name: /Wall cabinet/ }).tap();
+    await addButton.tap();
+    await addPicker.getByRole('button', { name: /Wall cabinet/ }).tap();
     const wallResponse = await wallCreated;
     const posted = wallResponse.request().postDataJSON();
     check(
@@ -1460,6 +1467,7 @@ async function smoke(out, homeId) {
       `${posted.mounting} ${posted.elevation}`,
     );
     const cabinetId = (await wallResponse.json()).id;
+    await tab(/Furniture/).tap();
     await saved().waitFor({ timeout: 20_000 });
     const height = furniture.getByLabel('Height above the floor in cm');
     check('the panel shows its height in cm', (await height.inputValue()) === '133');

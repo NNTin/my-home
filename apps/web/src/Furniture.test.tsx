@@ -28,6 +28,7 @@ async function renderApp() {
   enterEditMode();
   render(<App />);
   await screen.findByTestId('scene');
+  openFurniture();
   await vi.waitFor(() => expect(status()).not.toBe('Loading furniture…'));
 }
 
@@ -42,7 +43,22 @@ const scene = (...steps: ((h: SceneProps['handlers']) => void)[]) => {
   for (const step of steps) act(() => step(lastScene!.handlers));
 };
 
-const place = (name: RegExp) => fireEvent.click(panel().getByRole('button', { name }));
+const openFurniture = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Furniture controls' }));
+};
+
+const picker = () => {
+  if (!screen.queryByRole('region', { name: 'Add furniture' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
+  return within(screen.getByRole('region', { name: 'Add furniture' }));
+};
+
+const place = (name: RegExp) => {
+  fireEvent.click(picker().getByRole('button', { name }));
+  expect(screen.queryByRole('region', { name: 'Add furniture' })).toBeNull();
+  openFurniture();
+};
 
 describe('furniture editor', () => {
   afterEach(() => {
@@ -61,15 +77,15 @@ describe('furniture editor', () => {
     for (const name of ['New', 'Import…', 'Export'])
       expect(panel().queryByRole('button', { name })).toBeNull();
     expect(panel().queryByLabelText('Import layout file')).toBeNull();
-    for (const group of ['Bed room', 'Dining', 'Living room', 'Work room'])
-      expect(panel().getByRole('group', { name: group })).toBeInTheDocument();
-    expect(
-      panel().getAllByRole('button', { name: /Bed|Sofa|Round table|Chair|Wardrobe|Desk/ }),
-    ).toHaveLength(6);
     expect(status()).toBe('All changes saved');
+    for (const group of ['Bed room', 'Dining', 'Living room', 'Work room'])
+      expect(picker().getByRole('group', { name: group })).toBeInTheDocument();
+    expect(
+      picker().getAllByRole('button', { name: /Bed|Sofa|Round table|Chair|Wardrobe|Desk/ }),
+    ).toHaveLength(6);
   });
 
-  it('deletes the selected item with Delete or Backspace, but Backspace in a field is the field’s (#218 review)', async () => {
+  it('deletes the selected item with Delete or Backspace, but Backspace in a field is the field’s', async () => {
     fakeApi();
     await renderApp();
     showSouterrain();
@@ -96,7 +112,7 @@ describe('furniture editor', () => {
     const api = fakeApi();
     await renderApp();
     showSouterrain();
-    fireEvent.change(panel().getByLabelText('Room'), { target: { value: 'souterrain-bedroom' } });
+    fireEvent.change(picker().getByLabelText('Room'), { target: { value: 'souterrain-bedroom' } });
     place(/Bed/);
 
     expect(furniture()).toHaveLength(1);
@@ -121,11 +137,11 @@ describe('furniture editor', () => {
     );
   });
 
-  it('hangs a wall cabinet on a wall and a downlight at the ceiling; sets the height, undoes it (#63)', async () => {
+  it('hangs a wall cabinet on a wall and a downlight at the ceiling; sets the height, undoes it', async () => {
     const api = fakeApi();
     await renderApp();
     showSouterrain();
-    fireEvent.change(panel().getByLabelText('Room'), { target: { value: 'souterrain-kitchen' } });
+    fireEvent.change(picker().getByLabelText('Room'), { target: { value: 'souterrain-kitchen' } });
     place(/Wall cabinet/);
     await waitSaved();
     const [cabinet] = [...api.placements.values()];
@@ -146,7 +162,7 @@ describe('furniture editor', () => {
     await waitSaved();
     expect(api.placements.get(cabinet!.id)).toMatchObject({ elevation: 1.33 });
 
-    fireEvent.click(panel().getByRole('button', { name: /Downlight/ }));
+    place(/Downlight/);
     await waitSaved();
     const light = [...api.placements.values()].find((p) => p.typeId === 'fixture.downlight')!;
     expect(light).toMatchObject({ mounting: 'ceiling', elevation: 0 });
@@ -161,7 +177,7 @@ describe('furniture editor', () => {
     const api = fakeApi();
     await renderApp();
     showSouterrain();
-    fireEvent.change(panel().getByLabelText('Room'), {
+    fireEvent.change(picker().getByLabelText('Room'), {
       target: { value: 'souterrain-living-room' },
     });
     place(/Chair/);
@@ -221,7 +237,7 @@ describe('furniture editor', () => {
     expect(api.calls('POST', /restore$/)).toHaveLength(1);
     key('z', { ctrlKey: true }); // place
     expect(furniture()).toHaveLength(0);
-    expect(panel().getByRole('button', { name: 'Undo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
     await waitSaved();
     expect([...api.placements.values()].every((p) => p.removedAt !== null)).toBe(true);
 

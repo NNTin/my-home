@@ -54,6 +54,18 @@ export interface FlaggedItem {
   canRelocate: boolean;
 }
 
+interface AddProps {
+  loading: boolean;
+  error: string | undefined;
+  levelName: string;
+  rooms: { id: string; name: string }[];
+  roomId: string | undefined;
+  onRoomChange(id: string): void;
+  categories: FurnitureCategory[];
+  onPlace(typeId: string): void;
+  onClose(): void;
+}
+
 interface Props {
   /** Edit mode: without it the panel only shows, nothing in it changes the furniture. */
   editing: boolean;
@@ -64,18 +76,9 @@ interface Props {
   error: string | undefined;
   sync: SyncState;
   levelName: string;
-  rooms: { id: string; name: string }[];
-  roomId: string | undefined;
-  onRoomChange(id: string): void;
-  categories: FurnitureCategory[];
-  onPlace(typeId: string): void;
   selected: SelectedInfo | undefined;
   piece: PieceInfo | undefined;
   room?: RoomInfo | undefined;
-  canUndo: boolean;
-  canRedo: boolean;
-  onUndo(): void;
-  onRedo(): void;
   onRotate(steps: number): void;
   onDuplicate(): void;
   onDelete(): void;
@@ -192,22 +195,21 @@ export function FurniturePanel(props: Props) {
   const compact = !!props.onCloseInspector;
   const selection = selected ? (
     <div className="selection" aria-label="Selected item">
-      <p>
-        {compact ? (
-          selected.typeName !== selected.name && `${selected.typeName} `
-        ) : (
-          <>
-            <strong>{selected.name}</strong> ({selected.typeName}){' '}
-          </>
-        )}
-        {selected.where}
-      </p>
-      {selected.problems.map((p) => (
-        <p key={p} className="error">
-          {p}
-        </p>
-      ))}
-      {props.editing && <Mounting selected={selected} props={props} />}
+      {(!compact || !props.editing) && (
+        <>
+          <p>
+            {!compact && <strong>{selected.name} </strong>}
+            {(!compact || selected.typeName !== selected.name) && `(${selected.typeName}) `}
+            {selected.where}
+          </p>
+          {selected.problems.map((p) => (
+            <p key={p} className="error">
+              {p}
+            </p>
+          ))}
+        </>
+      )}
+      {props.editing && !compact && <Mounting selected={selected} props={props} />}
       <div className="buttons">
         {props.editing && (
           <>
@@ -240,7 +242,7 @@ export function FurniturePanel(props: Props) {
             </SkButton>
           </>
         )}
-        <PieceLink href={selected.href} name={selected.name} />
+        {(!compact || !props.editing) && <PieceLink href={selected.href} name={selected.name} />}
       </div>
     </div>
   ) : piece ? (
@@ -296,7 +298,7 @@ export function FurniturePanel(props: Props) {
         {selection}
         {props.onOpenFurniture && (
           <SkButton size="compact" variant="secondary" onClick={props.onOpenFurniture}>
-            Furniture controls
+            Details <span aria-hidden="true">›</span>
           </SkButton>
         )}
       </SkPanel>
@@ -333,70 +335,8 @@ export function FurniturePanel(props: Props) {
         </p>
       )}
 
-      {props.editing && (
-        <fieldset>
-          <legend>Add to {props.levelName}</legend>
-          {props.rooms.length > 0 && (
-            <label className="field">
-              Room{' '}
-              <SkField size="compact">
-                <select
-                  value={props.roomId ?? ''}
-                  onChange={(e) => props.onRoomChange(e.target.value)}
-                >
-                  {props.rooms.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </SkField>
-            </label>
-          )}
-          {props.categories.map((c) => (
-            <div key={c.name} className="catalog-group" role="group" aria-label={c.name}>
-              <h2>{c.name}</h2>
-              {c.types.map((t) => (
-                <SkCard
-                  key={t.id}
-                  className="catalog-item"
-                  label={t.name}
-                  description={t.description}
-                  onClick={() => props.onPlace(t.id)}
-                  disabled={props.loading || props.error !== undefined}
-                >
-                  <span aria-hidden="true">{t.icon}</span> {t.name}
-                </SkCard>
-              ))}
-            </div>
-          ))}
-        </fieldset>
-      )}
-
       <fieldset>
         <legend>{props.editing ? 'Edit' : 'Selection'}</legend>
-        {props.editing && (
-          <div className="buttons">
-            <SkButton
-              size="compact"
-              variant="secondary"
-              onClick={props.onUndo}
-              disabled={!props.canUndo}
-              title="Ctrl+Z"
-            >
-              Undo
-            </SkButton>
-            <SkButton
-              size="compact"
-              variant="secondary"
-              onClick={props.onRedo}
-              disabled={!props.canRedo}
-              title="Ctrl+Shift+Z"
-            >
-              Redo
-            </SkButton>
-          </div>
-        )}
         {selection}
         {props.editing && (
           <>
@@ -467,6 +407,65 @@ export function FurniturePanel(props: Props) {
           </ul>
         </fieldset>
       )}
+    </SkPanel>
+  );
+}
+
+export function AddFurniturePanel(props: AddProps) {
+  return (
+    <SkPanel className="overlay panel panel-right add-furniture" label="Add furniture" arrive>
+      <div className="contextual-inspector-heading">
+        <h1>Add furniture</h1>
+        <SkIconButton
+          size="compact"
+          icon="close"
+          label="Close Add furniture"
+          onClick={props.onClose}
+        />
+      </div>
+      {props.loading && <p role="status">Loading furniture…</p>}
+      {props.error && (
+        <p className="error" role="alert">
+          {props.error}
+        </p>
+      )}
+      <fieldset>
+        <legend>Add to {props.levelName}</legend>
+        {props.rooms.length > 0 && (
+          <label className="field">
+            Room{' '}
+            <SkField size="compact">
+              <select
+                value={props.roomId ?? ''}
+                onChange={(e) => props.onRoomChange(e.target.value)}
+              >
+                {props.rooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </SkField>
+          </label>
+        )}
+        {props.categories.map((c) => (
+          <div key={c.name} className="catalog-group" role="group" aria-label={c.name}>
+            <h2>{c.name}</h2>
+            {c.types.map((t) => (
+              <SkCard
+                key={t.id}
+                className="catalog-item"
+                label={t.name}
+                description={t.description}
+                onClick={() => props.onPlace(t.id)}
+                disabled={props.loading || props.error !== undefined}
+              >
+                <span aria-hidden="true">{t.icon}</span> {t.name}
+              </SkCard>
+            ))}
+          </div>
+        ))}
+      </fieldset>
     </SkPanel>
   );
 }

@@ -81,6 +81,7 @@ describe('edit mode on a desktop', () => {
 
     // The inspector, from the selection's label (HUD v2 #201), offers no way to place or change.
     fireEvent.click(screen.getByRole('button', { name: /: details$/ }));
+    expect(screen.queryByRole('button', { name: 'Add furniture' })).not.toBeInTheDocument();
     expect(panel().queryByRole('group', { name: 'Bed room' })).not.toBeInTheDocument();
     for (const name of [/^Undo$/, /^Redo$/, /Rotate/, /^Duplicate$/, /^Delete$/])
       expect(panel().queryByRole('button', { name })).not.toBeInTheDocument();
@@ -116,7 +117,17 @@ describe('edit mode on a desktop', () => {
     expect(toggle()).toBeChecked();
     expect(badge()).toHaveTextContent('Edit mode');
     expect(lastScene?.editable).toBe(true);
-    expect(panel().getByRole('group', { name: 'Bed room' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Furniture' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Add furniture' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Redo' })).toBeDisabled();
+    const add = screen.getByRole('button', { name: 'Add furniture' });
+    fireEvent.click(add);
+    const picker = screen.getByRole('region', { name: 'Add furniture' });
+    expect(within(picker).getByRole('group', { name: 'Bed room' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(picker).not.toBeInTheDocument();
+    expect(add).toHaveFocus();
 
     drag([-1, -2]);
     expect(furniture()[0]!.position[0]).toBeCloseTo(-1, 0);
@@ -135,7 +146,7 @@ describe('edit mode on a desktop', () => {
     expect(furniture()).toHaveLength(1);
     expect(furniture()[0]!.position).toEqual(after.position);
     expect(furniture()[0]!.rotationY).toBe(after.rotationY);
-    expect(panel().queryByRole('group', { name: 'Bed room' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add furniture' })).not.toBeInTheDocument();
   });
 
   it('puts an item back when edit mode ends in the middle of a drag', async () => {
@@ -179,6 +190,22 @@ describe('edit mode on a phone', () => {
         name: /Open piece page: Bed/,
       }),
     ).toBeInTheDocument();
+  });
+
+  it('opens compact actions on a long press and closes them when the selection goes away', async () => {
+    await open('portrait');
+    fireEvent.click(toggle());
+    act(() => lastScene!.handlers.onLongPress!('bed-1'));
+
+    expect(panel().getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
+    expect(panel().queryByRole('link')).not.toBeInTheDocument();
+    fireEvent.click(panel().getByRole('button', { name: /^Details/ }));
+    expect(panel().getByRole('link', { name: /Open piece page: Bed/ })).toBeInTheDocument();
+
+    act(() => lastScene!.handlers.onLongPress!('bed-1'));
+    fireEvent.click(panel().getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByRole('region', { name: 'Furniture' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled();
   });
 
   it('floats the tools after "Edit" and takes them away after "Done"', async () => {

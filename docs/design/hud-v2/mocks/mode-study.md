@@ -39,6 +39,12 @@ Open Add in the existing sheet with the destination room and level visible. The 
 
 The portrait concepts illustrate open surfaces at rest. Touch placement, undo, Escape and focus return should use the shared HUD patterns. Keep Sakuga's existing switch, button, map and sheet reactions, including the reduced-motion behavior.
 
+## Controls in the implementation
+
+In Walk, choose **Walk** at the upper left for camera mode, tilt and calibration. Use the camera-view and request buttons beside the shutter. Open the minimap before looking for room names, openings, stairs or photo markers.
+
+In Edit, use **+ Add** to pick a destination and place a catalogue item. Add closes after placement and the item stays selected. The selected item’s compact inspector offers **Details** for mounting, height and its catalogue link. **Tools → Furniture controls** also opens the full panel for snapping, sync status and items that need attention.
+
 <details>
 <summary>Image generation prompts</summary>
 

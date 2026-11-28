@@ -22,6 +22,7 @@ export interface ToolsMenuProps {
   /** The photos are the open surface. */
   photosOpen: boolean;
   onPhotos(): void;
+  onFurniture(): void;
   /** Loading and saving, in words (#203). */
   status: StageStatus;
   /** A touch screen: its gestures in the help. */
@@ -45,6 +46,7 @@ export function ToolsMenu({
   openRequests,
   photosOpen,
   onPhotos,
+  onFurniture,
   status,
   touch,
   helpAsked = 0,
@@ -86,6 +88,9 @@ export function ToolsMenu({
         </SkButton>
         <SkButton size="compact" variant="secondary" href={href({ page: 'catalog' }, keptQuery())}>
           <HudIcon name="catalogue" /> Catalogue
+        </SkButton>
+        <SkButton size="compact" variant="secondary" onClick={onFurniture}>
+          <HudIcon name="furniture" /> Furniture controls
         </SkButton>
       </div>
       {/* Status in words: what the badge says, and "All is well" when it says nothing (#203). */}

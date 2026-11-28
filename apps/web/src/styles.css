@@ -252,10 +252,8 @@ body {
   height: 3.75rem;
 }
 
-/* While walking there is no top bar: keep clear of the notch. */
-.viewer.mobile.walking .compass {
-  top: calc(1rem + env(safe-area-inset-top, 0px));
-  right: calc(1rem + env(safe-area-inset-right, 0px));
+.viewer.walking .compass {
+  display: none;
 }
 
 /* In Orbit a small compass and the collapsed map share an edge. Walk retains the full rose. */
@@ -365,54 +363,57 @@ body {
   position: absolute;
   top: calc(1rem + env(safe-area-inset-top, 0px));
   left: calc(1rem + env(safe-area-inset-left, 0px));
-  /* Leaves the top right corner to the compass. */
-  right: calc(5.75rem + env(safe-area-inset-right, 0px));
+  max-width: calc(100% - 12rem - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px));
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  /* Compact Sakuga controls take touches 44 px around a 34 px face: 12 px apart, their hit areas stay apart. */
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
   pointer-events: none;
 }
 
-.walk-bar > * {
+.viewer.mobile .walk-bar {
+  max-width: calc(100% - 9rem - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px));
+}
+
+.walk-navigation,
+.walk-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.walk-navigation {
+  flex-wrap: wrap;
+}
+
+.walk-navigation > *,
+.walk-actions > * {
+  flex: none;
   pointer-events: auto;
 }
 
-/* Paper strips and chips over the walk view, compact (§4.5). */
-.walk-where,
-.walk-notice,
-.walk-keys {
-  padding: 0.375rem 0.625rem;
-  border: var(--hud-line-compact);
-  border-radius: var(--hud-r-compact);
-  background: var(--sk-card);
-  box-shadow: var(--hud-sh-compact);
-}
-
 .walk-where {
-  font-weight: 800;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--hud-r-compact);
+  background: color-mix(in srgb, var(--hud-clear-edge) 68%, transparent);
+  color: var(--hud-clear-ink);
+  font-weight: 700;
 }
 
-/* In the flow of the bar, on a row of its own, so it never covers a button. */
 .walk-bar .walk-notice {
-  /* Not the floating notice of a lost photo (below): a row of the bar. */
   position: static;
-  flex-basis: 100%;
   margin: 0;
-  box-shadow: 3px 4px 0 var(--sk-acc);
   pointer-events: none;
 }
 
-/* The camera mode: one switch, Sensors or Manual; the chosen one is lit. */
-.walk-bar .walk-mode-pick {
-  flex: 0 0 auto;
+.walk-options {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  width: min(18rem, calc(100vw - 2rem));
+  pointer-events: auto;
 }
 
-/*
- * A sakuga-segmented shares its width equally (flex: 1 1 0) out of the sum of its labels: the longer one would be
- * cut ("Sens…"). Wide enough for twice the longer label.
- */
 .walk-mode-pick sakuga-segmented {
   width: 12rem;
 }
@@ -433,16 +434,18 @@ body {
   pointer-events: auto;
 }
 
-.walk-bar .walk-keys {
-  color: var(--sk-dim);
-  pointer-events: none;
+.walk-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
-/* Keyboard hints make no sense on a touch screen. */
-@media (pointer: coarse), (max-width: 720px) {
-  .walk-keys {
-    display: none;
-  }
+.walk-hud:has(.walk-map-frame[large]) .walk-controls {
+  visibility: hidden;
+}
+
+.walk-hud .joystick > sakuga-pad {
+  --sk-pad-surface: color-mix(in srgb, var(--sk-card) 35%, transparent);
+  --sk-pad-shadow: none;
 }
 
 .joystick {
@@ -886,10 +889,6 @@ body {
   bottom: calc(15.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/*
- * The minimap: bottom right, above the camera button and the look ▲▼ column, so it never
- * covers the pad, the shutter or the bar. Its sheet (enlarged) is laid out like the others.
- */
 .walk-map-slot {
   display: contents;
 }
@@ -906,6 +905,21 @@ body {
   width: 10rem;
   height: 10rem;
   pointer-events: auto;
+}
+
+.walk-hud .walk-map-frame {
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+
+.walk-hud .walk-map-frame:not([large]) {
+  border-width: 1.5px;
+  background: color-mix(in srgb, var(--sk-card) 88%, transparent);
+  box-shadow: none;
+}
+
+.walk-hud .walk-map-frame[large] {
+  top: calc(1rem + env(safe-area-inset-top, 0px));
 }
 
 .walk-map-frame[large] {
@@ -925,7 +939,6 @@ body {
   cursor: zoom-in;
 }
 
-/* The small map is a button: its room names keep the body type, not a label's 800 italic. */
 .walk-hud .walk-map,
 .walk-map {
   font-style: normal;
@@ -952,19 +965,20 @@ body {
 }
 
 .walk-map-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  gap: 0.5rem 0.75rem;
   align-items: center;
 }
 
 .walk-map-head strong {
-  margin-right: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .walk-map-head sakuga-segmented {
-  flex: 0 0 auto;
-  width: 13rem;
+  grid-column: 1 / -1;
+  width: min(100%, 13rem);
 }
 
 .walk-map-large .hint {
@@ -977,15 +991,14 @@ body {
   cursor: pointer;
 }
 
-/* On a phone the large map is in the sheet's space: at the foot, the width of the screen (#202). */
-.viewer.mobile .walk-map-frame[large] {
+.viewer.mobile .walk-hud .walk-map-frame[large] {
   right: 0;
+  top: auto;
   bottom: 0;
   left: 0;
   width: auto;
-  max-width: 30rem;
-  /* Below the bar, like the calibration sheet. */
-  height: min(75%, calc(100% - 16.5rem));
+  height: min(49%, calc(100% - 7rem - env(safe-area-inset-top, 0px)));
+  min-height: min(16rem, calc(100% - 7rem - env(safe-area-inset-top, 0px)));
   border-bottom: 0;
   border-radius: var(--sk-r) var(--sk-r) 0 0;
   box-shadow: none;
@@ -995,9 +1008,32 @@ body {
   padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-/* Held across, the bar is one row: the map takes the height below it. */
-.viewer.mobile.landscape .walk-map-frame[large] {
+.viewer.mobile.landscape .walk-hud .walk-map-frame[large] {
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  left: auto;
+  width: min(48%, 26rem);
+  height: auto;
+  min-height: 0;
+  border-bottom: var(--hud-line);
+  border-radius: var(--sk-r);
+}
+
+.viewer.mobile.landscape .orbit-map-slot .walk-map-frame[large] {
   height: calc(100% - 4.75rem - env(safe-area-inset-top, 0px));
+}
+
+.viewer.mobile .orbit-map-slot .walk-map-frame[large] {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  max-width: 30rem;
+  height: min(75%, calc(100% - 16.5rem));
+  border-bottom: 0;
+  border-radius: var(--sk-r) var(--sk-r) 0 0;
+  box-shadow: none;
 }
 
 .viewer.mobile.landscape .walk-map-large .hint {
@@ -1081,16 +1117,16 @@ body {
   fill: var(--sk-pri);
 }
 
-/* The figure pink with a lavender cone. */
-.map-cone {
-  fill: rgb(184 179 255 / 0.7);
-}
-
-.map-figure circle {
+.map-heading {
   fill: var(--sk-acc);
   stroke: var(--sk-ink);
-  stroke-width: 1.5px;
+  stroke-width: 0.75px;
   vector-effect: non-scaling-stroke;
+}
+
+.walk-map .map-room {
+  stroke: var(--sk-ink);
+  stroke-width: 1px;
 }
 
 .map-north path {
@@ -1098,7 +1134,7 @@ body {
 }
 
 .map-north text {
-  fill: var(--sk-card);
+  fill: var(--sk-ink);
   font-weight: 700;
   text-anchor: middle;
 }
@@ -1724,6 +1760,31 @@ body {
 .hud-bottom-right {
   right: 1rem;
   bottom: 1rem;
+}
+
+.edit-actions {
+  right: 1rem;
+  bottom: 4.25rem;
+}
+
+.viewer.mobile .edit-actions {
+  right: calc(0.75rem + env(safe-area-inset-right, 0px));
+  bottom: 4rem;
+  z-index: 6;
+}
+
+.viewer.editing .stage-tools:has(.tools-popover) {
+  z-index: 7;
+}
+
+.hud-surface--add,
+.viewer.editing .hud-surface--tools,
+.viewer.editing .hud-surface--furniture {
+  bottom: 7.5rem;
+}
+
+.add-furniture .catalog-item {
+  margin: 0 0.75rem 0.75rem 0;
 }
 
 /* The selection's label (#201): the lower left, away from the selection and the actions. */

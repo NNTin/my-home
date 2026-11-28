@@ -152,7 +152,7 @@ describe('phone layout', () => {
     // Furniture is added to the level that is looked into (in edit mode).
     fireEvent.click(level('Souterrain'));
     fireEvent.click(screen.getByRole('switch', { name: 'Edit' }));
-    fireEvent.click(tab(/Furniture/));
+    fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
     expect(screen.getByText('Add to Souterrain')).toBeInTheDocument();
   });
 

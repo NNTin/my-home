@@ -126,9 +126,10 @@ describe('App', () => {
     fireEvent.click(cutaway.getByLabelText('First floor (attic)'));
     expect(shown()?.roofPlanes).toEqual([]);
     expect(levelsOf()).toEqual(new Set(['souterrain', 'ground-floor', 'first-floor']));
+    fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
     expect(screen.getByText(/Add to First floor \(attic\)/)).toBeInTheDocument();
 
-    fireEvent.click(cutaway.getByLabelText('Roof'));
+    fireEvent.click(openLevelPicker().getByLabelText('Roof'));
     expect(shown()?.roofPlanes).toHaveLength(2);
   });
 
@@ -232,6 +233,7 @@ describe('App', () => {
       const fetchMock = stubApi();
       render(<App />);
       fireEvent.click(await screen.findByRole('button', { name: /Walk and take photos/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Walk options' }));
       fireEvent.click(screen.getByRole('radio', { name: /Sensors/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Calibrate' }));
       const sheet = within(screen.getByRole('region', { name: 'Calibrate the compass' }));

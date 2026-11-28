@@ -144,7 +144,14 @@ async function smoke(out) {
       a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
     const mapBox = await page.locator('.walk-map').boundingBox();
     const others = [];
-    for (const selector of ['.joystick', '.shutter', '.walk-tilt', '.walk-bar > *', '.compass']) {
+    for (const selector of [
+      '.joystick',
+      '.shutter',
+      '.walk-tilt',
+      '.walk-bar > *',
+      '.walk-actions > *',
+      '.compass',
+    ]) {
       for (const element of await page.locator(selector).all()) {
         const box = await element.boundingBox();
         if (box && overlaps(mapBox, box)) others.push(selector);
@@ -185,7 +192,8 @@ async function smoke(out) {
     await page.screenshot({ path: out, timeout: SHOT_TIMEOUT_MS });
 
     // Up the stair from the figure's level (walked in the overview, which draws faster).
-    const stair = await map.evaluate((svg, level) => {
+    await page.locator('.walk-map').click();
+    const stair = await page.locator('.walk-map-large .walk-map-svg').evaluate((svg, level) => {
       const element = [...svg.querySelectorAll('.map-stair')].find((e) => e.dataset.from === level);
       if (!element) return undefined;
       const centres = element
@@ -203,11 +211,11 @@ async function smoke(out) {
     }, start.level);
     if (!stair) {
       check('a stair leads up from the starting level', false, start.level);
+      await page.getByRole('button', { name: 'Close the map' }).click();
     } else {
       const [first, second = first] = stair.centres;
       // The foot of the stair: about two treads in front of the first one.
       const foot = [first[0] - (second[0] - first[0]) * 2, first[1] - (second[1] - first[1]) * 2];
-      await page.locator('.walk-map').click();
       await page.getByRole('button', { name: /Move/ }).click();
       const screenOf = ([x, z]) =>
         page.evaluate(
@@ -508,7 +516,14 @@ async function perfReadoutSideways(browser, { base, host }) {
       b.x < a.x + a.width - 1 &&
       a.y < b.y + b.height - 1 &&
       b.y < a.y + a.height - 1;
-    const controls = ['.walk-bar > *', '.joystick', '.shutter', '.walk-tilt', '.walk-map'];
+    const controls = [
+      '.walk-bar > *',
+      '.walk-actions > *',
+      '.joystick',
+      '.shutter',
+      '.walk-tilt',
+      '.walk-map',
+    ];
     const covered = async () => {
       const box = await readout.boundingBox();
       const hit = [];

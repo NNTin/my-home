@@ -9,7 +9,7 @@ import { LevelControl } from './LevelControl';
 import { StatusBadge, type StageStatus } from './StageTools';
 
 /** What the desktop's one shared surface shows (Photos is its own: the photos panel). */
-export type Surface = 'views' | 'tools' | 'furniture' | 'inspector' | 'map';
+export type Surface = 'views' | 'tools' | 'add' | 'furniture' | 'inspector' | 'map';
 
 /**
  * The desktop's resting HUD (HUD v2 #200, docs/design/hud-v2/layers.md § Primary): the mode, Walk and the level
