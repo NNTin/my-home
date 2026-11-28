@@ -144,7 +144,7 @@ browser checks against it, one runner each, in headless Chromium:
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                        |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
-- **Shards:** `mobile` (4), `catalog` (2) and `visual-diff` (4) run in shards, one runner each, so the run is as
+- **Shards:** `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
   tables); every part is in exactly one shard, and a `visual-diff` shard shoots its views twice on the same
@@ -167,6 +167,14 @@ browser checks against it, one runner each, in headless Chromium:
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.
 - A pull request from a fork is not deployed and so not checked.
+- **Documentation only:** a pull request whose every changed file (all its commits, against its base) is on the
+  allow-list of `docs-only.sh` (`docs/**`, `*.md` at the root, the skills' `.md` outside their `scripts/` and
+  `tests/`, `packages/sakuga-vfx/AGENTS.md`) is not published or deployed, and has no staging checks: staging
+  keeps the commit it has. `check`, `test-postgres`, `docker` and `chart` still run. The job `changes` decides;
+  `staging-checks-result` passes with the heading "browser checks skipped: this pull request changes
+  documentation only" and the list of files. Not on the list, on purpose: `data/**` (what the views draw),
+  `apps/web/src/finishes/ASSETS.md` (a test reads it), images, `.github/**`, `charts/**`, any `package.json`.
+  An error or an unreadable diff runs everything; pushes, tags and dispatches always do.
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts
   stay usable by hand for debugging one failing check.

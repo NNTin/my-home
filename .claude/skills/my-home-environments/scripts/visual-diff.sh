@@ -107,9 +107,11 @@ shoot() {
   fi
   if [[ -n $shard ]]; then
     # Balanced by the measured time of each view (shard-weights.json); every view is in one shard.
-    local all=${#selected[@]}
-    mapfile -t selected < <(node "$script_dir/parts.mjs" shard visual-diff "$shard" "${selected[@]}") ||
+    local all=${#selected[@]} picked
+    # Not `mapfile < <(node …) || die`: that sees mapfile's status, never node's.
+    picked=$(node "$script_dir/parts.mjs" shard visual-diff "$shard" "${selected[@]}") ||
       die "--shard must be I/N with 1 <= I <= N"
+    mapfile -t selected <<<"$picked"
     [[ ${#selected[@]} -gt 0 ]] || die "shard $shard has no view"
     local list
     printf -v list '%s, ' "${selected[@]}"

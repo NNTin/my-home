@@ -231,7 +231,8 @@ $S/seed.sh staging diff                                # drift between git's see
   shoots every view twice and fails if any but `orbit-180` differs; it is not counted either when the seed
   export of staging changed between the shoots. Appends a Markdown result (with the shard's parts and the time
   of each part) to `GITHUB_STEP_SUMMARY` when set. `staging-checks-result.sh` is the last job's: every shard passed,
-  or why nothing was checked.
+  or why nothing was checked. `docs-only.sh <base> <head>` (or `--files`, the paths on stdin): whether a pull
+  request changes documentation only, so CI skips its deploy and browser checks (`docs/deployment.md`).
 - `raise-env-issue.sh [--dry-run] [--force] <env> <summary> [details-file]`: refuses (exit 3) unless
   `env-status.sh` reports BROKEN; then comments on the open `environment`-labelled issue titled
   `[env] <env>: ...`, or creates one (and the label). `--force` is for a human override only.
