@@ -91,7 +91,7 @@ export function RenderMode({
     if (!on || measure || (!refused && !phone)) return;
     onNotice(refused ?? NO_RENDER);
     onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports once per state, whatever the handlers' identity
   }, [on, measure, refused, phone]);
 
   const rigView = view && viewRig(view);

@@ -35,13 +35,11 @@ The scripts below do all of this. Dependencies: `bash`, `curl`, `jq`, `gh`. Run 
 (`staging-checks (mobile 2/4)`); `staging-checks-result` is the one result. Do not run these four from your own
 machine to verify a pull request: read the job instead.
 
-```sh
-gh pr checks <n> --repo NNTin/my-home                      # staging-checks (walk), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
-gh run view <run-id> --repo NNTin/my-home                  # the summary: failed checks, the comparison table
-gh run view <run-id> --repo NNTin/my-home --log --job <job-id> | grep -E '^.*(FAIL|skip) '   # one job's output
-gh run download <run-id> --repo NNTin/my-home -n visual-diff-<full commit sha> --dir /tmp/vd   # the canvas shots, a folder per shard
-gh run rerun <run-id> --repo NNTin/my-home --failed        # after "another deploy came first"
-```
+- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
+- `gh run view <run-id> --repo NNTin/my-home`: the summary: failed checks, the comparison table
+- `gh run view <run-id> --repo NNTin/my-home --log --job <job-id> | grep -E '^.*(FAIL|skip) '`: one job's output
+- `gh run download <run-id> --repo NNTin/my-home -n visual-diff-<full commit sha> --dir /tmp/vd`: the canvas shots, a folder per shard
+- `gh run rerun <run-id> --repo NNTin/my-home --failed`: after "another deploy came first"
 
 - "skipped, the secret NNTIN_BOT_TOKEN is not set": nothing was checked; tell the owner (the same section says
   how to set it).
@@ -63,36 +61,33 @@ gh run rerun <run-id> --repo NNTin/my-home --failed        # after "another depl
 
 ## Quick start
 
-```sh
-S=.claude/skills/my-home-environments/scripts
+With `S=.claude/skills/my-home-environments/scripts`:
 
-$S/site-curl.sh staging /api/homes                       # GET, body on stdout
-$S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'   # frame a use
-$S/env-status.sh all                                     # health, auth, deployed commit vs GitHub
-$S/screenshot.sh staging --out /tmp/staging.png          # render the 3D viewer in headless Chromium
-$S/screenshot.sh staging --click-if-present .hud-level-trigger --click 'role=radio[name="Souterrain"s]' --drag -300,0
-$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,2000   # walk, then shoot
-$S/screenshot.sh staging --viewport 390x844 --touch --path '/?panel=furniture'   # phone layout, a panel open
-$S/screenshot.sh staging --canvas --out /tmp/view.png   # the 3D canvas only, no UI text
-$S/screenshot.sh staging --canvas --path '/?view=cutaway&hints=off'   # a named view (docs/views.md): cutaway, section, eye
-$S/visual-diff.sh staging shoot --out /tmp/vd-main         # 8 fixed canvas views + manifest (commit)
-$S/visual-diff.sh compare /tmp/vd-main /tmp/vd-pr          # identical, or differing pixels + diff PNGs
-$S/walk-smoke.sh staging                                 # phone-sized smoke test of walk mode
-$S/mobile-smoke.sh staging                               # phone layout: top bar, sheet, levels, furniture, walk
-$S/catalog-smoke.sh staging                              # /catalog and every piece page: 3D, cm, section, playground,
-                                                         # uses (the editor and history, Save and Place answered in the browser)
-$S/screenshot.sh staging --viewport 390x844 --touch --path '/catalog'   # the catalogue on a phone
-$S/compass-smoke.sh staging                              # Sensors / Manual camera modes, mocked sensor events
-$S/camera-smoke.sh staging                               # taking a photo with a fake camera, uploads checked
-$S/with-site-token.sh staging -- node e2e.mjs            # SITE_TOKEN and SITE_BASE for the child only
-$S/raise-env-issue.sh --dry-run staging "health fails"   # what it would post; drop --dry-run to post
-$S/photos.sh staging list --room souterrain-kitchen      # the owner's photos with their poses
-$S/photo-requests.sh staging create --room souterrain-kitchen --reason "Which wall has the window?"
-$S/uses.sh staging whoami                                # the actor recorded for the agent token: agent
-$S/uses.sh staging list --status needs-attention   # where-used, with problems
-$S/seed.sh staging export > data/homes/home.seed.json  # staging's placements, overrides, notes → git (a PR)
-$S/seed.sh staging diff                                # drift between git's seed and staging (exit 5 on drift)
-```
+- `$S/site-curl.sh staging /api/homes`: GET, body on stdout
+- `$S/screenshot.sh staging --path '/?focus=souterrain-kitchen-window&hints=off'`: frame a use
+- `$S/env-status.sh all`: health, auth, deployed commit vs GitHub
+- `$S/screenshot.sh staging --out /tmp/staging.png`: render the 3D viewer in headless Chromium
+- `$S/screenshot.sh staging --click-if-present .hud-level-trigger --click 'role=radio[name="Souterrain"s]' --drag -300,0`
+- `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,2000`: walk, then shoot
+- `$S/screenshot.sh staging --viewport 390x844 --touch --path '/?panel=furniture'`: phone layout, a panel open
+- `$S/screenshot.sh staging --canvas --out /tmp/view.png`: the 3D canvas only, no UI text
+- `$S/screenshot.sh staging --canvas --path '/?view=cutaway&hints=off'`: a named view (docs/views.md): cutaway, section, eye
+- `$S/visual-diff.sh staging shoot --out /tmp/vd-main`: 8 fixed canvas views + manifest (commit)
+- `$S/visual-diff.sh compare /tmp/vd-main /tmp/vd-pr`: identical, or differing pixels + diff PNGs
+- `$S/walk-smoke.sh staging`: phone-sized smoke test of walk mode
+- `$S/mobile-smoke.sh staging`: phone layout: top bar, sheet, levels, furniture, walk
+- `$S/catalog-smoke.sh staging`: /catalog and every piece page: 3D, cm, section, playground, uses (the editor and history, Save and Place answered in the browser)
+- `$S/screenshot.sh staging --viewport 390x844 --touch --path '/catalog'`: the catalogue on a phone
+- `$S/compass-smoke.sh staging`: Sensors / Manual camera modes, mocked sensor events
+- `$S/camera-smoke.sh staging`: taking a photo with a fake camera, uploads checked
+- `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
+- `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
+- `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
+- `$S/photo-requests.sh staging create --room souterrain-kitchen --reason "Which wall has the window?"`
+- `$S/uses.sh staging whoami`: the actor recorded for the agent token: agent
+- `$S/uses.sh staging list --status needs-attention`: where-used, with problems
+- `$S/seed.sh staging export > data/homes/home.seed.json`: staging's placements, overrides, notes → git (a PR)
+- `$S/seed.sh staging diff`: drift between git's seed and staging (exit 5 on drift)
 
 - `site-curl.sh <env> <path> [curl args...]`: checks once that the GitHub token is nntin-bot's, caches the site
   token per host (0600, `${XDG_RUNTIME_DIR:-$HOME/.cache}/my-home-agent-auth/`, refreshed 5 min early), never
@@ -355,8 +350,9 @@ undo → remove round trip on a throwaway stack).
 Attach the token only to requests for the environment's own host. Never use `extraHTTPHeaders`: it sends the
 token to every third-party host the page loads from. Chromium here needs `--no-sandbox` and SwiftShader for WebGL.
 
+Run it as `with-site-token.sh staging -- node e2e.mjs`:
+
 ```js
-// with-site-token.sh staging -- node e2e.mjs
 import { chromium } from 'playwright';
 
 const { SITE_BASE, SITE_HOST, SITE_TOKEN } = process.env;

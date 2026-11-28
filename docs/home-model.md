@@ -615,12 +615,10 @@ environments `home.json`, validated first and replaced in one transaction
 stored on top of the model (`GET/PUT /api/homes/:homeId/settings`, [userdata.md](userdata.md#home-settings)),
 and `GET /api/homes/:id` and the export return the model with it applied.
 
-```sh
-pnpm db:seed                                   # data/homes/home.json (or SEED_FILE)
-pnpm db:seed path/to/other-home.json           # another file; relative to where pnpm runs
-pnpm db:seed data/homes/home.json --replace       # overwrite an existing home with the same id
-SEED_FILE=../../data/homes/other.json pnpm dev # default for start-up and db:seed (relative to apps/api)
-```
+- `pnpm db:seed`: data/homes/home.json (or SEED_FILE)
+- `pnpm db:seed path/to/other-home.json`: another file; relative to where pnpm runs
+- `pnpm db:seed data/homes/home.json --replace`: overwrite an existing home with the same id
+- `SEED_FILE=../../data/homes/other.json pnpm dev`: default for start-up and db:seed (relative to apps/api)
 
 Stop `pnpm dev` first when using PGlite (one process per data directory). With the api running,
 use HTTP instead:

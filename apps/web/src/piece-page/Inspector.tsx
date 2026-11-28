@@ -101,7 +101,7 @@ function Framer({
     return () => {
       resetRef.current = undefined;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- frames the piece again only for a new key or view
   }, [key, controls, get, resetRef, view]);
   return null;
 }

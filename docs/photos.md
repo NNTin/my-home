@@ -217,11 +217,10 @@ Staging and production each have their own database and so their own photos. The
 To promote photos to production, an agent or the owner runs the copy tool **when asked**; nothing copies
 automatically:
 
-```sh
-S=.claude/skills/my-home-environments/scripts
-$S/photos-copy.sh staging production --dry-run            # what would be copied
-$S/photos-copy.sh staging production --since 2026-11-01T00:00:00Z
-```
+With `S=.claude/skills/my-home-environments/scripts`:
+
+- `$S/photos-copy.sh staging production --dry-run`: what would be copied
+- `$S/photos-copy.sh staging production --since 2026-11-01T00:00:00Z`
 
 A copied photo keeps its id, pose, time, captured room, note, tags, sensor snapshot and subjects (the
 destination resolves them against its own model). A photo with subjects cannot be copied to an environment
@@ -329,19 +328,17 @@ When refining the model and unsure about a wall, a room, an opening or a piece o
 first, and ask for a new one rather than guessing**. Scripts (see the
 [skill](../.claude/skills/my-home-environments/SKILL.md)):
 
-```sh
-S=.claude/skills/my-home-environments/scripts
-$S/photos.sh staging list --room souterrain-kitchen                  # metadata with poses
-$S/photos.sh staging download --near 4.5,-6,2 --dir /tmp/photos      # <id>.webp + <id>.json, outside the repo
-$S/photos.sh staging annotate <photo-id> --note "window is 1.2 m wide" --tag window
-$S/photo-requests.sh staging create --room souterrain-kitchen --at 11,-9 --heading-deg 0 \
-  --reason "How far is the window from the east wall?"
-$S/photo-requests.sh staging create --subject use:souterrain-kitchen-window --reason "Is it a tilt-turn window?"
-$S/photos.sh staging list --subject use:souterrain-kitchen-window    # photos of that window
-$S/photos.sh staging annotate <photo-id> --subject use:souterrain-kitchen-window   # link (--no-subject unlinks)
-$S/photo-requests.sh staging list                                    # open requests
-$S/photo-requests.sh staging close <request-id> [--photo <photo-id>] # cancel, or fulfil with a photo
-```
+With `S=.claude/skills/my-home-environments/scripts`:
+
+- `$S/photos.sh staging list --room souterrain-kitchen`: metadata with poses
+- `$S/photos.sh staging download --near 4.5,-6,2 --dir /tmp/photos`: `<id>.webp` + `<id>.json`, outside the repo
+- `$S/photos.sh staging annotate <photo-id> --note "window is 1.2 m wide" --tag window`
+- `$S/photo-requests.sh staging create --room souterrain-kitchen --at 11,-9 --heading-deg 0 --reason "How far is the window from the east wall?"`
+- `$S/photo-requests.sh staging create --subject use:souterrain-kitchen-window --reason "Is it a tilt-turn window?"`
+- `$S/photos.sh staging list --subject use:souterrain-kitchen-window`: photos of that window
+- `$S/photos.sh staging annotate <photo-id> --subject use:souterrain-kitchen-window`: link (--no-subject unlinks)
+- `$S/photo-requests.sh staging list`: open requests
+- `$S/photo-requests.sh staging close <request-id> [--photo <photo-id>]`: cancel, or fulfil with a photo
 
 - Download photos to a temporary directory or the session's artifact directory, **never into the repository**.
 - Record what a photo showed in the model as a dimension's `source: "estimated-from-photo"` and a `note` naming

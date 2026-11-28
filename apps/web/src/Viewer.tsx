@@ -324,7 +324,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     if (back) return back;
     const pose = startPose(model, world) ?? { x: 0, z: 0, y: 0, yaw: 0 };
     return { ...pose, pitch: 0 };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the figure starts once per model and must not jump when the world changes
   }, [model]);
   const walking = walkView !== undefined;
   const walk = useWalk(world, start, walking);

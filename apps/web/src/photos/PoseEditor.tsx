@@ -83,7 +83,7 @@ export function PoseEditor({ photo, photos, onDraft, api = photosApi }: Props) {
   }
   useEffect(() => {
     onDraft(changed ? poseOf(photo, values) : undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- photo matters only through values, which a correction keeps
   }, [changed, values, onDraft]);
   useEffect(() => () => onDraft(undefined), [onDraft]);
   useEffect(() => {

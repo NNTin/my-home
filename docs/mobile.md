@@ -260,13 +260,12 @@ Tests: `apps/web/src/Mobile.test.tsx` (the furniture through the app, with `stub
 
 ## Testing on an environment
 
-```sh
-S=.claude/skills/my-home-environments/scripts
-$S/mobile-smoke.sh staging                                  # phone layout, touch, upright and across
-$S/screenshot.sh staging --viewport 390x844 --touch --path '/?hints=off'   # the default view on a phone
-$S/screenshot.sh staging --viewport 390x844 --touch --path '/?panel=furniture&sheet=full'
-$S/screenshot.sh staging --viewport 844x390 --touch --path '/?panel=view'
-```
+With `S=.claude/skills/my-home-environments/scripts`:
+
+- `$S/mobile-smoke.sh staging`: phone layout, touch, upright and across
+- `$S/screenshot.sh staging --viewport 390x844 --touch --path '/?hints=off'`: the default view on a phone
+- `$S/screenshot.sh staging --viewport 390x844 --touch --path '/?panel=furniture&sheet=full'`
+- `$S/screenshot.sh staging --viewport 844x390 --touch --path '/?panel=view'`
 
 `mobile-smoke.sh` checks that a fresh visit is in view mode and that a drag there moves nothing, then taps Edit, places, drags, rotates, duplicates and deletes a furniture item with real touch events. Every
 placement write is answered inside the browser (route interception), so it changes nothing on the environment. Headless Chromium says nothing

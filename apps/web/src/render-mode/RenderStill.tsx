@@ -78,7 +78,7 @@ export function RenderStill({
     if (failed === undefined) return;
     onNotice('The render could not be made');
     onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports a failure once, whatever the handlers' identity
   }, [failed]);
 
   useEffect(() => {

@@ -19,18 +19,17 @@ above all: the exterior is fixed, only the souterrain interior is in scope, furn
 types, and placements, overrides and notes come from the seed in git (`data/homes/home.seed.json`): what you set on
 staging is a draft until it is exported into a PR, and the next deploy of any branch overwrites it.
 
-```sh
-P=.claude/skills/my-home-photo-modelling/scripts
-$P/tools.sh check                                   # ImageMagick, font, python3, Playwright, optional OpenCV
-$P/fetch.sh staging --grid <photo-id>...            # temp dir: <id>.jpg to view, <id>.grid.png to read pixels
-$P/fetch.sh staging -- --near 11,-8,3 --level souterrain   # every photo near a spot (photos.sh list filters)
-$P/grid.sh <id>.webp crop.png --crop 600x400+900+1200 --zoom 200   # zoom into a detail, labels stay original px
-$P/overlay-shots.sh staging <photo-id>...           # "view from here": <id8>-model.png and <id8>-overlay.png
-python3 -I $P/measure.py spec.json                  # calibrate the camera, cast pixels onto floor/wall planes
-$P/pose.sh staging set <photo-id> --from out.json --reason "measure.py: corridor VP + verticals"   # correct a pose
-$P/pose.sh staging set <photo-id> --x 6.63 --z -6.74 --reason "onto the refitted layout"   # move it (y stays)
-$P/pose.sh staging history <photo-id>               # who changed the pose, when; undo <photo-id> <change-id>
-```
+With `P=.claude/skills/my-home-photo-modelling/scripts`:
+
+- `$P/tools.sh check`: ImageMagick, font, python3, Playwright, optional OpenCV
+- `$P/fetch.sh staging --grid <photo-id>...`: temp dir: `<id>.jpg` to view, `<id>.grid.png` to read pixels
+- `$P/fetch.sh staging -- --near 11,-8,3 --level souterrain`: every photo near a spot (photos.sh list filters)
+- `$P/grid.sh <id>.webp crop.png --crop 600x400+900+1200 --zoom 200`: zoom into a detail, labels stay original px
+- `$P/overlay-shots.sh staging <photo-id>...`: "view from here": `<id8>-model.png` and `<id8>-overlay.png`
+- `python3 -I $P/measure.py spec.json`: calibrate the camera, cast pixels onto floor/wall planes
+- `$P/pose.sh staging set <photo-id> --from out.json --reason "measure.py: corridor VP + verticals"`: correct a pose
+- `$P/pose.sh staging set <photo-id> --x 6.63 --z -6.74 --reason "onto the refitted layout"`: move it (y stays)
+- `$P/pose.sh staging history <photo-id>`: who changed the pose, when; then `undo <photo-id> <change-id>`
 
 ## Workflow
 
