@@ -5,10 +5,7 @@ import { fakeApi, homeSummary } from '../test/fakeApi';
 import { stubScreen } from '../test/screen';
 import { renderRequest } from './RenderMode';
 
-// jsdom has no WebGL: the canvas is a stub.
 vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
-// The lazy chunk: a browser without WebGPU must never ask for it. A module is evaluated once a
-// file, so what is counted is each time the app reaches into the chunk for one of its parts.
 const loaded = vi.hoisted(() => ({ count: 0 }));
 vi.mock('../render-mode/render-path', () => {
   const Gate = () => <div data-testid="gate" />;
@@ -124,7 +121,6 @@ describe('"Render" in the Views control', () => {
     );
     expect(loaded.count).toBe(0);
     expect(screen.queryByTestId('still')).toBeNull();
-    // Render mode is off again, and the view is the one it was.
     await waitFor(() => expect(renderButton()).toHaveAttribute('aria-pressed', 'false'));
     expect(screen.getByRole('radio', { name: 'Cutaway' })).toHaveAttribute('aria-checked', 'true');
     expect(new URLSearchParams(window.location.search).get('view')).toBe('cutaway');
@@ -147,7 +143,6 @@ describe('"Render" in the Views control', () => {
     expect(loaded.count).toBeGreaterThan(0);
     expect(still).toHaveAttribute('data-name', 'section');
     expect(renderButton()).toHaveAttribute('aria-pressed', 'true');
-    // "Close": back in the view it was, render mode off.
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByTestId('still')).toBeNull());
     expect(renderButton()).toHaveAttribute('aria-pressed', 'false');

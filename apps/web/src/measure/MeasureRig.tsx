@@ -13,14 +13,11 @@ import {
 import { projectLabel } from '../geom/projectLabel';
 import type { Measurement, Point } from './measure';
 
-/** A press that moved further than this many pixels turned the view: not a pick. */
 const CLICK_SLOP = 6;
-/** A point's radius and the span's half width on screen, in CSS pixels. */
 const MARKER_PX = 6;
 const SPAN_PX = 1.5;
 const UP = new Vector3(0, 1, 0);
 
-/** The size of one CSS pixel of the view at a point in the scene, in metres. */
 function pixelAt(camera: Camera, height: number, at: Vector3): number {
   if (camera instanceof PerspectiveCamera) {
     const fov = (camera.fov * Math.PI) / 180;
@@ -31,7 +28,6 @@ function pixelAt(camera: Camera, height: number, at: Vector3): number {
   return 0.01;
 }
 
-/** Whether the object is drawn and part of the model: not hidden, not a marker, a letter or this tool's span. */
 function modelPart(object: Object3D) {
   for (let o: Object3D | null = object; o; o = o.parent) {
     if (!o.visible || o.userData.overlay === true) return false;
@@ -39,10 +35,6 @@ function modelPart(object: Object3D) {
   return 'isMesh' in object;
 }
 
-/**
- * The point of the model a ray meets first, or undefined (the sky, the ground's edge, a marker only). The camera
- * goes with the ray: the scene's sprites (the compass letters) cannot be hit without it.
- */
 export function pickPoint(scene: Object3D, camera: Camera, ndc: Vector2): Point | undefined {
   const raycaster = new Raycaster();
   raycaster.setFromCamera(ndc, camera);
@@ -53,16 +45,10 @@ export function pickPoint(scene: Object3D, camera: Camera, ndc: Vector2): Point 
 
 type Press = Pick<PointerEvent, 'button' | 'pointerId' | 'clientX' | 'clientY'>;
 
-/**
- * A pick by mouse, pen or touch: a press and a release of the same pointer that barely moved. A drag still turns the
- * view, a second finger (a pinch) is not the first one, and a press the browser took over (pointercancel) picks
- * nothing.
- */
 export function clickPicker(at: (x: number, y: number) => void) {
   let press: { id: number; x: number; y: number } | undefined;
   return {
     down(e: Press) {
-      // Another pointer while one is down: a pinch, no pick. The same one again: its release went elsewhere.
       if (press && press.id !== e.pointerId) return void (press = undefined);
       press = e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : undefined;
     },
@@ -80,11 +66,8 @@ export function clickPicker(at: (x: number, y: number) => void) {
 
 export interface MeasureRigProps {
   points: Measurement;
-  /** A pick: the point, or undefined where the ray met nothing of the model. */
   onPick(point: Point | undefined): void;
-  /** Picks at a place of the view given as fractions of its size (the keyboard's cross). */
   pickRef: RefObject<((x: number, y: number) => void) | undefined>;
-  /** The distance's label outside the canvas, placed beside the span's middle every frame. */
   labelRef: RefObject<HTMLElement | null>;
 }
 
@@ -118,11 +101,8 @@ export function MeasureRig({ points, onPick, pickRef, labelRef }: MeasureRigProp
     };
   }, [gl, camera, scene, pickRef]);
 
-  // Frames are drawn on demand: a new point asks for one.
   useEffect(() => invalidate(), [invalidate, points]);
 
-  // The points and the span keep their size on screen, near or far: scaled every frame drawn by the size of a pixel
-  // where they are. The label goes beside the span's middle, as the room names are placed.
   const markers = useRef<(Mesh | null)[]>([]);
   const span = useRef<Mesh>(null);
   const scratch = useMemo(() => ({ a: new Vector3(), b: new Vector3(), mid: new Vector3() }), []);

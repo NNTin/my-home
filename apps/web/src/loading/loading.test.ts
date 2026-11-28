@@ -11,7 +11,6 @@ import {
   stopLoading,
 } from './loading';
 
-/** progress.js's element, as far as the loading screen uses it. */
 class FakeProgress extends HTMLElement {
   values: number[] = [];
   resets = 0;
@@ -97,7 +96,6 @@ describe('the loading screen', () => {
     beginLoading('viewer');
     finishViewer();
     expect(last()).toBe(1);
-    // Until the bar itself has reached the end, it stays.
     vi.advanceTimersByTime(HOLD_MS + LEAVE_MS);
     expect(boot()).not.toBeNull();
     bar().dispatchEvent(new CustomEvent('sakuga:done'));
@@ -128,7 +126,6 @@ describe('the loading screen', () => {
   it('stopping one plan leaves the load of another alone', () => {
     beginLoading('viewer');
     beginLoading('page');
-    // The viewer's cleanup runs after the page's lazy chunk was asked for, in the same commit.
     stopLoading('viewer');
     expect(boot()).not.toBeNull();
     stopLoading('page');
@@ -160,7 +157,6 @@ describe('the loading screen', () => {
     expect(later).toHaveBeenCalledWith(HOLD_MS, expect.any(Function));
     vi.advanceTimersByTime(HOLD_MS);
     expect(run).not.toHaveBeenCalled();
-    // The core's clock runs it; cancelled before, it does nothing.
     later.mock.calls[0]![1]();
     expect(run).toHaveBeenCalledOnce();
     cancel();
@@ -171,10 +167,8 @@ describe('the loading screen', () => {
   it('leaves no wait behind once a load that ended is reset', () => {
     beginLoading('page');
     loadingProgress('page');
-    // The bar has played its end: the card waits HOLD_MS for its ドン!, on a timer here.
     bar().dispatchEvent(new Event('sakuga:done'));
     expect(vi.getTimerCount()).toBeGreaterThan(0);
-    // The test setup's teardown: nothing may fire once jsdom is gone.
     resetLoadingForTests();
     expect(vi.getTimerCount()).toBe(0);
   });

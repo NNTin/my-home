@@ -3,19 +3,14 @@ import { box } from '../catalog/parts';
 import type { Part, PieceContext } from '../catalog/types';
 import { STUB_HEAD, STUB_SIDE, WALL_COLOR } from './section';
 
-/** The ceiling's colour in the viewer. */
 const CEILING_COLOR = '#f1efe9';
-/** A stand-in worktop under a piece that stands on one (the microwave). */
 const WORKTOP_COLOR = '#6b5a4a';
 const WALL_THICKNESS = 0.1;
 const CEILING_THICKNESS = 0.12;
 
 export interface MountingStage {
-  /** Drawn around the piece and not framed: a wall behind, a ceiling above, a worktop below. */
   context: Part[];
-  /** The floor under the piece (at its type's elevation), or undefined (a ceiling piece). */
   ground: number | undefined;
-  /** The camera looks up at a ceiling piece. */
   from: 'above' | 'below';
 }
 
@@ -65,7 +60,6 @@ export function mountingStage(type: CatalogType, ctx: PieceContext): MountingSta
   }
 }
 
-/** "Stands on the floor", "Hangs on a wall, its bottom 133.0 cm above the floor", … */
 export function mountingText(type: CatalogType): string {
   if (isOutdoorKind(type)) {
     return type.footprint === 'none'

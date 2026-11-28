@@ -14,9 +14,6 @@ import {
 import { finishListing } from '@my-home/shared/finish-listing';
 import { describe, expect, it } from 'vitest';
 
-// The texture files against the finish definitions and the manifest (docs/design/realistic-render.md
-// §5.3, §10.2). The files are only read from disk here: no texture is decoded or loaded.
-
 const here = fileURLToPath(new URL('.', import.meta.url));
 const texturesDir = join(here, 'textures');
 
@@ -36,7 +33,6 @@ const facts: FileFacts = new Map(
 );
 const listed = finishes.finishes.flatMap(textureFiles).map((f) => f.path);
 const manifest = readFileSync(join(here, 'ASSETS.md'), 'utf8');
-/** The manifest's rows: path → SHA-256. */
 const rows = new Map(
   [...manifest.matchAll(/^\| `([^`]+)`\s*\|[^|]*\| `([0-9a-f]{64})`\s*\|$/gm)].map((m) => [
     m[1]!,
@@ -54,7 +50,6 @@ describe('the texture files', () => {
       const data = readFileSync(join(texturesDir, path));
       expect(data.subarray(0, 4).toString('latin1'), path).toBe('RIFF');
       expect(data.subarray(8, 12).toString('latin1'), path).toBe('WEBP');
-      // A lossy file: the frame header of the VP8 chunk holds the size (14 bits each).
       expect(data.subarray(12, 16).toString('latin1'), path).toBe('VP8 ');
       const size = Number(/-(\d+)\.webp$/.exec(path)![1]);
       expect([data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff], path).toEqual([
@@ -72,7 +67,6 @@ describe('ASSETS.md', () => {
   });
 
   it('is what the definitions and the files generate (run `pnpm finishes:manifest`)', () => {
-    // Prettier pads the tables: compare without the padding.
     const bare = (text: string) =>
       text
         .split('\n')

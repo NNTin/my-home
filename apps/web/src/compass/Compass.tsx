@@ -14,7 +14,6 @@ export function CompassRose({
 }: {
   roseRef: RefObject<HTMLElement | null>;
   onNorthUp(): void;
-  /** A phone's: 60 px, the compact line. */
   compact?: boolean;
   clear?: boolean;
 }) {
@@ -23,7 +22,6 @@ export function CompassRose({
   useEffect(() => {
     latest.current = onNorthUp;
   });
-  // The element, handed to the scene's ref (it turns it), with its click listened to.
   const [host, setHost] = useHost<HTMLElement>();
   useEffect(() => {
     roseRef.current = host;
@@ -32,7 +30,6 @@ export function CompassRose({
     host.addEventListener('click', click);
     return () => {
       host.removeEventListener('click', click);
-      // Unmounted: the scene no longer turns an element that is gone.
       if (roseRef.current === host) roseRef.current = null;
     };
   }, [host, roseRef]);
@@ -46,24 +43,17 @@ export function CompassRose({
   });
 }
 
-/** The HUD compass rose and the home's north, for views the orbit controls do not drive. */
 export interface RoseTarget {
   ref: RefObject<HTMLElement | null>;
-  /** `building.northBearing`. */
   northBearing: number;
 }
 
-/**
- * Turns the rose for a camera that looks along a plan yaw (first person, "view from here"). The
- * orbit tracker below only hears the orbit controls, which are off in those views.
- */
 export function turnRose(rose: RoseTarget, yaw: number) {
   const value = `${compassRotation(rose.northBearing, yaw)}deg`;
   const style = rose.ref.current?.style;
   if (style && style.getPropertyValue('--rose') !== value) style.setProperty('--rose', value);
 }
 
-/** What the tracker needs from drei's OrbitControls (three-stdlib). */
 interface Controls {
   target: Vector3;
   getAzimuthalAngle(): number;
@@ -72,10 +62,6 @@ interface Controls {
   removeEventListener(type: 'change', listener: () => void): void;
 }
 
-/**
- * Inside the canvas: reports the compass rotation whenever the orbit camera moves and provides
- * the north-up action. Writes to the DOM directly so orbiting does not re-render React.
- */
 export function CompassTracker({
   northBearing,
   roseRef,
@@ -112,7 +98,6 @@ export function CompassTracker({
   return null;
 }
 
-/** A letter on a round, translucent badge that always faces the camera. */
 function MarkerSprite({ marker }: { marker: CompassMarker }) {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -146,14 +131,9 @@ export function CompassMarkers({
   hidden = false,
 }: {
   markers: CompassMarker[];
-  /**
-   * Not drawn for now (a named view). They stay in the scene: taking them out would free their
-   * shader program, and bringing them back would compile it again (§4.5).
-   */
   hidden?: boolean;
 }) {
   return (
-    // Not part of an exported image (§7.4).
     <group visible={!hidden} userData={{ overlay: true }}>
       {markers.map((m) => (
         <MarkerSprite key={m.label} marker={m} />

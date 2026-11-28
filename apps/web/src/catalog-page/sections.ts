@@ -1,6 +1,5 @@
 import type { CatalogKind, CatalogType } from '@my-home/shared';
 
-/** The headings of the catalogue, one per kind, in this order. */
 export const KIND_TITLES: Record<CatalogKind, string> = {
   openings: 'Windows & doors',
   furniture: 'Furniture',
@@ -9,7 +8,6 @@ export const KIND_TITLES: Record<CatalogKind, string> = {
 };
 
 export interface CatalogGroup {
-  /** Furniture and fixtures: the category ("Bed room", "Lighting", …); openings have one unnamed group. */
   name?: string;
   types: CatalogType[];
 }
@@ -20,7 +18,6 @@ export interface CatalogSection {
   groups: CatalogGroup[];
 }
 
-/** Whether a type matches the search: name, description, type id or category, any case. */
 export function matches(type: CatalogType, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (q === '') return true;
@@ -29,11 +26,6 @@ export function matches(type: CatalogType, query: string): boolean {
   );
 }
 
-/**
- * The catalogue as the page lists it: a section per kind; openings in catalogue order (windows,
- * doors, gates), furniture and fixtures by category and then by name, as the furniture panel does. Sections
- * and groups without a match are left out.
- */
 export function catalogSections(types: readonly CatalogType[], query = ''): CatalogSection[] {
   const found = types.filter((t) => matches(t, query));
   return (Object.keys(KIND_TITLES) as CatalogKind[]).flatMap((kind): CatalogSection[] => {
@@ -57,5 +49,4 @@ export function catalogSections(types: readonly CatalogType[], query = ''): Cata
   });
 }
 
-/** "1 use", "14 uses". */
 export const usesText = (n: number) => `${n} ${n === 1 ? 'use' : 'uses'}`;

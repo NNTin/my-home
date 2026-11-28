@@ -24,7 +24,6 @@ describe('the viewer’s actions', () => {
     expect(actionFor('Shift+w', 'orbit')?.id).toBe('walk');
     expect(actionFor('Escape', 'walk')?.id).toBe('escape');
     expect(actionFor('?', 'edit')?.id).toBe('help');
-    // Duplicate is Shift+D; Ctrl+D is the browser's bookmark and nobody's here.
     expect(actionFor('Shift+d', 'edit')?.id).toBe('duplicate');
     expect(actionFor('Mod+d', 'edit')).toBeUndefined();
     expect(actionFor('Mod+Shift+z', 'edit')?.id).toBe('redo');
@@ -32,7 +31,6 @@ describe('the viewer’s actions', () => {
     expect(actionFor('Delete', 'edit')?.id).toBe('delete');
     expect(actionFor('Backspace', 'edit')?.id).toBe('delete');
     expect(actionFor('Backspace', 'orbit')).toBeUndefined();
-    // Held movement is the walk's own, never a command.
     expect(actionFor('w', 'walk')).toBeUndefined();
   });
 
@@ -48,7 +46,6 @@ describe('the viewer’s actions', () => {
     editable.contentEditable = 'true';
     Object.defineProperty(editable, 'isContentEditable', { value: true });
     expect(keptByTarget(event(editable))).toBe(true);
-    // A Sakuga element's own field: the composed path's first target is in its shadow root.
     const host = document.createElement('div');
     const inner = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('input'));
     expect(keptByTarget(event(inner))).toBe(true);

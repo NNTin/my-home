@@ -8,7 +8,6 @@ export function SelectionLabel({
   tone,
 }: {
   name: string;
-  /** The inspector is open. */
   open: boolean;
   onToggle(): void;
   tone: 'dark' | 'light';

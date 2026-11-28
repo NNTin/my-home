@@ -37,7 +37,6 @@ describe('sheetSize', () => {
     expect(sheetSize('collapsed', false)).toBe('var(--sheet-collapsed)');
     expect(sheetSize('half', false)).toBe('50%');
     expect(sheetSize('full', false)).toBe('100%');
-    // At the side the 3D view keeps most of the width.
     expect(sheetSize('half', true)).toBe('45%');
     expect(sheetSize('full', true)).toBe('80%');
   });
@@ -45,13 +44,11 @@ describe('sheetSize', () => {
 
 describe('nearestSnap', () => {
   it('picks the snap point closest to where the drag ended', () => {
-    // 700 px of space, a 56 px tab bar: collapsed 56, half 350, full 700.
     expect(nearestSnap(80, 700, 56, false)).toBe('collapsed');
     expect(nearestSnap(202, 700, 56, false)).toBe('collapsed');
     expect(nearestSnap(204, 700, 56, false)).toBe('half');
     expect(nearestSnap(500, 700, 56, false)).toBe('half');
     expect(nearestSnap(560, 700, 56, false)).toBe('full');
-    // At the side of an 844 px wide screen: collapsed 64, half 380, full 675.
     expect(nearestSnap(300, 844, 64, true)).toBe('half');
     expect(nearestSnap(600, 844, 64, true)).toBe('full');
   });
@@ -83,7 +80,6 @@ describe('Sheet', () => {
 
     fireEvent.click(tab(/Furniture/));
     expect(snapOf()).toBe('collapsed');
-    // The panel keeps its tab for the next time.
     expect(tab(/Furniture/)).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -116,7 +112,6 @@ describe('Sheet', () => {
     tab('View').focus();
     fireEvent.keyDown(tab('View'), { key: 'ArrowRight' });
     expect(tab(/Furniture/)).toHaveFocus();
-    // Moving the focus opens nothing by itself.
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Content of view');
     fireEvent.keyDown(tab(/Furniture/), { key: 'ArrowRight' });
     expect(tab('View')).toHaveFocus();
@@ -140,7 +135,6 @@ describe('Sheet', () => {
   });
 
   describe('dragging the tab bar', () => {
-    /** Layout for jsdom: 700 px of space, a 56 px bar, and the sheet at its inline size. */
     const layOut = (axis: 'height' | 'width', collapsed: number, available: number) =>
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
         this: HTMLElement,
@@ -161,7 +155,6 @@ describe('Sheet', () => {
 
       fireEvent(tab('View'), pointerEvent('pointerdown', 100, 680));
       fireEvent(bar, pointerEvent('pointermove', 100, 420));
-      // 260 px up from a 56 px bar.
       expect(sheet().style.height).toBe('316px');
       expect(sheet()).toHaveClass('dragging');
 
@@ -170,10 +163,8 @@ describe('Sheet', () => {
       expect(sheet().style.height).toBe('');
       expect(sheet()).not.toHaveClass('dragging');
 
-      // The click that ends the drag does not also close the tab under the finger.
       fireEvent.click(tab('View'));
       expect(snapOf()).toBe('half');
-      // The next tap is a tap again.
       fireEvent.click(tab('View'));
       expect(snapOf()).toBe('collapsed');
     });
@@ -184,7 +175,6 @@ describe('Sheet', () => {
       const bar = tab('View').closest('.sheet-bar')!;
       fireEvent(bar, pointerEvent('pointerdown', 100, 680));
       fireEvent(bar, pointerEvent('pointermove', 100, -400));
-      // Never larger than the space it has.
       expect(sheet().style.height).toBe('700px');
       fireEvent(bar, pointerEvent('pointerup', 100, -400));
       expect(snapOf()).toBe('full');
@@ -214,20 +204,16 @@ describe('Sheet', () => {
       const body = screen.getByRole('tabpanel');
       const mouse = (buttons: number) => ({ pointerType: 'mouse', buttons });
 
-      // A press on a tab, a small move down into the panel, and the release there: the bar
-      // never sees the pointer go up.
       fireEvent(tab('View'), pointerEvent('pointerdown', 100, 380, 1, mouse(1)));
       fireEvent(body, pointerEvent('pointermove', 100, 384, 1, mouse(1)));
       fireEvent(body, pointerEvent('pointerup', 100, 384, 1, mouse(0)));
 
-      // Moving the mouse over the bar with no button down drags nothing.
       fireEvent(bar, pointerEvent('pointermove', 100, 200, 1, mouse(0)));
       fireEvent(bar, pointerEvent('pointermove', 100, 100, 1, mouse(0)));
       expect(sheet().style.height).toBe('');
       expect(sheet()).not.toHaveClass('dragging');
       expect(snapOf()).toBe('half');
 
-      // And the next drag is a drag: from the 56 px the layout reports, 300 px up.
       fireEvent(bar, pointerEvent('pointerdown', 100, 400, 1, mouse(1)));
       fireEvent(bar, pointerEvent('pointermove', 100, 100, 1, mouse(1)));
       expect(sheet().style.height).toBe('356px');
@@ -242,11 +228,9 @@ describe('Sheet', () => {
       const bar = tab('View').closest('.sheet-bar')!;
       const mouse = (buttons: number) => ({ pointerType: 'mouse', buttons });
       fireEvent(bar, pointerEvent('pointerdown', 100, 680, 1, mouse(1)));
-      // No pointerup at all; the mouse comes back with no button down.
       fireEvent(bar, pointerEvent('pointermove', 100, 300, 1, mouse(0)));
       expect(sheet().style.height).toBe('');
       expect(snapOf()).toBe('collapsed');
-      // A stale press does not block the next one either.
       fireEvent(bar, pointerEvent('pointerdown', 100, 680, 1, mouse(1)));
       fireEvent(bar, pointerEvent('pointerdown', 100, 680, 1, mouse(1)));
       fireEvent(bar, pointerEvent('pointermove', 100, 380, 1, mouse(1)));

@@ -17,14 +17,11 @@ import type { Part } from '../catalog/types';
 import { finishMaterials } from '../finishes/materials';
 import { batches, shapeGeometry } from '../scene/batches';
 
-/** Thumbnails are square, this many pixels a side. */
 export const THUMBNAIL_SIZE = 256;
 
 const FOV = 30;
-/** Three-quarter view: from the front (+z), a little right and above. */
 const VIEW = new Vector3(0.9, 0.7, 1.6).normalize();
 
-/** The one offscreen renderer: a phone allows only a few WebGL contexts per page. */
 let renderer: WebGLRenderer | undefined;
 
 function getRenderer(): WebGLRenderer {
@@ -39,7 +36,6 @@ function getRenderer(): WebGLRenderer {
   created.setPixelRatio(1);
   created.setSize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, false);
   created.setClearColor(0x000000, 0);
-  // As in the viewer (R3F's default).
   created.toneMapping = ACESFilmicToneMapping;
   canvas.addEventListener('webglcontextlost', () => {
     if (renderer === created) renderer = undefined;
@@ -48,42 +44,29 @@ function getRenderer(): WebGLRenderer {
   return created;
 }
 
-/**
- * A mesh per part, with the part's own colour and transform. The viewer merges a piece's parts
- * (`PartsMesh`); a thumbnail is drawn once and cached, so it keeps the simple way.
- */
 function partMesh(part: Part): Mesh {
-  // No shadows here: only the material settings the part sets.
   const settings = Object.fromEntries(
     Object.entries(part.material ?? {}).filter(
       ([key, value]) => value !== undefined && key !== 'castShadow' && key !== 'receiveShadow',
     ),
   );
-  // The viewer's own geometry of the part's shape (`scene/batches.ts`).
   const { shape, closed } = partShape(part);
   const mesh = new Mesh(
     shapeGeometry(shape),
     new MeshStandardMaterial({
       color: part.color,
       ...settings,
-      // An open skin (a lathed shade) is seen from both sides.
       ...(!closed && { side: DoubleSide }),
     }),
   );
   mesh.position.set(...part.center);
-  // The tilt about the part's own x first, then the turn about y (as the draw list's `transform`).
   mesh.rotation.set(part.rotationX ?? 0, part.rotationY, 0, 'YXZ');
   if (part.shape === 'cylinder') mesh.scale.set(1, 1, part.size[2] / part.size[0]);
   return mesh;
 }
 
-/** A thumbnail waits this long for the textures of its finishes, then draws their tints. */
 const TEXTURE_WAIT_MS = 10_000;
 
-/**
- * The parts that name a finish (§5.7), merged as the viewer merges them, with the finish's
- * material: its roughness, its metalness and, once the files are here, its texture.
- */
 async function finishMeshes(parts: readonly Part[]): Promise<Mesh[]> {
   const items = partItems(parts, '', { kind: 'placement', id: '' }).filter(
     (item) => item.finish !== PART_FINISH,
@@ -105,12 +88,10 @@ async function finishMeshes(parts: readonly Part[]): Promise<Mesh[]> {
   return batches(items).map((b) => new Mesh(b.geometry, set.material(b.finish, b.material)));
 }
 
-/** Renders the parts with a fixed light and a three-quarter camera into a transparent PNG. */
 export async function renderThumbnail(parts: readonly Part[]): Promise<Blob> {
   const gl = getRenderer();
   const scene = new Scene();
   const meshes = parts.filter((p) => p.material?.finish === undefined).map(partMesh);
-  // Their materials are the finishes' own, shared with the pages: only the geometry is freed.
   const finished = await finishMeshes(parts);
   scene.add(...meshes, ...finished);
   scene.add(new AmbientLight(0xffffff, 1.1));

@@ -1,5 +1,3 @@
-/* The catalogue pages (a chunk of their own, like their code). Base page styles: styles.css. */
-
 .catalog-search {
   flex: 1 1 14rem;
   min-width: 0;
@@ -24,7 +22,6 @@
   color: var(--sk-dim);
 }
 
-/* A notice: ink text on paper with a pink shadow (§3.2). */
 .catalog-notice {
   margin: 1rem 0 0;
   padding: 0.5rem 0.75rem;
@@ -51,7 +48,6 @@
   height: 100%;
 }
 
-/* A type is a paper card (sakuga-card, §5.9): its ink line and hard shadow are the element's. */
 .catalog-card sakuga-card::part(card),
 .catalog-card sakuga-card[data-fallback] {
   display: flex;
@@ -109,7 +105,6 @@
   font-size: 0.8125rem;
 }
 
-/* Finishes: cards like the types', but not links. */
 .catalog-note {
   margin: 0 0 0.75rem;
   max-width: 60ch;
@@ -144,7 +139,6 @@
   font-size: 0.8125rem;
 }
 
-/* A link in a sentence. */
 .catalog-card .finish-source a {
   color: inherit;
   text-decoration: underline;

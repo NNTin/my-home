@@ -6,11 +6,6 @@ interface ToggleClass {
   warm(): void;
 }
 
-/**
- * The painted toggle's frames (docs/design/hud.md §9.3): once the loading screen has gone, the two rest frames
- * (8 kB); then, on idle and only with effects on, all 43 (346 kB), so the first flip plays the drawing. Until the
- * rest frames are there, each toggle is a switch in CSS, and it works.
- */
 export function provideToggleFrames(): void {
   const give = () => {
     const toggle = customElements.get('sakuga-toggle') as unknown as ToggleClass | undefined;

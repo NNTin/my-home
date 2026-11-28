@@ -7,12 +7,9 @@ interface ToggleElement extends HTMLElement {
 }
 
 export interface SkToggleProps {
-  /** Its accessible name ("Edit", "Room names"). */
   label: string;
-  /** The words beside it; a click on them flips it too. Read once: the switch has the name. */
   children?: ReactNode;
   checked: boolean;
-  /** `compact`: the phone, the panel's header (the drawing at 0.6). */
   size?: 'compact';
   disabled?: boolean;
   title?: string;
@@ -20,10 +17,6 @@ export interface SkToggleProps {
   onChange(checked: boolean): void;
 }
 
-/**
- * `<sakuga-toggle>`, the painted switch (packages/sakuga-vfx/toggle, docs/design/hud.md §5.13), in a row with its
- * words. `checked` from code goes straight to the end frame; only a person's flip plays the drawing.
- */
 export function SkToggle({
   label,
   children,

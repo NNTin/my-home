@@ -50,7 +50,6 @@ describe('usePlacements', () => {
     expect(result.current.editor.selectedId).toBe('souterrain-bed-1');
     expect(api.placements.size).toBe(1);
 
-    // Undo deletes it (to the trash), redo restores it: no second create.
     act(() => result.current.dispatch({ type: 'undo' }));
     await waitFor(() => expect(api.placements.get('souterrain-bed-1')?.removedAt).not.toBeNull());
     act(() => result.current.dispatch({ type: 'redo' }));

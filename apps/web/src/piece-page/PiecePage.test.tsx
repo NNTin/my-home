@@ -7,7 +7,6 @@ import { stubScreen } from '../test/screen';
 import type { InspectorProps } from './Inspector';
 import { encodeOverrides } from './playground';
 
-// jsdom has no WebGL: the R3F inspector is a stub that exposes what it would draw.
 let inspector: InspectorProps | undefined;
 vi.mock('./Inspector', () => ({
   Inspector: (props: InspectorProps) => {
@@ -44,7 +43,6 @@ describe('the piece page', () => {
     open('/catalog/openings/window.casement?home=mock-home');
     const heading = await screen.findByRole('heading', { level: 1, name: /Casement window/ });
     expect(heading).toBeInTheDocument();
-    // The title is set in an effect, which may run a moment after the lazy page is shown.
     await waitFor(() => expect(document.title).toBe('Casement window · my-home'));
     expect(screen.getByText('Windows & doors · Window')).toBeInTheDocument();
     expect(screen.getByText(/sashes swing open on side hinges/)).toBeInTheDocument();
@@ -53,7 +51,6 @@ describe('the piece page', () => {
       '/catalog?home=mock-home',
     );
     expect(screen.getByTestId('inspector')).toBeInTheDocument();
-    // The window in its wall stub, standing on the floor under its 90 cm sill.
     expect(inspector!.context).toHaveLength(4);
     expect(inspector!.ground).toBeCloseTo(-1.5);
     expect(dimensions()).toEqual([
@@ -89,7 +86,6 @@ describe('the piece page', () => {
     expect(inspector!.context).toHaveLength(1);
     expect(inspector!.context![0]!.center[1]).toBeGreaterThan(0);
     expect(dimensions()).toEqual(['Diameter8.5 cm', 'Housing depth7.0 cm']);
-    // Its uses are loaded like furniture's (placements), and it is placed from here too.
     await screen.findByText(/uses? in this environment/);
     expect(await screen.findByRole('button', { name: 'Place…' })).toBeInTheDocument();
   });
@@ -104,7 +100,6 @@ describe('the piece page', () => {
     expect(inspector!.ground).toBeCloseTo(-1.33);
     expect(inspector!.from).toBe('above');
     const [wall] = inspector!.context!;
-    // Behind the cabinet (its back is at -depth / 2), from the floor to above its top.
     expect(wall!.center[2]).toBeLessThan(-0.35 / 2);
     expect(wall!.center[1] - wall!.size[1] / 2).toBeCloseTo(-1.33);
     expect(screen.queryByRole('button', { name: 'Section' })).not.toBeInTheDocument();
@@ -136,7 +131,6 @@ describe('the piece page', () => {
   it('swaps the 3D view for the section of an opening', async () => {
     open('/catalog/openings/window.casement');
     await screen.findByRole('heading', { level: 1, name: /Casement/ });
-    // 3D and Section are a sakuga-segmented (§4.7): its choices are radios.
     fireEvent.click(screen.getByRole('radio', { name: 'Section' }));
     expect(screen.queryByTestId('inspector')).not.toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Section' })).toHaveAttribute('aria-checked', 'true');
@@ -153,7 +147,6 @@ describe('the piece page', () => {
     expect(
       screen.getByText(/the outdoors on the left and the room on the right/),
     ).toBeInTheDocument();
-    // The section follows the playground.
     fireEvent.click(panel().getByRole('button', { name: 'More sashes' }));
     expect(svg.querySelectorAll('rect[data-role="frame"]')).toHaveLength(3);
     fireEvent.click(screen.getByRole('radio', { name: '3D' }));
@@ -166,18 +159,15 @@ describe('the piece page', () => {
     const before = inspector!.parts.length;
     const more = panel().getByRole('button', { name: 'More leaves' });
     fireEvent.click(more);
-    // A mullion, and the second leaf: four members, a handle and a pane.
     expect(inspector!.parts.length).toBe(before + 7);
     expect(dimensions()).toContain('Leaf 2 width41.0 cm');
     fireEvent.click(more);
-    // Three leaves need 120 cm; the preview hole is 100 cm.
     expect(screen.getByRole('status', { name: 'Does not fit' })).toHaveTextContent(
       '3 leaves need at least 120.0 cm, the opening is 100.0 cm',
     );
     fireEvent.change(panel().getByRole('textbox', { name: 'Frame colour, hex' }), {
       target: { value: '#eee' },
     });
-    // A colour lighter than oak: the frame is lacquer in it (a darker one would be a stain).
     expect(inspector!.parts[0]!.color).toBe('#eeeeee');
     fireEvent.click(panel().getByRole('button', { name: 'Reset to defaults' }));
     expect(inspector!.parts.length).toBe(before);
@@ -195,7 +185,6 @@ describe('the piece page', () => {
       const region = panel();
       for (const field of region.queryAllByRole('textbox'))
         fireEvent.change(field, { target: { value: '#abc' } });
-      // A sakuga-slider (its fallback here): its value set, and said, as a drag does.
       for (const slider of region.queryAllByRole('slider'))
         act(() => {
           (slider as HTMLElement & { value: string }).value = slider.getAttribute('max')!;
@@ -206,7 +195,6 @@ describe('the piece page', () => {
       expect(nonGet(api), type.id).toEqual([]);
       cleanup();
     }
-    // About 25 s of it is the 450 ms wait for each of the catalogue's types; the slider's act() costs a little more.
   }, 60_000);
 
   it('keeps the playground in ?p=, and opens a shared state', async () => {

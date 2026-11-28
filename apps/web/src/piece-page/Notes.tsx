@@ -78,10 +78,6 @@ function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
   );
 }
 
-/**
- * The free-text notes on a type (environment-wide) or on one use of a home: listed oldest first,
- * added, edited and deleted (notes only; photos are never deleted here).
- */
 export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }) {
   const id = useId();
   const [notes, setNotes] = useState<Note[]>();

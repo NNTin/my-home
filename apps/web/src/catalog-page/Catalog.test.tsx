@@ -8,7 +8,6 @@ import CatalogPage from './CatalogPage';
 import { listedFinishes, surfacesText } from './Finishes';
 import { catalogSections } from './sections';
 
-// jsdom has no WebGL: the offscreen renderer is replaced.
 const renderThumbnail = vi.hoisted(() =>
   vi.fn(() => Promise.resolve(new Blob(['png'], { type: 'image/png' }))),
 );
@@ -110,12 +109,10 @@ describe('CatalogPage', () => {
     expect(screen.getByRole('banner')).toContainElement(search());
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(document.title).toBe('Catalogue · my-home');
-    // ← Home keeps ?home= and drops the viewer's own parameters.
     expect(screen.getByRole('link', { name: '← Home' })).toHaveAttribute(
       'href',
       '/?home=mock-home',
     );
-    // Counts load: "…" until then.
     expect(section('Windows & doors').getAllByText('…').length).toBeGreaterThan(0);
     const casement = await screen.findByRole('link', { name: 'Casement window, 14 uses' });
     expect(casement).toHaveAttribute('href', '/catalog/openings/window.casement?home=mock-home');
@@ -142,7 +139,6 @@ describe('CatalogPage', () => {
       'Living room',
       'Work room',
     ]);
-    // Fixtures are a section of their own.
     expect(section('Fixtures').getByRole('link', { name: 'Downlight, 0 uses' })).toHaveAttribute(
       'href',
       '/catalog/fixtures/fixture.downlight?home=mock-home',
@@ -159,7 +155,6 @@ describe('CatalogPage', () => {
     render(<CatalogPage />);
     fireEvent.input(search(), { target: { value: 'Bed' } });
     expect(screen.queryByRole('region', { name: 'Windows & doors' })).not.toBeInTheDocument();
-    // The bed by name, the wardrobe by its category ("Bed room").
     expect(
       section('Furniture')
         .getAllByRole('link')
@@ -209,7 +204,6 @@ describe('CatalogPage', () => {
     const paint = within(cards.find((c) => c.dataset.finishId === 'paint.plain')!);
     expect(paint.getByText('A plain colour: no texture')).toBeInTheDocument();
     expect(paint.getByText(/For walls, ceilings and facades · can be tinted/)).toBeInTheDocument();
-    // Every textured finish names where its texture comes from.
     for (const finish of finishListing.filter((f) => f.texture)) {
       const card = within(cards.find((c) => c.dataset.finishId === finish.id)!);
       expect(card.getByRole('link')).toHaveAttribute('href', finish.source!.url);

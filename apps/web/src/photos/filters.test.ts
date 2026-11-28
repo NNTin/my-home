@@ -22,7 +22,6 @@ const garden = testPhoto({
   room: null,
   takenAt: '2026-03-03T23:30:00',
 });
-// Taken in a room that another branch's model renamed: the pose now lies in the "Study".
 const moved = testPhoto({
   id: 'd',
   capturedRoomId: 'souterrain-bedroom',

@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { decodeOverrides, encodeOverrides, lengthInput, normalizeHex } from './playground';
 import { DesignParams, Playground } from './Playground';
 
-/** The playground with its state, showing the overrides it would apply. */
 function Harness({ type, initial = {} }: { type: CatalogType; initial?: ParamValues }) {
   const [overrides, setOverrides] = useState(initial);
   const values = effectiveParams(type, overrides).values;
@@ -24,7 +23,6 @@ function Harness({ type, initial = {} }: { type: CatalogType; initial?: ParamVal
   );
 }
 
-/** A sakuga-slider (its fallback here): set its value and say so, as a drag does. */
 const slide = (slider: HTMLElement, value: string) =>
   act(() => {
     (slider as HTMLElement & { value: string }).value = value;
@@ -83,7 +81,6 @@ describe('Playground controls, generated from the specs', () => {
           controls += 1;
         }
       }
-      // Every input of the playground is one of those (plus "Reset to defaults").
       expect(
         document.querySelectorAll(
           '.playground input, .playground select, .playground sakuga-button, .playground sakuga-slider',
@@ -116,7 +113,6 @@ describe('choices and fractions', () => {
     slide(closed, '40');
     expect(overrides()).toEqual({ shutter: 'outside', shutterClosed: 0.4 });
     expect(closed).toHaveAttribute('aria-valuetext', '40%');
-    // Back to the default drops the override.
     fireEvent.change(playground().getByRole('combobox', { name: 'Roller shutter' }), {
       target: { value: 'none' },
     });
@@ -152,7 +148,6 @@ describe('lengths in cm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(message);
     expect(width()).toHaveAttribute('aria-invalid', 'true');
     expect(overrides()).toEqual({ width: 1.8 });
-    // Leaving the field shows the value that applies.
     fireEvent.blur(width());
     expect(width()).toHaveValue('180.0');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

@@ -19,7 +19,6 @@ import {
   useBindings,
 } from '../keys/bindings';
 
-/** What the capture is doing: listening on a slot, or holding a chord another action already has. */
 type Capture =
   | { id: ActionId; slot: number; refused?: string }
   | { id: ActionId; slot: number; chord: string; other: Action };
@@ -41,7 +40,6 @@ export function KeyboardShortcuts({ open = false }: { open?: boolean }) {
       slotsOf(a.id).some((c) => c && keyLabel(c).toLowerCase().includes(q)),
   );
 
-  // The capture: the next key press on the slot, taken from the viewer (it is a setting, not a command).
   const record = (e: KeyboardEvent, id: ActionId, slot: number) => {
     if (!capture || 'chord' in capture || capture.id !== id || capture.slot !== slot) return;
     e.preventDefault();
@@ -49,7 +47,6 @@ export function KeyboardShortcuts({ open = false }: { open?: boolean }) {
     if (e.key === 'Escape') return setCapture(undefined);
     if (e.repeat || e.nativeEvent.isComposing) return;
     const chord = chordOf(e.nativeEvent);
-    // A lone modifier: wait for the key it goes with.
     if (!chord) return;
     if (reserved(chord))
       return setCapture({ id, slot, refused: `${keyLabel(chord)} is the browser's or the page's` });
@@ -73,8 +70,6 @@ export function KeyboardShortcuts({ open = false }: { open?: boolean }) {
             if (fixed) return i === 0 ? <kbd key={i}>{text}</kbd> : null;
             return (
               <span key={i} className="shortcut-slot">
-                {/* The slot records the next key: its keydown and its focus leaving reach this span from the
-                    button (sakuga-button) inside. */}
                 <span
                   className="key-capture"
                   onKeyDown={(e) => record(e, a.id, i)}
@@ -137,7 +132,6 @@ export function KeyboardShortcuts({ open = false }: { open?: boolean }) {
               size="compact"
               variant="secondary"
               onClick={() => {
-                // One change: the other action's slot is cleared as this one is written.
                 setSlot(a.id, capture.slot, capture.chord, capture.other.id);
                 setCapture(undefined);
               }}
@@ -153,7 +147,6 @@ export function KeyboardShortcuts({ open = false }: { open?: boolean }) {
               size="compact"
               variant="secondary"
               onClick={() => {
-                // Its defaults back, taken from the other action in the same change.
                 resetAction(a.id, true);
                 setResetClash(undefined);
               }}

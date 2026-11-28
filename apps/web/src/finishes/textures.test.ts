@@ -5,12 +5,8 @@ import { finishMaterials, FinishMaterials, PLACEHOLDERS, releaseOtherDevices } f
 import { FinishTextures, type TextureEvent } from './textures';
 import { textureUrl } from './urls';
 
-// The texture loader and the materials of finishes (docs/design/realistic-render.md §4.4, §4.5,
-// §5.3). No file is fetched and nothing is drawn: `load` is a fake.
-
 const textured = finishes.finishes.filter((f) => f.texture);
 
-/** A loader whose files arrive or fail when the test says so. */
 function fake(device: DeviceClass) {
   const requests: string[] = [];
   const waiting = new Map<string, { resolve(t: Texture): void; reject(e: Error): void }>();
@@ -113,7 +109,6 @@ describe('the texture loader', () => {
       expect(texture.wrapS).toBe(RepeatWrapping);
       expect(texture.wrapT).toBe(RepeatWrapping);
       expect(texture.repeat.x).toBeCloseTo(1 / 1.7, 12);
-      // Read bottom up: the bitmap's first row is the image's top, in every browser.
       expect(texture.repeat.y).toBeCloseTo(-1 / 1.7, 12);
     }
     expect(textures.maps('wood.oak-laminate')).toEqual({ color, normal });
@@ -132,7 +127,6 @@ describe('the texture loader', () => {
     ]);
     expect(textures.maps('grass.lawn')).toEqual({ normal });
     expect(textures.counts()).toEqual({ loaded: 1, failed: 1, pending: 0 });
-    // It is not asked for again in this visit.
     textures.request('grass.lawn');
     expect(textures.pending).toBe(0);
   });
@@ -204,10 +198,8 @@ describe('the materials of finishes', () => {
     for (const material of [single, double]) {
       expect(material.map).toBe(color);
       expect(material.roughnessMap).toBe(roughness);
-      // Not arrived yet: still its placeholder.
       expect(material.normalMap).toBe(PLACEHOLDERS.normal);
     }
-    // A material's version is what makes the renderer look at its program again.
     expect([single.version, double.version]).toEqual(versions);
   });
 
@@ -285,7 +277,6 @@ describe('the materials of finishes', () => {
     releaseOtherDevices('phone');
     expect(finishMaterials('phone')).toBe(phone);
     expect(finishMaterials('desktop')).not.toBe(desktop);
-    // The placeholders are shared by every set and stay.
     expect(finishMaterials('desktop').material('grass.lawn').map).toBe(PLACEHOLDERS.color);
   });
 

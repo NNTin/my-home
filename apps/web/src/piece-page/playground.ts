@@ -7,12 +7,6 @@ import {
   type ParamValues,
 } from '@my-home/shared';
 
-/**
- * The parameter playground's pure parts: what a typed colour or length means, and the `?p=` query
- * that shares a playground state. Nothing here is ever saved.
- */
-
-/** `#rgb` or `#rrggbb` in any case, as lower-case `#rrggbb`; anything else gives undefined. */
 export function normalizeHex(text: string): string | undefined {
   const match = /^\s*#([0-9a-f]{3}|[0-9a-f]{6})\s*$/i.exec(text);
   if (!match) return undefined;
@@ -22,14 +16,11 @@ export function normalizeHex(text: string): string | undefined {
 
 type LengthSpec = Extract<ParamSpec, { type: 'length' }>;
 
-/** Centimetres with one decimal, without the unit: the text of a length field. */
 export const cmText = (metres: number) => (metres * 100).toFixed(1);
 
-/** "80.0–220.0 cm" */
 export const rangeText = (spec: { min: number; max: number }) =>
   `${cmText(spec.min)}–${cmText(spec.max)} cm`;
 
-/** A typed length in cm: the value in metres when it is one within the limits, else why not. */
 export function lengthInput(spec: LengthSpec, text: string): { value: number } | { error: string } {
   const value = parseCm(text);
   if (value === undefined) return { error: 'Type a length in cm, e.g. 92.5' };
@@ -43,15 +34,10 @@ const toBase64Url = (text: string) =>
 
 const fromBase64Url = (text: string) => atob(text.replace(/-/g, '+').replace(/_/g, '/'));
 
-/** `?p=`: the overrides as base64url JSON; empty when there are none. */
 export function encodeOverrides(overrides: ParamValues): string {
   return Object.keys(overrides).length === 0 ? '' : toBase64Url(JSON.stringify(overrides));
 }
 
-/**
- * The overrides in a `?p=` value, if it is valid against the type's basic overrides (only basic
- * keys, within their limits); otherwise none: a broken or stale link shows the defaults.
- */
 export function decodeOverrides(type: CatalogType, text: string | null): ParamValues {
   if (!text) return {};
   try {
@@ -62,7 +48,6 @@ export function decodeOverrides(type: CatalogType, text: string | null): ParamVa
   }
 }
 
-/** The overrides with `key` set, or left out when `value` is the default. */
 export function withOverride(
   type: CatalogType,
   overrides: ParamValues,

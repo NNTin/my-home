@@ -7,7 +7,6 @@ export interface SkTab {
 }
 
 export interface SkTabsProps {
-  /** What a screen reader calls the tab list. */
   label: string;
   tabs: readonly SkTab[];
   value: string;
@@ -15,7 +14,6 @@ export interface SkTabsProps {
   onChange(value: string): void;
 }
 
-/** `<sakuga-tabs>` (packages/sakuga-vfx/tabs). It draws the tabs only: show the panel on `onChange`. */
 export function SkTabs({ label, tabs, value, className, onChange }: SkTabsProps) {
   const [host, setHost] = useHost<HTMLElement & { selected: number }>();
   const selected = Math.max(

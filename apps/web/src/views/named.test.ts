@@ -27,7 +27,6 @@ import {
 
 const home = buildHome(HomeModel.parse(structuredClone(realHomeJson)));
 
-/** Whether a plan point is inside an outline. */
 function inside([x, z]: [number, number], outline: readonly [number, number][]) {
   let odd = false;
   outline.forEach(([ax, az], i) => {
@@ -111,7 +110,6 @@ describe('what a named view shows and how', () => {
       { kind: 'eye', roomId: 'souterrain-kitchen', look: 0 },
     ] as const) {
       const v = viewVisibility(home, view);
-      // All of it but the tops of the walls: cut faces, which only a cutaway shows.
       for (const item of shellItems(home))
         expect(groupShown(item.group, home, v)).toBe(item.group.kind !== 'cut');
     }
@@ -125,7 +123,6 @@ describe('what a named view shows and how', () => {
     expect(x).toBeGreaterThan(0);
     expect(y).toBeGreaterThan(0.5);
     expect(Math.hypot(x, y, z)).toBeCloseTo(1);
-    // It turns about the middle of the level it looks into.
     const level = home.levels.find((l) => l.id === 'souterrain')!;
     expect(frame.center[1]).toBeCloseTo(level.elevation + level.height / 2);
   });
@@ -138,10 +135,8 @@ describe('what a named view shows and how', () => {
       expect(frame.fov).toBe(25);
       expect(frame.from[1]).toBe(0);
       expect(frame.center[1]).toBeCloseTo((min[1] + max[1]) / 2);
-      // The camera looks along the look: it stands on the other side.
       const plane = sectionPlane(home, { look, at: 2 });
       expect(frame.from[0] * plane.normal[0] + frame.from[2] * plane.normal[2]).toBeCloseTo(-1);
-      // The whole height and the house's width with garden on both sides.
       const across = look === 'north' || look === 'south' ? max[0] - min[0] : max[2] - min[2];
       expect(frame.extent![0]).toBeGreaterThan(across / 2 + 5);
       expect(frame.extent![1]).toBeGreaterThan((max[1] - min[1]) / 2);
@@ -161,7 +156,6 @@ describe('what a named view shows and how', () => {
     }
     const frame = viewFrame(home, { kind: 'eye', roomId: 'souterrain-kitchen', look: 90 });
     expect(frame.fov).toBe(VIEW_FOV.eye);
-    // Looking east: the camera is west of the point it turns about, a hand's width away.
     expect(frame.from).toEqual([-1, 0, expect.closeTo(0)]);
     expect(frame.distance).toBeLessThan(0.2);
   });
@@ -170,13 +164,11 @@ describe('what a named view shows and how', () => {
     const { min, max } = houseBounds(home);
     expect(sectionRange(home, 'north')).toEqual({ near: -max[2], depth: max[2] - min[2] });
     expect(sectionRange(home, 'east')).toEqual({ near: min[0], depth: max[0] - min[0] });
-    // Looking north from the south, 2 m in: everything north of z = max - 2 is kept.
     const plane = sectionPlane(home, { look: 'north', at: 2 });
     expect(plane.normal).toEqual([0, 0, -1]);
     const kept = (z: number) => plane.normal[2] * z + plane.constant >= 0;
     expect(kept(max[2] - 2.01)).toBe(true);
     expect(kept(max[2] - 1.99)).toBe(false);
-    // Never exactly in a wall face, which stands at whole centimetres.
     expect(-plane.constant - (-max[2] + 2)).toBeCloseTo(CUT_OFFSET);
   });
 
@@ -185,7 +177,6 @@ describe('what a named view shows and how', () => {
     expect(viewRig({ kind: 'eye', roomId: 'r', look: 0 })).toEqual({ kind: 'eye' });
     const rig = rigFor(viewRig({ kind: 'section', look: 'north', at: 1 }));
     expect(rig.backdrop).toBe('studio-light');
-    // Looking north, the camera stands in the south (+z): so does the sun.
     expect(rig.sun.direction[2]).toBeGreaterThan(0);
   });
 });

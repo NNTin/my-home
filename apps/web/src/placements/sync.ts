@@ -7,20 +7,17 @@ import {
 } from '@my-home/shared';
 import { ApiRequestError } from '../api';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
+import { storedIfPossible } from '../storage/storedIfPossible';
 
 export type SyncStatus = 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
 
 export interface SyncState {
   status: SyncStatus;
-  /** The last error (offline or rejected). */
   error?: string;
-  /** Set with `conflict`: what was changed elsewhere and reloaded, e.g. "Bedroom · Bed". */
   changedElsewhere?: string[];
-  /** Pending changes from an earlier visit were restored from this browser. */
   restored: boolean;
 }
 
-/** The placements API as the sync uses it (`placementsApi` in `api.ts`). */
 export interface PlacementsClient {
   list(homeId: string): Promise<ListPlacementsResponse>;
   create(homeId: string, body: CreatePlacementBody): Promise<Placement>;
@@ -29,7 +26,6 @@ export interface PlacementsClient {
   restore(homeId: string, id: string): Promise<Placement>;
 }
 
-/** A change the server does not have yet; what `my-home:placement-ops:<homeId>` stores. */
 export type PendingOp =
   | { op: 'create'; id: string; item: EditorItem }
   | { op: 'update'; id: string; item: EditorItem; baseVersion: number; restore?: boolean }
@@ -42,7 +38,6 @@ export interface OpStore {
 
 const PREFIX = 'my-home:placement-ops:';
 
-/** localStorage, best effort: disabled storage or a full quota only loses the offline cache. */
 export function opStore(storage?: Storage): OpStore {
   const s = (() => {
     try {
@@ -62,12 +57,10 @@ export function opStore(storage?: Storage): OpStore {
       }
     },
     write(homeId, ops) {
-      try {
+      storedIfPossible(() => {
         if (ops.length === 0) s?.removeItem(PREFIX + homeId);
         else s?.setItem(PREFIX + homeId, JSON.stringify(ops));
-      } catch {
-        // Best effort.
-      }
+      });
     },
   };
 }
@@ -84,7 +77,6 @@ function isOp(value: unknown): value is PendingOp {
   return v.op === 'delete' && typeof v.baseVersion === 'number';
 }
 
-/** The editor's view of a placement. */
 export function toEditorItem(p: Placement): EditorItem {
   return {
     id: p.id,
@@ -100,7 +92,6 @@ export function toEditorItem(p: Placement): EditorItem {
   };
 }
 
-/** JSON with sorted keys: the server's jsonb does not keep the key order of `params`. */
 const canonical = (value: unknown): string =>
   JSON.stringify(value, (_, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
@@ -108,7 +99,6 @@ const canonical = (value: unknown): string =>
       : v,
   );
 
-/** The fields of `item` that differ from the server's copy (a PATCH body without `version`). */
 export function changedFields(
   server: EditorItem,
   item: EditorItem,
@@ -132,7 +122,6 @@ interface Known {
   removed: boolean;
 }
 
-/** The pending changes: what the editor has (`desired`) that the server (`known`) has not. */
 export function pendingOps(
   known: ReadonlyMap<string, Known>,
   desired: ReadonlyMap<string, EditorItem>,
@@ -157,37 +146,19 @@ export interface SyncOptions {
   api: PlacementsClient;
   ops?: OpStore;
   onChange(state: SyncState): void;
-  /**
-   * The server's copy of one item replaces the editor's: a created item's stable id and name
-   * (`from` = its temporary id), or an item reloaded after a conflict (undefined: it is gone).
-   */
   onSynced(from: string, item: EditorItem | undefined): void;
   retryMs?: number;
 }
 
-/** An op without its base version: the same change asked for again after it was saved. */
 const sameChange = (op: PendingOp) =>
   canonical({ op: op.op, id: op.id, item: 'item' in op ? op.item : null });
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/**
- * Saves the editor's furniture to the home's placement set, item by item. After each committed
- * edit (`edit`), the items are compared by id with the server's last known copy:
- * - a new item is `POST`ed; the server's id and name come back through `onSynced`;
- * - a changed one is `PATCH`ed with its version (only the changed fields);
- * - a gone one is `DELETE`d (to the trash), and restored when it comes back (undo).
- * One call runs at a time, so calls for the same item never overlap. The pending changes are kept
- * in localStorage and replayed after a reload (`open`) or retried after a failure; a 409 (an agent
- * or another tab changed the item) reloads that item from the server: "changed elsewhere". Any
- * other 4xx puts the item back to the server's copy and says "Not saved" with the reason.
- */
 export class PlacementSync {
   private known = new Map<string, Known>();
   private desired = new Map<string, EditorItem>();
-  /** Temporary id → stable id, for edits made while their create was on its way. */
   private aliases = new Map<string, string>();
-  /** The server refused a change (a 4xx): "Not saved" with its reason, until the next edit. */
   private refused = false;
   private running: Promise<void> | undefined;
   private busy = false;
@@ -208,16 +179,10 @@ export class PlacementSync {
     return this.state;
   }
 
-  /** Nothing is waiting to be saved. */
   get idle(): boolean {
     return !this.running && this.pending().length === 0;
   }
 
-  /**
-   * Starts from the server's placements (trashed ones included) and replays the changes this
-   * browser had not saved yet; returns the items to show. A pending change to an item that was
-   * changed elsewhere meanwhile is dropped ("changed elsewhere").
-   */
   open(placements: Placement[]): EditorItem[] {
     this.setServer(placements);
     const stale: string[] = [];
@@ -245,10 +210,6 @@ export class PlacementSync {
     return [...this.desired.values()];
   }
 
-  /**
-   * The server's placements, reloaded (the tab became visible again): taken as they are when
-   * nothing is pending; returns the items to show, or undefined when edits are still pending.
-   */
   refresh(placements: Placement[]): EditorItem[] | undefined {
     if (!this.idle) return undefined;
     this.setServer(placements);
@@ -256,7 +217,6 @@ export class PlacementSync {
     return [...this.desired.values()];
   }
 
-  /** Records a committed edit: the editor's items as they are now. */
   edit(items: readonly EditorItem[]) {
     const next = new Map<string, EditorItem>();
     for (const item of items) {
@@ -276,12 +236,10 @@ export class PlacementSync {
     this.kick();
   }
 
-  /** Waits until every pending change was tried once (tests, leaving the page). */
   async flush() {
     while (this.running) await this.running;
   }
 
-  /** Stops retrying; pending changes stay in storage for the next visit. */
   close() {
     this.closed = true;
     if (this.timer !== undefined) clearTimeout(this.timer);
@@ -313,11 +271,6 @@ export class PlacementSync {
     this.options.onChange(state);
   }
 
-  /**
-   * Derives the status; `rejected` (the server refused a change) and `conflict` ("changed
-   * elsewhere") stay until the next edit. Neither leaves anything pending: the item is back at
-   * the server's copy.
-   */
   private update() {
     const { restored, error, changedElsewhere } = this.state;
     const base: SyncState = { status: 'saved', restored };
@@ -336,10 +289,6 @@ export class PlacementSync {
     this.set(next);
   }
 
-  /**
-   * A change the server refused: the item goes back to the server's copy (a refused create is
-   * dropped), so nothing stays pending, blocks the reload of the tab or comes back next visit.
-   */
   private revert(id: string) {
     const k = this.known.get(id);
     const item = k && !k.removed ? k.item : undefined;
@@ -351,7 +300,6 @@ export class PlacementSync {
   private kick() {
     if (this.closed) return;
     if (this.running) {
-      // The loop may have just ended (its `finally` has not run yet): run again after it.
       this.again = true;
       return;
     }
@@ -381,7 +329,6 @@ export class PlacementSync {
       const op = this.pending()[0];
       if (!op) return;
       if (sameChange(op) === done) {
-        // The server stored it differently (e.g. a colour in lower case): take its copy.
         this.revert(op.id);
         continue;
       }
@@ -447,7 +394,6 @@ export class PlacementSync {
       });
       this.remember(created);
       this.aliases.set(op.id, created.id);
-      // The editor may have changed or removed the item while the request was on its way.
       const now = this.desired.get(op.id);
       this.desired = new Map(
         [...this.desired].map(([id, i]) =>
@@ -476,11 +422,9 @@ export class PlacementSync {
     this.remember(await api.update(homeId, op.id, { version, ...body }));
   }
 
-  /** After a 409 or 404: the server's copy of the item replaces the editor's. */
   private async reload(id: string) {
     const { items } = await this.options.api.list(this.options.homeId);
     const fresh = items.find((p) => p.id === id);
-    // A new item (a temporary id) has no name yet: its type's name.
     const local = this.desired.get(id);
     const name =
       this.known.get(id)?.item.name ||

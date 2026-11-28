@@ -19,8 +19,6 @@ const rect = (s: { z: number[]; y: number[] }) => [...s.z, ...s.y].map(round);
 describe('sectionOf', () => {
   it('cuts a casement window with one sash: wall, frame, sash, glass, window board, outside sill', () => {
     const { shapes } = sectionFor('window.casement');
-    // Preview hole 1.2 × 1.2 m, sill 0.9 m, wall 0.36 m, the outdoors at -z (the room faces the
-    // camera). Frame 6.5 × 7 cm set back 12 cm from the facade; sash 6 × 7.8 cm; glass 2.4 cm.
     expect(roles(shapes)).toEqual([
       'wall',
       'wall',
@@ -33,15 +31,15 @@ describe('sectionOf', () => {
       'sill',
     ]);
     expect(shapes.map(rect)).toEqual([
-      [-0.18, 0.18, 0.6, 0.9], // over the head
-      [-0.18, 0.18, -1.5, -0.6], // under the hole, down to the floor
-      [-0.06, 0.01, 0.535, 0.6], // frame head
-      [-0.06, 0.01, -0.6, -0.535], // frame bottom member
-      [-0.05, 0.028, 0.475, 0.535], // sash top member, 1.8 cm proud into the room
-      [-0.05, 0.028, -0.535, -0.475], // sash bottom member
-      [-0.023, 0.001, -0.475, 0.475], // glass
-      [0.01, 0.21, -0.61, -0.58], // window board, 3 cm past the inner wall face
-      [-0.23, -0.06, -0.615, -0.595], // outside sill, 5 cm past the facade
+      [-0.18, 0.18, 0.6, 0.9],
+      [-0.18, 0.18, -1.5, -0.6],
+      [-0.06, 0.01, 0.535, 0.6],
+      [-0.06, 0.01, -0.6, -0.535],
+      [-0.05, 0.028, 0.475, 0.535],
+      [-0.05, 0.028, -0.535, -0.475],
+      [-0.023, 0.001, -0.475, 0.475],
+      [0.01, 0.21, -0.61, -0.58],
+      [-0.23, -0.06, -0.615, -0.595],
     ]);
   });
 
@@ -58,7 +56,6 @@ describe('sectionOf', () => {
       curtain: 'both',
     });
     const shutter = shapes.filter((s) => s.role === 'shutter').map(rect);
-    // The box on the facade over the hole, and the closed slats in front of the window.
     expect(shutter[0]).toEqual([-0.36, -0.18, 0.6, 0.8]);
     expect(shutter[1]).toEqual([-0.212, -0.198, -0.6, 0.6]);
     expect(shapes.filter((s) => s.role === 'curtain').map(rect)).toEqual([
@@ -70,7 +67,6 @@ describe('sectionOf', () => {
 
   it('cuts a French door: no sill member and no wall under it, glass down to the floor', () => {
     const { shapes } = sectionFor('door.french');
-    // The head, the leaf's top and bottom rails, and the pane between them.
     expect(roles(shapes)).toEqual(['wall', 'frame', 'sash', 'sash', 'glass']);
     expect(rect(shapes[4]!)).toEqual([-0.01, 0.01, -0.92, 0.95]);
     expect(rect(shapes[3]!)).toEqual([-0.02, 0.02, -1.1, -0.92]);
@@ -78,7 +74,6 @@ describe('sectionOf', () => {
 
   it('cuts a garage door: head and panel', () => {
     const { shapes } = sectionFor('door.garage');
-    // The backing, then the four sections.
     expect(roles(shapes)).toEqual(['wall', 'frame', 'panel', 'panel', 'panel', 'panel', 'panel']);
     expect(rect(shapes[2]!)).toEqual([-0.02, 0, -1.05, 0.99]);
     expect(rect(shapes[3]!)).toEqual([-0.02, 0.02, -1.044, -0.546]);

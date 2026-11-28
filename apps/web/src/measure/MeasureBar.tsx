@@ -2,7 +2,6 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { AXES, metres, status, type Measurement } from './measure';
 
-/** How far an arrow moves the cross: a fiftieth of the view, a tenth with Shift. */
 const STEP = 0.02;
 const BIG_STEP = 0.1;
 
@@ -17,12 +16,9 @@ const clamp = (v: number) => Math.min(0.98, Math.max(0.02, v));
 
 export interface MeasureBarProps {
   points: Measurement;
-  /** The last pick met nothing of the model; the points are as they were. */
   missed: boolean;
-  /** The keyboard's cross, as fractions of the view (the middle to start with). */
   cross: readonly [number, number];
   onCross(cross: [number, number]): void;
-  /** Picks the point under the cross. */
   onPickCross(): void;
   onClear(): void;
   onDone(): void;
@@ -38,14 +34,12 @@ export function MeasureBar({
   onDone,
 }: MeasureBarProps) {
   const aim = useRef<HTMLDivElement>(null);
-  // The focus comes into the task: the cross's button first, so the keyboard can aim at once.
   useEffect(() => {
     aim.current?.querySelector<HTMLElement>('sakuga-button, button')?.focus();
   }, []);
   const onKeyDown = (e: KeyboardEvent) => {
     const step = ARROWS[e.key];
     if (!step) return;
-    // The cross's own keys: no other control and no shortcut takes them.
     e.preventDefault();
     e.stopPropagation();
     const by = e.shiftKey ? BIG_STEP : STEP;

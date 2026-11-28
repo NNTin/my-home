@@ -3,10 +3,6 @@ import { SkToggle } from '../hud/SkToggle';
 import { SkSegmented } from '../hud/SkSegmented';
 import { QUALITIES, qualityLabel, type Quality } from '../quality/setting';
 
-/**
- * The Quality control of the View panel (docs/design/realistic-render.md §3.2): three values,
- * remembered on this device. A phone's labels say what happens.
- */
 export function QualityControl({
   quality,
   onChange,
@@ -19,7 +15,6 @@ export function QualityControl({
   return (
     <fieldset className="quality-control">
       <legend>Quality</legend>
-      {/* One choice of three: a segmented row (docs/design/hud.md §4.4), compact on a phone. */}
       <SkSegmented
         label="Quality"
         size={phone ? 'compact' : undefined}

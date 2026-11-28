@@ -1,28 +1,18 @@
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 
-/** How far ▲ and ▼ move the selected item up or down, in centimetres. */
 export const RAISE_STEP = 5;
 
-/** What the floating toolbar of the selected furniture item does. */
 export interface FurnitureToolbarProps {
-  /** The item's name, e.g. "Bedroom · Bed". */
   name: string;
-  /** Its piece page, on this use. */
   href: string;
   onRotate(steps: number): void;
-  /** Raises (or with a negative value lowers) the item by that many centimetres; absent under a ceiling. */
   onRaise?(cm: number): void;
   onDuplicate(): void;
   onDelete(): void;
-  /** Opens the furniture panel with the item's details and the other tools. */
   onMore(): void;
 }
 
-/**
- * The tools for the selected item, floating next to it in the 3D view on a touch screen, so
- * rotating, duplicating and deleting need no panel.
- */
 export function FurnitureToolbar({
   name,
   href,
@@ -35,7 +25,6 @@ export function FurnitureToolbar({
   return (
     <div className="item-toolbar" role="toolbar" aria-label={`${name}: edit`}>
       <span className="item-toolbar-name">{name}</span>
-      {/* Compact icon buttons (docs/design/hud.md §4.3): wedges the way each one moves the item. */}
       <SkIconButton
         size="compact"
         icon="rotate-left"
@@ -88,10 +77,6 @@ export function FurnitureToolbar({
   );
 }
 
-/**
- * The selected window, door, roof window or gate on a phone: its name, type and a link to its
- * piece page, floating over the foot of the 3D view.
- */
 export function PieceToolbar({
   name,
   typeName,
@@ -101,7 +86,6 @@ export function PieceToolbar({
 }: {
   name: string;
   typeName: string;
-  /** Its piece page; a room has none. */
   href?: string | undefined;
   onDetails(): void;
   onClose(): void;

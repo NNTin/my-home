@@ -20,7 +20,6 @@ import type { WhereUsedState } from './useWhereUsed';
 import { SkButton } from '../hud/SkButton';
 import { SkFold } from '../hud/SkFold';
 
-/** The use whose row is open, and which of its panels. */
 export interface OpenUse {
   homeId: string;
   useId: string;
@@ -44,7 +43,6 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
   const [editing] = useEditMode();
   const [error, setError] = useState<string>();
   const isOpen = open?.homeId === homeId && open.useId === use.id;
-  // Without edit mode the editor is not offered: a use opened for editing shows its history.
   const panel = isOpen ? (open.panel === 'edit' && !editing ? 'history' : open.panel) : undefined;
   const toggle = (next: OpenUse['panel']) =>
     onOpen(panel === next ? undefined : { homeId, useId: use.id, panel: next });
@@ -230,11 +228,6 @@ function Trash({
   );
 }
 
-/**
- * Where-used: every use of the type in this environment, grouped by home and level, with what each
- * overrides, links to the model and, per use, the editor, the history, photos and notes. Uses
- * that need attention come first; nothing is deleted from here.
- */
 export function Uses({
   type,
   state,

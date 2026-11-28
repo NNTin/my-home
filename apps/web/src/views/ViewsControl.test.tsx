@@ -77,13 +77,11 @@ describe('the Views control', () => {
     expect(slider).toHaveAttribute('min', '0');
     expect(Number(slider.getAttribute('max'))).toBeCloseTo(sectionRange(home, 'north').depth);
     expect(slider).toHaveAttribute('aria-valuetext', '2 m');
-    // A sakuga-slider (its fallback here): its value set and said, as a drag does.
     act(() => {
       (slider as HTMLElement & { value: string }).value = '3.5';
       fireEvent.input(slider);
     });
     expect(onView).toHaveBeenLastCalledWith({ kind: 'section', look: 'north', at: 3.5 });
-    // Turning the look keeps the cut the same share of the way through the house.
     fireEvent.change(group.getByLabelText('Looking'), { target: { value: 'east' } });
     const turned = onView.mock.lastCall![0] as Extract<NamedView, { kind: 'section' }>;
     expect(turned.look).toBe('east');

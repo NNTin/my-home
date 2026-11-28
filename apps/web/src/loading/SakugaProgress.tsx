@@ -6,25 +6,14 @@ interface ProgressElement extends HTMLElement {
 }
 
 interface Props {
-  /** Progress from 0 to 1: real progress only (an upload's bytes sent). */
   value: number;
-  /** What a screen reader calls it. */
   label: string;
-  /**
-   * The bar has reached the end (it is marked `data-leaving` meanwhile: the page shrinks it, or its card), played it (the burst, ドン! and the check) and shrunk away: the
-   * owner may take it off the page now.
-   */
   onEnd?: () => void;
 }
 
-/** progress.js ran (index.html loads it ahead of the main chunk); not in jsdom. */
 const defined = () =>
   typeof customElements !== 'undefined' && !!customElements.get('sakuga-progress');
 
-/**
- * Sakuga VFX's `<sakuga-progress>` (packages/sakuga-vfx/progress) for a React page. Without the
- * element (its script did not load) it is the browser's own bar, and ends at once.
- */
 export function SakugaProgress({ value, label, onEnd }: Props) {
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [leaving, setLeaving] = useState(false);

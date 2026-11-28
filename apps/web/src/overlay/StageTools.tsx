@@ -6,14 +6,10 @@ import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import type { SyncStatus as SaveStatus } from '../placements/sync';
 
-/** What is going on, in a few words, for when no panel is open to say it. */
 export interface StageStatus {
-  /** The furniture is still loading. */
   loading: boolean;
   save: SaveStatus;
-  /** Whether the furniture was edited since it was loaded: only then is "Saved" worth saying. */
   edited: boolean;
-  /** An error of the photo gallery, if any. */
   photosError: string | undefined;
 }
 
@@ -25,7 +21,6 @@ const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {
   conflict: 'Changed elsewhere: see Furniture',
 };
 
-/** The text of the status chip, and whether it reports a problem; undefined when all is quiet. */
 export function stageStatusText(status: StageStatus): { text: string; warn: boolean } | undefined {
   if (status.photosError) return { text: 'Photos: a problem, see the Photos tab', warn: true };
   if (status.loading) return { text: 'Loading furniture…', warn: false };
@@ -36,10 +31,6 @@ export function stageStatusText(status: StageStatus): { text: string; warn: bool
   };
 }
 
-/**
- * What floats at the foot of the phone's 3D view, within thumb reach: Edit, Tools (its menu above them),
- * "Reset view", and a small status badge for loading and saving, which the panels report only while they are open.
- */
 export function StageTools({
   status,
   onResetView,
@@ -49,7 +40,6 @@ export function StageTools({
   tone,
 }: {
   status: StageStatus;
-  /** Undefined while the camera is not the orbit camera ("view from here"). */
   onResetView: (() => void) | undefined;
   toolsOpen: boolean;
   onTools(): void;
@@ -58,7 +48,6 @@ export function StageTools({
 }) {
   return (
     <div className="stage-tools">
-      {/* Edit, here and not in the top bar: its splash rises over the view (§5.13). */}
       <EditToggle className="stage-edit" />
       <SkIconButton
         className="hud-tools"
@@ -90,7 +79,6 @@ export function StageTools({
 
 export function StatusBadge({ status }: { status: StageStatus }) {
   const chip = stageStatusText(status);
-  // The last words stay on the badge while it shrinks away (state adjusted while rendering, when they change).
   const [last, setLast] = useState(chip);
   if (chip && (chip.text !== last?.text || chip.warn !== last?.warn)) setLast(chip);
   const shown = chip ?? last;

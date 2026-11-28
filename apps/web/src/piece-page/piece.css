@@ -1,11 +1,8 @@
-/* The piece page (a chunk of its own, like its code). Base page styles: styles.css. */
-
 .piece-page h2 {
   margin: 1.25rem 0 0.5rem;
   font-size: 1.0625rem;
 }
 
-/* The second line of the header: the kind, then Edit and its badge at the right (§5.13). */
 .page-edit-line {
   display: flex;
   flex-basis: 100%;
@@ -37,7 +34,6 @@
   font-size: 0.875rem;
 }
 
-/* Desktop and a phone held across: the preview on the left (about 60 %), the panel on the right. */
 .piece-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -59,20 +55,17 @@
   position: relative;
   height: min(65vh, 40rem);
   overflow: hidden;
-  /* The 3D preview keeps its own backdrop, inside a paper frame (§3.5). */
   border: var(--hud-line);
   border-radius: var(--sk-r);
   background: #cfdde8;
   box-shadow: var(--sk-sh);
 }
 
-/* Upright: the preview takes 40 % of the height, the panel scrolls below it. */
 .piece-page.portrait .piece-viewport {
   height: 40vh;
   height: 40svh;
 }
 
-/* Across (844×390): as high as the screen allows under the header. */
 .piece-page.landscape .piece-viewport {
   height: calc(100vh - 6.5rem);
   height: calc(100svh - 6.5rem);
@@ -96,7 +89,6 @@
   top: 0;
   left: 0;
   padding: 0 0.3125rem;
-  /* A paper tag like the room names, in the dimension lines' colour. */
   border: 2px solid #1f4e8c;
   border-radius: 0.5rem;
   background: var(--sk-card);
@@ -108,7 +100,6 @@
   user-select: none;
 }
 
-/* 3D / Section: a sakuga-segmented (§4.7). */
 .piece-views {
   margin-bottom: 0.5rem;
 }
@@ -163,7 +154,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The section: SVG on the light preview background. */
 .section-view {
   display: flex;
   flex-direction: column;
@@ -235,7 +225,6 @@ svg.section rect {
   font-size: 0.8125rem;
 }
 
-/* The playground. */
 .piece-section {
   margin-bottom: 1rem;
 }
@@ -262,7 +251,6 @@ svg.section rect {
   align-items: center;
 }
 
-/* A field's frame is as wide as its control: the picker, the hex and the cm stay on one row. */
 .playground-control > sakuga-field,
 .playground-cm > sakuga-field {
   display: inline-block;
@@ -270,7 +258,6 @@ svg.section rect {
   width: auto;
 }
 
-/* The native controls keep a 44 px touch inside their frame (the catalogue smoke hit-tests them, not the frame). */
 .playground-color {
   width: 44px;
   height: 44px;
@@ -280,7 +267,6 @@ svg.section rect {
   cursor: pointer;
 }
 
-/* The native fields in their sakuga-field frame (§5.3): the frame draws the line; 16 px, so iOS does not zoom. */
 .playground-field {
   width: 6.5rem;
   min-height: 44px;
@@ -289,7 +275,6 @@ svg.section rect {
   font-variant-numeric: tabular-nums;
 }
 
-/* A choice is as wide as its longest option ("Warm white (2700 K)"), within the row. */
 select.playground-field {
   width: auto;
   min-width: 6.5rem;
@@ -319,7 +304,6 @@ select.playground-field {
   font-size: 0.875rem;
 }
 
-/* A warning's box: paper with the ink line and a pink shadow. */
 .fit-issues {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem 0.5rem 1.75rem;
@@ -361,7 +345,6 @@ select.playground-field {
 
 .piece-page sakuga-field > :is(input, select, textarea) {
   font: inherit;
-  /* 16 px: iOS does not zoom the page when the field is focused. */
   font-size: 1rem;
   font-weight: normal;
 }
@@ -595,7 +578,6 @@ select.playground-field {
 
 .photo-viewer {
   position: fixed;
-  /* A dialog panel (sakuga-panel kind="dialog") covering the page in opaque paper. */
   margin: 0;
   inset: 0;
   z-index: 20;
@@ -605,7 +587,6 @@ select.playground-field {
   justify-content: center;
   padding: max(1rem, env(safe-area-inset-top)) var(--page-right, 1rem)
     max(1rem, env(safe-area-inset-bottom)) var(--page-left, 1rem);
-  /* Opaque paper over the page, never a translucent veil (§3.4). */
   background: var(--hud-page);
   overflow: auto;
 }

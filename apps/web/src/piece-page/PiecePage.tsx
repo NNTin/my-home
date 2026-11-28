@@ -32,7 +32,6 @@ import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkSegmented } from '../hud/SkSegmented';
 
-/** The preview's two views (§4.7: a segmented switch). */
 const VIEWS = [
   { value: '3d', label: '3D' },
   { value: 'section', label: 'Section' },
@@ -56,7 +55,6 @@ const FAMILY_NAMES = {
   garden: 'Garden',
 } as const;
 
-/** "Windows & doors · Window", "Furniture · Bed room", "Furniture · Appliance · Kitchen". */
 const kindLine = (type: CatalogType) =>
   [
     KIND_NAMES[type.kind],
@@ -66,22 +64,15 @@ const kindLine = (type: CatalogType) =>
     .filter(Boolean)
     .join(' · ');
 
-/** The `?p=` of the address: a shared playground state. */
 const sharedOverrides = (type: CatalogType) =>
   decodeOverrides(type, new URLSearchParams(window.location.search).get('p'));
 
-/** Waits this long after the last change before the address follows the playground. */
 const ADDRESS_DELAY = 400;
 
-/**
- * Keeps `?p=` in step with the playground (replacing the history entry, after a pause, so a slider
- * does not flood the history API), next to the kept `?home=`.
- */
 function useSharedOverrides(type: CatalogType, overrides: ParamValues) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const query = { ...keptQuery(), p: encodeOverrides(overrides) };
-      // The `#use=` anchor stays.
       const to = href({ page: 'piece', kind: type.kind, typeId: type.id }, query);
       navigate(to + window.location.hash, { replace: true });
     }, ADDRESS_DELAY);
@@ -89,7 +80,6 @@ function useSharedOverrides(type: CatalogType, overrides: ParamValues) {
   }, [type, overrides]);
 }
 
-/** The use a `#use=` anchor asks for; its home is found once the uses are loaded. */
 type RequestedUse = Omit<OpenUse, 'homeId'> & { homeId?: string };
 
 const requestedByHash = (): RequestedUse | undefined => {
@@ -97,7 +87,6 @@ const requestedByHash = (): RequestedUse | undefined => {
   return useId === undefined ? undefined : { useId, panel: 'edit' };
 };
 
-/** The home of a requested use: the given one, else `?home=` if it has it, else the first. */
 function resolveOpen(
   requested: RequestedUse | undefined,
   state: WhereUsedState,
@@ -110,13 +99,11 @@ function resolveOpen(
   return home && { ...requested, homeId: home.home.id };
 }
 
-/** Writes (or clears) the `#use=` anchor without a new history entry. */
 const writeHash = (useId: string | undefined) =>
   navigate(`${window.location.pathname}${window.location.search}${useId ? hashOfUse(useId) : ''}`, {
     replace: true,
   });
 
-/** The type's photos (its own and its uses') and its notes, environment-wide. */
 function TypePhotosNotes({ type, homes }: { type: CatalogType; homes: HomeData[] | undefined }) {
   return (
     <section className="piece-section photos-notes" aria-labelledby="photos-notes-title">
@@ -132,15 +119,8 @@ function TypePhotosNotes({ type, homes }: { type: CatalogType; homes: HomeData[]
   );
 }
 
-/** Phones (a coarse pointer) get the capped pixel ratio of the viewer. */
 const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
-/**
- * `/catalog/<kind>/<typeId>`: one piece type in 3D (and, for openings, in section), its
- * dimensions in cm and a playground for its basic parameters (nothing there is saved). Below:
- * Place (furniture and fixtures standing on the floor), where-used with each use's editor, history, photos and notes, and the type's
- * own photos and notes. `#use=<useId>` opens a use.
- */
 export default function PiecePage({ typeId }: { typeId: TypeId }) {
   const type = catalog.get(typeId);
   useDocumentTitle(type?.name);
@@ -159,7 +139,6 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
   useRestoredScroll();
   const { state, reload } = useWhereUsed(type);
   const [requested, setRequested] = useState(requestedByHash);
-  /** The unsaved values of the open use's editor. */
   const [draft, setDraft] = useState<ParamValues>();
   const open = resolveOpen(requested, state);
   const openUse = (next: OpenUse | undefined) => {
@@ -168,7 +147,6 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
     writeHash(next?.useId);
   };
 
-  // A `#use=` anchor opens that use and scrolls to it: on the first load and when it changes.
   const scrollTo = useRef(requested?.useId);
   useEffect(() => {
     const onHash = () => {
@@ -189,7 +167,6 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
     row.scrollIntoView?.({ block: 'start' });
   });
 
-  /** The open use, previewed with its real hole or size and the editor's values. */
   const [openHome, openId] = [open?.homeId, open?.useId];
   const shown = useMemo(() => {
     if (openId === undefined || state.status !== 'ready') return undefined;
@@ -227,8 +204,6 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
     };
   }, [type, piece, overrides, opening, placed, stub, shown, draft]);
 
-  // Wall openings stand on the floor under the sill, gates on the ground at 0, furniture and
-  // fixtures on the floor at their elevation (a ceiling piece on none).
   const ground =
     stub === 'wall'
       ? floorOf(scene.ctx)
@@ -249,7 +224,6 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
         <h1>
           <span aria-hidden="true">{type.icon}</span> {type.name}
         </h1>
-        {/* The kind, then Edit and its badge at the right: the switch's splash rises over the page (§5.13). */}
         <div className="page-edit-line">
           <p className="piece-kind">{kindLine(type)}</p>
           <EditToggle className="page-edit" />

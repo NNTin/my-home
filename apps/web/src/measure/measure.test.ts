@@ -4,7 +4,6 @@ import { distance, metres, NO_MEASUREMENT, status, withPoint, type Point } from 
 describe('the measure tool', () => {
   it('measures the straight line between two known points, in metres', () => {
     expect(distance([0, 0, 0], [3, 0, 4])).toBe(5);
-    // A floor corner to the ceiling corner opposite: the space diagonal.
     expect(distance([1, -2.6, 2], [3, 0, 5])).toBeCloseTo(Math.hypot(2, 2.6, 3));
     expect(metres(distance([0, 0, 0], [3, 0, 4]))).toBe('5.00 m');
   });

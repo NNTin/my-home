@@ -1,10 +1,6 @@
 import { navigate } from '../routing/navigation';
 import { useListeners } from './useElement';
 
-/**
- * An element with `href` renders a real `<a>` (open in a new tab, copy the link). A plain left click on it goes
- * through the app's router instead of loading the page, as the app's `Link` does (docs/design/hud.md §7.4).
- */
 export function useLink(
   host: HTMLElement | null,
   href: string | undefined,

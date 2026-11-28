@@ -7,20 +7,8 @@ import { PartsMesh } from '../scene/PartsMesh';
 import { projectLabel } from '../geom/projectLabel';
 import type { DimensionLine, Part } from '../catalog/types';
 
-/**
- * The piece page's 3D view: the piece on its own (an opening in a wall stub, furniture and gates
- * on the ground), orbit and zoom, framed to fit whenever its parameters change, and its
- * dimensions drawn as lines with labels in cm. A new frame only when something changed.
- */
-
-/**
- * Labels are DOM elements over the canvas moved on every frame drawn (not drei `Html`, which
- * mounts a React root per label; see `RoomLabels`): at most this many per piece.
- */
 export const MAX_LABELS = 8;
-/** Where "Reset view" looks from, from the piece's centre: front right, a little above. */
 const VIEW_FROM = new Vector3(0.9, 0.6, 1.8).normalize();
-/** A ceiling piece is seen from front right, a little below. */
 const VIEW_FROM_BELOW = new Vector3(0.9, -0.6, 1.8).normalize();
 const FOV = 35;
 const DIMENSION_COLOR = '#1f4e8c';
@@ -31,7 +19,6 @@ export interface Bounds {
   max: Vec3;
 }
 
-/** The box around the parts and the dimension lines. */
 export function boundsOf(parts: readonly Part[], lines: readonly DimensionLine[] = []): Bounds {
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
@@ -42,8 +29,6 @@ export function boundsOf(parts: readonly Part[], lines: readonly DimensionLine[]
     }
   };
   for (const part of parts) {
-    // The box around the part's own box once it is tilted about its x axis (a rail lying down, a
-    // slab laid flat) and then turned about y.
     const [sx, uy, uz] = part.size;
     const abs = (angle: number) => [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))] as const;
     const [cx, sn] = abs(part.rotationX ?? 0);
@@ -59,7 +44,6 @@ export function boundsOf(parts: readonly Part[], lines: readonly DimensionLine[]
   return { min, max };
 }
 
-/** How far from the centre the camera stands to see a sphere of `radius` at this aspect. */
 export function fitDistance(radius: number, aspect: number, fov = FOV): number {
   const vertical = (fov * Math.PI) / 360;
   const horizontal = Math.atan(Math.tan(vertical) * (aspect > 0 ? aspect : 1));
@@ -72,7 +56,6 @@ interface Controls {
   update(): unknown;
 }
 
-/** Frames the bounds on every change (keeping the direction), and provides "Reset view". */
 function Framer({
   bounds,
   view,
@@ -85,7 +68,6 @@ function Framer({
   const get = useThree((s) => s.get);
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
   const key = [...bounds.min, ...bounds.max].map((n) => n.toFixed(4)).join(',');
-  // The first view (once the controls exist) is the default one; later ones keep the direction.
   const placed = useRef(false);
 
   useEffect(() => {
@@ -100,7 +82,6 @@ function Framer({
           : view.clone());
       if (controls) placed.current = true;
       if (controls) {
-        // Spend any damping left from a swipe first, or it turns the view away again.
         const damping = controls.enableDamping;
         controls.enableDamping = false;
         controls.update();
@@ -120,7 +101,6 @@ function Framer({
     return () => {
       resetRef.current = undefined;
     };
-    // The key stands for the bounds' values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, controls, get, resetRef, view]);
   return null;
@@ -132,7 +112,6 @@ const midpoint = (line: DimensionLine): Vec3 => [
   (line.from[2] + line.to[2]) / 2,
 ];
 
-/** Each dimension as a line with end ticks. */
 function DimensionLines({ lines }: { lines: readonly DimensionLine[] }) {
   return (
     <>
@@ -157,7 +136,6 @@ function DimensionLines({ lines }: { lines: readonly DimensionLine[] }) {
   );
 }
 
-/** Inside the canvas: moves the label elements to their lines' midpoints on every frame drawn. */
 function DimensionLabelTracker({
   lines,
   layerRef,
@@ -187,7 +165,6 @@ function DimensionLabelTracker({
   return null;
 }
 
-/** A ground plane at `y` under the piece. */
 function Ground({ y, size }: { y: number; size: number }) {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y - 0.001, 0]} receiveShadow>
@@ -199,16 +176,12 @@ function Ground({ y, size }: { y: number; size: number }) {
 
 export interface InspectorProps {
   parts: Part[];
-  /** Drawn around the piece and not framed: an opening's wall stub. */
   context?: Part[];
   lines: DimensionLine[];
   showDimensions: boolean;
-  /** The floor or ground height, when the piece stands on one. */
   ground?: number | undefined;
-  /** Where the first view and "Reset view" look from: above (default) or below (a ceiling piece). */
   from?: 'above' | 'below' | undefined;
   touch: boolean;
-  /** Filled with "Reset view". */
   resetRef: RefObject<(() => void) | undefined>;
 }
 

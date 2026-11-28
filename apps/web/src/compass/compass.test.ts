@@ -25,7 +25,7 @@ describe('normalizeDegrees', () => {
 describe('directionOf', () => {
   it('points bearing 0 at -z and turns clockwise seen from above', () => {
     close(directionOf(0), [0, -1]);
-    close(directionOf(90), [1, 0]); // east is +x
+    close(directionOf(90), [1, 0]);
     close(directionOf(180), [0, 1]);
     close(directionOf(270), [-1, 0]);
   });
@@ -45,9 +45,7 @@ describe('compassRotation', () => {
   });
 
   it('turns N to the right when the camera stands east of the target', () => {
-    // Camera at +x looks towards -x (west): north is on its right.
     expect(compassRotation(0, Math.PI / 2)).toBeCloseTo(90);
-    // Camera at -z looks south: north is behind, at the bottom of the screen.
     expect(Math.abs(compassRotation(0, Math.PI))).toBeCloseTo(180);
   });
 
@@ -68,7 +66,6 @@ describe('compassRotation', () => {
         const fx = target[0] - camera[0];
         const fz = target[2] - camera[2];
         const [nx, nz] = directionOf(bearing);
-        // Screen up is the camera's horizontal forward, screen right is (-fz, fx).
         const expected = (Math.atan2(nx * -fz + nz * fx, nx * fx + nz * fz) * 180) / Math.PI;
         expect(compassRotation(bearing, azimuthOf(camera, target))).toBeCloseTo(expected);
       }

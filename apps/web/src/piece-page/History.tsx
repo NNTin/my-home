@@ -4,7 +4,6 @@ import { ApiRequestError, usesApi } from '../api';
 import { SkButton } from '../hud/SkButton';
 
 const ACTORS = { owner: 'You', agent: 'Agent', system: 'System' } as const;
-/** The same, inside a sentence: "undone by you at …". */
 const BY = { owner: 'you', agent: 'an agent', system: 'the system' } as const;
 const ACTIONS = {
   create: 'placed',
@@ -24,7 +23,6 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ];
 
-/** "5 minutes ago", "yesterday", "now". */
 export function relativeTime(iso: string, now = Date.now()): string {
   const seconds = Math.round((Date.parse(iso) - now) / 1000);
   const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
@@ -38,7 +36,6 @@ const exactTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 
 function Who({ entry }: { entry: HistoryEntry }) {
-  // A deploy's seed sync (or a seed import): the release job, not a person.
   if (isSeedChange(entry)) {
     return (
       <span className="history-who" title={entry.actorName ?? undefined}>
@@ -69,10 +66,6 @@ function Who({ entry }: { entry: HistoryEntry }) {
 const whatOf = (entry: HistoryEntry) =>
   entry.changes.length > 0 ? entry.changes.map((c) => c.text).join(', ') : ACTIONS[entry.action];
 
-/**
- * The history of one use, newest first: when, who (you or an agent) and what. **Undo** takes one
- * click, without a confirmation: the undo is recorded too and can itself be undone.
- */
 export function History({
   homeId,
   useId,
@@ -82,11 +75,8 @@ export function History({
 }: {
   homeId: string;
   useId: string;
-  /** Changes when the use was saved, so the list follows. */
   refreshKey: string;
-  /** After an undo: the home's uses are loaded again. */
   onUndone(): Promise<unknown>;
-  /** Edit mode: without it the history is read-only. */
   canUndo?: boolean;
 }) {
   const [entries, setEntries] = useState<HistoryEntry[]>();

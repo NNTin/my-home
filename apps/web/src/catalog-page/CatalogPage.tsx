@@ -11,7 +11,6 @@ import { catalogSections, usesText, type CatalogGroup } from './sections';
 import { useThumbnail } from './thumbnails';
 import { useUsage, type Usage } from './useUsage';
 
-/** What a card says about the uses: "…" while loading, nothing when the count is unknown. */
 function countOf(usage: Usage, type: CatalogType): number | undefined {
   return usage.status === 'ready' ? (usage.counts[type.id] ?? 0) : undefined;
 }
@@ -68,10 +67,6 @@ function Cards({
   );
 }
 
-/**
- * `/catalog`: every type by kind, with search, thumbnails and the number of uses here; then the
- * finishes of the library.
- */
 export default function CatalogPage() {
   useDocumentTitle('Catalogue');
   useRestoredScroll();
