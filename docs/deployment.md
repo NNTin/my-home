@@ -186,8 +186,9 @@ The run is as long as its longest shard (about 6 minutes after the deploy, #237)
 1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.
 2. Refresh `shard-weights.json` from that run's tables. A new part (a new piece type, a new view) weighs the median
    until then; nothing is left out.
-3. More shards: add their rows to the matrix in `ci.yml` (`{ check: catalog, shard: 4/4 }`, all of a check's
-   rows with the same `n`). Each job pays about a minute of start-up; the account runs 20 jobs at once.
+3. More shards: renumber all of a check's rows in the matrix of `ci.yml` to the new `n`. Catalog from 3 to 4
+   shards is `1/4`, `2/4`, `3/4` and `4/4`: every split changes with `n`. Each job pays about a minute of start-up;
+   the account runs 20 jobs at once.
 4. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
    `catalog-smoke.mjs`, the views of `visual-diff.sh`), never shortened: no check is dropped, sampled or loosened.
 5. Prove that every check still runs once: with `CHECK_NAMES=<file>` a smoke writes each check's result and name
