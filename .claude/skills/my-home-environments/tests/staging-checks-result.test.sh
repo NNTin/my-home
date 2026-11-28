@@ -88,5 +88,18 @@ check 'without the token: passes, as the shards do' test "$code" -eq 0
 check 'saying skipped, not passed' first_line '### Browser checks on staging: skipped, the secret NNTIN_BOT_TOKEN is not set'
 check 'with the warning' grep -q '::warning::The secret NNTIN_BOT_TOKEN is not set' "$work/out"
 
+run DOCS_ONLY=true DOCS_FILES=$'docs/deployment.md\nAGENTS.md' PUBLISH=skipped DEPLOY=skipped CHECKS=skipped CHANNEL=
+check 'documentation only: passes, though nothing was deployed' test "$code" -eq 0
+check 'its first line says the browser checks were skipped, and why' \
+  first_line '### browser checks skipped: this pull request changes documentation only'
+check 'it lists the files' says '- AGENTS.md'
+check 'every one' says '- docs/deployment.md'
+never_passed() { ! grep -qi passed "$work/summary"; }
+check 'it never says passed' never_passed
+run DOCS_ONLY=false
+check 'not documentation only: the shards decide as before' first_line '### Browser checks on staging: passed'
+run DOCS_ONLY= PUBLISH=skipped DEPLOY=skipped CHECKS=skipped
+check 'no verdict from the changes job (an error): the deploy is required, and its absence fails' test "$code" -eq 1
+
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]

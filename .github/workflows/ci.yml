@@ -23,6 +23,38 @@ env:
   HUSKY: '0'
 
 jobs:
+  changes:
+    # A pull request whose every changed file is documentation (docs-only.sh's allow-list) needs no deploy and no
+    # browser check: publish, deploy and staging-checks are skipped, and staging-checks-result says so. Pushes,
+    # tags and dispatches always run everything; so does any doubt (an error, an unreadable diff).
+    runs-on: ubuntu-latest
+    outputs:
+      docs-only: ${{ steps.docs.outputs.docs-only }}
+      files: ${{ steps.docs.outputs.files }}
+    steps:
+      # Without the checkout the script is missing, and the verdict is "run everything".
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+      - name: Documentation only?
+        id: docs
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -uo pipefail
+          # Every commit of the pull request: its head against the merge base with its base.
+          if verdict=$(.claude/skills/my-home-environments/scripts/docs-only.sh "$BASE" "$HEAD"); then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+            { echo 'files<<EOF'; sed '$d' <<<"$verdict"; echo EOF; } >> "$GITHUB_OUTPUT"
+            { echo '### browser checks skipped: this pull request changes documentation only'; echo
+              sed '$d; s/^/- /' <<<"$verdict"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          tail -n1 <<<"$verdict"
+
   check:
     runs-on: ubuntu-latest
     steps:
@@ -298,8 +330,11 @@ jobs:
 
   publish:
     # Fork pull requests are validated only: no secrets, no images, no deploy.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    needs: [check, test-postgres, docker, chart]
+    # Nor a pull request that changes documentation only (the job changes).
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      && needs.changes.outputs.docs-only != 'true'
+    needs: [changes, check, test-postgres, docker, chart]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -525,7 +560,7 @@ jobs:
   staging-checks-result:
     # One result for the browser checks: fails if any shard failed, was cancelled or skipped though staging was
     # deployed; lists every staging-checks job. Merges the visual diff's shards into visual-diff-<commit>.
-    needs: [publish, deploy, staging-checks]
+    needs: [changes, publish, deploy, staging-checks]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -557,4 +592,6 @@ jobs:
           CHECKS: ${{ needs.staging-checks.result }}
           FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
+          DOCS_FILES: ${{ needs.changes.outputs.files }}
         run: .claude/skills/my-home-environments/scripts/staging-checks-result.sh

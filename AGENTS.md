@@ -123,7 +123,9 @@ src/catalog/shapes.test.ts -u`, the flag **last**. `-u` takes the word after it:
 What reading CI has taught us:
 
 - **Green can mean skipped.** A job that finishes in seconds did nothing: read its warning (the staging checks
-  skip without the secret `NNTIN_BOT_TOKEN`; tell the owner).
+  skip without the secret `NNTIN_BOT_TOKEN`; tell the owner). A pull request that changes documentation only
+  (`docs-only.sh`'s allow-list) skips publish, deploy and the staging checks: `staging-checks-result` says so in its
+  first line. A source file anywhere in the pull request runs everything.
 - **A job's log is only available once the whole run is complete,** and GitHub re-runs one job per attempt:
   re-running jobs one by one, or while someone else does, hides the logs for a long time. Wait for the run.
 - **`gh run rerun <run> --failed` hides every job's log again** until the re-run is complete: read the logs you
