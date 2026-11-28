@@ -450,7 +450,7 @@ Errors carry a path into the document, for example
 
 `data/homes/home.json` (id `home`) is the house the project is about. Its exterior (footprint, exterior walls,
 roof) is derived from geodata and fixed; refinements change only the inside (rules in
-[`AGENTS.md`](../AGENTS.md#house-model)). Values come from:
+[`AGENTS.md`](../AGENTS.md#house-and-data)). Values come from:
 
 - **geodata**: the building footprint, eave and ridge heights (roof pitch 29°, ridge east-west), the
   garage, the terrain levels and `northBearing` (2.5°, including the map grid's convergence) were
@@ -566,6 +566,10 @@ slats) without three.js, and
 `visibility.ts` filters them for the cutaway and the visibility toggles. The cutaway's top entry,
 **Roof**, shows the whole building; choosing the highest level hides the roof to look into it, and
 **Room names** labels the rooms of the level being looked into. Walls are split around openings (no CSG).
+
+A hairline in a render is geometry, not light: an edge that ends in the middle of another one, or a face lying
+edge-on in a visible one (a wall's end or top under its neighbour). Look at a close-up, and at the closed house,
+before and after touching the shell.
 
 Every descriptor carries its **finish**, resolved from the model or its default (§ [Finishes](#finishes)):
 

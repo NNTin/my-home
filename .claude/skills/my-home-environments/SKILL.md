@@ -370,6 +370,11 @@ const page = await context.newPage();
 await page.goto('/');
 ```
 
+A local look at one view (a shell change you must see before a push): start the api on PGlite and Vite directly
+through their node entries, outside the heavy queue, and run one `screenshot.mjs` at a time. Vite listens on
+`localhost` only: `SITE_BASE=http://localhost:<port>`, not `127.0.0.1` (connection refused).
+`?view=eye&room=<id>&look=<deg>` stands back in the room.
+
 ## When an environment is broken
 
 Image builds and deploys take a while, so `env-status.sh` calls an environment BROKEN only when:

@@ -57,6 +57,11 @@ still. On a desktop with a graphics card:
 3. At the end the page shows a table. "Copy the table" puts it on the clipboard as markdown: paste it into the
    issue, with the three images.
 
+Another measurement that only another device can make (a real graphics card, the owner's phone) gets a page
+like this one: reachable by a URL parameter, lazy, running by itself and ending with paste-ready markdown (the
+commit, the device, the numbers) and the images to save. Post the exact link and say what to paste; never fake its
+numbers.
+
 What the table says:
 
 | Row or column                        | Meaning                                                                         |

@@ -14,7 +14,7 @@ description: >-
 # my-home photo modelling
 
 Builds on [my-home-environments](../my-home-environments/SKILL.md): its `photos.sh`, `photo-requests.sh`,
-`uses.sh` and Playwright install. Follow the [AGENTS.md](../../../AGENTS.md) rules, the **House model** section
+`uses.sh` and Playwright install. Follow the [AGENTS.md](../../../AGENTS.md) rules, the **House and data** section
 above all: the exterior is fixed, only the souterrain interior is in scope, furniture and fixtures are catalogue
 types, and placements, overrides and notes come from the seed in git (`data/homes/home.seed.json`): what you set on
 staging is a draft until it is exported into a PR, and the next deploy of any branch overwrites it.
