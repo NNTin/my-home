@@ -4,52 +4,36 @@ import type { Box, Vec2, Vec3 } from '../geom/types';
 import { EPS } from '../geom/plan';
 import type { FaceRun, WallCut, WallEnd } from './wallFaces';
 
-/**
- * Shell detail (docs/design/realistic-render.md §8.1): skirting, the linings and thresholds of
- * doors, and the trim of a pitched roof. All of it is derived from the walls, openings and roof
- * the model has; nothing here moves or resizes them. The sizes are the builder's defaults, not
- * measurements: each can become a value of the home model when a photo shows otherwise.
- */
-
 const paint = (tint: string): ResolvedFinish =>
   resolveFinish(undefined, { finish: 'paint.plain', tint });
 
-/** The defaults of every detail, in metres. */
 export const SHELL_DETAIL = {
   skirting: { height: 0.07, depth: 0.012, finish: paint('#f1efe9') },
-  /** The board that lines a doorway through an inner wall. */
   lining: { thickness: 0.015 },
-  /** How far a threshold stands above the floor. */
   threshold: { height: 0.01, finish: paint('#9c9a94') },
   eavesBoard: { thickness: 0.025, drop: 0.03, finish: paint('#f1efe9') },
   gutter: {
     radius: 0.07,
     wall: 0.012,
-    /** The rim lies this far below the roof's top edge. */
     drop: 0.03,
     segments: 8,
     finish: resolveFinish(undefined, { finish: 'metal.brushed', tint: '#9aa0a3' }),
   },
   ridgeCap: { halfWidth: 0.16, thickness: 0.04 },
-  /** A chimney's box starts this far below the roof's top face, at its lowest edge. */
   chimney: { sink: 0.05, flue: resolveFinish(undefined, { finish: 'metal.brushed' }) },
 } as const;
 
-/** A wall in the plan, as the details need it. */
 export interface DetailWall {
   id: string;
   levelId: string;
   apartmentId?: string;
-  /** World position along the wall (from its start) at height `y`, `across` metres to its +z. */
   at: (along: number, y: number, across?: number) => Vec3;
   rotationY: number;
-  /** The floor the wall stands on. */
   base: number;
   length: number;
   thickness: number;
 }
 
-/** A length of skirting board: a box at the foot of a wall face. */
 export interface SkirtingDescriptor extends Box {
   id: string;
   wallId: string;
@@ -59,12 +43,6 @@ export interface SkirtingDescriptor extends Box {
   finish: ResolvedFinish;
 }
 
-/**
- * The skirting of one wall: along every stretch of its long faces that borders a room, broken
- * at each opening that reaches the floor, and around an end that stands free in a room. A
- * length goes one board's depth past its stretch, so two lengths meet in a corner. `lift` is how
- * far the floor's surface lies above the wall's foot.
- */
 export function wallSkirting(
   wall: DetailWall,
   runs: Record<1 | -1, readonly FaceRun[]>,
@@ -88,7 +66,6 @@ export function wallSkirting(
   for (const side of [1, -1] as const) {
     for (const run of runs[side]) {
       if (run.roomId === undefined) continue;
-      // The stretch without its doors; an edge at a door is cut square, any other goes on.
       let from = run.from;
       const lengths: [number, number][] = [];
       for (const [a, b] of doors) {
@@ -125,7 +102,6 @@ export function wallSkirting(
   return boards;
 }
 
-/** The reveal of a door: the boards that line the wall's depth, and the threshold. */
 export interface DoorRevealDescriptor {
   id: string;
   openingId: string;
@@ -135,11 +111,6 @@ export interface DoorRevealDescriptor {
   parts: (Box & { id: string; part: 'jamb' | 'head' | 'threshold'; finish: ResolvedFinish })[];
 }
 
-/**
- * The reveal of a door, from the wall's depth: a threshold across the doorway, and with `lining`
- * (a door through an inner wall) boards on both jambs and under the head, in the colour of the
- * door's frame. The frame itself stays the door piece's.
- */
 export function doorReveal(
   wall: DetailWall,
   door: WallCut,
@@ -185,7 +156,6 @@ export function doorReveal(
   };
 }
 
-/** A length of roof trim: a profile across the ridge, extruded along it. */
 export interface RoofTrimDescriptor extends ProfileSolid {
   id: string;
   part: 'eaves-board' | 'gutter' | 'ridge-cap';
@@ -193,11 +163,6 @@ export interface RoofTrimDescriptor extends ProfileSolid {
   finish: ResolvedFinish;
 }
 
-/**
- * The trim of a gable roof, in the frame of its planes (`frame`: x across the ridge, y up, z
- * along it): a board on each eave's edge, a half-round gutter in front of it and a cap over the
- * ridge. `roof` is the finish of the planes, which the cap shares.
- */
 export function gableRoofTrim(
   g: Gable,
   frame: Pick<ProfileSolid, 'center' | 'rotationY' | 'depth'>,
@@ -206,7 +171,6 @@ export function gableRoofTrim(
   const half = (g.across[1] - g.across[0]) / 2;
   const reach = half + g.overhang;
   const eaveY = g.eaveY - g.overhang * g.slope;
-  // Vertical thickness of the roof, and the height of its top face `x` across from the ridge.
   const t = g.thickness * Math.hypot(1, g.slope);
   const top = (x: number) => g.eaveY + (half - Math.abs(x)) * g.slope + t;
   const { eavesBoard, gutter, ridgeCap } = SHELL_DETAIL;
@@ -246,7 +210,6 @@ export function gableRoofTrim(
         [x0, eaveY + t],
       ]),
     );
-    // A half ring, open to the sky, hung on the board.
     const cx = x1 + side * gutter.radius;
     const cy = eaveY + t - gutter.drop;
     const arc = (r: number) =>
@@ -264,7 +227,6 @@ export function gableRoofTrim(
   return result;
 }
 
-/** A chimney on a pitched roof: its box and the pipes standing on it. */
 export interface ChimneyDescriptor {
   id: string;
   name: string;
@@ -275,11 +237,6 @@ export interface ChimneyDescriptor {
   flueFinish: ResolvedFinish;
 }
 
-/**
- * The chimneys of a gable roof (D111): a box from just under the roof's top face, where it is
- * lowest under the chimney, up to the chimney's top, and an upright cylinder for each pipe from
- * the chimney's top to its own. `facade` is the building's facade finish, the default of a side.
- */
 export function gableChimneys(
   g: Gable,
   chimneys: readonly Chimney[],

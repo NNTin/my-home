@@ -6,11 +6,6 @@ import { BUDGETS } from '../../quality/perfReport';
 import { partBatches } from '../../scene/PartsMesh';
 import { pieces } from '../registry';
 
-/**
- * The appliances and the fixtures as rebuilt for docs/design/realistic-render.md step 6b:
- * fridge-freezer, microwave, radiator, downlight.
- */
-
 function draw(id: string, overrides: Record<string, unknown> = {}) {
   const type = catalog.get(id)!;
   const { values } = effectiveParams(type, overrides);
@@ -62,7 +57,6 @@ describe('the appliances and fixtures', () => {
       expect(min[0]).toBeGreaterThanOrEqual(-size.width / 2 - 1e-9);
       expect(max[0]).toBeLessThanOrEqual(size.width / 2 + 1e-9);
       expect(min[2]).toBeGreaterThanOrEqual(-size.depth / 2 - 1e-9);
-      // Handles and a dial stand off the front.
       expect(max[2]).toBeLessThanOrEqual(size.depth / 2 + 0.03 + 1e-9);
     },
   );
@@ -81,7 +75,6 @@ describe('the appliances and fixtures', () => {
     expect(freezer![0]).toBeCloseTo(0.043);
     const handles = parts.filter((p) => p.role === 'handle');
     expect(handles).toHaveLength(2);
-    // Upright on the fridge door, lying on the freezer's.
     expect(handles[0]!.center[1]).toBeGreaterThan(0.7);
     expect(handles[1]!.center[1]).toBeLessThan(0.7);
     expect(handles.every((p) => p.material?.finish === 'plastic.matt')).toBe(true);
@@ -105,7 +98,6 @@ describe('the appliances and fixtures', () => {
     for (const diameter of [0.45, 0.8, 1.2]) {
       const { parts, size } = draw('appliance.satellite-dish', { diameter });
       const [reflector] = parts.filter((p) => p.shape === 'lathe');
-      // Turned from upright to lying along z: its skin opens towards the front (+z).
       expect(reflector!.rotationX).toBeCloseTo(Math.PI / 2);
       expect(reflector!.center[1]).toBeCloseTo(size.height / 2);
       const plate = parts[0]!;
@@ -121,7 +113,6 @@ describe('the appliances and fixtures', () => {
     expect(parts.filter((p) => p.material?.finish === 'glass.clear')).toHaveLength(2);
     expect(parts.filter((p) => p.role === 'handle' && p.shape === 'cylinder')).toHaveLength(1);
     const panel = parts.filter((p) => p.role === 'detail' && p.center[1] > 0.02);
-    // The panel, the display and three rows of keys, all on the right of the window.
     expect(panel).toHaveLength(5);
     const window = parts.find((p) => p.role === 'glass')!;
     for (const p of panel)
@@ -136,7 +127,6 @@ describe('the appliances and fixtures', () => {
       const { min, max } = boundsOf(ribs);
       expect(min[0]).toBeGreaterThan(-width / 2);
       expect(max[0]).toBeLessThan(width / 2);
-      // They are the radiator's front.
       expect(max[2]).toBeCloseTo(size.depth / 2);
       const all = boundsOf(parts);
       expect(all.max[2]).toBeCloseTo(size.depth / 2);
@@ -150,7 +140,6 @@ describe('the appliances and fixtures', () => {
       const { parts, size } = draw('fixture.radiator', { depth });
       const brackets = parts.filter((p) => p.size[0] === 0.03 && p.size[1] === 0.06);
       expect(brackets).toHaveLength(2);
-      // What stands at the brackets' front: the back face of the panel nearest the wall.
       const front = brackets[0]!.center[2] + brackets[0]!.size[2] / 2;
       const panels = parts.filter((p) => p.size[0] === size.width);
       const backs = panels.map((p) => p.center[2] - p.size[2] / 2);
@@ -184,13 +173,10 @@ describe('the appliances and fixtures', () => {
       expect(ring!.center[1] - ring!.size[1] / 2).toBeCloseTo(-trim);
       expect(ring!.center[1] + ring!.size[1] / 2).toBeCloseTo(0);
       expect(ring!.size[0]).toBeCloseTo(Number(values.diameter));
-      // The housing is hidden above the ceiling's surface; the lens is under it, above the
-      // trim's lower face, and fills the ring's opening.
       expect(housing!.center[1] - housing!.size[1] / 2).toBeCloseTo(0);
       expect(lens!.center[1] + lens!.size[1] / 2).toBeLessThan(0);
       expect(lens!.center[1] - lens!.size[1] / 2).toBeGreaterThan(-trim);
       expect(lens!.size[0]).toBeCloseTo(Number(values.diameter) * 0.72);
-      // It emits what it emitted.
       expect(piece.emits!(values, ctx)).toEqual([
         { position: [0, -0.25, 0], color: '#fff0dc', intensity: 65, range: 6 },
       ]);

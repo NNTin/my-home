@@ -1,9 +1,5 @@
 import type { Vec2 } from '../../geom/types';
 
-/**
- * A plant as one rounded mass, for `lathe`: widest a third of the way up, closing to a blunt top.
- * `foot` is the share of the radius it has where it leaves the ground.
- */
 export const bushProfile = (radius: number, height: number, foot = 0.55): Vec2[] => [
   [0, 0],
   [radius * foot, 0],

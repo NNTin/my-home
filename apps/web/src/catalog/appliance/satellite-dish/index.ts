@@ -5,15 +5,9 @@ import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { roundDimensions } from '../../furniture/size';
 
-/** How deep the reflector is, as a share of its diameter. */
 const DISH = 0.1;
 const MAST = 0.04;
 
-/**
- * A satellite dish on a wall: a plate on the wall (-z), a mast out to the back of the reflector,
- * the reflector looking forward (+z) and the receiver on an arm from its lower rim. The piece is
- * as deep as it is wide; its middle is the reflector's middle.
- */
 export default definePiece({
   id: 'appliance.satellite-dish',
   parts: (values) => {
@@ -21,12 +15,9 @@ export default definePiece({
     const r = size / 2;
     const dish = colorParam(values, 'color');
     const bracket = colorParam(values, 'bracketColor');
-    // The reflector's vertex, a quarter of the depth out from the wall.
     const vertex = -r / 2;
-    // A paraboloid's skin, turned about y and then laid along z, open towards +z.
     const skin: Vec2[] = [0, 0.4, 0.7, 1].map((t) => [t * r, t * t * DISH * size]);
     const rim = vertex + DISH * size;
-    // The arm runs from the reflector's lower rim up and out to the receiver.
     const from: Vec2 = [0.05 * r, rim];
     const to: Vec2 = [0.6 * r, r - 0.06];
     const [dy, dz] = [to[0] - from[0], to[1] - from[1]];

@@ -5,11 +5,9 @@ import { LACQUER } from '../../cabinet';
 import { box, colorParam, dimension, numberParam, shade } from '../../parts';
 import { definePiece, type Part } from '../../types';
 
-/** A post's cap and a panel's rails. */
 const CAP = 0.02;
 const RAIL = 0.06;
 
-/** The sizes the builder walks a gate's fence line with. */
 export const gateSpec = (values: ParamValues): FenceSpec => ({
   postSize: numberParam(values, 'postSize'),
   postExtra: numberParam(values, 'postExtra'),
@@ -17,13 +15,7 @@ export const gateSpec = (values: ParamValues): FenceSpec => ({
   bay: numberParam(values, 'bay'),
 });
 
-/**
- * The posts, then the panels, of a gate's fence line (in the line's frame, the plan for a use):
- * each post under a cap, each panel between a top and a bottom rail that stand proud of it, and a
- * latch on the first panel's end.
- */
 export function gateParts(values: ParamValues, line: { posts: Box[]; panels: Box[] }): Part[] {
-  /** The box grown by `grow`, lifted by `lift` and moved `along` its own length. */
   const part = (
     b: Box,
     color: string,
@@ -58,7 +50,6 @@ export function gateParts(values: ParamValues, line: { posts: Box[]; panels: Box
         part(p, rail, 'panel', [0, RAIL - p.size[1], 0.02], side * (p.size[1] / 2 - RAIL / 2)),
       ),
     ]),
-    // The latch, at the end of the first panel.
     ...line.panels
       .slice(0, 1)
       .map((p) =>
@@ -74,7 +65,6 @@ export function gateParts(values: ParamValues, line: { posts: Box[]; panels: Box
   ];
 }
 
-/** Previews: a straight gate of `ctx.width` along x, standing on y = 0, centred on the origin. */
 export default definePiece({
   id: 'gate.swing',
   parts: (values, ctx) =>

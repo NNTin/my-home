@@ -4,16 +4,10 @@ import { definePiece } from '../../types';
 import { sizeOf } from '../../furniture/size';
 import { bushProfile } from '../plants';
 
-/** The thickness of a round pot's wall at its rim, and how far the soil lies below it. */
 const WALL = 0.02;
 const SOIL_DROP = 0.03;
-/** A round pot's foot is this share of its diameter: it narrows towards the ground. */
 const FOOT = 0.78;
 
-/**
- * A round pot, turned from its profile: up the outside from the middle of its base, over the
- * rim and down the inside to where the soil lies. The corners of the base and the rim are sharp.
- */
 function potProfile(radius: number, height: number): Vec2[] {
   const foot = radius * FOOT;
   const inner = radius - WALL;
@@ -31,7 +25,6 @@ function potProfile(radius: number, height: number): Vec2[] {
   ];
 }
 
-/** A round or square pot with a plant growing out of it. */
 export default definePiece({
   id: 'garden.planter',
   parts: (values) => {
@@ -58,7 +51,6 @@ export default definePiece({
       lathe([0, 0, 0], potProfile(w / 2, h), pot, 'body'),
       cylinder([0, top + 0.005, 0], w - 2 * WALL, 0.01, soil, 'detail'),
     ];
-    // The plant stands in the soil and ends `plant` above the rim, as its dimension line says.
     if (plant > 0) {
       parts.push(lathe([0, top, 0], bushProfile(w * 0.4, plant + SOIL_DROP), leaves, 'body'));
     }

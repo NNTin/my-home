@@ -3,10 +3,6 @@ import { box, colorParam, numberParam } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
-/**
- * A tiled wall in front of a wall (pipes and a cistern behind it), its back (-z) at that wall,
- * with a top of its own colour to stand things on.
- */
 export default definePiece({
   id: 'bath.ledge',
   parts: (values) => {

@@ -67,7 +67,6 @@ describe('the shoe rack, the rug and the dining table', () => {
       expect(posts).toHaveLength(4);
       for (const bar of bars) {
         const b = boundsOf([bar]);
-        // Its ends meet the frames' inner faces, at a rail's height, between the posts.
         expect(b.min[0]).toBeCloseTo(-size.width / 2 + 0.02);
         expect(b.max[0]).toBeCloseTo(size.width / 2 - 0.02);
         expect(rails.some((r) => Math.abs(r.center[1] - bar.center[1]) < 1e-9)).toBe(true);
@@ -75,9 +74,7 @@ describe('the shoe rack, the rug and the dining table', () => {
           size.depth / 2 - 0.02 + 1e-9,
         );
       }
-      // Every rail runs from the front post to the back one.
       for (const rail of rails) expect(rail.size[2]).toBeCloseTo(size.depth - 0.04);
-      // The top tier is at the full height.
       expect(Math.max(...bars.map(top))).toBeLessThanOrEqual(size.height + 1e-9);
       expect(Math.max(...rails.map(top))).toBeCloseTo(size.height);
     }
@@ -114,7 +111,6 @@ describe('the shoe rack, the rug and the dining table', () => {
       for (const rail of frame) {
         expect(top(rail)).toBeCloseTo(underside);
         const r = boundsOf([rail]);
-        // Each rail ends on two legs' faces.
         const touching = legs.filter((leg) => {
           const l = boundsOf([leg]);
           return (

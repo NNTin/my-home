@@ -14,7 +14,6 @@ describe('buildHome with opening overrides', () => {
     expect(frames(plain).every((p) => p.color === '#f7f7f5')).toBe(true);
     expect(frames(dark).length).toBe(frames(plain).length);
     expect(frames(dark).every((p) => p.color === '#383e42')).toBe(true);
-    // Only that window.
     const other = (s: ReturnType<typeof buildHome>) =>
       s.openings.find((o) => o.id === 'souterrain-bedroom-window')!.parts;
     expect(other(buildHome(mockHome, new Map([[WINDOW, { frameColor: '#383e42' }]])))).toEqual(

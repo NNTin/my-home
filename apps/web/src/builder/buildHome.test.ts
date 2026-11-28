@@ -24,7 +24,6 @@ const d = (value: number): Dimension => ({ value, source: 'mock' });
 const p = (x: number, z: number) => ({ x: d(x), z: d(z) });
 const square = (size: number) => [p(0, 0), p(size, 0), p(size, size), p(0, size)];
 
-/** A 4 m x 4 m single-room building with one wall carrying a door and a window. */
 function fixture(): HomeModel {
   return HomeModel.parse({
     schemaVersion: 1,
@@ -70,7 +69,6 @@ function fixture(): HomeModel {
       },
     ],
     openings: [
-      // Listed out of order on purpose: the builder sorts by offset.
       {
         id: 'win',
         name: 'Window',
@@ -107,10 +105,6 @@ function fixture(): HomeModel {
   });
 }
 
-/**
- * The fixture under a 45° gable roof with an east-west ridge: knee walls 0.5 m, so the roof
- * underside runs from 3.5 m at z = 0 and z = 4 up to 5.5 m at the ridge (z = 2).
- */
 function gableFixture(): HomeModel {
   const model = fixture();
   model.building.roofThickness = d(0.2);
@@ -124,7 +118,6 @@ function gableFixture(): HomeModel {
   return HomeModel.parse(model);
 }
 
-/** World corners of a trimmed wall segment's outline, on its centre plane. */
 const worldOutline = (w: WallSegment) =>
   w.outline!.map((p) => solidPoint({ ...w, depth: w.size[2], outline: w.outline! }, p));
 
@@ -174,7 +167,6 @@ describe('clipSpan', () => {
   });
 
   it('follows a pitched ceiling and its kinks, clamped to the span', () => {
-    // A tent peaking at t = 2 (height 1.5), down to 0.5 at both ends: capped at the top of 1.
     const tent = (t: number) => 1.5 - Math.abs(t - 2) * 0.5;
     expect(clipSpan(span, tent, [2])).toEqual([
       [0, 0],
@@ -184,7 +176,6 @@ describe('clipSpan', () => {
       [1, 1],
       [0, 0.5],
     ]);
-    // Falling below the bottom drops that part of the span.
     const slope = (t: number) => 2 - t;
     expect(clipSpan(span, slope, [])).toEqual([
       [0, 0],
@@ -204,7 +195,6 @@ describe('rotationFor', () => {
       [0, -1],
     ] as const) {
       const a = rotationFor(dx, dz);
-      // three.js: rotating (1, 0, 0) about +y by a gives (cos a, 0, -sin a).
       expect(Math.cos(a)).toBeCloseTo(dx);
       expect(-Math.sin(a)).toBeCloseTo(dz);
     }
@@ -238,7 +228,7 @@ describe('buildHome', () => {
       kind: 'exterior',
       rotationY: -0,
     });
-    expect(first!.center).toEqual([0.25, 0.25, 0]); // floor at -1, 2.5 m high
+    expect(first!.center).toEqual([0.25, 0.25, 0]);
     expect(first!.size).toEqual([0.5, 2.5, 0.3]);
     expect(lintel!.center).toEqual([1, 1.25, 0]);
     expect(lintel!.size).toEqual([1, 0.5, 0.3]);
@@ -316,7 +306,6 @@ describe('buildHome', () => {
     const mock = buildHome(mockHome);
     expect(mock.slabs.some((s) => s.kind === 'roof')).toBe(false);
     expect(mock.roofPlanes.map((r) => r.levelId)).toEqual(['first-floor', 'first-floor']);
-    // Gable ends are trimmed into gables; the knee walls are trimmed flat.
     const trimmed = (wallId: string) =>
       mock.walls.filter((w) => w.wallId === wallId && w.outline).map(worldOutline);
     const ridge = 4.4 + 1 + 4 * Math.tan((40 * Math.PI) / 180);
@@ -328,7 +317,6 @@ describe('buildHome', () => {
     expect(westTop).toBeCloseTo(ridge);
     expect(trimmed('first-floor-wall-front')).toHaveLength(1);
     expect(mock.bounds.max[1]).toBeGreaterThan(ridge);
-    // The attic floor stays where furniture is placed.
     expect(mock.levels[2]!.elevation).toBe(4.4);
   });
 });
@@ -349,13 +337,9 @@ describe('gable roof', () => {
   it('runs the planes from the ridge down past the eaves and gables by the overhang', () => {
     const plane = scene.roofPlanes[1]!;
     const [ridge, eave, eaveTop] = plane.outline as [Vec2, Vec2, Vec2, Vec2];
-    // Ridge above the footprint centre line, 2 m above the eaves at 45°.
     close(solidPoint(plane, ridge), [2, 5.5, 2]);
-    // South eave 0.25 m past the footprint and 0.25 m lower.
     close(solidPoint(plane, eave), [2, 3.25, 4.25]);
-    // 0.2 m thick at right angles to the slope.
     expect(eaveTop[1] - eave[1]).toBeCloseTo(0.2 * Math.SQRT2);
-    // Along the ridge from x = -0.25 to 4.25.
     close(solidPoint(plane, ridge, -plane.depth / 2), [4.25, 5.5, 2]);
     close(solidPoint(plane, ridge, plane.depth / 2), [-0.25, 5.5, 2]);
     const north = scene.roofPlanes[0]!;
@@ -364,7 +348,6 @@ describe('gable roof', () => {
 
   it('trims a gable-end wall on the attic to the roof underside', () => {
     const [segment] = scene.walls.filter((w) => w.wallId === 'w-up');
-    // The 2.5 m wall runs across the ridge, so it becomes a gable: knee height at both ends.
     const round = (n: number) => Math.round(n * 1e9) / 1e9 + 0;
     expect(worldOutline(segment!).map((p) => p.map(round))).toEqual([
       [0, 3, 0],
@@ -407,7 +390,6 @@ describe('visibleScene', () => {
   });
 
   it('shows everything when whole', () => {
-    // All but the tops of the walls, which are cut faces: nothing is cut in the whole house.
     expect(visibleScene(scene, wholeVisibility(scene))).toEqual({
       ...scene,
       wallFaces: scene.wallFaces.filter((f) => f.part !== 'top'),
@@ -443,7 +425,7 @@ describe('visibleScene', () => {
     const noFlat = visibleScene(scene, { ...base, hiddenApartments: ['a1'] });
     expect(noFlat.walls.every((w) => w.apartmentId === 'a2')).toBe(true);
     expect(noFlat.openings).toEqual([]);
-    expect(noFlat.slabs).toHaveLength(3); // slabs belong to levels, not apartments
+    expect(noFlat.slabs).toHaveLength(3);
     expect(visibleScene(scene, { ...base, hiddenOutdoorAreas: ['g'] }).outdoorAreas).toEqual([]);
     expect(visibleScene(scene, { ...base, showTerrain: false }).terrain).toEqual([]);
   });

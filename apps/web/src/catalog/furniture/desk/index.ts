@@ -5,13 +5,8 @@ import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
 const TOP = 0.03;
-/** The drawer pedestal under the right of the top. */
 const PEDESTAL = 0.4;
 
-/**
- * A desk: a top with the grain along it on two side panels, a modesty panel at the back, and
- * (where it is wide enough to leave knee room) a pedestal of three drawers on the right.
- */
 export default definePiece({
   id: 'furniture.desk',
   parts: (values) => {

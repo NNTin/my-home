@@ -5,17 +5,14 @@ import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 import { jitter } from '../random';
 
-/** A stone is about this wide; larger in a pile so large that it would be more than 80 stones. */
 const STONE = 0.3;
 const CORNERS = 7;
 
-/** A stone's outline: an uneven polygon that fills a `sx` x `sz` box about its middle. */
 function outline(sx: number, sz: number, seed: number): Vec2[] {
   const points = Array.from({ length: CORNERS }, (_, k): Vec2 => {
     const a = ((k + 0.5 * jitter(seed + k)) / CORNERS) * 2 * Math.PI;
     return [Math.cos(a), Math.sin(a)];
   });
-  // Stretched to the box: the stones of a layer stand shoulder to shoulder.
   const [xs, zs] = [points.map((p) => p[0]), points.map((p) => p[1])];
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   return points.map(([x, z]) => [
@@ -24,11 +21,6 @@ function outline(sx: number, sz: number, seed: number): Vec2[] {
   ]);
 }
 
-/**
- * Natural stones heaped without mortar: layers of boulders, each layer narrower than the one
- * below, like the rubble banks and dry-stone walls on the souterrain patio. A boulder is two
- * uneven blocks through each other, so that neither its plan nor its side is a rectangle.
- */
 export default definePiece({
   id: 'garden.rock-pile',
   parts: (values) => {
@@ -55,8 +47,6 @@ export default definePiece({
           const turn = (jitter(seed++) - 0.5) * 0.9;
           const y0 = l * layer;
           const tone = shade(color, (r - 0.5) * 0.3);
-          // Two blocks through each other: the stone's plan, laid flat and extruded through most
-          // of its height, and its silhouette from the side, standing across it.
           parts.push(
             {
               ...extrude([x, y0 + sy * 0.39, z], outline(sx, sz, seed), sy * 0.78, tone, 'body'),

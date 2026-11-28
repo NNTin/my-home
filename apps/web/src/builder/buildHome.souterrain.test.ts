@@ -26,7 +26,6 @@ import {
 const home = () => HomeModel.parse(structuredClone(realHomeJson));
 const dim = (value: number) => ({ value, source: 'mock' as const });
 const point = (x: number, z: number) => ({ x: dim(x), z: dim(z) });
-/** Plan bounds of a box: [minX, maxX, minZ, maxZ]. */
 const planBounds = (box: Box) => {
   const corners = boxCorners(box);
   const xs = corners.map((c) => c[0]);
@@ -83,7 +82,6 @@ describe('the souterrain rooms', () => {
       expect(w.center[1] + w.size[1] / 2).toBeLessThanOrEqual(-0.25 + 1e-9);
       expect(w.size[2]).toBe(0.24);
     }
-    // The bed room wall runs east from x = 8.93 along z = -5.91; its door is 1.295 m in, 0.82 wide (the owner's wall opening).
     const parts = interior.filter((w) => w.wallId === 'souterrain-wall-corridor-bed-room');
     expect(parts.map((w) => w.id.split(':').slice(1).join(':'))).toEqual([
       '0:full',
@@ -117,21 +115,17 @@ describe('the souterrain rooms', () => {
   });
 
   it('leave the kitchen open to the corridor: no wall segment on their boundary', () => {
-    // The boundary is z = -7.265 from the bath room wall (x = 9.44, faces 9.32 to 9.56) to the
-    // east wall (inner face x = 12.94).
     const crossing = scene.walls.filter((w) => {
       const [x0, x1, z0, z1] = planBounds(w);
       return w.levelId === 'souterrain' && x1 > 9.6 && x0 < 12.9 && z0 < -7.165 && z1 > -7.365;
     });
     expect(crossing).toEqual([]);
-    // The same line west of it is walled: the bath room's corridor wall ends at the kitchen.
     const bath = scene.walls.filter((w) => w.wallId === 'souterrain-wall-bath-room-corridor');
     expect(Math.max(...bath.map((w) => planBounds(w)[1]))).toBeCloseTo(9.56);
   });
 
   it('put the patio door at the east end of the corridor and the east window in the bed room', () => {
     const door = scene.openings.find((o) => o.id === 'door-souterrain-corridor-patio')!;
-    // On the east wall's centre line, where the corridor's open end meets the kitchen (from photos).
     expect(door.center[0]).toBeCloseTo(13.18);
     expect(door.center[2]).toBeCloseTo(-7.4);
     const entry = scene.terrain.find((t) => t.id === 'terrain-entry')!;
@@ -147,7 +141,7 @@ describe('the souterrain rooms', () => {
     const plan = ctx.plans.get('souterrain')!;
     expect(plan.rooms.map((r) => r.name)).toEqual(SOUTERRAIN_ROOMS);
     for (const room of plan.rooms) {
-      if (room.id === 'souterrain-corridor') continue; // too narrow for a bed
+      if (room.id === 'souterrain-corridor') continue;
       const item = createItem(ctx, [], {
         id: 'a',
         typeId: 'furniture.bed',
@@ -175,12 +169,10 @@ describe('lowered ceilings', () => {
     expect(suspended.top).toBeCloseTo(-2.6 + 2.35 - SURFACE_OFFSET);
     const box = byId('souterrain-ceiling-corridor-box');
     expect(box.bottom).toBeCloseTo(-2.6 + 2.0);
-    // Across the corridor, from the Bath room door's east casing to the end of its north wall.
     expect(Math.min(...box.outline.map((p) => p[0]))).toBeCloseTo(8.2);
     expect(Math.max(...box.outline.map((p) => p[0]))).toBeCloseTo(9.56);
     const bath = scene.openings.find((o) => o.id === 'door-souterrain-corridor-bath-room')!;
     expect(bath.center[0] + bath.size[0] / 2).toBeLessThan(8.2);
-    // Every door of the souterrain fits under the suspended ceiling.
     for (const o of scene.openings.filter((o) => o.levelId === 'souterrain' && o.type === 'door'))
       expect(o.center[1] + o.size[1] / 2).toBeLessThanOrEqual(suspended.bottom + 1e-9);
   });
@@ -229,7 +221,6 @@ describe('room names', () => {
   });
 });
 
-/** The signed area of an outline: positive when it runs anticlockwise. */
 const area = (outline: Vec2[]) =>
   outline.reduce((sum, [x, y], i) => {
     const [nx, ny] = outline[(i + 1) % outline.length]!;
@@ -242,7 +233,6 @@ describe('fences', () => {
 
   it('stand as posts at most a bay apart with a panel in between', () => {
     const north = buildFence(fence('fence-north'));
-    // 28.3 m from x = 19.3 west to x = -9, along z = -17.
     expect(north.panels).toHaveLength(Math.ceil(28.3 / FENCE_BAY));
     expect(north.posts).toHaveLength(north.panels.length + 1);
     expect(north.posts[0]!.center[0]).toBeCloseTo(19.3);
@@ -263,7 +253,6 @@ describe('fences', () => {
     bottoms.slice(1).forEach((y, i) => expect(y).toBeLessThan(bottoms[i]!));
     expect(bottoms[0]!).toBeLessThan(-0.94);
     expect(bottoms.at(-1)!).toBeGreaterThan(-1.32);
-    // Posts reach from below the lower to above the higher of their two panels.
     patio.posts.slice(1, -1).forEach((post, i) => {
       const [before, after] = [patio.panels[i]!, patio.panels[i + 1]!];
       expect(post.center[1] - post.size[1] / 2).toBeLessThanOrEqual(
@@ -304,13 +293,11 @@ describe('fences', () => {
       expect(board.center).toEqual(bay.center);
       expect(x1 - x0).toBeGreaterThan(0.09);
       expect(x1 - x0).toBeLessThan(0.13);
-      // On the ground, and up to the fence's height or a few centimetres less.
       expect(y0).toBeCloseTo(-bay.size[1] / 2);
       expect(y1).toBeLessThanOrEqual(bay.size[1] / 2 + 1e-9);
       expect(y1).toBeGreaterThan(bay.size[1] / 2 - 0.05);
       if (i > 0) expect(x0 - span(boards[i - 1]!, 0)[1]).toBeCloseTo(0.01);
     });
-    // Between the posts' faces, not into the posts.
     expect(span(boards[0]!, 0)[0]).toBeCloseTo(-bay.size[0] / 2 + 0.04);
     expect(span(boards.at(-1)!, 0)[1]).toBeCloseTo(bay.size[0] / 2 - 0.04 - 0.01);
   });
@@ -327,7 +314,6 @@ describe('fences', () => {
         expect(Math.abs(y)).toBeLessThanOrEqual(h + 1e-9);
       }
     }
-    // Two rails, then laths leaning both ways: every lath's long edges run at 45 degrees.
     const leaning = laths.slice(2).map((lath) => {
       const [a, b] = lath.outline
         .map((p, i) => [p, lath.outline[(i + 1) % lath.outline.length]!] as const)
@@ -336,7 +322,6 @@ describe('fences', () => {
     });
     expect(leaning.filter((s) => s > 0).length).toBeGreaterThan(10);
     expect(leaning.filter((s) => s < 0).length).toBe(leaning.filter((s) => s > 0).length);
-    // No outline is turned inside out by the cut.
     for (const lath of laths) expect(area(lath.outline)).toBeGreaterThan(0);
   });
 
@@ -346,14 +331,12 @@ describe('fences', () => {
     const scene = buildHome(home());
     expect(scene.fences.find((f) => f.kind === 'gate')!.slats).toEqual([]);
     const items = shellItems(scene);
-    // The mesh is the only panel that is drawn, and seen through.
     const panels = items.filter((i) => i.id.includes(':panel:') && !i.id.includes(':slat:'));
     expect(panels.length).toBeGreaterThan(0);
     for (const panel of panels) {
       expect(panel.id).toMatch(/^fence-(north|east-garden):/);
       expect(panel.material).toMatchObject({ transparent: true });
     }
-    // Posts and slats of a fence are one finish: one mesh a fence, and the mesh one more.
     const slats = items.filter((i) => i.id.includes(':slat:'));
     expect(new Set(slats.map((i) => i.finish))).toEqual(new Set(['paint.plain']));
   });
@@ -378,12 +361,10 @@ describe('slopes', () => {
   it('are one smooth surface each: a plane from the high edge to the low one, no bands', () => {
     const embankment = area('garden-divider');
     expect(embankment.kind).toBe('embankment');
-    // 1.6 m of fall over 1 m, from z = 0.5 down to z = -0.5.
     expect(slopeY(embankment.slope!, [15, 0.5])).toBeCloseTo(-0.05 + SURFACE_OFFSET);
     expect(slopeY(embankment.slope!, [15, 0])).toBeCloseTo(-0.85 + SURFACE_OFFSET);
     expect(slopeY(embankment.slope!, [15, -0.5])).toBeCloseTo(-1.65 + SURFACE_OFFSET);
     expect(area('patio-souterrain').slope).toBeUndefined();
-    // One draw item an area, sloped or not: nothing lies on a slope to mark it.
     const items = shellItems(scene).filter((i) => i.group.kind === 'area');
     expect(items.map((i) => i.id)).toEqual(scene.outdoorAreas.map((a) => a.id));
     const sloped = items.filter((i) => i.shape.kind === 'surface' && i.shape.slope);

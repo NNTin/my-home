@@ -16,14 +16,8 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
 const BEAM = 0.12;
 const RAFTER = 0.05;
-/** The roof sheet's waves: from crest to crest, and half their height. */
 const WAVE = { pitch: 0.15, rise: 0.012 };
 
-/**
- * A lean-to pergola: a ledger on the facade (the back, -z), posts and a beam at the front, rafters
- * and a translucent corrugated roof falling from the facade to the posts. The timber is oak veneer
- * stained to its colour, or lacquer for a colour lighter than oak.
- */
 export default definePiece({
   id: 'garden.pergola',
   parts: (values) => {
@@ -62,7 +56,6 @@ export default definePiece({
         ),
       );
     }
-    // The sheet seen along its slope: a zigzag of waves across the width, a few millimetres thick.
     const waves = Math.max(2, Math.round((w + 0.1) / WAVE.pitch) * 2);
     const sheet: Vec2[] = Array.from({ length: waves + 1 }, (_, i) => [
       (i / waves - 0.5) * (w + 0.1),

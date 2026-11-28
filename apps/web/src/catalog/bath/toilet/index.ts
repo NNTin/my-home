@@ -5,19 +5,13 @@ import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
 import { CERAMIC, WHITE } from '../sanitary';
 
-/** The seat with its lid. */
 const LID = 0.04;
 const PLATE = { width: 0.25, height: 0.165, depth: 0.012 };
 
-/**
- * A wall-hung toilet: the bowl hangs clear of the floor with its back (-z) at the wall, the seat
- * and its lid on top, and the flush plate on the wall above. The origin is the bowl's bottom.
- */
 export default definePiece({
   id: 'bath.toilet',
   parts: (values) => {
     const { width: w, depth: d, height: h } = sizeOf(values);
-    // Seen from above: straight at the wall, half an ellipse in front.
     const plan = (inset: number, back: number): Vec2[] => {
       const nose = d * 0.45;
       return [

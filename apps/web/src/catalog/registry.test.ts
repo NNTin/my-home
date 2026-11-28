@@ -78,7 +78,6 @@ describe('gate piece', () => {
       height: 1.2,
       wallDepth: 0.1,
     });
-    // Each post under its cap, the panel between its two rails, and the latch.
     expect(parts.map((p) => p.role)).toEqual([
       'post',
       'post',
@@ -97,7 +96,6 @@ describe('gate piece', () => {
       '#3d4043',
       '#6c7176',
     ]);
-    // The rails lie at the panel's top and bottom, inside its height, and stand proud of it.
     const [top, bottom] = [parts[6]!, parts[5]!];
     expect(top.center[1] + top.size[1] / 2).toBeCloseTo(1.2);
     expect(bottom.center[1] - bottom.size[1] / 2).toBeCloseTo(0);
@@ -122,7 +120,6 @@ describe('gate piece', () => {
     const built = buildFence(gate);
     expect(built.typeId).toBe('gate.swing');
     expect(built.values).toEqual(defaultParams(catalog.get('gate.swing')!));
-    // 3 m in bays of at most 2.5 m: 2 panels, 3 posts.
     expect(built.panels).toHaveLength(Math.ceil(3 / FENCE_BAY));
     expect(built.parts?.filter((p) => p.role === 'post')).toHaveLength(6);
     expect(built.parts?.filter((p) => p.role === 'panel')).toHaveLength(6);
@@ -209,9 +206,7 @@ describe('furniture types', () => {
     const wide = furniture.resolve('furniture.bed', { width: 1.8, color: '#e0e0e0' })!;
     expect(wide.size.width).toBe(1.8);
     expect(Math.max(...wide.footprint.map(([x]) => x))).toBeCloseTo(0.9);
-    // A side rail of the frame: lacquer in the colour, which is lighter than oak (no stain).
     expect(wide.parts[1]!.color).toBe('#e0e0e0');
-    // Invalid or design-only props are ignored, never thrown.
     expect(furniture.resolve('furniture.bed', { width: 9, height: 2, legs: [1] })!.size).toEqual(
       bed.size,
     );

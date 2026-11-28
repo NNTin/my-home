@@ -73,7 +73,6 @@ describe('the shell items', () => {
   it('flat polygons are open, cast no shadow and are drawn from both sides', () => {
     for (const item of shellItems(home)) {
       const flat = item.shape.kind === 'surface';
-      // A face of a wall is open too, but one side of a closed surface: it casts its shadow.
       const face = item.shape.kind === 'polygon';
       expect(item.closed).toBe(!flat && !face);
       expect(item.castShadow).toBe(!flat);
@@ -83,7 +82,6 @@ describe('the shell items', () => {
 });
 
 describe('groupShown', () => {
-  /** Visibilities the panels can produce: cutaways, hidden levels, apartments, areas, terrain. */
   function visibilities(scene: HomeScene): Visibility[] {
     const whole = wholeVisibility(scene);
     return [
@@ -157,7 +155,6 @@ describe('partItems', () => {
   });
 });
 
-/** A scene with nothing in it. */
 function emptyOf(scene: HomeScene): HomeScene {
   return {
     ...scene,

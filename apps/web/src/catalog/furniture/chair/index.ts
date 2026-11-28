@@ -7,13 +7,8 @@ import { furnitureDimensions, sizeOf } from '../size';
 
 const SEAT = 0.46;
 const LEG = 0.036;
-/** The back posts lean this far back at the top. */
 const RAKE = 0.045;
 
-/**
- * A wooden chair: a seat with rounded corners on a frame of rails, straight front legs, and back
- * legs that run on as the backrest's posts, leaning back, with two rails between them.
- */
 export default definePiece({
   id: 'furniture.chair',
   parts: (values) => {
@@ -21,7 +16,6 @@ export default definePiece({
     const { color, material } = wood(colorParam(values, 'color'));
     const frame = shade(color, -0.2);
     const [x, front, rear] = [w / 2 - LEG / 2, d / 2 - LEG / 2, -d / 2 + RAKE + LEG / 2];
-    // A back leg and its post seen from the side: the outline's x runs to the chair's front.
     const post: Vec2[] = [
       [rear, 0],
       [rear, SEAT],

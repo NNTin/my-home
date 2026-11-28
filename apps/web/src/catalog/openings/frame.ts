@@ -3,31 +3,16 @@ import { GLASS, handle, LACQUER, wood } from '../cabinet';
 import { box, colorParam, dimension, numberParam, shade } from '../parts';
 import type { DimensionLine, Part, PieceContext } from '../types';
 
-/**
- * The frame of a door and what fills it, in the opening's local frame (centre of the hole at the
- * origin, width along x). Members, in this order: left and right jambs, the head, then
- * `divisions - 1` mullions, then the fill. The frame is open at the bottom and its fill reaches
- * the floor: glass as one leaf for each division (stiles and
- * rails around a pane, a handle where it closes), a panel as the sections of a sectional door.
- * A door without a fill is drawn open: its frame with the stop the leaf closes against.
- *
- * The frame is oak veneer stained to its colour, or lacquer for a colour lighter than oak.
- *
- * The frame width is clamped to a quarter of the hole and the depth to the wall, so small holes
- * and thin walls still get a frame.
- */
 export interface FrameOptions {
   frameWidth: number;
   frameDepth: number;
   frameColor: string;
-  /** Sashes or leaves side by side; between them a mullion of the frame's width and colour. */
   divisions?: number;
   fill?:
     | { kind: 'glass'; depth: number; color: string; opacity: number }
     | { kind: 'panel'; depth: number; color: string };
 }
 
-/** A glazed door leaf's stiles and top rail, the least depth of a leaf, and a door stop. */
 const STILE = 0.09;
 const LEAF = 0.04;
 const STOP = 0.015;
@@ -44,7 +29,6 @@ export function frameParts(ctx: PieceContext, options: FrameOptions): Part[] {
     member([w / 2 - f / 2, 0, 0], [f, h, d]),
     member([0, h / 2 - f / 2, 0], [w - 2 * f, f, d]),
   ];
-  // The space inside the frame, down to the floor.
   const [innerY, innerHeight] = [-f / 2, h - f];
   const divisions = options.divisions ?? 1;
   const mullion = (i: number) => -w / 2 + f + ((w - 2 * f) * i) / divisions;
@@ -53,7 +37,6 @@ export function frameParts(ctx: PieceContext, options: FrameOptions): Part[] {
   const fill = options.fill;
   if (fill?.kind === 'glass') {
     const pane = { ...GLASS, transparent: true, opacity: fill.opacity, depthWrite: false };
-    // A glazed door: each leaf between two members of the frame.
     const leaves: Part[] = [];
     for (let i = 0; i < divisions; i++) {
       const from = i === 0 ? -w / 2 + f : mullion(i) + f / 2;
@@ -75,13 +58,11 @@ export function frameParts(ctx: PieceContext, options: FrameOptions): Part[] {
           [lw - 2 * stile, stile, depth],
           'sash',
         ),
-        // The bottom rail is twice as high, as a door's is.
         member(
           [cx, innerY - innerHeight / 2 + stile, 0],
           [lw - 2 * stile, 2 * stile, depth],
           'sash',
         ),
-        // It closes towards the middle of the door; a single leaf on its right.
         handle(
           cx + (cx > 1e-6 ? -1 : 1) * (lw / 2 - stile / 2),
           innerY - innerHeight / 2 + Math.min(1.05, innerHeight / 2),
@@ -101,11 +82,8 @@ export function frameParts(ctx: PieceContext, options: FrameOptions): Part[] {
         ),
       );
     }
-    // The panes last: they are see-through.
     parts.push(...leaves);
   } else if (fill?.kind === 'panel') {
-    // A sectional door: sections about half a metre high with a joint between them, in front of
-    // a dark backing that shows in the joints.
     const sections = Math.max(1, Math.round(innerHeight / 0.5));
     const each = innerHeight / sections;
     parts.push(
@@ -128,7 +106,6 @@ export function frameParts(ctx: PieceContext, options: FrameOptions): Part[] {
         ),
       );
   } else {
-    // An open doorway: the stop on both jambs and under the head.
     const [across, deep] = [Math.min(STOP, f / 2), d / 3];
     for (const side of [-1, 1])
       parts.push(
@@ -141,7 +118,6 @@ export function frameParts(ctx: PieceContext, options: FrameOptions): Part[] {
   return parts;
 }
 
-/** The frame options every framed opening type shares. */
 export const frameOf = (values: ParamValues) => ({
   frameWidth: numberParam(values, 'frameWidth'),
   frameDepth: numberParam(values, 'frameDepth'),
@@ -155,11 +131,6 @@ export const glassOf = (values: ParamValues) => ({
   opacity: numberParam(values, 'glassOpacity'),
 });
 
-/**
- * The count parameter `key` (sashes, leaves) as drawn: reduced to the largest count whose parts
- * keep their minimum width in the hole (at least 1), so an override that no longer fits never
- * breaks the render. `openingFitIssues` reports it.
- */
 export function fittingCount(
   typeId: string,
   key: string,
@@ -173,10 +144,6 @@ export function fittingCount(
   return Math.max(1, Math.min(requested, fits));
 }
 
-/**
- * Width along the bottom of the hole, height up its right side, and (where the context knows it)
- * the sill height from the floor up to the hole's left corner.
- */
 export function holeDimensions({ width: w, height: h, sill }: PieceContext): DimensionLine[] {
   const lines = [
     dimension([-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], w, 'Width'),
@@ -188,11 +155,6 @@ export function holeDimensions({ width: w, height: h, sill }: PieceContext): Dim
   return lines;
 }
 
-/**
- * A framed opening's dimensions: the hole's, the frame width along the top of the left jamb, and
- * the clear width of each sash or leaf under the head (`each` names them: "Sash", "Leaf"), as
- * `frameParts` draws them.
- */
 export function framedDimensions(
   values: ParamValues,
   ctx: PieceContext,
@@ -206,8 +168,6 @@ export function framedDimensions(
   ];
   if (!divisions) return lines;
   const n = divisions.count;
-  // The mullions sit where frameParts centres them, evenly between the jambs; each sash spans the
-  // gap between two members' inner edges (so the outer ones are wider from 3 sashes on).
   const mullion = (i: number) => -w / 2 + f + ((w - 2 * f) * i) / n;
   for (let i = 0; i < n; i++) {
     const from = i === 0 ? -w / 2 + f : mullion(i) + f / 2;

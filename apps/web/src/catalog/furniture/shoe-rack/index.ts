@@ -4,18 +4,10 @@ import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
-/** The square tube of the end frames. */
 const TUBE = 0.02;
-/** The bars the shoes stand on. */
 const BAR = 0.014;
-/** The lowest tier's height above the floor. */
 const FOOT = 0.06;
 
-/**
- * An open shoe rack: two end frames (a post at the front and at the back, a rail across at every
- * tier) and, at each tier, a bar at the front and one at the back between the frames. The top tier
- * is at the full height; the others are spread evenly down to a little above the floor.
- */
 export default definePiece({
   id: 'furniture.shoe-rack',
   parts: (values) => {

@@ -55,62 +55,31 @@ export { SHELL_DETAIL } from './shellDetail';
 export type { WallFacePart } from './wallFaces';
 export { buildStair, MAX_RISER, type StairDescriptor } from './stair';
 
-/**
- * Pure model -> render descriptor builder. No three.js or GPU here, so it is unit-tested directly;
- * the R3F components in `scene/` only turn descriptors into meshes.
- *
- * World axes follow the model: x east, y up, z south. Plan points are `[x, z]`.
- */
-
-/**
- * A solid stretch of a wall between and around its openings: a box, or under a pitched roof the
- * `outline`. The stretches are the wall as closed solids, which a section caps (§7.2); what is
- * drawn of a wall is its faces (`WallFace`).
- */
 export interface WallSegment extends Box {
   id: string;
   wallId: string;
   levelId: string;
   apartmentId?: string;
   kind: Wall['kind'];
-  /**
-   * Set when the segment is trimmed by a pitched roof: this outline (local along-wall x and
-   * height y, relative to `center`) extruded through the wall thickness instead of the box.
-   */
   outline?: Vec2[];
 }
 
-/**
- * One flat face of a wall, as it is drawn (§8.1): a polygon in the wall's frame (`center` is the
- * wall's start at its floor; x runs along the wall, y up, z across it). A long face is one
- * polygon per room it borders, with the openings as holes, and takes that room's wall finish; a
- * face that borders no room is an outer face of the building and takes the facade finish (§5.5).
- * The top is a cut face (§7.2), the reveals take the finish of the long face they meet.
- */
 export interface WallFace extends WallFaceShape {
   wallId: string;
   levelId: string;
   apartmentId?: string;
   center: Vec3;
   rotationY: number;
-  /** Textures run along the wall from its start and up from its floor. */
   uv: UvFrame;
 }
 
-/** One sloped plane of a pitched roof. */
 export interface RoofPlaneDescriptor extends ProfileSolid {
   id: string;
   levelId: string;
   finish: ResolvedFinish;
-  /** Textures run along the eave from its start and up the slope, at true length. */
   uv: UvFrame;
 }
 
-/**
- * A use of a catalogue type in the model (an opening, a roof window, a gate): its type, name,
- * effective parameter values and the parts its piece module draws for them. Opening and roof
- * window parts are in the local frame of the descriptor's box; a gate's are in the plan.
- */
 export interface PieceUse {
   typeId: string;
   name: string;
@@ -126,10 +95,6 @@ export interface OpeningDescriptor extends Box, PieceUse {
   type: Opening['type'];
 }
 
-/**
- * A plane falling linearly along a plan axis: `high` at coordinate `from`, `low` at `to` (and
- * clamped beyond them).
- */
 export interface PlaneSlope {
   axis: 'x' | 'z';
   from: number;
@@ -138,17 +103,12 @@ export interface PlaneSlope {
   low: number;
 }
 
-/** Height of a sloped plane above the plan point `[x, z]`. */
 export function slopeY(slope: PlaneSlope, [x, z]: Vec2): number {
   const at = slope.axis === 'x' ? x : z;
   const t = slope.to === slope.from ? 0 : (at - slope.from) / (slope.to - slope.from);
   return slope.high + (slope.low - slope.high) * Math.min(1, Math.max(0, t));
 }
 
-/**
- * The ground's height at a plan point: the highest terrain patch top over it (on its slope where it
- * has one), else `fallback`. Outdoor pieces stand on it.
- */
 export function groundAt(
   terrain: readonly Pick<Prism, 'outline' | 'holes' | 'top' | 'slope'>[],
   point: Vec2,
@@ -164,7 +124,6 @@ export function groundAt(
   return best ?? fallback;
 }
 
-/** Resolves a model slope against the bounding box of `outline`, offset vertically by `lift`. */
 export function resolveSlope(
   outline: Vec2[],
   high: number,
@@ -179,10 +138,6 @@ export function resolveSlope(
   return { axis, from, to, high: high + lift, low: slope.lowElevation.value + lift };
 }
 
-/**
- * A prism extruded vertically from `bottom` to `top`. With `slope` its top follows that plane
- * instead (`top` is then the high edge).
- */
 export interface Prism {
   outline: Vec2[];
   holes: Vec2[][];
@@ -198,20 +153,14 @@ export interface SlabDescriptor extends Prism {
   finish: ResolvedFinish;
 }
 
-/**
- * A lowered ceiling: a solid from its underside up to just below the slab above. It is shown with
- * the level above it (`visibleScene`), so a cutaway still looks into the rooms from above.
- */
 export interface CeilingDescriptor extends Prism {
   id: string;
   name: string;
   levelId: string;
   apartmentId?: string;
-  /** The ceiling finish of the room it hangs in. */
   finish: ResolvedFinish;
 }
 
-/** A flat surface at height `y`, or on `slope` (`y` is then the high edge). */
 export interface Surface {
   outline: Vec2[];
   holes?: Vec2[][];
@@ -225,15 +174,10 @@ export interface RoomFloorDescriptor extends Surface {
   name: string;
   levelId: string;
   apartmentId?: string;
-  /** Where the room's name goes: the middle of its floor. */
   labelAt: Vec3;
   finish: ResolvedFinish;
 }
 
-/**
- * The ceiling of a room: a surface just under the slab above, with the room's ceiling finish.
- * Like a lowered ceiling it is shown with the level above it, so a cutaway looks into the room.
- */
 export interface RoomCeilingDescriptor extends Surface {
   id: string;
   roomId: string;
@@ -255,28 +199,20 @@ export interface OutdoorAreaDescriptor extends Surface {
   finish: ResolvedFinish;
 }
 
-/**
- * A fence: posts, one panel per bay (stepped along sloping ground) and the slats that fill the
- * bays: the panels are the bays as boxes, drawn only as a wire mesh. A gate is also a use of its
- * catalogue type (`typeId`, `values`, `parts`), drawn from its parts.
- */
 export interface FenceDescriptor extends Partial<Omit<PieceUse, 'name'>> {
   id: string;
   name: string;
   kind: NonNullable<HomeModel['fences']>[number]['kind'];
   posts: (Box & { id: string })[];
   panels: (Box & { id: string })[];
-  /** The boards, laths or rails that fill the bays; a gate has none (its parts draw it). */
   slats: FenceSlat[];
 }
 
-/** An opening in an outbuilding wall. */
 export interface OutbuildingOpeningDescriptor extends Box, PieceUse {
   id: string;
   type: Opening['type'];
 }
 
-/** A garage, shed or carport: wall boxes, their openings and a flat roof. */
 export interface OutbuildingDescriptor {
   id: string;
   name: string;
@@ -284,15 +220,9 @@ export interface OutbuildingDescriptor {
   walls: (Box & { id: string })[];
   openings: OutbuildingOpeningDescriptor[];
   roof: Prism & { id: string };
-  /** Of the walls, and of the flat roof. */
   finishes: { walls: ResolvedFinish; roof: ResolvedFinish };
 }
 
-/**
- * A window lying on a roof plane. `size` is [along the ridge, thickness, down the slope]; the
- * box is turned by `tilt` about its local x, then by `rotationY` about y (Euler order YXZ), so
- * its local +z runs down the slope.
- */
 export interface RoofWindowDescriptor extends PieceUse {
   id: string;
   levelId: string;
@@ -305,7 +235,6 @@ export interface RoofWindowDescriptor extends PieceUse {
 export interface LevelInfo {
   id: string;
   name: string;
-  /** Position in the stack, 0 = lowest. */
   index: number;
   elevation: number;
   height: number;
@@ -320,10 +249,8 @@ export interface ApartmentInfo {
 export interface HomeScene {
   levels: LevelInfo[];
   apartments: ApartmentInfo[];
-  /** The walls as solids, and as the faces that are drawn. */
   walls: WallSegment[];
   wallFaces: WallFace[];
-  /** Shell detail (§8.1): skirting boards, and the linings and thresholds of doors. */
   skirting: SkirtingDescriptor[];
   doorReveals: DoorRevealDescriptor[];
   openings: OpeningDescriptor[];
@@ -333,12 +260,9 @@ export interface HomeScene {
   roomCeilings: RoomCeilingDescriptor[];
   terrain: TerrainDescriptor[];
   outdoorAreas: OutdoorAreaDescriptor[];
-  /** Planes of a pitched roof; a flat roof is a slab of kind `roof` instead. */
   roofPlanes: RoofPlaneDescriptor[];
-  /** The trim of a pitched roof: eaves boards, gutters, the ridge cap. */
   roofTrim: RoofTrimDescriptor[];
   roofWindows: RoofWindowDescriptor[];
-  /** Chimneys on a pitched roof, shown with it. */
   chimneys: ChimneyDescriptor[];
   outbuildings: OutbuildingDescriptor[];
   stairs: StairDescriptor[];
@@ -346,18 +270,13 @@ export interface HomeScene {
   bounds: { min: Vec3; max: Vec3 };
 }
 
-/** Room floors and outdoor surfaces float this far above their base to avoid z-fighting. */
 export const SURFACE_OFFSET = 0.01;
 
-/** How far in front of a wall face the room it borders is looked for. */
 const FACE_PROBE = 0.05;
-/** A stretch of a face shorter than this is not given a finish of its own. */
 const FACE_MIN = 0.01;
 
-/** Basic parameter overrides by use id (opening, roof window or gate id). */
 export type PieceOverrides = ReadonlyMap<string, ParamValues>;
 
-/** The piece module and effective values of the use `id` of `typeId`. */
 function pieceUse(typeId: string, id: string, overrides: PieceOverrides | undefined) {
   const type = catalog.get(typeId);
   const piece = pieces.get(typeId);
@@ -365,16 +284,13 @@ function pieceUse(typeId: string, id: string, overrides: PieceOverrides | undefi
   return { piece, values: effectiveParams(type, overrides?.get(id)).values };
 }
 
-/** World position of the outline point `[x, y]` of a profile solid, at local depth `z`. */
 export function solidPoint(solid: ProfileSolid, [x, y]: Vec2, z = 0): Vec3 {
   const c = Math.cos(solid.rotationY);
   const s = Math.sin(solid.rotationY);
-  // Same rotation as three.js about +y: (x, z) -> (x cos + z sin, -x sin + z cos).
   const [cx, cy, cz] = solid.center;
   return [cx + x * c + z * s, cy + y, cz - x * s + z * c];
 }
 
-/** The eight world corners of a box, honouring its rotation about y. */
 export function boxCorners(box: Box): Vec3[] {
   const [sx, sy, sz] = box.size;
   const solid = { center: box.center, rotationY: box.rotationY, depth: sz, outline: [] };
@@ -405,11 +321,9 @@ export function gableOf(model: HomeModel, top: LevelInfo | undefined): Gable | u
   };
 }
 
-/** Height of the roof underside above the plan coordinate `across` (beyond the eaves too). */
 export const roofUnderside = (g: Gable, across: number) =>
   g.eaveY + ((g.across[1] - g.across[0]) / 2 - Math.abs(across - g.ridge)) * g.slope;
 
-/** The two roof planes, each from the ridge down past the eaves by the overhang. */
 export function gableRoofPlanes(
   g: Gable,
   finish: ResolvedFinish = resolveFinish(undefined, { finish: DEFAULT_FINISHES.roof }),
@@ -418,16 +332,13 @@ export function gableRoofPlanes(
   const reach = half + g.overhang;
   const ridgeY = g.eaveY + half * g.slope;
   const eaveY = g.eaveY - g.overhang * g.slope;
-  // Vertical thickness of a slab that is `thickness` thick at right angles to its slope.
   const t = g.thickness * Math.hypot(1, g.slope);
   const alongMid = (g.along[0] + g.along[1]) / 2;
   const center: Vec3 = g.ridgeAxis === 'x' ? [alongMid, 0, g.ridge] : [g.ridge, 0, alongMid];
-  // Local x runs across the ridge (towards +z or +x), local z along it.
   const rotationY = g.ridgeAxis === 'x' ? rotationFor(0, 1) : rotationFor(1, 0);
   const depth = g.along[1] - g.along[0] + 2 * g.overhang;
   return ([-1, 1] as const).map((side) => {
     const solid = { center, rotationY, depth, outline: [] };
-    // The eave's start on the top face, and from there along the eave and up the slope.
     const origin = solidPoint(solid, [side * reach, eaveY + t], -depth / 2);
     const [ex, , ez] = solidPoint(solid, [side * reach, eaveY + t], depth / 2);
     const [rx, ry, rz] = solidPoint(solid, [0, ridgeY + t], -depth / 2);
@@ -455,11 +366,6 @@ export function gableRoofPlanes(
   });
 }
 
-/**
- * Trims a wall span (`from`..`to` along the wall, `bottom`..`top` above its floor) to
- * `ceiling(t)`, a piecewise linear height whose kinks are at `kinks`. Returns `undefined` when the
- * span is entirely below the ceiling, `null` when entirely above, else the trimmed outline.
- */
 export function clipSpan(
   span: Pick<Span, 'from' | 'to' | 'bottom' | 'top'>,
   ceiling: (t: number) => number,
@@ -469,7 +375,6 @@ export function clipSpan(
   const base = [from, ...kinks.filter((t) => t > from + EPS && t < to - EPS), to].sort(
     (a, b) => a - b,
   );
-  // Clamping to [bottom, top] adds a kink wherever the ceiling crosses either of them.
   const ts: number[] = [];
   base.forEach((t, i) => {
     ts.push(t);
@@ -501,10 +406,6 @@ interface Span {
   top: number;
 }
 
-/**
- * Splits a wall of `length` x `height` into solid spans around its openings (no CSG): full-height
- * pieces between openings, plus the parapet below and lintel above each opening.
- */
 export function splitWall(
   length: number,
   height: number,
@@ -554,10 +455,8 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
   for (const o of model.openings)
     openingsByWall.set(o.wallId, [...(openingsByWall.get(o.wallId) ?? []), o]);
 
-  // Finishes (§5.5): a room's own or the defaults; above the interior level the neutral shell.
   const exteriorFinishes = buildingFinishes(model.building);
   const interiorLevel = interiorLevelId(model);
-  // The defaults of a level, for a face or a ceiling that belongs to none of its rooms.
   const interiorDefaults = roomFinishes(model, { levelId: interiorLevel ?? '' });
   const levelFinishes = (levelId: string): RoomFinishes =>
     levelId === interiorLevel ? interiorDefaults : SHELL_FINISHES;
@@ -570,7 +469,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
   const roomAt = (levelId: string, point: Vec2) =>
     rooms.find((r) => r.levelId === levelId && pointInPolygon(point, r.outline));
 
-  /** Whether a plan point lies in the body of another wall of the level than `own`. */
   const inWall = (own: Wall, [x, z]: Vec2) =>
     model.walls.some((w) => {
       if (w === own || w.levelId !== own.levelId) return false;
@@ -582,7 +480,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
       return along > -EPS && along < l + EPS && Math.abs(across) < w.thickness.value / 2 + EPS;
     });
 
-  // Which side of a wall opening is outdoors: windows put their board and curtain in the room.
   const plan = toOutline(model.building.footprint);
   for (const wall of model.walls) {
     const [sx, sz] = toVec2(wall.start);
@@ -611,12 +508,8 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
         height: o.height.value,
       })),
     );
-    // Under a gable roof the attic's walls are trimmed to the roof underside, which turns a tall
-    // gable-end wall into a gable and knee walls into a flush fit.
     const trim = gable?.levelId === wall.levelId ? roofCeiling(gable, wall, base) : undefined;
 
-    // What each long face borders, along the wall: a room's outline can only begin or end where
-    // one of its corners lies, so the face is probed between the corners of the level's rooms.
     const corners = rooms
       .filter((r) => r.levelId === wall.levelId)
       .flatMap((r) => r.outline.map(([x, z]) => (x - sx) * dx + (z - sz) * dz))
@@ -629,7 +522,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
       for (let i = 0; i + 1 < stops.length; i++) {
         const [from, to] = [stops[i]!, stops[i + 1]!];
         const mid = (from + to) / 2;
-        // The segment's local +z is (-dz, dx) on the plan.
         const probe: Vec2 = [sx + dx * mid - dz * reach, sz + dz * mid + dx * reach];
         const room = roomAt(wall.levelId, probe);
         const finish = room
@@ -661,8 +553,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
       });
     });
 
-    // What is drawn: the wall's faces. An end that looks into a room takes that room's finish,
-    // unless it stands inside another wall.
     const coreFinish =
       wall.kind === 'exterior' ? exteriorFinishes.facade : levelFinishes(wall.levelId).walls;
     const endOf = (along: number): WallEnd => {
@@ -707,13 +597,10 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
       });
     }
 
-    // Shell detail (§8.1). Skirting and door linings are the inside of the level that is
-    // modelled inside; a threshold lies in every doorway.
     const detail: DetailWall = {
       id: wall.id,
       levelId: wall.levelId,
       ...(wall.apartmentId !== undefined && { apartmentId: wall.apartmentId }),
-      // The wall's local +z is (-dz, dx) on the plan.
       at: (along, y, across = 0) => [
         sx + dx * along - dz * across,
         y,
@@ -740,7 +627,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
       );
     });
 
-    /** 1 when the opening's local +z, (-dz, dx) on the plan, leads out of the footprint. */
     const outsideOf = (along: number): 1 | -1 => {
       const [cx, cz] = [sx + dx * along, sz + dz * along];
       const reach = thickness / 2 + 0.1;
@@ -778,7 +664,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
   const stairs = (model.stairs ?? []).map((s) =>
     buildStair(s, elevationOf(s.levelId), elevationOf(s.toLevelId)),
   );
-  /** Stairwell openings in the floor of a level. */
   const wellsOf = (levelId: string) =>
     stairs.filter((s) => s.toLevelId === levelId).map((s) => s.well);
 
@@ -791,7 +676,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
     holes: wellsOf(l.id),
     bottom: l.elevation.value - l.slabThickness.value,
     top: l.elevation.value,
-    // A slab is covered by floors and ceilings; where it shows (a stairwell, a cut) it is neutral.
     finish: SHELL_FINISHES.floor,
   }));
   const topLevel = levels.at(-1);
@@ -805,7 +689,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
       outline: footprint,
       holes: [],
       bottom: roofBottom,
-      // Top-floor exterior walls usually end flush with the roof; lift it to avoid z-fighting.
       top: roofBottom + model.building.roofThickness.value + SURFACE_OFFSET,
       finish: exteriorFinishes.roof,
     });
@@ -824,7 +707,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
         outline,
         holes: [],
         bottom: level.elevation.value + c.height.value,
-        // Kept off the slab above and the wall tops, which no one sees from here.
         top: level.elevation.value + level.height.value - SURFACE_OFFSET,
         finish: (roomAt(c.levelId, centroid(outline))?.finishes ?? levelFinishes(c.levelId))
           .ceiling,
@@ -851,12 +733,10 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
     };
   });
 
-  // Under a pitched roof the top level has no flat ceiling: its rooms end at the roof's underside.
   const roomCeilings: RoomCeilingDescriptor[] = model.rooms.flatMap((r, index) => {
     const level = levelById.get(r.levelId);
     if (!level || gable?.levelId === r.levelId) return [];
     const outline = toOutline(r.outline);
-    // A stair that leaves the level goes through its ceiling.
     const holes = stairs
       .filter((s) => s.levelId === r.levelId)
       .map((s) => s.well)
@@ -869,7 +749,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
         ...(r.apartmentId !== undefined && { apartmentId: r.apartmentId }),
         outline,
         ...(holes.length > 0 && { holes }),
-        // Just under the slab above, and above the top of a lowered ceiling.
         y: level.elevation.value + level.height.value - SURFACE_OFFSET / 2,
         finish: rooms[index]!.finishes.ceiling,
       },
@@ -955,11 +834,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
   };
 }
 
-/**
- * The top edge of a wall under a pitched roof, from its start to its end: points along the wall
- * with their height above its floor, never above `height`. A height below the floor means the
- * roof is lower than the wall's foot there.
- */
 export function topEdge(
   length: number,
   height: number,
@@ -969,7 +843,6 @@ export function topEdge(
   const base = [0, ...kinks.filter((t) => t > EPS && t < length - EPS), length].sort(
     (a, b) => a - b,
   );
-  // The edge also bends where the roof crosses the wall's top or its foot.
   const ts: number[] = [];
   base.forEach((t, i) => {
     ts.push(t);
@@ -984,11 +857,6 @@ export function topEdge(
   return ts.sort((a, b) => a - b).map((t): Vec2 => [t, Math.min(height, ceiling(t))]);
 }
 
-/**
- * The roof underside as a height above the wall's floor along the wall (`t` from its start), and
- * where that height has kinks. Across a thick wall the highest point counts, so walls running
- * along the slope close against the roof on both faces.
- */
 function roofCeiling(g: Gable, wall: Wall, base: number) {
   const length = wallLength(wall);
   const dx = (wall.end.x.value - wall.start.x.value) / length;
@@ -1002,7 +870,6 @@ function roofCeiling(g: Gable, wall: Wall, base: number) {
   return { ceiling, kinks };
 }
 
-/** Windows lying on the gable roof's planes, just above their top surface. */
 export function gableRoofWindows(
   g: Gable,
   windows: NonNullable<Extract<HomeModel['building']['roof'], { type: 'gable' }>['windows']>,
@@ -1015,7 +882,6 @@ export function gableRoofWindows(
     const length = w.length.value;
     const { piece, values } = pieceUse(w.typeId, w.id, overrides);
     const thickness = numberParam(values, 'thickness');
-    // Horizontal distance from the footprint edge to the window's centre.
     const inset = (w.fromEave.value + length / 2) * Math.cos(tilt);
     const across = w.side === 'max' ? g.across[1] - inset : g.across[0] + inset;
     const along = g.along[0] + w.offset.value + width / 2;
@@ -1044,7 +910,6 @@ export function gableRoofWindows(
   });
 }
 
-/** Walls along every footprint edge (overlapping at the corners), openings and a flat roof. */
 export function buildOutbuilding(
   b: NonNullable<HomeModel['outbuildings']>[number],
   overrides?: PieceOverrides,
@@ -1062,7 +927,6 @@ export function buildOutbuilding(
     const dx = (ex - sx) / length;
     const dz = (ez - sz) / length;
     const rotationY = rotationFor(dx, dz);
-    // Each wall runs half a thickness past both corners so the corners close.
     const at = (along: number, y: number): Vec3 => [
       sx + dx * (along - t / 2),
       y,
@@ -1122,7 +986,6 @@ export function buildOutbuilding(
   };
 }
 
-/** Area centroid of a simple polygon (the mean of its points when it has no area). */
 export function centroid(outline: Vec2[]): Vec2 {
   let [area, x, z] = [0, 0, 0];
   outline.forEach(([ax, az], i) => {
@@ -1142,7 +1005,6 @@ export function centroid(outline: Vec2[]): Vec2 {
   return [x / (3 * area), z / (3 * area)];
 }
 
-/** Whether a plan point lies inside a simple polygon. */
 function inside([x, z]: Vec2, outline: Vec2[]): boolean {
   let result = false;
   outline.forEach(([ax, az], i) => {
@@ -1152,11 +1014,6 @@ function inside([x, z]: Vec2, outline: Vec2[]): boolean {
   return result;
 }
 
-/**
- * Posts and panels along a fence line (see `fenceLine`). A gate is built with the sizes of its
- * type's effective parameters and carries the parts its piece draws; other fences use the
- * per-kind constants.
- */
 export function buildFence(
   fence: NonNullable<HomeModel['fences']>[number],
   overrides?: PieceOverrides,

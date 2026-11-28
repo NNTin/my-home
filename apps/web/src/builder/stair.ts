@@ -3,46 +3,27 @@ import type { ProfileSolid } from './types';
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import { EPS, rotationFor, toOutline } from '../geom/plan';
 
-/**
- * A stair (docs/design/realistic-render.md §8.1, docs/home-model.md § Stairs): treads with a
- * nosing on flights that are solids, a railing on the inside of its turn. All of it follows from
- * the walking line and the width of the model; the sizes below are the builder's defaults.
- */
-
-/** Steps are at most this high; the builder adds steps until they are. */
 export const MAX_RISER = 0.19;
 
-/** The defaults of every part, in metres. */
 export const STAIR_DETAIL = {
-  /** The board (or tile) one steps on, and how far it stands out over the riser below. */
   tread: { thickness: 0.03, nosing: 0.02 },
-  /** A landing, and a flight above the first one measured down from its landing: open below. */
   slab: 0.2,
-  /** A flight between two turns that is shorter than this has no tread: a half landing. */
   minGoing: 0.15,
-  /** The floor above is open over every step that is less than this below it. */
   headroom: 2.2,
-  /** The board that closes the last riser against the edge of the floor above. */
   riserPlate: 0.01,
   railing: {
-    /** How far the railing stands off the flight's edge, where two flights do not say. */
     reach: 0.05,
     post: 0.09,
-    /** The top of a post above the handrail it holds. */
     postAbove: 0.1,
-    /** The handrail's underside above the line of the nosings, and its section. */
     height: 0.9,
     handrail: 0.045,
-    /** The board the balusters stand on: its thickness, and its edges about the nosings' line. */
     stringer: { thickness: 0.04, above: 0.06, below: 0.1 },
     baluster: { diameter: 0.014, spacing: 0.125 },
   },
 } as const;
 
-/** An upright round bar. */
 export interface Baluster {
   id: string;
-  /** Its middle. */
   center: Vec3;
   diameter: number;
   height: number;
@@ -54,36 +35,20 @@ export interface StairDescriptor {
   levelId: string;
   toLevelId: string;
   apartmentId?: string;
-  /** Which way it turns going up, seen from above. */
   turn: 'clockwise' | 'counter-clockwise' | 'straight';
-  /** Height of one step. */
   rise: number;
-  /** What one walks on, bottom to top: the top of each box is a tread or a landing. */
   steps: (Box & { id: string; part: 'tread' | 'landing' })[];
-  /**
-   * What carries the treads: each flight seen from its side, extruded over the width. The first
-   * flight stands on the floor; the others are slabs, open below.
-   */
   flights: (ProfileSolid & { id: string })[];
-  /** The slabs under the landings. */
   slabs: (Box & { id: string })[];
-  /** On the inside of the turn; a straight stair has none. */
   railing: {
     posts: (Box & { id: string })[];
     rails: (ProfileSolid & { id: string; part: 'stringer' | 'handrail' })[];
     balusters: Baluster[];
   };
-  /** Plan rectangle of the stairwell: the opening in the floor it leads up to. */
   well: Vec2[];
   finishes: StairFinishes;
 }
 
-/**
- * A stair climbing from `from` to `to` along its walking line. Every turning point gets a square
- * landing, and two turning points closer than a tread share one (a half landing); the remaining
- * steps are shared out over the flights by their length. The last riser arrives on the upper
- * floor, so there is no tread at `to`.
- */
 export function buildStair(stair: Stair, from: number, to: number): StairDescriptor {
   const D = STAIR_DETAIL;
   const width = stair.width.value;
@@ -94,7 +59,6 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     const [ex, ez] = points[i + 1]!;
     const length = Math.hypot(ex - sx, ez - sz);
     const dir: Vec2 = [(ex - sx) / length, (ez - sz) / length];
-    // A landing takes half a width from the flight on either side of it.
     const start = i > 0 ? width / 2 : 0;
     const run = Math.max(length - (i < last ? width / 2 : 0) - start, 0);
     return {
@@ -105,11 +69,9 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
       start,
       run,
       rotationY: rotationFor(dir[0], dir[1]),
-      /** No room for a tread: the landings at its ends are one. */
       link: i > 0 && i < last && run < D.minGoing,
       treads: 0,
       going: 0,
-      /** Risers below its first one. */
       base: 0,
     };
   });
@@ -118,8 +80,6 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
   const landings = flights.length - 1 - (flights.length - walked.length);
   const totalRun = walked.reduce((sum, f) => sum + f.run, 0);
   const wanted = Math.ceil(height / MAX_RISER - EPS) - 1 - landings;
-  // Largest-remainder rounding, at least one tread per flight: the sum never falls short of
-  // `wanted`, so no riser exceeds MAX_RISER.
   const shares = walked.map((f) => (wanted * f.run) / Math.max(totalRun, EPS));
   walked.forEach((f, i) => (f.treads = Math.max(1, Math.floor(shares[i]! + EPS))));
   const byRemainder = shares
@@ -130,14 +90,12 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     walked[byRemainder[k % byRemainder.length]!.i]!.treads++;
   const rise = height / (treadCount() + landings + 1);
 
-  /** A point of a flight's line: `along` it from its origin, `aside` to its right. */
   const at = (f: Flight, along: number, aside = 0): Vec2 => [
     f.origin[0] + f.dir[0] * along - f.dir[1] * aside,
     f.origin[1] + f.dir[1] * along + f.dir[0] * aside,
   ];
   const steps: StairDescriptor['steps'] = [];
   const slabs: StairDescriptor['slabs'] = [];
-  /** The plan corners of every step, without its nosing, and its height above `from`. */
   const footprints: { corners: Vec2[]; top: number }[] = [];
   let level = 0;
   const step = (
@@ -183,7 +141,6 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
       step('tread', f, f.start + (j + 0.5) * f.going, f.going, D.tread.nosing);
     }
     if (i === last) return;
-    // The flights without a tread that follow: their turning points share this landing.
     let end = i + 1;
     while (flights[end]!.link) end++;
     if (end === i + 1) step('landing', f, f.length, width, 0);
@@ -197,13 +154,11 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     }
   });
 
-  // On the plan (x east, z south) a left turn, counter-clockwise from above, has a negative cross.
   const cross = flights
     .slice(1)
     .reduce((sum, f, i) => sum + flights[i]!.dir[0] * f.dir[1] - flights[i]!.dir[1] * f.dir[0], 0);
   const turn = Math.abs(cross) < EPS ? 'straight' : cross < 0 ? 'counter-clockwise' : 'clockwise';
 
-  /** The line through a flight's nosings, above `from`. */
   const nosings = (f: Flight, along: number) =>
     rise * (f.base + 1) + ((along - f.start) * rise) / f.going;
   const solid = (f: Flight, aside: number, depth: number, outline: Vec2[]) => {
@@ -214,13 +169,11 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
   const bodies = walked.map((f, i) => {
     const end = f.start + f.run;
     const tread = (j: number) => rise * (f.base + j) - D.tread.thickness;
-    // The first flight stands on the floor; the others hang between their landings.
     const under = i === 0 ? () => 0 : (along: number) => nosings(f, along) - rise - D.slab;
     const outline: Vec2[] = [
       [f.start, under(f.start)],
       [end, under(end)],
     ];
-    // Arriving on the floor above, the last riser is a board against the floor's edge.
     if (f === flights[last]) {
       outline.push(
         [end, height],
@@ -239,10 +192,8 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
   const railing: StairDescriptor['railing'] = { posts: [], rails: [], balusters: [] };
   if (turn !== 'straight') {
     const R = D.railing;
-    // The inside of the turn is to the right going up a clockwise stair.
     const side = turn === 'clockwise' ? 1 : -1;
     const links = flights.filter((f) => f.link);
-    // Two flights side by side share the railing between them.
     const aside =
       width / 2 +
       (links.length > 0 ? Math.min(...links.map((f) => f.length - width)) / 2 : R.reach);
@@ -257,20 +208,17 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     };
     walked.forEach((f, i) => {
       const upper = f === flights[last];
-      // From the post beside the second riser, or at the turn below, to the post at the turn above.
       const a0 = i === 0 ? f.start + f.going + R.post / 2 : aside;
       const a1 = upper ? f.length - R.post / 2 : f.length - aside;
       const floor = rise * f.base;
       const rail = (along: number) => nosings(f, along) + R.height;
       const bottom = (along: number) => nosings(f, along) - rise - R.stringer.below;
       if (i === 0) post(f, a0, floor, rail(a0) + R.handrail + R.postAbove);
-      // A post at a turn also holds the handrail of the next flight, which starts higher on it.
       const next = walked[i + 1];
       const held = Math.max(rail(a1), next ? nosings(next, aside + R.post / 2) + R.height : 0);
       post(f, a1, Math.max(bottom(a1), floor), held + R.handrail + R.postAbove);
       const [r0, r1] = [a0 + R.post / 2, a1 - R.post / 2];
       if (r1 - r0 < R.baluster.spacing) return;
-      // The board ends on the floor or landing the flight starts from.
       const landed = f.start + (R.stringer.below * f.going) / rise;
       const top = (along: number) => nosings(f, along) + R.stringer.above;
       railing.rails.push(
@@ -310,7 +258,6 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     });
   }
 
-  // The floor above is open where one would hit one's head on it.
   const open = footprints.filter((s) => s.top > height - D.headroom).flatMap((s) => s.corners);
   const xs = open.map(([x]) => x);
   const zs = open.map(([, z]) => z);

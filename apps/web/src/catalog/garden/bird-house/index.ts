@@ -7,10 +7,6 @@ import { sizeOf } from '../../furniture/size';
 const HOUSE = 0.32;
 const LEG = 0.04;
 
-/**
- * A bird house of timber with a two-tier roof, on a post and a three-legged stand: a floor that
- * stands a little proud, the entrance in its front and a perch under it.
- */
 export default definePiece({
   id: 'garden.bird-house',
   parts: (values) => {
@@ -37,7 +33,6 @@ export default definePiece({
       box([0, house / 2, 0], [LEG, house, LEG], timber, 'post', material),
       box([0, house - 0.01, 0], [HOUSE + 0.08, 0.02, HOUSE + 0.08], timber, 'board', material),
       box([0, house + 0.08, 0], [HOUSE, 0.16, HOUSE], wall, 'body', material),
-      // The entrance on the front, a dark hole, and the perch under it.
       rod([0, house + 0.1, HOUSE / 2], 0.07, 0.004, shade(timber, -0.75), 'detail', 'z', LACQUER),
       rod([0, house + 0.04, HOUSE / 2 + 0.03], 0.012, 0.06, timber, 'detail', 'z', material),
       box([0, house + 0.17, 0], [HOUSE + 0.12, 0.03, HOUSE + 0.12], roof, 'detail', LACQUER),

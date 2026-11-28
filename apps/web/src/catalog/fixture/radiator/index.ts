@@ -6,10 +6,8 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
 const PANEL = 0.02;
 const PIPE_DROP = 0.08;
-/** The front panel is pressed into upright ribs, about this far apart. */
 const RIB = 0.033;
 
-/** The thermostat head from its foot up: a neck, the grip and its rounded cap. */
 const HEAD: [number, number][] = [
   [0, 0],
   [0.016, 0],
@@ -20,13 +18,6 @@ const HEAD: [number, number][] = [
   [0, 0.09],
 ];
 
-/**
- * A compact panel radiator on two brackets: the back of its frame (-z) is the wall, `depth` the
- * whole projection from it. The panels (one, two or three by the depth left after the bracket gap)
- * stand in front of the gap, the front one pressed into upright ribs, with a grille on top and a
- * cover on each end; the thermostat valve on one end with its pipe going down, and the return
- * at the bottom of the same end. The frame starts at the radiator's bottom.
- */
 export default definePiece({
   id: 'fixture.radiator',
   parts: (values) => {
@@ -46,7 +37,6 @@ export default definePiece({
         [w, h, PANEL],
         shade(color, -0.1),
       );
-    // The front panel: a sheet with its ribs standing 4 mm proud, between a plain top and bottom edge.
     enamel([0, h / 2, d / 2 - PANEL / 2 - 0.002], [w, h, PANEL - 0.004]);
     const ribs = Math.max(1, Math.floor((w - 0.03) / RIB));
     for (let i = 0; i < ribs; i++)
@@ -59,8 +49,6 @@ export default definePiece({
           [0.003, h - 0.008, body - 2 * PANEL + 0.004],
         );
     }
-    // The brackets reach from the wall to the back of the panel next to it: the only panel is
-    // the front one.
     const reach = panels > 1 ? gap : d - PANEL;
     for (const side of [-1, 1])
       enamel(
@@ -74,8 +62,6 @@ export default definePiece({
     const vx = side * (w / 2 + 0.03);
     parts.push(
       lathe([vx, h - 0.105, zc], HEAD, valve, 'handle', LACQUER),
-      // The pipe from the valve down past the radiator's bottom, towards the floor, joined to
-      // the radiator under the head and, for the return, near its bottom.
       {
         ...cylinder(
           [vx, (h - 0.105 - PIPE_DROP) / 2, zc],

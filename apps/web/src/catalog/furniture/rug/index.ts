@@ -3,13 +3,8 @@ import { colorParam, slab } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
-/** The border's width round the field, at most a fifth of the shorter side. */
 const BORDER = 0.04;
 
-/**
- * A rug or a doormat: a woven field inside a border, lying on the floor. The border is a slab of the
- * whole size, the field a slab a little thicker inside it, so the two tops never meet in one plane.
- */
 export default definePiece({
   id: 'furniture.rug',
   parts: (values) => {

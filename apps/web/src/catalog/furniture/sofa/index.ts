@@ -7,16 +7,10 @@ import { furnitureDimensions, sizeOf } from '../size';
 const ARM = 0.18;
 const BACK = 0.22;
 const FOOT = 0.06;
-/** A back cushion's thickness, and how far it leans back (radians). */
 const THICK = 0.14;
 const LEAN = 0.15;
-/** How far a cushion's edges are rounded. */
 const SOFT = 0.05;
 
-/**
- * An upholstered sofa on short feet: a base, rounded arms, and a seat and a back cushion for
- * each seat (about 70 cm), the back cushions leaning against the back.
- */
 export default definePiece({
   id: 'furniture.sofa',
   parts: (values) => {
@@ -57,9 +51,6 @@ export default definePiece({
           ),
         );
     }
-    // A back cushion leans by `LEAN` about its middle. It rests on its seat cushion (its lower
-    // front edge half a centimetre in the seat cushion's top) and against the back (its lower
-    // back edge on the back's face); its top sinks into the back.
     const tall = h - seat - 0.06;
     const [sin, cos] = [Math.sin(LEAN), Math.cos(LEAN)];
     const backY = seat + 0.005 + (tall / 2) * cos - (THICK / 2) * sin;

@@ -5,11 +5,6 @@ import { BUDGETS } from '../../quality/perfReport';
 import { partBatches } from '../../scene/PartsMesh';
 import { pieces } from '../registry';
 
-/**
- * The storage pieces as rebuilt for docs/design/realistic-render.md step 6b: storage shelf, shoe
- * cabinet, wardrobe.
- */
-
 function draw(id: string, overrides: Record<string, unknown> = {}) {
   const type = catalog.get(id)!;
   const { values } = effectiveParams(type, overrides);
@@ -47,7 +42,6 @@ describe('the storage pieces', () => {
       expect(min[0]).toBeCloseTo(-size.width / 2);
       expect(max[0]).toBeCloseTo(size.width / 2);
       expect(min[2]).toBeCloseTo(-size.depth / 2);
-      // Knobs and handles stand off the front.
       expect(max[2]).toBeLessThanOrEqual(size.depth / 2 + 0.03 + 1e-9);
     },
   );
@@ -68,15 +62,12 @@ describe('the storage pieces', () => {
         const [rim, body] = [bins[2 * i]!, bins[2 * i + 1]!];
         const [left, right] = [runners[2 * i]!, runners[2 * i + 1]!];
         expect(rim.size[0]).toBeGreaterThan(body.size[0]);
-        // No slit under the rim: the body's top is the rim's underside.
         expect(body.center[1] + body.size[1] / 2).toBeCloseTo(rim.center[1] - rim.size[1] / 2);
-        // The rim lies on its runners: its ends over them, its underside on their tops.
         expect(rim.center[0] - rim.size[0] / 2).toBeLessThan(left.center[0] + left.size[0] / 2);
         expect(rim.center[0] + rim.size[0] / 2).toBeGreaterThan(
           right.center[0] - right.size[0] / 2,
         );
         expect(rim.center[1] - rim.size[1] / 2).toBeCloseTo(left.center[1] + 0.006);
-        // And the body hangs between them.
         expect(body.center[0] - body.size[0] / 2).toBeGreaterThanOrEqual(
           left.center[0] + left.size[0] / 2,
         );
@@ -84,7 +75,6 @@ describe('the storage pieces', () => {
           right.center[0] - right.size[0] / 2,
         );
       }
-      // Every runner touches timber on its outer side: a divider, or a post at the frame's ends.
       const uprights = parts.filter((p) => p.size[1] > 0.3 && p.material && p.color !== '#f3f3f0');
       for (const [k, runner] of runners.entries()) {
         const outer = runner.center[0] + (k % 2 ? 1 : -1) * (runner.size[0] / 2);
