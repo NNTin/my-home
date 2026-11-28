@@ -144,7 +144,7 @@ browser checks against it, one runner each, in headless Chromium:
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                        |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
-- **Shards:** `mobile` (4), `catalog` (2) and `visual-diff` (4) run in shards, one runner each, so the run is as
+- **Shards:** `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
   tables); every part is in exactly one shard, and a `visual-diff` shard shoots its views twice on the same

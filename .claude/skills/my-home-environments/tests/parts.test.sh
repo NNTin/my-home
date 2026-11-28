@@ -7,6 +7,15 @@ scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
 # The views visual-diff.sh shoots, in its order (its `views` function).
 views=$(sed -n "/^views() {/,/^EOF/p" "$scripts/visual-diff.sh" | sed '1,2d;$d' | paste -sd, -)
 
+# visual-diff.sh refuses a shard it has no part for before it reaches the network (node's exit is seen).
+code=0
+said=$("$scripts/visual-diff.sh" staging shoot --out "$(mktemp -d)" --shard 5/4 2>&1) || code=$?
+[[ $code -eq 1 && $said == *'--shard must be I/N'* ]] || {
+  echo "FAIL  visual-diff.sh --shard 5/4 exits $code: $said"
+  exit 1
+}
+echo "ok    visual-diff.sh refuses the shard 5/4"
+
 SCRIPTS_DIR=$scripts VIEWS=$views node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
