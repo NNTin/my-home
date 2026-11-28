@@ -173,7 +173,8 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
   `staging-checks-result` passes with the heading "browser checks skipped: this pull request changes
   documentation only" and the list of files. Not on the list, on purpose: `data/**` (what the views draw),
   `apps/web/src/finishes/ASSETS.md` (a test reads it), images, `.github/**`, `charts/**`, any `package.json`.
-  An error or an unreadable diff runs everything; pushes, tags and dispatches always do.
+  An error or an unreadable diff runs everything; pushes, tags and dispatches always do. The base branch's copy of
+  the script judges, so a pull request that changes the list is judged by the list it changes.
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts
   stay usable by hand for debugging one failing check.

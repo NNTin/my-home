@@ -46,8 +46,13 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -uo pipefail
+          # The base's copy of the script judges: a pull request that changes its list is not judged by its own.
+          # A base without it gives no script, and no script is "run everything".
+          judge="$RUNNER_TEMP/docs-only.sh"
+          git show "$BASE:.claude/skills/my-home-environments/scripts/docs-only.sh" > "$judge" || : > "$judge"
           # Every commit of the pull request: its head against the merge base with its base.
-          if verdict=$(.claude/skills/my-home-environments/scripts/docs-only.sh "$BASE" "$HEAD"); then
+          # Only an exit 0 that ends in the line `docs-only` skips (an empty script exits 0 too).
+          if verdict=$(bash "$judge" "$BASE" "$HEAD") && [ "$(tail -n1 <<<"$verdict")" = docs-only ]; then
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
             { echo 'files<<EOF'; sed '$d' <<<"$verdict"; echo EOF; } >> "$GITHUB_OUTPUT"
             { echo '### browser checks skipped: this pull request changes documentation only'; echo
