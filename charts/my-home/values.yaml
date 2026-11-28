@@ -1,4 +1,3 @@
-# CI stamps both digests (tools/stamp-chart-digests.py) before packaging; an empty digest does not render.
 images:
   api:
     repository: ghcr.io/nntin/my-home-api
@@ -8,15 +7,10 @@ images:
     digest: ''
 imagePullSecrets: []
 database:
-  # Secret holding DATABASE_URL for this environment's database. The infrastructure repository provisions it.
   secretName: my-home-db
-  # Staging only: every deploy also drops `public` (the homes) before migrating. `media` and `userdata` stay.
   resetOnDeploy: false
 homes:
-  # data/homes files the release job syncs on every deploy (docs/deployment.md). Empty: [home.json].
   files: []
-  # Home ids the release job removes (stored home and its userdata, logged; photos are never deleted). Empty:
-  # [mock-home] when database.resetOnDeploy (the retired staging mock home), nothing on production.
   purge: []
 release:
   activeDeadlineSeconds: 600
@@ -28,11 +22,9 @@ rollout:
 api:
   replicas: 1
   logLevel: info
-  # SSO usernames (comma-separated) recorded as `agent` in the history (docs/userdata.md).
   agentUsernames: nntin-bot
   resources:
     requests: { cpu: 25m, memory: 96Mi }
-    # Head-room for decoding and re-encoding one full-size phone photo at a time (docs/photos.md).
     limits: { cpu: 500m, memory: 512Mi }
 web:
   replicas: 1

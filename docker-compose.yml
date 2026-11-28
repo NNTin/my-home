@@ -1,7 +1,3 @@
-# Full stack: postgres + api + web (nginx serving the SPA and proxying /api).
-#   docker compose up --build              build images locally
-#   docker compose pull && docker compose up --no-build   use published GHCR images
-# IMAGE_TAG selects the image tag (default: main), WEB_PORT the published port (default: 8080).
 name: my-home
 
 services:

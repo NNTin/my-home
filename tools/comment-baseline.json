@@ -1,7 +1,4 @@
 {
-  ".github/dependabot.yml": 1,
-  ".github/workflows/ci.yml": 76,
-  ".github/workflows/cleanup-packages.yml": 3,
   "apps/web/src/Viewer.tsx": 1,
   "apps/web/src/photos/PoseEditor.tsx": 1,
   "apps/web/src/piece-page/Inspector.tsx": 1,
@@ -9,10 +6,5 @@
   "apps/web/src/scene/Scene.tsx": 1,
   "apps/web/src/views/RenderMode.tsx": 1,
   "apps/web/src/views/SectionCut.tsx": 1,
-  "apps/web/src/walk/useCompass.ts": 1,
-  "charts/my-home/Chart.yaml": 1,
-  "charts/my-home/templates/deployments.yaml": 2,
-  "charts/my-home/templates/release.yaml": 2,
-  "charts/my-home/values.yaml": 8,
-  "docker-compose.yml": 4
+  "apps/web/src/walk/useCompass.ts": 1
 }

@@ -1,5 +1,3 @@
-# Runs before any new pod receives traffic on every environment: validate data/homes, (staging) reset `public`, migrate,
-# then sync the homes from git (dist/release.js, docs/deployment.md). A failure aborts the upgrade.
 apiVersion: batch/v1
 kind: Job
 metadata:

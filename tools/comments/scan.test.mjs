@@ -56,9 +56,17 @@ const cases = {
       'url: https://example.org/page#section',
       "say: 'it''s # here'",
       'image: ${{ github.sha }}',
+      'steps:\n  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      'steps:\n  - name: x\n    uses: docker/build-push-action@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7',
     ],
     failing: [
       ['# The workflow.\non: push', [1]],
+      ['steps:\n  - uses: actions/checkout@v7 # v7.0.1', [2]],
+      [
+        'steps:\n  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, the newest',
+        [2],
+      ],
+      ['steps:\n  - run: make # v7.0.1', [2]],
       ['on: push # always', [1]],
       [
         'jobs:\n  a:\n    steps:\n      - run: |\n          set -eu\n          # The step.\n          make\n      # after the step',

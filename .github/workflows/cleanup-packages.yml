@@ -1,7 +1,5 @@
 name: Clean up pull request packages
 
-# Deletes pull request images and staging charts that are no longer needed. Production (:main, :sha-* of main
-# builds), release (:v*, :latest) and production charts (0.1.0-main.*) are never deleted.
 on:
   schedule:
     - cron: '17 4 * * 1'
