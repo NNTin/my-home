@@ -257,7 +257,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const photos = usePhotos(model.id);
   const layout = useLayoutMode();
   const mobile = layout !== 'desktop';
-  // The keys' hints on the controls follow a change of a binding (#205).
   useBindings();
   const [quality, setQuality] = useQuality(mobile);
   const [planColours, setPlanColours] = usePlanColours();
@@ -277,16 +276,13 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   );
   const [snap, setSnap] = useState<SheetSnap>(initial.snap);
   const [phoneFurniture, setPhoneFurniture] = useState<'add' | 'inspector'>();
-  // The desktop's one open surface (HUD v2 #200): none at rest; the photos are `photosOpen`.
   const [surface, setSurface] = useState<Surface | undefined>(
     initial.panel === 'view' ? 'views' : initial.panel === 'furniture' ? 'furniture' : undefined,
   );
   // The phone's Tools menu, over the stage tools.
   const [phoneTools, setPhoneTools] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
-  // `?` asked for the keys: Tools opens with the help unfolded (#204).
   const [helpAsked, setHelpAsked] = useState(0);
-  // The phone's floor overview (HUD v2 #202); the desktop's is the surface `map`.
   const [phoneMap, setPhoneMap] = useState(false);
   const [photoFilters, setPhotoFilters] = useState(NO_FILTERS);
   const [photoId, setPhotoId] = useState<string>();
@@ -527,7 +523,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     const timer = window.setTimeout(() => setToast(undefined), TOAST_MS);
     return () => window.clearTimeout(timer);
   }, [toast]);
-  // A room, picked on its floor in view mode (HUD v2 #201); Edit has none.
   const selectedRoom = editing ? undefined : scene.roomFloors.find((r) => r.id === selectedRoomId);
   const selectRoomAt = (point: Vec3) => {
     const room = roomFloorAt(scene, visibility, point);
@@ -545,7 +540,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     }
   };
   const [frame, setFrame] = useState<FrameRequest & { key: number }>();
-  // The measure tool (HUD v2 #206): a task of Orbit; nothing of it is saved. Walk, Edit or render mode end it.
   const [measuring, setMeasuring] = useState(false);
   const [measured, setMeasured] = useState<{ points: Measurement; missed: boolean }>({
     points: NO_MEASUREMENT,
@@ -812,7 +806,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     name: selectedPiece.name,
     typeName: catalogTypeName(selectedPiece.typeId),
     href: piecePageHref(selectedPiece.typeId, model.id, selectedPiece.id),
-    // The spaces it links, where the model's rooms say so (#201).
     between: selectedOpening ? openingSides(scene, selectedOpening) : [],
   };
   const roomShown =
@@ -845,7 +838,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       : !editing && selected
         ? selected
         : undefined);
-  // The desktop's edge label: the selection while it is drawn; hidden, label and outline go together (#201).
   const pieceDraw = selectedPieceId === undefined ? undefined : pieceDraws.get(selectedPieceId);
   const subjectShown = selectedPieceId
     ? !pieceDraw || groupShown(pieceDraw.group, scene, visibility)
@@ -920,7 +912,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     photoCount: photos.photos.length,
     openRequests: openRequests(photos.requests).length,
   };
-  // The desktop's open surface: the photos, or Views, Tools or the furniture panel (HUD v2 #200).
   const shown: Surface | 'photos' | undefined = photosOpen ? 'photos' : surface;
   const toggleLevel = () => {
     if (!levelOpen) {
@@ -971,9 +962,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     showPanel('furniture');
     if (snap === 'collapsed') setSnap('half');
   };
-  // The viewer's keys (HUD v2 #204, docs/design/hud-v2/hotkeys.md): one action list (keys/actions.ts), each action run
-  // as its visible control runs it, a key consumed only by an action that is available. One listener for the viewer's
-  // life calling the latest: an action's re-render must not take it off the window in the middle of the same event.
   const closeSurface = () => {
     const trigger = mobile
       ? phoneMap
@@ -1127,7 +1115,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, []);
-  // Orbit's floor overview (HUD v2 #202): the level in view from above, north up; it never moves the walking figure.
   const overviewOpen = mobile ? phoneMap : shown === 'map';
   const closeOverview = () => {
     if (mobile) setPhoneMap(false);
@@ -1147,7 +1134,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       />
     </div>
   );
-  // Loading and saving, for the phone's stage tools, the desktop's corner and Tools (#203).
   const stageStatus = {
     loading: placements.loading,
     save: placements.syncState.status,

@@ -168,7 +168,7 @@ describe('the loading screen', () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
-  it('leaves no wait behind once a load that ended is reset (the main CI failure after #211)', () => {
+  it('leaves no wait behind once a load that ended is reset', () => {
     beginLoading('page');
     loadingProgress('page');
     // The bar has played its end: the card waits HOLD_MS for its ドン!, on a timer here.

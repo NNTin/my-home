@@ -20,7 +20,6 @@ interface Props {
   onPlanColours(on: boolean): void;
   /** The "Views" control (`views/ViewsControl.tsx`), once its lazy chunk is here. */
   views?: ReactNode;
-  /** A phone's words for the quality (the desktop's Views surface is this panel too, HUD v2 #200). */
   phone?: boolean;
 }
 
@@ -38,11 +37,6 @@ interface Group {
   setAll(shown: boolean): void;
 }
 
-/**
- * The phone's View tab and the desktop's Views surface (HUD v2 #200). The cutaway level is in the top bar or the
- * upper left corner; here are the named views, the room names and the rarely used switches for single levels,
- * apartments and outdoor areas, folded away by default.
- */
 export function ViewPanel({
   scene,
   visibility,

@@ -26,11 +26,6 @@ type Capture =
 
 const GROUPS = ['Viewer', 'Orbit', 'Walk', 'Edit'] as const;
 
-/**
- * Tools → Keyboard shortcuts (HUD v2 #205, hotkeys.md § Discovery and configuration): every action with the keys that
- * apply, grouped by mode and searchable; a slot records the next key; clear, reset and restore all defaults; a key
- * another action of an overlapping mode has is offered back (retry) or taken from it (reassign) in one change.
- */
 export function KeyboardShortcuts({ open = false }: { open?: boolean }) {
   useBindings();
   const [query, setQuery] = useState('');

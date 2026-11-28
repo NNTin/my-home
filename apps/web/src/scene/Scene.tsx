@@ -82,7 +82,6 @@ export interface SceneProps {
   paused?: boolean;
   /** Windows, doors, roof windows and gates can be picked (not while walking). */
   pieces?: PieceHandlers | undefined;
-  /** The selected room's floor, outlined (HUD v2 #201). */
   roomOutline?: { outline: Vec2[]; y: number } | undefined;
   /** Turns the orbit camera to frame a use (`?focus=`); a new `key` frames again. */
   frame?: (FrameRequest & { key: number }) | undefined;
@@ -102,7 +101,6 @@ export interface SceneProps {
   onOrbit?: (() => void) | undefined;
   /** Something the view waits for (a lazy chunk): it has not settled meanwhile. */
   busy?: boolean;
-  /** The measure tool's points and picks (HUD v2 #206), while it is on. */
   measure?: Omit<MeasureRigProps, 'labelRef'> | undefined;
 }
 
@@ -323,7 +321,6 @@ export function Scene({
   measure,
 }: SceneProps) {
   const roseRef = useRef<HTMLElement>(null);
-  // The performance readout: `?perf=1`, or Tools' Diagnostics (#203).
   const perfShown = usePerfShown();
   const labelsRef = useRef<HTMLDivElement>(null);
   const measureLabel = useRef<HTMLDivElement>(null);
@@ -388,7 +385,6 @@ export function Scene({
         frameloop="demand"
         // Anti-aliasing belongs to the frame's offscreen target (`output.ts`), not to the canvas.
         gl={{ antialias: false }}
-        // three r187 has no soft PCF any more: ask for the type it would fall back to.
         shadows={{ type: PCFShadowMap }}
         // The camera is placed before the view is measured: stand back if it is a narrow one.
         onCreated={({ camera, size, gl }) => {

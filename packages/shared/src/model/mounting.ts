@@ -4,13 +4,6 @@ import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import { isOutdoorKind, mountingOf, type CatalogType, type Mounting } from '../catalog/types';
 
-/**
- * How a placement hangs in its room (#63): on the floor, on a wall (its back against the wall's
- * face) or under the ceiling. A placement stores its `mounting` and its `elevation` (the height of
- * its bottom above the level's floor); a ceiling piece has no elevation of its own: it hangs at the
- * ceiling over it (`ceilingHeightAt`: a lowered ceiling or a box where there is one).
- */
-
 /** Highest elevation a placement may have, in metres (a sanity limit, not a fit check). */
 export const MAX_ELEVATION = 10;
 
@@ -112,11 +105,6 @@ export function wallBehind(
   });
 }
 
-/**
- * Why a placement does not fit in height, as sentences (empty when it fits, or on an unknown
- * level): a piece on the floor or a wall must not reach above the ceiling over its position. A
- * piece outside every room of its level (a satellite dish on the facade, #147) has the sky over it.
- */
 export function heightFitIssues(
   model: Pick<HomeModel, 'levels' | 'ceilings' | 'rooms'>,
   type: Pick<CatalogType, 'name' | 'kind'>,

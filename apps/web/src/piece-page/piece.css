@@ -344,8 +344,6 @@ select.playground-field {
   height: 1rem;
 }
 
-/* #45: Place, where-used, the per-use editor, history, photos and notes. */
-
 .piece-page .buttons {
   display: flex;
   flex-wrap: wrap;

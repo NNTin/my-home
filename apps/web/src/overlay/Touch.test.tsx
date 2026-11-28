@@ -93,7 +93,7 @@ describe('furniture by touch', () => {
     expect(lastScene?.toolbar).toBeUndefined();
   });
 
-  it('raises and lowers a wall cabinet by 5 cm and drags it along its wall (#63)', async () => {
+  it('raises and lowers a wall cabinet by 5 cm and drags it along its wall', async () => {
     enterEditMode();
     const cabinet = testPlacement({
       id: 'cab-1',

@@ -226,8 +226,6 @@ async function smoke(out) {
           },
           [x, z],
         );
-      // A tap that places the figure closes the map. The app does both a moment after the click:
-      // reading the figure at once raced it, and failed about one run in three on staging (#117).
       const closed = () =>
         page
           .locator('.walk-map-large')
@@ -307,9 +305,6 @@ async function smoke(out) {
       });
     }
     console.log(`end ${JSON.stringify(await figure())} in "${await where()}"`);
-    // Leaving walk mode logs nothing, whichever way in: the first-person walk above, the overview
-    // opened by address, and a walk restored after a reload (issue #31: a removeChild page error
-    // when the room names change as the overview is left).
     const exit = async (label) => {
       const before = errors.length;
       await page.getByRole('button', { name: /Exit/ }).click();
@@ -445,7 +440,6 @@ async function smoke(out) {
     if ((await mark()).endsWith('/undefined')) {
       console.log('skip  the tiers while walking: a build before #110 (no data-tier)');
     } else if (!(await refined())) {
-      // A build before #111 draws the fast tier in every setting and never refines.
       console.log('skip  the tiers while walking: a build before #111 (no beautiful tier)');
     } else {
       const from = await figure();

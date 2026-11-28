@@ -4,7 +4,7 @@ import { seed } from '../src/db/seed';
 import { createTestApp, injector } from './helpers';
 import { mockHomeFile } from './fixtures';
 
-describe('the named layouts are gone (#56)', () => {
+describe('the named layouts are gone', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
   let inject: ReturnType<typeof injector>;
   beforeAll(async () => {

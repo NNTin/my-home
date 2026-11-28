@@ -11,11 +11,11 @@
 # errors, every control has a name, nothing scrolls sideways on the phone, the inspector is usable
 # at 844x390, and /?focus=<a window of the home> selects it (chip with its name and piece page link).
 # Uses: where-used, a window's editor (Save is answered in the browser) and history (read-only),
-# Place (faked). No write ever reaches the environment. The kitchen, corridor and fixture types (#62)
+# Place (faked). No write ever reaches the environment. The kitchen, corridor and fixture types
 # are all listed, "Fixtures" is its own section, and each piece page says how it is mounted (Place only
 # for floor-standing types). Screenshots: <out>, <out>-phone.png,
 # <out>-{window,window-section,door,bed,focus,uses,history,place}.png and the same with -phone, and
-# <out>-<family>-<variant>.png of each #62 type (desktop). Exit 0 when every check passes. Every write
+# <out>-<family>-<variant>.png of each of those types (desktop). Exit 0 when every check passes. Every write
 # is refused or answered inside the browser. Uses the Playwright set-up of screenshot.sh. --home picks a
 # home by id (?home=).
 # --shard I/N runs one of CI's shards of its parts (parts.mjs, shard-weights.json); all of them without.

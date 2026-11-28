@@ -1,12 +1,5 @@
 import type { Vec3 } from '../geom/types';
 
-/**
- * The light rig (docs/design/realistic-render.md §6.1): plain data that says how a view is lit.
- * Views choose a rig through `rigFor`; tiers decide how much of it is drawn. Every rig is daylight
- * from a studio sun: nothing here knows a place, a date or a time. Time of day (#18) plugs in by
- * supplying other rigs from `rigFor`, without touching tiers, materials or the frame loop (§6.5).
- */
-
 /** What is behind the scene (§6.3). `studio-dark` is daylight on a dark ground, not an evening. */
 export const BACKDROPS = ['sky', 'studio-light', 'studio-dark'] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
@@ -75,7 +68,6 @@ function sectionSun(look: Look): Vec3 {
   return [-x * 20 + z * 12, 26, -z * 20 - x * 12];
 }
 
-/** The rig of a view. Every rig is daylight until #18 supplies others. */
 export function rigFor(view: RigView): LightRig {
   switch (view.kind) {
     case 'free':

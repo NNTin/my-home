@@ -46,10 +46,6 @@ export function shardOf(parts, { index, count }, weight = () => 1) {
   return parts.filter((part) => owner.get(part) === index);
 }
 
-/**
- * The measured seconds of a check's parts (shard-weights.json, from a run on a runner: #237). A part not
- * measured yet (a new piece type) weighs the median of the others.
- */
 export function weights(
   check,
   file = fileURLToPath(new URL('shard-weights.json', import.meta.url)),

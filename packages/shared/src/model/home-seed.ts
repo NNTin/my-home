@@ -36,11 +36,6 @@ export const isSeedChange = (entry: { actor: string; actorName: string | null })
 
 const Timestamp = z.iso.datetime({ offset: true });
 
-/**
- * An active placement: what the viewer draws. Its room follows from the position. `mounting` and
- * `elevation` (#63) are omitted on the floor at 0, so a seed from before them reads the same and
- * the file only has them for pieces on a wall, under the ceiling or raised (the microwave).
- */
 export const SeedPlacement = z.strictObject({
   id: Id,
   typeId: TypeId,

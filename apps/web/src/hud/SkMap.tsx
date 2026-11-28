@@ -9,7 +9,6 @@ export interface SkMapProps {
   hostRef?: (el: HTMLElement | null) => void;
 }
 
-/** `<sakuga-map>` (packages/sakuga-vfx/map, HUD v2 #202): the frame of the minimap; the map is the app's. */
 export function SkMap({ large, className, children, hostRef }: SkMapProps) {
   return createElement(
     'sakuga-map',

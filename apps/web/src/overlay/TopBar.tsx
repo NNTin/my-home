@@ -15,10 +15,6 @@ interface Props {
   tone: 'dark' | 'light';
 }
 
-/**
- * The phone's top bar (HUD v2 #200): the mode, Walk and the cutaway level, near the top as on the desktop. The
- * home, the photos and the catalogue are in Tools, over the stage tools; the panels are the sheet's.
- */
 export function TopBar({
   scene,
   visibility,

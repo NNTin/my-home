@@ -1,9 +1,6 @@
 import { defineType } from '../types';
 import { choice, color, count, finishChoice, fixedLength, length, number } from './specs';
 
-// Drawn by the piece modules in apps/web/src/catalog/kitchen/<name>/index.ts. Sizes from the
-// corridor survey (#60): the souterrain kitchen's units, wall cabinets, shelf and glass cabinet.
-
 /** The longest run the types allow: the souterrain kitchen's north wall is about 3.4 m inside. */
 const MAX_RUN = 4.2;
 

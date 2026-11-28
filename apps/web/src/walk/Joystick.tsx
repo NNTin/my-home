@@ -12,11 +12,6 @@ const DEAD_ZONE = 0.12;
 /** `<sakuga-pad>`'s knob, moved by the page (packages/sakuga-vfx/pad). */
 type Pad = HTMLElement & { move?(dx: number, dy: number, pressed: boolean): void };
 
-/**
- * The on-screen movement pad: a knob dragged with a thumb or the mouse. It keeps following the
- * pointer that grabbed it, also outside the pad, until that pointer is lifted. The control is this
- * element; its look and motion are `<sakuga-pad>`'s (HUD v2 #202), told where the knob is.
- */
 export function Joystick({ onChange }: Props) {
   const pointer = useRef<number | undefined>(undefined);
   const pad = useRef<Pad | null>(null);

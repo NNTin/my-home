@@ -156,11 +156,6 @@ export interface GateContext {
   chunks: { name: string; size: ChunkSize | undefined }[];
 }
 
-/**
- * A lazy chunk's size. The budget (D104, `bundle-budget.json`) is the built files gzipped at
- * level 9, as CI measures them; what a browser downloads is what the server sent, whose
- * compression is the server's (nginx gzips at level 6 since #185).
- */
 export interface ChunkSize {
   /** The bytes that came over the network, as the server compressed them. */
   served: number;

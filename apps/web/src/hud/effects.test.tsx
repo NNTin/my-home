@@ -14,7 +14,7 @@ afterEach(() => {
 const stubSakuga = () => ((window as { SakugaFX?: { calm: boolean } }).SakugaFX = { calm: false });
 
 describe('the Effects switch', () => {
-  it('is on by default, in Tools (HUD v2 #203), and a flip off is remembered on the device', () => {
+  it('is on by default, in Tools, and a flip off is remembered on the device', () => {
     render(<EffectsSwitch />);
     const effects = screen.getByRole('switch', { name: 'Effects' });
     expect(effects).toBeChecked();

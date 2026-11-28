@@ -6,8 +6,6 @@ import { partBatches } from '../../scene/PartsMesh';
 import { pieces } from '../registry';
 import type { Part } from '../types';
 
-/** The pieces the photo drift audit (#148) called for: the shoe rack, the rug or mat, the dining table. */
-
 function draw(id: string, overrides: Record<string, unknown> = {}) {
   const type = catalog.get(id)!;
   const { values } = effectiveParams(type, overrides);

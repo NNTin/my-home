@@ -168,7 +168,7 @@ describe('isSeedChange', () => {
   });
 });
 
-describe('mounting and elevation in the seed (#63)', () => {
+describe('mounting and elevation in the seed', () => {
   const home = realHome();
   const cabinet: SeedPlacement = {
     id: 'souterrain-wall-cabinet-1',

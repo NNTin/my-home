@@ -32,8 +32,6 @@ describe('projectLabel', () => {
 describe('RoomLabels', () => {
   const at: [number, number, number] = [0, 0, 0];
 
-  // Room names change as walk mode is entered and left. Plain DOM follows React through that:
-  // drei's Html, with a React root per label, threw a removeChild NotFoundError (issue #31).
   it('follows its labels without a React root of its own and without errors', () => {
     const errors: unknown[] = [];
     const onError = (e: ErrorEvent) => errors.push(e.error);

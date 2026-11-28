@@ -1,9 +1,6 @@
 import { defineType } from '../types';
 import { color, fixedLength, length } from './specs';
 
-// Drawn by the piece modules in apps/web/src/catalog/appliance/<name>/index.ts. Sizes from the
-// corridor survey (#60).
-
 export const fridgeFreezer = defineType({
   id: 'appliance.fridge-freezer',
   kind: 'furniture',

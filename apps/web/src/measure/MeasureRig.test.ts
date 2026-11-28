@@ -25,7 +25,7 @@ function stage() {
   return { scene, camera, wall };
 }
 
-describe('picking a point of the model (HUD v2 #206)', () => {
+describe('picking a point of the model', () => {
   it('gives the point the ray meets first on a surface of the model, in model coordinates', () => {
     const { scene, camera } = stage();
     const p = pickPoint(scene, camera, new Vector2(0, 0));
@@ -55,7 +55,7 @@ describe('picking a point of the model (HUD v2 #206)', () => {
   });
 });
 
-describe('a pick by mouse, pen or touch (HUD v2 #206)', () => {
+describe('a pick by mouse, pen or touch', () => {
   const press = (pointerId: number, clientX: number, clientY: number, button = 0) => ({
     pointerId,
     clientX,

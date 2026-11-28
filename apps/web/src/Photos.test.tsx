@@ -64,13 +64,11 @@ async function openGallery(options: Parameters<typeof fakeApi>[0] = {}) {
   // The first view looks into the souterrain: these tests need the whole building in view.
   await screen.findByRole('button', { name: /^Level: / });
   fireEvent.click(openLevelPicker().getByRole('radio', { name: 'Roof' }));
-  // The photos are in Tools (HUD v2 #200).
   fireEvent.click(await screen.findByRole('button', { name: 'Tools' }));
   fireEvent.click(await screen.findByRole('button', { name: /Photos \(4\)/ }));
   const panel = within(await screen.findByRole('region', { name: 'Photos' }));
   return { api, panel };
 }
-/** The photos' button, in Tools (HUD v2 #200). */
 async function tools(name: RegExp, timeout = 1000) {
   fireEvent.click(await screen.findByRole('button', { name: 'Tools' }));
   return screen.findByRole('button', { name }, { timeout });

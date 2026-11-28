@@ -1,9 +1,3 @@
-/**
- * The viewer's actions and their keys (HUD v2 #204, docs/design/hud-v2/hotkeys.md): one list for the shortcuts, the help
- * in Tools and, later, the keyboard settings (#205). An action has a stable id, a name, the modes it belongs to and its
- * default chords; the viewer decides whether it is available and runs it, as its visible control does.
- */
-
 /** The mode the viewer is in; `viewer` actions work in all of them. */
 export type Context = 'viewer' | 'orbit' | 'walk' | 'edit';
 
@@ -180,7 +174,6 @@ export const ACTIONS: readonly Action[] = [
     group: 'Edit',
     contexts: ['edit'],
     kind: 'press',
-    // Backspace too: a Mac laptop has no forward Delete (#218 review).
     keys: ['Delete', 'Backspace'],
   },
   { id: 'undo', name: 'Undo', group: 'Edit', contexts: ['edit'], kind: 'press', keys: ['Mod+Z'] },

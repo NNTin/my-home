@@ -6,7 +6,7 @@ import { openingSides, roomFloorAt, roomFocus } from './rooms';
 
 const scene = buildHome(mockHome);
 
-describe('rooms in the viewer (HUD v2 #201)', () => {
+describe('rooms in the viewer', () => {
   it('finds the room whose floor a click lands on, of the rooms shown', () => {
     const v = defaultVisibility(scene);
     const room = scene.roomFloors.find((r) => r.levelId === 'souterrain')!;

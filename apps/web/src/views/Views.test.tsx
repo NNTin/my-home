@@ -22,7 +22,6 @@ async function open(path: string) {
   fakeApi({ homes: [homeSummary('mock-home', 'Mock home')], models: {} });
   window.history.replaceState(null, '', path);
   render(<App />);
-  // The named views are in the desktop's Views surface (HUD v2 #200); on a phone, the sheet's View tab.
   await screen.findByTestId('scene');
   const button = screen.queryByRole('button', { name: 'Views' });
   if (button) fireEvent.click(button);

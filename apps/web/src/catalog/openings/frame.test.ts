@@ -65,7 +65,6 @@ const holes: [number, number, number][] = [
   [2.5, 2.1, 0.24],
 ];
 
-// The windows have their own design since #47 (`window.test.ts`); the doors keep the frame of before.
 const wallTypes = catalog.types.filter((t) => t.placement === 'wall' && t.family !== 'window');
 
 describe('frame parts', () => {

@@ -165,7 +165,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
         return;
       }
       const where = `on a ${device}, quality ${quality}`;
-      // A build before the beautiful tier (#111) draws the fast tier in every setting.
       const tiers = (await perf())?.beautifulReady !== undefined;
       const atRest = tiers && quality !== 'fast' ? 'beautiful' : 'fast';
       check(`${where}: the view settles in the ${atRest} tier`, await settled(atRest));
@@ -211,8 +210,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
         );
         if (quality === 'beautiful') await tierSwitch(page, { device, where, perf, settled });
       }
-      // Lamps (docs/design/realistic-render.md §6.4, §10.1): a fixed pool per device, and lamp
-      // shadows on a desktop only. A build before #111 reports no lamp change at all.
       if (data?.lampChanges === undefined) {
         console.log(`skip  the lamps ${where}: a build before #111 (no lamp pool)`);
       } else {
@@ -310,7 +307,6 @@ async function copyReadout(page, { device, where, draws, perf }) {
     copied === 1 &&
       lines[0] === `| \`?perf=1\` | Measured | Budget (${device}) |` &&
       lines[1] === '| --- | --- | --- |' &&
-      // One row more from #112 on: "Texture files".
       lines.length === (row('Texture files') ? 25 : 24) &&
       lines.every((line) => line.startsWith('| ') && line.endsWith(' |')),
     `${lines.length} lines, "${lines[0] ?? ''}"`,
@@ -355,7 +351,6 @@ async function tierSwitch(page, { device, where, perf, settled }) {
     await page.getByRole('tab', { name: /View/ }).tap();
     await page.waitForTimeout(800);
   } else {
-    // On the desktop, in the Views surface (HUD v2 #200); a build before it shows the panel at rest.
     const button = page.getByRole('button', { name: 'Views', exact: true });
     if ((await button.count()) > 0 && (await button.getAttribute('aria-pressed')) !== 'true') {
       await button.click();
@@ -689,7 +684,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       hints: 'off',
       stepdown: 'off',
     });
-    // The phone's View tab; the desktop's Views surface (HUD v2 #200; a build before it ignores it there).
     query.set('panel', 'view');
     if (homeId) query.set('home', homeId);
     await page.goto(new URL(`/?${query}&${view}`, base).href, {
@@ -699,7 +693,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     await page.waitForSelector(SCENE, { timeout: 30_000 });
   };
   const views = page.getByRole('group', { name: 'Views', exact: true });
-  // The named views are a segmented row (sakuga-segmented, #168 PR 4): radios, not pressed buttons.
   const press = async (name) => {
     const button = views.getByRole('radio', { name, exact: true });
     await button.scrollIntoViewIfNeeded();
@@ -725,7 +718,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   const where = `on a ${device}`;
   try {
     await open('view=cutaway');
-    // The control comes with a lazy chunk, a moment after the page. A build before #114 has none.
     await page.waitForSelector('.views-control', { timeout: 30_000 }).catch(() => undefined);
     if ((await page.locator('.views-control').count()) === 0) {
       console.log(`skip  the named views ${where}: a build before #114 (no Views control)`);
@@ -1031,11 +1023,6 @@ async function smoke(out, homeId) {
     const sheet = page.locator('.sheet');
     await sheet.waitFor({ timeout: 30_000 });
     await page.waitForTimeout(3000);
-    /**
-     * Waits until the view has settled (a build from #110 on marks the canvas): the first frames
-     * and, from #112 on, the finish textures take seconds under software rendering, and a check
-     * that the view rests, or a drag, must not start in the middle of them.
-     */
     const atRest = async () => {
       const canvas = page.locator(SCENE).first();
       if ((await canvas.getAttribute('data-frame').catch(() => null)) === null) return;
@@ -1219,14 +1206,12 @@ async function smoke(out, homeId) {
       await page.getByRole('region', { name: 'View controls' }).isVisible(),
     );
     await named('of the View panel');
-    // The quality setting (#110): three named values, remembered on the device.
     const quality = page.getByRole('group', { name: 'Quality' });
     if ((await quality.count()) === 0) {
       console.log('skip  the Quality control: a build before #110');
     } else {
       const names = await quality
         .getByRole('radio')
-        // Their names: a segment's own (sakuga-segmented, #168 PR 4), or a native radio's label.
         .evaluateAll((radios) =>
           radios.map(
             (r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent?.trim(),
@@ -1280,8 +1265,6 @@ async function smoke(out, homeId) {
       (await page.locator('.room-label').count()) > 0,
     );
 
-    // View mode is the default: nothing can be changed until "Edit" is switched on (and off leaves it).
-    // "Edit" is the painted switch (sakuga-toggle, #168 PR 4), in the stage tools at the foot of the view.
     const editButton = page.getByRole('switch', { name: 'Edit', exact: true });
     const editing = async () => (await editButton.getAttribute('aria-checked')) === 'true';
     const editBadge = page.getByRole('status', { name: 'Edit mode' });

@@ -78,7 +78,7 @@ describe('the piece page', () => {
     expect(dimensions()).toEqual(['Diameter110.0 cm', 'Height75.0 cm']);
   });
 
-  it('shows a ceiling fixture from below, under a ceiling, with Place (#63)', async () => {
+  it('shows a ceiling fixture from below, under a ceiling, with Place', async () => {
     enterEditMode();
     open('/catalog/fixtures/fixture.downlight?home=mock-home');
     await screen.findByRole('heading', { level: 1, name: /Downlight/ });

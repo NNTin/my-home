@@ -55,7 +55,6 @@ export const UseState = z.object({
   roomId: Id.nullable().optional(),
   position: PlanPosition.optional(),
   rotationY: z.number().optional(),
-  /** Placements; absent in entries written before #63 (= floor, 0). */
   mounting: PlacementMounting.optional(),
   elevation: z.number().optional(),
   removed: z.boolean().optional(),
@@ -77,7 +76,6 @@ export const Placement = z.object({
   roomId: Id.nullable(),
   position: PlanPosition,
   rotationY: z.number(),
-  /** Absent from an api before #63: on the floor, at 0. */
   mounting: PlacementMounting.default('floor'),
   elevation: z.number().min(0).default(0),
   params: ParamValues,

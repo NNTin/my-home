@@ -12,7 +12,7 @@ const props = () => ({
   onDone: vi.fn(),
 });
 
-describe('the measure task bar (HUD v2 #206)', () => {
+describe('the measure task bar', () => {
   it('aims the cross with the arrows, within the view, and keeps them from the shortcuts', () => {
     const p = props();
     const onWindow = vi.fn();

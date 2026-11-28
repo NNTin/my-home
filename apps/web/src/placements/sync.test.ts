@@ -352,7 +352,7 @@ describe('PlacementSync', () => {
   });
 });
 
-describe('mounting and elevation (#63)', () => {
+describe('mounting and elevation', () => {
   it('leaves the defaults out of the editor item and sends only what changed', () => {
     expect(toEditorItem(testPlacement())).not.toHaveProperty('mounting');
     const cabinet = toEditorItem(

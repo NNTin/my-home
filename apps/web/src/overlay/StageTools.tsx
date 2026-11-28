@@ -51,7 +51,6 @@ export function StageTools({
   status: StageStatus;
   /** Undefined while the camera is not the orbit camera ("view from here"). */
   onResetView: (() => void) | undefined;
-  /** Tools (HUD v2 #200): the home, the photos and the catalogue, in a menu over the stage tools. */
   toolsOpen: boolean;
   onTools(): void;
   tools: ReactNode;
@@ -89,11 +88,6 @@ export function StageTools({
   );
 }
 
-/**
- * The status chip: loading, saving and their problems, in words as well as in its look (§4.3). "Saved" draws its check
- * and leaves by shrinking after a while; a new status brings it back. On the phone's stage tools and at the desktop's
- * lower right (HUD v2 #203).
- */
 export function StatusBadge({ status }: { status: StageStatus }) {
   const chip = stageStatusText(status);
   // The last words stay on the badge while it shrinks away (state adjusted while rendering, when they change).

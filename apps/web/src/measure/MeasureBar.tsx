@@ -28,11 +28,6 @@ export interface MeasureBarProps {
   onDone(): void;
 }
 
-/**
- * The measure tool's task bar (HUD v2 #206): what to do next or the distance, the last point's coordinates in the
- * model's own axes, and its controls: the cross for the keyboard (arrows aim it, Enter picks), Clear and Done.
- * The cross is drawn over the view; a click or a tap on the model picks too.
- */
 export function MeasureBar({
   points,
   missed,

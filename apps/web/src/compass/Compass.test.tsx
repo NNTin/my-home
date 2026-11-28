@@ -10,7 +10,6 @@ describe('CompassRose', () => {
     const roseRef = createRef<HTMLElement>();
     render(<CompassRose roseRef={roseRef} onNorthUp={onNorthUp} />);
     const button = screen.getByRole('button', { name: 'Compass: turn the view north-up' });
-    // N, E, S and W are the element's own (its shadow root; HUD v2 #202).
     expect(roseRef.current).toBe(button);
     fireEvent.click(button);
     expect(onNorthUp).toHaveBeenCalledOnce();

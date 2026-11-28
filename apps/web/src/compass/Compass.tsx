@@ -6,11 +6,6 @@ import { CanvasTexture, SRGBColorSpace, type Vector3 } from 'three';
 import type { Vec3 } from '../geom/types';
 import { compassRotation, northUpPosition, type CompassMarker } from './compass';
 
-/**
- * The HUD compass (`<sakuga-compass>`, packages/sakuga-vfx/compass, HUD v2 #202): the scene turns it through the
- * `--rose` CSS variable on its host on every camera move, without React; a press turns the view north-up, and the
- * element swings its needle in.
- */
 export function CompassRose({
   roseRef,
   onNorthUp,
@@ -23,7 +18,6 @@ export function CompassRose({
   compact?: boolean;
   clear?: boolean;
 }) {
-  // Its key on its hint, as it is now (#205).
   useBindings();
   const latest = useRef(onNorthUp);
   useEffect(() => {
