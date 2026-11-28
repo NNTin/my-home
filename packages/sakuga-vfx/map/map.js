@@ -15,15 +15,19 @@ class SakugaMap extends fx.Base {
     :host([large]) { border-width: var(--sk-bw); border-radius: var(--sk-r); box-shadow: var(--sk-sh); --sk-fx-scale: 1; }`;
   render() { return `<slot></slot>`; }
   setup() {
-    this.p = new Spring(1, 300, 21); this.sq = new Spring(1, 520, 16); this.anim = false; this.s0 = [1, 1];
+    this.p = new Spring(1, 300, 21); this.sq = new Spring(1, 520, 16); this.anim = false; this.s0 = [1, 1]; this.offset = [0, 0];
     // its box on screen while it rests: by the time large changes, the page's CSS already gives the new one
     this.cur = this.getBoundingClientRect();
     new ResizeObserver(() => { if (!this.anim) this.cur = this.getBoundingClientRect(); }).observe(this);
   }
   attributeChangedCallback() {
     if (!this.p) return;
-    const from = this.cur, to = this.getBoundingClientRect(); this.cur = to;
-    if (fx.calm || !from.width || !to.width || !to.height) return;
+    const from = this.cur;
+    this.style.removeProperty('transform');
+    const to = this.getBoundingClientRect();
+    this.cur = to;
+    if (fx.calm || !from.width || !to.width || !to.height) { this.anim = false; return; }
+    this.offset = [from.right - to.right, from.bottom - to.bottom];
     this.s0 = [from.width / to.width, from.height / to.height];
     this.p.x = 0; this.p.v = 0; this.p.to = 1; this.anim = true; this.landed = false; this.paint(0, 1);
     if (this.hasAttribute('large')) {   // from the corner toward the middle: speed lines behind it, シュッ
@@ -40,7 +44,8 @@ class SakugaMap extends fx.Base {
   }
   paint(p, q) {
     const [x0, y0] = this.s0, sx = (x0 + (1 - x0) * p) * (1 + (1 - q) * 0.3), sy = (y0 + (1 - y0) * p) * q;
-    this.style.transform = `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    const [dx, dy] = this.offset;
+    this.style.transform = `translate(${((1 - p) * dx).toFixed(2)}px, ${((1 - p) * dy).toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
   }
   frame(dt) {
     const q = this.sq.step(dt);

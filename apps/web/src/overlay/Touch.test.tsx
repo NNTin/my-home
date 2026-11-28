@@ -141,9 +141,9 @@ describe('furniture by touch', () => {
     act(() => lastScene!.toolbar!.onMore());
     expect(sheet()).toHaveClass('sheet-half');
     expect(tab(/Furniture/)).toHaveAttribute('aria-selected', 'true');
-    expect(
-      within(screen.getByRole('region', { name: 'Furniture' })).getByLabelText('Selected item'),
-    ).toHaveTextContent('Bed');
+    const inspector = within(screen.getByRole('region', { name: 'Furniture' }));
+    expect(inspector.getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
+    expect(inspector.getByLabelText('Selected item')).toBeInTheDocument();
 
     fireEvent.click(tab(/View/));
     fireEvent.click(tab(/View/));

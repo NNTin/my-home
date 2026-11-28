@@ -167,6 +167,8 @@ async function open(browser, initScript) {
     }, angle);
   const button = (name) => page.getByRole('button', { name });
   const mode = (name) => page.getByRole('radio', { name });
+  const openOptions = () => button('Walk options').click();
+  await openOptions();
   /** A mouse drag on the view from the middle of the screen by (dx, dy). */
   const drag = async (dx, dy) => {
     await page.mouse.move(195, 420);
@@ -188,6 +190,7 @@ async function open(browser, initScript) {
     screenAngle,
     button,
     mode,
+    openOptions,
     drag,
   };
 }
@@ -458,6 +461,7 @@ async function android(browser, home) {
     restored.mode === 'sensors' && apart(restored.heading, plan(90)) < 3,
     `${restored.mode}, ${restored.heading.toFixed(1)}°`,
   );
+  await s.openOptions();
   await s.mode(/Manual/).click();
   await s.page.waitForTimeout(500);
   const manual = await s.read();

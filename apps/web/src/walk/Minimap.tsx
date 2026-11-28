@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { mapPlaced, SkMap } from '../hud/SkMap';
 import { useHost } from '../hud/useElement';
 import type { Vec2 } from '../geom/types';
@@ -14,12 +14,13 @@ import {
   type MinimapOrientation,
 } from './minimap';
 import { SkButton } from '../hud/SkButton';
+import { SkIconButton } from '../hud/SkIconButton';
 import { SkSegmented } from '../hud/SkSegmented';
 
 /** Heading-up or north-up (§4.5: a sakuga-segmented). */
 const ORIENTATIONS = [
-  { value: 'heading', label: '⬆ Heading', name: 'Heading up' },
-  { value: 'north', label: 'N North', name: 'North up' },
+  { value: 'heading', label: 'Heading up' },
+  { value: 'north', label: 'North up' },
 ] as const;
 
 /** A spot to show on the map: a photo request's target or a photo's camera. */
@@ -52,6 +53,7 @@ interface Props {
   photos: MapSpot[];
   /** Sets the figure down at a tapped spot of the enlarged map; false where it cannot stand. */
   onPlace?(point: Vec2, levelId: string): boolean;
+  onExpand?(): void;
 }
 
 export const MINIMAP_KEY = 'my-home.walk.minimap';
@@ -113,6 +115,7 @@ export function Minimap({
   requests,
   photos,
   onPlace,
+  onExpand,
 }: Props) {
   const [settings, setSettings] = useState(storedSettings);
   const change = (next: Partial<Settings>) => {
@@ -125,6 +128,12 @@ export function Minimap({
   const [placing, setPlacing] = useState(false);
   const [refused, setRefused] = useState(false);
   const [frame, setFrame] = useHost<HTMLElement>();
+  const wasEnlarged = useRef(false);
+  useLayoutEffect(() => {
+    if (!frame || wasEnlarged.current === enlarged) return;
+    wasEnlarged.current = enlarged;
+    frame.querySelector<HTMLElement>(enlarged ? '[label="Close the map"]' : '.walk-map')?.focus();
+  }, [enlarged, frame]);
   const levelId = overview?.levelId ?? figure?.levelId ?? groundLevelId;
   const level = levelId === undefined ? undefined : levels.get(levelId);
 
@@ -139,14 +148,13 @@ export function Minimap({
     (figure
       ? mapRotation(settings.orientation, figure.yaw, northBearing)
       : mapRotation('north', 0, northBearing));
-  // Where the small map is centred: the figure, when there is one.
-  const [fx, fz] = [figure?.x, figure?.z];
+  const outdoorCenter = !large && figure?.levelId === undefined ? figure : undefined;
+  const [outdoorX, outdoorZ] = [outdoorCenter?.x, outdoorCenter?.z];
   const view: MapView | undefined = useMemo(() => {
     if (!level) return undefined;
-    if (!large && fx !== undefined && fz !== undefined) {
-      return { center: [fx, fz], scale: MAP_SIZE / SMALL_SPAN, rotation };
+    if (outdoorX !== undefined && outdoorZ !== undefined) {
+      return { center: [outdoorX, outdoorZ], scale: MAP_SIZE / SMALL_SPAN, rotation };
     }
-    // The whole level, turned any way, fits.
     const { min, max } = level.bounds;
     const diagonal = Math.max(4, Math.hypot(max[0] - min[0], max[1] - min[1]) + 1);
     return {
@@ -154,7 +162,7 @@ export function Minimap({
       scale: MAP_SIZE / diagonal,
       rotation,
     };
-  }, [level, large, fx, fz, rotation]);
+  }, [level, outdoorX, outdoorZ, rotation]);
 
   // The plan does not change while walking: its paths are built once per level.
   const shapes = useMemo(
@@ -173,10 +181,10 @@ export function Minimap({
 
   if (!level || !view || !shapes) return null;
   const metre = 1 / view.scale;
-  const font = (large ? 3.2 : 7) * metre;
+  const font = 3.2 * metre;
   const here = (spot: MapSpot) => (spot.levelId ?? groundLevelId) === levelId;
-  const shownRequests = requests.filter(here);
-  const shownPhotos = settings.photos ? photos.filter(here) : [];
+  const shownRequests = large ? requests.filter(here) : [];
+  const shownPhotos = large && settings.photos ? photos.filter(here) : [];
   const northAngle = northBearing + rotation;
   const where = level.rooms.find((r) => r.id === roomId)?.name;
 
@@ -201,35 +209,40 @@ export function Minimap({
             d={shapes.rooms.get(r.id)}
           />
         ))}
-        {level.stairs.map((stair) => (
-          <path
-            key={stair.id}
-            className="map-stair"
-            data-stair={stair.id}
-            data-from={stair.fromLevelId}
-            data-to={stair.toLevelId}
-            d={path(stair.steps)}
-          />
-        ))}
-        <path className="map-wall" d={shapes.walls} />
-        <path className="map-window" d={shapes.windows} />
-        <path className="map-door" d={shapes.doors} />
-        <path className="map-fence" d={shapes.fences} />
-        <path className="map-gate" d={shapes.gates} />
-        {level.rooms.map((r) => (
-          <text
-            key={r.id}
-            className="map-label"
-            x={r.label[0]}
-            y={r.label[1]}
-            fontSize={font}
-            // In metres, like everything in the turned and scaled group.
-            strokeWidth={font * 0.2}
-            transform={`rotate(${(-rotation).toFixed(2)} ${r.label[0]} ${r.label[1]})`}
-          >
-            {r.name}
-          </text>
-        ))}
+        {large &&
+          level.stairs.map((stair) => (
+            <path
+              key={stair.id}
+              className="map-stair"
+              data-stair={stair.id}
+              data-from={stair.fromLevelId}
+              data-to={stair.toLevelId}
+              d={path(stair.steps)}
+            />
+          ))}
+        {(large || level.rooms.length === 0) && <path className="map-wall" d={shapes.walls} />}
+        {large && (
+          <>
+            <path className="map-window" d={shapes.windows} />
+            <path className="map-door" d={shapes.doors} />
+            <path className="map-fence" d={shapes.fences} />
+            <path className="map-gate" d={shapes.gates} />
+          </>
+        )}
+        {large &&
+          level.rooms.map((r) => (
+            <text
+              key={r.id}
+              className="map-label"
+              x={r.label[0]}
+              y={r.label[1]}
+              fontSize={font}
+              strokeWidth={font * 0.2}
+              transform={`rotate(${(-rotation).toFixed(2)} ${r.label[0]} ${r.label[1]})`}
+            >
+              {r.name}
+            </text>
+          ))}
         {shownPhotos.map((p) => (
           <g key={p.id} className="map-photo" data-photo={p.id}>
             <path d={cone({ x: p.x, z: p.z, y: 0, yaw: p.yaw ?? 0, pitch: 0 }, 0.9)} />
@@ -248,8 +261,11 @@ export function Minimap({
         ))}
         {figure && (
           <g className="map-figure" data-x={figure.x.toFixed(2)} data-z={figure.z.toFixed(2)}>
-            <path className="map-cone" d={cone(figure, (large ? 9 : 22) * metre)} />
-            <circle cx={figure.x} cy={figure.z} r={(large ? 1.8 : 4) * metre} />
+            <path
+              className="map-heading"
+              d="M0 -7L4 4L0 2L-4 4Z"
+              transform={`translate(${figure.x} ${figure.z}) rotate(${(-figure.yaw * 180) / Math.PI}) scale(${metre})`}
+            />
           </g>
         )}
       </g>
@@ -280,7 +296,10 @@ export function Minimap({
         type="button"
         className="walk-map"
         aria-label={`${label}. Tap to enlarge`}
-        onClick={() => setLarge(true)}
+        onClick={() => {
+          onExpand?.();
+          setLarge(true);
+        }}
       >
         {map}
       </button>,
@@ -318,6 +337,30 @@ export function Minimap({
     >
       <div className="walk-map-head">
         <strong>{level.name}</strong>
+        <SkIconButton
+          size="compact"
+          icon="photos"
+          pressed={settings.photos}
+          label="Photos on the map"
+          title="Show the cameras of the photos of this level"
+          onClick={() => change({ photos: !settings.photos })}
+        />
+        {onPlace && (
+          <SkButton
+            size="compact"
+            variant="secondary"
+            pressed={placing}
+            title="Tap a spot on the map to put the figure there"
+            onClick={() => {
+              setPlacing(!placing);
+              setFrozen(placing ? undefined : rotation);
+              setRefused(false);
+            }}
+          >
+            Move
+          </SkButton>
+        )}
+        <SkIconButton size="compact" icon="close" label="Close the map" onClick={shrink} />
         {!overview && (
           <SkSegmented
             label="Map orientation"
@@ -333,34 +376,6 @@ export function Minimap({
             }}
           />
         )}
-        <SkButton
-          size="compact"
-          variant="secondary"
-          pressed={settings.photos}
-          aria-label="Photos on the map"
-          title="Show the cameras of the photos of this level"
-          onClick={() => change({ photos: !settings.photos })}
-        >
-          📷
-        </SkButton>
-        {onPlace && (
-          <SkButton
-            size="compact"
-            variant="secondary"
-            pressed={placing}
-            title="Tap a spot on the map to put the figure there"
-            onClick={() => {
-              setPlacing(!placing);
-              setFrozen(placing ? undefined : rotation);
-              setRefused(false);
-            }}
-          >
-            📍 Move
-          </SkButton>
-        )}
-        <SkButton size="compact" aria-label="Close the map" onClick={shrink}>
-          ✕
-        </SkButton>
       </div>
       <p className="hint" role="status">
         {refused

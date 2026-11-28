@@ -1,0 +1,55 @@
+import { SkButton } from '../hud/SkButton';
+import { SkIconButton } from '../hud/SkIconButton';
+import { hint, useBindings } from '../keys/bindings';
+
+interface Props {
+  open: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  onAdd(): void;
+  onUndo(): void;
+  onRedo(): void;
+  tone: 'dark' | 'light';
+}
+
+export function EditActions({ open, canUndo, canRedo, onAdd, onUndo, onRedo, tone }: Props) {
+  useBindings();
+  return (
+    <div className="hud-corner edit-actions" role="toolbar" aria-label="Edit actions">
+      <SkButton
+        className="hud-add"
+        aria-label="Add furniture"
+        size="compact"
+        appearance="clear"
+        tone={tone}
+        backing
+        expanded={open}
+        onClick={onAdd}
+      >
+        + Add
+      </SkButton>
+      <SkIconButton
+        icon="undo"
+        label="Undo"
+        title={`Undo${hint('undo')}`}
+        disabled={!canUndo}
+        size="compact"
+        appearance="clear"
+        tone={tone}
+        backing
+        onClick={onUndo}
+      />
+      <SkIconButton
+        icon="redo"
+        label="Redo"
+        title={`Redo${hint('redo')}`}
+        disabled={!canRedo}
+        size="compact"
+        appearance="clear"
+        tone={tone}
+        backing
+        onClick={onRedo}
+      />
+    </div>
+  );
+}

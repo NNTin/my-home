@@ -60,6 +60,8 @@ const fakeApi = (): { [K in keyof Api]: ReturnType<typeof vi.fn<Api[K]>> } => ({
 
 /** The walk of the rendered harness, for its live figure. */
 const harness: { walk?: Walk } = {};
+const openOptions = () => fireEvent.click(screen.getByRole('button', { name: 'Walk options' }));
+
 const onExit = vi.fn();
 const onDeclination = vi.fn<(degrees: number, source: string) => Promise<void>>(() =>
   Promise.resolve(),
@@ -301,6 +303,8 @@ describe('WalkHud', () => {
 
   it('looks up and down with the buttons, shown as the view tilt', async () => {
     render(<Harness />);
+    expect(screen.queryByRole('status', { name: 'View tilt' })).toBeNull();
+    openOptions();
     expect(screen.getByRole('status', { name: 'View tilt' })).toHaveTextContent('◆ 0°');
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
@@ -340,11 +344,12 @@ describe('WalkHud', () => {
 
   it('offers the camera modes only on phones with orientation sensors', () => {
     const { unmount } = render(<Harness sensors={false} />);
-    // Desktop: always Manual, no switch.
+    openOptions();
     expect(screen.queryByRole('radiogroup', { name: 'Camera mode' })).not.toBeInTheDocument();
     unmount();
     vi.stubGlobal('DeviceOrientationEvent', undefined);
     render(<Harness />);
+    openOptions();
     expect(screen.queryByRole('radiogroup', { name: 'Camera mode' })).not.toBeInTheDocument();
     // Looking by hand is always there.
     expect(screen.getByRole('button', { name: 'Look up' })).toBeEnabled();
@@ -361,7 +366,10 @@ describe('WalkHud', () => {
       vi.restoreAllMocks();
       localStorage.clear();
     });
-    const modeButton = (name: RegExp) => screen.getByRole('radio', { name });
+    const modeButton = (name: RegExp) => {
+      if (!screen.queryByRole('region', { name: 'Walk options' })) openOptions();
+      return screen.getByRole('radio', { name });
+    };
     const chooseSensors = () => fireEvent.click(modeButton(/Sensors/));
     const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
 
@@ -1004,6 +1012,7 @@ describe('WalkHud', () => {
       render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
       // The quiet request is on its way.
       await act(async () => {});
+      openOptions();
       const manual = screen.getByRole('radio', { name: /Manual/ });
       // Still Manual while the browser has not answered; the owner taps it anyway.
       expect(manual).toHaveAttribute('aria-checked', 'true');
@@ -1017,6 +1026,7 @@ describe('WalkHud', () => {
     it('comes back in Sensor mode where no tap is needed (Android), else in Manual', async () => {
       vi.stubGlobal('DeviceOrientationEvent', class extends Event {});
       const { unmount } = render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
+      openOptions();
       expect(screen.getByRole('radio', { name: /Sensors/ })).toHaveAttribute(
         'aria-checked',
         'true',
@@ -1033,6 +1043,7 @@ describe('WalkHud', () => {
         }),
       );
       const chrome = render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
+      openOptions();
       await waitFor(() =>
         expect(screen.getByRole('radio', { name: /Sensors/ })).toHaveAttribute(
           'aria-checked',
@@ -1049,6 +1060,7 @@ describe('WalkHud', () => {
       );
       render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
       await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      openOptions();
       expect(screen.getByRole('radio', { name: /Manual/ })).toHaveAttribute('aria-checked', 'true');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       vi.unstubAllGlobals();

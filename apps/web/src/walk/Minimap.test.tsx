@@ -54,21 +54,25 @@ describe('Minimap', () => {
     expect(svg().querySelector('.map-room.here')?.getAttribute('data-room')).toBe(
       'souterrain-hallway',
     );
-    expect([...svg().querySelectorAll('.map-label')].map((t) => t.textContent)).toContain(
-      'Kitchen',
-    );
+    expect(svg().querySelector('.map-label')).toBeNull();
     expect(figureMark().dataset).toMatchObject({ x: '0.50', z: '0.00' });
-    // Heading-up by default: facing -z needs no turn; the cone points along -z.
     expect(svg().dataset.orientation).toBe('heading');
     expect(svg().dataset.rotation).toBe('0.0');
-    const cone = figureMark().querySelector('.map-cone')!.getAttribute('d')!;
-    const tips = [...cone.matchAll(/L(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[2]));
-    expect(tips.every((z) => z < 0)).toBe(true);
+    expect(figureMark().querySelector('.map-heading')?.getAttribute('transform')).toContain(
+      'rotate(0)',
+    );
 
     // It follows the figure: walked and turned left by 90°, the map turns 90° clockwise.
     rerenderWith({ figure: { ...start, x: 1, z: -2, yaw: Math.PI / 2 } });
     expect(figureMark().dataset).toMatchObject({ x: '1.00', z: '-2.00' });
     expect(svg().dataset.rotation).toBe('90.0');
+    expect(figureMark().querySelector('.map-heading')?.getAttribute('transform')).toContain(
+      'rotate(-90)',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
+    expect([...svg().querySelectorAll('.map-label')].map((t) => t.textContent)).toContain(
+      'Kitchen',
+    );
   });
 
   it('turns north-up on request, with the north arrow, and remembers it', () => {
@@ -92,11 +96,12 @@ describe('Minimap', () => {
       ],
       photos: [{ id: 'p-1', x: 2, z: 2, yaw: 0, levelId: 'souterrain' }],
     });
+    expect(svg().querySelector('.map-request')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
     const requests = [...svg().querySelectorAll('.map-request')];
     expect(requests.map((r) => r.getAttribute('data-request'))).toEqual(['r-here']);
     expect(requests[0]).toHaveClass('active');
     expect(svg().querySelector('.map-photo')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Photos on the map' }));
     expect(svg().querySelector('[data-photo="p-1"]')).not.toBeNull();
   });
@@ -108,8 +113,10 @@ describe('Minimap', () => {
     fireEvent.click(screen.getByRole('application', { name: /Tap to shrink/ }));
     expect(screen.queryByRole('region', { name: 'Map' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Close the map' }));
-    expect(screen.getByRole('button', { name: /Tap to enlarge/ })).toBeInTheDocument();
+    const close = screen.getByRole('button', { name: 'Close the map' });
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
+    expect(screen.getByRole('button', { name: /Tap to enlarge/ })).toHaveFocus();
   });
 
   it('stands still while a spot is picked, also heading-up as the figure turns', () => {
@@ -184,6 +191,8 @@ describe('Minimap', () => {
       />,
     );
     expect(svg().dataset.level).toBe('souterrain');
+    expect(svg().querySelector('.map-stair')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
     expect(svg().querySelector('.map-stair')!.getAttribute('d')).not.toBe('');
     const seen = new Set<string>();
     for (const [x, z] of [

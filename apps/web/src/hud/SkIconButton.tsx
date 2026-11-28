@@ -14,6 +14,8 @@ export type IconName =
   | 'reset'
   | 'rotate-left'
   | 'rotate-right'
+  | 'undo'
+  | 'redo'
   | 'up'
   | 'down'
   | 'chevron-up'

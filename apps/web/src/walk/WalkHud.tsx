@@ -16,9 +16,11 @@ import { compassStatusText, storedCameraMode, useCompass, type CameraMode } from
 import { useFigure, type Walk } from './useWalk';
 import { saveWalkSession, type WalkSession } from './walkSession';
 import { yawTowards } from './world';
+import { HudIcon } from '../hud/HudIcon';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkIconButton } from '../hud/SkIconButton';
+import { SkPanel } from '../hud/SkPanel';
 import { SkSegmented } from '../hud/SkSegmented';
 
 /** Sensors or Manual (§4.5: a sakuga-segmented); plain words, which the element measures before an emoji's font. */
@@ -85,6 +87,7 @@ interface Props {
    * hand (desktop), and so it is on a device without orientation sensors.
    */
   sensors?: boolean;
+  tone?: 'dark' | 'light';
   /** What a walk saved before the page was reloaded brings back (see `walkSession`). */
   restored?: Pick<WalkSession, 'mode' | 'draft'> & {
     /** The phone's camera app was open when the page went: its photo never arrived. */
@@ -117,6 +120,7 @@ export function WalkHud({
   onSaved,
   onCamera,
   sensors = false,
+  tone,
   map,
   restored,
 }: Props) {
@@ -124,6 +128,7 @@ export function WalkHud({
   const open = openRequests(requests);
   const [chosenId, setChosenId] = useState<string>();
   const [listed, setListed] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const request = activeRequest(open, { ...figure, roomId: roomIdOf?.(figure) }, chosenId);
   const choose = (id: string | undefined) => {
     setChosenId(id);
@@ -370,95 +375,105 @@ export function WalkHud({
       )}
 
       <div className="walk-bar">
-        <SkButton size="compact" variant="secondary" onClick={onExit}>
-          ✕ Exit
-        </SkButton>
-        <span className="walk-where" role="status" aria-label="Figure location">
-          {where}
-        </span>
-        <SkButton
-          size="compact"
-          variant="secondary"
-          pressed={view === 'first'}
-          onClick={() => onView(view === 'first' ? 'third' : 'first')}
-        >
-          {view === 'first' ? 'Overview' : 'First person'}
-        </SkButton>
-        {sensors && compass.supported && (
-          <div
-            className="walk-mode-pick"
-            onClick={(e) => {
-              // A tap on the mode already shown is passed on too (chooseMode): the owner's choice wins over a quiet
-              // permission answer still on its way. The element only says a change: its click names the option.
-              // This reads sakuga-segmented's internals: each option is a button with `data-value` (in its shadow root,
-              // and in the jsdom fallback). If the element changes that, the WalkHud test "stays in Manual when Manual
-              // is tapped before the quiet permission answer arrives" fails.
-              const picked = e.nativeEvent
-                .composedPath()
-                .find(
-                  (t): t is HTMLElement =>
-                    t instanceof HTMLElement && t.dataset.value !== undefined,
-                )?.dataset.value;
-              if (picked === compass.mode) chooseMode(picked);
-            }}
-          >
-            <SkSegmented
-              className="walk-mode"
-              label="Camera mode"
-              size="compact"
-              options={CAMERA_MODES}
-              value={compass.mode}
-              onChange={chooseMode}
-            />
-          </div>
-        )}
-        <span className="walk-compass" role="status" aria-label="View tilt">
-          {pitchDegrees > 0 ? '▲' : pitchDegrees < 0 ? '▼' : '◆'} {Math.abs(pitchDegrees)}°
-        </span>
-        {sensorMode && (
-          <>
-            <span
-              className={accuracy.poor ? 'walk-compass poor' : 'walk-compass'}
-              role="status"
-              aria-label="Compass"
-            >
-              {following
-                ? accuracy.text
-                : compass.held
-                  ? // Not the same as a page in the background: the view waits for the photo.
-                    'held for the photo'
-                  : compass.heading === 'paused'
-                    ? 'paused'
-                    : '…'}
-              {compass.calibration !== 0 && ` · offset ${offset}`}
-            </span>
-            <SkButton
-              size="compact"
-              variant="secondary"
-              expanded={calibrating}
-              onClick={() => setCalibrating(!calibrating)}
-            >
-              Calibrate
-            </SkButton>
-          </>
-        )}
-        {open.length > 0 && (
+        <div className="walk-navigation">
           <SkButton
             size="compact"
             variant="secondary"
-            expanded={listed}
-            onClick={() => setListed(!listed)}
+            appearance="clear"
+            backing
+            tone={tone}
+            aria-label="Exit to Orbit"
+            onClick={onExit}
           >
-            Requests ({open.length})
+            <HudIcon name="chevron-left" /> Orbit
           </SkButton>
-        )}
+          <SkButton
+            size="compact"
+            variant="secondary"
+            appearance="clear"
+            backing
+            tone={tone}
+            className="walk-options-toggle"
+            aria-label="Walk options"
+            expanded={optionsOpen}
+            onClick={() => {
+              setOptionsOpen(!optionsOpen);
+              setListed(false);
+              setCalibrating(false);
+            }}
+          >
+            Walk <HudIcon name={optionsOpen ? 'chevron-up' : 'chevron-down'} />
+          </SkButton>
+        </div>
+        <span className="walk-where" role="status" aria-label="Figure location">
+          {where}
+        </span>
         {statusText && (
           <p className="walk-notice" role="alert">
             {statusText}
           </p>
         )}
-        {!sensorMode && (
-          <span className="walk-keys">W A S D / arrows walk · Q E turn · drag to look</span>
+        {optionsOpen && (
+          <SkPanel className="walk-options" size="compact" label="Walk options" arrive>
+            {sensors && compass.supported && (
+              <div
+                className="walk-mode-pick"
+                onClick={(e) => {
+                  const picked = e.nativeEvent
+                    .composedPath()
+                    .find(
+                      (t): t is HTMLElement =>
+                        t instanceof HTMLElement && t.dataset.value !== undefined,
+                    )?.dataset.value;
+                  if (picked === compass.mode) chooseMode(picked);
+                }}
+              >
+                <SkSegmented
+                  className="walk-mode"
+                  label="Camera mode"
+                  size="compact"
+                  options={CAMERA_MODES}
+                  value={compass.mode}
+                  onChange={chooseMode}
+                />
+              </div>
+            )}
+            <span className="walk-compass" role="status" aria-label="View tilt">
+              {pitchDegrees > 0 ? '▲' : pitchDegrees < 0 ? '▼' : '◆'} {Math.abs(pitchDegrees)}°
+            </span>
+            {sensorMode ? (
+              <>
+                <span
+                  className={accuracy.poor ? 'walk-compass poor' : 'walk-compass'}
+                  role="status"
+                  aria-label="Compass"
+                >
+                  {following
+                    ? accuracy.text
+                    : compass.held
+                      ? 'held for the photo'
+                      : compass.heading === 'paused'
+                        ? 'paused'
+                        : '…'}
+                  {compass.calibration !== 0 && ` · offset ${offset}`}
+                </span>
+                <SkButton
+                  size="compact"
+                  variant="secondary"
+                  expanded={calibrating}
+                  onClick={() => setCalibrating(!calibrating)}
+                >
+                  Calibrate
+                </SkButton>
+              </>
+            ) : (
+              <span>
+                {sensors
+                  ? 'Use the pad to walk · drag to look'
+                  : 'W A S D / arrows walk · Q E turn · drag to look'}
+              </span>
+            )}
+          </SkPanel>
         )}
       </div>
       {sensorMode && calibrating && !file && (
@@ -578,7 +593,7 @@ export function WalkHud({
           ))}
         </ul>
       )}
-      {map && !file && !listed && !calibrating && !viewfinder && (
+      {map && !optionsOpen && !file && !listed && !calibrating && !viewfinder && (
         <div className="walk-map-slot">
           <Minimap
             figure={figure}
@@ -601,6 +616,7 @@ export function WalkHud({
             )}
             photos={map.photos}
             onPlace={map.onPlace}
+            onExpand={() => onPad(0, 0)}
           />
         </div>
       )}
@@ -667,45 +683,76 @@ export function WalkHud({
       ) : (
         <div className="walk-controls">
           <Joystick onChange={onPad} />
-          {/* Sensor mode: the phone tilts the view, so there is nothing to tilt by hand. */}
-          {!sensorMode && (
-            <div className="walk-tilt" role="group" aria-label="Look up and down">
-              <SkIconButton
-                size="compact"
-                icon="up"
-                dir="up"
-                label="Look up"
-                onClick={() => onLook(0, TILT_STEP)}
-              />
-              <SkIconButton
-                size="compact"
-                icon="down"
-                dir="down"
-                label="Look down"
-                onClick={() => onLook(0, -TILT_STEP)}
-              />
-            </div>
-          )}
-          {inPage ? (
-            <button
-              type="button"
-              className="shutter"
-              title="Take a photo here"
-              aria-label="Take photo"
-              onClick={() => setViewfinder(true)}
-            >
-              <Shutter />
-            </button>
-          ) : (
-            <FileInput
-              shutter
-              camera
-              label="Take photo"
-              icon="📷"
-              onOpen={leaving}
-              onPick={(photo) => picked(photo, CAMERA_APP)}
+          <div className="walk-actions">
+            <SkIconButton
+              size="compact"
+              appearance="clear"
+              backing
+              tone={tone}
+              icon="view"
+              label={view === 'first' ? 'Overview' : 'First person'}
+              onClick={() => onView(view === 'first' ? 'third' : 'first')}
             />
-          )}
+            {open.length > 0 && (
+              <SkIconButton
+                size="compact"
+                appearance="clear"
+                backing
+                tone={tone}
+                icon="requests"
+                label={`Requests (${open.length})`}
+                pressed={listed}
+                onClick={() => {
+                  setListed(!listed);
+                  setOptionsOpen(false);
+                }}
+              />
+            )}
+            {!sensorMode && (
+              <div className="walk-tilt" role="group" aria-label="Look up and down">
+                <SkIconButton
+                  size="compact"
+                  appearance="clear"
+                  backing
+                  tone={tone}
+                  icon="up"
+                  dir="up"
+                  label="Look up"
+                  onClick={() => onLook(0, TILT_STEP)}
+                />
+                <SkIconButton
+                  size="compact"
+                  appearance="clear"
+                  backing
+                  tone={tone}
+                  icon="down"
+                  dir="down"
+                  label="Look down"
+                  onClick={() => onLook(0, -TILT_STEP)}
+                />
+              </div>
+            )}
+            {inPage ? (
+              <button
+                type="button"
+                className="shutter"
+                title="Take a photo here"
+                aria-label="Take photo"
+                onClick={() => setViewfinder(true)}
+              >
+                <Shutter />
+              </button>
+            ) : (
+              <FileInput
+                shutter
+                camera
+                label="Take photo"
+                icon="📷"
+                onOpen={leaving}
+                onPick={(photo) => picked(photo, CAMERA_APP)}
+              />
+            )}
+          </div>
         </div>
       )}
     </div>

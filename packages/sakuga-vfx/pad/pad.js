@@ -12,7 +12,7 @@ const { at, Spring, puff } = fx;
 class SakugaPad extends fx.Base {
   static css = `
     :host { display: block; width: 132px; height: 132px; --sk-fx-scale: .8; }
-    .ring { position: absolute; inset: 0; box-sizing: border-box; border: var(--sk-bw) solid var(--sk-ink); border-radius: 50%; background: var(--sk-card); box-shadow: var(--sk-sh); }
+    .ring { position: absolute; inset: 0; box-sizing: border-box; border: var(--sk-bw) solid var(--sk-ink); border-radius: 50%; background: var(--sk-pad-surface, var(--sk-card)); box-shadow: var(--sk-pad-shadow, var(--sk-sh)); }
     .knob { position: absolute; top: 50%; left: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; box-sizing: border-box; border: var(--sk-bw) solid var(--sk-ink); border-radius: 50%; background: var(--sk-card); box-shadow: inset -4px -5px 0 var(--sk-soft); will-change: transform; }`;
   render() { return `<div class="ring" part="ring"></div><div class="knob" part="knob"></div>`; }
   setup() {

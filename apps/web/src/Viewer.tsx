@@ -65,6 +65,7 @@ import { SkIconButton } from './hud/SkIconButton';
 import { Minimap } from './walk/Minimap';
 import { openingSides, roomFloorAt, roomFocus } from './placements/rooms';
 import {
+  AddFurniturePanel,
   FurniturePanel,
   type FlaggedItem,
   type PieceInfo,
@@ -75,6 +76,7 @@ import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToo
 import { Hints } from './overlay/Hints';
 import { Sheet, sheetSize, type SheetSnap, type SheetTab } from './overlay/Sheet';
 import { StageTools } from './overlay/StageTools';
+import { EditActions } from './overlay/EditActions';
 import { ToolsMenu } from './overlay/ToolsMenu';
 import { TopBar } from './overlay/TopBar';
 import { useKeyboardViewport } from './overlay/useKeyboardViewport';
@@ -274,6 +276,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     initial.panel === 'furniture' ? 'furniture' : 'view',
   );
   const [snap, setSnap] = useState<SheetSnap>(initial.snap);
+  const [phoneFurniture, setPhoneFurniture] = useState<'add' | 'inspector'>();
   // The desktop's one open surface (HUD v2 #200): none at rest; the photos are `photosOpen`.
   const [surface, setSurface] = useState<Surface | undefined>(
     initial.panel === 'view' ? 'views' : initial.panel === 'furniture' ? 'furniture' : undefined,
@@ -301,6 +304,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     : plainPanel;
   const showPanel = (id: PanelId) => {
     setLevelOpen(false);
+    setPhoneFurniture(undefined);
     if (id === 'view' || id === 'furniture') {
       closePhotos();
       setPlainPanel(id);
@@ -506,22 +510,10 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const [selectedPieceId, setSelectedPieceId] = useState<string>();
   const [selectedRoomId, setSelectedRoomId] = useState<string>();
   const selectedPiece = selectedPieceId === undefined ? undefined : pieces.get(selectedPieceId);
-  // On the desktop the furniture panel is Edit's surface and the selection's inspector (HUD v2 #201): it opens when
-  // Edit starts; a selection shows its label, which opens it; outside Edit it closes when the selection ends (state
-  // adjusted while rendering, when they change; V20).
-  const selectionKey = `${editing}:${editor.selectedId ?? ''}:${selectedPieceId ?? ''}:${selectedRoomId ?? ''}`;
-  // From nothing: Edit at load opens it too.
-  const [seenSelection, setSeenSelection] = useState('false:::');
-  if (selectionKey !== seenSelection) {
-    const wasEditing = seenSelection.startsWith('true:');
-    setSeenSelection(selectionKey);
-    const any =
-      editor.selectedId !== undefined ||
-      selectedPieceId !== undefined ||
-      selectedRoomId !== undefined;
-    if (editing && !wasEditing) setSurface('furniture');
-    else if (!editing && !any && (surface === 'furniture' || surface === 'inspector'))
-      setSurface(undefined);
+  if (!editing && surface === 'add') setSurface(undefined);
+  if (!editing && phoneFurniture === 'add') {
+    setPhoneFurniture(undefined);
+    setSnap('collapsed');
   }
   const [highlight, setHighlight] = useState<string>();
   useEffect(() => {
@@ -673,7 +665,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
 
   const commands = {
     place(typeId: string) {
-      if (!editing || !level) return;
+      if (!editing || !level) return false;
       const item = createItem(ctx, items, {
         id: newId(),
         typeId,
@@ -681,6 +673,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         ...(roomId !== undefined && { roomId }),
       });
       edit('Place', [...items, item], item.id);
+      return true;
     },
     rotate(steps: number) {
       if (!selectedItem) return;
@@ -769,6 +762,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   // On a phone a long press on an item opens the furniture panel on it ("more").
   const showFurniture = () => {
     showPanel('furniture');
+    setPhoneFurniture('inspector');
     if (snap === 'collapsed') setSnap('half');
   };
   const touchHandlers: FurnitureHandlers = {
@@ -860,6 +854,10 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       : furniture.some((f) => f.id === editor.selectedId);
   const labelled = subjectShown ? (pieceInfo ?? roomInfo ?? selected) : undefined;
   if (surface === 'inspector' && !labelled) setSurface(undefined);
+  if (phoneFurniture === 'inspector' && !labelled) {
+    setPhoneFurniture(undefined);
+    setSnap('collapsed');
+  }
 
   // Needs attention, as where-used (`/uses`) says: an unknown type, a level or room gone, or
   // parameters that are ignored.
@@ -939,6 +937,40 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     closePhotos();
     setSurface(shown === next ? undefined : next);
   };
+  const addOpen =
+    editing &&
+    (mobile
+      ? panel === 'furniture' && phoneFurniture === 'add' && snap !== 'collapsed'
+      : shown === 'add');
+  const closeAdd = () => {
+    if (mobile) {
+      setPhoneFurniture(undefined);
+      setSnap('collapsed');
+    } else {
+      setSurface(undefined);
+    }
+    document.querySelector<HTMLElement>('.hud-add')?.focus();
+  };
+  const toggleAdd = () => {
+    if (addOpen) return closeAdd();
+    if (!mobile) return toggleSurface('add');
+    setPhoneTools(false);
+    setPhoneMap(false);
+    showPanel('furniture');
+    setPhoneFurniture('add');
+    setSnap('half');
+  };
+  const openFurniture = () => {
+    if (!mobile) {
+      closePhotos();
+      setSurface('furniture');
+      return;
+    }
+    setPhoneTools(false);
+    setPhoneMap(false);
+    showPanel('furniture');
+    if (snap === 'collapsed') setSnap('half');
+  };
   // The viewer's keys (HUD v2 #204, docs/design/hud-v2/hotkeys.md): one action list (keys/actions.ts), each action run
   // as its visible control runs it, a key consumed only by an action that is available. One listener for the viewer's
   // life calling the latest: an action's re-render must not take it off the window in the middle of the same event.
@@ -951,10 +983,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         ? '.hud-views'
         : shown === 'map'
           ? '.map-entry'
-          : shown === 'furniture' || shown === 'inspector'
-            ? document.querySelector('.selection-label')
-              ? '.selection-label'
-              : '.hud-bottom-right .edit-toggle'
+          : (shown === 'furniture' || shown === 'inspector') &&
+              document.querySelector('.selection-label')
+            ? '.selection-label'
             : '.hud-tools';
     if (mobile) {
       setPhoneTools(false);
@@ -966,11 +997,21 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     document.querySelector<HTMLElement>(trigger)?.focus();
   };
   const compactInspector =
-    !!labelled && (mobile ? !editing && panel === 'furniture' : shown === 'inspector');
+    !!labelled &&
+    (mobile
+      ? !addOpen && panel === 'furniture' && (!editing || phoneFurniture === 'inspector')
+      : shown === 'inspector');
   const closeInspector = () => {
     if (!mobile) return closeSurface();
     setSnap('collapsed');
-    document.querySelector<HTMLElement>('.piece-toolbar .item-toolbar-name')?.focus();
+    setPhoneFurniture(undefined);
+    document
+      .querySelector<HTMLElement>(
+        editing
+          ? '.item-toolbar [label="More: open the furniture panel"]'
+          : '.piece-toolbar .item-toolbar-name',
+      )
+      ?.focus();
   };
   const run = (id: ActionId): boolean => {
     const editingItem = editing && selectedItem !== undefined;
@@ -978,15 +1019,27 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       case 'escape': {
         // One layer per press: an open surface, then a task (render mode has its own), then the selection, then Walk.
         const bigMap = document.querySelector<HTMLElement>(
-          '.walk-map-large [aria-label="Close the map"]',
+          '.walk-map-large [label="Close the map"]',
         );
         if (bigMap) return (bigMap.click(), true);
+        if (walking) {
+          const options = document.querySelector<HTMLElement>(
+            '.walk-options-toggle[expanded="true"]',
+          );
+          if (options) {
+            options.click();
+            options.focus();
+            return true;
+          }
+        }
         if (levelOpen) {
           setLevelOpen(false);
           document.querySelector<HTMLElement>('.hud-level-trigger')?.focus();
           return true;
         }
-        if (mobile ? phoneTools || phoneMap : shown) return (closeSurface(), true);
+        if (mobile && (phoneTools || phoneMap)) return (closeSurface(), true);
+        if (addOpen) return (closeAdd(), true);
+        if (!mobile && shown) return (closeSurface(), true);
         if (mobile && compactInspector && snap !== 'collapsed') return (closeInspector(), true);
         if (rendering) return false;
         if (measuring) return (stopMeasure(), true);
@@ -1021,7 +1074,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       case 'map': {
         if (walking) {
           const map = document.querySelector<HTMLElement>(
-            '.walk-map-large [aria-label="Close the map"], .walk-map',
+            '.walk-map-large [label="Close the map"], .walk-map',
           );
           return map ? (map.click(), true) : false;
         }
@@ -1108,6 +1161,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       touch={mobile}
       helpAsked={helpAsked}
       onMeasure={measureApplies ? startMeasure : undefined}
+      onFurniture={openFurniture}
       className={mobile ? 'tools-popover' : undefined}
       // On a phone, the photos are open while the sheet shows them.
       photosOpen={mobile ? panel === 'photos' && snap !== 'collapsed' : photosOpen}
@@ -1148,23 +1202,14 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     <FurniturePanel
       editing={editing}
       onCloseInspector={compactInspector ? closeInspector : undefined}
-      onOpenFurniture={compactInspector && editing ? () => setSurface('furniture') : undefined}
+      onOpenFurniture={compactInspector && editing ? openFurniture : undefined}
       loading={placements.loading}
       error={placements.error}
       sync={placements.syncState}
+      levelName={level?.name ?? ''}
       piece={pieceInfo}
       room={roomShown ? roomInfo : undefined}
-      levelName={level?.name ?? ''}
-      rooms={plan?.rooms ?? []}
-      roomId={roomId}
-      onRoomChange={setRoomChoice}
-      categories={furnitureTypes.categories}
-      onPlace={commands.place}
       selected={selected}
-      canUndo={canUndo(editor)}
-      canRedo={canRedo(editor)}
-      onUndo={() => dispatch({ type: 'undo' })}
-      onRedo={() => dispatch({ type: 'redo' })}
       onRotate={commands.rotate}
       onDuplicate={commands.duplicate}
       onDelete={commands.remove}
@@ -1175,6 +1220,21 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       flagged={flagged}
       onSelectItem={(id) => dispatch({ type: 'select', id })}
       onRelocate={commands.relocate}
+    />
+  );
+  const addFurniture = addOpen && (
+    <AddFurniturePanel
+      loading={placements.loading}
+      error={placements.error}
+      levelName={level?.name ?? ''}
+      rooms={plan?.rooms ?? []}
+      roomId={roomId}
+      onRoomChange={setRoomChoice}
+      categories={furnitureTypes.categories}
+      onPlace={(typeId) => {
+        if (commands.place(typeId)) closeAdd();
+      }}
+      onClose={closeAdd}
     />
   );
   const backdrop = chosenBackdrop ?? (presented ? views?.VIEW_BACKDROP : undefined);
@@ -1379,6 +1439,17 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             />
           )}
           {!walking && <EditBadge />}
+          {editing && !walking && !rendering && (
+            <EditActions
+              open={addOpen}
+              canUndo={canUndo(editor)}
+              canRedo={canRedo(editor)}
+              onAdd={toggleAdd}
+              onUndo={() => dispatch({ type: 'undo' })}
+              onRedo={() => dispatch({ type: 'redo' })}
+              tone={hudTone}
+            />
+          )}
           {!walking && (
             <SkIconButton
               className="map-entry"
@@ -1441,6 +1512,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               onSaved={() => void photos.reload()}
               onCamera={setCameraOpen}
               sensors={mobile}
+              tone={hudTone}
               map={{
                 levels: mapLevels,
                 groundLevelId: ground,
@@ -1480,7 +1552,11 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                   onPlanColours={setPlanColours}
                 />
               ) : panel === 'furniture' ? (
-                furniturePanel
+                addOpen ? (
+                  addFurniture
+                ) : (
+                  furniturePanel
+                )
               ) : (
                 photosPanel
               )}
@@ -1529,6 +1605,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                     />
                   ) : shown === 'tools' ? (
                     toolsMenu
+                  ) : shown === 'add' ? (
+                    addFurniture
                   ) : (
                     furniturePanel
                   )}
