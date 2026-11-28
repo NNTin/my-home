@@ -12,19 +12,10 @@ import {
 } from 'three';
 import { studioScene } from '../lighting/environment';
 
-/**
- * The studio environment for the path tracer (docs/design/realistic-render.md §6.3, §9). The
- * viewer draws its studio (`lighting/environment.ts`) with its WebGL renderer and prefilters it;
- * that texture belongs to the viewer's GPU context. The tracer wants the same room as an
- * equirectangular image, so it is worked out here from the same scene of lit boxes, on the CPU:
- * per pixel, the radiance of the surface a ray from the middle of the room meets first.
- */
-
 interface Box {
   min: Vector3;
   max: Vector3;
   radiance: number;
-  /** The room itself: seen from inside, so the ray meets it where it leaves. */
   around: boolean;
 }
 
@@ -36,7 +27,6 @@ function boxes(): Box[] {
     const mesh = object as Mesh;
     if (!mesh.isMesh) return;
     const material = mesh.material as MeshBasicMaterial;
-    // Every surface of the studio is a unit box, moved and scaled.
     const half = mesh.scale.clone().multiplyScalar(0.5);
     found.push({
       min: mesh.position.clone().sub(half),
@@ -50,7 +40,6 @@ function boxes(): Box[] {
   return found;
 }
 
-/** How far along the ray from the origin the box is met; Infinity when it is not. */
 function meet(box: Box, direction: Vector3): number {
   let enter = -Infinity;
   let leave = Infinity;
@@ -68,7 +57,6 @@ function meet(box: Box, direction: Vector3): number {
   return box.around ? leave : enter > 0 ? enter : Infinity;
 }
 
-/** The radiance the studio shows in a direction (a unit vector). */
 export function studioRadiance(direction: Vector3, studio: readonly Box[] = boxes()): number {
   let nearest = Infinity;
   let radiance = 0;
@@ -79,11 +67,6 @@ export function studioRadiance(direction: Vector3, studio: readonly Box[] = boxe
   return radiance;
 }
 
-/**
- * The studio as an equirectangular texture, linear and unclamped. Its rows run from straight
- * down to straight up, its columns once around: three.js' mapping of a direction to a texture
- * coordinate (`equirectUv`).
- */
 export function studioEquirect(width = 256, height = 128): DataTexture {
   const studio = boxes();
   const data = new Float32Array(width * height * 4);

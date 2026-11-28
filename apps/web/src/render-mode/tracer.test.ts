@@ -2,12 +2,6 @@ import type { PerspectiveCamera } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TraceScene } from './traceScene';
 
-/**
- * The tracer's denoising at every checkpoint (D114), against stand-ins for the WebGPU renderer,
- * the library's tracer and its denoiser: the agents' machine cannot run them (D99). The tests
- * play the library's part by hand: its "progress" and "complete" events, then a frame.
- */
-
 interface Listener {
   (event: Record<string, unknown>): void;
 }
@@ -67,7 +61,6 @@ vi.mock('three-gpu-pathtracer/webgpu', () => {
     synchronizeRenderSize = true;
     asyncCompile = false;
     _denoiser: unknown = null;
-    /** The denoiser each presentation was made with, and the targets the tracer was given. */
     presented: unknown[] = [];
     targets: number[] = [];
     resets = 0;
@@ -127,7 +120,6 @@ type FakeDenoiser = {
   dispatchEvent(event: Record<string, unknown> & { type: string }): void;
 };
 
-/** The animation frames asked for, run by hand. */
 let frames: FrameRequestCallback[] = [];
 beforeEach(() => {
   frames = [];
@@ -167,7 +159,6 @@ async function traced(denoiser: typeof source | null = source, samples = 256) {
   const checkpoints: { samples: number; denoised: boolean }[] = [];
   trace.onCheckpoint = ({ samples, denoised }) => checkpoints.push({ samples, denoised });
   trace.start(scene, {} as PerspectiveCamera);
-  /** The library: every pixel has `min` samples, and, at its target, the denoiser has run. */
   const reach = (min: number) => {
     tracer.dispatchEvent({
       type: 'progress',
@@ -184,7 +175,6 @@ describe('the tracer with its denoiser', () => {
   it('stops at every checkpoint for a denoised image, then goes on to the next', async () => {
     const { trace, tracer, checkpoints, reach } = await traced();
     const denoiser = made.denoisers[0] as FakeDenoiser;
-    // The library's denoiser, given the weights already downloaded.
     expect(tracer._denoiser).toBe(denoiser);
     expect(denoiser.options.initUNetFromURL).toBe(source.initUNetFromURL);
     expect(trace.denoised).toBe(true);
@@ -197,7 +187,6 @@ describe('the tracer with its denoiser', () => {
     expect(checkpoints.at(-1)).toEqual({ samples: 256, denoised: true });
     expect(trace.progress).toMatchObject({ done: true, samples: 256 });
     expect(trace.running).toBe(false);
-    // Done: no frame is asked for any more.
     expect(frames).toEqual([]);
   });
 
@@ -238,7 +227,6 @@ describe('the tracer with its denoiser', () => {
     reach(32 - 1);
     (made.denoisers[0] as FakeDenoiser).running = true;
     trace.finish();
-    // The pass at 32 is not dropped: the target stays.
     expect(tracer.maxSamples).toBe(32);
     (made.denoisers[0] as FakeDenoiser).running = false;
     reach(32);

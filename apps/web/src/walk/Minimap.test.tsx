@@ -62,7 +62,6 @@ describe('Minimap', () => {
       'rotate(0)',
     );
 
-    // It follows the figure: walked and turned left by 90°, the map turns 90° clockwise.
     rerenderWith({ figure: { ...start, x: 1, z: -2, yaw: Math.PI / 2 } });
     expect(figureMark().dataset).toMatchObject({ x: '1.00', z: '-2.00' });
     expect(svg().dataset.rotation).toBe('90.0');
@@ -80,7 +79,6 @@ describe('Minimap', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
     fireEvent.click(screen.getByRole('radio', { name: /North/ }));
     expect(svg().dataset).toMatchObject({ orientation: 'north', rotation: '-30.0' });
-    // The arrow points straight up once north is up.
     expect(svg().querySelector('.map-north path')!.getAttribute('transform')).toBe('rotate(0.0)');
     expect(JSON.parse(localStorage.getItem(MINIMAP_KEY)!)).toMatchObject({ orientation: 'north' });
     unmount();
@@ -125,14 +123,12 @@ describe('Minimap', () => {
     fireEvent.click(screen.getByRole('button', { name: /Move/ }));
     rerenderWith({ figure: { ...start, yaw: Math.PI / 2 }, onPlace: () => true });
     expect(svg().dataset.rotation).toBe('0.0');
-    // A change of orientation turns it once, then it stands still again.
     fireEvent.click(screen.getByRole('radio', { name: /North/ }));
     expect(svg().dataset.rotation).toBe('-30.0');
     fireEvent.click(screen.getByRole('radio', { name: /Heading/ }));
     expect(svg().dataset.rotation).toBe('90.0');
     rerenderWith({ figure: { ...start, yaw: Math.PI }, onPlace: () => true });
     expect(svg().dataset.rotation).toBe('90.0');
-    // Done picking: it follows the figure again.
     fireEvent.click(screen.getByRole('button', { name: /Move/ }));
     expect(svg().dataset.rotation).toBe('180.0');
   });
@@ -149,7 +145,6 @@ describe('Minimap', () => {
       width: 200,
       height: 200,
     } as DOMRect);
-    // The centre of the map is the middle of the level.
     fireEvent.click(area, { clientX: 100, clientY: 100 });
     const [point, levelId] = onPlace.mock.lastCall!;
     const { min, max } = levels.get('souterrain')!.bounds;
@@ -159,7 +154,6 @@ describe('Minimap', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/cannot stand there/);
     onPlace.mockReturnValue(true);
     fireEvent.click(area, { clientX: 120, clientY: 100 });
-    // Heading-up at yaw 0 is plan-up: right of the centre is +x.
     expect(onPlace.mock.lastCall![0][0]).toBeGreaterThan(point[0]);
     expect(screen.queryByRole('region', { name: 'Map' })).not.toBeInTheDocument();
   });
@@ -177,7 +171,6 @@ describe('Minimap', () => {
     const figureAt = (f: Footing): Figure => ({ ...f, yaw: 0, pitch: 0 });
     const roomOf = (f: Footing) =>
       f.levelId === undefined ? undefined : roomAt(plans.get(f.levelId)!, [f.x, f.z])?.id;
-    // The walking line up the stair (see world.test.ts), in small moves like a held pad.
     let at = placeAt(world, [2.09, -7.8], -2.6)!;
     const { rerender } = render(
       <Minimap
@@ -246,12 +239,10 @@ describe("Orbit's floor overview", () => {
       />,
     );
     expect(screen.getByRole('region', { name: 'Floor overview' })).toBeInTheDocument();
-    // No figure, no heading-up, no Move: it never touches the walk.
     expect(document.querySelector('.map-figure')).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Map orientation' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Move/ })).toBeNull();
     expect(document.querySelector('.walk-map-svg')).toHaveAttribute('data-rotation', '-20.0');
-    // In its frame, large.
     expect(document.querySelector('sakuga-map')).toHaveAttribute('large');
     fireEvent.click(screen.getByRole('button', { name: 'Close the map' }));
     expect(onClose).toHaveBeenCalledOnce();

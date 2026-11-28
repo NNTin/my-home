@@ -41,19 +41,9 @@ import {
 } from './traceScene';
 import type { TraceInputs } from '../views/traceInputs';
 
-/**
- * Runs the decision gate (`measure.ts`): traces the three fixed views one after the other, each
- * to the sample target or the time limit, and keeps the image at every checkpoint: the denoised
- * one, which the gate judges (D114), and the raw one beside it.
- */
-
-/** What the gate measures with, from the address: `?render=measure&size=1280x720&samples=128`. */
 export interface GateSettings extends TraceSettings {
-  /** Seconds after which a view is given up. */
   limit: number;
-  /** The fixed views measured, in their order: `&views=eye,section` measures two. All without it. */
   views: readonly string[];
-  /** The denoiser's weights: render mode's small ones, `&weights=default`, or `&weights=none`. */
   weights: Weights | 'none';
 }
 
@@ -68,7 +58,6 @@ export function gateSettings(search: string): GateSettings {
   const params = new URLSearchParams(search);
   const size = /^(\d+)x(\d+)$/.exec(params.get('size') ?? '');
   return {
-    // The size of a desktop's view, whatever the window is: the numbers can be compared.
     width: whole(size?.[1] ?? null, 1920, 16, 3840),
     height: whole(size?.[2] ?? null, 1080, 16, 2160),
     samples: whole(params.get('samples'), SAMPLE_TARGET, 1, 4096),
@@ -85,19 +74,16 @@ export function gateSettings(search: string): GateSettings {
 
 export interface GateInputs {
   scene: HomeScene;
-  /** The furniture the viewer draws for a visibility. */
   furnitureFor(visibility: Visibility): readonly (PlacementDraw & EmitterSource)[];
   planColours: boolean;
   materials: FinishMaterials;
 }
 
-/** The three fixed views (§11.3), as they open without parameters; `only` keeps some of them. */
 export const gateViews = (scene: HomeScene, only: readonly string[] = []): NamedView[] =>
   VIEW_KINDS.filter((kind) => only.length === 0 || only.includes(kind)).flatMap(
     (kind) => defaultView(scene, kind) ?? [],
   );
 
-/** What the tracer is given for a named view. */
 export function viewInputs(inputs: GateInputs, view: NamedView): TraceInputs {
   const visibility = viewVisibility(inputs.scene, view);
   return {
@@ -113,22 +99,16 @@ export function viewInputs(inputs: GateInputs, view: NamedView): TraceInputs {
   };
 }
 
-/** What the page shows while the gate runs. */
 export interface GateStatus {
   view: string;
   text: string;
-  /** The backdrop of the view being traced, as a CSS background. */
   backdrop: string;
 }
 
-/** A finished view: its numbers and its still as a PNG, denoised and raw. */
 export interface GateResult {
   measurement: ViewMeasurement;
-  /** The still at its last checkpoint: denoised when the run has a denoiser. */
   image?: Blob;
-  /** The raw image at the same checkpoint, when the still is denoised. */
   raw?: Blob;
-  /** The samples of the two images. */
   imageSamples?: number;
 }
 
@@ -149,12 +129,10 @@ async function measureView(
   say('Loading textures');
   const meshes = traceMeshes(traced);
   await whenTexturesArrived(traced.materials, traceFinishes(meshes));
-  // The textures are the viewer's, there or not before the gate: not part of the measurement.
   const started = now();
   const built = buildTraceScene(traced, meshes);
   const camera = frameCamera(viewFrame(inputs.scene, view), settings.width / settings.height);
   say('Building the scene', built.backdrop);
-  // A frame, so that the page shows the line above before the build holds it.
   await pause(30);
   const measurement: ViewMeasurement = {
     view: view.kind,
@@ -169,8 +147,6 @@ async function measureView(
     timedOut: false,
     denoised: trace.denoised,
   };
-  // The images of the last checkpoint, as the tracer drew them (with their alpha), and a canvas
-  // where each is laid over the backdrop's colour to be compared with the one before.
   const canvas = () => {
     const kept = document.createElement('canvas');
     kept.width = settings.width;
@@ -197,7 +173,6 @@ async function measureView(
   let traceStart = now();
   let before: { raw: Uint8ClampedArray; denoised?: Uint8ClampedArray } | undefined;
   let kept = 0;
-  // Told while the checkpoint's image is on the tracer's canvas: both images are copied now.
   trace.onCheckpoint = ({ samples, denoised, reached, ready }: TraceCheckpoint) => {
     const raw = capture(rawImage, (context) => trace.captureRaw(context));
     const clean = denoised
@@ -243,7 +218,6 @@ async function measureView(
       );
       if (done) {
         measurement.samples = Math.max(samples, kept);
-        // The sample target's checkpoint is its end.
         measurement.seconds = measurement.checkpoints.at(-1)?.denoised?.seconds ?? elapsed;
         break;
       }
@@ -258,7 +232,6 @@ async function measureView(
       measurement.denoised = trace.denoised;
     }
     if (kept === 0) return { measurement };
-    // The stills as they are saved: over the backdrop as the view shows it, a gradient at eye level.
     const png = (image: ReturnType<typeof canvas>) => {
       const { kept, context } = compared;
       paintBackdrop(context, built.backdropColors);
@@ -280,13 +253,11 @@ async function measureView(
   }
 }
 
-/** The denoiser of a run, or why there is none: a line of the report. */
 export interface GateDenoiser {
   source: DenoiserSource | undefined;
   text: string;
 }
 
-/** Downloads the denoiser the address asks for (`&weights=`), once for every view. */
 export async function gateDenoiser(
   weights: GateSettings['weights'],
   load: (weights: Weights) => Promise<DenoiserSource> = loadDenoiser,
@@ -306,11 +277,6 @@ export async function gateDenoiser(
   }
 }
 
-/**
- * Measures every fixed view, each with a tracer and a canvas of its own in `host`: a view whose
- * tracer fails (a lost device) does not take the next one with it. `on.result` is told of each
- * view as it finishes; a view that fails is a result with its error.
- */
 export async function runGate(
   host: HTMLElement,
   settings: GateSettings,
@@ -354,9 +320,10 @@ export async function runGate(
   host.replaceChildren();
 }
 
-/** The names a WebGPU adapter and WebGL give the graphics card. */
+const NO_ADAPTER = 'none';
+
 export async function graphicsNames(): Promise<Pick<GateContext, 'adapter' | 'graphics'>> {
-  let adapter = 'none';
+  let adapter = NO_ADAPTER;
   try {
     const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
     const found = (await gpu?.requestAdapter()) as
@@ -370,7 +337,7 @@ export async function graphicsNames(): Promise<Pick<GateContext, 'adapter' | 'gr
       adapter = `${names.join(', ') || 'unnamed'}${software ? ' (software)' : ''}`;
     }
   } catch {
-    // The adapter stays "none".
+    adapter = NO_ADAPTER;
   }
   let graphics = 'unknown';
   const probe = document.createElement('canvas');
@@ -383,18 +350,11 @@ export async function graphicsNames(): Promise<Pick<GateContext, 'adapter' | 'gr
   return { adapter, graphics };
 }
 
-/** The bytes `body` gives when gzipped by the browser (zlib's default level, 6). */
 async function gzippedBytes(body: ReadableStream<Uint8Array>): Promise<number> {
-  // The DOM types give the compressor a wider input than a fetched body: it takes this one.
   const gzip = new CompressionStream('gzip') as unknown as TransformStream<Uint8Array, Uint8Array>;
   return (await new Response(body.pipeThrough(gzip)).arrayBuffer()).byteLength;
 }
 
-/**
- * A lazy chunk's size (`ChunkSize`): what the browser downloaded and unpacked, from its resource
- * timings, and its files gzipped here again, from the cache, to compare with the budget.
- * Undefined if the browser does not say.
- */
 export async function chunkSize(name: string): Promise<ChunkSize | undefined> {
   const file = new RegExp(`/${name}-[\\w-]+\\.(js|css)$`);
   const entries = performance
@@ -406,7 +366,6 @@ export async function chunkSize(name: string): Promise<ChunkSize | undefined> {
   const served = entries.reduce((sum, entry) => sum + (entry.encodedBodySize || 0), 0);
   if (served === 0) return undefined;
   const decoded = entries.reduce((sum, entry) => sum + (entry.decodedBodySize || 0), 0);
-  // Newer browsers name the server's compression; older ones leave it out.
   const encodings = [
     ...new Set(
       entries.map((entry) => (entry as { contentEncoding?: string }).contentEncoding || ''),
@@ -423,12 +382,11 @@ export async function chunkSize(name: string): Promise<ChunkSize | undefined> {
     );
     gzip = sizes.reduce((sum, size) => sum + size, 0);
   } catch {
-    // Without the files again there is no number to compare with the budget.
+    gzip = undefined;
   }
   return { served, decoded, encoding: encodings.join(', ') || undefined, gzip };
 }
 
-/** The commit of the running release, as the api's public liveness answer has it. */
 export async function releaseCommit(signal: AbortSignal): Promise<string | undefined> {
   try {
     const response = await fetch('/api/health/live', { signal });

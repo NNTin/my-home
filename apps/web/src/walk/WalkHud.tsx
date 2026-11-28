@@ -23,84 +23,53 @@ import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
 import { SkSegmented } from '../hud/SkSegmented';
 
-/** Sensors or Manual (§4.5: a sakuga-segmented); plain words, which the element measures before an emoji's font. */
 const CAMERA_MODES = [
   { value: 'sensors', label: 'Sensors' },
   { value: 'manual', label: 'Manual' },
 ] as const;
 
-/** A photo just taken with the phone's camera app: its focal length is this phone's. */
 const CAMERA_APP: CameraHints = { source: 'camera-app' };
 
 export type WalkView = 'first' | 'third';
 
-/** Where a declination value comes from: read off a chart or model, or measured at the home. */
 export type DeclinationSource = 'geodata' | 'measured';
 
-/** One tap of the look up/down buttons: 10°. */
 const TILT_STEP = (10 * Math.PI) / 180;
-/** Radians of turning per pixel dragged across the view. */
 const LOOK_SENSITIVITY = 0.005;
 
 interface Props {
   homeId: string;
   walk: Walk;
-  /** Names the figure's place, e.g. "Kitchen · Souterrain"; empty outdoors. */
   describe(figure: Figure): string;
   view: WalkView;
   onView(view: WalkView): void;
   onExit(): void;
-  /** `building.northBearing` and `building.magneticDeclination`, for the phone's compass. */
   northBearing?: number;
   declination?: number;
-  /** Saves a new declination for the home; rejects when that fails. */
   onDeclination?(degrees: number, source: DeclinationSource): Promise<void>;
-  /** Doors and windows around the figure that the compass can be calibrated against. */
   calibrationTargets?(figure: Figure): CalibrationTarget[];
   api: Pick<PhotosApi, 'upload' | 'update'>;
-  /** Photo requests; the open ones are offered here and answered by taking a photo. */
   requests?: PhotoRequest[];
-  /** The room the figure is in, to match requests that only name a room. */
   roomIdOf?(figure: Figure): string | undefined;
-  /** Jumps the figure to a request's spot. */
   onGoTo?(request: PhotoRequest): void;
-  /** Tells which request the owner picked to answer next (shown highlighted in 3D). */
   onChoose?(requestId: string | undefined): void;
-  /** Called after a photo, or a correction of its pose, was stored. */
   onSaved?(): void;
-  /**
-   * A camera is open, the page's own or the phone's camera app: the 3D view is not seen
-   * meanwhile and can stop drawing, which leaves the phone more memory for the camera.
-   */
   onCamera?(open: boolean): void;
-  /** The minimap: the plan of every level, and what else it shows. */
   map?: {
     levels: ReadonlyMap<string, MinimapLevel>;
     groundLevelId: string | undefined;
-    /** The cameras of the photos, shown on the map when the owner asks for them. */
     photos: MapSpot[];
-    /** Sets the figure down where the enlarged map was tapped; false where it cannot stand. */
     onPlace?(point: [number, number], levelId: string): boolean;
   };
-  /**
-   * Offer the Sensors/Manual switch (a phone or tablet). Without it the view is always set by
-   * hand (desktop), and so it is on a device without orientation sensors.
-   */
   sensors?: boolean;
   tone?: 'dark' | 'light';
-  /** What a walk saved before the page was reloaded brings back (see `walkSession`). */
   restored?: Pick<WalkSession, 'mode' | 'draft'> & {
-    /** The phone's camera app was open when the page went: its photo never arrived. */
     lostPhoto: boolean;
   };
 }
 
 type Draft = NonNullable<WalkSession['draft']>;
 
-/**
- * The controls shown while walking: the movement pad, drag-to-look, the view switch and the
- * camera button. Laid out for one thumb on a phone held upright; it works with a mouse too.
- */
 export function WalkHud({
   homeId,
   walk,
@@ -135,11 +104,6 @@ export function WalkHud({
     onChoose?.(id);
   };
   const { setPad: onPad, nudge: onNudge, figureRef } = walk;
-  /**
-   * The photo being reviewed, with what the sensors said **when the shutter was tapped**. Between
-   * the tap and the save the owner reads the sheet and types, usually with the phone tipped
-   * towards them: none of that may end up in the photo's pose.
-   */
   const [capture, setCapture] = useState<{
     file: Blob;
     sensors: PhotoSensors;
@@ -152,23 +116,17 @@ export function WalkHud({
     declination,
     setFollow: walk.setFollow,
     getFigure: () => figureRef.current,
-    // The view stays where it was at the tap; the sheet's arrows adjust it from there.
     held: capture !== undefined,
-    // The mode of the walk before a reload, else the one chosen last on this device.
     initialMode: sensors ? (restored?.mode ?? storedCameraMode()) : 'manual',
   });
   const sensorMode = compass.mode === 'sensors';
   const { setSensorMode } = walk;
   useEffect(() => setSensorMode(sensorMode), [sensorMode, setSensorMode]);
   const inPage = useState(hasInPageCamera)[0];
-  /** The page's own camera is showing. */
   const [viewfinder, setViewfinder] = useState(false);
-  /** The phone's camera app (or the gallery) is open and has not handed back a photo yet. */
   const [away, setAway] = useState(false);
   const [notice, setNotice] = useState(restored?.lostPhoto ?? false);
 
-  // Walk mode is kept for this tab, so a reload (mostly one while the camera app was open) comes
-  // back walking where it was. `pending` and `draft` ride along with every save.
   const kept = useRef<Pick<WalkSession, 'pending' | 'draft'>>({
     ...(restored?.draft && { draft: restored.draft }),
   });
@@ -194,7 +152,6 @@ export function WalkHud({
     return () => {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', onPageHide);
-      // Unmounted: walk mode was left (a reload does not get here).
       saveWalkSession(undefined);
     };
   }, []);
@@ -230,13 +187,11 @@ export function WalkHud({
     };
   }, [away]);
 
-  /** The moment of the photo: the figure and what the sensors say now. */
   const shutter = () => {
     tap.current = { figure: figureRef.current, sensors: compass.snapshot() };
   };
   const took = (photo: Blob, camera?: CameraHints) => {
     const taken = tap.current;
-    // Back to the pose of the tap, whatever the phone did in between.
     if (taken) walk.place(taken.figure);
     setCapture({
       file: photo,
@@ -249,7 +204,6 @@ export function WalkHud({
     delete kept.current.pending;
     keep.current();
   };
-  /** Note and tags from before a reload, for the next photo only. */
   const [draft, setInitialDraft] = useState(restored?.draft);
   const setDraft = (draft: Draft | undefined) => {
     setInitialDraft(undefined);
@@ -258,14 +212,12 @@ export function WalkHud({
     keep.current();
   };
 
-  /** The phone's camera app is opening: the tab may not survive it, so keep where it was. */
   const leaving = () => {
     shutter();
     kept.current.pending = { ...tap.current!, at: Date.now() };
     keep.current();
     setAway(true);
   };
-  /** The picker closed, with a photo or without one (cancelled): the page is still here. */
   const picked = (photo: Blob | undefined, camera?: CameraHints) => {
     if (photo) took(photo, camera);
     tap.current = undefined;
@@ -277,18 +229,11 @@ export function WalkHud({
   const [declinationText, setDeclinationText] = useState(String(declination));
   const [declinationSaved, setDeclinationSaved] = useState<'saving' | 'saved' | 'failed'>();
   const [declinationSource, setDeclinationSource] = useState<DeclinationSource>('geodata');
-  /** The compass turns the figure right now. */
   const following = compass.heading === 'on';
-  /**
-   * Turning and tilting the view by hand: Manual mode only. In Sensor mode the phone owns the
-   * view, and a drag or a tap never changes it (calibration is in the Calibrate sheet).
-   */
   const onLook = (dYaw: number, dPitch: number) => {
     if (!sensorMode) walk.lookBy(dYaw, dPitch);
   };
   const chooseMode = (mode: CameraMode) => {
-    // Always passed on, also for the mode already shown: a tap is the owner's choice, which must
-    // win over a quiet permission answer for a restored Sensor mode that is still on its way.
     compass.setMode(mode);
     if (mode === 'manual') setCalibrating(false);
   };
@@ -317,8 +262,6 @@ export function WalkHud({
   const drag = useRef<{ id: number; x: number; y: number } | undefined>(undefined);
   const where = describe(figure) || 'Outside';
 
-  // Some mobile browsers start scrolling the page under a vertical drag in spite of
-  // `touch-action: none`; a touch that moves on the look layer is ours alone.
   const lookLayer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const layer = lookLayer.current;
@@ -331,7 +274,6 @@ export function WalkHud({
   const lookMove = (e: PointerEvent<HTMLDivElement>) => {
     const from = drag.current;
     if (from?.id !== e.pointerId) return;
-    // Dragging right looks right (yaw is counter-clockwise), dragging up looks up.
     onLook(-(e.clientX - from.x) * LOOK_SENSITIVITY, -(e.clientY - from.y) * LOOK_SENSITIVITY);
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
@@ -357,7 +299,6 @@ export function WalkHud({
           className="walk-look"
           aria-label={sensorMode ? 'Turn the phone to look around' : 'Drag to look around'}
           onPointerDown={(e) => {
-            // Sensor mode: the layer only keeps touches away from the page and the scene.
             if (drag.current || sensorMode) return;
             drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
             e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -472,7 +413,6 @@ export function WalkHud({
       </div>
       {sensorMode && calibrating && !file && (
         <section className="walk-calibrate" aria-label="Calibrate the compass">
-          {/* Always in reach, whatever the rest of the sheet scrolls to. */}
           <div className="walk-calibrate-head">
             <strong>Offset {offset}</strong>
             <SkButton
@@ -662,7 +602,6 @@ export function WalkHud({
           getSensors={() => capture!.sensors}
           request={request}
           onSaved={() => {
-            // An answered request is no longer the one to answer next.
             choose(undefined);
             setDraft(undefined);
             onSaved?.();
@@ -754,19 +693,14 @@ export function WalkHud({
 }
 
 interface FileInputProps {
-  /** Opens the phone's camera app; otherwise its gallery or files. */
   camera?: boolean;
-  /** The round shutter of the walk controls, with only the icon showing. */
   shutter?: boolean;
   label: string;
   icon: string;
-  /** Tapped: the moment of the photo, and the page goes to the background. */
   onOpen(): void;
-  /** What came back, if anything. */
   onPick(photo: File | undefined): void;
 }
 
-/** A file input styled as a button: the shutter (camera, icon only) or a labelled one. */
 function FileInput({
   camera = false,
   shutter = false,
@@ -775,7 +709,6 @@ function FileInput({
   onOpen,
   onPick,
 }: FileInputProps) {
-  // Closing the picker without a photo fires `cancel` (no React prop for it on an input).
   const input = useRef<HTMLInputElement>(null);
   const cancelled = useRef(onPick);
   useEffect(() => {
@@ -807,7 +740,6 @@ function FileInput({
         onClick={onOpen}
         onChange={(e) => {
           onPick(e.target.files?.[0]);
-          // The same photo can be picked again after a discard.
           e.target.value = '';
         }}
       />

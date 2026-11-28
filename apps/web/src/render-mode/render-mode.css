@@ -1,5 +1,3 @@
-/* Render mode (docs/design/realistic-render.md §9): loaded with its lazy chunk. */
-
 .render-gate {
   position: fixed;
   inset: 0;
@@ -54,7 +52,6 @@
     monospace;
 }
 
-/* The still lies over the 3D view; the panels beside it stay in reach. */
 .render-still {
   position: absolute;
   inset: 0;
@@ -78,7 +75,6 @@
   align-items: center;
   padding: 0.4rem 0.6rem 0.4rem 0.9rem;
   transform: translateX(-50%);
-  /* A paper strip over the still (docs/design/hud.md §3.1). */
   border: var(--hud-line-compact);
   border-radius: var(--hud-r-compact);
   background: var(--sk-card);

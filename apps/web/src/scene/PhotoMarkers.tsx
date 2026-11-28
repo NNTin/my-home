@@ -9,44 +9,28 @@ import { onCanvas } from './canvasEvent';
 import { matchingVerticalFov } from '../photos/frustum';
 import { EYE_HEIGHT, FIGURE_HEIGHT, FIGURE_RADIUS } from '../walk/world';
 
-/** A photo in the 3D view: a camera at its pose with the cone it saw. */
 export interface PhotoMarkerView {
   id: string;
   position: Vec3;
-  /** Corners of the image plane some way in front of the camera (see `frustumCorners`). */
   corners: Vec3[];
   selected: boolean;
-  /** The heading was measured by the phone's sensors, not set by hand. */
   measured?: boolean;
 }
 
 const MARKER_COLOR = '#1f6feb';
 const SELECTED_COLOR = '#ffd23f';
 
-/**
- * A marker keeps the size it has from this far away, in metres: further off it is drawn larger,
- * so the camera and the ring of a measured heading stay readable in an overview of the whole
- * home. The view cone stays true to scale.
- */
 const MARKER_FULL_SIZE_DISTANCE = 7;
 const MARKER_MAX_SCALE = 5;
 
-/** How much larger than life a marker is drawn from `distance` metres away. */
 export const markerScale = (distance: number) =>
   Math.min(MARKER_MAX_SCALE, Math.max(1, distance / MARKER_FULL_SIZE_DISTANCE));
 
-/** Radius of the camera ball, and of the invisible ball around it that takes the tap. */
 const MARKER_RADIUS = 0.12;
 const TAP_RADIUS = 0.2;
 const TOUCH_TAP_RADIUS = 0.4;
-/** The tap target grows with the marker only this far, and otherwise just covers the ball. */
 const TAP_MAX_SCALE = 2;
 
-/**
- * Radius in metres of what takes the tap on a marker drawn `scale` times larger than life. It
- * always covers the ball that is drawn, but does not grow with the ring around it: a tap near a
- * camera in an overview must not open its photo by accident.
- */
 export const markerTapRadius = (scale: number, touch: boolean) =>
   Math.max(
     MARKER_RADIUS * scale * 1.1,
@@ -65,7 +49,6 @@ function PhotoMarker({
   const lines = useMemo(() => {
     const [a, b, c, d] = marker.corners as [Vec3, Vec3, Vec3, Vec3];
     const p = marker.position;
-    // Four edges from the camera and the frame of the image plane.
     return new Float32Array([p, a, p, b, p, c, p, d, a, b, b, c, c, d, d, a].flat());
   }, [marker]);
   const color = marker.selected ? SELECTED_COLOR : MARKER_COLOR;
@@ -76,7 +59,6 @@ function PhotoMarker({
     if (!group) return;
     const scale = markerScale(camera.position.distanceTo(group.position));
     group.scale.setScalar(scale);
-    // The tap target is a unit ball inside the scaled group: undo the group's scale.
     tap.current?.scale.setScalar(markerTapRadius(scale, touch) / scale);
   });
   return (
@@ -86,7 +68,6 @@ function PhotoMarker({
           <sphereGeometry args={[MARKER_RADIUS, 16, 12]} />
           <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4} />
         </mesh>
-        {/* The tap target: larger than the ball, and larger still for a finger. */}
         <mesh
           ref={tap}
           onClick={(e) => {
@@ -98,11 +79,6 @@ function PhotoMarker({
           <sphereGeometry args={[1, 12, 8]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
-        {/*
-        A ring marks a heading the phone measured. It faces the viewer, so it reads as a ring
-        around the camera from every angle, and it is drawn over walls like the view cone's
-        lines are not: a measured heading is what to look for.
-      */}
         {marker.measured && (
           <Billboard>
             <mesh renderOrder={2}>
@@ -126,14 +102,12 @@ function PhotoMarker({
   );
 }
 
-/** Camera markers with view cones for the photos; clicking one selects its photo. */
 export function PhotoMarkers({
   markers,
   touch = false,
   onSelect,
 }: {
   markers: PhotoMarkerView[];
-  /** A touch screen: a larger tap target around each camera. */
   touch?: boolean;
   onSelect(id: string): void;
 }) {
@@ -142,17 +116,13 @@ export function PhotoMarkers({
   ));
 }
 
-/** An open photo request in the 3D view: where to stand and, if asked for, which way to look. */
 export interface RequestGhostView {
   id: string;
-  /** Where the feet go. */
   position: Vec3;
   yaw: number | null;
-  /** The request the next photo will answer. */
   active: boolean;
 }
 
-/** "Ghost" figures marking where a requested photo should be taken. */
 export function RequestGhosts({ ghosts }: { ghosts: RequestGhostView[] }) {
   const body = FIGURE_HEIGHT - 2 * FIGURE_RADIUS;
   return ghosts.map((ghost) => {
@@ -180,24 +150,17 @@ export function RequestGhosts({ ghosts }: { ghosts: RequestGhostView[] }) {
 
 export interface Viewpoint {
   pose: PhotoPose;
-  /** The photo's horizontal field of view and its width over height. */
   fovH: number;
   aspect: number;
 }
 
-/**
- * "View from here": holds the 3D camera at a photo's pose with a matching field of view, so the
- * model can be compared with the photo (and the photo laid over it lines up).
- */
 export function ViewpointRig({ viewpoint, rose }: { viewpoint: Viewpoint; rose?: RoseTarget }) {
   const get = useThree((s) => s.get);
   useEffect(() => {
     const camera = get().camera as PerspectiveCamera;
     const { x, y, z } = viewpoint.pose.position;
-    // Where frames are drawn on demand: one for the new view, and one for leaving it.
     get().invalidate();
     return () => {
-      // Back to the orbit view: step back out of the building.
       camera.fov = 45;
       camera.updateProjectionMatrix();
       camera.position.set(x + 5, y + 8, z + 8);
@@ -220,6 +183,5 @@ export function ViewpointRig({ viewpoint, rose }: { viewpoint: Viewpoint; rose?:
       camera.updateProjectionMatrix();
     }
   });
-  // The room is lit by its lamps, or by the pool's head lamp at the eye (`lighting/sceneLights.ts`).
   return null;
 }

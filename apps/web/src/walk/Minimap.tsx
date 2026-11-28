@@ -16,44 +16,36 @@ import {
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSegmented } from '../hud/SkSegmented';
+import { storedIfPossible } from '../storage/storedIfPossible';
 
-/** Heading-up or north-up (§4.5: a sakuga-segmented). */
 const ORIENTATIONS = [
   { value: 'heading', label: 'Heading up' },
   { value: 'north', label: 'North up' },
 ] as const;
 
-/** A spot to show on the map: a photo request's target or a photo's camera. */
 export interface MapSpot {
   id: string;
   x: number;
   z: number;
-  /** Undefined outdoors. */
   levelId: string | undefined;
   yaw?: number;
-  /** The request picked to answer next. */
   active?: boolean;
 }
 
 interface Props {
-  /** The walking figure; none in Orbit's floor overview. */
   figure?: Figure | undefined;
   overview?: { levelId: string; onClose(): void } | undefined;
   levels: ReadonlyMap<string, MinimapLevel>;
-  /** The level shown while the figure is outdoors. */
   groundLevelId: string | undefined;
   northBearing: number;
-  /** The room the figure is in, highlighted. */
   roomId: string | undefined;
   requests: MapSpot[];
   photos: MapSpot[];
-  /** Sets the figure down at a tapped spot of the enlarged map; false where it cannot stand. */
   onPlace?(point: Vec2, levelId: string): boolean;
   onExpand?(): void;
 }
 
 export const MINIMAP_KEY = 'my-home.walk.minimap';
-/** Metres across the small map. */
 const SMALL_SPAN = 12;
 
 interface Settings {
@@ -74,11 +66,7 @@ function storedSettings(): Settings {
 }
 
 function storeSettings(settings: Settings) {
-  try {
-    localStorage.setItem(MINIMAP_KEY, JSON.stringify(settings));
-  } catch {
-    // Private mode or a full store: the choice lasts for this visit only.
-  }
+  storedIfPossible(() => localStorage.setItem(MINIMAP_KEY, JSON.stringify(settings)));
 }
 
 const path = (polygons: Vec2[][]) =>
@@ -87,7 +75,6 @@ const path = (polygons: Vec2[][]) =>
     .map((p) => `M${p.map(([x, z]) => `${x.toFixed(2)} ${z.toFixed(2)}`).join('L')}Z`)
     .join('');
 
-/** The figure's cone: where it looks, about 60° wide. */
 function cone(figure: Figure, length: number): string {
   const side = (turn: number) => {
     const [dx, dz] = facing(figure.yaw + turn);
@@ -96,11 +83,6 @@ function cone(figure: Figure, length: number): string {
   return `M${figure.x.toFixed(2)} ${figure.z.toFixed(2)}L${side(0.5)}L${side(-0.5)}Z`;
 }
 
-/**
- * A top-down map of the figure's level, drawn in SVG from the plan: rooms with their names, the
- * walls, doors, windows and the stair, the figure as a dot with a cone, and the photo request
- * targets. Small in a corner; a tap enlarges it. Heading-up or north-up, remembered per device.
- */
 export function Minimap({
   figure,
   overview,
@@ -133,12 +115,7 @@ export function Minimap({
   const levelId = overview?.levelId ?? figure?.levelId ?? groundLevelId;
   const level = levelId === undefined ? undefined : levels.get(levelId);
 
-  /**
-   * While a spot is being picked the enlarged map stands still: heading-up would otherwise turn
-   * it under the finger as the phone (Sensor mode) or the figure turns.
-   */
   const [frozen, setFrozen] = useState<number>();
-  // The overview has no figure to head with: north up.
   const rotation =
     frozen ??
     (figure
@@ -160,7 +137,6 @@ export function Minimap({
     };
   }, [level, outdoorX, outdoorZ, rotation]);
 
-  // The plan does not change while walking: its paths are built once per level.
   const shapes = useMemo(
     () =>
       level && {
@@ -267,7 +243,6 @@ export function Minimap({
       </g>
       <g className="map-north" transform={`translate(${MAP_SIZE / 2 - 11} ${-MAP_SIZE / 2 + 11})`}>
         <path d="M0 -6L3 3L0 1L-3 3Z" transform={`rotate(${northAngle.toFixed(1)})`} />
-        {/* Upright, beyond the arrow's tip. */}
         <text
           x={(Math.sin((northAngle * Math.PI) / 180) * 8.5).toFixed(2)}
           y={(-Math.cos((northAngle * Math.PI) / 180) * 8.5 + 2).toFixed(2)}
@@ -280,7 +255,6 @@ export function Minimap({
   );
 
   const label = `${overview ? 'Floor overview' : 'Map'} of ${level.name}${where ? `, in ${where}` : ''}`;
-  // The frame (sakuga-map, §5.8): small in its corner, large over the view; it springs between the two.
   const framed = (content: ReactNode) => (
     <SkMap className="walk-map-frame" large={large} hostRef={setFrame}>
       {content}
@@ -314,7 +288,6 @@ export function Minimap({
     const at = screenToMap(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY);
     const point = at && fromMap(view, at);
     if (point && onPlace(point, level.levelId)) {
-      // ポン where the figure was put, as the map goes back to its corner.
       mapPlaced(frame, e.pageX, e.pageY);
       shrink();
     } else setRefused(true);
@@ -364,7 +337,6 @@ export function Minimap({
             value={settings.orientation}
             onChange={(orientation) => {
               change({ orientation });
-              // Picking a spot: turn once to the chosen orientation, then stand still again.
               if (frozen !== undefined) {
                 setFrozen(mapRotation(orientation, figure?.yaw ?? 0, northBearing));
               }

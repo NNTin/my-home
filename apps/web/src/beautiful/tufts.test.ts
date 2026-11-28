@@ -31,7 +31,6 @@ import {
   type Triangle,
 } from './tufts';
 
-/** A lawn of `w` by `d` metres from the origin, at height `y`, as two triangles. */
 function lawnGeometry(w: number, d: number, y = 0): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute(
@@ -62,7 +61,6 @@ const cameraAt = (x: number, y: number, z: number) => {
   camera.updateMatrixWorld();
   return camera;
 };
-/** What the renderer does before it draws a frame of the scene into `target`. */
 const frame = (scene: Scene, camera: PerspectiveCamera, target: WebGLRenderTarget | null) =>
   (scene as unknown as { onBeforeRender: SceneHook }).onBeforeRender(
     undefined,
@@ -105,13 +103,11 @@ describe('the edges of a lawn', () => {
 
   it('get a tuft every 8 cm, within 4 cm of the edge to either side, on its surface', () => {
     const tufts = edgeTufts(triangles);
-    // 36 m of edge.
     expect(tufts).toHaveLength(Math.round(10 / 0.08) * 2 + Math.round(8 / 0.08) * 2);
     for (const t of tufts) {
       expect(t.y).toBeCloseTo(0);
       const inside = Math.min(t.x, 10 - t.x, t.z, 8 - t.z);
       expect(Math.abs(inside)).toBeLessThanOrEqual(0.04 + 1e-9);
-      // Higher than on the open lawn: the mower does not reach an edge.
       expect(t.height).toBeGreaterThanOrEqual(0.09);
       expect(t.height).toBeLessThanOrEqual(0.22);
     }
@@ -120,7 +116,6 @@ describe('the edges of a lawn', () => {
   });
 
   it('do not grow along a side that is shared in parts (a T-junction of the triangles)', () => {
-    // A lawn of 2 by 2 m: one triangle over its whole south side, two that meet at its middle.
     const p = (x: number, z: number) => new Vector3(x, 0, z);
     const joined: Triangle[] = [
       [p(0, 0), p(2, 0), p(2, 1)],
@@ -130,13 +125,10 @@ describe('the edges of a lawn', () => {
       [p(1, 1), p(2, 1), p(2, 2)],
     ];
     const tufts = edgeTufts(joined);
-    // Only along the outline: none across the middle, where z is 1.
     for (const t of tufts) {
       const outline = Math.min(t.x, 2 - t.x, t.z, 2 - t.z);
       expect(Math.abs(outline)).toBeLessThanOrEqual(0.04 + 1e-9);
     }
-    // Two sides of 2 m, and the east and west sides in two halves each; without the check
-    // the middle has 50 more.
     expect(tufts).toHaveLength(2 * Math.round(2 / 0.08) + 4 * Math.round(1 / 0.08));
   });
 
@@ -158,7 +150,6 @@ describe('the tufts near the camera', () => {
   it('stand on the lawn within 6 m of the eye, one a cell, small at the rim', () => {
     const eye = new Vector3(20, 1.6, 20);
     const tufts = nearTufts(triangles, eye);
-    // About the cells of a disc whose radius on the ground is sqrt(6² - 1.6²).
     const cells = (Math.PI * (NEAR_RADIUS ** 2 - 1.6 ** 2)) / 0.2 ** 2;
     expect(tufts.length).toBeGreaterThan(cells * 0.9);
     expect(tufts.length).toBeLessThan(cells * 1.1);
@@ -174,7 +165,6 @@ describe('the tufts near the camera', () => {
     const place = (t: { x: number; z: number }) => `${t.x.toFixed(4)},${t.z.toFixed(4)}`;
     const before = new Set(nearTufts(triangles, new Vector3(20, 1.6, 20)).map(place));
     const after = nearTufts(triangles, new Vector3(20.37, 1.6, 20.11)).map(place);
-    // Nearly all of them are the same tufts: only the rim changes.
     expect(after.filter((p) => before.has(p)).length).toBeGreaterThan(after.length * 0.9);
   });
 
@@ -207,7 +197,6 @@ describe('the tufts of a scene', () => {
     const scene = new Scene();
     scene.add(lawnMesh());
     const tufts = createTufts(scene);
-    // In the scene before any frame: the warm-up compiles them (§4.5).
     expect(scene.children).toContain(tufts.mesh);
     expect(tufts.mesh.visible).toBe(true);
     expect(tufts.mesh.count).toBe(0);
@@ -217,22 +206,17 @@ describe('the tufts of a scene', () => {
     frame(scene, far, beautiful());
     const edge = tufts.mesh.count;
     expect(edge).toBe(edgeTufts(meshTriangles(scene.children[0] as Mesh)).length);
-    // A fast frame, and a frame onto the canvas, draw none: an instanced mesh without instances
-    // is no draw call.
     frame(scene, far, fast());
     expect(tufts.mesh.count).toBe(0);
     frame(scene, far, null);
     expect(tufts.mesh.count).toBe(0);
-    // Beautiful again: the same tufts, and nothing is written again.
     const version = tufts.mesh.instanceMatrix.version;
     frame(scene, far, beautiful());
     expect(tufts.mesh.count).toBe(edge);
     expect(tufts.mesh.instanceMatrix.version).toBe(version);
-    // Near the lawn there are more.
     frame(scene, cameraAt(5, 1.6, 4), beautiful());
     expect(tufts.mesh.count).toBeGreaterThan(edge + 500);
     expect(tufts.mesh.instanceMatrix.version).toBeGreaterThan(version);
-    // Each stands upright where its tuft is.
     const matrix = new Matrix4();
     tufts.mesh.getMatrixAt(0, matrix);
     const at = new Vector3().setFromMatrixPosition(matrix);
@@ -266,21 +250,18 @@ describe('the tufts of a scene', () => {
     frame(scene, camera, beautiful());
     const all = tufts.mesh.count;
     expect(all).toBeGreaterThan(0);
-    // Hidden with its group (the cutaway hides an outdoor area).
     group.visible = false;
     frame(scene, camera, beautiful());
     expect(tufts.mesh.count).toBe(0);
     group.visible = true;
     frame(scene, camera, beautiful());
     expect(tufts.mesh.count).toBe(all);
-    // Until the lawn's texture is here it is drawn in its tint: no green tufts on it.
     const material = lawn.material as MeshStandardMaterial;
     const map = material.map;
     material.map = texture(1);
     frame(scene, camera, beautiful());
     expect(tufts.mesh.count).toBe(0);
     material.map = map;
-    // A rebuilt home: another geometry on the mesh, other tufts.
     lawn.geometry = lawnGeometry(20, 8);
     frame(scene, camera, beautiful());
     expect(tufts.mesh.count).toBeGreaterThan(all);
@@ -302,7 +283,6 @@ describe('the tufts of a scene', () => {
     };
     const under = (p: Vector3) => Math.abs(p.x - 5) < 0.5 && Math.abs(p.z - 4) < 0.5;
     expect(places().filter(under).length).toBeGreaterThan(15);
-    // A slab of a metre, 3 cm thick, lying on the lawn.
     const stone = new Mesh(new BoxGeometry(1, 0.03, 1), new MeshStandardMaterial());
     stone.position.set(5, 0.015, 4);
     stone.updateMatrixWorld();
@@ -311,12 +291,10 @@ describe('the tufts of a scene', () => {
     expect(places().filter(under)).toHaveLength(0);
     expect(tufts.mesh.count).toBeLessThan(open);
     expect(tufts.mesh.count).toBeGreaterThan(open - 60);
-    // Moved away, the grass is back where it lay.
     stone.position.set(50, 0.015, 4);
     stone.updateMatrixWorld();
     frame(scene, camera, beautiful());
     expect(tufts.mesh.count).toBe(open);
-    // A chair-high box, a flat surface and a block the size of a terrace cover nothing.
     for (const size of [
       [1, 0.9, 1],
       [1, 0, 1],
@@ -327,7 +305,6 @@ describe('the tufts of a scene', () => {
       other.updateMatrixWorld();
       expect(coverOf(other)).toBeUndefined();
     }
-    // A slab that lies a storey higher (on another level) covers nothing down here.
     stone.position.set(5, 2.6, 4);
     stone.updateMatrixWorld();
     expect(covered(coverOf(stone)!, { x: 5, y: 0, z: 4 })).toBe(false);
@@ -353,7 +330,6 @@ describe('the tufts of a scene', () => {
   });
 
   it('a second set of tufts keeps drawing when the first goes after it came', () => {
-    // A new frame output brings a new pass; the old one may be disposed after that.
     const scene = new Scene();
     scene.add(lawnMesh());
     const first = createTufts(scene);
@@ -377,7 +353,6 @@ describe('the tufts of a scene', () => {
     frame(scene, cameraAt(40, 60, -30), beautiful());
     frame(scene, cameraAt(-20, 30, 10), beautiful());
     expect(instanceMatrix.version).toBe(version);
-    // Down on the lawn every step is another set of tufts.
     frame(scene, cameraAt(5, 1.6, 4), beautiful());
     frame(scene, cameraAt(5.3, 1.6, 4), beautiful());
     expect(instanceMatrix.version).toBe(version + 2);

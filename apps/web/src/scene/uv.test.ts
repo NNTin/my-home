@@ -5,13 +5,9 @@ import { buildHome } from '../builder/buildHome';
 import { batchKey, shellItems, type DrawItem } from '../builder/drawList';
 import { batches, finishHasTexture, shapeGeometry } from './batches';
 
-// Texture coordinates in metres, written at merge time (docs/design/realistic-render.md §5.4).
-
 const TILE = finishes.get('tile.light-60')!;
-/** One repeat of the texture is four tiles each way (the finish's definition). */
 const TILES_PER_REPEAT = 4;
 
-/** The real home with its own finishes taken out: these tests choose theirs. */
 const model = () => withoutFinishes(HomeModel.parse(structuredClone(realHomeJson)));
 const chosen = (finish: string, rest: Record<string, unknown> = {}) => ({
   finish,
@@ -28,7 +24,6 @@ function tiled() {
   return buildHome(m);
 }
 
-/** The merged geometry of one item alone, with its positions and texture coordinates. */
 function drawn(item: DrawItem) {
   const [batch] = batches([item]);
   const position = batch!.geometry.getAttribute('position');
@@ -52,7 +47,6 @@ describe('a tile of 60 cm measures 60 cm', () => {
   it('on a floor: a metre of floor is a metre of texture, along both plan axes', () => {
     const floor = items.find((i) => i.id === 'souterrain-kitchen:floor')!;
     const vertices = drawn(floor);
-    // In metres: a coordinate is the plan position, so the difference is the distance.
     for (const { p, uv } of vertices) {
       expect(uv[0]).toBeCloseTo(p[0], 5);
       expect(uv[1]).toBeCloseTo(p[2], 5);
@@ -64,7 +58,6 @@ describe('a tile of 60 cm measures 60 cm', () => {
   });
 
   it('on a wall: along the wall and up, from the wall’s start at its floor', () => {
-    // The kitchen's wall to the bath room: one rectangle, without an opening.
     const wall = scene.wallFaces.find(
       (f) => f.roomId === 'souterrain-kitchen' && f.wallId === 'souterrain-wall-bath-room-kitchen',
     )!;
@@ -73,11 +66,9 @@ describe('a tile of 60 cm measures 60 cm', () => {
     const vertices = drawn(face);
     expect(vertices).toHaveLength(4);
     const [ox, oy, oz] = wall.uv.origin;
-    /** How far along the wall a point is, from the wall's start. */
     const along = (p: readonly [number, number, number]) =>
       (p[0] - ox) * wall.uv.u[0] + (p[2] - oz) * wall.uv.u[2];
     for (const { p, uv } of vertices) {
-      // `u` is the distance along the wall from its start, `v` the height above its floor.
       expect(uv[0]).toBeCloseTo(along(p), 5);
       expect(uv[1]).toBeCloseTo(p[1] - oy, 5);
     }
@@ -138,23 +129,18 @@ describe('texture coordinates', () => {
       expect(Math.hypot(...u)).toBeCloseTo(1, 9);
       expect(Math.hypot(...v)).toBeCloseTo(1, 9);
       expect(u[0] * v[0] + u[1] * v[1] + u[2] * v[2]).toBeCloseTo(0, 9);
-      // Up the slope: it rises, and it is not vertical.
       expect(v[1]).toBeGreaterThan(0.1);
       expect(v[1]).toBeLessThan(0.99);
       const vertices = drawn(item);
-      // The top face reaches from the eave (v = 0) up to the ridge: the true length of the slope.
       const [a, b] = [plane.outline[2]!, plane.outline[3]!];
       const slope = Math.hypot(a[0] - b[0], a[1] - b[1]);
       expect(Math.max(...vertices.map((x) => x.uv[1]))).toBeCloseTo(slope, 5);
       expect(Math.max(...vertices.map((x) => x.uv[0]))).toBeCloseTo(plane.depth, 5);
-      // The eave starts at 0. (The verges and the eave edge are projected along the frame's
-      // third axis, so their coordinates are not part of this run.)
       expect(vertices.some((x) => Math.abs(x.uv[0]) < 1e-5 && Math.abs(x.uv[1]) < 1e-5)).toBe(true);
     }
   });
 
   it('do not smear on the faces of a wall that are at right angles to its frame', () => {
-    // A window in an outer wall: the jambs, the head and the sill of its reveal, outdoors.
     const window = scene.wallFaces.filter(
       (f) =>
         f.openingId === 'window-souterrain-kitchen-north' && f.finish.finish === 'render.facade',
@@ -165,11 +151,9 @@ describe('texture coordinates', () => {
       const size = (axis: 0 | 1 | 2) => span(face.outline.map((p) => p[axis]));
       const [length, height, depth] = [size(0), size(1), size(2)];
       if (length === 0) {
-        // A jamb: the wall's depth across, its height up.
         expect(span(vertices.map((x) => x.uv[0]))).toBeCloseTo(depth, 5);
         expect(span(vertices.map((x) => x.uv[1]))).toBeCloseTo(height, 5);
       } else {
-        // A top, a head or a sill: the length along, the depth across.
         expect(height).toBe(0);
         expect(span(vertices.map((x) => x.uv[0]))).toBeCloseTo(length, 5);
         expect(span(vertices.map((x) => x.uv[1]))).toBeCloseTo(depth, 5);
@@ -182,7 +166,6 @@ describe('texture coordinates', () => {
       const vertices = drawn(items.find((i) => i.id === plane.id)!);
       const { u, v } = plane.uv;
       const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      // Every triangle covers an area in texture space in proportion to its own: none is a line.
       for (let i = 0; i < vertices.length; i += 3) {
         const [a, b, c] = [vertices[i]!, vertices[i + 1]!, vertices[i + 2]!];
         const e1 = [b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]];
@@ -197,7 +180,6 @@ describe('texture coordinates', () => {
           Math.abs(
             (b.uv[0] - a.uv[0]) * (c.uv[1] - a.uv[1]) - (c.uv[0] - a.uv[0]) * (b.uv[1] - a.uv[1]),
           ) / 2;
-        // In metres, and at most turned by the angle between the face and an axis of the frame.
         expect(uvArea / area, `triangle ${i / 3}`).toBeGreaterThan(0.5);
         expect(uvArea / area, `triangle ${i / 3}`).toBeLessThan(1.0001);
       }
@@ -211,7 +193,6 @@ describe('texture coordinates', () => {
     const size = (tread.shape as { size: [number, number, number] }).size;
     const us = drawn(tread).map((x) => x.uv[0]);
     const vs = drawn(tread).map((x) => x.uv[1]);
-    // Centred on the box: no coordinate is further out than half its largest side.
     const half = Math.max(...size) / 2;
     expect(Math.max(...us.map(Math.abs), ...vs.map(Math.abs))).toBeCloseTo(half, 5);
   });

@@ -9,7 +9,6 @@ import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
 import { PHOTO_TAGS } from '../photos/tags';
 
-/** One tap of a nudge button: 10 cm, or 5° of turning or tilting. */
 export const NUDGE_DISTANCE = 0.1;
 export const NUDGE_ANGLE = (5 * Math.PI) / 180;
 
@@ -20,36 +19,22 @@ type Phase =
   | { step: 'saved'; photo: Photo; adjusted?: 'saving' | 'saved' | 'failed' };
 
 interface Props {
-  /** The photo the camera just took. */
   file: Blob;
-  /** What the camera inside the page knew about it (size, zoom), for its field of view. */
   camera?: CameraHints | undefined;
   homeId: string;
-  /** Read at the moment of saving, so the figure can still be moved while the sheet is open. */
   getFigure(): Figure;
-  /** "Kitchen · Souterrain", for the current figure. */
   where: string;
   api: Pick<PhotosApi, 'upload' | 'update'>;
   onNudge(forward: number, right: number): void;
   onLook(dYaw: number, dPitch: number): void;
-  /** What the phone's sensors say at the moment of saving (or that the view was set by hand). */
   getSensors?(): PhotoSensors;
-  /** The open photo request this photo would answer, if the figure is at one. */
   request?: PhotoRequest | undefined;
-  /** Called after the photo, or a correction of its pose, was stored. */
   onSaved?(): void;
-  /** Note and tags to start from, kept from before a reload. */
   draft?: { note: string; tags: string[] } | undefined;
-  /** Called as the note or the tags change, so they can be kept. */
   onDraft?(draft: { note: string; tags: string[] }): void;
   onClose(): void;
 }
 
-/**
- * Shown after the camera returns a photo: a preview, a note, tags and fine controls for the
- * figure's pose. Saving uploads the photo with the pose of the figure **at that moment**;
- * afterwards the pose of the saved photo can still be corrected.
- */
 export function CaptureSheet({
   file,
   camera,
@@ -78,8 +63,6 @@ export function CaptureSheet({
     setTagsState(value);
     onDraft?.({ note, tags: value });
   };
-  // The preview URL lives exactly as long as the effect, so it is never used after being revoked.
-  // The same URL lets the owner keep a copy on the phone when the upload fails.
   const preview = useRef<HTMLImageElement>(null);
   const copy = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -88,11 +71,9 @@ export function CaptureSheet({
     if (copy.current) copy.current.href = url;
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  // Resizing starts right away, so it is usually done when Save is pressed.
   const prepared = useRef<Promise<PreparedImage> | undefined>(undefined);
   prepared.current ??= prepareImage(file, camera);
 
-  // The upload's bar stays once the photo is saved, until it has played its end.
   const [barShown, setBarShown] = useState(false);
   const save = async () => {
     setBarShown(true);
@@ -223,7 +204,6 @@ export function CaptureSheet({
       {(phase.step === 'uploading' || (phase.step === 'saved' && barShown)) && (
         <div className="capture-progress">
           <SakugaProgress
-            // Every byte sent is not saved yet: the bar is full when the api has answered.
             value={phase.step === 'uploading' ? Math.min(phase.progress, 0.99) : 1}
             label="Upload progress"
             onEnd={() => setBarShown(false)}
@@ -306,7 +286,6 @@ export function CaptureSheet({
               phone first.
             </p>
           )}
-          {/* Always rendered, so the effect above can give it the photo's URL. */}
           <a
             ref={copy}
             className="capture-copy"

@@ -8,24 +8,19 @@ import { useFrameControl } from './Frame';
 
 export interface WalkRigProps {
   figure: RefObject<Figure>;
-  /** `first`: the camera is the figure's eyes. `third`: it orbits the figure from above. */
   view: 'first' | 'third';
 }
 
 interface Props extends WalkRigProps {
-  /** The HUD compass rose, which in first person follows where the figure looks. */
   rose?: RoseTarget;
 }
 
 const FIRST_PERSON_FOV = 70;
 const ORBIT_FOV = 45;
-/** How fast the drawn figure follows a change of height (per second), so steps look smooth. */
 const HEIGHT_EASE = 12;
 
-/** Below this difference in metres the drawn figure counts as having reached its height. */
 const HEIGHT_SETTLED = 0.002;
 
-/** Whether two figures would be drawn the same. */
 export const sameFigure = (a: Figure, b: Figure) =>
   a.x === b.x && a.y === b.y && a.z === b.z && a.yaw === b.yaw && a.pitch === b.pitch;
 
@@ -34,19 +29,11 @@ interface OrbitLike {
   update(): void;
 }
 
-/**
- * Draws the figure and drives the camera while walking. It reads the live figure every frame, so
- * walking never re-renders React. In the overview the orbit controls stay usable: their target
- * rides along with the figure.
- */
 export function WalkRig({ figure, view, rose }: Props) {
   const get = useThree((s) => s.get);
   const group = useRef<Group>(null);
   const feet = useRef(figure.current.y);
 
-  // Frames are drawn on demand, and the walk loop runs outside the canvas and moves the figure
-  // without telling anyone: this watches it and asks for a frame whenever it has moved. In the
-  // overview the figure is drawn and casts a shadow, so the sun's map follows it.
   const invalidate = useThree((s) => s.invalidate);
   const frame = useFrameControl();
   useEffect(() => {
@@ -76,13 +63,11 @@ export function WalkRig({ figure, view, rose }: Props) {
     camera.fov = view === 'first' ? FIRST_PERSON_FOV : ORBIT_FOV;
     camera.updateProjectionMatrix();
     if (view === 'third') {
-      // Behind and above the figure, looking down into the room it is in.
       camera.position.set(f.x + Math.sin(f.yaw) * 3, f.y + 11, f.z + Math.cos(f.yaw) * 3);
     }
     return () => {
       camera.fov = ORBIT_FOV;
       camera.updateProjectionMatrix();
-      // Leaving first person: step back out so the orbit view does not start inside a wall.
       if (view === 'first') {
         const at = now();
         camera.position.set(at.x + 5, at.y + 9, at.z + 8);
@@ -95,7 +80,6 @@ export function WalkRig({ figure, view, rose }: Props) {
     const controls = state.controls as OrbitLike | null;
     const f = figure.current;
     feet.current += (f.y - feet.current) * Math.min(1, dt * HEIGHT_EASE);
-    // Still easing towards the figure's height: one more frame, and its shadow with it.
     if (Math.abs(f.y - feet.current) > HEIGHT_SETTLED) {
       if (view === 'third') frame?.castersChanged();
       else state.invalidate();
@@ -125,12 +109,10 @@ export function WalkRig({ figure, view, rose }: Props) {
           <capsuleGeometry args={[FIGURE_RADIUS, body, 6, 16]} />
           <meshStandardMaterial color="#e4572e" />
         </mesh>
-        {/* The nose: which way the figure faces (-z at yaw 0). */}
         <mesh position={[0, EYE_HEIGHT, -FIGURE_RADIUS - 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
           <coneGeometry args={[0.1, 0.3, 12]} />
           <meshStandardMaterial color="#ffd23f" />
         </mesh>
-        {/* A ring on the floor that stays visible from straight above. */}
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[FIGURE_RADIUS + 0.05, FIGURE_RADIUS + 0.12, 24]} />
           <meshBasicMaterial color="#e4572e" />

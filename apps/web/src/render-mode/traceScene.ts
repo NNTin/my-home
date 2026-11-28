@@ -11,7 +11,6 @@ import {
   type Material,
   type Texture,
 } from 'three';
-// The tracer's types say what it reads off a material beyond three.js' own (`castShadow`).
 import type {} from 'three-gpu-pathtracer/webgpu';
 import type { Vec3 } from '../geom/types';
 import {
@@ -39,14 +38,6 @@ import { capGeometry, clipGeometry, sectionLoops } from './cut';
 import type { CutPlane } from '../views/traceInputs';
 import { studioEquirect } from './studio';
 
-/**
- * The scene render mode traces (docs/design/realistic-render.md §9), from the same inputs as the
- * frame it replaces: the draw list of what is shown, merged by the viewer's own batching; the
- * finishes with their textures; the light rig; and for a section a real cut of the geometry.
- * Everything here is plain three.js and needs no GPU: the tracer (`tracer.ts`) takes the result.
- */
-
-/** One mesh of the traced scene, before it has a material. */
 export interface TraceMesh {
   key: string;
   geometry: BufferGeometry;
@@ -55,13 +46,11 @@ export interface TraceMesh {
   castShadow: boolean;
 }
 
-/** A wall's cap lies this far in front of the soil's, so it is the one that shows (§7.2). */
 const CAP_LIFT = 0.001;
 
 const matrix = new Matrix4();
 const box = new Box3();
 
-/** Whether the plane goes through the box of a geometry: only then is there anything to cap. */
 function straddles(geometry: BufferGeometry, { normal: [nx, ny, nz], constant }: CutPlane) {
   geometry.computeBoundingBox();
   box.copy(geometry.boundingBox!);
@@ -76,7 +65,6 @@ function straddles(geometry: BufferGeometry, { normal: [nx, ny, nz], constant }:
   return near + constant < 0 && far + constant > 0;
 }
 
-/** The draw items of what the view shows, in the world. */
 export function shownItems(
   inputs: Pick<TraceInputs, 'scene' | 'placements' | 'visibility' | 'planColours'>,
 ): { drawn: DrawItem[]; solids: DrawItem[] } {
@@ -91,13 +79,10 @@ export function shownItems(
   const placed = furnitureItems(inputs.placements);
   return {
     drawn: [...home, ...placed],
-    // What a section caps: the closed solids. A wall is drawn as faces, which have no inside:
-    // it is capped as its solid stretches (§7.2).
     solids: [...home, ...wallSolidItems(scene).filter(shown), ...placed].filter(capped),
   };
 }
 
-/** The caps of the solids the plane cuts: one mesh for the soil and one for everything else. */
 function caps(solids: readonly DrawItem[], plane: CutPlane): TraceMesh[] {
   const loops: Record<CapKind, Vec3[][][]> = { soil: [], dark: [] };
   for (const item of solids) {
@@ -122,10 +107,6 @@ function caps(solids: readonly DrawItem[], plane: CutPlane): TraceMesh[] {
   });
 }
 
-/**
- * The meshes of the traced scene: the viewer's batches of what is shown, the ground of a named
- * view, and with a plane everything cut by it and the cut solids capped.
- */
 export function traceMeshes(
   inputs: Pick<
     TraceInputs,
@@ -160,12 +141,10 @@ export function traceMeshes(
   return [...cut, ...caps(solids, plane)];
 }
 
-/** The finishes whose textures the scene needs: asked for before it is built. */
 export const traceFinishes = (meshes: readonly TraceMesh[]): string[] => [
   ...new Set(meshes.map((m) => m.finish).filter((finish) => finish !== PART_FINISH)),
 ];
 
-/** Resolves when every texture file of the finishes has arrived or failed (§4.4). */
 export function whenTexturesArrived(
   materials: FinishMaterials,
   used: readonly string[],
@@ -182,14 +161,11 @@ export function whenTexturesArrived(
   });
 }
 
-/** How far the sun stands from the middle of the scene: a direction is all the tracer reads. */
 const SUN_DISTANCE = 39;
 
-/** `#rrggbb` of a backdrop as a CSS background: the image stands in front of it (D23). */
 export const backdropCss = ({ top, bottom }: BackdropColors): string =>
   top === bottom ? top : `linear-gradient(${top}, ${bottom})`;
 
-/** Fills a 2D canvas with a backdrop: what a saved image has behind the traced one. */
 export function paintBackdrop(context: CanvasRenderingContext2D, { top, bottom }: BackdropColors) {
   const { width, height } = context.canvas;
   if (top === bottom) context.fillStyle = top;
@@ -207,20 +183,15 @@ export interface TraceScene {
   meshes: number;
   triangles: number;
   lamps: number;
-  /** What is behind the image, as a CSS background (D23), and as its colours. */
   backdrop: string;
   backdropColors: BackdropColors;
-  /** Tone-mapping exposure of the rig. */
   exposure: number;
   dispose(): void;
 }
 
-/** The three.js scene the tracer is given: meshes with materials, the lights, the environment. */
 export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs)): TraceScene {
   const { rig, materials } = inputs;
   const scene = new Scene();
-  // The tracer reads its own copy of a material: a setting it adds (`castShadow`) is not the
-  // viewer's. The textures are the same images, uploaded to the tracer's own device.
   const copies = new Map<string, Material>();
   const materialOf = (mesh: TraceMesh): Material => {
     const source =
@@ -249,7 +220,6 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
   sun.position.set(x * scale, y * scale, z * scale);
   scene.add(sun, sun.target);
 
-  // Every fixture that is drawn is lit: the pool of the real-time tiers is a budget of theirs.
   const emitters = rig.lamps.on ? sceneEmitters(inputs.placements, lampRooms(inputs.scene)) : [];
   const lamps: PointLight[] = [];
   for (const emitter of emitters) {
@@ -264,12 +234,9 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
     scene.add(lamp);
   }
 
-  // The studio lights the scene; what the tracer finds in the way of it is its own shade, so
-  // the intensity is the rig's everywhere (the real-time tiers lower it under a ceiling, §6.3).
   const environment: Texture = studioEquirect();
   scene.environment = environment;
   scene.environmentIntensity = rig.environment;
-  // Nothing behind the scene: the image is laid over the backdrop, which keeps its colour (D23).
   scene.background = null;
   scene.updateMatrixWorld(true);
 
@@ -291,7 +258,6 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
   };
 }
 
-/** The camera of a framing (`applyFrame` in the viewer), for a view of `aspect`. */
 export function frameCamera(frame: FrameRequest, aspect: number, fallbackFov = 45) {
   const fov = frame.fov ?? fallbackFov;
   const distance =

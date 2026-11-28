@@ -13,19 +13,9 @@ import { BUDGETS } from '../quality/perfReport';
 import { capSolids, furnitureItems, homeItems } from '../views/caps';
 import { furnitureViews } from './furnitureViews';
 
-/**
- * The budgets of docs/design/realistic-render.md §10.1 that can be counted without a GPU: the
- * meshes one frame draws (a draw call each) and the triangles, for "Our home" with its seed.
- */
-
-/** Per frame, for a phone and a desktop. */
 const DRAW_CALLS = BUDGETS.drawCalls;
 const TRIANGLES_WHOLE = BUDGETS.trianglesWhole;
 const TRIANGLES_PER_PIECE = BUDGETS.trianglesPerPiece;
-/**
- * What a frame draws besides the home: the compass letters, the output pass (two steps on a
- * phone), and the selected item's rotate ring.
- */
 const OTHER_DRAW_CALLS = 8;
 
 const model = HomeModel.parse(structuredClone(homeJson));
@@ -46,7 +36,6 @@ const items = seed.placements.map((p) => ({
 const shell = batches(shellItems(scene));
 const pieceDraws = scenePieceDraws(scene).map((p) => ({ ...p, meshes: partBatches(p.parts) }));
 
-/** The meshes of one frame of the view, and their triangles. */
 function frame(v: Visibility) {
   const shellShown = shell.filter((b) => groupShown(b.group, scene, v));
   const piecesShown = pieceDraws.filter((p) => groupShown(p.group, scene, v));
@@ -80,7 +69,6 @@ describe('draw-call and triangle budgets of "Our home"', () => {
 
   it('the whole house with a section is within the draw-call budget of a phone', () => {
     const v = wholeVisibility(scene);
-    // A cap's solids are counted in two draw calls a mesh; then one quad a cap, and the ground.
     const counted = [
       ...capSolids(homeItems(scene)),
       ...capSolids(furnitureItems(furnitureViews(ctx, items, scene, v))),

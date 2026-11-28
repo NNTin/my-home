@@ -15,7 +15,6 @@ import { WALK_SESSION_KEY } from './walkSession';
 import { restoreAll, setSlot } from '../keys/bindings';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
 
-// Mock home, souterrain (floor at -1.2): the hallway is x -0.5…1.5, z -4…4.
 const world = buildWalkWorld(mockHome, buildHome(mockHome));
 const mapLevels = minimapLevels(
   buildHome(mockHome),
@@ -58,7 +57,6 @@ const fakeApi = (): { [K in keyof Api]: ReturnType<typeof vi.fn<Api[K]>> } => ({
   update: vi.fn<Api['update']>((id, body) => Promise.resolve(photo({ id, pose: body.pose! }))),
 });
 
-/** The walk of the rendered harness, for its live figure. */
 const harness: { walk?: Walk } = {};
 const openOptions = () => fireEvent.click(screen.getByRole('button', { name: 'Walk options' }));
 
@@ -104,7 +102,6 @@ function Harness({
       declination={declination}
       onDeclination={declinationSaver}
       calibrationTargets={() => [
-        // A door due north of the figure and a window due east of it.
         { id: 'door-a', label: 'Door: hallway kitchen', x: 0.5, z: -3, distance: 3 },
         { id: 'window-b', label: 'Window: hallway east', x: 4.5, z: 0, distance: 4 },
       ]}
@@ -127,12 +124,7 @@ const at = () => ({
   yaw: Number(hud().dataset.yaw),
 });
 const pitch = () => Number(hud().dataset.pitch);
-/**
- * The figure right now. The HUD shows it as of up to a publish interval ago, so a step taken just
- * before a check can still show up there afterwards: whether the figure stands still is read here.
- */
 const live = () => harness.walk!.figureRef.current;
-/** Lets the walk's frame loop run `count` more frames. */
 const frames = (count = 2) =>
   act(
     () =>
@@ -143,7 +135,6 @@ const frames = (count = 2) =>
       }),
   );
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
-/** A mocked orientation event; `bearing` makes it an absolute (compass) one. */
 const tiltPhone = (beta: number, bearing?: number) =>
   act(
     () =>
@@ -159,7 +150,6 @@ const tiltPhone = (beta: number, bearing?: number) =>
         ),
       ),
   );
-/** jsdom has no PointerEvent: a MouseEvent with a pointer id is what the handlers need. */
 function firePointer(target: Element, type: string, x: number, y: number, pointerId = 1) {
   const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
   Object.defineProperty(event, 'pointerId', { value: pointerId });
@@ -168,7 +158,6 @@ function firePointer(target: Element, type: string, x: number, y: number, pointe
 
 const takePhoto = () => {
   const file = new File(['fake image bytes'], 'photo.jpg', { type: 'image/jpeg' });
-  // The tap on the shutter, then the camera app handing back the photo.
   fireEvent.click(screen.getByLabelText('Take photo'));
   fireEvent.change(screen.getByLabelText('Take photo'), { target: { files: [file] } });
   return file;
@@ -198,7 +187,6 @@ describe('WalkHud', () => {
     const pad = screen.getByRole('application', { name: 'Movement pad' });
     firePointer(pad, 'pointerdown', 0, 0);
     firePointer(pad, 'pointermove', 0, -44);
-    // Facing -z: forward is towards smaller z.
     await waitFor(() => expect(at().z).toBeLessThan(-0.2));
     expect(at().x).toBeCloseTo(0.5);
 
@@ -206,7 +194,6 @@ describe('WalkHud', () => {
     const stopped = live();
     await frames();
     expect(live()).toBe(stopped);
-    // And the HUD catches up with where it stopped.
     await waitFor(() => expect(at().z).toBe(Number(stopped.z.toFixed(2))));
   });
 
@@ -214,7 +201,6 @@ describe('WalkHud', () => {
     render(<Harness />);
     const pad = screen.getByRole('application', { name: 'Movement pad' });
     firePointer(pad, 'pointerdown', -44, 0, 1);
-    // Left on the pad turns left: yaw grows (counter-clockwise).
     await waitFor(() => expect(at().yaw).toBeGreaterThan(0.1));
     firePointer(pad, 'pointerup', 0, 0, 2);
     const before = at().yaw;
@@ -228,7 +214,6 @@ describe('WalkHud', () => {
     firePointer(view, 'pointerdown', 200, 300);
     firePointer(view, 'pointermove', 300, 300);
     firePointer(view, 'pointerup', 300, 300);
-    // Dragging right looks right: yaw decreases.
     await waitFor(() => expect(at().yaw).toBeCloseTo(-0.5));
     firePointer(view, 'pointermove', 500, 300);
     await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
@@ -256,7 +241,6 @@ describe('WalkHud', () => {
     fireEvent.keyUp(window, { key: 'W', shiftKey: true });
     await frames();
     const z = at().z;
-    // Shift+W bound to walking back: it walks back, not forward.
     setSlot('back', 1, 'Shift+w');
     try {
       fireEvent.keyDown(window, { key: 'W', shiftKey: true });
@@ -271,7 +255,6 @@ describe('WalkHud', () => {
     render(<Harness />);
     fireEvent.keyDown(window, { key: 'w' });
     await waitFor(() => expect(at().z).toBeLessThan(-0.1));
-    // The page hidden (another app, the lock screen): it stops, though the key never came up.
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     act(() => void document.dispatchEvent(new Event('visibilitychange')));
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
@@ -279,7 +262,6 @@ describe('WalkHud', () => {
     let still = live();
     await frames();
     expect(live()).toBe(still);
-    // Held again, then a field takes the focus: it stops too.
     fireEvent.keyDown(window, { key: 'w' });
     await waitFor(() => expect(live()).not.toBe(still));
     takePhoto();
@@ -293,7 +275,6 @@ describe('WalkHud', () => {
   it('switches between first person and the overview, and exits', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
-    // The overview is orbited with the usual controls, so nothing lies over the canvas.
     expect(screen.queryByLabelText('Drag to look around')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'First person' }));
     expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
@@ -351,7 +332,6 @@ describe('WalkHud', () => {
     render(<Harness />);
     openOptions();
     expect(screen.queryByRole('radiogroup', { name: 'Camera mode' })).not.toBeInTheDocument();
-    // Looking by hand is always there.
     expect(screen.getByRole('button', { name: 'Look up' })).toBeEnabled();
     vi.unstubAllGlobals();
   });
@@ -382,12 +362,10 @@ describe('WalkHud', () => {
       expect(add.mock.calls.some(([type]) => String(type).startsWith('deviceorientation'))).toBe(
         false,
       );
-      // Moving the phone does nothing.
       tiltPhone(60, 90);
       await wait(200);
       expect(at().yaw).toBe(0);
       expect(pitch()).toBe(0);
-      // Drag, ▲ and the pad's left and right do.
       fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
       await waitFor(() => expect(pitch()).toBeCloseTo(rad(10), 2));
       const view = screen.getByLabelText('Drag to look around');
@@ -404,14 +382,12 @@ describe('WalkHud', () => {
       expect(modeButton(/Sensors/)).toHaveAttribute('aria-checked', 'true');
       expect(hud().dataset.mode).toBe('sensors');
       tiltPhone(60, 67);
-      // 67 magnetic + 3 = 70 true; + 20 = 90 clockwise of -z: yaw -90°. Beta 60 looks down 30°.
       await waitFor(() => expect(at().yaw).toBeLessThan(rad(-87)));
       expect(at().yaw).toBeGreaterThanOrEqual(rad(-90));
       await waitFor(() => expect(pitch()).toBeLessThan(rad(-27)));
       expect(pitch()).toBeGreaterThanOrEqual(rad(-30));
       expect(screen.getByRole('status', { name: 'Compass' })).toHaveTextContent('accuracy unknown');
 
-      // Back to Manual: the view stays where it is and the hand takes over.
       fireEvent.click(modeButton(/Manual/));
       tiltPhone(120, 200);
       await wait(200);
@@ -425,10 +401,8 @@ describe('WalkHud', () => {
       chooseSensors();
       expect(screen.queryByRole('group', { name: 'Look up and down' })).not.toBeInTheDocument();
       expect(screen.queryByText(/drag to look/)).not.toBeInTheDocument();
-      // Before the first reading the pad already sidesteps instead of turning.
       const pad = screen.getByRole('application', { name: 'Movement pad' });
       firePointer(pad, 'pointerdown', 44, 0);
-      // Facing -z, right is +x.
       await waitFor(() => expect(at().x).toBeGreaterThan(0.6));
       firePointer(pad, 'pointerup', 44, 0);
       expect(at().yaw).toBe(0);
@@ -442,14 +416,12 @@ describe('WalkHud', () => {
       firePointer(view, 'pointermove', 300, 100);
       firePointer(view, 'pointermove', 100, 500);
       firePointer(view, 'pointerup', 100, 500);
-      // The keys do not turn either.
       fireEvent.keyDown(window, { key: 'q' });
       await wait(200);
       fireEvent.keyUp(window, { key: 'q' });
       expect(at().yaw).toBeCloseTo(before.yaw, 3);
       expect(pitch()).toBeCloseTo(before.pitch, 3);
       expect(screen.getByRole('status', { name: 'Compass' })).not.toHaveTextContent('offset');
-      // Pushed up, the pad walks where the phone points: east.
       firePointer(pad, 'pointerdown', 0, -44);
       await waitFor(() => expect(at().x).toBeGreaterThan(1.0));
       firePointer(pad, 'pointerup', 0, -44);
@@ -458,7 +430,6 @@ describe('WalkHud', () => {
 
     it('moves between the modes with the arrow keys', () => {
       render(<Harness />);
-      // A sakuga-segmented (§4.5): the arrows on its chosen radio move the choice and the focus.
       fireEvent.keyDown(modeButton(/Manual/), { key: 'ArrowLeft' });
       expect(modeButton(/Sensors/)).toHaveAttribute('aria-checked', 'true');
       expect(modeButton(/Sensors/)).toHaveFocus();
@@ -482,18 +453,15 @@ describe('WalkHud', () => {
       const chip = () => screen.getByRole('status', { name: 'Compass' });
       await waitFor(() => expect(chip()).toHaveTextContent('accuracy unknown'));
 
-      // The capture sheet is open: the view stays where it was at the tap.
       takePhoto();
       expect(chip()).toHaveTextContent('held for the photo');
       expect(chip()).not.toHaveTextContent('paused');
-      // And nothing claims that the page is in the background.
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
       tiltPhone(90, 30);
       await waitFor(() => expect(chip()).toHaveTextContent('accuracy unknown'));
 
-      // A page in the background is the other thing, and keeps its own word.
       Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
       fireEvent(document, new Event('visibilitychange'));
       expect(chip()).toHaveTextContent('paused');
@@ -523,7 +491,6 @@ describe('WalkHud', () => {
       expect(head).toHaveClass('walk-calibrate-head');
       expect(head).toHaveTextContent('Offset 0°');
       expect(within(head).getByRole('button', { name: 'Reset' })).toBeDisabled();
-      // Calibration is by a door or a window, never by dragging.
       expect(sheet).not.toHaveTextContent(/drag/i);
       fireEvent.click(within(head).getByRole('button', { name: 'Done' }));
       expect(
@@ -534,7 +501,6 @@ describe('WalkHud', () => {
     it('calibrates against a door, shows and resets the offset, and saves the declination', async () => {
       render(<Harness />);
       chooseSensors();
-      // The phone points at the door (due north of the figure) but its compass says 8°.
       tiltPhone(90, 8);
       await waitFor(() =>
         expect(screen.getByRole('status', { name: 'Compass' })).toBeInTheDocument(),
@@ -552,7 +518,6 @@ describe('WalkHud', () => {
       fireEvent.change(input, { target: { value: '4.5' } });
       fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
       expect(await sheet.findByText('Declination saved for this home.')).toBeInTheDocument();
-      // By default the value counts as read off a chart or model.
       expect(onDeclination).toHaveBeenCalledWith(4.5, 'geodata');
       fireEvent.change(sheet.getByLabelText('Where it is from'), { target: { value: 'measured' } });
       fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
@@ -599,7 +564,6 @@ describe('WalkHud', () => {
       fireEvent.change(sheet.getByLabelText(/Magnetic declination/), { target: { value: '2.5' } });
       fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
       expect(await sheet.findByText('Declination saved for this home.')).toBeInTheDocument();
-      // The settings endpoint at the current version, never a replace of the whole home.
       expect(api.get).toHaveBeenCalledWith('mock-home');
       expect(api.put).toHaveBeenCalledWith('mock-home', {
         version: 3,
@@ -626,7 +590,6 @@ describe('WalkHud', () => {
       await waitFor(() => expect(modeButton(/Sensors/)).toHaveAttribute('aria-checked', 'true'));
       expect(screen.getByRole('alert')).toHaveTextContent('Waiting for the sensors…');
       expect(requestPermission).toHaveBeenCalledTimes(2);
-      // Nothing arrives: back to Manual, with the look controls.
       await waitFor(
         () => expect(screen.getByRole('alert')).toHaveTextContent(/No motion sensor data/),
         { timeout: 4000 },
@@ -658,7 +621,6 @@ describe('WalkHud', () => {
         screenAngle: 0,
       });
       expect(meta.sensors!.magneticBearing).toBeCloseTo(67);
-      // The pose is what the sensors gave, smoothed: the same numbers as in the snapshot.
       expect(meta.pose.yaw).toBe(meta.sensors!.yaw);
       expect(meta.pose.pitch).toBe(meta.sensors!.pitch);
       expect(meta.pose.pitch).toBeLessThan(rad(-12));
@@ -681,7 +643,6 @@ describe('WalkHud', () => {
       const api = fakeApi();
       render(<Harness api={api} />);
       chooseSensors();
-      // Aimed: facing east, tipped down 15°.
       tiltPhone(75, 90);
       await waitFor(() => expect(at().yaw).toBeLessThan(rad(-89)));
       await waitFor(() => expect(pitch()).toBeLessThan(rad(-14)));
@@ -690,35 +651,28 @@ describe('WalkHud', () => {
       const shutter = screen.getByLabelText('Take photo');
       const before = Date.now();
       fireEvent.click(shutter);
-      // The camera app is open; the owner lowers the phone and turns round.
       tiltPhone(20, 250);
       await wait(250);
       fireEvent.change(shutter, { target: { files: [new File(['x'], 'photo.jpg')] } });
-      // Back on the page, reading the sheet with the phone tipped towards them.
       tiltPhone(30, 310);
       tiltPhone(25, 300);
       await wait(300);
-      // The view has gone back to where it was aimed and stays there.
       expect(at().yaw).toBeCloseTo(aimed.yaw, 2);
       expect(pitch()).toBeCloseTo(aimed.pitch, 2);
-      // No complaint about the sensors while the sheet holds them.
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-      // The arrows still adjust, from the frozen pose.
       fireEvent.click(screen.getByRole('button', { name: 'Turn left' }));
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
       await screen.findByText('Photo saved');
       const { pose, sensors } = api.upload.mock.calls[0]![1];
       expect(pose.yaw).toBeCloseTo(aimed.yaw + rad(5), 2);
       expect(pose.pitch).toBeCloseTo(aimed.pitch, 2);
-      // The snapshot is the one from the tap: its raw angles, its view, its time.
       expect(sensors).toMatchObject({ source: 'sensor', alpha: 270, beta: 75, tilt: true });
       expect(sensors!.yaw).toBeCloseTo(aimed.yaw, 2);
       expect(sensors!.pitch).toBeCloseTo(aimed.pitch, 2);
       expect(Date.parse(sensors!.capturedAt!)).toBeGreaterThanOrEqual(before);
       expect(Date.parse(sensors!.capturedAt!)).toBeLessThan(before + 200);
 
-      // Closing the sheet lets the phone drive the view again.
       fireEvent.click(screen.getByRole('button', { name: 'Done' }));
       tiltPhone(90, 0);
       await waitFor(() => expect(Math.abs(at().yaw)).toBeLessThan(rad(1)));
@@ -746,7 +700,6 @@ describe('WalkHud', () => {
       fireEvent.click(sheet.getByRole('checkbox', { name: 'wall' }));
       fireEvent.click(sheet.getByRole('checkbox', { name: 'window' }));
       fireEvent.click(sheet.getByRole('checkbox', { name: 'window' }));
-      // The pose is adjusted after the photo was taken: forward 10 cm twice, turned left once.
       fireEvent.click(sheet.getByRole('button', { name: 'Forward' }));
       fireEvent.click(sheet.getByRole('button', { name: 'Forward' }));
       fireEvent.click(sheet.getByRole('button', { name: 'Turn left' }));
@@ -757,7 +710,6 @@ describe('WalkHud', () => {
       expect(api.upload).toHaveBeenCalledTimes(1);
       const [homeId, meta, image] = api.upload.mock.calls[0]!;
       expect(homeId).toBe('mock-home');
-      // jsdom cannot resize images, so the file itself is sent.
       expect(image).toBe(file);
       expect(meta).toMatchObject({ levelId: 'souterrain', note: 'North wall', tags: ['wall'] });
       expect(meta.pose.position.x).toBeCloseTo(0.5);
@@ -767,8 +719,6 @@ describe('WalkHud', () => {
       expect(meta.pose.pitch).toBeCloseTo((5 * Math.PI) / 180);
       expect(meta.pose.fovH).toBeGreaterThan(0.5);
       expect(Date.parse(meta.takenAt!)).not.toBeNaN();
-      // No sensors in use: the snapshot says the view was set by hand. It is the view at the tap
-      // on the shutter; the pose has the adjustments made in the sheet on top.
       expect(meta.sensors).toMatchObject({ source: 'manual', yaw: 0, pitch: 0 });
     });
 
@@ -790,13 +740,11 @@ describe('WalkHud', () => {
       expect(screen.getByText('42%')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled();
-      // Every byte sent is not saved: the bar is full only once the api has answered.
       act(() => report(1));
       expect(screen.getByRole('progressbar', { name: 'Upload progress' })).toHaveValue(0.99);
 
       await act(async () => finish(photo()));
       expect(screen.getByText('Photo saved')).toBeInTheDocument();
-      // Full, it has ended (without progress.js at once), and goes.
       expect(screen.queryByRole('progressbar', { name: 'Upload progress' })).toBeNull();
     });
 
@@ -832,7 +780,6 @@ describe('WalkHud', () => {
       expect(body.levelId).toBe('souterrain');
       expect(body.pose!.position.x).toBeCloseTo(0.6);
       expect(body.pose!.yaw).toBeCloseTo((-5 * Math.PI) / 180);
-      // The field of view of the photo is kept.
       expect(body.pose!.fovH).toBeCloseTo(api.upload.mock.calls[0]![1].pose.fovH!);
 
       fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -850,7 +797,6 @@ describe('WalkHud', () => {
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
     });
     describe('for a photo request', () => {
-      // The figure stands at (0.5, 0) in the hallway.
       const here = testRequest({
         id: 'here',
         position: { x: 0.8, z: 0.4 },
@@ -922,7 +868,6 @@ describe('WalkHud', () => {
 
       fireEvent.click(screen.getByLabelText('Take photo'));
       expect(kept().pending).toMatchObject({ figure: start, sensors: { source: 'manual' } });
-      // The photo arrived: nothing is on its way any more.
       fireEvent.change(screen.getByLabelText('Take photo'), {
         target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] },
       });
@@ -942,7 +887,6 @@ describe('WalkHud', () => {
       expect(onCamera).toHaveBeenLastCalledWith(false);
       expect(kept().pending).toBeUndefined();
 
-      // A picker that says nothing at all: the next touch on the page.
       fireEvent.click(input);
       expect(onCamera).toHaveBeenLastCalledWith(true);
       fireEvent.pointerDown(hud());
@@ -956,10 +900,8 @@ describe('WalkHud', () => {
       expect(onCamera).toHaveBeenLastCalledWith(false);
       fireEvent.click(screen.getByLabelText('Take photo'));
       expect(onCamera).toHaveBeenLastCalledWith(true);
-      // A focus without having left first is not a return.
       act(() => void window.dispatchEvent(new Event('focus')));
       expect(onCamera).toHaveBeenLastCalledWith(true);
-      // Back without a photo (cancelled): the page lived, so nothing was lost either.
       vi.spyOn(document, 'hasFocus').mockReturnValueOnce(false);
       act(() => void window.dispatchEvent(new Event('blur')));
       act(() => void window.dispatchEvent(new Event('focus')));
@@ -995,7 +937,6 @@ describe('WalkHud', () => {
         note: 'Kitchen window',
         tags: ['window'],
       });
-      // Saved: the next photo starts blank.
       expect(kept().draft).toBeUndefined();
     });
 
@@ -1008,11 +949,9 @@ describe('WalkHud', () => {
         }),
       );
       render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
-      // The quiet request is on its way.
       await act(async () => {});
       openOptions();
       const manual = screen.getByRole('radio', { name: /Manual/ });
-      // Still Manual while the browser has not answered; the owner taps it anyway.
       expect(manual).toHaveAttribute('aria-checked', 'true');
       fireEvent.click(manual);
       await act(async () => answer('granted'));
@@ -1033,7 +972,6 @@ describe('WalkHud', () => {
         mode: 'sensors',
       });
       unmount();
-      // Chrome on Android has a permission function too, and grants it without a tap.
       vi.stubGlobal(
         'DeviceOrientationEvent',
         Object.assign(class extends Event {}, {
@@ -1049,7 +987,6 @@ describe('WalkHud', () => {
         ),
       );
       chrome.unmount();
-      // iOS refuses a request no tap started: Manual until the owner taps, and no complaint.
       vi.stubGlobal(
         'DeviceOrientationEvent',
         Object.assign(class extends Event {}, {
@@ -1122,15 +1059,12 @@ describe('WalkHud', () => {
       );
       const take = camera.getByRole('button', { name: 'Take the photo' });
       await waitFor(() => expect(take).toBeEnabled());
-      // Nothing about a camera app on its way: the page never leaves.
       expect(kept().pending).toBeUndefined();
       expect(track.stop).not.toHaveBeenCalled();
       fireEvent.click(take);
 
       const sheet = within(await screen.findByRole('region', { name: 'New photo' }));
       expect(screen.queryByRole('region', { name: 'Camera' })).not.toBeInTheDocument();
-      // The photo arrives after a promise, outside act(): React takes the viewfinder off the page
-      // at once but runs its effect cleanups, which stop the stream, in a task of their own.
       await waitFor(() => expect(track.stop).toHaveBeenCalled());
       expect(onCamera).toHaveBeenLastCalledWith(false);
       fireEvent.click(sheet.getByRole('button', { name: 'Save photo' }));
@@ -1173,7 +1107,6 @@ describe('WalkHud', () => {
       fireEvent.click(camera.getByLabelText('Camera app'));
       expect(track.stop).toHaveBeenCalled();
       expect(kept().pending).toBeDefined();
-      // Back with the page alive: the viewfinder takes the camera again.
       vi.spyOn(document, 'hasFocus').mockReturnValueOnce(false);
       act(() => void window.dispatchEvent(new Event('blur')));
       act(() => void window.dispatchEvent(new Event('focus')));
@@ -1191,7 +1124,6 @@ describe('WalkHud', () => {
       const gallery = camera.getByLabelText('Gallery');
       fireEvent.click(gallery);
       expect(camera.getByRole('button', { name: 'Take the photo' })).toBeDisabled();
-      // Closed without taking the focus away (an action sheet on the page): only `cancel` says so.
       act(() => void gallery.dispatchEvent(new Event('cancel')));
       await waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(2));
       await waitFor(() =>

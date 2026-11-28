@@ -16,7 +16,6 @@ const merged = batches(items);
 const vertices = (g: BufferGeometry) => g.getAttribute('position').count;
 const triangles = (g: BufferGeometry) => (g.index ? g.index.count : vertices(g)) / 3;
 
-/** What the item alone would draw: its geometry in the world. */
 function alone(item: DrawItem) {
   const g = shapeGeometry(item.shape);
   g.applyMatrix4(new Matrix4().fromArray(item.matrix));
@@ -101,7 +100,6 @@ describe('the meshes of a piece', () => {
       [2, false],
       [2, true],
     ]);
-    // The opacity of each pane is in its vertices.
     const alpha = meshes[1]!.geometry.getAttribute('color');
     expect(alpha.itemSize).toBe(4);
     expect(alpha.getW(0)).toBeCloseTo(0.35, 6);
@@ -114,7 +112,6 @@ describe('the meshes of a piece', () => {
       .flatMap((c) => c.types)
       .map((t) => partBatches(furniture.resolve(t.id)!.parts).length);
     expect(Math.max(...counts)).toBeLessThanOrEqual(4);
-    // Most are one opaque mesh, or one opaque and one transparent.
     expect(counts.filter((n) => n <= 2).length).toBeGreaterThan(counts.length * 0.8);
   });
 });
@@ -139,7 +136,6 @@ describe('batchMaterial', () => {
 });
 
 describe('a flat polygon', () => {
-  /** A wall face of 4 m by 2.5 m at z = 0.12 with a window in it, seen from +z. */
   const outline: [number, number, number][] = [
     [0, 0, 0.12],
     [4, 0, 0.12],
@@ -157,7 +153,6 @@ describe('a flat polygon', () => {
     let sum = 0;
     for (let i = 0; i < g.index!.count; i += 3) {
       const [a, b, c] = [g.index!.getX(i), g.index!.getX(i + 1), g.index!.getX(i + 2)];
-      // Twice the signed area in (x, y): positive when the triangle is anticlockwise from +z.
       sum +=
         (p.getX(b) - p.getX(a)) * (p.getY(c) - p.getY(a)) -
         (p.getX(c) - p.getX(a)) * (p.getY(b) - p.getY(a));
@@ -179,7 +174,6 @@ describe('a flat polygon', () => {
     const back = shapeGeometry({ kind: 'polygon', outline: [...outline].reverse(), holes: [] });
     expect(back.getAttribute('normal').getZ(0)).toBe(-1);
     expect(area(back)).toBeCloseTo(-10, 6);
-    // Lying down, facing up: a wall's top.
     const top = shapeGeometry({
       kind: 'polygon',
       outline: [

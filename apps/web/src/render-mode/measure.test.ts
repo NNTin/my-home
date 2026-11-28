@@ -19,7 +19,6 @@ const view = (over: Partial<ViewMeasurement> = {}): ViewMeasurement => ({
   lamps: 9,
   buildSeconds: 0.4,
   firstSampleSeconds: 2.1,
-  // Raw: clean at 64 samples (13 s). Denoised: clean at 16 (5 s), each pass 1 s.
   checkpoints: [
     { samples: 16, seconds: 4, denoised: { seconds: 5 } },
     {
@@ -54,7 +53,6 @@ const view = (over: Partial<ViewMeasurement> = {}): ViewMeasurement => ({
   ...over,
 });
 
-/** A view measured without the denoiser (`&weights=none`): raw images only. */
 const raw = (over: Partial<ViewMeasurement> = {}): ViewMeasurement =>
   view({
     denoised: false,
@@ -99,22 +97,18 @@ describe('the gate of render mode', () => {
     const a = [10, 10, 10, 255, 100, 100, 100, 255];
     const b = [10, 13, 10, 0, 100, 100, 109, 255];
     const { mean, changed } = imageDifference(a, b);
-    // 3 + 9 levels over two pixels of three channels; one pixel changed by more than 4.
     expect(mean).toBeCloseTo(2, 6);
     expect(changed).toBe(0.5);
     expect(imageDifference([], [])).toEqual({ mean: 0, changed: 0 });
   });
 
   it('calls an image clean when twice the samples change under 1 % of its pixels', () => {
-    // Raw, 64 to 128 samples changed 0.6 %: the image at 64 was clean, after 14 s.
     expect(cleanAt(view().checkpoints, 'raw')).toEqual({ samples: 64, seconds: 14 });
-    // Denoised, 16 to 32 changed 0.8 %: the denoised image at 16 was, when it was ready.
     expect(cleanAt(view().checkpoints, 'denoised')).toEqual({ samples: 16, seconds: 5 });
     expect(passes(view())).toBe(true);
   });
 
   it('judges the denoised still when there is one, the raw image otherwise (D114)', () => {
-    // Denoised clean in time, raw too late: a denoised run passes, a raw one does not.
     const late = view().checkpoints.map((p) => ({ ...p, seconds: p.seconds * 5 }));
     const lateRaw = late.map((p) => ({
       ...p,

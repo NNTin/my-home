@@ -43,7 +43,6 @@ describe('a still of render mode', () => {
   });
 });
 
-/** A wait a test ends by hand: the texture files, or the tracer being made. */
 function gate() {
   let open!: () => void;
   const waited = new Promise<void>((resolve) => {
@@ -52,7 +51,6 @@ function gate() {
   return { waited, open };
 }
 
-/** A still whose tracer and texture files are stand-ins, with what happened to them. */
 function fakeStill(host = document.createElement('div')) {
   const textures = gate();
   const tracer = gate();
@@ -121,7 +119,6 @@ function fakeStill(host = document.createElement('div')) {
     build: (inputs) => {
       log.built += 1;
       return {
-        // The view the scene was built for, to tell which one was started.
         backdrop: (inputs as unknown as { name: string }).name,
         backdropColors: { top: '#ffffff', bottom: '#ffffff' },
         dispose: () => (log.disposedScenes += 1),
@@ -145,11 +142,9 @@ function fakeStill(host = document.createElement('div')) {
       width: 16,
       height: 16,
     });
-  /** Lets everything that is waiting run to its end. */
   const settle = async () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
   };
-  /** The tracer at a checkpoint, as it tells of one. */
   const checkpoint = (samples: number, denoised = true) => {
     settling = false;
     trace.onCheckpoint?.({ samples, denoised, reached: 0, ready: 0 });
@@ -203,7 +198,6 @@ describe('starting and stopping a still', () => {
     expect(log.started).toEqual([]);
     expect(log.built).toBe(0);
     expect(still.progress().running).toBe(false);
-    // "Render" on another view afterwards uses the tracer that was made.
     show('section');
     await settle();
     expect(log.created).toBe(1);
@@ -244,7 +238,6 @@ describe('starting and stopping a still', () => {
     show('cutaway');
     await settle();
     expect(still.hasImage).toBe(true);
-    // The next view has the same size: the tracer, with the cutaway's image, is kept for it.
     show('section');
     still.stop();
     await settle();
@@ -252,7 +245,6 @@ describe('starting and stopping a still', () => {
     expect(still.hasImage).toBe(false);
     await expect(still.image()).rejects.toThrow('nothing is traced yet');
     expect(still.progress()).toMatchObject({ running: false, samples: 0, done: false });
-    // "Render" on it again traces it, and that image is the still.
     show('section');
     await settle();
     expect(log.started).toEqual(['cutaway', 'section']);
@@ -288,7 +280,6 @@ describe('starting and stopping a still', () => {
   });
 });
 
-/** A 2D context that records what is drawn into it: jsdom has none. */
 function fakeCanvases() {
   const drawn: unknown[] = [];
   const context = {
@@ -313,7 +304,6 @@ describe('the denoised still on screen', () => {
     const { show, settle, textures, tracer, log, denoiser } = fakeStill();
     show('cutaway');
     await settle();
-    // Asked for before the textures have arrived.
     expect(log.denoiserLoads).toBe(1);
     textures.open();
     tracer.open();
@@ -342,7 +332,6 @@ describe('the denoised still on screen', () => {
     show('cutaway');
     await settle();
     const [traced, denoised] = [...host.children] as HTMLCanvasElement[];
-    // Before the first checkpoint the raw samples show.
     expect(traced!.style.visibility).toBe('');
     expect(denoised!.style.visibility).toBe('hidden');
     expect(still.progress().denoised).toBe(0);
@@ -351,7 +340,6 @@ describe('the denoised still on screen', () => {
     expect(traced!.style.visibility).toBe('hidden');
     expect(denoised!.style.visibility).toBe('');
     expect(still.progress().denoised).toBe(16);
-    // "Save image" draws the denoised image over the backdrop, not the tracer's raw one.
     drawn.length = 0;
     await still.image();
     expect(drawn).toEqual([denoised]);
@@ -382,12 +370,10 @@ describe('the denoised still on screen', () => {
     const [traced, denoised] = [...host.children] as HTMLCanvasElement[];
     checkpoint(16);
     expect(still.progress().denoised).toBe(16);
-    // The network fails: the tracer drops it and starts over raw.
     Object.assign(trace, { denoised: false, denoiseError: 'the network failed' });
     expect(still.progress()).toMatchObject({ denoised: 0, undenoised: 'the network failed' });
     expect(traced!.style.visibility).toBe('');
     expect(denoised!.style.visibility).toBe('hidden');
-    // Saved: the tracer's raw image, not the dropped denoised one.
     drawn.length = 0;
     await still.image();
     expect(drawn).not.toContain(denoised);
@@ -422,7 +408,6 @@ describe('the denoised still on screen', () => {
     show('section');
     expect(still.progress().denoised).toBe(0);
     expect((host.children[1] as HTMLElement).style.visibility).toBe('hidden');
-    // The cutaway's tracer telling of a checkpoint late is not the section's image.
     before?.({ samples: 64, denoised: true, reached: 0, ready: 0 });
     expect(still.progress().denoised).toBe(0);
     await settle();

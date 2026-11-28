@@ -6,13 +6,8 @@ import type { EditorItem } from '../editor/item';
 import { mountHeightOf, typeOf, type EditorContext } from '../editor/operations';
 import type { FurnitureView } from './FurnitureLayer';
 
-/** One array for every item of an unknown type: its meshes are built once, not on each drag. */
 const UNKNOWN_PARTS = unknownParts();
 
-/**
- * The furniture the scene draws for a visibility: the items on the levels and in the apartments
- * that are shown, each at its place in the world with the parts of its type.
- */
 export function furnitureViews(
   ctx: EditorContext,
   items: readonly EditorItem[],
@@ -30,7 +25,6 @@ export function furnitureViews(
   return items.flatMap((item) => {
     const p = ctx.plans.get(item.levelId);
     const type = typeOf(ctx, item);
-    // Outdoor pieces stand on the ground and show with the terrain, whatever the cutaway.
     const outdoor = type?.outdoor ?? false;
     if (!p || (!outdoor && !levels.has(item.levelId))) return [];
     const apartment = p.rooms.find((r) => r.id === item.roomId)?.apartmentId;

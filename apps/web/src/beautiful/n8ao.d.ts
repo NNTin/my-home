@@ -1,12 +1,10 @@
 declare module 'n8ao' {
   import type { Camera, Color, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
 
-  /** The part of n8ao 2.1 the viewer uses (`render-beautiful.ts`). */
   export class N8AOPass {
     constructor(scene: Scene, camera: Camera, width?: number, height?: number);
     scene: Scene;
     camera: Camera;
-    /** The frame the occlusion is computed for and laid over: its colour and its depth texture. */
     beautyRenderTarget: WebGLRenderTarget;
     autoDetectTransparency: boolean;
     renderToScreen: boolean;

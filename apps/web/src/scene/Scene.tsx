@@ -45,66 +45,39 @@ import { RoomLabels, RoomLabelTracker } from './RoomLabels';
 import { WalkRig, type WalkRigProps } from './WalkRig';
 
 export interface SceneProps {
-  /** The whole home: what is hidden is decided per batch (`visibility`). */
   scene: HomeScene;
-  /** What to show of the home; everything when omitted. */
   visibility?: Visibility | undefined;
-  /** Orbit target; the viewer moves it to the top visible level. */
   target: Vec3;
   furniture: FurnitureView[];
   handlers: FurnitureHandlers;
-  /** Bearing of true north, degrees clockwise from -z (`building.northBearing`). */
   northBearing: number;
-  /** N/E/S/W letters on the ground. */
   markers: CompassMarker[];
-  /** The letters are not drawn for now: a named view shows the model alone (§7.1). */
   lettersHidden?: boolean;
-  /** Room names shown over their floors. */
   labels: RoomLabel[];
-  /** Set while walking: the figure to draw and whose eyes or overview the camera takes. */
   walk?: WalkRigProps | undefined;
-  /** Photos shown as cameras with view cones; clicking one calls `onSelectPhoto`. */
   photoMarkers?: PhotoMarkerView[];
   onSelectPhoto?(id: string): void;
-  /** Open photo requests shown as ghost figures. */
   requestGhosts?: RequestGhostView[];
-  /** Set to look from a photo's pose ("view from here"). */
   viewpoint?: Viewpoint | undefined;
-  /** A touch screen: larger handles and tap targets in the 3D view. */
   touch?: boolean;
-  /** Edit mode: furniture can be dragged and rotated. Off (view mode) it can only be selected. */
   editable?: boolean;
-  /** The floating toolbar of the selected furniture item. */
   toolbar?: FurnitureToolbarProps | undefined;
-  /** Filled with the action that puts the camera back where it started ("Reset view"). */
   resetViewRef?: RefObject<(() => void) | undefined>;
-  /** Draw no frames for now: something covers the view (the camera while walking). */
   paused?: boolean;
-  /** Windows, doors, roof windows and gates can be picked (not while walking). */
   pieces?: PieceHandlers | undefined;
   roomOutline?: { outline: Vec2[]; y: number } | undefined;
-  /** Turns the orbit camera to frame a use (`?focus=`); a new `key` frames again. */
   frame?: (FrameRequest & { key: number }) | undefined;
-  /** The quality setting (`quality/setting.ts`); the frame governor picks each frame's tier from it. */
   quality?: Quality;
-  /** Shows a short message: the viewer stepped down to a faster view, or could not load a part. */
   onNotice?(message: string): void;
-  /** "Plan colours": room floors in the colours that tell rooms apart, not their finishes. */
   planColours?: boolean;
-  /** How a named view is lit (§7.1); the free view's or the eye's rig when omitted. */
   rigView?: RigView | undefined;
-  /** The backdrop chosen for the view; the rig's own when omitted. */
   backdrop?: Backdrop | undefined;
-  /** What a named view adds to the scene, from its lazy chunk (`views/render-views.ts`). */
   stage?: ReactNode;
-  /** The orbit controls were taken in hand: a named view is left. */
   onOrbit?: (() => void) | undefined;
-  /** Something the view waits for (a lazy chunk): it has not settled meanwhile. */
   busy?: boolean;
   measure?: Omit<MeasureRigProps, 'labelRef'> | undefined;
 }
 
-/** Stops the frame loop while `paused`, and puts back whichever loop ran before. */
 function PauseFrames({ paused }: { paused: boolean }) {
   const get = useThree((state) => state.get);
   useEffect(() => {
@@ -118,15 +91,9 @@ function PauseFrames({ paused }: { paused: boolean }) {
 
 export { PHONE_DPR };
 
-/**
- * Initial camera: south-east of the building, far enough to see the whole plot. `aspect` is the
- * view's width over its height: a view narrower than it is high (a phone held upright) sees less
- * to the sides, so the camera stands further back by as much.
- */
 export function initialCamera(bounds: HomeScene['bounds'], aspect = 1): Vec3 {
   const [minX, , minZ] = bounds.min;
   const [maxX, maxY, maxZ] = bounds.max;
-  // A view that is not measured yet (no width or height) counts as a wide one.
   const back = Number.isFinite(aspect) && aspect > 0 ? Math.max(1, 1 / aspect) : 1;
   const size = Math.max(maxX - minX, maxZ - minZ, 1) * back;
   const cx = (minX + maxX) / 2;
@@ -134,7 +101,6 @@ export function initialCamera(bounds: HomeScene['bounds'], aspect = 1): Vec3 {
   return [cx + size * 0.55, maxY + size * 0.45, cz + size * 0.75];
 }
 
-/** The orbit camera's field of view, in degrees; a named view narrows or widens it (§7.1). */
 const ORBIT_FOV = 45;
 
 function setFov(camera: RootState['camera'], fov: number) {
@@ -144,19 +110,12 @@ function setFov(camera: RootState['camera'], fov: number) {
   c.updateProjectionMatrix();
 }
 
-/** What "Reset view" needs of the orbit controls. */
 export interface OrbitReset {
   enableDamping: boolean;
   target: { set(x: number, y: number, z: number): void };
   update(): boolean | void;
 }
 
-/**
- * Puts the orbit camera back at `position` looking at `target`, exactly and at once. A swipe just
- * before still has damping left: the controls would keep applying it, turning the view away from
- * the reset pose and drawing a frame each time for about a hundred frames (a few seconds on a
- * phone, half a minute under software rendering). It is spent first, with damping off.
- */
 export function resetOrbit(
   controls: OrbitReset | null,
   camera: { position: { set(x: number, y: number, z: number): void } },
@@ -174,7 +133,6 @@ export function resetOrbit(
   controls?.update();
 }
 
-/** Inside the canvas: provides the "Reset view" action, for the view as it is sized now. */
 function ViewReset({
   bounds,
   target,
@@ -204,18 +162,15 @@ function ViewReset({
   return null;
 }
 
-/** How far the framed use's sphere is from the edge of the view: 1 = touching it. */
 const FRAME_MARGIN = 1.4;
 const MIN_FRAME_DISTANCE = 2.5;
 
-/** The camera distance at which a sphere of `radius` fills the narrower side of the view. */
 export function frameDistance(radius: number, fovDegrees: number, aspect: number): number {
   const half = (fovDegrees * Math.PI) / 360;
   const narrow = aspect > 0 && aspect < 1 ? Math.atan(Math.tan(half) * aspect) : half;
   return Math.max(MIN_FRAME_DISTANCE, (radius / Math.sin(narrow)) * FRAME_MARGIN);
 }
 
-/** The camera distance at which half a width `across` and half a height `up` fill the view. */
 export function extentDistance(
   [across, up]: [number, number],
   fovDegrees: number,
@@ -226,7 +181,6 @@ export function extentDistance(
 }
 const EXTENT_MARGIN = 1.06;
 
-/** Points the orbit camera at `frame` from its direction, at a distance that fits it. */
 function applyFrame(state: RootState, frame: FrameRequest) {
   const { camera, size, controls, invalidate } = state;
   if (frame.fov !== undefined) setFov(camera, frame.fov);
@@ -246,39 +200,27 @@ function applyFrame(state: RootState, frame: FrameRequest) {
     frame.center,
   );
   invalidate();
-  // Frames are drawn on demand, so only what asks draws one: a few more let overlays that follow the
-  // camera, such as the selected item's toolbar, find their place.
   for (const ms of [100, 400, 1000]) setTimeout(() => invalidate(), ms);
 }
 
-/**
- * Inside the canvas: frames a use, a frame after the commit that applied the controls' new
- * target (the cutaway), so it has the last word.
- */
 function FrameView({ frame }: { frame: (FrameRequest & { key: number }) | undefined }) {
   const get = useThree((s) => s.get);
   const control = useFrameControl();
   const key = frame?.key;
   useEffect(() => {
     if (!frame) return;
-    // With the controls there, at once: no frame is drawn from the old place under the new
-    // view's light. On the first render the camera and controls are still being set up: a
-    // frame later.
     const apply = () => {
       applyFrame(get(), frame);
-      // The lamps gather around the new place, not around where the camera happened to be.
       control?.cameraJumped();
     };
     if (get().controls) return apply();
     const id = requestAnimationFrame(apply);
     return () => cancelAnimationFrame(id);
-    // Only a new request frames: the same one must not pull the camera back on a re-render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [get, key]);
   return null;
 }
 
-/** `/?hud=measure` (docs/design/hud.md §10.2): its rig in the canvas and its page over it, one lazy chunk. */
 const HudMeasureRig = lazy(() =>
   import('../hud-measure/hud-measure').then((m) => ({ default: m.MeasureRig })),
 );
@@ -286,7 +228,6 @@ const HudMeasurePage = lazy(() =>
   import('../hud-measure/hud-measure').then((m) => ({ default: m.MeasurePage })),
 );
 
-/** Full-size canvas; R3F resizes the renderer and camera with its container. */
 export function Scene({
   scene,
   visibility,
@@ -325,10 +266,8 @@ export function Scene({
   const labelsRef = useRef<HTMLDivElement>(null);
   const measureLabel = useRef<HTMLDivElement>(null);
   const northUpRef = useRef<() => void>(undefined);
-  /** Whether the orbit controls are in hand: between their `start` and `end`. */
   const held = useRef(false);
   const rose = useMemo(() => ({ ref: roseRef, northBearing }), [northBearing]);
-  // The view is from inside a room: the rig's environment is lowered and lamps light it (§6.3).
   const eye = walk?.view === 'first' || viewpoint !== undefined || rigView?.kind === 'eye';
   const look = rigView?.kind === 'section' ? rigView.look : undefined;
   const rigKind = rigView?.kind ?? (eye ? 'eye' : 'free');
@@ -340,7 +279,6 @@ export function Scene({
   }, [rigKind, look, backdrop]);
   const rooms = useMemo(() => lampRooms(scene), [scene]);
   const emitters = useMemo(() => sceneEmitters(furniture, rooms), [furniture, rooms]);
-  // `?stepdown=off`: for captures under software rendering, where every frame is slow (§3.4).
   const governor = useMemo(
     () =>
       new FrameGovernor(undefined, {
@@ -351,12 +289,10 @@ export function Scene({
   useEffect(() => () => governor.dispose(), [governor]);
   const [hudMeasure] = useState(() => hudMeasureRequested(window.location.search));
   useEffect(() => governor.setSetting(quality), [governor, quality]);
-  // A capture waits for the settled frame: not before the view that was asked for is here.
   useEffect(() => {
     governor.setMoving('view', busy);
     return () => governor.setMoving('view', false);
   }, [governor, busy]);
-  // A furniture drag moves the view's content like the orbit controls move the camera.
   const dragHandlers = useMemo(
     (): FurnitureHandlers => ({
       ...handlers,
@@ -379,20 +315,14 @@ export function Scene({
     <>
       <Canvas
         camera={{ position: initialCamera(scene.bounds), fov: ORBIT_FOV, near: NEAR, far: 500 }}
-        // A phone has more pixels per inch than it can fill at a steady rate: a capped pixel ratio.
         dpr={touch ? PHONE_DPR : DPR}
-        // On every device a new frame is drawn only when something changed (docs/mobile.md).
         frameloop="demand"
-        // Anti-aliasing belongs to the frame's offscreen target (`output.ts`), not to the canvas.
         gl={{ antialias: false }}
         shadows={{ type: PCFShadowMap }}
-        // The camera is placed before the view is measured: stand back if it is a narrow one.
         onCreated={({ camera, size, gl }) => {
           camera.position.set(...initialCamera(scene.bounds, size.width / size.height));
-          // A frame is several render calls (the scene, the passes): counted together, per frame.
           gl.info.autoReset = false;
         }}
-        // Clicking empty space clears the selection.
         onPointerMissed={(e) => onCanvas(e) && handlers.onSelect(undefined)}
         style={{ touchAction: 'none' }}
       >
@@ -427,13 +357,11 @@ export function Scene({
             makeDefault
             target={target}
             maxPolarAngle={Math.PI * 0.95}
-            // In first person the camera is the figure's eyes; dragging looks around instead.
             enabled={walk?.view !== 'first' && !viewpoint}
             onStart={() => {
               governor.setMoving('orbit', true);
               held.current = true;
             }}
-            // A press that moves the camera, or a turn of the wheel: not a click on a window.
             onChange={() => held.current && onOrbit?.()}
             onEnd={() => {
               governor.setMoving('orbit', false);
@@ -442,7 +370,6 @@ export function Scene({
           />
           {walk && <WalkRig figure={walk.figure} view={walk.view} rose={rose} />}
           {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}
-          {/* Markers are not part of an exported image (§7.4). */}
           <group userData={{ overlay: true }}>
             <PhotoMarkers
               markers={photoMarkers}
@@ -495,7 +422,6 @@ export function Scene({
           view={() =>
             perfView({
               levels: scene.levels,
-              // Everything is shown when no visibility is given.
               maxLevelIndex: visibility?.maxLevelIndex ?? roofIndex(scene),
               ...(walk && { walk: { view: walk.view, levelId: walk.figure.current.levelId } }),
               viewpoint: viewpoint !== undefined,

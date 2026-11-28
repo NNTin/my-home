@@ -23,49 +23,25 @@ import { boundAction, heldAction } from '../keys/bindings';
 import type { WalkWorld } from './world';
 
 export interface Walk {
-  /** The live figure, updated every frame; the 3D scene reads it without re-rendering React. */
   figureRef: RefObject<Figure>;
-  /** The level the figure is on (undefined outdoors); changes rarely, so it is React state. */
   levelId: string | undefined;
-  /** The figure as last announced to subscribers. */
   published(): Figure;
-  /** Calls `listener` a few times a second while the figure changes. */
   subscribe(listener: () => void): () => void;
-  /** Movement pad deflection, each axis from -1 to 1 (y down, as on screen). */
   setPad(x: number, y: number): void;
-  /** Turns the view; `dPitch` positive looks up. */
   lookBy(dYaw: number, dPitch: number): void;
-  /** Moves by metres relative to where the figure faces. */
   nudge(forward: number, right: number): void;
   setYaw(yaw: number): void;
-  /** Puts the figure somewhere else at once (a jump to a photo request's spot). */
   place(figure: Figure): void;
-  /**
-   * Follow mode: the view to turn to (the phone's compass heading, its tilt, or both), or
-   * undefined to stop. The figure eases towards it every frame, so switching on blends in
-   * instead of snapping.
-   */
   setFollow(target: FollowTarget | undefined): void;
-  /**
-   * Sensor mode: the phone owns the view, so the pad's left and right sidestep and the turn keys
-   * do nothing, also before the first sensor reading arrives.
-   */
   setSensorMode(on: boolean): void;
 }
 
-/**
- * The figure as of a moment ago, for a component that shows where it is. Only that component
- * re-renders as the figure moves, not the viewer around it.
- */
 export function useFigure(walk: Pick<Walk, 'published' | 'subscribe'>): Figure {
   return useSyncExternalStore(walk.subscribe, walk.published);
 }
 
-/** Longest time one frame may stand for, so a slow device still walks at a usable pace. */
 const MAX_FRAME_SECONDS = 0.25;
-/** How often the React copy of the figure is refreshed while it moves. */
 const PUBLISH_INTERVAL_MS = 100;
-/** A movement action as the figure's input reads it (figure.ts `inputFromKeys`): its default key. */
 const AXIS_KEY: Partial<Record<ActionId, string>> = {
   forward: 'w',
   back: 's',
@@ -79,10 +55,6 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
-/**
- * Runs the figure: a frame loop that applies the movement pad and the keyboard while `active`.
- * The loop lives outside the 3D canvas, so it also runs (and is tested) without WebGL.
- */
 export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk {
   const figureRef = useRef(start);
   const [levelId, setLevelId] = useState(start.levelId);
@@ -94,10 +66,8 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
   const tapped = useRef(new Set<string>());
   const padXY = useRef<[number, number]>([0, 0]);
   const follow = useRef<FollowTarget | undefined>(undefined);
-  // Whether the view is on its way to the follow target, per axis (see `easeAngle`).
   const easing = useRef({ yaw: false, pitch: false });
   const sensorMode = useRef(false);
-  /** Whether the pad's left and right sidestep instead of turning. */
   const sidesteps = () => sensorMode.current || follow.current?.yaw !== undefined;
   useEffect(() => {
     worldRef.current = world;
@@ -110,15 +80,12 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
     let published = figureRef.current;
     let publishedAt = 0;
     const tick = (now: number) => {
-      // A long pause (a hidden tab) must not become one giant stride.
       const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, (now - last) / 1000));
       last = now;
-      // A key tapped between two frames still counts for one.
       const held = new Set([...keys.current, ...tapped.current]);
       tapped.current.clear();
       const target = follow.current;
       const keysInput = inputFromKeys(held);
-      // While the phone turns the figure, the turn keys have nothing to do.
       const turning = target?.yaw !== undefined || sensorMode.current;
       const input = combineInputs(pad.current, turning ? { ...keysInput, turn: 0 } : keysInput);
       let next = advance(worldRef.current, figureRef.current, input, dt);
@@ -163,13 +130,11 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
       pressed.set(e.key.toLowerCase(), axis);
       keys.current.add(axis);
       tapped.current.add(axis);
-      // Arrow keys would scroll the page or move a focused radio button.
       e.preventDefault();
     };
     const up = (e: KeyboardEvent) => {
       const axis = pressed.get(e.key.toLowerCase());
       pressed.delete(e.key.toLowerCase());
-      // Another key may still hold the same axis.
       if (axis && ![...pressed.values()].includes(axis)) keys.current.delete(axis);
     };
     const release = () => {
@@ -201,13 +166,11 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
   }, []);
   const setFollow = useCallback((target: FollowTarget | undefined) => {
     const before = sidesteps();
-    // Switching a mode on blends all the way to where the phone points, however near that is.
     if (target?.yaw !== undefined && follow.current?.yaw === undefined) easing.current.yaw = true;
     if (target?.pitch !== undefined && follow.current?.pitch === undefined) {
       easing.current.pitch = true;
     }
     follow.current = target;
-    // The pad's left and right mean something else while the phone turns the figure.
     if (sidesteps() !== before) pad.current = inputFromPad(...padXY.current, sidesteps());
   }, []);
   const setSensorMode = useCallback((on: boolean) => {

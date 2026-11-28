@@ -13,18 +13,11 @@ import {
 import { cleanAt, gateReport, judgedImage, passes, type GateContext } from './measure';
 import './render-mode.css';
 
-/**
- * The measuring page of render mode's decision gate (docs/design/realistic-render.md §9), at
- * `/?render=measure`: it traces the three fixed views on this machine, shows each still, and
- * ends with the numbers as a table to copy into the issue.
- */
-
 interface Shown extends GateResult {
   url?: string;
   rawUrl?: string;
 }
 
-/** The chunks the page reports: the tracer's and the denoiser's (its weights are in the denoiser's line). */
 const CHUNKS = ['render-path', 'render-denoise'];
 
 export function Gate({ inputs }: { inputs: GateInputs }) {
@@ -35,7 +28,6 @@ export function Gate({ inputs }: { inputs: GateInputs }) {
   const [report, setReport] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const [copied, setCopied] = useState(false);
-  // The home as it was when the page opened: an edit elsewhere does not start the gate again.
   const [measured] = useState(inputs);
 
   useEffect(() => {

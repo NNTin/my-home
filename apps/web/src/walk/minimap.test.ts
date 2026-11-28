@@ -35,7 +35,6 @@ describe('minimap plan data', () => {
       'Kitchen',
       'Bathroom',
     ]);
-    // The room name sits inside its room.
     const hallway = souterrain.rooms[0]!;
     expect(hallway.label[0]).toBeGreaterThan(-0.5);
     expect(hallway.label[0]).toBeLessThan(1.5);
@@ -66,14 +65,12 @@ describe('minimap plan data', () => {
 
 describe('minimap maths', () => {
   it('turns the map so the figure looks up, or so true north is up', () => {
-    // Facing west (yaw +90°): turned 90° clockwise, west is up.
     expect(mapRotation('heading', Math.PI / 2, 30)).toBeCloseTo(90);
     expect(mapRotation('north', Math.PI / 2, 30)).toBe(-30);
     const view: MapView = { center: [0, 0], scale: 10, rotation: 90 };
     const [u, v] = toMap(view, [-1, 0]);
     expect(u).toBeCloseTo(0);
     expect(v).toBeCloseTo(-10);
-    // True north 30° clockwise of -z, turned north-up: it points straight up.
     const north: MapView = { center: [0, 0], scale: 10, rotation: -30 };
     const rad = (30 * Math.PI) / 180;
     const [nu, nv] = toMap(north, [Math.sin(rad), -Math.cos(rad)]);
@@ -86,7 +83,6 @@ describe('minimap maths', () => {
     const back = fromMap(view, toMap(view, [5.5, 1.25]));
     expect(back[0]).toBeCloseTo(5.5);
     expect(back[1]).toBeCloseTo(1.25);
-    // A 300 x 200 box: the map is the centred 200 x 200 square.
     const box = { left: 10, top: 20, width: 300, height: 200 };
     expect(screenToMap(box, 160, 120)).toEqual([0, 0]);
     expect(screenToMap(box, 260, 220)).toEqual([MAP_SIZE / 2, MAP_SIZE / 2]);
@@ -103,10 +99,8 @@ describe('standAt (a tap on the map)', () => {
       y: -1.2,
       levelId: 'souterrain',
     });
-    // Inside the wall between the hallway and the living room (x = -0.5).
     const inWall = standAt(world, [-0.5, -2], -1.2);
     expect(inWall === undefined || Math.abs(inWall.x + 0.5) >= 0.2).toBe(true);
-    // Far outside the building there is nothing at the souterrain's height.
     expect(placeAt(world, [40, 40], -1.2)).toBeUndefined();
     expect(standAt(world, [40, 40], -1.2)).toBeUndefined();
   });

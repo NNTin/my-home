@@ -48,7 +48,6 @@ describe('fitShadowCamera', () => {
     const bounds = new Box3(new Vector3(-5, -1, -8), new Vector3(12, 6, 3));
     expect(fitShadowCamera(light, bounds)).toBe(true);
     const camera = light.shadow.camera as OrthographicCamera;
-    // As three.js places it when it draws the map.
     camera.position.copy(light.position);
     camera.lookAt(light.target.position);
     camera.updateMatrixWorld();
@@ -58,7 +57,6 @@ describe('fitShadowCamera', () => {
           const ndc = new Vector3(x, y, z).project(camera);
           for (const v of ndc.toArray()) expect(Math.abs(v)).toBeLessThanOrEqual(1);
         }
-    // Much tighter than the fixed 60 m square it replaces.
     expect(camera.right - camera.left).toBeLessThan(30);
     expect(camera.top - camera.bottom).toBeLessThan(30);
     expect(camera.far - camera.near).toBeLessThan(40);

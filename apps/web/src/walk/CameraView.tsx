@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { jpegIsPortrait, type CameraHints } from './prepareImage';
 import { SkButton } from '../hud/SkButton';
 
-/** Whether this browser can show the camera inside the page (HTTPS and `getUserMedia`). */
 export function hasInPageCamera(): boolean {
   return (
     typeof navigator !== 'undefined' &&
@@ -11,7 +10,6 @@ export function hasInPageCamera(): boolean {
   );
 }
 
-/** What is asked of the camera: the back one, at a photo's resolution where it has that. */
 export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
   video: {
@@ -26,7 +24,6 @@ interface ImageCaptureLike {
 }
 type ImageCaptureConstructor = new (track: MediaStreamTrack) => ImageCaptureLike;
 
-/** Draws the video's current frame at its full size and encodes it as JPEG. */
 async function frameOf(video: HTMLVideoElement): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = video.videoWidth;
@@ -41,32 +38,20 @@ async function frameOf(video: HTMLVideoElement): Promise<Blob> {
   return blob;
 }
 
-/**
- * The photo at the camera's full resolution where the browser offers `ImageCapture` (Chrome and
- * Samsung Internet on Android), else the video frame. A full-resolution photo that comes back
- * turned against what the viewfinder showed, or whose header does not say, is not used: the frame
- * is what the owner saw.
- */
 export async function grabPhoto(video: HTMLVideoElement, track?: MediaStreamTrack): Promise<Blob> {
   const Capture = (window as unknown as { ImageCapture?: ImageCaptureConstructor }).ImageCapture;
   if (Capture && track) {
     try {
       const photo = await new Capture(track).takePhoto();
-      // Its header is enough to tell which way up it is: decoding a full-size still only for
-      // that would cost the memory this page is short of.
       const portrait = jpegIsPortrait(await photo.slice(0, 256 * 1024).arrayBuffer());
       if (photo.size > 0 && portrait === video.videoHeight > video.videoWidth) return photo;
     } catch {
-      // Not every camera can take a still while streaming: the frame will do.
+      return frameOf(video);
     }
   }
   return frameOf(video);
 }
 
-/**
- * What the stream says about a shot, for its field of view: the picture's size as shown (the
- * video's, which a full-resolution still has the same shape as) and the track's zoom.
- */
 export function cameraHints(video: HTMLVideoElement, track?: MediaStreamTrack): CameraHints {
   const settings = (track?.getSettings?.() ?? {}) as MediaTrackSettings & { zoom?: number };
   return {
@@ -94,29 +79,17 @@ function cameraError(error: unknown): string {
 type State = 'starting' | 'live' | 'taking' | { error: string };
 
 interface Props {
-  /** The shutter was pressed: the moment of the photo, before the picture is ready. */
   onShutter(): void;
   onPhoto(photo: Blob, camera: CameraHints): void;
   onClose(): void;
-  /**
-   * Lets go of the camera while it is true, for the phone's camera app opened from here, and
-   * takes it again afterwards. The view stays, so the file input in `children` stays too.
-   */
   suspended?: boolean;
-  /** Other ways to get a photo: the phone's camera app, the gallery. */
   children?: ReactNode;
 }
 
-/**
- * The camera inside the page, full screen. The page stays in front the whole time, so the
- * browser has no reason to throw the tab away, as it may do while the phone's camera app is open
- * (and then reload it, without the photo). The stream stops as soon as this closes.
- */
 export function CameraView({ onShutter, onPhoto, onClose, suspended = false, children }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | undefined>(undefined);
   const [state, setState] = useState<State>('starting');
-  /** A shot that went wrong; the camera itself is still running. */
   const [missed, setMissed] = useState<string>();
 
   useEffect(() => {
@@ -128,7 +101,6 @@ export function CameraView({ onShutter, onPhoto, onClose, suspended = false, chi
         stream.current = media;
         const element = video.current;
         if (!element) return;
-        // The shutter is ready once the video knows the size of its picture.
         const ready = () => {
           if (!stopped && element.videoWidth > 0) setState('live');
         };

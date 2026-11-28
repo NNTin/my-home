@@ -1,44 +1,25 @@
 import type { PhotoSensors } from '@my-home/shared';
 import type { Figure } from './figure';
 import type { CameraMode } from './useCompass';
+import { storedIfPossible } from '../storage/storedIfPossible';
 
-/**
- * Walk mode, kept for this tab in sessionStorage so that it survives a reload.
- *
- * A phone browser often throws away a tab that sits in the background while the phone's camera
- * app is open, mostly a heavy one like this 3D view, and loads the page afresh when the camera
- * returns. The photo the camera handed back is lost then, and so would be everything about the
- * walk. With this the page comes back walking where the shutter was tapped and says what
- * happened, so the owner only has to take the photo again.
- */
 export interface WalkSession {
   homeId: string;
   view: 'first' | 'third';
   figure: Figure;
-  /**
-   * The camera mode. Sessions saved before there was one have `heading` and `tilt` booleans
-   * instead; either of them on reads as Sensor mode.
-   */
   mode: CameraMode;
-  /**
-   * Set when the phone's camera app was opened and its photo has not come back yet: the pose and
-   * sensors of the tap. Still set after a reload means the photo was lost on the way.
-   */
   pending?: { figure: Figure; sensors: PhotoSensors; at: number };
-  /** Note and tags typed for the photo being reviewed, offered again for the next one. */
   draft?: { note: string; tags: string[] };
   savedAt: number;
 }
 
 export const WALK_SESSION_KEY = 'my-home.walk.session';
-/** Older than this, a saved walk is not picked up again: the owner has moved on. */
 export const WALK_SESSION_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 const storage = (): Storage | undefined => {
   try {
     return window.sessionStorage;
   } catch {
-    // Storage switched off (private mode in some browsers): walk mode then simply is not kept.
     return undefined;
   }
 };
@@ -53,7 +34,6 @@ const isFigure = (value: unknown): value is Figure => {
   );
 };
 
-/** The walk saved for `homeId`, if there is a recent and readable one. */
 export function loadWalkSession(homeId: string, now = Date.now()): WalkSession | undefined {
   let value: Partial<WalkSession> & { heading?: unknown; tilt?: unknown };
   try {
@@ -98,12 +78,9 @@ export function loadWalkSession(homeId: string, now = Date.now()): WalkSession |
   };
 }
 
-/** Saves the walk; `undefined` forgets it (walk mode was left). Never throws. */
 export function saveWalkSession(session: Omit<WalkSession, 'savedAt'> | undefined): void {
-  try {
+  storedIfPossible(() => {
     if (!session) storage()?.removeItem(WALK_SESSION_KEY);
     else storage()?.setItem(WALK_SESSION_KEY, JSON.stringify({ ...session, savedAt: Date.now() }));
-  } catch {
-    // Full or switched off: nothing to keep then.
-  }
+  });
 }

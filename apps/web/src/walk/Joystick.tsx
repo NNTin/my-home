@@ -1,15 +1,12 @@
 import { createElement, useRef, type PointerEvent } from 'react';
 
 interface Props {
-  /** Deflection, each axis from -1 to 1; y grows downwards, as on screen. (0, 0) on release. */
   onChange(x: number, y: number): void;
 }
 
-/** Knob travel in px, and the part around the centre that counts as "not touched". */
 const TRAVEL = 44;
 const DEAD_ZONE = 0.12;
 
-/** `<sakuga-pad>`'s knob, moved by the page (packages/sakuga-vfx/pad). */
 type Pad = HTMLElement & { move?(dx: number, dy: number, pressed: boolean): void };
 
 export function Joystick({ onChange }: Props) {

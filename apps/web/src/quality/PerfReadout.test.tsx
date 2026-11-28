@@ -59,7 +59,6 @@ describe('PerfReadout', () => {
     expect(text).toContain('| Draw calls, last 3 s | 0 (0 frames) | 0 while resting |');
     expect(screen.getByRole('button', { name: 'Copied' })).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
-    // Copying asked the governor for nothing: no frame.
     expect(governor.perf().frames).toBe(frames);
     act(() => void vi.advanceTimersByTime(2000));
     expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy();
