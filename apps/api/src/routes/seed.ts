@@ -16,16 +16,9 @@ import { homeStore } from '../db/homes';
 import { exportSeed, syncSeeds } from '../db/seed-sync';
 import { problem } from '../core/errors';
 
-/** Every deploy applies git's seed again (docs/deployment.md § The seed comes from git). */
 export const SEED_REPLACED_ON_DEPLOY =
   '299 - "Replaced from data/homes/<home>.seed.json on the next deploy"';
 
-/**
- * A home's seed: the placements, opening overrides and notes in the canonical seed format.
- * `GET` exports the environment's state (what `seed.sh <env> export` writes to git); `PUT`
- * imports a seed the way the release job applies git's, with history rows by `system` named
- * `seed import by <who>`.
- */
 export const seedRoutes =
   (db: Db, config: Pick<Config, 'agentUsernames'>): FastifyPluginAsyncZod =>
   async (app) => {
@@ -35,9 +28,7 @@ export const seedRoutes =
       return found;
     };
 
-    // Text, so the file in git is byte for byte what the api answers.
     app.get('/homes/:homeId/seed', { schema: { params: SeedParams } }, async (request, reply) => {
-      // Include the model: READ COMMITTED would still allow each SELECT to see a different state.
       const seed = await db.transaction(
         async (tx) => exportSeed(tx, await model(request.params.homeId, tx)),
         { isolationLevel: 'repeatable read', accessMode: 'read only' },

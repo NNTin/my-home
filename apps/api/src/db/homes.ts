@@ -19,7 +19,6 @@ const columns = (model: HomeModel) => ({
   model,
 });
 
-/** Data access for homes. Callers pass models already validated with the shared schema. */
 export function homeStore(db: Db) {
   return {
     async list(limit: number): Promise<HomeSummary[]> {
@@ -37,16 +36,11 @@ export function homeStore(db: Db) {
       return rows.map(toSummary);
     },
 
-    /**
-     * The stored model, re-parsed so keys come back in schema order (jsonb reorders them) and
-     * documents written by an older schema fail loudly instead of reaching the viewer.
-     */
     async get(id: string): Promise<HomeModel | undefined> {
       const [row] = await db.select({ model: homes.model }).from(homes).where(eq(homes.id, id));
       return row && HomeModel.parse(row.model);
     },
 
-    /** Inserts the model unless a home with its id exists; returns whether it was inserted. */
     async insert(model: HomeModel): Promise<boolean> {
       const rows = await db
         .insert(homes)
@@ -56,7 +50,6 @@ export function homeStore(db: Db) {
       return rows.length > 0;
     },
 
-    /** Replaces an existing home; returns false when there is none. */
     async replace(model: HomeModel): Promise<boolean> {
       const rows = await db
         .update(homes)
@@ -66,7 +59,6 @@ export function homeStore(db: Db) {
       return rows.length > 0;
     },
 
-    /** Inserts or replaces; returns `created` or `replaced`. */
     async upsert(model: HomeModel): Promise<'created' | 'replaced'> {
       if (await this.insert(model)) return 'created';
       await this.replace(model);

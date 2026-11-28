@@ -18,7 +18,6 @@ import type { Config } from '../core/config';
 import type { Db } from '../db/types';
 import { useStore } from '../db/uses';
 
-/** Who am I (the recorded actor), where-used, and the history of a use with its undo. */
 export const useRoutes =
   (
     db: Db,

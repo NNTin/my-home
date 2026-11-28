@@ -1,7 +1,5 @@
 import { build } from 'esbuild';
 
-// Bundle our own code (including the workspace package @my-home/shared, which ships TS
-// source) and keep every npm dependency external; they are installed in the runtime image.
 const externalNpmPackages = {
   name: 'external-npm-packages',
   setup(b) {

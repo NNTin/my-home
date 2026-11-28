@@ -28,12 +28,7 @@ const toNote = (row: NoteRow): Note =>
     updatedAt: row.updatedAt.toISOString(),
   });
 
-/**
- * Notes on types (environment-wide) and uses (per home), in `userdata.notes`. Anyone may edit or
- * delete any note; a deleted note keeps its row (`deleted_at`) and is never listed again.
- */
 export function noteStore(db: Db) {
-  /** The home a note belongs to: none for a type, the given one for a use. */
   const scope = (subject: Subject, homeId: string | null | undefined) => {
     if (subject.kind === 'type') {
       if (homeId != null) {
@@ -54,7 +49,6 @@ export function noteStore(db: Db) {
   const active = (id: string) => and(eq(notes.id, id), isNull(notes.deletedAt));
 
   return {
-    /** Oldest first. */
     async list(subject: Subject, homeId: string | undefined): Promise<Note[]> {
       const home = subject.kind === 'type' ? null : scope(subject, homeId);
       const rows = await db
@@ -72,7 +66,6 @@ export function noteStore(db: Db) {
       return rows.map(toNote);
     },
 
-    /** 400 for an unknown type, 404 for an unknown home or a use that is not in it. */
     async create(body: z.output<typeof CreateNoteBody>, actor: ResolvedActor): Promise<Note> {
       const homeId = scope(body.subject, body.homeId);
       if (body.subject.kind === 'type' && !catalog.get(body.subject.id)) {
@@ -116,7 +109,6 @@ export function noteStore(db: Db) {
       return toNote(row);
     },
 
-    /** Soft delete; a note that is already deleted is a 404. */
     async remove(id: string, actor: ResolvedActor): Promise<void> {
       const rows = await db
         .update(notes)

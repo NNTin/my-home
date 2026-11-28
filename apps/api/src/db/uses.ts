@@ -42,7 +42,6 @@ import {
 
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
 
-/** "Ground floor · Kitchen", "First floor · roof", the outbuilding's name, "Outside". */
 function whereOf(model: HomeModel, use: ModelUse): string {
   const level = model.levels.find((l) => l.id === use.levelId);
   switch (use.placement) {
@@ -70,7 +69,6 @@ const withStatus = (use: Omit<Use, 'status'>): Use => ({
   status: use.problems.length > 0 ? 'needs-attention' : 'ok',
 });
 
-/** A git use with its override (if any). */
 function gitUse(homeId: string, model: HomeModel, use: ModelUse, o?: OpeningOverrideRow): Use {
   const type = catalog.get(use.typeId)!;
   const { values, ignored } = effectiveParams(type, o?.params);
@@ -97,7 +95,6 @@ function gitUse(homeId: string, model: HomeModel, use: ModelUse, o?: OpeningOver
   });
 }
 
-/** An override whose use id is no longer in the model. */
 function orphanOverride(homeId: string, o: OpeningOverrideRow): Use {
   const type = catalog.get(o.typeId);
   return withStatus({
@@ -119,10 +116,6 @@ function orphanOverride(homeId: string, o: OpeningOverrideRow): Use {
   });
 }
 
-/**
- * A placement; problems when its type, level or room is gone, its wall or ceiling is gone, or it
- * does not fit its room or under its ceiling.
- */
 function placementUse(model: HomeModel, p: PlacementRow): Use {
   const type = catalog.get(p.typeId);
   const level = model.levels.find((l) => l.id === p.levelId);
@@ -162,7 +155,6 @@ function placementUse(model: HomeModel, p: PlacementRow): Use {
     name: p.name,
     levelId: p.levelId,
     roomIds: p.roomId === null ? [] : [p.roomId],
-    // Outside every room: the outdoor area it stands in ("Souterrain · Souterrain patio").
     where: [
       level?.name ?? p.levelId,
       room?.name ?? (p.roomId === null ? outdoorAreaAt(model, p.x, p.z)?.name : undefined),
@@ -178,10 +170,6 @@ function placementUse(model: HomeModel, p: PlacementRow): Use {
   });
 }
 
-/**
- * Where-used: the uses of a home (git openings with their overrides, placements, orphans), the
- * history of a use with its undo, and the per-type usage counts of the catalogue.
- */
 export function useStore(db: Db, options: { retentionDays: number }) {
   const homeRows = homeStore(db);
   const placementRows = placementStore(db, options);
@@ -194,7 +182,6 @@ export function useStore(db: Db, options: { retentionDays: number }) {
     return found;
   };
 
-  /** Every use of a home: git uses, orphan overrides, then active placements. */
   const uses = async (homeId: string, m: HomeModel): Promise<Use[]> => {
     const overrides = await db
       .select()
@@ -217,7 +204,6 @@ export function useStore(db: Db, options: { retentionDays: number }) {
     ];
   };
 
-  /** One use, a placement in the trash included; undefined when there is no such use. */
   const useOf = async (homeId: string, m: HomeModel, useId: string): Promise<Use | undefined> => {
     const [p] = await db
       .select()
@@ -227,9 +213,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
     return (await uses(homeId, m)).find((u) => u.id === useId);
   };
 
-  /** What history needs about a use: its kind, type and current state. */
   const subject = async (homeId: string, m: HomeModel, useId: string) => {
-    // A home's own id stands for its settings (opening and placement ids never equal a home id).
     if (useId === homeId) {
       return { kind: 'home' as const, typeId: undefined, state: await settingsRows.state(homeId) };
     }
@@ -285,11 +269,6 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       return entries(homeId, await model(homeId), useId);
     },
 
-    /**
-     * Undoes one history entry field by field (see `undoPlan`) and records the undo. 409 when a
-     * field changed again later, when there is nothing to undo, or when it was already undone
-     * (also under a race: the unique index on `undoes_id`).
-     */
     async undo(
       homeId: string,
       useId: string,
@@ -361,7 +340,6 @@ export function useStore(db: Db, options: { retentionDays: number }) {
         });
       } catch (err) {
         if (isUniqueViolation(err)) {
-          // A concurrent undo of the same entry won: report the version it left behind.
           const now = await subject(homeId, m, useId);
           const [row] =
             now?.kind === 'home'
@@ -390,7 +368,6 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       return { entry: done, use: use! };
     },
 
-    /** Per type: its git uses in every stored home plus the active placements. */
     async usage(): Promise<Record<string, number>> {
       const counts: Record<string, number> = Object.fromEntries(
         catalog.types.map((t) => [t.id, 0]),
@@ -415,7 +392,6 @@ export function useStore(db: Db, options: { retentionDays: number }) {
 }
 export type UseStore = ReturnType<typeof useStore>;
 
-/** A unique-index violation (Postgres 23505), possibly wrapped by drizzle. */
 function isUniqueViolation(err: unknown): boolean {
   for (let e = err; e && typeof e === 'object'; e = (e as { cause?: unknown }).cause) {
     if ((e as { code?: unknown }).code === '23505') return true;

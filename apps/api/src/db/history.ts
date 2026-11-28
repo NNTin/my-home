@@ -12,14 +12,9 @@ import type { ResolvedActor } from '../core/actor';
 import type { Db } from './types';
 import { history, type HistoryRow } from './userdata-schema';
 
-/**
- * Who a history row is recorded for; `system` is the release job and imports (the seed's changes:
- * `system` with the name `seed`, see `SEED_ACTOR_NAME`).
- */
 export type HistoryActor =
   ResolvedActor | { actor: 'system'; source: 'default'; username: string | null };
 
-/** A transaction or the database: history rows are written in the same transaction as the change. */
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 export interface RecordInput {
@@ -33,7 +28,6 @@ export interface RecordInput {
   undoesId?: string | null;
 }
 
-/** Writes one history row; call it inside the transaction of the change it records. */
 export async function recordHistory(tx: Tx | Db, input: RecordInput): Promise<HistoryRow> {
   const [row] = await tx
     .insert(history)
@@ -54,15 +48,12 @@ export async function recordHistory(tx: Tx | Db, input: RecordInput): Promise<Hi
   return row!;
 }
 
-/** Every history row of a use, newest first. */
 export const listHistoryRows = (db: Db | Tx, homeId: string, useId: string) =>
   db
     .select()
     .from(history)
     .where(and(eq(history.homeId, homeId), eq(history.useId, useId)))
     .orderBy(desc(history.seq));
-
-// Undo: a field-level revert.
 
 type Value = UseState[keyof UseState] | string | number | undefined;
 
@@ -83,7 +74,6 @@ const read = (state: UseState, field: string): Value => {
   return state[field as (typeof SCALAR_FIELDS)[number]];
 };
 
-/** JSON with object keys sorted: jsonb reorders keys, so plain `JSON.stringify` is order-dependent. */
 const canonical = (value: unknown): string =>
   JSON.stringify(value, (_key, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
@@ -91,16 +81,13 @@ const canonical = (value: unknown): string =>
       : v,
   );
 
-/** Deep equality of JSON values, whatever their key order. */
 export const sameJson = (a: unknown, b: unknown) => canonical(a) === canonical(b);
 
 const same = (a: Value, b: Value) => sameJson(a, b);
 
-/** The state an undo starts from for a creation: the same use, removed. */
 const beforeOf = (entry: Pick<HistoryRow, 'before' | 'after'>): UseState | null =>
   entry.before ?? (entry.after ? { ...entry.after, removed: true } : null);
 
-/** The fields an entry changed: scalar fields and `params.<key>` per parameter. */
 export function changedFields(before: UseState, after: UseState): string[] {
   const fields: string[] = SCALAR_FIELDS.filter(
     (f) => after[f] !== undefined && !same(before[f], after[f]),
@@ -113,19 +100,11 @@ export function changedFields(before: UseState, after: UseState): string[] {
 }
 
 export interface UndoPlan {
-  /** The fields to set back. */
   fields: string[];
-  /** Fields changed again after the entry; the undo is refused while there are any. */
   conflicts: string[];
-  /** The use's state after the undo. */
   target: UseState;
 }
 
-/**
- * How to undo `entry` from the use's `current` state: each field the entry changed goes back to
- * its `before` value, but only if it still has the entry's `after` value. Undoing a creation
- * removes the use (into the trash); undoing a removal restores it; undoing an undo redoes.
- */
 export function undoPlan(entry: Pick<HistoryRow, 'before' | 'after'>, current: UseState): UndoPlan {
   const before = beforeOf(entry);
   const after = entry.after;
@@ -151,14 +130,12 @@ export const conflictText = (field: string) =>
 
 export interface EntryContext {
   type: CatalogType | undefined;
-  /** The use's current state (undefined when it no longer exists). */
   current: UseState | undefined;
   undoneById: string | null;
   roomName?: (roomId: string) => string | undefined;
   levelName?: (levelId: string) => string | undefined;
 }
 
-/** A history row as the api returns it, with its description and whether it can be undone now. */
 export function toHistoryEntry(row: HistoryRow, ctx: EntryContext): HistoryEntry {
   const plan = ctx.current ? undoPlan(row, ctx.current) : undefined;
   const after = row.after;

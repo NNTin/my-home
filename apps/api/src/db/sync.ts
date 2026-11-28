@@ -11,11 +11,6 @@ import { readHomeFile } from './seed';
 import { isSeedFile } from './seed-sync';
 import { useStore } from './uses';
 
-/**
- * The home files a release syncs: `names` (resolved against `folder` unless absolute) when given,
- * otherwise every `*.json` in `folder` but the seeds (`*.seed.json`), `home.json` first (the
- * viewer opens the oldest home).
- */
 export async function homeFiles(
   names: string[] | undefined,
   folder: string = homesFolder,
@@ -31,7 +26,6 @@ export async function homeFiles(
   return ordered.map((name) => join(folder, name));
 }
 
-/** Reads and validates every file before anything is written; throws on the first bad one. */
 export async function loadHomeFiles(files: string[]): Promise<HomeModel[]> {
   if (files.length === 0) throw new Error('No home files to sync');
   const models: HomeModel[] = [];
@@ -48,21 +42,14 @@ export async function loadHomeFiles(files: string[]): Promise<HomeModel[]> {
 export interface SyncResult {
   id: string;
   status: 'inserted' | 'replaced' | 'unchanged';
-  /** Uses whose state needs a look after the change (orphan overrides, misfits); never deleted. */
   needsAttention: string[];
 }
 
 export interface SyncReport {
   homes: SyncResult[];
-  /** Homes stored in the database but not synced: left alone. */
   notInGit: string[];
 }
 
-/**
- * Replaces the stored homes with `models` (or the validated `files`) in one transaction. A model
- * equal to the stored one is left as is. Homes not given are left alone, and nothing in `media`
- * or `userdata` is touched: uses that lost their opening show as needing attention.
- */
 export async function syncHomes(
   db: Db,
   input: { models: HomeModel[] } | { files: string[] },
@@ -103,7 +90,6 @@ export async function syncHomes(
   return report;
 }
 
-/** The release log's lines for a sync. */
 export function describeSync(report: SyncReport): { info: string[]; warn: string[] } {
   const info = report.homes.map(({ id, status, needsAttention: n }) => {
     const count = `${n.length} ${n.length === 1 ? 'use needs' : 'uses need'} attention`;

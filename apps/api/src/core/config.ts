@@ -7,31 +7,16 @@ const EnvSchema = z.object({
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().min(0).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  /** When set, node-postgres is used; otherwise PGlite. */
   DATABASE_URL: z.preprocess(emptyToUndefined, z.url().optional()),
-  /** PGlite data directory (relative to the api package) or `memory://`. */
   PGLITE_DIR: z.string().default('.data/pglite'),
   MIGRATE_ON_START: z.preprocess(emptyToUndefined, z.stringbool().default(true)),
   SEED_ON_START: z.preprocess(emptyToUndefined, z.stringbool().optional()),
-  /** Home file seeded on start and by `pnpm db:seed`; defaults to data/homes/home.json. */
   SEED_FILE: z.preprocess(emptyToUndefined, z.string().optional()),
-  /** Git commit of the release, reported by `GET /api/health/live`. */
   APP_COMMIT: z.preprocess(emptyToUndefined, z.string().optional()),
-  /** Allows `dist/reset.js` to drop all data. Set only for throwaway environments (staging). */
   ALLOW_DATABASE_RESET: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
-  /** `dist/release.js` drops `public` before migrating (staging); needs ALLOW_DATABASE_RESET too. */
   RESET_PUBLIC: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
-  /**
-   * Home files `dist/release.js` syncs, comma-separated; names resolve against data/homes.
-   * Default: every data/homes/*.json, home.json first.
-   */
   HOME_FILES: z.preprocess(emptyToUndefined, z.string().optional()),
-  /**
-   * Home ids `dist/release.js` removes after the sync, with their `userdata` (never photos):
-   * the clean-up of a home that left git, comma-separated. Never a synced home.
-   */
   PURGE_HOMES: z.preprocess(emptyToUndefined, z.string().optional()),
-  /** Largest accepted photo upload. Uploads are resized and re-encoded, so stored photos are smaller. */
   PHOTO_MAX_UPLOAD_BYTES: z.preprocess(
     emptyToUndefined,
     z.coerce
@@ -40,17 +25,14 @@ const EnvSchema = z.object({
       .positive()
       .default(25 * 1024 * 1024),
   ),
-  /** Days a deleted photo or photo request stays in the trash before it is purged. */
   PHOTO_TRASH_RETENTION_DAYS: z.preprocess(
     emptyToUndefined,
     z.coerce.number().positive().default(30),
   ),
-  /** Days a removed placement stays in the trash before it is purged with its history. */
   USERDATA_TRASH_RETENTION_DAYS: z.preprocess(
     emptyToUndefined,
     z.coerce.number().positive().default(30),
   ),
-  /** SSO usernames (comma-separated) whose changes are recorded as `agent`, not `owner`. */
   AGENT_USERNAMES: z.preprocess(emptyToUndefined, z.string().default('nntin-bot')),
 });
 

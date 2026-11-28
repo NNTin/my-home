@@ -63,7 +63,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     expect(lines.info).toContain('release: 1 seed file(s) valid: home');
     const rows = await historyRows();
     expect(rows.length).toBe(gitSeed.placements.length + gitSeed.openingOverrides.length);
-    // An actor the previous api can read: `system`, named `seed`.
     expect(
       rows.every(
         (r) => r.actor === 'system' && r.actorSource === 'default' && r.actorName === 'seed',
@@ -100,7 +99,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       agent,
     );
     expect(res.statusCode, res.body).toBe(201);
-    // The next number after the seed's own tall cabinets: never one the seed already uses.
     const used = gitSeed.placements
       .map((p) => /^souterrain-tall-cabinet-(\d+)$/.exec(p.id)?.[1])
       .filter((n): n is string => n !== undefined)
@@ -112,8 +110,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     await release();
     const [first, second] = gitSeed.placements;
     const window = gitSeed.openingOverrides[0]!;
-    // Edits nobody exported: a move, a new placement, a cleared override, a trashed seed
-    // placement, a new override and a note.
     const p1 = (await inject('GET', '/api/homes/home/placements')).json().items;
     const version = (id: string) => p1.find((p: { id: string }) => p.id === id).version as number;
     await inject(
@@ -173,7 +169,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     expect(lines.info.some((l) => l.startsWith('release: home "home" seed applied: '))).toBe(true);
     expect(await exported()).toBe(formatSeed(gitSeed));
 
-    // Each change is the newest history entry of its use, by `seed`, and can be undone.
     for (const id of [first!.id, second!.id, extra.json().id, window.useId]) {
       const entries = (await inject('GET', `/api/homes/home/uses/${id}/history`)).json().items;
       expect(entries[0].actor, id).toBe('system');
@@ -324,7 +319,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
           params: { frameColor: '#383e42', sashes: 2 },
         },
       ]);
-      // Type notes first, then by subject and creation.
       expect(seed.notes.map((n) => n.body)).toEqual([
         'All replaced in 2019',
         'Guest bed',
@@ -350,7 +344,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(report.typeNotes.created).toHaveLength(1);
       expect(await exported('mock-home')).toBe(first);
 
-      // Again: nothing changes, no history.
       const rows = (await historyRows('mock-home')).length;
       const again = SeedSyncReport.parse(
         (await inject('PUT', '/api/homes/mock-home/seed', seed, agent)).json(),
@@ -359,7 +352,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(again.homes[0]!.openingOverrides.set).toEqual([]);
       expect(again.typeNotes).toEqual({ created: [], updated: [], deleted: [] });
       expect((await historyRows('mock-home')).length).toBe(rows);
-      // The import records who sent it, as the seed.
       const entries = (
         await inject('GET', `/api/homes/mock-home/uses/${bed.json().id}/history`)
       ).json().items;
@@ -389,7 +381,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(placed.statusCode, placed.body).toBe(201);
       const { id, version } = placed.json();
       expect(placed.json().params).toEqual({ finish: 'wood.veneer' });
-      // The default finish is not stored: a use only holds what it changes.
       const plain = await inject('POST', url, { ...shelf, position: { x: 2, z: -3.675 } }, agent);
       expect(plain.json().params).toEqual({});
 
@@ -398,7 +389,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(seed.placements.map((p) => p.params)).toEqual([{ finish: 'wood.veneer' }, {}]);
       expect(seedIssues(seed, mockHome)).toEqual([]);
 
-      // Into a fresh database: the choice is there again, and the export is the same bytes.
       await clearUserdata(ctx);
       expect((await inject('PUT', '/api/homes/mock-home/seed', seed, agent)).statusCode).toBe(200);
       expect(await exported('mock-home')).toBe(first);
@@ -407,7 +397,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
         finish: 'wood.veneer',
       });
 
-      // Changed in the app after the export, the import puts the exported choice back.
       const current = items.find((p: { id: string }) => p.id === id).version;
       expect(current).toBe(version);
       const changed = await inject(
@@ -423,7 +412,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(report.homes[0]!.placements.updated).toEqual([id]);
       expect(await exported('mock-home')).toBe(first);
 
-      // A seed that names a finish the type does not offer does not fit: nothing is written.
       for (const finish of ['wood.oak-laminate', 'wood.mahogany']) {
         const bad = structuredClone(seed);
         bad.placements[0]!.params = { finish };
@@ -462,14 +450,12 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(seed.placements).toEqual([]);
       expect(seed.notes).toEqual([]);
       expect(seedIssues(seed, mockHome)).toEqual([]);
-      // Export → import → export: valid, identical, and the note survives (it is not in scope).
       const imported = await inject('PUT', '/api/homes/mock-home/seed', seed, agent);
       expect(imported.statusCode, imported.body).toBe(200);
       expect(SeedSyncReport.parse(imported.json()).homes[0]!.notes.deleted).toEqual([]);
       expect(await exported('mock-home')).toBe(first);
       const [kept] = await ctx.database.db.select().from(notes).where(eq(notes.id, note.json().id));
       expect(kept!.deletedAt).toBeNull();
-      // Restored, the bed and its note are exported again.
       await inject(
         'POST',
         `/api/homes/mock-home/placements/${bed.json().id}/restore`,

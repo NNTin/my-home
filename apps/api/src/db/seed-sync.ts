@@ -34,26 +34,16 @@ import {
 
 const LAYOUTS_SOURCE = 'layouts';
 
-/**
- * The actor of every change the release job's seed sync makes: `system` named `seed`, values the
- * previous api version can read (no new `Actor` value).
- */
 export const SEED_ACTOR: HistoryActor = {
   actor: 'system',
   source: 'default',
   username: SEED_ACTOR_NAME,
 };
 
-/** `home.json` → `home.seed.json`: a home's seed lives next to its home file. */
 export const seedFileOf = (homeFile: string) => homeFile.replace(/\.json$/, '.seed.json');
 
-/** Whether a file in `data/homes` is a seed (not a home file). */
 export const isSeedFile = (name: string) => name.endsWith('.seed.json');
 
-/**
- * Reads and validates a seed file against its home model and the catalogue; `undefined` when the
- * file does not exist. Throws on an unreadable, invalid or mismatching seed.
- */
 export async function readSeedFile(file: string, model: HomeModel): Promise<HomeSeed | undefined> {
   let text: string;
   try {
@@ -87,20 +77,9 @@ const toSeedNote = (row: NoteRow): SeedNote => ({
   updatedAt: row.updatedAt.toISOString(),
 });
 
-/**
- * The use ids whose notes the seed holds: the uses in the home model and the given (active or
- * seed) placements. Notes on anything else (a placement in the trash, a use that left the model)
- * are outside the seed: never exported, never changed by a sync, so they come back with a restore.
- */
 const noteScope = (model: HomeModel, placementIds: Iterable<string>) =>
   new Set([...modelUses(model).map((u) => u.id), ...placementIds]);
 
-/**
- * The environment's state of a home in seed form (canonical): its active placements, its
- * overrides with params (an emptied override row is the same as none), the active notes on its
- * model uses and active placements (`noteScope`) and the active type notes (environment-wide).
- * It always passes `seedIssues` for the same model, as far as the stored data is valid.
- */
 export async function exportSeed(db: Db | Tx, model: HomeModel): Promise<HomeSeed> {
   const homeId = model.id;
   const placed = await db
@@ -153,7 +132,6 @@ export type NoteChanges = SeedNoteChanges;
 
 const noteChanges = (): NoteChanges => ({ created: [], updated: [], deleted: [] });
 
-/** How many things a sync changed. */
 export const seedChangeCount = (c: SeedChanges | NoteChanges): number =>
   'homeId' in c
     ? Object.values(c.placements).flat().length +
@@ -161,7 +139,6 @@ export const seedChangeCount = (c: SeedChanges | NoteChanges): number =>
       seedChangeCount(c.notes)
     : c.created.length + c.updated.length + c.deleted.length;
 
-/** The state a seed placement gives a use, its room derived from the position. */
 const seedState = (model: HomeModel, p: SeedPlacement): UseState => ({
   name: p.name,
   params: p.params,
@@ -191,7 +168,6 @@ async function syncPlacements(
   const wanted = new Set(seed.placements.map((p) => p.id));
   const now = new Date();
 
-  // Every seed id counts as issued, so the app never hands one out again.
   if (seed.placements.length > 0) {
     await tx
       .insert(issuedIds)
@@ -251,7 +227,6 @@ async function syncPlacements(
     (restored ? changes.restored : changes.updated).push(p.id);
   }
 
-  // Active placements the seed does not have go to the trash: restorable, and in the history.
   for (const row of rows) {
     if (wanted.has(row.id) || row.removedAt !== null) continue;
     const [removed] = await tx
@@ -312,7 +287,6 @@ async function syncOverrides(
     await write(o.useId, o.typeId, o.params);
     changes.set.push(o.useId);
   }
-  // An override the seed does not have is emptied; the row, its version and history stay.
   for (const row of rows) {
     if (wanted.has(row.useId) || Object.keys(row.params).length === 0) continue;
     await write(row.useId, row.typeId, {});
@@ -320,12 +294,6 @@ async function syncOverrides(
   }
 }
 
-/**
- * Makes the notes of one home's uses (`homeId`, limited to the subjects in `scope`) or the type
- * notes (`homeId` null) match `wanted`: missing ones are created with the seed's id, author and
- * times, differing ones overwritten (a deleted one comes back), and active ones not in the seed
- * soft-deleted. Notes have no history.
- */
 async function syncNotes(
   tx: Tx,
   homeId: string | null,
@@ -389,20 +357,6 @@ export interface SeedInput {
   seed: HomeSeed;
 }
 
-/**
- * Makes each home's `userdata` match its seed, in one transaction (validate the seeds first, with
- * `readSeedFile` or `seedIssues`):
- * - placements: missing ones are created with the seed's id, differing ones updated (one in the
- *   trash is restored), active ones not in the seed moved to the trash; every seed id is added
- *   to `issued_ids`;
- * - opening overrides: set to the seed's params, those not in the seed emptied;
- * - notes on the homes' uses, and the type notes (the union of the seeds' type notes): created,
- *   overwritten or soft-deleted.
- * Every placement and override change writes a history row by `actor` (default: `SEED_ACTOR`, `system` named `seed`). An
- * unchanged seed changes nothing and writes no history. Photos, photo requests, history, the
- * home settings and other homes are not touched. Each synced home's one-time layout import is
- * claimed, so it never adds placements the seed does not have.
- */
 export async function syncSeeds(
   db: Db,
   inputs: SeedInput[],
@@ -456,7 +410,6 @@ export async function syncSeeds(
   });
 }
 
-/** The release log's lines for a seed sync. */
 export function describeSeedSync(report: SeedSyncReport): string[] {
   const list = (label: string, ids: string[]) =>
     ids.length > 0 ? [`${label} ${ids.length} (${ids.join(', ')})`] : [];

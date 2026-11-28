@@ -155,7 +155,6 @@ describe('photo requests API', () => {
     });
     expect((await inject('GET', `/api/photos/${photo.id}`)).json().requestId).toBe(request.id);
 
-    // A photo in the trash no longer counts as an answer.
     await inject('DELETE', `/api/photos/${photo.id}`);
     expect((await get(request.id)).photoIds).toEqual([]);
   });
@@ -171,10 +170,8 @@ describe('photo requests API', () => {
     expect(fulfilled).toMatchObject({ status: 'fulfilled', photoIds: [photo.id] });
     expect(fulfilled.closedAt).not.toBeNull();
 
-    // Unlinking leaves the request closed; only the owner reopens it.
     await patch(null);
     expect(await get(request.id)).toMatchObject({ status: 'fulfilled', photoIds: [] });
-    // A cancelled request stays cancelled when a photo is linked to it.
     const cancelled = await create({ reason: 'No longer needed' });
     await inject('POST', `/api/photo-requests/${cancelled.id}/cancel`);
     await patch(cancelled.id);
@@ -183,7 +180,6 @@ describe('photo requests API', () => {
 
   it('never counts a photo of another home as an answer', async () => {
     const request = await create();
-    // Request ids on photos are soft references: another home's photo may carry this id.
     const foreign = await upload(request.id, 'another-home');
     expect(foreign.requestId).toBe(request.id);
     expect(await get(request.id)).toMatchObject({ status: 'open', photoIds: [] });
@@ -197,7 +193,6 @@ describe('photo requests API', () => {
     expect(patched.statusCode).toBe(200);
     expect(await get(request.id)).toMatchObject({ status: 'open', photoIds: [] });
 
-    // A photo of the request's own home still counts, next to the foreign ones.
     const own = await upload(request.id);
     expect(await get(request.id)).toMatchObject({ status: 'fulfilled', photoIds: [own.id] });
     const listed = ListPhotoRequestsResponse.parse(
@@ -216,7 +211,6 @@ describe('photo requests API', () => {
     expect(await list()).toEqual([]);
     expect(await list('?status=cancelled')).toEqual([request.id]);
 
-    // A photo for a closed request is stored but does not change its status.
     await upload(request.id);
     expect((await get(request.id)).status).toBe('cancelled');
 
@@ -281,7 +275,6 @@ describe('photo requests API', () => {
       });
       const post = (payload: object) =>
         inject('POST', '/api/homes/mock-home/photo-requests', { reason: 'x', ...payload });
-      // A type is no place, and an unknown use has no room.
       expect((await post({ subject: { kind: 'type', id: 'window.casement' } })).statusCode).toBe(
         400,
       );
@@ -324,7 +317,6 @@ describe('photo requests API', () => {
       const linked = Photo.parse((await inject('GET', `/api/photos/${other.id}`)).json());
       expect(linked.subjects.map((s) => s.id)).toEqual(['window.casement']);
 
-      // Linking through PATCH does the same, and a request without a subject adds nothing.
       const plain = await create();
       const third = await upload();
       await ctx.app.inject({

@@ -26,11 +26,12 @@ export function loggerOptions(config: Config): LoggerOptions {
   };
 }
 
+const MAX_BODY_BYTES = 10 * 1024 * 1024;
+
 export async function buildApp(config: Config, database: Database, logger: Logger) {
-  // Home documents are a few hundred kB; leave head-room for detailed real-world models.
   const app = Fastify({
     loggerInstance: logger,
-    bodyLimit: 10 * 1024 * 1024,
+    bodyLimit: MAX_BODY_BYTES,
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

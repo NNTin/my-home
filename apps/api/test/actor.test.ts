@@ -28,7 +28,6 @@ describe('resolveActor', () => {
       username: null,
     });
     expect(resolveActor({ 'x-my-home-actor': 'Owner' }, config).actor).toBe('owner');
-    // A client cannot claim to be an agent (or the owner) past the SSO identity.
     expect(
       resolveActor({ 'x-authentik-username': 'the-owner', 'x-my-home-actor': 'agent' }, config),
     ).toMatchObject({ actor: 'owner', source: 'identity' });

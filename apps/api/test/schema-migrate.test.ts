@@ -68,7 +68,6 @@ describe.each([
       `alter table ${schema}.test_checksum add column if not exists changed text;`,
     );
     const before = await snapshot();
-    // Pending SQL would fail with division by zero if it ran before the checksum preflight.
     await expect(migrate(database.db, [pending, changed])).rejects.toThrow(
       `Migration checksum mismatch for ${schema}/${original.tag}`,
     );

@@ -11,20 +11,6 @@ export interface ReleaseLog {
   warn(line: string): void;
 }
 
-/**
- * The pre-deploy hook (`dist/release.js`) on every environment:
- * 1. read and validate every home file and its seed (`<home>.seed.json`, against the home and the
- *    catalogue), and reject any `PURGE_HOMES` id in the synced models: bad configuration fails
- *    the release before anything is written, so Helm aborts the upgrade and the old pods keep serving;
- * 2. with `RESET_PUBLIC` (staging, guarded by `ALLOW_DATABASE_RESET`), drop `public` and the
- *    drizzle journal; `media` and `userdata` are never touched;
- * 3. migrate `public`, `media` and `userdata`;
- * 4. sync the homes from git in one transaction (`syncHomes`). Nothing is deleted;
- *    then make each home's placements, opening overrides and notes match its seed, in one
- *    transaction (`syncSeeds`, history by `system` named `seed`); a home without a seed file is left alone;
- * 5. purge the homes named in `PURGE_HOMES` (a home that left git, e.g. the staging mock home):
- *    the stored home and its `userdata`, logged; photos are only listed, never deleted.
- */
 export async function runRelease(
   database: Database,
   config: Pick<

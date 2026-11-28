@@ -59,7 +59,6 @@ describe('describeChanges', () => {
         { params: { sashes: 2 } },
       ),
     ).toEqual([{ field: 'params.frameColor', text: 'frame colour #383e42 → #f7f7f5 (default)' }]);
-    // A shutter's box is a choice (its label), how far it is closed a percentage.
     expect(
       describeChanges(
         window,
@@ -130,7 +129,6 @@ describe('history and undo', () => {
       params: { sashes: 2 },
     });
     expect(await historyRows()).toBe(5);
-    // Rejected writes and no-op patches record nothing.
     await patch(bed.id, { version: 1, name: 'stale' });
     await patch(bed.id, { version: 4, params: { width: 1.8 } });
     expect(await historyRows()).toBe(5);
@@ -158,7 +156,6 @@ describe('history and undo', () => {
     });
     expect((await inject('GET', '/api/homes/nope/uses/x/history')).statusCode).toBe(404);
     expect((await inject('GET', `${home}/uses/nope/history`)).statusCode).toBe(404);
-    // A git use without any change yet has an empty history.
     expect(await historyOf('souterrain-bedroom-window')).toEqual([]);
   });
 
@@ -167,7 +164,7 @@ describe('history and undo', () => {
     await patch(bed.id, { version: 1, params: { width: 1.8 } });
     await patch(bed.id, { version: 2, name: 'Guest bed' });
     const [rename, resize] = await historyOf(bed.id);
-    expect(resize!.canUndo).toBe(true); // the rename touched another field
+    expect(resize!.canUndo).toBe(true);
 
     const res = await undo(bed.id, resize!.id);
     expect(res.statusCode, res.body).toBe(200);
@@ -213,7 +210,6 @@ describe('history and undo', () => {
     expect(removed.use.removedAt).not.toBeNull();
     expect(removed.entry.changes.map((c) => c.text)).toEqual(['moved to the trash']);
 
-    // Undo the undo: back out of the trash.
     const redone = UndoResponse.parse((await undo(bed.id, removed.entry.id)).json());
     expect(redone.use.removedAt).toBeNull();
 

@@ -1,5 +1,4 @@
 # syntax=docker/dockerfile:1
-# Build context: repository root (docker build -f apps/api/Dockerfile .)
 ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-slim AS base
@@ -34,16 +33,12 @@ COPY apps/api/package.json ./apps/api/
 COPY apps/api/drizzle ./apps/api/drizzle
 COPY apps/api/media-migrations ./apps/api/media-migrations
 COPY apps/api/userdata-migrations ./apps/api/userdata-migrations
-# Home files seeded on start (SEED_ON_START, SEED_FILE); resolved from dist/ as ../../../data.
 COPY data/homes ./data/homes
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 WORKDIR /app/apps/api
-# Writable PGlite directory, used only when DATABASE_URL is unset.
 RUN mkdir .data && chown node:node .data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
-# Migrations run at start-up (MIGRATE_ON_START=true by default); `node dist/migrate.js`
-# runs them as a separate step instead.
 CMD ["node", "dist/server.js"]

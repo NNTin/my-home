@@ -48,7 +48,6 @@ describe('where-used and the catalogue', () => {
     const bed = await place({});
     const removed = await place({ typeId: 'furniture.chair' });
     await inject('DELETE', `/api/homes/mock-home/placements/${removed.id}?version=1`);
-    // Orphans: an override of a use git no longer has, and a placement whose room is gone.
     await ctx.database.db.insert(openingOverrides).values({
       homeId: 'mock-home',
       useId: 'old-window',

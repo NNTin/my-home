@@ -25,9 +25,7 @@ try {
   }
   await app.listen({ host: config.host, port: config.port });
 
-  // Photos and requests deleted longer ago than the retention period leave the trash for good.
   const photos = photoStore(database.db, { retentionDays: config.photoTrashRetentionDays });
-  // Placements removed longer ago leave theirs with their history (their ids are never reused).
   const placements = placementStore(database.db, {
     retentionDays: config.userdataTrashRetentionDays,
   });

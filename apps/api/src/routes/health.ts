@@ -6,8 +6,6 @@ import type { Database } from '../db/client';
 export const healthRoutes =
   (database: Database, config: Pick<Config, 'commit'>): FastifyPluginAsyncZod =>
   async (app) => {
-    // Liveness: answers as long as the process serves requests. It must not depend on the
-    // database, so a database outage marks the api not-ready (/health) without restarting it.
     app.get('/health/live', { schema: { response: { 200: LiveResponse } } }, async () => ({
       status: 'ok' as const,
       uptime: process.uptime(),
@@ -36,7 +34,6 @@ export const healthRoutes =
           return reply.code(503).send({
             status: 'error',
             uptime,
-            // Details are logged above; never expose driver messages to callers.
             db: { status: 'error', driver: database.driver, error: 'database unavailable' },
           });
         }

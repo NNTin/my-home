@@ -7,9 +7,6 @@ import { testSeedFiles } from './fixtures';
 
 const url = '/api/homes/mock-home/placements';
 
-// The mock home's kitchen: x 1.5…5, z -4…0.5, its back wall's face at z = -3.85 (30 cm wall
-// on z = -4), the ceiling at 2.50. A 35 cm wall cabinet against it, turned 0, stands at
-// z = -3.675; a 60 cm base cabinet at z = -3.55.
 const WALL_CABINET_Z = -3.85 + 0.35 / 2;
 
 describe('wall- and ceiling-mounted placements', () => {
@@ -92,7 +89,6 @@ describe('wall- and ceiling-mounted placements', () => {
     });
     expect(high.statusCode).toBe(422);
     expect(high.json().message).toMatch(/reaches above the ceiling at 250\.0 cm/);
-    // A wall cabinet may also stand on the floor.
     const floor = await place({
       typeId: 'kitchen.wall-cabinet',
       position: { x: 3, z: WALL_CABINET_Z },
@@ -128,7 +124,6 @@ describe('wall- and ceiling-mounted placements', () => {
     UndoResponse.parse(undo.json());
     const [back] = (await inject('GET', url)).json().items;
     expect(back).toMatchObject({ elevation: 1.33, position: { x: 3 }, version: 3 });
-    // The same elevation again writes nothing.
     const same = Placement.parse(
       (await patch({ ...back, version: 3 }, { elevation: 1.33 })).json(),
     );

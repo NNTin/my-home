@@ -131,7 +131,6 @@ describe('homes API', () => {
         effective,
       );
 
-      // Cleared: the stored model's own value again.
       await inject('PUT', '/api/homes/mock-home/settings', {
         version: 1,
         magneticDeclination: null,
@@ -169,7 +168,6 @@ describe('homes API', () => {
       const updated = clone({ name: 'Updated', outdoorAreas: [] });
       const res = await inject('PUT', '/api/homes/mock-home', updated);
       expect(res.statusCode).toBe(200);
-      // The next deploy's sync from data/homes replaces it.
       expect(res.headers.warning).toBe(REPLACED_ON_DEPLOY);
       expect(REPLACED_ON_DEPLOY).toBe('299 - "Replaced from data/homes on the next deploy"');
       expect((await inject('GET', '/api/homes/mock-home')).json()).toEqual(updated);
@@ -206,7 +204,6 @@ describe('homes API', () => {
           { path: 'openings[2].width', message: expect.stringMatching(/only 10.3 m long/) },
         ]),
       );
-      // The stored model is untouched.
       expect((await inject('GET', '/api/homes/mock-home')).json()).toEqual(mockHome);
     });
   });
@@ -294,7 +291,6 @@ describe('homes API', () => {
       expect(updated.statusCode).toBe(400);
       expect(ApiError.parse(updated.json()).issues).toEqual(issues);
 
-      // The mock home has no room above the souterrain; a level above takes no finishes at all.
       expect(upper).toBeUndefined();
       const attic = clone();
       attic.rooms.push({

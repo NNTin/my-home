@@ -27,11 +27,6 @@ export const overrideState = (row: Pick<OpeningOverrideRow, 'params'> | undefine
   params: row?.params ?? {},
 });
 
-/**
- * Basic-parameter overrides of the uses that live in git (openings, roof windows, outbuilding
- * openings, gates), keyed by their stable id. Rows are never deleted: an empty `params` object
- * keeps the version and the history.
- */
 export function openingOverrideStore(db: Db) {
   const homes = homeStore(db);
 
@@ -46,10 +41,6 @@ export function openingOverrideStore(db: Db) {
       return rows.map(toOpeningOverride);
     },
 
-    /**
-     * Creates (`version: 0`) or replaces the override of a use in the current model. The params
-     * are validated against the use's current type and must fit its hole.
-     */
     async put(
       homeId: string,
       useId: string,
@@ -85,7 +76,6 @@ export function openingOverrideStore(db: Db) {
             ['version'],
           );
         }
-        // Nothing changes: no new version, no history (as for placements).
         if (current && current.typeId === type.id && sameJson(current.params, params))
           return current;
         const [written] = current
@@ -97,7 +87,6 @@ export function openingOverrideStore(db: Db) {
           : await tx
               .insert(openingOverrides)
               .values({ homeId, useId, typeId: type.id, params })
-              // A concurrent first PUT may have created the row since the (empty) locking select.
               .onConflictDoNothing()
               .returning();
         if (!written) {
@@ -121,7 +110,6 @@ export function openingOverrideStore(db: Db) {
       return toOpeningOverride(row);
     },
 
-    /** The locked row and its state, for an undo in `tx`. */
     async lockState(tx: Tx, homeId: string, useId: string) {
       const [row] = await tx
         .select()

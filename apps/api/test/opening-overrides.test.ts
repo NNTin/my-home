@@ -41,7 +41,6 @@ describe('opening overrides', () => {
     const stale = await put('souterrain-kitchen-window', { version: 5, params: {} });
     expect(UseConflict.parse(stale.json())).toMatchObject({ statusCode: 409, currentVersion: 1 });
 
-    // The same params again (in another key order) change nothing: no version, no history.
     const same = await put('souterrain-kitchen-window', {
       version: 1,
       params: { sashes: 2, frameColor: '#383e42' },
@@ -53,7 +52,6 @@ describe('opening overrides', () => {
     );
     expect(history.json().items).toHaveLength(1);
 
-    // An empty object keeps the row (and its version history).
     const cleared = await put('souterrain-kitchen-window', { version: 1, params: {} });
     expect(OpeningOverride.parse(cleared.json())).toMatchObject({ params: {}, version: 2 });
     const items = (await inject('GET', base)).json().items;
@@ -104,7 +102,6 @@ describe('opening overrides', () => {
   it('flags an override whose use changed type in git as needs-attention', async () => {
     await put('souterrain-patio-door', { version: 0, params: { frameColor: '#ffffff' } });
     await put('souterrain-kitchen-window', { version: 0, params: { sashes: 2 } });
-    // A later git change: the kitchen window becomes a French door, which has no sashes.
     const model = await readHomeFile(mockHomeFile);
     const changed = HomeModel.parse({
       ...model,
@@ -128,7 +125,6 @@ describe('opening overrides', () => {
     ]);
     expect(uses[0]).toMatchObject({ overrides: { sashes: 2 }, version: 1, source: 'git' });
 
-    // Writing it again adopts the new type.
     const res = await put('souterrain-kitchen-window', { version: 1, params: { leaves: 2 } });
     expect(OpeningOverride.parse(res.json())).toMatchObject({ typeId: 'door.french', version: 2 });
     expect(

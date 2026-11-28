@@ -14,7 +14,6 @@ import type { Config } from '../core/config';
 import type { Db } from '../db/types';
 import { noteStore } from '../db/notes';
 
-/** Notes on catalogue types and on uses (docs/userdata.md § Notes); the actor is recorded. */
 export const noteRoutes =
   (db: Db, config: Pick<Config, 'agentUsernames'>): FastifyPluginAsyncZod =>
   async (app) => {
