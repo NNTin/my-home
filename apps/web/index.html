@@ -7,8 +7,6 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#1d2129" />
-    <!-- Installable: opens full-screen from the home screen. The site is behind a sign-on, so the
-         manifest is fetched with the session's cookies. -->
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -17,9 +15,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="my-home" />
     <title>my-home</title>
-    <!-- The loading screen (src/loading/loading.ts): drawn before the main chunk and its CSS arrive.
-         Sakuga VFX's progress.js, then the HUD's elements (sakuga-hud), are put in <head> by the build
-         (sakuga-plugin.ts). -->
     <style>
       .boot {
         position: fixed;
@@ -28,7 +23,6 @@
         display: grid;
         place-items: center;
         background: #1d2129;
-        /* The view underneath is live: a tap is never caught by the loading screen. */
         pointer-events: none;
       }
       .boot[data-backdrop='off'] {
@@ -41,7 +35,6 @@
         box-shadow: var(--sk-sh, 6px 7px 0 #b8b3ff);
         transition: transform 0.18s ease-in;
       }
-      /* It leaves by shrinking, not by fading (packages/sakuga-vfx/AGENTS.md). */
       .boot[data-leaving] .boot-card {
         transform: scale(0);
       }

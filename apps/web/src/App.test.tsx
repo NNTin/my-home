@@ -8,7 +8,6 @@ import { mockHome } from './test/fixtures';
 import { openLevelPicker, shownScene, stubScreen } from './test/screen';
 import { WALK_SESSION_KEY } from './walk/walkSession';
 
-// jsdom has no WebGL, so the R3F canvas is replaced with a stub that exposes what it would draw.
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
 const views = async () => fireEvent.click(await screen.findByRole('button', { name: 'Views' }));
@@ -20,7 +19,6 @@ vi.mock('./scene/Scene', () => ({
   },
 }));
 
-// The piece page's inspector and the catalogue's thumbnails need WebGL too.
 vi.mock('./piece-page/Inspector', () => ({ Inspector: () => <div data-testid="inspector" /> }));
 vi.mock('./catalog-page/renderThumbnail', () => ({
   renderThumbnail: () => Promise.reject(new Error('no WebGL in jsdom')),
@@ -59,7 +57,6 @@ describe('App', () => {
     render(<App />);
     await screen.findByTestId('scene');
     expect(lastScene?.quality).toBe('fast');
-    // The URL is for this visit only.
     expect(localStorage.getItem('my-home.quality')).toBeNull();
     await views();
     const quality = within(screen.getByRole('group', { name: 'Quality' }));
@@ -108,7 +105,6 @@ describe('App', () => {
     fireEvent.click(cutaway.getByLabelText('Souterrain'));
     expect(levelsOf()).toEqual(new Set(['souterrain']));
     expect(shown()?.slabs.map((s) => s.id)).toEqual(['souterrain:floor']);
-    // The orbit target moves down into the souterrain (floor at -1.2 m, 2.5 m high).
     expect(lastScene?.target[1]).toBeCloseTo(0.05);
   });
 
@@ -189,7 +185,6 @@ describe('App', () => {
       expect(screen.getByRole('application', { name: 'Movement pad' })).toBeInTheDocument();
       expect(screen.queryByRole('region', { name: 'View controls' })).not.toBeInTheDocument();
       expect(lastScene?.walk?.view).toBe('first');
-      // The figure starts on the lowest level of the mock home, inside a room.
       expect(lastScene?.walk?.figure.current).toMatchObject({ levelId: 'souterrain', y: -1.2 });
       expect(screen.getByRole('status', { name: 'Figure location' })).toHaveTextContent(
         /· Souterrain$/,
@@ -227,7 +222,6 @@ describe('App', () => {
 
     it('saves the magnetic declination of the home from the calibration sheet', async () => {
       vi.stubGlobal('DeviceOrientationEvent', class {});
-      // The camera modes are offered on phones.
       stubScreen('portrait');
       const fetchMock = stubApi();
       render(<App />);
@@ -236,7 +230,6 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('radio', { name: /Sensors/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Calibrate' }));
       const sheet = within(screen.getByRole('region', { name: 'Calibrate the compass' }));
-      // The doors and windows of the room the figure stands in are offered as targets.
       expect(sheet.getAllByRole('button', { name: /^(Door|Window):/ }).length).toBeGreaterThan(0);
       expect(sheet.getByLabelText(/Magnetic declination/)).toHaveValue(0);
 
@@ -244,10 +237,7 @@ describe('App', () => {
       fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
       expect(await sheet.findByText('Declination saved for this home.')).toBeInTheDocument();
       const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT');
-      // A home setting on top of the model from git (which every deploy replaces), never a
-      // replace of the whole home.
       expect(puts().map(([url]) => url)).toEqual(['/api/homes/mock-home/settings']);
-      // By default the value counts as read off a chart or model.
       expect(JSON.parse(puts()[0]![1]!.body as string)).toEqual({
         version: 0,
         magneticDeclination: {
@@ -257,7 +247,6 @@ describe('App', () => {
         },
       });
 
-      // The provenance can be set to a measurement on site; the save uses the current version.
       fireEvent.change(sheet.getByLabelText('Where it is from'), { target: { value: 'measured' } });
       fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(puts()).toHaveLength(2));
@@ -266,7 +255,6 @@ describe('App', () => {
         magneticDeclination: { value: 4, source: 'measured' },
       });
       expect(puts().every(([url]) => url === '/api/homes/mock-home/settings')).toBe(true);
-      // The home as the api returns it now has the setting.
       const home = (await (await fetchMock('/api/homes/mock-home')).json()) as typeof mockHome;
       expect(home.building.magneticDeclination).toMatchObject({ value: 4, source: 'measured' });
     });
@@ -277,11 +265,8 @@ describe('App', () => {
       fireEvent.click(await screen.findByRole('button', { name: /Walk and take photos/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
       const figure = { ...lastScene!.walk!.figure.current };
-      // The shutter opens the phone's camera app: the scene stops drawing meanwhile.
       fireEvent.click(screen.getByLabelText('Take photo'));
       expect(lastScene?.paused).toBe(true);
-      // The browser throws the tab away and loads the page afresh: no React cleanup runs, and
-      // sessionStorage is all that is left.
       const kept = sessionStorage.getItem(WALK_SESSION_KEY);
       expect(JSON.parse(kept!)).toMatchObject({ homeId: 'mock-home', view: 'third' });
       first.unmount();
@@ -298,7 +283,6 @@ describe('App', () => {
       fireEvent.click(within(notice).getByRole('button', { name: 'OK' }));
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-      // The restored walk is over once left: walking again is a fresh walk, without the notice.
       fireEvent.click(screen.getByRole('button', { name: /Exit/ }));
       fireEvent.click(screen.getByRole('button', { name: /Walk and take photos/ }));
       expect(screen.getByRole('application', { name: 'Movement pad' })).toBeInTheDocument();
@@ -353,7 +337,6 @@ describe('App', () => {
     await views();
     expect(screen.getByRole('region', { name: 'View controls' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Views' })).toHaveAttribute('aria-pressed', 'true');
-    // Tools replaces Views: one surface at a time.
     await tools();
     expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
     expect(
@@ -362,7 +345,6 @@ describe('App', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tools' }));
-    // Pressed again, a trigger closes its surface.
     await views();
     await views();
     expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
@@ -389,7 +371,6 @@ describe('App', () => {
     expect(menu.getByRole('switch', { name: 'Effects' })).toBeChecked();
     expect(menu.getByRole('group', { name: 'Gestures' })).toHaveTextContent('Wheel');
     expect(menu.getByRole('group', { name: 'Keyboard shortcuts' })).toHaveTextContent('Shift+D');
-    // Status in words, as well as the badge's look.
     expect(menu.getByRole('status')).toHaveTextContent(/saved|Loading/);
     const perf = menu.getByRole('switch', { name: 'Performance readout' });
     expect(perf).not.toBeChecked();
@@ -409,15 +390,12 @@ describe('App', () => {
         name: 'Measure a distance',
       }),
     );
-    // Tools closes; the task bar takes the focus on the cross's button.
     expect(screen.queryByRole('region', { name: 'Tools' })).toBeNull();
     const bar = within(screen.getByRole('region', { name: 'Measure' }));
     expect(bar.getByRole('status')).toHaveTextContent('Pick the first point.');
     const aim = bar.getByRole('button', { name: /Pick the point under the cross/ });
     expect(document.activeElement).toBe(aim);
-    // Selection is off while measuring: the scene gets no piece or room picks.
     expect(lastScene?.pieces).toBeUndefined();
-    // A miss changes nothing and says so.
     act(() => lastScene!.measure!.onPick(undefined));
     expect(bar.getByRole('status')).toHaveTextContent('Nothing of the model there');
     act(() => lastScene!.measure!.onPick([1, -2.6, 2]));
@@ -428,7 +406,6 @@ describe('App', () => {
     expect(screen.getByRole('region', { name: 'Measure' })).toHaveTextContent(
       /y\s*\(up\)\s*−2\.60 m/,
     );
-    // The second point by the keyboard: the arrows aim the cross, the button picks under it.
     const picked: [number, number][] = [];
     lastScene!.measure!.pickRef.current = (x, y) => {
       picked.push([x, y]);
@@ -444,7 +421,6 @@ describe('App', () => {
       [1, -2.6, 2],
       [4, -2.6, 6],
     ]);
-    // Clear starts again; Escape ends the task and gives the focus back to Tools.
     fireEvent.click(bar.getByRole('button', { name: 'Clear' }));
     expect(lastScene?.measure?.points).toEqual([]);
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -474,7 +450,6 @@ describe('App', () => {
       fireEvent.keyDown(window, { key: k, ...init });
     key('?', { shiftKey: true });
     expect(screen.getByRole('group', { name: 'Keyboard shortcuts' })).toHaveAttribute('open');
-    // A selected room and an open surface: Escape closes the surface first, then clears the selection.
     const room = (await import('./builder/buildHome')).buildHome(mockHome).roomFloors[0]!;
     act(() => lastScene!.pieces!.onSelectRoom!([room.labelAt[0], room.y, room.labelAt[2]]));
     key('Escape');
@@ -490,11 +465,9 @@ describe('App', () => {
     expect(lastScene!.roomOutline).toBeDefined();
     key('Escape');
     expect(lastScene!.roomOutline).toBeUndefined();
-    // V opens Views; in a text field it is a letter.
     key('v');
     expect(screen.getByRole('region', { name: 'View controls' })).toBeInTheDocument();
     key('Escape');
-    // Shift+W walks; Escape leaves Walk.
     key('W', { shiftKey: true });
     expect(lastScene?.walk).toBeDefined();
     key('Escape');
@@ -521,7 +494,6 @@ describe('App', () => {
       expect(screen.queryByRole('application', { name: 'Movement pad' })).not.toBeInTheDocument();
       expect(sessionStorage.getItem(WALK_SESSION_KEY)).toBeNull();
       expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/catalog/usage']);
-      // The title is set in an effect, which may run a moment after the lazy page is shown.
       await waitFor(() => expect(document.title).toBe('Catalogue · my-home'));
     });
 
@@ -532,7 +504,6 @@ describe('App', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Bed' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: '← Catalogue' })).toHaveAttribute('href', '/catalog');
       expect(screen.getByTestId('inspector')).toBeInTheDocument();
-      // The title is set in an effect, which may run a moment after the lazy page is shown.
       await waitFor(() => expect(document.title).toBe('Bed · my-home'));
     });
 
@@ -548,7 +519,6 @@ describe('App', () => {
     );
 
     it('leaving the viewer mid-load for a page already loaded takes the loading screen away at once', async () => {
-      // The catalogue's chunk is loaded first, so going there later asks for nothing.
       window.history.replaceState(null, '', '/catalog');
       stubApi();
       const first = render(<App />);
@@ -558,7 +528,6 @@ describe('App', () => {
       window.history.replaceState(null, '', '/');
       render(<App />);
       await screen.findByTestId('scene');
-      // The stub scene never draws a frame: the viewer is still loading.
       expect(document.getElementById('boot')).not.toBeNull();
       await tools();
       fireEvent.click(screen.getByRole('link', { name: 'Catalogue' }));
@@ -571,7 +540,6 @@ describe('App', () => {
       stubApi();
       render(<App />);
       expect(await screen.findByRole('region', { name: 'Photos' })).toBeInTheDocument();
-      // Tools over the photos goes back to its menu.
       await tools();
       const entry = screen.getByRole('link', { name: 'Catalogue' });
       expect(entry).toHaveAttribute('href', '/catalog?home=mock-home');
@@ -583,13 +551,11 @@ describe('App', () => {
       fireEvent.click(await screen.findByRole('link', { name: /^Bed/ }));
       expect(await screen.findByRole('heading', { level: 1, name: 'Bed' })).toBeInTheDocument();
 
-      // The back button returns to the catalogue.
       act(() => {
         window.history.replaceState(null, '', '/catalog?home=mock-home');
         window.dispatchEvent(new PopStateEvent('popstate'));
       });
       fireEvent.click(await screen.findByRole('link', { name: '← Home' }));
-      // A fresh viewer: the photos panel of the first visit is not reopened.
       expect(await screen.findByTestId('scene')).toBeInTheDocument();
       expect(window.location.search).toBe('?home=mock-home');
       expect(screen.queryByRole('region', { name: 'Photos' })).not.toBeInTheDocument();
@@ -602,7 +568,6 @@ describe('App', () => {
       render(<App />);
       await tools();
       fireEvent.change(await screen.findByLabelText('Home'), { target: { value: 'tiny' } });
-      // The other home's viewer starts at rest: Tools again.
       await vi.waitFor(() => expect(shown()?.outdoorAreas).toEqual([]));
       await tools();
       await vi.waitFor(() =>

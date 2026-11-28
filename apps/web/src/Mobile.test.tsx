@@ -7,7 +7,6 @@ import { fakeApi, homeSummary } from './test/fakeApi';
 import { testPhoto, testRequest } from './test/fixtures';
 import { openLevelPicker, shownScene, stubScreen } from './test/screen';
 
-// jsdom has no WebGL, so the R3F canvas is replaced with a stub that exposes what it would draw.
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
 vi.mock('./catalog-page/renderThumbnail', () => ({
@@ -75,7 +74,6 @@ describe('phone layout', () => {
   it('shows the 3D view with a top bar and a collapsed sheet on a phone', async () => {
     await open('portrait');
     expect(viewer()).toHaveClass('mobile', 'portrait');
-    // No panel is open: only the top bar and the tabs of the sheet.
     expect(region('View controls')).not.toBeInTheDocument();
     expect(region('Furniture')).not.toBeInTheDocument();
     expect(sheet()).toHaveClass('sheet-collapsed');
@@ -92,7 +90,6 @@ describe('phone layout', () => {
     tools();
     expect(within(region('Tools')!).getByText('Mock home')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Photos (0)' })).toBeInTheDocument();
-    // The 3D view ends where the tab bar begins.
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('var(--sheet-collapsed)');
     expect(levelsOf()).toEqual(new Set(['souterrain']));
     expect(level('Souterrain')).toBeChecked();
@@ -116,7 +113,6 @@ describe('phone layout', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open the panel' }));
     expect(region('View controls')).toBeInTheDocument();
-    // Opened all the way, the sheet lies over the view, which keeps its half-open size.
     fireEvent.click(screen.getByRole('button', { name: 'Make the panel larger' }));
     expect(sheet()).toHaveClass('sheet-full');
     expect(viewer().style.getPropertyValue('--sheet-size')).toBe('100%');
@@ -138,7 +134,6 @@ describe('phone layout', () => {
     expect(level('Roof')).not.toBeChecked();
     expect(levelsOf()).toEqual(new Set(['souterrain']));
 
-    // The arrow keys move through the levels, as in any radio group.
     fireEvent.keyDown(level('Souterrain'), { key: 'ArrowLeft' });
     expect(level('Ground floor')).toBeChecked();
     expect(level('Ground floor')).toHaveFocus();
@@ -147,7 +142,6 @@ describe('phone layout', () => {
     fireEvent.keyDown(level('Souterrain'), { key: 'ArrowRight' });
     expect(level('Roof')).toBeChecked();
 
-    // Furniture is added to the level that is looked into (in edit mode).
     fireEvent.click(level('Souterrain'));
     fireEvent.click(screen.getByRole('switch', { name: 'Edit' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
@@ -173,13 +167,11 @@ describe('phone layout', () => {
 
   it('offers the quality setting in the View panel, in a phone\u2019s words, and remembers it', async () => {
     await open('portrait');
-    // A phone refines when the view is still.
     expect(lastScene?.quality).toBe('auto');
     fireEvent.click(tab(/View/));
     const quality = within(
       within(region('View controls')!).getByRole('group', { name: 'Quality' }),
     );
-    // A segmented row (sakuga-segmented): each choice is named by its words.
     expect(quality.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
       'Fast',
       'Automatic',
@@ -244,10 +236,8 @@ describe('phone layout', () => {
     let button = await photos();
     expect(button).toHaveAttribute('aria-pressed', 'false');
     expect(tab(/Requests/)).toHaveAccessibleName('Requests 1 open');
-    // No camera markers while the gallery is closed.
     expect(lastScene?.photoMarkers).toEqual([]);
 
-    // A choice closes the menu.
     fireEvent.click(button);
     expect(region('Tools')).not.toBeInTheDocument();
     expect(sheet()).toHaveClass('sheet-half');
@@ -259,7 +249,6 @@ describe('phone layout', () => {
     expect(tab(/Requests/)).toHaveAttribute('aria-selected', 'true');
     expect(within(region('Photos')!).getByText(testRequest().reason)).toBeInTheDocument();
 
-    // The same button closes the sheet again, and leaving the photos removes the markers.
     fireEvent.click(tab(/Photos/));
     button = await photos();
     expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -273,7 +262,6 @@ describe('phone layout', () => {
     await open('portrait', { photos: [testPhoto({ id: 'hallway' })] });
     tools();
     fireEvent.click(await screen.findByRole('button', { name: 'Photos (1)' }));
-    // The sheet's tabs are the only tabs.
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
 
@@ -321,12 +309,10 @@ describe('phone layout', () => {
     turn('portrait');
     expect(viewer()).toHaveClass('mobile', 'portrait');
     expect(region('View controls')).not.toBeInTheDocument();
-    // What was chosen stays chosen.
     expect(level('Souterrain')).toBeChecked();
     fireEvent.click(tab(/Furniture/));
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('50%');
 
-    // Held across, the sheet is at the side and the view keeps most of the width.
     turn('landscape');
     expect(viewer()).toHaveClass('mobile', 'landscape');
     expect(sheet()).toHaveClass('sheet-side', 'sheet-half');

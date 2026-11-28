@@ -6,7 +6,6 @@ import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
 import { Viewer } from './Viewer';
 import { saveWalkSession } from './walk/walkSession';
 
-/** A lazy page's chunk, followed by the loading screen while it comes. */
 function loadPage<T>(load: () => Promise<T>): () => Promise<T> {
   return () => {
     beginLoading('page');
@@ -19,7 +18,6 @@ function loadPage<T>(load: () => Promise<T>): () => Promise<T> {
   };
 }
 
-// The catalogue pages are chunks of their own: the viewer's first load does not grow with them.
 const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
 const PiecePage = lazy(loadPage(() => import('./piece-page/PiecePage')));
 
@@ -31,10 +29,8 @@ type State =
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-/** `?home=<id>` picks a home; otherwise the first one the API lists. */
 const homeFromUrl = () => new URLSearchParams(window.location.search).get('home');
 
-/** The 3D viewer on `/`, as it has always been. */
 function HomeViewer() {
   useDocumentTitle();
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -43,7 +39,6 @@ function HomeViewer() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    // The loading screen follows the home's data, then the view (Viewer, scene/Frame.tsx).
     beginLoading('viewer');
     (async () => {
       const { items } = await fetchHomes(signal);
@@ -63,8 +58,6 @@ function HomeViewer() {
     });
     return () => {
       controller.abort();
-      // Left before the view was in (another page, or another home): this load is over. A remount
-      // (StrictMode, a new homeId) begins a fresh one right after.
       stopLoading('viewer');
     };
   }, [homeId]);
@@ -86,7 +79,6 @@ function HomeViewer() {
           onSelectHome={selectHome}
         />
       ) : state.status === 'loading' ? null : (
-        // While it loads, the loading screen (#boot, loading/loading.ts) is the status.
         <section className="overlay" aria-label="Status">
           <h1>my-home</h1>
           {state.status === 'empty' && (
@@ -115,19 +107,13 @@ function NotFound() {
   );
 }
 
-/** A lazy page on its way: the loading screen (`loadPage`) shows its progress. */
 function PageLoading() {
   return <div className="page" />;
 }
 
-/**
- * The app's pages by address: `/` the viewer, `/catalog` the catalogue, `/catalog/<kind>/<typeId>`
- * a piece (docs/catalog.md). Leaving `/` unmounts the viewer: coming back starts a fresh view.
- */
 export function App() {
   const route = useRoute();
 
-  // A walk is kept for a reload of the viewer (the camera app), not for a visit elsewhere.
   useEffect(() => {
     if (route.page !== 'viewer') saveWalkSession(undefined);
   }, [route.page]);

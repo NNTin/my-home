@@ -1,16 +1,9 @@
 import type { EditorItem } from './item';
 
-/**
- * Undo/redo as a stack of reversible commands. A command lists per-item changes (`before`
- * missing = added, `after` missing = removed), so one implementation covers place, move, rotate,
- * delete and duplicate.
- */
-
 export interface Change {
   id: string;
   before?: EditorItem;
   after?: EditorItem;
-  /** Position in the list before the change, so undoing a delete restores the order. */
   index?: number;
 }
 
@@ -27,7 +20,6 @@ export interface History {
 export const emptyHistory: History = { past: [], future: [] };
 export const HISTORY_LIMIT = 200;
 
-/** Applies a command's changes forwards (`after`) or backwards (`before`). */
 export function applyChanges(
   items: EditorItem[],
   changes: Change[],
@@ -50,7 +42,6 @@ export function applyChanges(
   return next;
 }
 
-/** Builds a command from item lists, recording only items that actually changed. */
 export function diff(label: string, before: EditorItem[], after: EditorItem[]): Command {
   const changes: Change[] = [];
   const afterById = new Map(after.map((i) => [i.id, i]));
@@ -65,7 +56,6 @@ export function diff(label: string, before: EditorItem[], after: EditorItem[]): 
   return { label, changes };
 }
 
-/** Records a command that has already been applied; clears the redo stack. */
 export function record(history: History, command: Command, limit = HISTORY_LIMIT): History {
   if (command.changes.length === 0) return history;
   return { past: [...history.past, command].slice(-limit), future: [] };
@@ -91,12 +81,6 @@ export function redo(history: History, items: EditorItem[]) {
   };
 }
 
-/**
- * Renames item `from` to `to` in every command (the server gave a new item its stable id) and
- * fills the server's `name` into its snapshots that have none (a new item's), so a later undo or
- * redo writes to the stable id and does not clear the name. A snapshot with a name keeps it (an
- * older rename stays undoable). Pure.
- */
 export function remapId(history: History, from: string, to: string, name?: string): History {
   const item = (i: EditorItem | undefined) =>
     i && { ...i, ...(i.name === '' && name !== undefined && { name }), id: to };

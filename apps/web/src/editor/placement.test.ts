@@ -28,9 +28,7 @@ describe('placement', () => {
 
   it('keeps moves inside, sliding along the boundary', () => {
     expect(constrainMove(plan, [-3, 2.5], [-3.5, 2], square)).toEqual([-3.5, 2]);
-    // Through the west exterior wall: slides along z, x stays.
     expect(constrainMove(plan, [-3, 2.5], [-6, 2], square)).toEqual([-3, 2]);
-    // Straight out of the building: stays put.
     expect(constrainMove(plan, [-4.5, 3.5], [-6, 6], square)).toEqual([-4.5, 3.5]);
   });
 

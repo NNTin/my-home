@@ -67,10 +67,8 @@ describe('editor operations', () => {
 
   it('sizes an item from its params: a wider bed snaps and collides with its own footprint', () => {
     const wide = { width: 1.8 };
-    // Flush with the same wall: the left edge stays put, the centre moves by half the extra width.
     expect(moveItem(ctx, editorItem(), [-4, 2.2]).position.x).toBeCloseTo(-4.05);
     expect(moveItem(ctx, editorItem({ params: wide }), [-4, 2.2]).position.x).toBeCloseTo(-3.95);
-    // Two beds 1.7 m apart: 1.6 m wide they fit side by side, 1.8 m wide they overlap.
     const pair = (params: EditorItem['params']) => [
       editorItem({ id: 'a', params, position: { x: -3.6, z: 2.06 } }),
       editorItem({ id: 'b', params, position: { x: -1.9, z: 2.06 } }),
@@ -127,7 +125,6 @@ describe('editor operations', () => {
     });
     const orphan = editorItem({ levelId: 'attic', roomId: 'attic-room' });
     expect(issuesOf(ctx, orphan)).toMatchObject({ missingLevel: true, missingRoom: true });
-    // Unknown levels are skipped by collision checks and moves leave such items unchanged.
     expect(collisions(ctx, [orphan]).size).toBe(0);
     expect(moveItem(ctx, orphan, [0, 0])).toBe(orphan);
 

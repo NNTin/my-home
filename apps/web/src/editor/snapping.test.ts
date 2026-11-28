@@ -29,7 +29,6 @@ describe('grid and angle snapping', () => {
   });
 
   it('rotates by dragging around the centre', () => {
-    // From east of the centre to north of it is +90° (counter-clockwise from above).
     expect(rotationFromDrag([0, 0], [1, 0], [0, -1], 0, 0)).toBeCloseTo(Math.PI / 2);
     expect(rotationFromDrag([0, 0], [1, 0], [0.9, -0.5], 0, Math.PI / 2)).toBe(0);
   });
@@ -41,8 +40,6 @@ describe('wall snapping', () => {
   });
 
   it('moves a bed flush against the wall behind it, then into the corner', () => {
-    // Back edge at z = 1.2, 14 cm from the living/bedroom wall face (z = 1.06); 5 cm from the
-    // west wall face (x = -4.85) on the left.
     const result = snap({ position: [-4, 2.2] });
     expect(result.wallIds).toEqual(['souterrain-wall-living-bedroom', 'souterrain-wall-west']);
     expect(result.position[0]).toBeCloseTo(-4.05);
@@ -57,7 +54,6 @@ describe('wall snapping', () => {
   });
 
   it('does not turn a "back" item whose back is far from facing the wall', () => {
-    // Facing the wall (rotated 180°): its back is to the room, so it does not snap to that wall.
     expect(snap({ position: [-3, 2.2], rotationY: Math.PI }).wallIds).toEqual([]);
   });
 

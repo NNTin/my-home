@@ -3,7 +3,6 @@ import { splitWall } from '../builder/buildHome';
 import type { Vec2 } from '../geom/types';
 import { add, scale, segmentRectangle, sub } from '../geom/geometry';
 
-/** What the furniture editor needs to know about one level, in plan coordinates. */
 export interface PlanRoom {
   id: string;
   name: string;
@@ -18,15 +17,7 @@ export interface PlanWall {
   start: Vec2;
   end: Vec2;
   thickness: number;
-  /**
-   * Rectangles of the wall that furniture on the floor bumps into: everything except the space
-   * above a window's sill or a door, so items can stand under windows and doorways stay passable.
-   */
   solids: Vec2[][];
-  /**
-   * Every solid piece of the wall with its height above the floor, so raised items (a wall
-   * cabinet) bump into the pieces at their height (`findCollisions`). Absent: `solids` only.
-   */
   spans?: WallSpan[];
 }
 
@@ -39,22 +30,15 @@ export interface WallSpan {
 export interface FloorPlan {
   levelId: string;
   levelName: string;
-  /** Floor height (top of the slab), where items stand. */
   elevation: number;
   rooms: PlanRoom[];
   walls: PlanWall[];
-  /** Building footprint: the allowed area on levels without rooms. */
   footprint: Vec2[];
-  /** The outdoor areas but the roads: where outdoor pieces may stand. */
   outdoor: Vec2[][];
 }
 
 const toVec2 = (p: Point): Vec2 => [p.x.value, p.z.value];
 
-/**
- * Pieces of a wall that reach into an item's lowest 40 cm count as solid for it: for an item
- * on the floor, sills below that are obstacles, a window above it is not.
- */
 export const FURNITURE_HEIGHT = 0.4;
 
 export function floorPlan(model: HomeModel, levelId: string): FloorPlan | undefined {

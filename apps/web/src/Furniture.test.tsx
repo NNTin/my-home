@@ -7,7 +7,6 @@ import { fakeApi } from './test/fakeApi';
 import { enterEditMode } from './test/editMode';
 import { testPlacement } from './test/fixtures';
 
-// jsdom has no WebGL: the canvas is replaced by a stub exposing the furniture and its handlers.
 let lastScene: SceneProps | undefined;
 vi.mock('./scene/Scene', () => ({
   Scene: (props: SceneProps) => {
@@ -32,13 +31,11 @@ async function renderApp() {
   await vi.waitFor(() => expect(status()).not.toBe('Loading furniture…'));
 }
 
-/** Cuts away the upper levels, so furniture is added to the souterrain. */
 const showSouterrain = () => {
   fireEvent.click(openLevelPicker().getByLabelText('Souterrain'));
   fireEvent.click(screen.getByRole('button', { name: /^Level: / }));
 };
 
-/** Runs scene handlers one render at a time, as real pointer events would. */
 const scene = (...steps: ((h: SceneProps['handlers']) => void)[]) => {
   for (const step of steps) act(() => step(lastScene!.handlers));
 };
@@ -91,15 +88,12 @@ describe('furniture editor', () => {
     showSouterrain();
     place(/Chair/);
     expect(furniture()).toHaveLength(1);
-    // Typed in a field, Backspace edits the field: the item stays.
     const field = document.body.appendChild(document.createElement('input'));
     expect(fireEvent.keyDown(field, { key: 'Backspace' })).toBe(true);
     expect(furniture()).toHaveLength(1);
     field.remove();
-    // On the view, Backspace deletes it (a Mac laptop has no forward Delete), and is taken.
     expect(fireEvent.keyDown(window, { key: 'Backspace' })).toBe(false);
     expect(furniture()).toHaveLength(0);
-    // Undo, and Delete deletes it too.
     key('z', { ctrlKey: true });
     expect(furniture()).toHaveLength(1);
     const id = furniture()[0]!.id;
@@ -127,7 +121,6 @@ describe('furniture editor', () => {
         version: 1,
       }),
     ]);
-    // The server's id and name replace the temporary ones.
     expect(furniture()[0]!.id).toBe('souterrain-bed-1');
     const selected = panel().getByLabelText('Selected item');
     expect(selected).toHaveTextContent('Bedroom · Bed (Bed) in Bedroom');
@@ -168,7 +161,6 @@ describe('furniture editor', () => {
     expect(light).toMatchObject({ mounting: 'ceiling', elevation: 0 });
     expect(panel().queryByLabelText('Height above the floor in cm')).toBeNull();
     expect(panel().getByText('Hangs at the ceiling, 250 cm above the floor.')).toBeInTheDocument();
-    // Drawn at their heights: the cabinet's bottom 1.33 m and the light 2.50 m above the floor.
     const [c, l] = furniture();
     expect(l!.position[1] - c!.position[1]).toBeCloseTo(2.5 - 1.33);
   });
@@ -212,29 +204,28 @@ describe('furniture editor', () => {
         .map(([url, init]) => `${init!.method} ${url.replace(/^.*\/placements/, '')}`);
     expect(writes()).toEqual([
       'POST ',
-      `PATCH /${id}`, // one PATCH for the whole drag
+      `PATCH /${id}`,
       `PATCH /${id}`,
       'POST ',
       'DELETE /souterrain-chair-2?version=1',
     ]);
     expect(api.placements.get(id)).toMatchObject({ position: { x: -3.5, z: -2.5 }, version: 3 });
 
-    key('z', { ctrlKey: true }); // delete: restored
-    key('z', { ctrlKey: true }); // duplicate: back in the trash
-    key('z', { ctrlKey: true }); // rotate
+    key('z', { ctrlKey: true });
+    key('z', { ctrlKey: true });
+    key('z', { ctrlKey: true });
     expect(furniture()).toHaveLength(1);
     expect(furniture()[0]!.rotationY).toBe(0);
-    key('z', { ctrlKey: true }); // move
+    key('z', { ctrlKey: true });
     expect(furniture()[0]!.position).toEqual(start);
     await waitSaved();
-    // Both undos happened before the next call started: one PATCH with the latest state.
     expect(api.placements.get(id)).toMatchObject({
       rotationY: 0,
       position: { x: start[0], z: start[2] },
       version: 4,
     });
     expect(api.calls('POST', /restore$/)).toHaveLength(1);
-    key('z', { ctrlKey: true }); // place
+    key('z', { ctrlKey: true });
     expect(furniture()).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
     await waitSaved();
@@ -244,7 +235,6 @@ describe('furniture editor', () => {
     key('y', { ctrlKey: true });
     expect(furniture()[0]!.position).toEqual([-3.5, -1.2, -2.5]);
     await waitSaved();
-    // Redo restores the same placement: no new one.
     expect(api.calls('POST', /\/placements$/)).toHaveLength(2);
     expect(api.placements.get(id)?.removedAt).toBeNull();
   });
@@ -264,7 +254,7 @@ describe('furniture editor', () => {
         (h) => h.onDragEnd(),
       );
 
-    drag([x + 1, z - 0.8]); // ~39° counter-clockwise: rounds to 0 with 90° steps
+    drag([x + 1, z - 0.8]);
     expect(furniture()[0]!.rotationY).toBe(0);
     fireEvent.change(panel().getByLabelText('Rotation step'), { target: { value: '0' } });
     drag([x + 1, z - 0.8]);
@@ -336,7 +326,7 @@ describe('furniture editor', () => {
   it('reloads an item changed elsewhere (409) and says so', async () => {
     const api = fakeApi({ placements: [testPlacement()] });
     await renderApp();
-    api.touch('souterrain-bed-1', { rotationY: Math.PI }); // an agent turned it
+    api.touch('souterrain-bed-1', { rotationY: Math.PI });
     scene((h) => h.onSelect('souterrain-bed-1'));
     key('r');
     const alert = await panel().findByRole('alert', {}, { timeout: 3000 });
@@ -364,7 +354,6 @@ describe('furniture editor', () => {
     key('r');
     await vi.waitFor(() => expect(status()).toMatch(/^Not saved/), { timeout: 3000 });
     expect(panel().getByText(/too wide/)).toBeInTheDocument();
-    // The bed is back as the server has it; nothing waits in this browser.
     expect(furniture()[0]!.rotationY).toBe(0);
     expect(localStorage.getItem('my-home:placement-ops:mock-home')).toBeNull();
     await new Promise((r) => setTimeout(r, 300));
@@ -388,7 +377,6 @@ describe('furniture editor', () => {
       expect.stringContaining('type "furniture.piano" is not in the catalogue'),
       expect.stringContaining('ignored: width'),
     ]);
-    // The item on a missing level is not drawn; the others are.
     expect(furniture().map((f) => f.id)).toEqual(['gone-room', 'gone-type', 'odd-params']);
 
     showSouterrain();

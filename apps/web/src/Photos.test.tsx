@@ -6,7 +6,6 @@ import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
 import { testPhoto, testRequest } from './test/fixtures';
 
-// jsdom has no WebGL, so the R3F canvas is replaced with a stub that exposes what it would draw.
 let lastScene: SceneProps | undefined;
 vi.mock('./scene/Scene', () => ({
   Scene: (props: SceneProps) => {
@@ -61,7 +60,6 @@ async function openGallery(options: Parameters<typeof fakeApi>[0] = {}) {
     ...options,
   });
   render(<App />);
-  // The first view looks into the souterrain: these tests need the whole building in view.
   await screen.findByRole('button', { name: /^Level: / });
   fireEvent.click(openLevelPicker().getByRole('radio', { name: 'Roof' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Tools' }));
@@ -90,12 +88,10 @@ describe('photo gallery', () => {
     fakeApi({ photos: [hallway], requests: [open, done] });
     render(<App />);
     expect(await tools(/Photos \(1\), 1 requested/)).toBeInTheDocument();
-    // Closed, the gallery draws nothing into the 3D view.
     expect(markerIds()).toEqual([]);
   });
 
   it('loads every page of a large collection, so old photos stay reachable', async () => {
-    // 1,201 photos: three pages of the api. The oldest one answers a request.
     const many = Array.from({ length: 1200 }, (_, i) =>
       testPhoto({
         id: `photo-${i}`,
@@ -119,7 +115,6 @@ describe('photo gallery', () => {
     ).toEqual(expect.arrayContaining(['0', '500', '1000']));
     expect(lastScene?.photoMarkers).toHaveLength(1201);
 
-    // A date filter for the old range finds it, and so does the jump from its request.
     fireEvent.change(panel.getByLabelText('To'), { target: { value: '2025-12-31' } });
     expect(markerIds()).toEqual(['oldest']);
     fireEvent.click(panel.getByRole('button', { name: 'Clear filters' }));
@@ -133,7 +128,6 @@ describe('photo gallery', () => {
   it('does not count a deleted request as open', async () => {
     const deleted = { ...open, id: 'request-deleted', deletedAt: '2026-03-05T00:00:00.000Z' };
     const api = fakeApi({ photos: [hallway], requests: [open] });
-    // An api that hands out a deleted request with the others must not inflate the count.
     api.requests.set(deleted.id, deleted);
     const original = api.fetch.getMockImplementation()!;
     api.fetch.mockImplementation(async (url, init) => {
@@ -163,7 +157,6 @@ describe('photo gallery', () => {
     expect(markerIds()).toEqual(['garden', 'upstairs', 'kitchen', 'hallway']);
     const marker = lastScene!.photoMarkers!.find((m) => m.id === 'hallway')!;
     expect(marker.position).toEqual([0.5, 0.4, 0]);
-    // Looking along -z with a 4:3 frame: the cone opens 1.2 m in front of the camera.
     expect(marker.corners).toHaveLength(4);
     for (const corner of marker.corners) expect(corner[2]).toBeCloseTo(-1.2);
     expect(marker.corners[1]![0] - marker.corners[0]![0]).toBeCloseTo(2 * 1.2 * Math.tan(0.6));
@@ -207,7 +200,6 @@ describe('photo gallery', () => {
       '/api/photos/kitchen/image',
     );
     expect(detail.getByText(/Souterrain/)).toBeInTheDocument();
-    // Yaw π/2 looks along -x: heading 270°. No field of view stored: an upright 4:3 phone photo.
     expect(detail.getByText(/x 3.00, z -2.00, eye height 0.40 m/)).toHaveTextContent(
       'heading 270° · pitch -6° · view 55° (assumed)',
     );
@@ -263,7 +255,6 @@ describe('photo gallery', () => {
     );
     fireEvent.click(panel.getByRole('img', { name: /^Kitchen,/ }));
     expect(source()).toHaveTextContent('Heading set by hand (compass off).');
-    // An older photo without a snapshot still displays.
     fireEvent.click(panel.getByRole('img', { name: /^Old room,/ }));
     expect(source()).toHaveTextContent('no sensor data');
 
@@ -299,7 +290,6 @@ describe('photo gallery', () => {
 
     fireEvent.click(detail.getByRole('checkbox', { name: 'window' }));
     await waitFor(() => expect(api.photos.get('hallway')!.tags).toEqual(['wall', 'window']));
-    // Tag controls stay locked until both the save and its refresh finish.
     await waitFor(() => expect(detail.getByRole('checkbox', { name: 'window' })).toBeEnabled());
     expect(detail.getByRole('checkbox', { name: 'window' })).toBeChecked();
     fireEvent.click(detail.getByRole('checkbox', { name: 'wall' }));
@@ -318,7 +308,6 @@ describe('photo gallery', () => {
       fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
 
       expect(lastScene!.viewpoint).toEqual({ pose: hallway.pose, fovH: 1.2, aspect: 4 / 3 });
-      // Seen from inside: the whole building, no room names, no markers in the way.
       expect(new Set(lastScene!.scene.walls.map((w) => w.levelId)).size).toBe(3);
       expect(lastScene!.labels).toEqual([]);
       expect(markerIds()).toEqual([]);
@@ -334,13 +323,11 @@ describe('photo gallery', () => {
       fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
       const before = lastScene!.viewpoint;
 
-      // Editing the note reloads every list: the photo is a new object with the same pose.
       const detail = within(panel.getByRole('group', { name: 'Photo details' }));
       fireEvent.change(detail.getByLabelText('Note'), { target: { value: 'Still here' } });
       fireEvent.click(detail.getByRole('button', { name: 'Save note' }));
       await waitFor(() => expect(api.photos.get('hallway')!.note).toBe('Still here'));
       await waitFor(() => expect(detail.queryByRole('button', { name: 'Save note' })).toBeNull());
-      // The very same object: the camera rig is not torn down and set up again.
       expect(lastScene!.viewpoint).toBe(before);
     });
 
@@ -355,7 +342,6 @@ describe('photo gallery', () => {
       const overlay = document.querySelector<HTMLImageElement>('.photo-overlay')!;
       expect(overlay).toHaveAttribute('src', '/api/photos/hallway/image');
       expect(overlay.style.opacity).toBe('0.5');
-      // A sakuga-slider in percent (its fallback here): set it and say so, as a drag does.
       act(() => {
         const opacity = panel.getByRole('slider', { name: 'Opacity' }) as HTMLElement & {
           value: string;
@@ -365,7 +351,6 @@ describe('photo gallery', () => {
       });
       expect(overlay.style.opacity).toBe('0.8');
 
-      // Another photo, or closing the gallery, leaves the view.
       fireEvent.click(panel.getByRole('img', { name: /^Kitchen,/ }));
       expect(lastScene!.viewpoint).toBeUndefined();
       expect(document.querySelector('.photo-overlay')).toBeNull();
@@ -378,14 +363,12 @@ describe('photo gallery', () => {
     it('turns, tilts and widens the view live, then saves it into the history', async () => {
       const { api, panel } = await openGallery();
       fireEvent.click(panel.getByRole('img', { name: /^Hallway,/ }));
-      // Only while viewing from the photo's pose, where the model can be compared.
       expect(panel.queryByRole('group', { name: 'Correct the pose' })).toBeNull();
       fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
       fireEvent.click(panel.getByRole('checkbox', { name: /Lay the photo over/ }));
       const editor = within(panel.getByRole('group', { name: 'Correct the pose' }));
       expect(editor.getByRole('button', { name: 'Save pose' })).toBeDisabled();
 
-      // Heading 0 → 15° (clockwise: yaw −15°), pitch 0 → −2°, view 68.8° → 61°.
       fireEvent.change(editor.getByLabelText('Heading in degrees'), { target: { value: '15' } });
       fireEvent.click(editor.getByRole('button', { name: 'Pitch −1°' }));
       fireEvent.click(editor.getByRole('button', { name: 'Pitch −1°' }));
@@ -397,7 +380,6 @@ describe('photo gallery', () => {
       expect(live.pose.yaw).toBeCloseTo(deg(-15));
       expect(live.pose.pitch).toBeCloseTo(deg(-2));
       expect(live.fovH).toBeCloseTo(deg(61));
-      // The overlay stays over the moving view; nothing is stored yet.
       expect(document.querySelector('.photo-overlay')).not.toBeNull();
       expect(api.photos.get('hallway')!.pose).toEqual(hallway.pose);
 
@@ -407,7 +389,6 @@ describe('photo gallery', () => {
       const body = JSON.parse(String(patch![1]!.body)) as Record<string, unknown>;
       expect(Object.keys(body).sort()).toEqual(['pose', 'poseReason']);
       expect(api.photos.get('hallway')!.pose.fovH).toBeCloseTo(deg(61));
-      // The sensor snapshot is never sent: it keeps what the phone measured.
       expect(body).not.toHaveProperty('sensors');
 
       const history = within(await panel.findByRole('list', { name: 'Pose history' }));
@@ -440,7 +421,6 @@ describe('photo gallery', () => {
       expect(lastScene!.viewpoint!.pose.yaw).toBeCloseTo(deg(-1));
       fireEvent.click(editor.getByRole('button', { name: 'Reset' }));
       expect(lastScene!.viewpoint).toEqual({ pose: hallway.pose, fovH: 1.2, aspect: 4 / 3 });
-      // Leaving the view drops a change that was not saved.
       fireEvent.click(editor.getByRole('button', { name: 'Heading +1°' }));
       fireEvent.click(panel.getByRole('button', { name: 'Leave this view' }));
       fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
@@ -560,7 +540,6 @@ describe('photo gallery', () => {
       render(<App />);
       fireEvent.click(await screen.findByRole('button', { name: /Walk and take photos/ }));
 
-      // Only the open request, standing on the souterrain floor, looking where it asks.
       await waitFor(() => expect(lastScene!.requestGhosts).toHaveLength(1));
       expect(lastScene!.requestGhosts![0]).toEqual({
         id: 'request-1',
@@ -588,7 +567,6 @@ describe('photo gallery', () => {
       await waitFor(() => expect(lastScene!.walk).toBeDefined());
       expect(markerIds()).toEqual([]);
       fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
-      // The cutaway is at the figure's level, so only that level's photos show.
       await waitFor(() => expect(markerIds()).toEqual(['hallway']));
 
       act(() => lastScene!.onSelectPhoto!('hallway'));

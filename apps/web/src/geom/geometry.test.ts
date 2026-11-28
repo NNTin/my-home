@@ -15,7 +15,6 @@ const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCl
 
 describe('geometry', () => {
   it('rotates like three.js rotation.y (counter-clockwise seen from above)', () => {
-    // +90° turns local +x (east) to -z (north) and local +z (front) to +x.
     close(rotate([1, 0], Math.PI / 2), [0, -1]);
     close(rotate([0, 1], Math.PI / 2), [1, 0]);
   });
@@ -48,7 +47,6 @@ describe('geometry', () => {
     expect(convexOverlap(a, transform(a, [1.5, 0], 0))).toBe(true);
     expect(convexOverlap(a, transform(a, [2, 0], 0))).toBe(false);
     expect(convexOverlap(a, transform(a, [2.002, 0.5], 0))).toBe(false);
-    // Rotated squares: bounding boxes overlap, the shapes do not.
     expect(convexOverlap(transform(a, [0, 0], Math.PI / 4), transform(a, [2.5, 2.5], 0))).toBe(
       false,
     );

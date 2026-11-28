@@ -1,6 +1,5 @@
 import { Vector3, type Camera } from 'three';
 
-/** Where a point in the scene falls on a view of `width` x `height` pixels, if it is in front of the camera. */
 export function projectLabel(
   at: readonly [number, number, number],
   camera: Camera,

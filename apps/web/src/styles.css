@@ -1,9 +1,3 @@
-/*
- * The HUD is white paper on the scene (docs/design/hud.md §3): the Sakuga values, set here so they
- * win over the core's :where(:root). They are upstream's; the app adds the compact size (§3.3) and
- * the pages' background (§3.5). Today's native controls are drawn in paper with these values until
- * their family turns them into Sakuga elements (#168).
- */
 :root {
   --sk-card: #fff;
   --sk-ink: #1d1a4a;
@@ -17,14 +11,11 @@
   --hud-r-compact: 11px;
   --hud-bw-compact: 2.5px;
   --hud-sh-compact: 3px 4px 0 var(--sk-soft);
-  /* A panel, bar or sheet: opaque paper, the ink line (no translucency, no blur). */
   --hud-line: var(--sk-bw) solid var(--sk-ink);
   --hud-line-compact: var(--hud-bw-compact) solid var(--sk-ink);
-  /* A thin rule inside a card, between rows; dashed between groups. */
   --hud-rule: 1.5px solid var(--sk-soft);
   --hud-focus: 2.5px solid var(--sk-acc);
   --hud-page: #fff;
-  /* Light native controls: select lists, date pickers, scroll bars. */
   color-scheme: light;
   accent-color: var(--sk-pri);
 }
@@ -42,7 +33,6 @@ body {
   background: #1d2129;
   color: var(--sk-ink);
   font-family: system-ui, sans-serif;
-  /* No pull-to-refresh or rubber-band scrolling under a drag on the 3D view. */
   overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -51,14 +41,9 @@ body {
 .app {
   position: relative;
   overflow: hidden;
-  /*
-   * The visible height on a phone, where the browser's bars come and go; with the on-screen
-   * keyboard open, what it leaves free (overlay/useKeyboardViewport.ts).
-   */
   height: var(--app-height, 100dvh);
 }
 
-/* The viewer fills the app; the stage holds the 3D view and what floats on it. */
 .viewer,
 .viewer-main,
 .stage {
@@ -71,10 +56,6 @@ body {
   top: 1rem;
   left: 1rem;
   min-width: 14rem;
-  /*
-   * A long row of paper buttons ("Photos (104) · 6 open") wraps instead of widening the panel
-   * over the middle of the 3D view, where a drag or the wheel turns the camera.
-   */
   max-width: min(34rem, calc(100% - 2rem));
   padding: 0.75rem 1rem;
   border: var(--hud-line);
@@ -82,14 +63,9 @@ body {
   background: var(--sk-card);
   box-shadow: var(--sk-sh);
   font-size: 0.875rem;
-  /* Above the room names drawn over the canvas. */
   z-index: 10;
 }
 
-/*
- * A warning or an error: ink text with a pink mark, never pink text (pink is an accent, §3.2).
- * The mark is not read out (the text says what is wrong).
- */
 .overlay .error::before,
 .panel .warning::before,
 .panel .save-status.offline::before,
@@ -107,11 +83,6 @@ body {
   content: '!' / '';
 }
 
-/*
- * The old paper rules for native buttons and fields went with #168 PR 7/4: every control is a Sakuga element now, a
- * native field sits in a sakuga-field, and the sheet keeps its own bar (V9). Left in paper by their own rules: the
- * camera view's "Camera app" and "Gallery" labels around a file input (below).
- */
 .panel :is(button, select, input, textarea, summary, a):focus-visible,
 .walk-hud :is(button, select, input, textarea, a):focus-visible,
 .walk-hud .shutter:focus-within,
@@ -144,7 +115,6 @@ body {
   box-sizing: border-box;
 }
 
-/* A group: its heading in 800 italic over a dashed lavender rule (§4.2). */
 .panel fieldset {
   margin: 0.5rem 0 0;
   padding: 0.25rem 0 0.5rem;
@@ -194,7 +164,6 @@ body {
   margin: 0.25rem 0;
 }
 
-/* The Views control: the named views, what each can be set to, the backdrop. */
 .views-control output {
   font-variant-numeric: tabular-nums;
 }
@@ -218,7 +187,6 @@ body {
   color: var(--sk-ink);
 }
 
-/* A warning's box: paper with the ink line and a pink shadow. */
 .panel .conflict {
   padding: 0.25rem 0.5rem;
   border: var(--hud-line-compact);
@@ -230,11 +198,6 @@ body {
   padding-left: 1rem;
 }
 
-/* HUD compass: bottom centre between the panels; top right of the 3D view on a phone. */
-/*
- * The orientation area (HUD v2 #202, layers.md § Utility): the upper right corner, in Orbit and in Walk (the walk
- * bar leaves it free). The scene clock's entry goes below the compass when #18 supplies scene time.
- */
 .compass {
   position: absolute;
   top: calc(1rem + env(safe-area-inset-top, 0px));
@@ -256,7 +219,6 @@ body {
   display: none;
 }
 
-/* In Orbit a small compass and the collapsed map share an edge. Walk retains the full rose. */
 .viewer .compass[appearance='clear'] {
   width: 2.75rem;
   height: 2.75rem;
@@ -280,7 +242,6 @@ body {
   right: calc(1.0625rem + env(safe-area-inset-right, 0px));
 }
 
-/* Orbit's floor overview: the minimap's frame, large; at the right on a desktop, in the sheet's space on a phone. */
 .orbit-map-slot {
   position: absolute;
   inset: 0;
@@ -298,8 +259,6 @@ body {
   z-index: 21;
 }
 
-/* Room names drawn over the 3D scene, moved by RoomLabelTracker; they never take pointer events.
-   Below the stage tools and the walk controls. */
 .room-labels {
   position: absolute;
   inset: 0;
@@ -308,7 +267,6 @@ body {
   pointer-events: none;
 }
 
-/* A small paper tag: white, a 2 px ink line, no shadow, no effects (§3.4). */
 .room-label {
   position: absolute;
   top: 0;
@@ -325,7 +283,6 @@ body {
   user-select: none;
 }
 
-/* Walking: the controls lie over the canvas and only their own parts take pointer events. */
 .walk-hud {
   position: absolute;
   inset: 0;
@@ -340,7 +297,6 @@ body {
   pointer-events: auto;
 }
 
-/* Drag anywhere on the view to look around (first person). */
 .walk-look {
   position: absolute;
   inset: 0;
@@ -492,7 +448,6 @@ body {
   pointer-events: none;
 }
 
-/* The camera inside the page, over the whole walk view (see CameraView). */
 .camera-view {
   position: absolute;
   inset: 0;
@@ -561,7 +516,6 @@ body {
   align-items: center;
   min-height: 2.5rem;
   padding: 0 0.75rem;
-  /* A label around a file input, in paper: sakuga-shutter has no label variant yet (B48). */
   border: var(--hud-line-compact);
   border-radius: var(--hud-r-compact);
   background: var(--sk-card);
@@ -656,7 +610,6 @@ body {
   width: 100%;
   margin-top: 0.25rem;
   padding: 0.375rem;
-  /* 16px keeps iOS from zooming the page when the field is focused. */
   font: inherit;
   font-size: 1rem;
 }
@@ -666,7 +619,6 @@ body {
 .nudges {
   display: flex;
   flex-wrap: wrap;
-  /* 12 px: the compact controls' 44 px hit areas stay apart; centred, a host is never stretched past its face. */
   gap: 0.75rem;
   align-items: center;
   margin: 0.75rem 0;
@@ -691,8 +643,6 @@ body {
   flex: 1;
 }
 
-/* The upload's Sakuga bar (loading/SakugaProgress.tsx) on the paper sheet, with room for its
-   effects. It leaves by shrinking, not by fading. */
 .capture-progress:has(.sakuga-progress) {
   justify-content: center;
   margin: 0.5rem 0;
@@ -704,7 +654,6 @@ body {
   transform: scale(0);
 }
 
-/* The photo gallery (right-hand panel) and photos in the 3D view. */
 .photos-panel {
   width: 20rem;
   max-width: calc(100% - 2rem);
@@ -723,7 +672,6 @@ body {
   margin-top: 0.5rem;
 }
 
-/* A photo in a sakuga-card (selected: its pink shadow, §4.6); in the trash a plain paper frame. */
 .thumbnails sakuga-card {
   display: block;
   aspect-ratio: 1;
@@ -755,7 +703,6 @@ body {
   border-top: 2px dashed var(--sk-soft);
 }
 
-/* Correcting a photo's pose against the model (docs/photos.md § Correcting a pose). */
 .pose-editor {
   margin-top: 0.5rem;
 }
@@ -852,7 +799,6 @@ body {
   font-weight: 400;
 }
 
-/* "View from here": the photo over the 3D view, scaled like the matched camera expects. */
 .photo-overlay {
   position: absolute;
   inset: 0;
@@ -877,12 +823,10 @@ body {
   box-shadow: var(--hud-sh-compact);
 }
 
-/* A request to take here: the accent's shadow. */
 .walk-request {
   box-shadow: 3px 4px 0 var(--sk-acc);
 }
 
-/* Above the minimap, which sits above the camera button. */
 .walk-hud .walk-request {
   bottom: calc(15.5rem + env(safe-area-inset-bottom, 0px));
 }
@@ -891,10 +835,6 @@ body {
   display: contents;
 }
 
-/*
- * The minimap's frame (sakuga-map, §5.8, HUD v2 #202): its place and size, small and large; the element draws the
- * paper and springs between the two. Its content (the small button, the large map) fills it.
- */
 .walk-map-frame {
   position: absolute;
   right: calc(1.25rem + env(safe-area-inset-right, 0px));
@@ -1038,7 +978,6 @@ body {
   display: none;
 }
 
-/* The map on paper, in the two tones and the line: rooms paper, walls ink (§5.8). */
 .map-footprint {
   fill: #ecebff;
   stroke: var(--sk-ink);
@@ -1158,7 +1097,6 @@ body {
   margin: 0.5rem 0;
 }
 
-/* Follow mode: compass status, and the calibration sheet. */
 .walk-compass {
   padding: 0.375rem 0.625rem;
   border: var(--hud-line-compact);
@@ -1167,7 +1105,6 @@ body {
   box-shadow: var(--hud-sh-compact);
 }
 
-/* Poor accuracy: a dashed ink line and a pink mark (§5.7). */
 .walk-compass.poor {
   border-style: dashed;
 }
@@ -1206,18 +1143,12 @@ body {
   display: flex;
   flex: none;
   flex-direction: column;
-  /* Two compact icon buttons, 12 px apart: their 44 px hit areas do not overlap. */
   gap: 0.75rem;
   margin-left: auto;
 }
 
-/*
- * Phone layout (see hud/useLayoutMode.ts): a top bar, the 3D view, and one sheet with the
- * panels: at the bottom when the phone is held upright, at the side when it is held across.
- */
 .viewer.mobile {
   --sheet-collapsed: calc(3.5rem + env(safe-area-inset-bottom, 0px));
-  /* Panels scroll, but a pinch or a double tap on them does not zoom the page under the 3D view. */
   touch-action: pan-x pan-y;
   display: flex;
   flex-direction: column;
@@ -1234,7 +1165,6 @@ body {
   min-height: 0;
 }
 
-/* The 3D view ends where the sheet begins, so nothing on it lies under a panel. */
 .viewer.mobile .stage {
   bottom: var(--stage-inset, 0px);
 }
@@ -1244,7 +1174,6 @@ body {
   bottom: 0;
 }
 
-/* Phone controls float over the canvas and reserve the opposite corner for orientation. */
 .topbar {
   position: absolute;
   top: calc(0.9375rem + env(safe-area-inset-top, 0px));
@@ -1269,21 +1198,15 @@ body {
   pointer-events: auto;
 }
 
-/* Walk is a compact Sakuga element (docs/design/hud.md §4.1). */
 .topbar-row > sakuga-button {
   flex: none;
   white-space: nowrap;
 }
 
-/* The count of open requests, inside Photos (in Tools). */
 .topbar-count {
   margin-left: 0.25rem;
 }
 
-/*
- * One segmented row: the chosen one is the raised paper piece filled with the primary tone
- * (§3.2), the others a flat row inside one ink line (§5.2). Not bold, which would need more room.
- */
 .segmented button[aria-checked='true'] {
   background: var(--sk-pri);
   color: var(--sk-ink);
@@ -1300,7 +1223,6 @@ body {
   box-shadow: var(--hud-sh-compact);
 }
 
-/* A count: a pink disc with card text (§5.12). */
 .badge {
   display: inline-block;
   min-width: 1.25rem;
@@ -1317,7 +1239,6 @@ body {
   text-align: center;
 }
 
-/* The cutaway level: one row of buttons that act as radio buttons. */
 .segmented {
   display: flex;
   flex: 1 1 17rem;
@@ -1352,14 +1273,12 @@ body {
   right: 0;
   bottom: 0;
   left: 0;
-  /* Above the room names and everything else on the 3D view. */
   z-index: 20;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   height: var(--sheet-size);
   padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
-  /* A paper card with rounded top corners over the view (§5.5). */
   border-top: var(--hud-line-compact);
   border-radius: var(--sk-r) var(--sk-r) 0 0;
   background: var(--sk-card);
@@ -1375,7 +1294,6 @@ body {
   -webkit-user-select: none;
 }
 
-/* The grab mark: the bar can be dragged between the sheet's sizes. */
 .sheet-bar::before {
   position: absolute;
   top: 0.1875rem;
@@ -1418,7 +1336,6 @@ body {
   min-width: 0;
 }
 
-/* The open tab: its label in 800 italic over a primary-tone line. */
 .sheet-tabs button[aria-selected='true'] {
   box-shadow: inset 0 -3px var(--sk-pri);
   font-style: italic;
@@ -1444,7 +1361,6 @@ body {
   font-size: 1.25rem;
 }
 
-/* An arrow that points where the sheet will go: up to open, down to close. */
 .sheet-arrow {
   width: 0.625rem;
   height: 0.625rem;
@@ -1468,7 +1384,6 @@ body {
   border-top: var(--hud-rule);
 }
 
-/* At the side: a rail of tabs with the panel to its right. */
 .sheet-side {
   top: 0;
   left: auto;
@@ -1530,7 +1445,6 @@ body {
   border-left: var(--hud-rule);
 }
 
-/* A panel inside the sheet is plain content: the sheet is its box and its tab is its title. */
 .sheet .overlay {
   position: static;
   width: auto;
@@ -1550,7 +1464,6 @@ body {
   display: none;
 }
 
-/* Controls a thumb can hit, and 16px in fields so iOS does not zoom the page on focus. */
 .sheet .panel .buttons {
   gap: 0.5rem;
   margin: 0.5rem 0;
@@ -1573,7 +1486,6 @@ body {
   min-width: 0;
 }
 
-/* On and off as a switch at the end of its row, large enough for a thumb. */
 .sheet .panel .toggle {
   flex-direction: row-reverse;
   justify-content: space-between;
@@ -1586,7 +1498,6 @@ body {
   height: 1.75rem;
   margin: 0;
   box-sizing: border-box;
-  /* The CSS switch of §5.13: a paper track with the ink line, a white knob, the track primary when on. */
   border: var(--hud-line-compact);
   border-radius: 0.875rem;
   appearance: none;
@@ -1630,7 +1541,6 @@ body {
   gap: 0.375rem;
 }
 
-/* The folded groups of the View tab. */
 .toggle-group {
   margin-top: 0.5rem;
   padding: 0 0.75rem;
@@ -1639,12 +1549,10 @@ body {
   box-shadow: var(--hud-sh-compact);
 }
 
-/* Its summary, chevron and spring are the element's (sakuga-fold, §5.6). */
 .toggle-group::part(body) {
   padding-bottom: 0.5rem;
 }
 
-/* With the on-screen keyboard open, the open sheet takes all the room that is left. */
 .keyboard-open .viewer.mobile .sheet:not(.sheet-collapsed, .sheet-side) {
   height: 100%;
 }
@@ -1653,12 +1561,10 @@ body {
   display: none;
 }
 
-/* At the foot of the phone's 3D view: "Reset view" and the status chip. */
 .stage-tools {
   position: absolute;
   bottom: 0.75rem;
   right: calc(0.75rem + env(safe-area-inset-right, 0px));
-  /* Above the room names, below the hints. */
   z-index: 6;
   display: flex;
   gap: 0.75rem;
@@ -1671,7 +1577,6 @@ body {
   pointer-events: auto;
 }
 
-/* "Reset view" (a compact secondary button) and the status badge: Sakuga draws their paper. */
 .stage-tools > sakuga-button {
   flex: none;
 }
@@ -1681,10 +1586,6 @@ body {
   max-width: 100%;
 }
 
-/*
- * HUD v2 (#200, docs/design/hud-v2/layers.md § Primary): the desktop's corners. The corners take no input; only
- * their controls do, so drags, clicks and the wheel reach the 3D view through the gaps.
- */
 .hud-corner {
   position: absolute;
   z-index: 10;
@@ -1700,7 +1601,6 @@ body {
   pointer-events: auto;
 }
 
-/* The painted Edit control keeps its full hit area while its label matches the clear HUD. */
 .sk-toggle-row.stage-edit {
   gap: 0.5rem;
   padding: 0.375rem 0;
@@ -1721,7 +1621,6 @@ body {
   left: 1rem;
 }
 
-/* The 44 px targets stay separate even though the chip faces are smaller. */
 .hud-level {
   position: relative;
 }
@@ -1790,7 +1689,6 @@ body {
   left: 1rem;
 }
 
-/* The mode shares the clear controls' foreground and contrasting edge. */
 .hud-mode {
   color: var(--hud-clear-ink);
   font-size: 0.875rem;
@@ -1800,7 +1698,6 @@ body {
   pointer-events: none;
 }
 
-/* The one open surface, at the right above the actions; the column itself takes no input. */
 .hud-surface {
   position: absolute;
   top: 8.5rem;
@@ -1844,7 +1741,6 @@ body {
   pointer-events: auto;
 }
 
-/* The phone's Tools menu: above the stage tools, inside the safe area. */
 .stage-tools > .tools-popover {
   position: absolute;
   top: auto;
@@ -1905,7 +1801,6 @@ body {
   gap: 0.75rem 0.5rem;
   align-items: center;
   justify-content: space-between;
-  /* 12 px between the rows' compact controls: their hit areas stay apart. */
   padding: 0.375rem 0;
   border-bottom: var(--hud-rule);
 }
@@ -1923,7 +1818,6 @@ body {
 .shortcut-slot {
   display: inline-flex;
   flex-wrap: wrap;
-  /* Compact Sakuga controls, 12 px apart: their 44 px hit areas do not overlap. */
   gap: 0.75rem;
   align-items: center;
 }
@@ -1932,7 +1826,6 @@ body {
   min-width: 2.75rem;
 }
 
-/* Clear of the last row and of the fold's edge: 12 px, the hit areas' margin. */
 .shortcuts-restore {
   margin: 0.75rem 0;
 }
@@ -2037,12 +1930,10 @@ body {
   transform: none;
 }
 
-/* A phone's bar is narrow: the axes without their directions (the readout's label and the docs say them). */
 .viewer.mobile .measure-coords dt span {
   display: none;
 }
 
-/* First-run hints, over the foot of the 3D view until dismissed. */
 .hints {
   position: absolute;
   right: 0.75rem;
@@ -2072,21 +1963,17 @@ body {
   margin-top: 0.5rem;
 }
 
-/* "Got it", a compact primary, at the right. */
 .hints .hints-ok {
   display: block;
   width: max-content;
   margin: 0.75rem 0 0 auto;
 }
 
-/* The tools of the selected furniture item, floating next to it in the 3D view. */
 .item-toolbar {
   display: flex;
-  /* 12 px: each compact tool's 44 px hit area (about 6 px past its face) is its own, not shared with its neighbour's (B26). */
   gap: 0.75rem;
   align-items: center;
   padding: 0.3125rem 0.5625rem 0.5625rem 0.3125rem;
-  /* A paper strip, compact (§4.3). */
   border: var(--hud-line-compact);
   border-radius: var(--hud-r-compact);
   background: var(--sk-card);
@@ -2099,7 +1986,6 @@ body {
 }
 
 .item-toolbar-name {
-  /* With the 12 px gaps, six tools and the name fit a 360 px phone (B26). */
   max-width: 3.5rem;
   padding: 0 0 0 0.5rem;
   overflow: hidden;
@@ -2109,17 +1995,13 @@ body {
   text-overflow: ellipsis;
 }
 
-/* Compact icon buttons (34 px, a 44 px hit area): room between them and for their hard shadow. */
 .item-toolbar > sakuga-icon-button,
 .item-toolbar > sakuga-button {
   flex: none;
 }
 
-/* The selected window, door or gate on a phone: at the top left of the 3D view, clear of the
-   compass rose in the top right corner. */
 .piece-toolbar {
   position: absolute;
-  /* Its line and padding inside its width: it stays clear of the compass. */
   box-sizing: border-box;
   top: calc(5.75rem + env(safe-area-inset-top, 0px));
   left: calc(0.75rem + env(safe-area-inset-left, 0px));
@@ -2139,12 +2021,10 @@ body {
   font-weight: 500;
 }
 
-/* Walking on a phone: controls a thumb can hit. */
 .viewer.mobile .walk-hud button {
   min-height: 2.75rem;
 }
 
-/* The calibration sheet's head stays in reach while the rest scrolls. */
 .walk-calibrate-head {
   position: sticky;
   top: 0;
@@ -2161,10 +2041,6 @@ body {
   margin-right: auto;
 }
 
-/*
- * On a phone the calibration sheet and the list of requests are sheets at the bottom, over the
- * movement pad (which neither needs), instead of a box squeezed in between the bar and the pad.
- */
 .viewer.mobile .walk-calibrate,
 .viewer.mobile .walk-requests {
   right: 0;
@@ -2173,7 +2049,6 @@ body {
   z-index: 1;
   box-sizing: border-box;
   max-width: 30rem;
-  /* Never up into the bar, which wraps to four rows (about 16 rem) on the narrowest phones. */
   max-height: min(70%, calc(100% - 16.5rem));
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   border-bottom: 0;
@@ -2213,7 +2088,6 @@ body {
   min-width: 0;
 }
 
-/* Less motion for those who ask for it: the sheet and the switches change at once. */
 @media (prefers-reduced-motion: reduce) {
   .sheet,
   .sheet-side,
@@ -2223,25 +2097,18 @@ body {
   }
 }
 
-/*
- * Pages other than the viewer (the catalogue, not found): a document that scrolls, with a header
- * that stays at the top and the safe-area insets of docs/mobile.md.
- */
 .page {
-  /* The side padding, also the header's: it reaches the edges past a notch held sideways. */
   --page-left: max(1rem, env(safe-area-inset-left));
   --page-right: max(1rem, env(safe-area-inset-right));
   box-sizing: border-box;
   min-height: 100%;
   padding: 0 var(--page-right) max(1rem, env(safe-area-inset-bottom)) var(--page-left);
-  /* A white paper page with ink text (§3.5). */
   background: var(--hud-page);
   color: var(--sk-ink);
   font-size: 1rem;
   line-height: 1.4;
 }
 
-/* Past the page's end (a scroll's bounce) is paper too, not the viewer's dark ground. */
 body:has(.page) {
   background: var(--hud-page);
 }
@@ -2283,8 +2150,6 @@ body:has(.page) {
   margin: 0 auto;
 }
 
-/* Edit mode (editMode/): the painted switch "Edit" (§5.13); a badge and a frame say that it is on. */
-
 .edit-badge {
   position: absolute;
   top: 0.75rem;
@@ -2294,7 +2159,6 @@ body:has(.page) {
   pointer-events: none;
 }
 
-/* Edit mode is the accent's case (B10): the badge's chip has a pink shadow. */
 .edit-badge::part(chip) {
   box-shadow: 3px 4px 0 var(--sk-acc);
 }
@@ -2308,10 +2172,6 @@ body:has(.page) {
   box-shadow: inset 0 0 0 3px var(--sk-acc);
 }
 
-/*
- * The ?perf=1 readout: numbers over the 3D view and over the walk controls. Only its two buttons
- * (fold, copy) take a touch; everything else lets it through.
- */
 .perf-readout {
   position: absolute;
   top: 0.5rem;
@@ -2332,17 +2192,12 @@ body:has(.page) {
   pointer-events: none;
 }
 
-/* Walking, the bar of controls is at the top: the readout goes below it, to the left edge. */
 .viewer.walking .perf-readout {
   top: 50%;
   left: calc(0.5rem + env(safe-area-inset-left, 0px));
   transform: translateY(-50%);
 }
 
-/*
- * A phone held sideways has no room below the bar: the readout stands at the foot of the view,
- * between the movement pad and the look buttons, and starts folded (PerfReadout.tsx).
- */
 @media (max-height: 500px) {
   .viewer.walking .perf-readout {
     top: auto;
@@ -2379,7 +2234,6 @@ body:has(.page) {
   white-space: nowrap;
 }
 
-/* Without a clipboard: the report, selected, to copy by hand. */
 .perf-manual {
   display: flex;
   gap: 0.4rem;
@@ -2392,12 +2246,10 @@ body:has(.page) {
   display: block;
   width: min(16rem, 60vw);
   font: inherit;
-  /* Below 16px, iOS zooms the page into a focused field. */
   font-size: 16px;
   white-space: pre;
 }
 
-/* An ink-line icon in a control's text (hud/HudIcon.tsx). */
 .hud-icon {
   display: inline-block;
   width: 1.25em;
@@ -2412,11 +2264,6 @@ body:has(.page) {
   height: 100%;
 }
 
-/*
- * The viewer's warnings (sakuga-toast kind="warn"): over the foot of the view, clear of the stage
- * tools. It never takes a touch (§8.2; B25): its host keeps its place while hidden, over the view, and
- * it leaves by itself. Walking, it sits in the middle of the screen, clear of the pad and the map.
- */
 .viewer-toast {
   position: absolute;
   bottom: 4.5rem;
@@ -2439,16 +2286,10 @@ body:has(.page) {
   bottom: auto;
 }
 
-/* A badge without Sakuga (hud/fallback.ts) shows its count as text. */
 sakuga-badge[data-count]::after {
   content: attr(data-count);
 }
 
-/*
- * A painted switch with its words (hud/SkToggle.tsx): the words left, the switch right, a 44 px row
- * (docs/design/hud.md §5.13). Its host keeps 9 px of room above for the "on" glint; the flip is drawn
- * over the page.
- */
 .sk-toggle-row,
 .panel .sk-toggle-row,
 .sheet .panel .sk-toggle-row {
@@ -2467,23 +2308,15 @@ sakuga-badge[data-count]::after {
   -webkit-user-select: none;
 }
 
-/* A control inside a sakuga-field: the field draws its frame (docs/design/hud.md §5.3). */
 .panel sakuga-field,
 .walk-hud sakuga-field {
   --sk-field-width: 100%;
 }
 
-/* The panels' lists of checkboxes: one per row. */
 .panel sakuga-checkbox.toggle {
   display: flex;
 }
 
-/* Edit in the stage tools (the phone) and on the desktop panel's header line, at the right. */
-
-/*
- * Fallbacks (hud/fallback.ts: no shadow root, when sakuga-hud did not load): an icon button shows its name,
- * and the clear appearance (HUD v2, #199) reads as the element's does: no box, an edge, focus and pressed.
- */
 sakuga-icon-button[data-fallback]::before {
   content: attr(label);
 }
@@ -2527,7 +2360,6 @@ sakuga-icon-button[data-fallback][appearance='clear'][tone='light'] {
   -webkit-text-stroke: 0;
 }
 
-/* The containers' stand-ins: a fold's summary is its button, its body gone while closed; the sheet slides. */
 sakuga-map[data-fallback] {
   box-sizing: border-box;
   overflow: hidden;

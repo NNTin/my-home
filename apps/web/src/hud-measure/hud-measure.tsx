@@ -8,25 +8,14 @@ import { sakuga, type SakugaApi } from '../hud/sakuga';
 import { hudReport, type HudContext, type Rest, type Run, type RunKind } from './report';
 import './hud-measure.css';
 
-/**
- * The HUD's measuring page, `/?hud=measure` (docs/design/hud.md §10.2), a lazy chunk. Opened on the owner's phone,
- * it runs by itself: the orbit runs on the viewer, then the page opens itself again walking (`&walk=first`) for
- * the walk runs, and ends with the numbers as a table to copy and the six words at compact size to save. Nothing
- * here is measured on the agents' machine: the numbers are the device's.
- */
-
 const RUN_MS = 5000;
 const REST_MS = 2000;
-/** Effects over the view while a run fires them. */
 const FIRE_MS = 250;
-/** The compact size (§3.3): effects at 0.7. */
 const COMPACT = 0.7;
 const WORDS = ['don', 'kachi', 'shu', 'pon', 'zuza', 'gogo'] as const;
 const KEPT = 'my-home:hud-measure';
-/** The camera's turn while orbiting, radians a second. */
 const ORBIT_SPEED = 1;
 
-/** Between the rig in the canvas and the page: one measurement at a time. */
 const bridge = {
   ready: false,
   orbiting: false,
@@ -38,7 +27,6 @@ const bridge = {
 
 const up = new Vector3(0, 1, 0);
 
-/** In the canvas: turns the camera while orbiting, and notes when each frame of the view is drawn. */
 export function MeasureRig({ governor }: { governor: FrameGovernor }) {
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
@@ -70,14 +58,12 @@ export function MeasureRig({ governor }: { governor: FrameGovernor }) {
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 const stats = () => sakuga()?.stats ?? { frames: 0, ms: 0, awake: 0, running: false };
 
-/** Waits until `test` holds, or at most `most` ms; says whether it held. */
 async function until(test: () => boolean, most = Infinity) {
   const end = performance.now() + most;
   while (!test() && performance.now() < end) await sleep(200);
   return test();
 }
 
-/** The effects have ended and the Sakuga clock has stopped (a slow device takes far longer than a phone). */
 const settled = () => until(() => !stats().running, 30_000);
 
 async function rest(when: string, unsettled = false): Promise<Rest> {
@@ -96,7 +82,6 @@ async function rest(when: string, unsettled = false): Promise<Rest> {
 const key = (type: 'keydown' | 'keyup', name: string) =>
   window.dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true }));
 
-/** A burst, a puff and a word, at compact size, somewhere over the middle of the view. */
 function fire(fx: SakugaApi, n: number) {
   const x = scrollX + innerWidth * (0.3 + 0.4 * ((n * 0.37) % 1));
   const y = scrollY + innerHeight * (0.35 + 0.3 * ((n * 0.61) % 1));
@@ -143,7 +128,6 @@ async function run(kind: RunKind, effects: boolean): Promise<Run> {
   };
 }
 
-/** The six words at compact size, each drawn on the paused Sakuga clock and copied off its canvas. */
 async function words(): Promise<{ name: string; url: string }[]> {
   const fx = sakuga();
   const front = document.querySelector<HTMLCanvasElement>('canvas.sakuga-fx');
@@ -198,7 +182,6 @@ interface Kept {
   rests: Rest[];
 }
 
-/** Over the viewer: what is being measured, then the table and the words. */
 export function MeasurePage({ walking }: { walking: boolean }) {
   const [status, setStatus] = useState('Waiting for the view…');
   const [report, setReport] = useState<string>();

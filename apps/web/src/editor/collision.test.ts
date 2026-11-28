@@ -26,7 +26,6 @@ describe('findCollisions', () => {
   });
 
   it('flags items overlapping a wall, but not flush against it', () => {
-    // The living/bedroom wall runs along z = 1 and is 12 cm thick.
     expect(findCollisions([box('a', [-3, 1.2])], plan.walls).get('a')?.wallIds).toEqual([
       'souterrain-wall-living-bedroom',
     ]);
@@ -34,10 +33,8 @@ describe('findCollisions', () => {
   });
 
   it('lets items stand in a doorway but not in a window parapet', () => {
-    // Bedroom door: z 2.0-2.9 in the hall wall at x = -0.5.
     expect(findCollisions([box('a', [-0.5, 2.45], 0.3, 0.5)], plan.walls).size).toBe(0);
     expect(findCollisions([box('a', [-0.5, 3.4], 0.3, 0.5)], plan.walls).size).toBe(1);
-    // Bedroom window (sill 1.4 m) in the front wall: the wall below it is solid.
     expect(findCollisions([box('a', [-3.3, 3.9], 0.5, 0.5)], plan.walls).size).toBe(1);
   });
 });
