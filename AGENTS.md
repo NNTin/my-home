@@ -111,7 +111,8 @@ src/catalog/shapes.test.ts -u`, the flag **last**. `-u` takes the word after it:
   (`walk`, and `mobile`, `catalog`, `visual-diff` in shards; then `staging-checks-result`, the one result;
   `docs/deployment.md` § Checks on staging).
 - **Read CI instead of repeating it:** `gh pr checks <n>`, `gh run view <run-id>` (the summary has each staging
-  check's result), `gh run view --job <job-id> --log-failed`, `gh run download <run-id> -n visual-diff-<sha>`.
+  check's result; `staging-checks-result` lists every shard), `gh run view --job <job-id> --log-failed`,
+  `gh run download <run-id> -n visual-diff-<sha>`.
   Put what CI found in the pull request; do not run the same thing again here to "confirm".
 - **A push is not free either.** Every push to a pull request deploys staging and cancels the run before it.
   Collect your commits and push once, when the quick local checks pass. Do not push to see whether it compiles.
@@ -126,6 +127,9 @@ What reading CI has taught us:
   skip without the secret `NNTIN_BOT_TOKEN`; tell the owner). A pull request that changes documentation only
   (`docs-only.sh`'s allow-list) skips publish, deploy and the staging checks: `staging-checks-result` says so in its
   first line. A source file anywhere in the pull request runs everything.
+- **A staging check runs in shards** (#237): a failing shard names its parts in its summary
+  (`Shard: mobile 3/4: …`), and its "Time per part" table says where the minutes went. A shard that grew is
+  rebalanced (`docs/deployment.md` § Changing the shards), never cut short.
 - **A job's log is only available once the whole run is complete,** and GitHub re-runs one job per attempt:
   re-running jobs one by one, or while someone else does, hides the logs for a long time. Wait for the run.
 - **`gh run rerun <run> --failed` hides every job's log again** until the re-run is complete: read the logs you

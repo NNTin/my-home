@@ -134,7 +134,7 @@ seed). A rollback deploys the older commit's seed too (§ Roll back production).
 ## Checks on staging
 
 After a pull request (or a tag, or a dispatch) is deployed to staging, the CI job **`staging-checks`** runs the
-browser checks against it, one runner each, in headless Chromium:
+browser checks against it, in headless Chromium, the long ones in shards on several runners (below):
 
 | Check         | Runs                                                 | Passes when                                                                                                               |
 | ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -156,8 +156,7 @@ browser checks against it, one runner each, in headless Chromium:
   table, the shard's parts and the time of each part); the full output is the job's log. `visual-diff` uploads
   its two sets of canvas shots and the table as the artifact `visual-diff-<commit>` (kept 14 days), one folder
   per shard (`visual-diff-<commit>-shard-2-of-4/first`, `/second`, `/compare.md`): renders of the model only, no
-  UI and no photo. The
-  screenshots of the smokes are not uploaded: a piece page can show a photo.
+  UI and no photo. The screenshots of the smokes are not uploaded: a piece page can show a photo.
 - **Staging is shared and the latest deploy wins.** A check counts only if staging ran the commit before and
   after it. If another deploy came first, the job fails and says so: run it again once the commit is deployed
   (`gh run rerun <run-id> --failed`, or push again).
@@ -178,6 +177,22 @@ browser checks against it, one runner each, in headless Chromium:
 - **Agents do not run these checks from their own machine** for a pull request: they read the job
   (`gh pr checks <n>`, `gh run view <run-id>`, `gh run download <run-id> -n visual-diff-<commit>`). The scripts
   stay usable by hand for debugging one failing check.
+
+### Changing the shards
+
+The run is as long as its longest shard (about 6 minutes after the deploy, #237). When one grows:
+
+1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.
+2. Refresh `shard-weights.json` from that run's tables. A new part (a new piece type, a new view) weighs the median
+   until then; nothing is left out.
+3. More shards: add their rows to the matrix in `ci.yml` (`{ check: catalog, shard: 4/4 }`, all of a check's
+   rows with the same `n`). Each job pays about a minute of start-up; the account runs 20 jobs at once.
+4. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
+   `catalog-smoke.mjs`, the views of `visual-diff.sh`), never shortened: no check is dropped, sampled or loosened.
+5. Prove that every check still runs once: with `CHECK_NAMES=<file>` a smoke writes each check's result and name
+   (`staging-checks.sh` keeps them in `<out>/<check>.names`). The names of all shards together must equal those of
+   one unsharded run of the same commit (#250 did it with a temporary matrix row per check and a names artifact).
+   `tests/parts.test.sh` checks the split itself.
 
 ### The secret `NNTIN_BOT_TOKEN`
 
