@@ -1,14 +1,13 @@
 # HUD: design
 
-The design for epic [#165](https://github.com/NNTin/my-home/issues/165): the whole HUD of the app in the Sakuga VFX
-style, with `packages/sakuga-vfx` as its source. It is written for [#167](https://github.com/NNTin/my-home/issues/167)
-and is what [#168](https://github.com/NNTin/my-home/issues/168) builds, one pull request per family.
+The design of the whole HUD of the app in the Sakuga VFX style, with `packages/sakuga-vfx` as its source. It is
+built one pull request per family.
 
 This document is a plan, not a description of the code: nothing in it exists yet unless it says "today". Read
 `packages/sakuga-vfx/AGENTS.md` first (the package's role, the art style, the core build, a new element frame by
 frame); this document does not repeat it.
 
-**Status: ready.** The owner answered the design's questions on #167 (2026-11-26, §13); none are open
+**Status: ready.** The owner answered the design's questions (2026-11-26, §13); none are open
 ([§14](#14-open-questions)).
 
 ## Contents
@@ -24,7 +23,7 @@ frame); this document does not repeat it.
 9. [Loading and size](#9-loading-and-size)
 10. [Phones and accessibility](#10-phones-and-accessibility)
 11. [Testing and verification](#11-testing-and-verification)
-12. [Rollout for #168](#12-rollout-for-168)
+12. [Rollout](#12-rollout)
 13. [Decisions log](#13-decisions-log)
 14. [Open questions](#14-open-questions)
 
@@ -33,24 +32,24 @@ frame); this document does not repeat it.
 ### Goals
 
 - **Every part of the HUD is a Sakuga element,** existing or new: plain at rest, reacting like an anime cut when
-  used (owner, #165: the whole HUD, not only the controls).
-- **The Japanese sound-effect words stay** (ドン, カチッ, シュッ, ポン, ズザッ, ゴゴゴゴ; owner, #165).
+  used (owner: the whole HUD, not only the controls).
+- **The Japanese sound-effect words stay** (ドン, カチッ, シュッ, ポン, ズザッ, ゴゴゴゴ, owner).
 - **The 3D view loses nothing:** no pointer or touch taken from walking, dragging or orbiting, no extra frame of
   the scene, and no frame time lost on a phone that the measurement in §10.2 does not allow.
 - **Every control works by touch and keyboard at desktop width and at 390 px, with a screen reader, and with
   reduced motion.**
-- **Size is a number CI checks** (§9.4). Growth is accepted (owner, #165), waste is not.
+- **Size is a number CI checks** (§9.4). Growth is accepted (owner), waste is not.
 
 ### Non-goals
 
 | Not in this design                                  | Where it goes                                                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| The 3D scene, its render, the compass letters in it | The realistic-render epic #106                                                                         |
+| The 3D scene, its render, the compass letters in it | The realistic-render epic                                                                              |
 | The layout of the viewer (what is in which panel)   | Stays as it is today (`docs/mobile.md`); only the elements change. One exception: Edit's place (§5.13) |
 | Following upstream automatically                    | Never; by hand, as a reviewed PR (`packages/sakuga-vfx/AGENTS.md`)                                     |
 | Effects on scene gestures (dragging a sofa, orbit)  | Never: effects come from HUD controls only (§8.3)                                                      |
-| A night look of the scene                           | #18; the HUD is checked against the dark backdrop instead (§3.4)                                       |
-| HUD code in this PR                                 | #168. The mock-ups in `docs/design/hud/` were throwaway prototypes                                     |
+| A night look of the scene                           | A later design; the HUD is checked against the dark backdrop instead (§3.4)                            |
+| HUD code in this PR                                 | The rollout's pull requests. The mock-ups in `docs/design/hud/` were throwaway prototypes              |
 
 ## 2. Where we start
 
@@ -60,7 +59,7 @@ Measured on `main` at `91b4dca` (2026-11-26), on production and on the package.
 
 Native controls (`<button>`, `<input type=checkbox|radio|range|number|date|color|file>`, `<select>`, `<textarea>`,
 `<details>`) on translucent dark panels (`rgb(0 0 0 / 0.6)`, light text) over the 3D view; emoji as icons. The
-only Sakuga element is the loading bar (#166), on its own white paper card.
+only Sakuga element is the loading bar, on its own white paper card.
 
 | Today, desktop                                     | Today, phone (390 px)                          |
 | -------------------------------------------------- | ---------------------------------------------- |
@@ -74,7 +73,7 @@ only Sakuga element is the loading bar (#166), on its own white paper card.
 | An element without its core                | **1.7 to 2.8 kB gzipped** alone; the six the app uses, together: 8.9 kB                                                                                                                                                                                                                     |
 | An element file as shipped (core inside)   | 18 to 21 kB gzipped each                                                                                                                                                                                                                                                                    |
 | The painted toggle                         | 506 kB raw, **363 kB gzipped** (its 43 frames are base64 WebP and do not compress)                                                                                                                                                                                                          |
-| The loading bar, first                     | `progress.js`, 20.8 kB gzipped, budget 25 kB (`bundle-budget.json` `first`, #166)                                                                                                                                                                                                           |
+| The loading bar, first                     | `progress.js`, 20.8 kB gzipped, budget 25 kB (`bundle-budget.json` `first`)                                                                                                                                                                                                                 |
 | The clock                                  | One `requestAnimationFrame` loop for all elements. **It never stops while an element is connected:** `Base` adds every connected element's `frame()` to the loop, and the loop sleeps only when no element is connected. At rest a button still writes its transform and `--ok` every frame |
 | Sizes                                      | One size per element (15 px type, a 3.2 px line, about 44 px tall). The phone's top bar does not fit four of them (mock-up, §3.3)                                                                                                                                                           |
 | Effects canvas                             | `canvas.sakuga-fx`, fixed over the page, `z-index: 2147483000`, `pointer-events: none`, `aria-hidden`; created on the first effect. Back layers: a canvas inside the element, 160 px around it                                                                                              |
@@ -96,10 +95,10 @@ The 3D view stays full-bleed under it.
 The mock-ups are upstream's real tabs and checkboxes over a canvas-only screenshot of production, with the rest
 sketched in CSS: they show the theme, not the final elements.
 
-Why paper and not a dark Sakuga palette (the alternative from #166's handoff): the drawn effects are always light
+Why paper and not a dark Sakuga palette (the alternative from the loading bar's handoff): the drawn effects are always light
 (the palette `P` is not a CSS variable), so a dark HUD would have light effects and light words on dark cards and
 dark controls next to them; the art style is "white paper, two tones and a line"; and a paper card with an ink
-line reads on every backdrop (§3.4). The owner chose it (#167, answer 1).
+line reads on every backdrop (§3.4). The owner chose it (answer 1).
 
 ### 3.2 The values
 
@@ -124,7 +123,7 @@ Warnings and errors are ink text with a pink shadow and a pink ✕ or ! mark, ne
 **Type** is upstream's: the system stack, labels of buttons 800 italic, body text 500. **Icons** are ink-line
 icons in the art style (one line, one flat light tone, one flat shadow tone), inline SVG in the package
 (`packages/sakuga-vfx/icons/`, about a dozen: walk, photos, catalogue, edit, view, furniture, requests, reset,
-rotate left and right, duplicate, delete, info, more, close, camera, gallery, map). The emoji go. The owner chose it (#167, answer 2).
+rotate left and right, duplicate, delete, info, more, close, camera, gallery, map). The emoji go. The owner chose it (answer 2).
 
 ### 3.3 Two sizes
 
@@ -145,9 +144,9 @@ never a larger host box (§8.2).
 - **Opaque paper, never translucent:** no blur and no transparency (the art style forbids gradients and blur,
   and translucent cards over a busy render read worse than opaque ones).
 - **The ink line separates the card from any backdrop:** the sky (light blue), "Studio, light" (near white:
-  the lavender shadow and the ink line carry it) and "Studio, dark" (white on dark, the strongest). #168 checks
+  the lavender shadow and the ink line carry it) and "Studio, dark" (white on dark, the strongest). The rollout checks
   every family on all three backdrops (`?backdrop=sky|studio-light|studio-dark`) in its before/after shots.
-- **The scene's night (#18) changes nothing here:** paper on a dark scene is the "Studio, dark" case.
+- **The scene's night changes nothing here:** paper on a dark scene is the "Studio, dark" case.
 - **Effects over the scene:** white, lavender and violet over a light sky still read by their violet line; the
   words have an ink edge (`hollow()`) or dotted letters. Nothing to read depends on an effect anyway.
 - **The room names** (`scene/RoomLabels.tsx`, HTML over the canvas) become small paper tags (white, a 2 px ink
@@ -257,7 +256,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 | Capture: tags                                     | `sakuga-checkbox` compact                                   | upstream                                                              | ズザッ                                          | checked                          |
 | Capture: nudges (left, right, turn, look)         | _`sakuga-icon-button` compact_                              | squash, wedges in the direction                                       | —                                               | rest                             |
 | Capture: Save                                     | `sakuga-button` primary                                     | upstream primary                                                      | ドン                                            | busy                             |
-| Capture: upload                                   | `sakuga-progress` (today, #166)                             | upstream                                                              | ゴゴゴゴ, ドン                                  | running, done                    |
+| Capture: upload                                   | `sakuga-progress` (today)                                   | upstream                                                              | ゴゴゴゴ, ドン                                  | running, done                    |
 | Capture: New photo, Cancel                        | `sakuga-button` secondary                                   | upstream secondary                                                    | —                                               | rest                             |
 
 ### 4.6 The compass, the hints, the photos panel, the `?perf` readout
@@ -299,7 +298,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.8 Upstream's toggle, and what the app does not use
 
-- **`sakuga-toggle`, the painted switch, is used for four switches** (owner, #167 answer 4): Edit mode, Room
+- **`sakuga-toggle`, the painted switch, is used for four switches** (owner): Edit mode, Room
   names, Plan colours and Effects, the settings that stand alone. Lists of show/hide settings (levels,
   apartments, outdoor areas, Terrain, a photo's tags, the piece page's options) stay checkboxes: a column of
   painted switches with a splash each would be too much, and too tall. Its frames load lazily (§5.13, §9.3).
@@ -315,7 +314,7 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 Each is a folder in `packages/sakuga-vfx/` made with the package's workflow (`AGENTS.md` § A new element: the four
 decisions, the core markers, `NAMES`, frame sheets at desktop width, 390 px and with reduced motion, `tools/test.mjs`
 checks), and gets an entry in the package README's list. The sketches here are the beats and the look; the frame
-sheets in #168 decide the details.
+sheets in the rollout decide the details.
 
 ```mermaid
 graph LR
@@ -576,7 +575,7 @@ so a later upstream update carries them over by hand.
 - **C2. Effects scale with their element:** an element's `--sk-fx-scale` (1 regular, 0.7 compact) multiplies the
   size and travel of the effects it fires, and the size of its word.
 - **C3. An app switch for effects:** `SakugaFX.calm` can be set by the page as well as by `prefers-reduced-motion`
-  (either turns effects off). The app sets it from the "Effects" setting (§10.4). The owner chose it (#167, answer 6).
+  (either turns effects off). The app sets it from the "Effects" setting (§10.4). The owner chose it (answer 6).
 - **C4. The core is loaded once by the app's build** (§9.2): a build step, not a change to `core.js`.
 
 A core change changes every element: each of C1 to C3 is checked on every element the app uses, frame by frame
@@ -607,7 +606,7 @@ The web build's plugin (`sakugaProgress()` in `apps/web/vite.config.ts` today) g
 `sakuga-hud-<hash>.js`: every element the app uses, each **with its core block removed** (between the
 `// >>> sakuga core` markers; what remains ends in `component(window.SakugaFX)`, which the progress bar's core
 has set), concatenated in `NAMES` order, unchanged otherwise. The package's files stay as upstream shapes them;
-only the app's build output leaves the core out. The owner chose it (#167, answer 5).
+only the app's build output leaves the core out. The owner chose it (answer 5).
 
 ### 7.2 Wrappers
 
@@ -670,12 +669,12 @@ Back layers (a burst behind a button) are inside their element and sit under its
 
 ### 8.2 It never takes a pointer or touch
 
-- `canvas.sakuga-fx` and every `canvas.back` have `pointer-events: none` (upstream; #168 keeps a test of it).
+- `canvas.sakuga-fx` and every `canvas.back` have `pointer-events: none` (upstream; the app keeps a test of it).
 - **A host's box is its visible control.** Room an element keeps for its effects (upstream's toggle and tooltip keep
   margins above) is margin, never padding or a larger box: margins take no pointer. A compact control's 44 px hit
   area is inside its own shadow root, around its face.
 - **Floating elements over the stage** (stage tools, toolbars, the pad, the shutter, the map, the compass) are the
-  only HUD boxes over the view, as today. #168's mobile smoke checks that a point next to each (8 px outside its
+  only HUD boxes over the view, as today. The mobile smoke checks that a point next to each (8 px outside its
   box) hits `SCENE`, and that an orbit drag across the view still turns the camera with a toolbar showing.
 - The pad and the walk's drag-to-look keep their pointer capture; effects never call `preventDefault` or capture.
 
@@ -708,7 +707,7 @@ clip.
 
 | When                                                        | What                                                                                   | gzip (est.) |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------- |
-| First, blocking (#166)                                      | `sakuga-progress` with the core                                                        | 20.8 kB     |
+| First, blocking                                             | `sakuga-progress` with the core                                                        | 20.8 kB     |
 | First, deferred, in parallel                                | `sakuga-hud`: every other element the app uses, no core; the icons                     | about 40 kB |
 | Main chunk                                                  | The wrappers and the fallback (`apps/web/src/hud/`)                                    | about 4 kB  |
 | Lazy, once the loading screen is gone                       | `sakuga-toggle-rest`: the toggle's two rest frames (WebP)                              | 8.3 kB      |
@@ -757,9 +756,9 @@ sequenceDiagram
 - **The WebP is not compressed again** (it compresses itself): its size on the wire is its file size.
 - **Cached for good** like every hashed asset.
 
-### 9.4 The budget, and `bundle-budget.json` in #168
+### 9.4 The budget, and `bundle-budget.json`
 
-#168 adds, in the PR that ships `sakuga-hud` (§12, PR 1):
+The rollout adds, in the pull request that ships `sakuga-hud` (§12):
 
 ```json
 "first": {
@@ -777,15 +776,15 @@ sequenceDiagram
 
 - **`sakuga-hud`: 50 kB** gzipped (the estimate of 40 kB and a quarter of room for the elements' frame-by-frame
   rounds). `check:bundle` already measures every classic script in `index.html` against `first`.
-- **The main chunk** keeps its `maxGrowthGzipBytes` (50 kB over `d4df5df`; 60 kB since HUD v2 #205, decided in advance
+- **The main chunk** keeps its `maxGrowthGzipBytes` (50 kB over `d4df5df`; 60 kB since HUD v2's key settings, decided in advance
   for HUD v2, `docs/design/hud-v2/visual-design.md` V55). On `91b4dca` it is 459.0 kB, +38.4 kB:
   11.6 kB are left, and the wrappers and the fallback are about 4 kB. If a family's PR finds the limit in reach,
   it asks the owner for a new baseline with the numbers, and does not move code out of the main chunk to make
   room.
 - **The first load in all** (index.html, the first scripts, the main chunk and its CSS) was 487.3 kB after
-  #166; it becomes about 530 kB. `check:bundle` prints it; no budget is set on the sum.
+  the loading bar; it becomes about 530 kB. `check:bundle` prints it; no budget is set on the sum.
 - **The toggle's frames: 12 kB and 360 kB** (8.3 kB and 346 kB today, with room for a re-encode). `check:bundle`
-  measures lazy chunks among the `.js` files only today; #168 gives a lazy entry an optional `ext` (default `.js`)
+  measures lazy chunks among the `.js` files only today; the rollout gives a lazy entry an optional `ext` (default `.js`)
   and checks that no file of an `ext` entry is named in `index.html` (it is not part of the first load) and that
   the main chunk does not contain its bytes (only its URL). Its offline test covers both.
 - **A test of the build:** an offline unit test of the plugin checks that each element in `sakuga-hud` has no core
@@ -797,8 +796,8 @@ sequenceDiagram
 ### 10.1 A real-phone check
 
 Upstream has been tried only in headless Chromium; the app's loading bar is the first Sakuga element on the
-owner's phone (#166). Each family's PR in #168 lists an owner check on the phone (two minutes: open staging, use
-the family's controls once, say what looked wrong), and the last PR lists the whole pass (#168's criteria):
+owner's phone. Each family's pull request lists an owner check on the phone (two minutes: open staging, use
+the family's controls once, say what looked wrong), and the last one lists the whole pass:
 
 - every family at 390 px held upright and across (the sheet at the side), by touch;
 - the words readable at compact size, no effect covering a label;
@@ -810,7 +809,7 @@ the family's controls once, say what looked wrong), and the last PR lists the wh
 
 What only the owner's phone can tell is whether effects over the view cost frames while walking or orbiting. The
 page, following `AGENTS.md` (§ Where tests run) and `/?render=measure`: **`/?hud=measure`**, a lazy chunk,
-built with #168's first PR (agreed, 2026-11-26):
+built with the rollout's first part (agreed, 2026-11-26):
 
 1. Opens the viewer, waits for the scene, then measures four runs of 5 s each: the camera turning by script
    (orbit) and walking a fixed path, each with no effects and with a burst, a puff and a word fired four times a
@@ -823,7 +822,7 @@ built with #168's first PR (agreed, 2026-11-26):
 **What it settles:** whether effects stay on over the view while walking (the default), or the walk HUD's effects
 are limited to its own back layers. Without the page that question waits for the owner's real-phone pass.
 
-**Measured (the owner's phone, 2026-11-27, #168): a pass.** Samsung Internet 31 on Android 10, 360 × 609 css px at
+**Measured (the owner's phone, 2026-11-27): a pass.** Samsung Internet 31 on Android 10, 360 × 609 css px at
 ×3, effects on, on commit `4cf84ac`:
 
 | Run                        | Effects over the view | 3D frame time p50 | p95     | Sakuga time per frame |
@@ -855,13 +854,13 @@ the view while walking** (the default above); the walk HUD's effects are not lim
   sheet, the panel and the fold jump to their size, the map enlarges at once. States still change at once.
 - **An "Effects" switch** (a painted toggle, §5.13) in the View panel on the phone and in the Quality group on
   the desktop (on by default, remembered on the device, like Quality): off is the same as reduced motion (C3).
-  For a slow phone, a screen recording or a quiet evening. The owner chose it (#167, answer 6).
+  For a slow phone, a screen recording or a quiet evening. The owner chose it (answer 6).
 
 ### 10.5 Touch
 
 - Hit areas at least 44 px (compact controls inside their shadow root, §3.3).
 - No hover-only state: hover adds 1 px of shadow on a desktop and nothing else.
-- No sideways scroll at 390 px (upstream's `tools/test.mjs` check, run on the app's pages in #168).
+- No sideways scroll at 390 px (upstream's `tools/test.mjs` check, run on the app's pages).
 
 ## 11. Testing and verification
 
@@ -880,10 +879,10 @@ As `AGENTS.md` says: CI verifies, the machine writes the change.
 | The view is unchanged                            | `visual-diff` (canvas shots only: the HUD is not in them)                                                       |
 | Real phone, screen reader                        | The owner (§10.1)                                                                                               |
 
-The smokes find the scene by `SCENE` and wait for `loadingScreenGone` (#166). A smoke that counts roles counts the
+The smokes find the scene by `SCENE` and wait for `loadingScreenGone`. A smoke that counts roles counts the
 roles inside the elements' shadow roots too (Playwright reaches into open shadow roots).
 
-## 12. Rollout for #168
+## 12. Rollout
 
 One PR per family, in this order, one worker at a time (Opus implements, Sonnet reviews). Each PR: before/after
 shots of its controls at desktop and 390 px on the three backdrops, frame sheets of every reaction it adds, the
@@ -900,26 +899,26 @@ graph TD
   p7["7. Photos and pages: the photos panel, the catalogue and piece pages;<br/>old HUD styles removed; the real-phone pass listed"]
 ```
 
-| PR  | Family                                | New or changed elements                                                                                                                                                                                          | Size |
-| --- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 1   | Foundation                            | core C1–C3; `sakuga-hud` build, its test and budget; `hud/` wrappers and fallback; `icons/`; `/?hud=measure`                                                                                                     | M    |
-| 2   | Paper                                 | none (CSS: `--sk-*` and the paper look on today's native controls)                                                                                                                                               | S    |
-| 3   | Buttons                               | `sakuga-button` (compact, href, pressed), `sakuga-icon-button`, `sakuga-badge`, `sakuga-toast` (kind)                                                                                                            | M    |
-| 4   | Choices                               | `sakuga-segmented`, `sakuga-field`, compact checkbox, slider, input; `sakuga-toggle` (compact, lazy frames, the flip on the effects canvas), its two WebP assets and their budget; Edit moves to the stage tools | L    |
-| 5   | Containers (built in HUD v2 #200 1/2) | `sakuga-panel`, `sakuga-fold`, `sakuga-sheet`, `sakuga-card`                                                                                                                                                     | L    |
-| 6   | Walking (built in HUD v2 #202)        | `sakuga-pad`, `sakuga-shutter`, `sakuga-map`, `sakuga-compass`                                                                                                                                                   | L    |
-| 7   | Photos, pages (after HUD v2 #206)     | none new; remove the old HUD CSS                                                                                                                                                                                 | M    |
+| Part | Family                       | New or changed elements                                                                                                                                                                                          | Size |
+| ---- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 1    | Foundation                   | core C1–C3; `sakuga-hud` build, its test and budget; `hud/` wrappers and fallback; `icons/`; `/?hud=measure`                                                                                                     | M    |
+| 2    | Paper                        | none (CSS: `--sk-*` and the paper look on today's native controls)                                                                                                                                               | S    |
+| 3    | Buttons                      | `sakuga-button` (compact, href, pressed), `sakuga-icon-button`, `sakuga-badge`, `sakuga-toast` (kind)                                                                                                            | M    |
+| 4    | Choices                      | `sakuga-segmented`, `sakuga-field`, compact checkbox, slider, input; `sakuga-toggle` (compact, lazy frames, the flip on the effects canvas), its two WebP assets and their budget; Edit moves to the stage tools | L    |
+| 5    | Containers (built in HUD v2) | `sakuga-panel`, `sakuga-fold`, `sakuga-sheet`, `sakuga-card`                                                                                                                                                     | L    |
+| 6    | Walking (built in HUD v2)    | `sakuga-pad`, `sakuga-shutter`, `sakuga-map`, `sakuga-compass`                                                                                                                                                   | L    |
+| 7    | Photos, pages (after HUD v2) | none new; remove the old HUD CSS                                                                                                                                                                                 | M    |
 
-Edit stays the paper button of PR 2 until PR 4 turns it into the toggle and moves it on the phone (§5.13).
+Edit stays the paper button of part 2 until part 4 turns it into the toggle and moves it on the phone (§5.13).
 
-**Status (2026-11-27, re-planned by the owner: HUD v2 is high priority).** PRs 1–4 are merged (#186, #188, #196, #197).
-PRs 5 (containers) and 6 (walking) are not done separately: HUD v2 ([`hud-v2/`](hud-v2/README.md), epic #198) builds
-their elements in its new layout: the shared HUD surface in #200, the inspectors in the sheet in #201, and the
-orientation area with the compass, the minimap and the walking controls in #202. PR 7 (the photos panel, the catalogue
-and piece pages, removing the old HUD CSS, the real-phone pass) stays in #168 and runs after #206, so the old styles
-are removed once. PR 7 is split in four (2026-11-28): 7/1 the photos panel, 7/2 the catalogue and piece pages, 7/3 the walk family (walk HUD, capture sheet, camera view, minimap; a changed walk or mobile smoke gets its old→new table and keeps every check), 7/4 the rest of the viewer's native buttons (furniture panel, sheet tabs, perf readout, render-still bar, shortcut slots), the old HUD styles removed and the real-phone pass listed (Closes #168). HUD v2 built the containers' and the walking elements, not every button around them: about 60 stayed native in paper. **Done with 7/4 (#168 closed).** The real-phone pass is the owner's (below).
+**Status (2026-11-27, re-planned by the owner: HUD v2 is high priority).** Parts 1–4 are merged.
+Parts 5 (containers) and 6 (walking) are not done separately: HUD v2 ([`hud-v2/`](hud-v2/README.md)) builds
+their elements in its new layout: the shared HUD surface, the inspectors in the sheet, and the
+orientation area with the compass, the minimap and the walking controls. Part 7 (the photos panel, the catalogue
+and piece pages, removing the old HUD CSS, the real-phone pass) runs after HUD v2, so the old styles
+are removed once. Part 7 is split in four (2026-11-28): 7/1 the photos panel, 7/2 the catalogue and piece pages, 7/3 the walk family (walk HUD, capture sheet, camera view, minimap; a changed walk or mobile smoke gets its old→new table and keeps every check), 7/4 the rest of the viewer's native buttons (furniture panel, sheet tabs, perf readout, render-still bar, shortcut slots), the old HUD styles removed and the real-phone pass listed. HUD v2 built the containers' and the walking elements, not every button around them: about 60 stayed native in paper. The real-phone pass is the owner's (below).
 
-**The owner's real-phone pass (#168, PR 7/4).** On the phone, at rest and with Effects on and off, about ten minutes:
+**The owner's real-phone pass.** On the phone, at rest and with Effects on and off, about ten minutes:
 
 1. The top bar, the stage tools and the sheet: every tap lands on what it should (Edit, Tools, Reset view, the tabs, ⤢ and the arrow).
 2. Walk: the pad, Look up/down, the shutter, Overview, the camera mode switch (Sensors, Manual: a tap on the shown one keeps it), Calibrate and Requests open and close their sections.
@@ -940,15 +939,15 @@ section are panels.
 
 ## 13. Decisions log
 
-### The owner's decisions (#165, 2026-11-25 and 2026-11-26)
+### The owner's decisions (2026-11-25 and 2026-11-26)
 
 - The whole HUD goes Sakuga, not only the controls.
 - The Japanese sound-effect words stay.
-- The progress bar loads first (done in #166).
+- The progress bar loads first.
 - Larger sizes are accepted; keep it optimised.
 - Opus implements, Sonnet reviews, one worker at a time.
 
-### The owner's answers to this design's questions (#167, 2026-11-26)
+### The owner's answers to this design's questions (2026-11-26)
 
 1. **Theme:** paper on the scene (§3.1).
 2. **Icons:** ink-line icons instead of the emoji (§3.2).
@@ -959,7 +958,7 @@ section are panels.
 6. **An "Effects" switch** (§10.4).
 7. **Paper first,** then family by family (§12).
 
-Agreed with the orchestrator (2026-11-26): the measuring page `/?hud=measure` is built in #168's first PR (§10.2).
+Agreed with the orchestrator (2026-11-26): the measuring page `/?hud=measure` is built in the rollout's first part (§10.2).
 
 ### Design decisions
 
@@ -988,62 +987,62 @@ Agreed with the orchestrator (2026-11-26): the measuring page `/?hud=measure` is
 | H21 | Edit moves to the stage tools on the phone, the panel's header on the desktop (§5.13)                 | The splash would be cut off by the top of the screen; the phone's top bar gains room             |
 | H22 | Two lazy WebP assets: the rest frames, then all frames only when effects are on (§9.3)                | A phone with effects off never fetches 346 kB; the CSS switch is seen only while loading         |
 
-### Decisions made while building (#168)
+### Decisions made while building
 
 The owner asked (2026-11-27) that open points be decided with the most reasonable default and recorded here.
 
-| #   | Decision (PR)                                                                                                                                                                                                                                                                           | Why                                                                                                                                       |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | C1 wakes an element when a spring made in its `setup()` is moved from outside, or an observed attribute changes; time-driven states say `busy()` (PR 1)                                                                                                                                 | Generic: no element had to re-list its springs; the four that do more than springs got a line each                                        |
-| B2  | C2 scales an effect about its origin and pulls an origin outside the element's box toward it by the same factor (PR 1)                                                                                                                                                                  | Wedges at a corner stay at the corner; a word above the element sits closer, as §3.3 needs                                                |
-| B3  | `/?hud=measure` reloads itself with `&walk=first` for the walk runs; results carry over in `sessionStorage` (PR 1)                                                                                                                                                                      | Walking is the viewer's own state; a reload reaches it without a hook into the viewer                                                     |
-| B4  | The measuring page's walk is W and Q held (forward while turning) for 5 s; its 3D frame times are taken in the canvas, not from the governor (PR 1)                                                                                                                                     | A fixed key sequence repeats on every device; the governor keeps no per-run window                                                        |
-| B5  | `<sakuga-progress>` gets no plain fallback in `hud/fallback.ts`: its wrapper keeps its own native one (PR 1)                                                                                                                                                                            | One fallback per element, and the existing one is tested                                                                                  |
-| B6  | Today's native controls in paper take the compact line, radius and shadow (2.5 px, 11 px, `3px 4px`); panels, the map and the compass the regular (PR 2)                                                                                                                                | The native controls are about 30 px tall: the regular 3.2 px line and 15 px radius swamp them                                             |
-| B7  | A native primary button looks like a secondary one at rest; the old blue fill goes (PR 2)                                                                                                                                                                                               | Upstream's primary and secondary are the same paper at rest; the primary differs in its reaction                                          |
-| B8  | Pressed buttons and chips (`aria-pressed`, a selected tab, Edit on) are an ink fill with card text; a segmented row's choice is filled `--sk-pri` (PR 2)                                                                                                                                | Upstream's impact frame is the ink fill; §3.2 gives the selected segment the primary tone                                                 |
-| B9  | A warning is ink text after a pink "!" (CSS, `content: '!' / ''`, not read out); a warning's box gets a pink shadow (PR 2)                                                                                                                                                              | §3.2: never pink text; the text already says what is wrong                                                                                |
-| B10 | Edit mode's frame around the 3D view is pink, the edit badge a paper chip with a pink shadow (PR 2)                                                                                                                                                                                     | Amber is not in the palette; edit mode is the accent's case (a badge, §3.2)                                                               |
-| B11 | The minimap's SVG is redrawn in paper with its frame in PR 2 (rooms paper, walls ink, the figure pink, its cone lavender), not in PR 6 (PR 2)                                                                                                                                           | Its light-on-dark fills vanish on a paper frame; §5.8's colours are CSS only                                                              |
-| B12 | The phone's sheet has the ink line on its top edge (the left edge held across) and no hard shadow (PR 2)                                                                                                                                                                                | A shadow offset down and right falls off the screen under a sheet at the foot                                                             |
-| B13 | The status chip still fades in PR 2; it shrinks instead as `sakuga-badge` in PR 3 (PR 2)                                                                                                                                                                                                | PR 2 changes the look only; the chip's leaving is the badge's reaction                                                                    |
-| B14 | The piece page's photo viewer is opaque page paper, not a dark veil (PR 2)                                                                                                                                                                                                              | §3.4: no translucency                                                                                                                     |
-| B15 | A desktop panel is at most 34rem wide; a long row of paper buttons wraps (PR 2)                                                                                                                                                                                                         | Staging's "Photos (104) · 6 open" in 800 italic widened the panel over the view's middle, where the mobile smoke's wheel turns the camera |
-| B16 | PR 3 makes the phone's top bar, the stage tools, the furniture and piece toolbars, the hints, the status chip, the edit badge and the viewer's warnings Sakuga; the desktop control panel's own buttons follow with their panel (PR 5) and the views and quality controls (PR 4) (PR 3) | §12 names these for PR 3; the panel's buttons live in the panel's family                                                                  |
-| B17 | `sakuga-button` gets `label`: a name other than its visible text (PR 3)                                                                                                                                                                                                                 | "Walk" is named "Walk and take photos", as the tests and smokes find it; upstream's button has no way to say so                           |
-| B18 | `pressed` as a property writes `pressed="true"` or `"false"`: a toggle that is off keeps `aria-pressed="false"`; no attribute, no toggle (PR 3)                                                                                                                                         | A boolean attribute cannot say "a toggle that is off", and Photos has always said `aria-pressed="false"`                                  |
-| B19 | "Got it" closes the hints at once; its front effects (ドン, the clouds) play on over the view, and the panel's shrink-away comes with `sakuga-panel` (PR 3)                                                                                                                             | Timed on Sakuga's clock (34 ms a step) the hints stayed about 9 s on a slow device, and the smoke waits for them to go                    |
-| B20 | The viewer's warnings are `sakuga-toast kind="warn"` (`SkNotice`); render mode's "cannot render" on `/?render=measure`, which stays, is a warning badge (PR 3)                                                                                                                          | A toast leaves after a while; that message must stay as long as the page                                                                  |
-| B21 | The smokes' 44 px checks hit-test the control: the middle of each edge of the 44 px square around it, kept on the screen, must land on it (`elementFromPoint`), instead of measuring its box (PR 3)                                                                                     | A compact control's 44 px hit area is inside its shadow root (§3.3), which no box shows; a hit test is what a finger meets                |
-| B22 | Core C5: `slash()` takes `turn: -1` to sweep the other way; the icon button's `dir="ccw"` uses it (PR 3)                                                                                                                                                                                | "Rotate left" swept clockwise; the default is upstream's arithmetic exactly                                                               |
-| B23 | The icon button's Delete is `hit="puff"`; a turn draws its crescent over the button's top corner, outside its face (PR 3)                                                                                                                                                               | §4.3: "a puff where the icon was"; over the face the crescent crossed the icon                                                            |
-| B24 | The status badge's `duration` replaces the chip's CSS fade: "Saved" draws its check and shrinks away after 2.5 s; a new status brings it back (PR 3)                                                                                                                                    | §4.3: it must not fade                                                                                                                    |
-| B25 | The viewer's warning toast takes no pointer (host and parts), sits over the foot of the view, and in the middle of the screen while walking (PR 3)                                                                                                                                      | Its host keeps its place while hidden (upstream) and lay over the movement pad; it leaves by itself, so its ✕ is not needed (§8.2)        |
-| B26 | The furniture toolbar's compact tools stand 12 px apart and its name takes at most 3.5rem: each tool's 44 px hit area is its own, and six tools fit a 360 px phone (PR 3)                                                                                                               | With 6 px a neighbour's hit area took the edge of the next (the hit test of B21); the owner's phone is 360 css px wide                    |
-| B27 | In the panels, switches and checkboxes are compact on both layouts (PR 4)                                                                                                                                                                                                               | A row is 44 px either way; regular 38 px boxes made the desktop's long lists (15 outdoor areas) much taller                               |
-| B28 | `toggle/rest.webp` (frames 0 and 42, 8.3 kB) is made once with ImageMagick and committed, not by `tools/build.mjs` (PR 4)                                                                                                                                                               | The build has no image tools and no dependencies; the frames never change                                                                 |
-| B29 | The toggle's frames are given once `#boot` has gone (a `MutationObserver`), all 43 warmed on `requestIdleCallback` with effects on; a press before they are there jumps to the end and starts their fetch (PR 4)                                                                        | §9.3's order without a hook in the loading code                                                                                           |
-| B30 | The Effects switch is in the Quality group on both layouts (that group is in the phone's View panel); switching it off waits 1.5 s on Sakuga's clock so its own flip plays, then sets `SakugaFX.calm`; stored as `my-home.effects` (PR 4)                                               | §10.4: "switching off plays the flip, then effects stop"                                                                                  |
-| B31 | `sakuga-segmented` names a choice by its option's `label` attribute when its words are shorter (the levels: "Attic", read "First floor (attic)") (PR 4)                                                                                                                                 | The top bar shows short names; the tests and smokes find the full ones                                                                    |
-| B32 | The slider says its value with its unit (`aria-valuetext` "2 m") (PR 4)                                                                                                                                                                                                                 | A range input alone says "2"; the old "Cut at" said "2.00 m"                                                                              |
-| B33 | The smokes find the named views as radios (`aria-checked`), Edit as the switch named "Edit" (`aria-checked`; "Done" is the same switch off), the quality's names by `aria-label`, and hit-test the Edit switch's 44 px (PR 4)                                                           | The controls changed role; the checks keep what they check                                                                                |
-| B34 | The page's paper rules for native controls skip a control inside a `sakuga-field` (`:not(sakuga-field > *)`) (PR 4)                                                                                                                                                                     | Page CSS wins over `::slotted`: a wrapped select got a second frame                                                                       |
-| B35 | On the desktop, Edit has its own line under the home's name, at the right; the panel's action buttons stay as they are until PR 5 (PR 4)                                                                                                                                                | §5.13: the header's second line, 58 px below the window's top                                                                             |
-| B36 | The photos panel (PR 7/1): tabs `sakuga-tabs`, a thumbnail a `sakuga-card` with the image (selected: its pink shadow), each button `sakuga-button` compact (View from here pressed while viewing), the tags and "Lay the photo over" `sakuga-checkbox` compact                          | §4.6; the tags stay checkboxes (§4.8)                                                                                                     |
-| B37 | Selects, dates, the note, the new tag and the pose's numbers stay native in `sakuga-field` (the new tag keeps its form: Enter adds it); opacity and the pose's angles are `sakuga-slider` with a caption beside, as "Cut at"; opacity in % (PR 7/1)                                     | Upstream's input cannot submit a form                                                                                                     |
-| B38 | A script clicks a `sakuga-checkbox` on its host: `getByRole('checkbox')` finds its hidden native input (1×1 px), never visible (PR 7/1)                                                                                                                                                 | Found taking the shots; no smoke opens the photos                                                                                         |
-| B39 | The pages (PR 7/2): every button `sakuga-button` compact (the back links regular, 44 px for the touch check), 3D / Section `sakuga-segmented`, toggles `sakuga-checkbox`, the search `sakuga-input`, photo thumbnails `sakuga-card`, the homes and the trash of Uses `sakuga-fold`      | §4.7                                                                                                                                      |
-| B40 | The playground's ranges are `sakuga-slider` (cm, %; the fraction's own % text goes, the bubble says it); its selects, colour, hex and cm fields, the notes, the place form and the use's name stay native in `sakuga-field` (invalid: the field's pink shadow) (PR 7/2)                 | §4.7; the smoke fills Width and the hex fields                                                                                            |
-| B41 | The piece page's photo viewer is a `sakuga-panel` dialog shown at once (no landing): an arriving panel is hidden until its first effect, and the focus must land on Close when it opens (PR 7/2)                                                                                        | Found by its focus test                                                                                                                   |
-| B42 | The catalogue smoke presses 3D / Section as a radio, or as a button on an older build (`viewSwitch`) (PR 7/2)                                                                                                                                                                           | Staging may run an older build                                                                                                            |
-| B43 | Walk family (PR 7/3): buttons `sakuga-button` compact (Overview, Calibrate, Requests, map toggles pressed), Look up/down `sakuga-icon-button`, camera mode and map orientation `sakuga-segmented`, capture tags `sakuga-checkbox`, note and declination in `sakuga-field`               | §4.5                                                                                                                                      |
-| B44 | Camera mode passes on a tap on the mode already shown (the owner's choice beats a quiet permission answer): the switch's click names the option (`data-value` in its composed path) (PR 7/3)                                                                                            | `sakuga-segmented` fires only on a change                                                                                                 |
-| B45 | `SkSegmented` puts back the app's value after a pick the app does not take (a refused permission) (PR 7/3)                                                                                                                                                                              | The element moved alone; React had nothing new to set                                                                                     |
-| B46 | Compact controls stand 12 px apart and are not stretched (centred rows): their 44 px hit areas around 34 px faces do not overlap; the walk's two switches have a width (equal shares cut "Sensors") (PR 7/3)                                                                            | Hit-tested at 390 px with `missedTouches`                                                                                                 |
-| B47 | A button that opens a section is a disclosure: `sakuga-button expanded` says `aria-expanded` and has no look of its own (Link a photo…, Calibrate, Requests); `pressed` stays for true toggles (#222 review, PR 7/3)                                                                    | A disclosure is not a toggle                                                                                                              |
-| B48 | The camera view's "Camera app" and "Gallery" labels around a file input keep a paper look in their own rule: `sakuga-shutter` has no label variant yet (§4.5 asks for one; a follow-up, not built here) (PR 7/4)                                                                        | The old paper block went                                                                                                                  |
-| B49 | The phone sheet's bar (tabs, size, close) stays the sheet's own buttons and CSS, as V9 decided; the furniture panel's catalogue items are `sakuga-card`s, its buttons, the perf readout's, render mode's bar and the shortcut slots `sakuga-button`/`-icon-button` (PR 7/4)             | §4.6, §5.5, hud-v2 V9                                                                                                                     |
-| B50 | The old HUD styles are gone (PR 7/4): the paper rules for native buttons and fields, the panel, top bar, perf readout and render-still button rules, the sheet panel's native-control rules. No native button is left outside a Sakuga element or the sheet's bar                       | §12: removed once, after HUD v2                                                                                                           |
+| #   | Decision (PR)                                                                                                                                                                                                                                                             | Why                                                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | C1 wakes an element when a spring made in its `setup()` is moved from outside, or an observed attribute changes; time-driven states say `busy()`                                                                                                                          | Generic: no element had to re-list its springs; the four that do more than springs got a line each                                        |
+| B2  | C2 scales an effect about its origin and pulls an origin outside the element's box toward it by the same factor                                                                                                                                                           | Wedges at a corner stay at the corner; a word above the element sits closer, as §3.3 needs                                                |
+| B3  | `/?hud=measure` reloads itself with `&walk=first` for the walk runs; results carry over in `sessionStorage`                                                                                                                                                               | Walking is the viewer's own state; a reload reaches it without a hook into the viewer                                                     |
+| B4  | The measuring page's walk is W and Q held (forward while turning) for 5 s; its 3D frame times are taken in the canvas, not from the governor                                                                                                                              | A fixed key sequence repeats on every device; the governor keeps no per-run window                                                        |
+| B5  | `<sakuga-progress>` gets no plain fallback in `hud/fallback.ts`: its wrapper keeps its own native one                                                                                                                                                                     | One fallback per element, and the existing one is tested                                                                                  |
+| B6  | Today's native controls in paper take the compact line, radius and shadow (2.5 px, 11 px, `3px 4px`); panels, the map and the compass the regular                                                                                                                         | The native controls are about 30 px tall: the regular 3.2 px line and 15 px radius swamp them                                             |
+| B7  | A native primary button looks like a secondary one at rest; the old blue fill goes                                                                                                                                                                                        | Upstream's primary and secondary are the same paper at rest; the primary differs in its reaction                                          |
+| B8  | Pressed buttons and chips (`aria-pressed`, a selected tab, Edit on) are an ink fill with card text; a segmented row's choice is filled `--sk-pri`                                                                                                                         | Upstream's impact frame is the ink fill; §3.2 gives the selected segment the primary tone                                                 |
+| B9  | A warning is ink text after a pink "!" (CSS, `content: '!' / ''`, not read out); a warning's box gets a pink shadow                                                                                                                                                       | §3.2: never pink text; the text already says what is wrong                                                                                |
+| B10 | Edit mode's frame around the 3D view is pink, the edit badge a paper chip with a pink shadow                                                                                                                                                                              | Amber is not in the palette; edit mode is the accent's case (a badge, §3.2)                                                               |
+| B11 | The minimap's SVG is redrawn in paper with its frame in part 2 (rooms paper, walls ink, the figure pink, its cone lavender), not in part 6                                                                                                                                | Its light-on-dark fills vanish on a paper frame; §5.8's colours are CSS only                                                              |
+| B12 | The phone's sheet has the ink line on its top edge (the left edge held across) and no hard shadow                                                                                                                                                                         | A shadow offset down and right falls off the screen under a sheet at the foot                                                             |
+| B13 | The status chip still fades in part 2; it shrinks instead as `sakuga-badge` in part 3                                                                                                                                                                                     | Part 2 changes the look only; the chip's leaving is the badge's reaction                                                                  |
+| B14 | The piece page's photo viewer is opaque page paper, not a dark veil                                                                                                                                                                                                       | §3.4: no translucency                                                                                                                     |
+| B15 | A desktop panel is at most 34rem wide; a long row of paper buttons wraps                                                                                                                                                                                                  | Staging's "Photos (104) · 6 open" in 800 italic widened the panel over the view's middle, where the mobile smoke's wheel turns the camera |
+| B16 | Part 3 makes the phone's top bar, the stage tools, the furniture and piece toolbars, the hints, the status chip, the edit badge and the viewer's warnings Sakuga; the desktop control panel's own buttons follow with their panel and the views and quality controls      | §12 names these for part 3; the panel's buttons live in the panel's family                                                                |
+| B17 | `sakuga-button` gets `label`: a name other than its visible text                                                                                                                                                                                                          | "Walk" is named "Walk and take photos", as the tests and smokes find it; upstream's button has no way to say so                           |
+| B18 | `pressed` as a property writes `pressed="true"` or `"false"`: a toggle that is off keeps `aria-pressed="false"`; no attribute, no toggle                                                                                                                                  | A boolean attribute cannot say "a toggle that is off", and Photos has always said `aria-pressed="false"`                                  |
+| B19 | "Got it" closes the hints at once; its front effects (ドン, the clouds) play on over the view, and the panel's shrink-away comes with `sakuga-panel`                                                                                                                      | Timed on Sakuga's clock (34 ms a step) the hints stayed about 9 s on a slow device, and the smoke waits for them to go                    |
+| B20 | The viewer's warnings are `sakuga-toast kind="warn"` (`SkNotice`); render mode's "cannot render" on `/?render=measure`, which stays, is a warning badge                                                                                                                   | A toast leaves after a while; that message must stay as long as the page                                                                  |
+| B21 | The smokes' 44 px checks hit-test the control: the middle of each edge of the 44 px square around it, kept on the screen, must land on it (`elementFromPoint`), instead of measuring its box                                                                              | A compact control's 44 px hit area is inside its shadow root (§3.3), which no box shows; a hit test is what a finger meets                |
+| B22 | Core C5: `slash()` takes `turn: -1` to sweep the other way; the icon button's `dir="ccw"` uses it                                                                                                                                                                         | "Rotate left" swept clockwise; the default is upstream's arithmetic exactly                                                               |
+| B23 | The icon button's Delete is `hit="puff"`; a turn draws its crescent over the button's top corner, outside its face                                                                                                                                                        | §4.3: "a puff where the icon was"; over the face the crescent crossed the icon                                                            |
+| B24 | The status badge's `duration` replaces the chip's CSS fade: "Saved" draws its check and shrinks away after 2.5 s; a new status brings it back                                                                                                                             | §4.3: it must not fade                                                                                                                    |
+| B25 | The viewer's warning toast takes no pointer (host and parts), sits over the foot of the view, and in the middle of the screen while walking                                                                                                                               | Its host keeps its place while hidden (upstream) and lay over the movement pad; it leaves by itself, so its ✕ is not needed (§8.2)        |
+| B26 | The furniture toolbar's compact tools stand 12 px apart and its name takes at most 3.5rem: each tool's 44 px hit area is its own, and six tools fit a 360 px phone                                                                                                        | With 6 px a neighbour's hit area took the edge of the next (the hit test of B21); the owner's phone is 360 css px wide                    |
+| B27 | In the panels, switches and checkboxes are compact on both layouts                                                                                                                                                                                                        | A row is 44 px either way; regular 38 px boxes made the desktop's long lists (15 outdoor areas) much taller                               |
+| B28 | `toggle/rest.webp` (frames 0 and 42, 8.3 kB) is made once with ImageMagick and committed, not by `tools/build.mjs`                                                                                                                                                        | The build has no image tools and no dependencies; the frames never change                                                                 |
+| B29 | The toggle's frames are given once `#boot` has gone (a `MutationObserver`), all 43 warmed on `requestIdleCallback` with effects on; a press before they are there jumps to the end and starts their fetch                                                                 | §9.3's order without a hook in the loading code                                                                                           |
+| B30 | The Effects switch is in the Quality group on both layouts (that group is in the phone's View panel); switching it off waits 1.5 s on Sakuga's clock so its own flip plays, then sets `SakugaFX.calm`; stored as `my-home.effects`                                        | §10.4: "switching off plays the flip, then effects stop"                                                                                  |
+| B31 | `sakuga-segmented` names a choice by its option's `label` attribute when its words are shorter (the levels: "Attic", read "First floor (attic)")                                                                                                                          | The top bar shows short names; the tests and smokes find the full ones                                                                    |
+| B32 | The slider says its value with its unit (`aria-valuetext` "2 m")                                                                                                                                                                                                          | A range input alone says "2"; the old "Cut at" said "2.00 m"                                                                              |
+| B33 | The smokes find the named views as radios (`aria-checked`), Edit as the switch named "Edit" (`aria-checked`; "Done" is the same switch off), the quality's names by `aria-label`, and hit-test the Edit switch's 44 px                                                    | The controls changed role; the checks keep what they check                                                                                |
+| B34 | The page's paper rules for native controls skip a control inside a `sakuga-field` (`:not(sakuga-field > *)`)                                                                                                                                                              | Page CSS wins over `::slotted`: a wrapped select got a second frame                                                                       |
+| B35 | On the desktop, Edit has its own line under the home's name, at the right; the panel's action buttons stay as they are until part 5                                                                                                                                       | §5.13: the header's second line, 58 px below the window's top                                                                             |
+| B36 | The photos panel: tabs `sakuga-tabs`, a thumbnail a `sakuga-card` with the image (selected: its pink shadow), each button `sakuga-button` compact (View from here pressed while viewing), the tags and "Lay the photo over" `sakuga-checkbox` compact                     | §4.6; the tags stay checkboxes (§4.8)                                                                                                     |
+| B37 | Selects, dates, the note, the new tag and the pose's numbers stay native in `sakuga-field` (the new tag keeps its form: Enter adds it); opacity and the pose's angles are `sakuga-slider` with a caption beside, as "Cut at"; opacity in %                                | Upstream's input cannot submit a form                                                                                                     |
+| B38 | A script clicks a `sakuga-checkbox` on its host: `getByRole('checkbox')` finds its hidden native input (1×1 px), never visible                                                                                                                                            | Found taking the shots; no smoke opens the photos                                                                                         |
+| B39 | The pages: every button `sakuga-button` compact (the back links regular, 44 px for the touch check), 3D / Section `sakuga-segmented`, toggles `sakuga-checkbox`, the search `sakuga-input`, photo thumbnails `sakuga-card`, the homes and the trash of Uses `sakuga-fold` | §4.7                                                                                                                                      |
+| B40 | The playground's ranges are `sakuga-slider` (cm, %; the fraction's own % text goes, the bubble says it); its selects, colour, hex and cm fields, the notes, the place form and the use's name stay native in `sakuga-field` (invalid: the field's pink shadow)            | §4.7; the smoke fills Width and the hex fields                                                                                            |
+| B41 | The piece page's photo viewer is a `sakuga-panel` dialog shown at once (no landing): an arriving panel is hidden until its first effect, and the focus must land on Close when it opens                                                                                   | Found by its focus test                                                                                                                   |
+| B42 | The catalogue smoke presses 3D / Section as a radio, or as a button on an older build (`viewSwitch`)                                                                                                                                                                      | Staging may run an older build                                                                                                            |
+| B43 | Walk family: buttons `sakuga-button` compact (Overview, Calibrate, Requests, map toggles pressed), Look up/down `sakuga-icon-button`, camera mode and map orientation `sakuga-segmented`, capture tags `sakuga-checkbox`, note and declination in `sakuga-field`          | §4.5                                                                                                                                      |
+| B44 | Camera mode passes on a tap on the mode already shown (the owner's choice beats a quiet permission answer): the switch's click names the option (`data-value` in its composed path)                                                                                       | `sakuga-segmented` fires only on a change                                                                                                 |
+| B45 | `SkSegmented` puts back the app's value after a pick the app does not take (a refused permission)                                                                                                                                                                         | The element moved alone; React had nothing new to set                                                                                     |
+| B46 | Compact controls stand 12 px apart and are not stretched (centred rows): their 44 px hit areas around 34 px faces do not overlap; the walk's two switches have a width (equal shares cut "Sensors")                                                                       | Hit-tested at 390 px with `missedTouches`                                                                                                 |
+| B47 | A button that opens a section is a disclosure: `sakuga-button expanded` says `aria-expanded` and has no look of its own (Link a photo…, Calibrate, Requests); `pressed` stays for true toggles                                                                            | A disclosure is not a toggle                                                                                                              |
+| B48 | The camera view's "Camera app" and "Gallery" labels around a file input keep a paper look in their own rule: `sakuga-shutter` has no label variant yet (§4.5 asks for one; a follow-up, not built here)                                                                   | The old paper block went                                                                                                                  |
+| B49 | The phone sheet's bar (tabs, size, close) stays the sheet's own buttons and CSS, as V9 decided; the furniture panel's catalogue items are `sakuga-card`s, its buttons, the perf readout's, render mode's bar and the shortcut slots `sakuga-button`/`-icon-button`        | §4.6, §5.5, hud-v2 V9                                                                                                                     |
+| B50 | The old HUD styles are gone: the paper rules for native buttons and fields, the panel, top bar, perf readout and render-still button rules, the sheet panel's native-control rules. No native button is left outside a Sakuga element or the sheet's bar                  | §12: removed once, after HUD v2                                                                                                           |
 
 ## 14. Open questions
 

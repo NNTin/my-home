@@ -10,7 +10,7 @@ See the new [Walk, minimap, and Edit concepts](mocks/mode-study.md) for desktop 
 
 The desktop viewer has a View controls panel and a Furniture panel. The phone uses a compact top bar and a bottom sheet, with a side sheet in landscape. The desktop and phone both offer level cutaway, named views, visibility and quality settings, and routes to Photos and Catalogue. Edit mode exposes furniture placement, transforms, undo and redo. Selection can already show a piece link or a nearby edit toolbar. The orbit view has a north-up compass button. Walk has mode-specific controls, a minimap with an enlarged view, and separate camera and photo-capture controls.
 
-On the baseline for this draft, the loading bar, shared Sakuga core, paper theme, compact buttons, warning toasts and badges are merged. The choice controls are next in [#197](https://github.com/NNTin/my-home/pull/197), part of the seven-family [#168 rollout](https://github.com/NNTin/my-home/issues/168). The [HUD epic](https://github.com/NNTin/my-home/issues/165), its [loading-first decision](https://github.com/NNTin/my-home/issues/166) and the [merged design](https://github.com/NNTin/my-home/issues/167) set the visual and performance baseline.
+On the baseline for this draft, the loading bar, shared Sakuga core, paper theme, compact buttons, warning toasts and badges are merged. The HUD epic, its loading-first decision and the [merged design](../hud.md) set the visual and performance baseline.
 
 ## Three layers
 
@@ -24,7 +24,7 @@ On the baseline for this draft, the loading bar, shared Sakuga core, paper theme
 
 - **Compass** sits in the Primary orientation area. Keep the current north-up action in Orbit. In Walk, the compass shows heading and the enlarged map offers orientation controls. A change to the map orientation should leave the walking pose alone.
 - **Minimap** joins the compass in Walk. Keep the small map, tap to enlarge and walk-to-point behavior. In Orbit, start with the compass alone and make the floor overview a one-tap option. On a phone the expanded map uses the same sheet space as the inspector.
-- **Clock** is a Utility control in the orientation area. Show the scene time and its live or manual state in a compact chip. Open the interactive clock for draggable hands and a keyboard-friendly time field. On narrow phones, put the chip in Tools when map and mode controls need the space. [Interactive HUD clock #18](https://github.com/NNTin/my-home/issues/18)
+- **Clock** is a Utility control in the orientation area. Show the scene time and its live or manual state in a compact chip. Open the interactive clock for draggable hands and a keyboard-friendly time field. On narrow phones, put the chip in Tools when map and mode controls need the space.
 - **Temporary states** give capture, rendering and measurement their own task controls and keep the way out visible. Image export continues to use the scene output.
 
 ## Implementation order
@@ -32,12 +32,12 @@ On the baseline for this draft, the loading bar, shared Sakuga core, paper theme
 1. Add a transparent resting appearance to the existing Sakuga controls.
 2. Move primary navigation into the responsive edge layout.
 3. Add selection labels and contextual inspectors.
-4. Consolidate the compass and minimap and provide the scene-clock entry when #18 supplies scene time.
+4. Consolidate the compass and minimap and provide the scene-clock entry when a time-of-day source supplies scene time.
 5. Move help, Effects and status into Tools.
 6. Route existing and new keyboard actions through shared defaults and scope rules.
 7. Add shortcut discovery, rebinding, conflict handling and reset.
 8. Add the two-point measurement tool and local coordinates.
 
-Use [corner clusters](mocks/README.md#corner-clusters) as the first desktop layout and the [floating row](mocks/README.md#floating-action-row) as the dark-scene contrast reference. The compact Walk layout and expanded inspector are in-scope verification cases. Start implementation after [#168](https://github.com/NNTin/my-home/issues/168) so the two HUD rollouts can proceed in order.
+Use [corner clusters](mocks/README.md#corner-clusters) as the first desktop layout and the [floating row](mocks/README.md#floating-action-row) as the dark-scene contrast reference. The compact Walk layout and expanded inspector are in-scope verification cases. Start implementation after the first HUD rollout so the two can proceed in order.
 
-**Model follow-ups.** [#189](https://github.com/NNTin/my-home/issues/189) and [#190](https://github.com/NNTin/my-home/issues/190) expand what a user may inspect. The room and placement follow-ups ([#191](https://github.com/NNTin/my-home/issues/191), [#192](https://github.com/NNTin/my-home/issues/192), [#193](https://github.com/NNTin/my-home/issues/193), [#194](https://github.com/NNTin/my-home/issues/194), [#195](https://github.com/NNTin/my-home/issues/195)) inform dense selection examples and the need for clear context around openings, fittings and adjacent rooms. The HUD can use the model data already available.
+**Model follow-ups.** Two of them expand what a user may inspect. The room and placement follow-ups inform dense selection examples and the need for clear context around openings, fittings and adjacent rooms. The HUD can use the model data already available.

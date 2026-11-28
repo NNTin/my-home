@@ -1,6 +1,6 @@
 # Current HUD inventory
 
-The baseline is `origin/main` at `f9cba8e`, which includes the [HUD polish in #248](https://github.com/NNTin/my-home/pull/248). Staging reported `d980128e` during this pass. This inventory covers the viewer's controls and temporary overlays. The catalogue and piece pages are listed at the end because people enter and leave them through HUD actions.
+The baseline is `origin/main` at `f9cba8e`, which includes the HUD polish. Staging reported `d980128e` during this pass. This inventory covers the viewer's controls and temporary overlays. The catalogue and piece pages are listed at the end because people enter and leave them through HUD actions.
 
 ## Mode shells
 
