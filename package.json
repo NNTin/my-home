@@ -11,11 +11,12 @@
     "dev": "pnpm --parallel --filter @my-home/api --filter @my-home/web dev",
     "build": "pnpm -r --workspace-concurrency=1 build",
     "check:bundle": "node tools/check-bundle.mjs",
-    "lint": "eslint .",
+    "lint": "eslint . --quiet && node tools/check-comments.mjs",
+    "lint:comments": "node tools/check-comments.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
-    "test": "node --test tools/eslint/import-layers.test.mjs && pnpm -r --workspace-concurrency=1 test",
+    "test": "node --test tools/eslint/import-layers.test.mjs tools/eslint/comments.test.mjs tools/comments/scan.test.mjs tools/check-comments.test.mjs && pnpm -r --workspace-concurrency=1 test",
     "db:generate": "pnpm --filter @my-home/api db:generate",
     "db:migrate": "pnpm --filter @my-home/api db:migrate",
     "db:seed": "pnpm --filter @my-home/api db:seed",
@@ -39,9 +40,16 @@
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,tsx}": [
-      "eslint --fix --no-warn-ignored",
+      "eslint --fix --no-warn-ignored --quiet",
+      "node tools/check-comments.mjs",
       "prettier --write"
     ],
-    "*.{json,md,yml,yaml,css,html}": "prettier --write"
+    "*.{yml,yaml,css,html}": [
+      "node tools/check-comments.mjs",
+      "prettier --write"
+    ],
+    "*.{json,md}": "prettier --write",
+    "*.{sh,py,tpl}": "node tools/check-comments.mjs",
+    "**/Dockerfile*": "node tools/check-comments.mjs"
   }
 }

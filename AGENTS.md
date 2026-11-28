@@ -62,6 +62,9 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24 (`.
   down. Never an `eslint-disable`, never a list of allowed imports (a test fails on both). A new folder gets its
   line in `tools/eslint/layers.mjs` and in the doc's table in the same pull request; `import()` only of a lazy
   entry declared there.
+- **No comments; no issue references in code or test titles** (`pnpm lint`, the commit hook: `tools/check-comments.mjs`
+  with the rules of `tools/eslint/comments.mjs`). Only a comment a tool reads passes. A file above its count in
+  `tools/comment-baseline.json` fails; one below asks for `pnpm lint:comments --update`, which only lowers.
 - API request/response shapes live in `packages/shared`; validate with them on both sides.
 - api tests use `fastify.inject` and must also pass against real Postgres (CI `test-postgres`).
 - web tests run in jsdom: mock the R3F canvas, never require WebGL.
