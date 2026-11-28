@@ -1,11 +1,6 @@
-// The parts of a browser check (mobile-smoke.mjs, catalog-smoke.mjs, visual-diff.sh): what each one costs on
-// a runner, and which of them a shard runs. A `time` or `shard` line is no check: staging-checks.sh counts `ok`
-// and `FAIL` lines, and lists the others apart.
-//   node parts.mjs shard <check> <i/n> <part>...   prints the parts of shard i of n, one per line, in order
 import { appendFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-/** A lap timer: each call prints `time  <name> <seconds> s`, the time since the previous lap (or the start). */
 export function stopwatch() {
   let last = performance.now();
   return (name) => {
@@ -15,7 +10,6 @@ export function stopwatch() {
   };
 }
 
-/** `i/n` (1 ≤ i ≤ n) as `{ index, count }`; nothing for an empty text (the whole check). */
 export function parseShard(text) {
   if (!text) return null;
   const match = /^(\d+)\/(\d+)$/.exec(text);
@@ -26,11 +20,6 @@ export function parseShard(text) {
   return { index, count };
 }
 
-/**
- * The parts of shard `index` of `count`, in their given order. Every part is in exactly one shard: the parts,
- * longest first (then by name), each go to the shard with the least time so far (the lowest number on a tie),
- * so every shard computes the same split from the same list.
- */
 export function shardOf(parts, { index, count }, weight = () => 1) {
   const longestFirst = [...new Set(parts)].sort(
     (a, b) => weight(b) - weight(a) || (a < b ? -1 : a > b ? 1 : 0),
@@ -56,10 +45,6 @@ export function weights(
   return (part) => table[part] ?? median;
 }
 
-/**
- * The parts this run takes: all of them without a shard, else its own (SMOKE_SHARD=i/n), and prints
- * `shard  <check> i/n: k of N parts: …` so a summary shows what each shard ran.
- */
 export function selectParts(check, parts, shard = process.env.SMOKE_SHARD) {
   const which = parseShard(shard);
   if (!which) return new Set(parts);
@@ -70,7 +55,6 @@ export function selectParts(check, parts, shard = process.env.SMOKE_SHARD) {
   return new Set(mine);
 }
 
-/** With CHECK_NAMES set, a check's result and name go to that file too (one per line): the shards' proof. */
 export function recordCheck(name, ok) {
   if (process.env.CHECK_NAMES)
     appendFileSync(process.env.CHECK_NAMES, `${ok ? 'ok' : 'FAIL'}\t${name}\n`);

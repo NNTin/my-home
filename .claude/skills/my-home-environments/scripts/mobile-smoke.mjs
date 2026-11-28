@@ -1,17 +1,3 @@
-// Run by mobile-smoke.sh; not meant to be called directly.
-//   node mobile-smoke.mjs <out.png> [home-id]   (SITE_BASE, SITE_TOKEN from with-site-token.sh)
-// Smoke test of the phone layout on a touch screen: the top bar, the sheet with its panels, the level
-// switcher, furniture (every placement write answered inside the browser), walk mode, and the side
-// sheet with the phone held across. Then the frame loop, on a phone and on a desktop: the draw calls of a
-// moving frame against the budgets, and nothing drawn while idle in every value of the quality setting. Then
-// the named views: each opens from its link, the section's cut and caps stay within the budget and compile
-// nothing when switched off and on, and "Save image" downloads a PNG of twice the canvas size. Then render
-// mode: "Render" is offered on a desktop only, its chunk is not asked for before the press, and a browser
-// without a graphics card for WebGPU (this one) gets the sentence and keeps its view.
-// Read-only: nothing is written to the environment. MOBILE_SMOKE_ONLY=views runs the named views alone,
-// SMOKE_SHARD=i/n one of CI's shards of the parts (PARTS, parts.mjs).
-// Playwright is loaded from MY_HOME_PLAYWRIGHT_DIR.
-/* global document, window, WebGL2RenderingContext */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -38,33 +24,20 @@ const check = (name, ok, detail = '') => {
 
 const PORTRAIT = { width: 390, height: 844 };
 const LANDSCAPE = { width: 844, height: 390 };
-/** Smallest comfortable touch target, in CSS pixels. */
 const TOUCH = 44;
 
-/** The widest the collapsed side sheet may be (it is 72 px plus the safe area), in CSS pixels. */
 const RAIL_MAX = 96;
 
-/**
- * How long a screenshot may take. The browser draws in software here: a frame of the lit scene
- * takes seconds, and a shot waits until the frames before it are drawn.
- */
 const SHOT_TIMEOUT_MS = 180_000;
-/**
- * Draw calls of one moving frame (docs/design/realistic-render.md §10.1): the first view, then the
- * whole house.
- */
 const DRAW_CALLS = { phone: [250, 350], desktop: [350, 500] };
-/** The lamp pool and the lights that cast shadows (the sun, and 4 lamps on a desktop). */
 const LAMPS = { phone: [6, 1], desktop: [12, 5] };
 const QUALITIES = ['fast', 'auto', 'beautiful'];
 const DEVICES = ['phone', 'desktop'];
-/** The parts, in their order; a shard (SMOKE_SHARD=i/n, parts.mjs) runs some of them. */
 const PARTS = [
   'layout',
   ...DEVICES.flatMap((device) => [`frames-${device}`, `textures-${device}`, `views-${device}`]),
 ];
 
-/** Counts what a page draws with WebGL, to tell a view at rest from one that keeps rendering. */
 function countDraws() {
   window.__draws = 0;
   for (const name of [
@@ -81,11 +54,6 @@ function countDraws() {
   }
 }
 
-/**
- * The frame loop on one kind of device, in a context of its own: for every value of the quality
- * setting the view settles and then draws nothing; a moving frame of the first view and of the whole
- * house stays within the draw-call budget. Read-only: only GET requests leave the browser.
- */
 async function frameChecks(browser, { device, base, host, homeId }) {
   const phone = device === 'phone';
   const context = await browser.newContext(
@@ -97,7 +65,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
-    // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
     if (answeredInfrastructure(route, host)) return;
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
@@ -105,7 +72,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
   const page = await context.newPage();
   const draws = () => page.evaluate(() => window.__draws);
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
-  /** Waits for the settled frame, in `tier` when one is named. */
   const settled = (tier) =>
     page
       .waitForSelector(`canvas[data-frame="settled"]${tier ? `[data-tier="${tier}"]` : ''}`, {
@@ -115,7 +81,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
         () => true,
         () => false,
       );
-  /** One step of the mouse wheel or a short pinch-free swipe: a few moving frames. */
   const nudge = async () => {
     const canvas = await page.locator(SCENE).first().boundingBox();
     const x = canvas.x + canvas.width / 2;
@@ -142,7 +107,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
     for (const quality of QUALITIES) {
       if (timing) lap(timing);
       timing = `frames-${device}/${quality}`;
-      // Stepping down is off: a software renderer is slow, and the tier asked for must be drawn.
       const query = new URLSearchParams({ quality, perf: '1', hints: 'off', stepdown: 'off' });
       if (homeId) query.set('home', homeId);
       await page.goto(new URL(`/?${query}`, base).href, {
@@ -152,7 +116,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       await page.waitForSelector(SCENE, { timeout: 30_000 });
       await page.waitForTimeout(1500);
       if (quality === QUALITIES[0])
-        // The loading screen (apps/web/src/loading) follows the home, the view and its textures, then goes.
         check(
           `on a ${device}: the loading screen goes once the view is in`,
           await loadingScreenGone(page, 240_000).then(
@@ -181,15 +144,12 @@ async function frameChecks(browser, { device, base, host, homeId }) {
         `setting ${data?.setting}, tier ${data?.tier}`,
       );
       if (tiers) {
-        // Refine when still (§3.3): `auto` draws one beautiful frame at rest; the others none.
         check(
           `${where}: ${quality === 'auto' ? 'the frame at rest is the refined one' : 'no frame is a refined one'}`,
           quality === 'auto' ? data.refinedFrames >= 1 : data.refinedFrames === 0,
           `${data.refinedFrames} refined frames, the last in ${Math.round(data.refinedFrameMs ?? 0)} ms`,
         );
         check(`${where}: the viewer has not stepped down`, data.steppedDown === undefined);
-        // Input: frames while it moves, then rest again. In `auto` those are fast frames and
-        // exactly one more refined frame; nothing is drawn afterwards.
         await nudge();
         check(`${where}: the view settles again after input`, await settled(atRest));
         const after = await perf();
@@ -227,7 +187,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       }
       if (quality !== QUALITIES[0]) continue;
 
-      // The budgets, once: a moving frame of the first view, then of the whole house.
       const [first, whole] = DRAW_CALLS[device];
       await nudge();
       const moving = await perf();
@@ -276,15 +235,8 @@ async function frameChecks(browser, { device, base, host, homeId }) {
   }
 }
 
-/** The readout's "Copy" may read and write the clipboard without a prompt. */
 const CLIPBOARD = { permissions: ['clipboard-read', 'clipboard-write'] };
 
-/**
- * One tap or click on "Copy" puts the `?perf=1` readout on the clipboard as a markdown table with
- * its context and this device's budgets, says "Copied", and draws nothing: the view has rested for
- * more than the 3 seconds of "Draw calls, last 3 s", so the copied row itself reads 0. The table is
- * printed: it is what goes into a pull request or an issue.
- */
 async function copyReadout(page, { device, where, draws, perf }) {
   const copy = page.locator('.perf-readout').getByRole('button', { name: 'Copy' });
   if ((await copy.count()) === 0) {
@@ -339,15 +291,9 @@ async function copyReadout(page, { device, where, draws, perf }) {
   console.log(`the readout copied ${where}:\n${text}`);
 }
 
-/**
- * Switching tier compiles nothing (§4.5): from `beautiful`, with its lazy chunk loaded and warm,
- * the Quality control chooses fast, then beautiful, then fast again. The canvas shows each tier,
- * and the program count and the compile counter stay what they were.
- */
 async function tierSwitch(page, { device, where, perf, settled }) {
   const phone = device === 'phone';
   if (phone) {
-    // The control is in the View panel of the sheet.
     await page.getByRole('tab', { name: /View/ }).tap();
     await page.waitForTimeout(800);
   } else {
@@ -387,14 +333,7 @@ async function tierSwitch(page, { device, where, perf, settled }) {
   );
 }
 
-/**
- * Walking from room to room moves the lamp pool (§6.4) and compiles nothing (§4.5): the figure
- * walks until a pool light has changed its emitter, and the program count and the compile counter
- * are what they were. A desktop's pool holds every lamp of the home, so only a phone's must move.
- */
 async function lampWalk(page, { device, base, homeId, perf, settled }) {
-  // In the fast tier: the lamps are the same in every tier (§6.4), and a refined frame at each
-  // stop would take the software renderer long enough to hold the figure back.
   const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });
   if (homeId) query.set('home', homeId);
   await page.goto(new URL(`/?${query}`, base).href, { waitUntil: 'networkidle', timeout: 60_000 });
@@ -407,7 +346,6 @@ async function lampWalk(page, { device, base, homeId, perf, settled }) {
     return;
   }
   const [pool, shadows] = LAMPS[device];
-  // Forward, and around a corner when a wall stops the figure, until the pool has moved.
   for (const [key, ms] of [
     ['w', 4000],
     ['a', 900],
@@ -445,14 +383,6 @@ async function lampWalk(page, { device, base, homeId, perf, settled }) {
   );
 }
 
-/** Whether two boxes share any area (a pixel of rounding is not an overlap). */
-/**
- * Finish textures (docs/design/realistic-render.md §4.4, §4.5, §5.3), in a context of its own
- * whose texture files are held back until the first frames are drawn. Until they arrive the view
- * draws tints and has not settled; a device asks for one size of each set and never the other;
- * and their arrival compiles nothing: the program count and the compile counter stay what they
- * were with the placeholders. Read-only.
- */
 async function textureChecks(browser, { device, base, host, homeId }) {
   const phone = device === 'phone';
   const where = `on a ${device}`;
@@ -468,10 +398,8 @@ async function textureChecks(browser, { device, base, host, homeId }) {
     const request = route.request();
     const url = new URL(request.url());
     if (url.host !== host) return route.continue();
-    // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
     if (answeredInfrastructure(route, host)) return;
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
-    // The files themselves, not a dev server's modules that only name them.
     if (url.pathname.endsWith('.webp') && ['fetch', 'image'].includes(request.resourceType())) {
       requested.push(url.pathname);
       await held;
@@ -488,7 +416,6 @@ async function textureChecks(browser, { device, base, host, homeId }) {
       stepdown: 'off',
     });
     if (homeId) query.set('home', homeId);
-    // Not `networkidle`: the held files are requests that do not end.
     await page.goto(new URL(`/?${query}`, base).href, { waitUntil: 'load', timeout: 60_000 });
     await page.waitForSelector(SCENE, { timeout: 30_000 });
     const drawn = await page
@@ -551,21 +478,14 @@ async function textureChecks(browser, { device, base, host, homeId }) {
   }
 }
 
-/** The pixel size of a PNG file: the IHDR chunk follows the 8 bytes of the signature. */
 function pngSize(file) {
   const bytes = readFileSync(file);
   const isPng = bytes.subarray(1, 4).toString('latin1') === 'PNG';
   return isPng ? { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) } : undefined;
 }
 
-/** The sentence of a browser that cannot make path-traced renders (`views/renderSupport.ts`). */
 const NO_RENDER = 'This browser cannot make path-traced renders';
 
-/**
- * Render mode (docs/design/realistic-render.md §9), as far as a browser without a graphics card
- * can show it: the button, the WebGPU check and what is downloaded. The traced image itself is
- * the owner's check. `renderChunk` holds the requests for the lazy chunk since the page opened.
- */
 async function renderChecks(page, { device, where, views, renderChunk }) {
   const button = views.getByRole('button', { name: 'Render', exact: true });
   if (device === 'phone') {
@@ -588,7 +508,6 @@ async function renderChecks(page, { device, where, views, renderChunk }) {
   const view = new URL(page.url()).searchParams.get('view');
   await button.scrollIntoViewIfNeeded();
   await button.click();
-  // Either the sentence (no graphics card for WebGPU: a runner, the agents' machine) or the still.
   const outcome = await Promise.race([
     page
       .getByText(NO_RENDER, { exact: true })
@@ -600,7 +519,6 @@ async function renderChecks(page, { device, where, views, renderChunk }) {
       .then(() => 'still'),
   ]).catch(() => 'nothing');
   if (outcome === 'still') {
-    // A browser with a graphics card: the chunk came with the press, and "Close" ends the mode.
     check(`${where}: "Render" opens the still`, renderChunk.length > 0);
     await page.locator('.render-still').getByRole('button', { name: 'Close', exact: true }).click();
     check(
@@ -629,13 +547,6 @@ async function renderChecks(page, { device, where, views, renderChunk }) {
   );
 }
 
-/**
- * The named views (docs/views.md) on one kind of device, in a context of its own: each opens from
- * its link and settles; the section stays within the whole house's draw-call budget, also while
- * its cut moves; switching it off and on again compiles no shader; and "Save image" downloads a
- * PNG of twice the canvas size in the beautiful tier, whatever the quality setting, and leaves
- * the view as it was. Read-only: only GET requests leave the browser.
- */
 async function viewChecks(browser, { device, base, host, homeId }) {
   const phone = device === 'phone';
   const context = await browser.newContext(
@@ -646,7 +557,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
-    // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
     if (answeredInfrastructure(route, host)) return;
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
@@ -655,8 +565,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  // Render mode's lazy chunks and the denoiser's weights: asked for by "Render" alone, after the
-  // WebGPU check.
   const renderChunk = [];
   page.on('request', (request) => {
     if (
@@ -677,7 +585,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
         () => false,
       );
   const open = async (view) => {
-    // Stepping down is off: a software renderer is slow. The phone's View tab holds the control.
     const query = new URLSearchParams({
       quality: 'fast',
       perf: '1',
@@ -698,11 +605,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     await button.scrollIntoViewIfNeeded();
     await (phone ? button.tap() : button.click());
   };
-  /**
-   * Presses a button of the control and waits for the view it leads to: a frame drawn after the
-   * press, then the settled one. The canvas is still marked settled from before the press, so
-   * waiting for that mark alone would read the old view's numbers.
-   */
   const switchTo = async (name) => {
     const frames = (await perf())?.frames ?? 0;
     await press(name);
@@ -743,7 +645,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       (await settled('fast')) && (await pressed('Eye level')) === 'true',
     );
 
-    // A named view goes and comes back without a compile, once both were drawn (§4.5).
     await open('view=cutaway');
     let came = await settled('fast');
     const compiled = [];
@@ -767,7 +668,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       (await settled('fast')) && (await pressed('Section')) === 'true',
     );
     const cut = await perf();
-    // The cut moves with the slider (the arrow keys step it), and the address follows.
     const slider = views.getByRole('slider');
     await slider.scrollIntoViewIfNeeded();
     const at = () => new URL(page.url()).searchParams.get('at');
@@ -787,9 +687,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       after.compiles === cut.compiles,
       `${cut.compiles} compiled before, ${after.compiles} after`,
     );
-    // A moving frame with the cut: the wheel or a short swipe turns the view (and leaves the named
-    // view; the cut stays). The frame after the cut comes to rest is not that: on a desktop it
-    // also draws the lamps' shadow maps again, as after a furniture drag.
     const box = await page.locator(SCENE).first().boundingBox();
     const [x, y] = [box.x + box.width / 2, box.y + box.height * 0.4];
     if (phone) {
@@ -815,10 +712,6 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       turned && moving.frames > after.frames && moving.drawCalls > 0 && moving.drawCalls <= budget,
       `${moving.drawCalls} draw calls, budget ${budget}`,
     );
-    // Off and on again, twice. The first round may still meet a state for the first time: opened
-    // on a section link, the home's materials have only been compiled with the cut, and their
-    // variants without it are compiled (ahead) when the section is first switched off. The second
-    // round compiles nothing.
     const counts = [];
     let rounds = true;
     for (let round = 0; round < 2; round++) {
@@ -834,9 +727,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       `${after.compiles} compiled with the first cut, then ${counts.join(', ')} (off, on, off, on)`,
     );
 
-    // "Save image": a PNG of twice the canvas, beautiful whatever the setting, named after the view.
     const canvas = page.locator(SCENE).first();
-    // Its exact size (a layout can make it 367.5 px high; `clientHeight` would round it to 368).
     const css = await canvas.evaluate((c) => {
       const r = c.getBoundingClientRect();
       return { width: r.width, height: r.height };
@@ -892,10 +783,6 @@ async function smoke(out, homeId) {
   });
   let page;
   const blocked = [];
-  /**
-   * The furniture this run placed, answered inside the browser: the environment never sees a
-   * placement write. Reads of the placements get these merged in, as if they were stored.
-   */
   const fake = new Map();
   let answered = 0;
   const now = () => new Date().toISOString();
@@ -903,7 +790,6 @@ async function smoke(out, homeId) {
   const target = homeId ? `/?home=${encodeURIComponent(homeId)}` : '/';
   const lap = stopwatch();
   const parts = selectParts('mobile', PARTS);
-  /** The frame loop (budgets and rest), the textures and the named views, on a phone and on a desktop. */
   const deviceChecks = async () => {
     for (const device of DEVICES) {
       if (parts.has(`frames-${device}`)) {
@@ -921,7 +807,6 @@ async function smoke(out, homeId) {
     }
   };
   try {
-    // MOBILE_SMOKE_ONLY=views: the named views alone, a few minutes instead of the whole run.
     if (process.env.MOBILE_SMOKE_ONLY === 'views') {
       for (const device of ['phone', 'desktop'])
         await viewChecks(browser, { device, base, host, homeId });
@@ -931,12 +816,10 @@ async function smoke(out, homeId) {
       await deviceChecks();
       return;
     }
-    // A phone held upright, with a touch screen.
     const context = await browser.newContext({
       viewport: PORTRAIT,
       hasTouch: true,
       isMobile: true,
-      // A phone's screen is finer than this; 2 is enough to see that the canvas stops at 1.5.
       deviceScaleFactor: 2,
     });
     await context.addInitScript(countDraws);
@@ -944,7 +827,6 @@ async function smoke(out, homeId) {
       const request = route.request();
       const url = new URL(request.url());
       if (url.host !== host) return route.continue();
-      // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
       if (answeredInfrastructure(route, host)) return;
       const method = request.method();
       const headers = { ...request.headers(), authorization: `Bearer ${token}` };
@@ -953,14 +835,12 @@ async function smoke(out, homeId) {
       const placements = /^\/api\/homes\/([^/]+)\/placements(?:\/([^/]+)(\/restore)?)?$/.exec(
         url.pathname,
       );
-      // Reads are free; the placement list gets this run's furniture merged in.
       if (method === 'GET' || method === 'HEAD') {
         if (!placements || placements[2]) return route.continue({ headers });
         const response = await route.fetch({ headers });
         const body = await response.json();
         return json(response.status(), { items: [...body.items, ...fake.values()] });
       }
-      // Placement writes: answered here with what the api would answer, never sent.
       if (placements) {
         answered++;
         const homeId = decodeURIComponent(placements[1]);
@@ -991,7 +871,6 @@ async function smoke(out, homeId) {
           return json(201, created);
         }
         if (!current) {
-          // Not this run's: a real placement is never changed.
           blocked.push(`${method} ${url.pathname}`);
           return route.abort();
         }
@@ -1005,7 +884,6 @@ async function smoke(out, homeId) {
         fake.set(id, next);
         return json(200, next);
       }
-      // Anything else (photos, requests, settings, the home) is refused here.
       blocked.push(`${method} ${url.pathname}`);
       return route.abort();
     });
@@ -1037,7 +915,6 @@ async function smoke(out, homeId) {
       /sheet-(collapsed|half|full)/.exec(await sheet.getAttribute('class'))?.[1];
     const tab = (name) => page.getByRole('tab', { name });
     const settle = () => page.waitForTimeout(600);
-    // Real touch events, as a finger makes them.
     const finger = await context.newCDPSession(page);
     const touch = (type, x, y) =>
       finger.send('Input.dispatchTouchEvent', {
@@ -1045,14 +922,12 @@ async function smoke(out, homeId) {
         touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x), y: Math.round(y) }],
       });
 
-    // First-run hints: there on a fresh phone, gone after "Got it".
     const hints = page.getByRole('complementary', { name: 'How to use the viewer' });
     check('the first-run hints show', await hints.isVisible());
     await hints.getByRole('button', { name: 'Got it' }).tap();
     await settle();
     check('"Got it" dismisses the hints', (await hints.count()) === 0);
 
-    // In the default view the controls float over the canvas, which ends at the sheet.
     check(
       'the phone layout is used',
       (await page.locator('.viewer.mobile.portrait').count()) === 1,
@@ -1084,11 +959,6 @@ async function smoke(out, homeId) {
     );
     const width = await page.evaluate(() => document.scrollingElement.scrollWidth);
     check('nothing is wider than the screen', width <= PORTRAIT.width, `${width} px`);
-    // A control's hit area, not its box: a compact Sakuga control draws a 34 px face and takes touches
-    // 44 px around it inside its shadow root (docs/design/hud.md §3.3), which no box shows. So each
-    // control is hit-tested: the middle of each edge of the TOUCH-px square around its centre (or of
-    // its box, if larger), 1 px inside, and the centre must land on the control itself. The CSS reaches into shadow roots: an inner
-    // control stands for its host, which `elementFromPoint` returns for it.
     const small = await page
       .locator(
         '.topbar button, .topbar select, .topbar sakuga-icon-button, .sheet-bar button, .reset-view, .stage-tools .hud-tools',
@@ -1100,7 +970,6 @@ async function smoke(out, homeId) {
       small.join(', '),
     );
 
-    // Every control says what it is, to a screen reader as well.
     const unnamed = () =>
       page
         .locator('button, select, input:not([type=hidden]), textarea, [role=tab], [role=radio]')
@@ -1114,8 +983,6 @@ async function smoke(out, homeId) {
                   c.labels?.[0]?.textContent.trim() ||
                   c.textContent.trim() ||
                   c.title ||
-                  // A Sakuga control whose label is its element's slotted text (sakuga-checkbox):
-                  // the name a screen reader gets comes from the host's content.
                   c.getRootNode().host?.textContent.trim()
                 ),
             )
@@ -1127,7 +994,6 @@ async function smoke(out, homeId) {
     };
     await named('of the default view');
 
-    // At rest nothing is drawn: the phone renders a frame only when something changed.
     const draws = () => page.evaluate(() => window.__draws);
     await atRest();
     await page.waitForTimeout(3000);
@@ -1135,7 +1001,6 @@ async function smoke(out, homeId) {
     await page.waitForTimeout(2000);
     const idle = (await draws()) - resting;
     check('the 3D view rests when nothing moves', idle === 0, `${idle} draw calls in 2 s`);
-    // One finger turns the view, and "Reset view" puts it back: both are drawn.
     const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
     await touch('touchStart', middle.x, middle.y);
     for (let step = 1; step <= 5; step++) await touch('touchMove', middle.x + step * 12, middle.y);
@@ -1147,8 +1012,6 @@ async function smoke(out, homeId) {
     await page.waitForTimeout(3000);
     const back = (await draws()) - resting - idle - orbited;
     check('"Reset view" draws it again', back > 0, `${back} draw calls`);
-    // "Reset view" also drops what is left of the swipe's easing (it would turn the view away again
-    // and draw a hundred more frames, half a minute under software rendering): all is still at once.
     let calm = await draws();
     let rested = false;
     for (let tries = 0; tries < 3 && !rested; tries++) {
@@ -1165,7 +1028,6 @@ async function smoke(out, homeId) {
       ratio.toFixed(2),
     );
 
-    // Installable: the manifest and its icons answer, with the session's credentials.
     const app = await page.evaluate(async () => {
       const link = document.querySelector('link[rel=manifest]');
       if (!link) return { link: false };
@@ -1197,7 +1059,6 @@ async function smoke(out, homeId) {
       app.icons?.length >= 3 && app.icons.every((status) => status === 200),
     );
 
-    // The sheet: one tap opens a panel, one tap closes it.
     await tab(/View/).tap();
     await settle();
     check('a tap on a tab opens its panel', (await snap()) === 'half');
@@ -1247,7 +1108,6 @@ async function smoke(out, homeId) {
     await settle();
     check('the arrow closes the sheet', (await snap()) === 'collapsed');
 
-    // The level switcher opens from the compact chip in the top bar.
     const levelChip = page.getByRole('button', { name: /^Level: / });
     await levelChip.tap();
     const levels = page.getByRole('radiogroup', { name: 'Show up to level' }).getByRole('radio');
@@ -1272,7 +1132,6 @@ async function smoke(out, homeId) {
       'a fresh visit is in view mode: the stage tools offer "Edit", off',
       (await editButton.count()) === 1 &&
         !(await editing()) &&
-        // The switch's control is in its shadow root: ask from its host.
         (await editButton.evaluate((e) => !!(e.getRootNode().host ?? e).closest('.stage-tools'))),
     );
     check('no edit-mode indicator shows in view mode', (await editBadge.count()) === 0);
@@ -1283,7 +1142,6 @@ async function smoke(out, homeId) {
       smallEdit.join(', '),
     );
 
-    // Furniture: the home's one placement set, with no layout manager.
     await tab(/Furniture/).tap();
     await settle();
     const furniture = page.getByRole('region', { name: 'Furniture' });
@@ -1317,8 +1175,6 @@ async function smoke(out, homeId) {
         /\/api\/homes\/[^/]+\/placements$/.test(new URL(response.url()).pathname),
       { timeout: 20_000 },
     );
-    // A piece with a solid top (not a bed, whose top is mostly air above the mattress): the touch
-    // further down aims at the middle of the item's top.
     const catalog = addPicker.locator('.catalog-item');
     const solid = catalog.filter({ hasText: /wardrobe|desk|table/i });
     await ((await solid.count()) > 0 ? solid : catalog).first().tap();
@@ -1336,10 +1192,8 @@ async function smoke(out, homeId) {
       (await furniture.getByLabel('Selected item').textContent()).includes('Mobile smoke · 1'),
     );
 
-    // Editing by touch with the panel closed: the item's tools float next to it.
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await settle();
-    // The edit toolbar; in view mode the selected item shows the piece bar instead (same class).
     await toolbar.waitFor({ timeout: 10_000 });
     const view = await box(SCENE);
     const tools = await toolbar.boundingBox();
@@ -1350,7 +1204,6 @@ async function smoke(out, homeId) {
         tools.y >= view.y &&
         tools.y + tools.height <= view.y + view.height + 1,
     );
-    // Hit-tested like the top bar's (missedTouches): each tool takes a touch TOUCH px across, its own.
     const smallTools = await toolbar.locator('button, a').evaluateAll(missedTouches, TOUCH);
     check(
       `its buttons take a touch at least ${TOUCH} px across`,
@@ -1359,7 +1212,6 @@ async function smoke(out, homeId) {
     );
 
     const items = async () => active();
-    /** The stored items once `done` holds for them (the app saves a moment after an edit). */
     const until = async (done) => {
       const deadline = Date.now() + 20_000;
       for (;;) {
@@ -1368,10 +1220,6 @@ async function smoke(out, homeId) {
         await page.waitForTimeout(500);
       }
     };
-    /**
-     * A point on the selected item: the toolbar floats 44 px above the middle of the item's top.
-     * From far away an item is only a few pixels, so aim at that middle.
-     */
     const onItem = async () => {
       const at = await toolbar.boundingBox();
       return { x: at.x + at.width / 2, y: at.y + at.height / 2 + 44 + 1 };
@@ -1379,15 +1227,8 @@ async function smoke(out, homeId) {
 
     const [placed] = await items();
     const from = await onItem();
-    // A drag leaves the spot at once: the app takes a finger that stays within 10 px of where it
-    // went down for 450 ms as a long press, and the slow software renderer can make small first
-    // moves arrive after that. So the first move already travels well beyond the 10 px, and goes
-    // out together with the press, without waiting for the renderer in between.
     void touch('touchStart', from.x, from.y);
-    // A shorter drag towards the camera, which ends clear of the walls: the long press below must
-    // land on the item, and a drag that ends against a wall leaves the item hidden behind it.
     const dragPath = [14, 16, 18, 20, 22, 24];
-    /** Where the finger let go: the item followed it there. */
     const dropped = { x: from.x, y: from.y + dragPath.at(-1) };
     void touch('touchMove', from.x, from.y + dragPath[0]);
     for (const dy of dragPath.slice(1)) {
@@ -1407,12 +1248,6 @@ async function smoke(out, homeId) {
     const [turned] = await until((list) => list[0].rotationY !== moved.rotationY);
     check('the toolbar rotates it', turned.rotationY !== moved.rotationY);
 
-    // A long press is "more": the furniture panel opens on the item, which stays where it is.
-    // Pressed where the drag ended: the item followed the finger there. (The toolbar is no guide
-    // here: near the edge of the view it is pushed back inside, away from the item.) The finger
-    // stays down until the panel opens, however slow the renderer is, then lets go.
-    // The press is taken once the frames before it are drawn: after a drag those are several, a
-    // refined one among them, and with textures a software renderer needs seconds for each.
     await atRest();
     await touch('touchStart', dropped.x, dropped.y);
     const deadline = Date.now() + 20_000;
@@ -1433,7 +1268,6 @@ async function smoke(out, homeId) {
     check('the toolbar deletes the copy', (await until((list) => list.length === 1)).length === 1);
     check('without a selection the toolbar is gone', (await toolbar.count()) === 0);
 
-    // A wall cabinet by touch: placed on a wall at its height, raised and lowered with ▲ ▼.
     const wallCreated = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
@@ -1471,9 +1305,6 @@ async function smoke(out, homeId) {
     check('▼ lowers it by 5 cm', await heightIs(1.33), `${elevation()}`);
     await toolbar.getByRole('button', { name: 'Delete' }).tap();
     check('and the toolbar deletes it', (await until((list) => list.length === 1)).length === 1);
-    // "Done": back in view mode the item can be looked at but a drag moves nothing. The finger goes
-    // down on the item (where the drag above dropped it) and back up to where it began, so the view
-    // ends as it was.
     await editButton.tap();
     await settle();
     check(
@@ -1496,11 +1327,9 @@ async function smoke(out, homeId) {
         afterView.rotationY === beforeView.rotationY &&
         answered === writesBefore,
     );
-    // Back as before: the furniture panel open, which walk mode hides and gives back.
     await tab(/Furniture/).tap();
     await settle();
 
-    // Walk mode takes the whole screen and gives it back.
     await page.getByRole('button', { name: 'Walk and take photos' }).tap();
     await page.locator('[data-testid=walk-hud]').waitFor({ timeout: 20_000 });
     check(
@@ -1515,7 +1344,6 @@ async function smoke(out, homeId) {
       (await snap()) === 'half' && (await furniture.isVisible()),
     );
 
-    // Held across: the sheet is at the side and the view keeps most of the width.
     await page.setViewportSize(LANDSCAPE);
     await page.waitForTimeout(1500);
     check(
@@ -1530,8 +1358,6 @@ async function smoke(out, homeId) {
       `${Math.round(wide.width)} of ${LANDSCAPE.width} px`,
     );
     await page.getByRole('button', { name: 'Close the panel' }).tap();
-    // The width eases over 0.2 s, and the slow software renderer can hold that up for longer than
-    // any fixed wait: wait for the rail itself. A sheet that never narrows fails the check below.
     await page
       .waitForFunction(
         (limit) => document.querySelector('.sheet')?.getBoundingClientRect().width <= limit,

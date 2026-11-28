@@ -1,7 +1,3 @@
-// Run by screenshot.sh; not meant to be called directly.
-//   node screenshot.mjs --check
-//   node screenshot.mjs <out.png> <path> <wait-ms> <width> <height> [actions-json] [touch] [canvas]   (SITE_BASE, SITE_TOKEN from with-site-token.sh)
-// Playwright is loaded from MY_HOME_PLAYWRIGHT_DIR, outside the repository.
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -13,23 +9,13 @@ const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'pac
 const { chromium } = require('playwright');
 const { version } = require('playwright/package.json');
 
-/**
- * --canvas with a drag: page time is paused before the first drag and runs exactly this long after
- * each action. The orbit controls' damping then ends in the same place on every run, however fast
- * or slow the software renderer is (at 1-4 frames per second, waiting in real time does not do).
- */
 const SETTLE_MS = 1000;
 
-/**
- * How long a screenshot may take. The browser draws in software here: a frame of the lit scene
- * takes seconds, and a shot waits until the frames before it are drawn.
- */
 const SHOT_TIMEOUT_MS = 180_000;
 
 const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const token = process.env.SITE_TOKEN ?? '';
 
-// Never let the token, or anything token-shaped, reach the output.
 const redact = (text) => {
   let out = String(text).replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[redacted-jwt]');
   if (token.length >= 8) out = out.split(token).join('[redacted]');
@@ -44,7 +30,6 @@ async function check() {
   await browser.close();
 }
 
-/** How long a shot waits for the view to settle: a software renderer takes seconds per frame. */
 const SETTLED_TIMEOUT_MS = 240_000;
 
 async function settled(page) {
@@ -59,10 +44,6 @@ async function settled(page) {
     );
 }
 
-/**
- * Runs click, optional click, drag, pad and key actions in order.
- * Drags start at the canvas centre; `pad` holds the walk mode's movement pad deflected, `key` holds a key.
- */
 async function runActions(page, actions, settle) {
   let paused = false;
   for (const action of actions) {
@@ -92,7 +73,6 @@ async function runActions(page, actions, settle) {
     } else if (action.drag) {
       const [dx, dy] = action.drag;
       if (settle && !paused) {
-        // Not earlier: Playwright's clicks wait for animation frames, which a paused clock stops.
         await page.clock.install();
         await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
         paused = true;
@@ -127,18 +107,14 @@ async function shoot([
   const lap = stopwatch();
   const browser = await chromium.launch({ args: LAUNCH_ARGS });
   try {
-    // `touch` emulates a phone: a touch screen with a coarse pointer and a mobile viewport.
     const context = await browser.newContext({
       viewport: { width: Number(width), height: Number(height) },
       ...(touch === 'touch' && { hasTouch: true, isMobile: true }),
     });
-    // The site token goes only to the environment's own host, never to any third-party request.
     await context.route('**/*', (route) => {
       const request = route.request();
       if (new URL(request.url()).host !== host) return route.continue();
-      // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
       if (answeredInfrastructure(route, host)) return;
-      // Read-only: no write leaves the browser (nothing is stored on a deployed environment).
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
       return route.continue({
         headers: { ...request.headers(), authorization: `Bearer ${token}` },
@@ -159,11 +135,9 @@ async function shoot([
     const finalHost = new URL(page.url()).host;
     console.log(`final host ${finalHost}, status ${response?.status() ?? 'none'}`);
     if (finalHost !== host) throw new Error(`ended on ${finalHost}, not ${host} (login redirect?)`);
-    // An error page has no canvas to wait for: say what the environment answered, at once.
     const status = response?.status() ?? 0;
     if (status >= 400)
       throw new Error(`${host} answered ${status} for the page: the environment, not the view`);
-    // The viewer (`/`) draws a canvas; the other pages (`/catalog`, …) have a heading instead.
     const viewer = new URL(page.url()).pathname === '/';
     await page.waitForSelector(viewer ? SCENE : 'h1', { timeout: 30_000 });
     lap('load');
@@ -171,24 +145,19 @@ async function shoot([
     lap('wait');
     console.log(`title ${await page.title()}`);
     if (viewer) await settled(page);
-    // Its exit runs on the page's timers, which the actions may pause; it covers the shot (scene.mjs).
     await loadingScreenGone(page, viewer ? 30_000 : 60_000).catch(() =>
       console.log('warning: the loading screen is still up'),
     );
     lap('settle');
     const paused = await runActions(page, JSON.parse(actions), canvas === 'canvas');
-    // Not with a paused clock: there the frames after a drag are run by hand (SETTLE_MS).
     if (viewer && !paused) await settled(page);
     lap('actions');
     if (canvas === 'canvas') {
-      // Only the 3D view: hide every other element (visibility keeps the layout, so nothing redraws)
-      // and clip to the canvas.
       await page.addStyleTag({
         content: `* { visibility: hidden !important; } ${SCENE} { visibility: visible !important; }`,
       });
       await page.waitForTimeout(500);
       if (paused) {
-        // Playwright's screenshots wait for an animation frame; the browser's own capture does not.
         const { x, y, width, height } = await page.locator(SCENE).first().boundingBox();
         const cdp = await context.newCDPSession(page);
         const { data } = await cdp.send('Page.captureScreenshot', {

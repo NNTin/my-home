@@ -1,11 +1,3 @@
-// Run by walk-smoke.sh; not meant to be called directly.
-//   node walk-smoke.mjs <out.png>   (SITE_BASE, SITE_TOKEN from with-site-token.sh)
-// Smoke test of walk mode on a phone-sized screen: the movement pad walks and turns the figure, the
-// overview follows it, the minimap tracks the figure (also up the stair, where it switches level)
-// without covering a control, it walks under wall cabinets and lights (answered in the browser) but
-// not through a cabinet on the floor, and nothing logs an error. Playwright is loaded from
-// MY_HOME_PLAYWRIGHT_DIR. Read-only: moving the figure changes nothing on the environment.
-/* global document */
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
@@ -22,10 +14,6 @@ const redact = (text) => {
 };
 
 const failures = [];
-/**
- * How long a screenshot may take. The browser draws in software here: a frame of the lit scene
- * takes seconds, and a shot waits until the frames before it are drawn.
- */
 const SHOT_TIMEOUT_MS = 180_000;
 
 const check = (name, ok, detail = '') => {
@@ -40,7 +28,6 @@ async function smoke(out) {
     args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   try {
-    // A phone held upright, with a touch screen.
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -49,9 +36,7 @@ async function smoke(out) {
     await context.route('**/*', (route) => {
       const request = route.request();
       if (new URL(request.url()).host !== host) return route.continue();
-      // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
       if (answeredInfrastructure(route, host)) return;
-      // Read-only: no write leaves the browser (nothing is stored on a deployed environment).
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
       return route.continue({
         headers: { ...request.headers(), authorization: `Bearer ${token}` },
@@ -63,8 +48,6 @@ async function smoke(out) {
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(`console: ${message.text()}`);
     });
-    // Names the request behind a "Failed to load resource" (its path only: a query may hold an id).
-    // A request the page itself gave up (a navigation, a newer fetch) is not a failure.
     page.on('requestfailed', (request) => {
       const reason = request.failure()?.errorText ?? '';
       if (reason.includes('ERR_ABORTED')) return;
@@ -83,7 +66,6 @@ async function smoke(out) {
     const hud = page.locator('[data-testid=walk-hud]');
     await hud.waitFor({ timeout: 30_000 });
     await page.waitForTimeout(4000);
-    // The loading screen (apps/web/src/loading) follows the home, the view and its textures, then goes.
     check(
       'the loading screen goes once the view is in',
       await loadingScreenGone(page, 240_000).then(
@@ -97,7 +79,6 @@ async function smoke(out) {
       return { x: Number(data.x), z: Number(data.z), yaw: Number(data.yaw), level: data.level };
     };
     const where = () => page.locator('.walk-where').innerText();
-    /** Holds the movement pad deflected by (dx, dy) pixels until `done` or a timeout. */
     const pad = async (dx, dy, done) => {
       const box = await page.locator('.joystick').boundingBox();
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -123,7 +104,6 @@ async function smoke(out) {
 
     const moved = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-    // The minimap: on screen, on the figure's level, where the figure is, and clear of the controls.
     const map = page.locator('.walk-map-svg');
     const onMap = async () => ({
       level: await map.getAttribute('data-level'),
@@ -191,7 +171,6 @@ async function smoke(out) {
     );
     await page.screenshot({ path: out, timeout: SHOT_TIMEOUT_MS });
 
-    // Up the stair from the figure's level (walked in the overview, which draws faster).
     await page.locator('.walk-map').click();
     const stair = await page.locator('.walk-map-large .walk-map-svg').evaluate((svg, level) => {
       const element = [...svg.querySelectorAll('.map-stair')].find((e) => e.dataset.from === level);
@@ -214,13 +193,11 @@ async function smoke(out) {
       await page.getByRole('button', { name: 'Close the map' }).click();
     } else {
       const [first, second = first] = stair.centres;
-      // The foot of the stair: about two treads in front of the first one.
       const foot = [first[0] - (second[0] - first[0]) * 2, first[1] - (second[1] - first[1]) * 2];
       await page.getByRole('button', { name: /Move/ }).click();
       const screenOf = ([x, z]) =>
         page.evaluate(
           ([x, z]) => {
-            // No enlarged map (it closed a moment ago): nowhere to tap.
             const m = document.querySelector('.walk-map-large .walk-map-svg > g')?.getScreenCTM();
             return m ? [m.a * x + m.c * z + m.e, m.b * x + m.d * z + m.f] : null;
           },
@@ -240,7 +217,6 @@ async function smoke(out) {
       const [fx, fy] = await screenOf(foot);
       await page.mouse.click(fx, fy);
       if (!(await closed())) {
-        // Not free there: the first tread itself.
         const spot = await screenOf(first);
         if (spot) {
           await page.mouse.click(spot[0], spot[1]);
@@ -257,7 +233,6 @@ async function smoke(out) {
         atStair(placed),
         `${placed.x.toFixed(2)}, ${placed.z.toFixed(2)}`,
       );
-      /** Steers with the pad towards a plan point until it is reached (closed loop: slow frames). */
       const steer = async ([tx, tz], reach = 0.2) => {
         const box = await page.locator('.joystick').boundingBox();
         const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -271,7 +246,6 @@ async function smoke(out) {
           if (distance < reach) break;
           let diff = Math.atan2(-dx, -dz) - f.yaw;
           diff = ((((diff + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-          // Left on the pad turns left (yaw grows); push up only when roughly facing the point.
           const kx = Math.max(-44, Math.min(44, -diff * 50));
           const ky = Math.abs(diff) < 0.35 ? -Math.min(36, 8 + distance * 60) : 0;
           await page.mouse.move(cx + kx, cy + ky);
@@ -333,13 +307,9 @@ async function smoke(out) {
     await page.waitForTimeout(3000);
     await exit('a walk restored after a reload');
 
-    // Wall and ceiling pieces never block the figure: a wall cabinet and a downlight right in its
-    // path, answered inside the browser (nothing is written), let it walk on; the same cabinet
-    // standing on the floor stops it (so the pieces were really there).
     const inPath = async (mounting) => {
       await open('/?walk=first');
       const from = await figure();
-      // Forward on the plan for a yaw (as `steer` above): (-sin yaw, -cos yaw).
       const [dx, dz] = [-Math.sin(from.yaw), -Math.cos(from.yaw)];
       const at = (d) => ({ x: from.x + dx * d, z: from.z + dz * d });
       const now = new Date().toISOString();
@@ -351,7 +321,6 @@ async function smoke(out) {
         levelId: from.level,
         roomId: null,
         position,
-        // Its front (local +z) along the walk, so its width lies across the path.
         rotationY: Math.atan2(dx, dz),
         mounting: mount,
         elevation,
@@ -413,10 +382,6 @@ async function smoke(out) {
       under.distance > 0.9 && under.restored < 0.05,
       `${under.distance.toFixed(2)} m`,
     );
-    // The tiers while walking (docs/design/realistic-render.md §3.3): in `auto`, a phone's default,
-    // frames are fast while the figure walks and one beautiful frame follows when it stops. Stepping
-    // down is off: a software renderer is slow, and the refined frame must be drawn every time.
-    // Nothing in flight: a request cut off by the navigation would log an error.
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await page.goto(new URL('/?walk=first&quality=auto&stepdown=off&hints=off', base).href, {
       waitUntil: 'networkidle',
@@ -448,7 +413,6 @@ async function smoke(out) {
         marks.push(await mark());
         return moved(await figure(), from) > 0.8;
       });
-      // From the first fast frame on, until the figure stops, no frame is a beautiful one.
       const walking = marks.slice(Math.max(0, marks.indexOf('moving/fast')));
       check(
         'walking draws fast frames',
@@ -469,11 +433,6 @@ async function smoke(out) {
   }
 }
 
-/**
- * The `?perf=1` readout while walking with the phone held sideways (844x390), where there is the
- * least room: it starts folded, covers no control folded or open, and its "Copy" answers a tap.
- * A context of its own; read-only.
- */
 async function perfReadoutSideways(browser, { base, host }) {
   const context = await browser.newContext({
     viewport: { width: 844, height: 390 },
@@ -485,7 +444,6 @@ async function perfReadoutSideways(browser, { base, host }) {
     await context.route('**/*', (route) => {
       const request = route.request();
       if (new URL(request.url()).host !== host) return route.continue();
-      // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
       if (answeredInfrastructure(route, host)) return;
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
       return route.continue({

@@ -1,11 +1,3 @@
-// Run by camera-smoke.sh; not meant to be called directly.
-//   node camera-smoke.mjs <out.png>   (SITE_BASE, SITE_TOKEN from with-site-token.sh)
-// Smoke test of taking a photo in walk mode at phone size with Chromium's FAKE camera: the camera inside
-// the page, the fallback to the camera app and the gallery, and the way back after a reload while the
-// camera app was open. Each upload is parsed and checked, then answered here: nothing reaches the
-// environment's photo store, and every other write is refused in the browser.
-// The functions handed to page.evaluate() and addInitScript() run in the page, not in Node:
-/* global window, document */
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
@@ -29,7 +21,6 @@ const check = (name, ok, detail = '') => {
 };
 const errors = [];
 
-/** The parts of a multipart/form-data body, by field name. */
 function parseMultipart(body, contentType) {
   const boundary = /boundary=(?:"([^"]+)"|([^;]+))/.exec(contentType ?? '');
   const parts = {};
@@ -56,7 +47,6 @@ function parseMultipart(body, contentType) {
 
 const finite = (n) => typeof n === 'number' && Number.isFinite(n);
 
-/** Checks one intercepted upload; returns the answer the api would give. */
 function checkUpload(label, request, homeId) {
   const parts = parseMultipart(request.postDataBuffer(), request.headers()['content-type']);
   let meta;
@@ -127,7 +117,6 @@ async function open(browser, label, { denyCamera = false } = {}) {
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
-    // Cloudflare's own requests (its analytics beacon) are answered here: no write, no error.
     if (answeredInfrastructure(route, host)) return;
     if (request.method() === 'POST' && /\/api\/homes\/[^/]+\/photos$/.test(request.url())) {
       const homeId = decodeURIComponent(request.url().split('/').at(-2));
@@ -139,7 +128,6 @@ async function open(browser, label, { denyCamera = false } = {}) {
         body: JSON.stringify(photo),
       });
     }
-    // Read-only: no other write leaves the browser.
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
@@ -161,7 +149,6 @@ async function open(browser, label, { denyCamera = false } = {}) {
   return { context, page, uploads };
 }
 
-/** A synthetic 12 MP JPEG, drawn in the page: no photo file is involved. */
 async function syntheticJpeg(page) {
   const base64 = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
@@ -206,7 +193,6 @@ async function smoke() {
     ],
   });
   try {
-    // 1. The camera inside the page: the page never goes to the background.
     {
       const { context, page, uploads } = await open(browser, 'in-page camera');
       await page.getByRole('button', { name: 'Take photo' }).tap();
@@ -229,7 +215,6 @@ async function smoke() {
       await context.close();
     }
 
-    // 2. The camera not allowed: the camera app and the gallery still work.
     {
       const { context, page, uploads } = await open(browser, 'camera app', { denyCamera: true });
       await page.getByRole('button', { name: 'Take photo' }).tap();
@@ -250,12 +235,10 @@ async function smoke() {
       await context.close();
     }
 
-    // 3. The browser drops the tab while the camera app is open, and loads it again.
     {
       const { context, page } = await open(browser, 'reload', { denyCamera: true });
       const hud = page.locator('[data-testid=walk-hud]');
       await page.getByRole('button', { name: 'Overview' }).tap();
-      // Away from the start, so that coming back there would not pass for a restored pose.
       const start = await hud.evaluate((element) => ({ ...element.dataset }));
       await page.keyboard.down('w');
       await page.waitForTimeout(800);
