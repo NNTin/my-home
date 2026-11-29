@@ -396,7 +396,7 @@ async function smoke(out) {
         .evaluate((c) => `${c.dataset.frame}/${c.dataset.tier}`);
     const refined = () =>
       page
-        .waitForSelector('canvas[data-frame="settled"][data-tier="beautiful"]', {
+        .waitForSelector(`${SCENE}[data-frame="settled"][data-tier="beautiful"]`, {
           timeout: 240_000,
         })
         .then(

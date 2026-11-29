@@ -75,7 +75,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) =>
     page
-      .waitForSelector(`canvas[data-frame="settled"]${tier ? `[data-tier="${tier}"]` : ''}`, {
+      .waitForSelector(`${SCENE}[data-frame="settled"]${tier ? `[data-tier="${tier}"]` : ''}`, {
         timeout: 240_000,
       })
       .then(
@@ -443,7 +443,7 @@ async function textureChecks(browser, { device, base, host, homeId }) {
     );
     release();
     const settled = await page
-      .waitForSelector('canvas[data-frame="settled"]', { timeout: 240_000 })
+      .waitForSelector(`${SCENE}[data-frame="settled"]`, { timeout: 240_000 })
       .then(
         () => true,
         () => false,
@@ -578,7 +578,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) =>
     page
-      .waitForSelector(`canvas[data-frame="settled"]${tier ? `[data-tier="${tier}"]` : ''}`, {
+      .waitForSelector(`${SCENE}[data-frame="settled"]${tier ? `[data-tier="${tier}"]` : ''}`, {
         timeout: 240_000,
       })
       .then(
@@ -906,7 +906,7 @@ async function smoke(out, homeId) {
       const canvas = page.locator(SCENE).first();
       if ((await canvas.getAttribute('data-frame').catch(() => null)) === null) return;
       await page
-        .waitForSelector('canvas[data-frame="settled"]', { timeout: 240_000 })
+        .waitForSelector(`${SCENE}[data-frame="settled"]`, { timeout: 240_000 })
         .catch(() => {});
     };
     await atRest();
