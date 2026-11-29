@@ -7,6 +7,7 @@ import {
 } from '@my-home/shared';
 import { ApiRequestError } from '../api';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
+import { latestWins } from '../scope/scope';
 import { storedIfPossible } from '../storage/storedIfPossible';
 
 export type SyncStatus = 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
@@ -163,7 +164,7 @@ export class PlacementSync {
   private running: Promise<void> | undefined;
   private busy = false;
   private again = false;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly retry = latestWins();
   private offline = false;
   private closed = false;
   private state: SyncState = { status: 'saved', restored: false };
@@ -242,8 +243,7 @@ export class PlacementSync {
 
   close() {
     this.closed = true;
-    if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = undefined;
+    this.retry.end();
   }
 
   private setServer(placements: Placement[]) {
@@ -303,14 +303,19 @@ export class PlacementSync {
       this.again = true;
       return;
     }
-    if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = undefined;
+    this.retry.end();
     this.again = false;
-    this.running = this.run().finally(() => {
+    this.running = this.runToItsEnd();
+  }
+
+  private async runToItsEnd() {
+    try {
+      await this.run();
+    } finally {
       this.running = undefined;
       this.update();
       if (this.again && !this.offline) this.kick();
-    });
+    }
   }
 
   private async run() {
@@ -362,12 +367,7 @@ export class PlacementSync {
   private fail(err: unknown) {
     this.offline = true;
     this.state = { ...this.state, error: message(err) };
-    if (!this.closed) {
-      this.timer = setTimeout(() => {
-        this.timer = undefined;
-        this.kick();
-      }, this.retryMs);
-    }
+    if (!this.closed) this.retry.start().after(this.retryMs, () => this.kick());
   }
 
   private remember(p: Placement) {

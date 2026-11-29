@@ -53,15 +53,16 @@ useEffect(() => inScope((scope) => void scope.listen(window, 'keydown', onKey)),
 The plugin `stale-async` (`tools/eslint/stale-async/`, one file and one test per rule) holds `apps/web/src`,
 tests included, with `scope/scope.ts` as the only file outside it. Each message names what to use instead.
 
-| Rule                                                             | What it fails                                                               |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `stale-async/no-raw-timers`                                      | `setTimeout`, `setInterval`, `requestIdleCallback`, `requestAnimationFrame` |
-| `stale-async/no-promise-chains`                                  | `.then(`, `.catch(`, `.finally(`                                            |
-| `stale-async/no-abort-controller`                                | `new AbortController()`                                                     |
-| `stale-async/no-global-listeners`                                | `addEventListener` on `window` or `document`                                |
-| `stale-async/no-liveness-guard`                                  | a flag set in a cleanup, or a counter that is stepped, and asked later      |
-| `stale-async/no-disable`                                         | an `eslint-disable` of a `react-hooks` or `stale-async` rule                |
-| `@typescript-eslint/no-floating-promises`, `no-misused-promises` | a promise nobody waits for; an `async` function where none is expected      |
+| Rule                                                             | What it fails                                                                           |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `stale-async/no-raw-timers`                                      | `setTimeout`, `setInterval`, `requestIdleCallback`, `requestAnimationFrame`             |
+| `stale-async/no-promise-chains`                                  | `.then(`, `.catch(`, `.finally(`                                                        |
+| `stale-async/no-abort-controller`                                | `new AbortController()`                                                                 |
+| `stale-async/no-global-listeners`                                | `addEventListener` on `window` or `document`                                            |
+| `stale-async/no-liveness-guard`                                  | a flag set in a cleanup, or a counter that is stepped, and asked later                  |
+| `stale-async/no-dropped-wait`                                    | `afterEffects(ms, run)` whose cancel nobody keeps: `scope.onEnd(afterEffects(ms, run))` |
+| `stale-async/no-disable`                                         | an `eslint-disable` of a `react-hooks` or `stale-async` rule                            |
+| `@typescript-eslint/no-floating-promises`, `no-misused-promises` | a promise nobody waits for; an `async` function where none is expected                  |
 
 The two type-aware rules have a configuration of their own, `eslint.types.config.js`, which `pnpm lint` runs
 after the main one (CI's `check` job). The commit hook and the editors read `eslint.config.js` only: type

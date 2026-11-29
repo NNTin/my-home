@@ -1,3 +1,4 @@
+import { createScope, latestWins, realClock as scopeClock, type Runs } from '../scope/scope';
 import type { Quality } from './setting';
 
 export type Tier = 'fast' | 'beautiful';
@@ -59,11 +60,7 @@ export interface GovernorClock {
   clearTimeout(id: unknown): void;
 }
 
-const realClock: GovernorClock = {
-  now: () => performance.now(),
-  setTimeout: (run, ms) => window.setTimeout(run, ms),
-  clearTimeout: (id) => window.clearTimeout(id as number),
-};
+const realClock: GovernorClock = { now: () => performance.now(), ...scopeClock };
 
 const percentile = (sorted: number[], p: number) =>
   sorted.length === 0
@@ -76,7 +73,7 @@ export class FrameGovernor {
   private ready = false;
   private frameState: FrameState = 'moving';
   private readonly sources = new Set<string>();
-  private timer: unknown;
+  private readonly settling: Runs;
   private lastFrameAt: number | undefined;
   private lastCounted = false;
   private readonly times: number[] = [];
@@ -84,7 +81,7 @@ export class FrameGovernor {
   private frames = 0;
   private refining = false;
   private drawing: { tier: Tier; at: number; refined: boolean } | undefined;
-  private generation = 0;
+  private readonly draws = latestWins();
   private shown: Tier = 'fast';
   private refinedMs: number | undefined;
   private refinedCount = 0;
@@ -108,6 +105,7 @@ export class FrameGovernor {
 
   constructor(clock: GovernorClock = realClock, options: { stepDown?: boolean } = {}) {
     this.clock = clock;
+    this.settling = latestWins(() => createScope(clock));
     this.stepDown = options.stepDown ?? true;
   }
 
@@ -163,14 +161,14 @@ export class FrameGovernor {
     else this.sources.delete(source);
     if (moving) {
       this.refining = false;
-      this.generation += 1;
+      this.draws.start();
       this.unsettle();
     } else this.armSettle();
     if (was && !this.moving) this.loop?.onStill?.();
   }
 
   frameStarted(): Tier {
-    this.generation += 1;
+    this.draws.start();
     this.unsettle();
     const tier = this.tier();
     this.drawing = { tier, at: this.clock.now(), refined: this.refining && tier === 'beautiful' };
@@ -219,10 +217,11 @@ export class FrameGovernor {
   }
 
   private whenDrawn(then: () => void, otherwise?: () => void) {
-    const generation = this.generation;
+    const draw = this.draws.current;
     const done = () => {
-      if (generation === this.generation && !this.moving) then();
-      else if (generation === this.generation) otherwise?.();
+      if (draw.ended) return;
+      if (!this.moving) then();
+      else otherwise?.();
     };
     if (this.loop?.whenDrawn) this.loop.whenDrawn(done);
     else done();
@@ -236,16 +235,14 @@ export class FrameGovernor {
   }
 
   private unsettle() {
-    this.clock.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.settling.end();
     if (this.frameState === 'moving') return;
     this.frameState = 'moving';
     this.loop?.onChange('moving', this.shown);
   }
 
   private settle() {
-    this.clock.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.settling.end();
     this.frameState = 'settled';
     this.lastCounted = false;
     this.run = [];
@@ -253,9 +250,7 @@ export class FrameGovernor {
   }
 
   private armSettle() {
-    this.clock.clearTimeout(this.timer);
-    this.timer = this.clock.setTimeout(() => {
-      this.timer = undefined;
+    this.settling.start().after(SETTLE_MS, () => {
       if (this.moving) return;
       if (this.loop?.framePending()) return this.armSettle();
       this.lastCounted = false;
@@ -272,7 +267,7 @@ export class FrameGovernor {
         return;
       }
       this.whenDrawn(() => this.settle());
-    }, SETTLE_MS);
+    });
   }
 
   perf(): PerfData {
@@ -297,7 +292,7 @@ export class FrameGovernor {
   }
 
   dispose() {
-    this.clock.clearTimeout(this.timer);
+    this.settling.end();
     this.loop = undefined;
   }
 }

@@ -1,4 +1,5 @@
 import type { PerspectiveCamera } from 'three';
+import { latestWins, type Scope } from '../scope/scope';
 import {
   BOUNCES,
   loadDenoiser,
@@ -68,9 +69,9 @@ export class Still {
   private trace: Trace | undefined;
   private built: TraceScene | undefined;
   private size = '';
-  private request = 0;
-  private shown = 0;
-  private traced = 0;
+  private readonly runs = latestWins();
+  private shown: Scope | undefined;
+  private traced: Scope | undefined;
   private queue: Promise<void> = Promise.resolve();
   private startedAt = 0;
   private endedAt: number | undefined;
@@ -88,38 +89,52 @@ export class Still {
   ) {}
 
   show(inputs: TraceInputs, view: { camera: PerspectiveCamera; width: number; height: number }) {
-    const request = ++this.request;
-    const shown = ++this.shown;
+    const run = this.runs.start();
+    this.shown = run;
     this.halted = false;
     this.trace?.stop();
     this.host.style.visibility = 'hidden';
     this.showDenoised(false);
-    this.queue = this.queue
-      .then(() => (request === this.request ? this.begin(request, shown, inputs, view) : undefined))
-      .catch((error: unknown) => {
-        this.failed = error instanceof Error ? error.message : String(error);
-      });
+    this.queue = this.inTurn(this.queue, run, inputs, view);
+  }
+
+  private async inTurn(
+    before: Promise<void>,
+    run: Scope,
+    inputs: TraceInputs,
+    view: { camera: PerspectiveCamera; width: number; height: number },
+  ) {
+    await before;
+    try {
+      if (!run.ended) await this.begin(run, inputs, view);
+    } catch (error) {
+      this.failed = error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  private async denoiserIfItLoads() {
+    try {
+      return await this.parts.loadDenoiser();
+    } catch (error) {
+      this.undenoised = error instanceof Error ? error.message : String(error);
+      return undefined;
+    }
   }
 
   private async begin(
-    request: number,
-    shown: number,
+    run: Scope,
     inputs: TraceInputs,
     view: { camera: PerspectiveCamera; width: number; height: number },
   ) {
     const { parts } = this;
-    const stale = () => this.disposed || request !== this.request;
     const meshes = parts.meshes(inputs);
     const drop = () => {
       for (const mesh of meshes) mesh.geometry.dispose();
     };
     this.undenoised = undefined;
-    const denoiser = parts.loadDenoiser().catch((error: unknown) => {
-      this.undenoised = error instanceof Error ? error.message : String(error);
-      return undefined;
-    });
+    const denoiser = this.denoiserIfItLoads();
     await parts.texturesArrived(inputs.materials, traceFinishes(meshes));
-    if (stale()) return drop();
+    if (run.ended) return drop();
     const size = stillSize(view.width, view.height);
     const key = `${size.width}x${size.height}`;
     if (!this.trace || this.size !== key || this.trace.lost !== undefined) {
@@ -145,22 +160,22 @@ export class Still {
       }
       this.trace = made;
       this.size = key;
-      if (stale()) return drop();
+      if (run.ended) return drop();
     }
     const built = parts.build(inputs, meshes);
     this.host.style.background = '';
     const trace = this.trace;
-    trace.onCheckpoint = (checkpoint) => this.checkpoint(trace, shown, checkpoint);
+    trace.onCheckpoint = (checkpoint) => this.checkpoint(trace, run, checkpoint);
     trace.start(built, view.camera);
     this.built?.dispose();
     this.built = built;
-    this.traced = shown;
+    this.traced = run;
     this.startedAt = this.now();
     this.endedAt = undefined;
     this.failed = undefined;
   }
 
-  private checkpoint(trace: Trace, shown: number, checkpoint: TraceCheckpoint) {
+  private checkpoint(trace: Trace, shown: Scope, checkpoint: TraceCheckpoint) {
     if (shown !== this.shown || trace !== this.trace) return;
     if (!checkpoint.denoised) return this.showDenoised(false);
     const context = this.shownImage.getContext('2d');
@@ -207,7 +222,7 @@ export class Still {
   }
 
   stop() {
-    this.request += 1;
+    this.runs.end();
     this.halted = true;
     if (this.trace && this.traced === this.shown) this.trace.finish();
     else this.trace?.stop();
@@ -240,7 +255,7 @@ export class Still {
 
   dispose() {
     this.disposed = true;
-    this.request += 1;
+    this.runs.end();
     this.trace?.dispose();
     this.trace = undefined;
     this.built?.dispose();
