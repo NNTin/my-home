@@ -62,6 +62,9 @@ jobs:
         run: |
           node tools/location/check.mjs --diff "$BASE" "$HEAD"
           node tools/location/check.mjs --event "$GITHUB_EVENT_PATH"
+      - name: The pull request's title is a conventional commit message
+        if: github.event_name == 'pull_request'
+        run: node tools/commits/check-message.mjs --event "$GITHUB_EVENT_PATH"
       - name: Shellcheck the skill scripts
         run: shellcheck -x -P SCRIPTDIR .claude/skills/*/scripts/*.sh .claude/skills/*/tests/*.sh
       - run: for t in .claude/skills/*/tests/*.test.sh; do "$t"; done

@@ -17,7 +17,7 @@
     "goldens:update": "node tools/goldens/update.mjs",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
-    "test": "node --test tools/eslint/import-layers.test.mjs tools/eslint/comments.test.mjs tools/comments/scan.test.mjs tools/check-comments.test.mjs tools/check-agents-md.test.mjs tools/goldens/update.test.mjs tools/goldens/prettier-ignore.test.mjs tools/images/check.test.mjs tools/docs/check-refs.test.mjs tools/location/check.test.mjs tools/eslint/hud-colours.test.mjs tools/hud/check-css.test.mjs tools/db/check-migrations.test.mjs tools/stamp-chart-digests.test.mjs tools/finishes/fetch.test.mjs && pnpm -r --workspace-concurrency=1 test",
+    "test": "node --test tools/eslint/import-layers.test.mjs tools/eslint/comments.test.mjs tools/comments/scan.test.mjs tools/check-comments.test.mjs tools/check-agents-md.test.mjs tools/goldens/update.test.mjs tools/goldens/prettier-ignore.test.mjs tools/images/check.test.mjs tools/docs/check-refs.test.mjs tools/location/check.test.mjs tools/eslint/hud-colours.test.mjs tools/hud/check-css.test.mjs tools/db/check-migrations.test.mjs tools/commits/check-message.test.mjs tools/stamp-chart-digests.test.mjs tools/finishes/fetch.test.mjs && pnpm -r --workspace-concurrency=1 test",
     "db:generate": "pnpm --filter @my-home/api db:generate",
     "db:migrate": "pnpm --filter @my-home/api db:migrate",
     "db:seed": "pnpm --filter @my-home/api db:seed",
