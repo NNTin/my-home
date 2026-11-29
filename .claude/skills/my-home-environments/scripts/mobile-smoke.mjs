@@ -7,6 +7,7 @@ import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import {
+  chunkLoaded,
   drawnDuring,
   figureCondition,
   holding,
@@ -215,6 +216,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
         moving.frames > data.frames && moving.drawCalls > 0 && moving.drawCalls <= first,
         `${moving.drawCalls} draw calls, ${moving.triangles} triangles`,
       );
+      await settled();
       const levelChip = page.getByRole('button', { name: /^Level: / });
       const roof = page
         .getByRole('radiogroup', { name: 'Show up to level' })
@@ -382,29 +384,31 @@ async function lampWalk(page, { device, base, homeId, perf, settled }) {
     ['a', 1.35],
     ['w', 9],
   ]) {
-    const from = await page
-      .locator('[data-testid=walk-hud]')
-      .evaluate((hud) => [Number(hud.dataset.x), Number(hud.dataset.z)]);
     await holding(
       page,
       key,
-      `the figure to walk ${metres} m, to stop against a wall, or the lamps to change`,
+      `the figure to walk ${metres} m, to stand against a wall, or the lamps to change`,
       figureCondition(
-        (f, [x, z, far, lamps, quietMs], state) => {
-          const shown = `${f.x.toFixed(2)},${f.z.toFixed(2)}`;
+        (f, [far, lamps, quietMs], state) => {
           const now = performance.now();
-          if (state.shown !== shown) {
-            state.moved = state.shown !== undefined;
-            state.shown = shown;
+          if (state.at === undefined) {
+            state.at = [f.x, f.z];
+            state.walked = 0;
+            state.since = now;
+          }
+          const step = Math.hypot(f.x - state.at[0], f.z - state.at[1]);
+          if (step >= 0.01) {
+            state.walked += step;
+            state.at = [f.x, f.z];
             state.since = now;
           }
           return (
-            Math.hypot(f.x - x, f.z - z) >= far ||
+            state.walked >= far ||
             (window.__myHomePerf?.().lampChanges ?? 0) > lamps ||
-            (Boolean(state.moved) && now - state.since >= quietMs)
+            now - state.since >= quietMs
           );
         },
-        [...from, metres, start.lampChanges, QUIET_MS],
+        [metres, start.lampChanges, QUIET_MS],
       ),
       undefined,
       { timeout: TIMEOUT.ANSWER },
@@ -958,6 +962,9 @@ async function smoke(out, homeId) {
     await sheet.waitFor({ timeout: TIMEOUT.APPEARS });
     await loadingScreenGone(page, TIMEOUT.PAGE);
     const atRest = () => settledIn(page);
+    await chunkLoaded(page, 'render-beautiful').catch((error) =>
+      console.log(`      (${error.message})`),
+    );
     await atRest();
 
     const box = (selector) => page.locator(selector).first().boundingBox();
@@ -1406,6 +1413,17 @@ async function smoke(out, homeId) {
       { timeout: TIMEOUT.REACTS },
     ).catch((error) => console.log(`      (${error.message})`));
     await snapped('half');
+    await until(
+      page,
+      'the 3D view to make room for the sheet at the side',
+      (scene) => {
+        const view = document.querySelector(scene)?.getBoundingClientRect();
+        const side = document.querySelector('.sheet')?.getBoundingClientRect();
+        return Boolean(view && side) && view.right <= side.left + 1;
+      },
+      SCENE,
+      { timeout: TIMEOUT.REACTS },
+    ).catch((error) => console.log(`      (${error.message})`));
     check(
       'held across, the sheet is at the side',
       (await page.locator('.sheet.sheet-side').count()) === 1,
