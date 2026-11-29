@@ -1,5 +1,4 @@
 import {
-  ApiError,
   HomeModel,
   HomeParams,
   HomeSettings,
@@ -7,22 +6,16 @@ import {
   ListHomesQuery,
   ListHomesResponse,
   PutHomeSettingsBody,
-  UseConflict,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
+import { fails, notFound, refused } from '../core/errors';
 import type { Db } from '../db/types';
 import { homeSettingsStore, withSettings } from '../db/home-settings';
 import { homeStore } from '../db/homes';
 
 export const REPLACED_ON_DEPLOY = '299 - "Replaced from data/homes on the next deploy"';
-
-const notFound = (id: string) => ({
-  statusCode: 404,
-  error: 'Not Found',
-  message: `Home "${id}" not found`,
-});
 
 export const homeRoutes =
   (db: Db, config: Pick<Config, 'agentUsernames'>): FastifyPluginAsyncZod =>
@@ -42,10 +35,11 @@ export const homeRoutes =
 
     app.get(
       '/homes/:id',
-      { schema: { params: HomeParams, response: { 200: HomeModel, 404: ApiError } } },
-      async (request, reply) => {
+      { schema: { params: HomeParams, response: { 200: HomeModel, ...fails.gone } } },
+      async (request) => {
         const model = await effective(request.params.id);
-        return model ?? reply.code(404).send(notFound(request.params.id));
+        if (!model) throw notFound('Home', request.params.id);
+        return model;
       },
     );
 
@@ -55,21 +49,16 @@ export const homeRoutes =
         schema: {
           params: HomeParams,
           body: HomeModel,
-          response: { 200: HomeModel, 400: ApiError, 404: ApiError },
+          response: { 200: HomeModel, ...fails.invalid, ...fails.gone },
         },
       },
       async (request, reply) => {
         const { id } = request.params;
         if (request.body.id !== id) {
           const message = `Body id "${request.body.id}" does not match the URL id "${id}"`;
-          return reply.code(400).send({
-            statusCode: 400,
-            error: 'Bad Request',
-            message,
-            issues: [{ path: 'id', message }],
-          });
+          throw refused('invalid', message, [{ path: 'id', message }]);
         }
-        if (!(await store.replace(request.body))) return reply.code(404).send(notFound(id));
+        if (!(await store.replace(request.body))) throw notFound('Home', id);
         return reply
           .header('warning', REPLACED_ON_DEPLOY)
           .send(withSettings(request.body, await settings.find(id)));
@@ -78,7 +67,9 @@ export const homeRoutes =
 
     app.post(
       '/homes/import',
-      { schema: { body: HomeModel, response: { 200: HomeModel, 201: HomeModel, 400: ApiError } } },
+      {
+        schema: { body: HomeModel, response: { 200: HomeModel, 201: HomeModel, ...fails.invalid } },
+      },
       async (request, reply) => {
         const status = await store.upsert(request.body);
         return reply
@@ -90,7 +81,7 @@ export const homeRoutes =
 
     app.get('/homes/:id/export', { schema: { params: HomeParams } }, async (request, reply) => {
       const model = await effective(request.params.id);
-      if (!model) return reply.code(404).send(notFound(request.params.id));
+      if (!model) throw notFound('Home', request.params.id);
       return reply
         .type('application/json; charset=utf-8')
         .header('content-disposition', `attachment; filename="${model.id}.json"`)
@@ -99,7 +90,7 @@ export const homeRoutes =
 
     app.get(
       '/homes/:homeId/settings',
-      { schema: { params: HomeSettingsParams, response: { 200: HomeSettings, 404: ApiError } } },
+      { schema: { params: HomeSettingsParams, response: { 200: HomeSettings, ...fails.gone } } },
       async (request) => settings.get(request.params.homeId),
     );
 
@@ -109,7 +100,7 @@ export const homeRoutes =
         schema: {
           params: HomeSettingsParams,
           body: PutHomeSettingsBody,
-          response: { 200: HomeSettings, 400: ApiError, 404: ApiError, 409: UseConflict },
+          response: { 200: HomeSettings, ...fails.invalid, ...fails.gone, ...fails.conflict },
         },
       },
       async (request) =>

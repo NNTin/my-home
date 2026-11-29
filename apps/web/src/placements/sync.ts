@@ -5,7 +5,7 @@ import {
   type Placement,
   type UpdatePlacementBody,
 } from '@my-home/shared';
-import { ApiRequestError } from '../api';
+import { failureOf } from '../api';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
 import { latestWins } from '../scope/scope';
 import { storedIfPossible } from '../storage/storedIfPossible';
@@ -343,17 +343,18 @@ export class PlacementSync {
         this.offline = false;
         done = sameChange(op);
       } catch (err) {
-        if (err instanceof ApiRequestError && (err.status === 409 || err.status === 404)) {
+        const failure = failureOf(err);
+        if (failure.kind === 'conflict' || failure.kind === 'gone') {
           try {
             await this.reload(op.id);
           } catch (e) {
             this.fail(e);
             return;
           }
-        } else if (err instanceof ApiRequestError && err.status >= 400 && err.status < 500) {
+        } else if (failure.kind === 'refused') {
           this.revert(op.id);
           this.refused = true;
-          this.state = { ...this.state, error: message(err) };
+          this.state = { ...this.state, error: failure.message };
         } else {
           this.fail(err);
           return;

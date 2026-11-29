@@ -20,7 +20,7 @@ import {
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
-import { problem } from '../core/errors';
+import { refused } from '../core/errors';
 import type { ProcessedImage } from '../photos/image';
 import type { Db } from './types';
 import type { Tx } from './history';
@@ -637,8 +637,8 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       if (body.roomId == null && body.position == null && body.subject?.kind === 'use') {
         use = await subjectResolver(db).use(homeId, body.subject.id);
         if (!use) {
-          throw problem(
-            400,
+          throw refused(
+            'invalid',
             `Use "${body.subject.id}" is not in home "${homeId}": give a roomId or a position`,
           );
         }

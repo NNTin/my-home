@@ -1,3 +1,4 @@
+export * from './failures';
 export * from './finish-defaults';
 export * from './fit';
 export * from './health';

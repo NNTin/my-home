@@ -109,8 +109,33 @@ are `system` with the name `seed`, or `seed import by <who>` for an import), wit
 ## Writes, versions and history
 
 Every write runs in **one transaction** with its history row, and bumps the use's `version`. A write carries the
-version it read; a stale one is a `409` (`UseConflict`: `currentVersion`, `conflicts`). A write that changes
+version it read; a stale one is a `409` (`Conflict`: `currentVersion`, `conflicts`). A write that changes
 nothing (the same params, name or position again) writes nothing: no new version, no history.
+
+### Failures
+
+A request the api refuses says what the refusal means in its body, in `kind`. The schemas are in
+`packages/shared/src/model/failures.ts`, and the api builds every such body in `apps/api/src/core/errors.ts`
+(`conflict`, `gone`, `notFound`, `refused`): a route or a store throws one, and names it in its response schema
+with `...fails.conflict`, `...fails.gone` and the others.
+
+| `kind`     | Status                  | Body, besides `statusCode`, `error`, `message` | What the page does                     |
+| ---------- | ----------------------- | ---------------------------------------------- | -------------------------------------- |
+| `conflict` | 409                     | `conflicts`, and `currentVersion` of a row     | reloads the row and says so            |
+| `gone`     | 404                     |                                                | drops what it had of the row           |
+| `refused`  | 400, 403, 413, 415, 422 | `reason`, and `issues` when it has them        | stops, keeps the draft, shows `issues` |
+
+`reason` is `invalid` (400), `forbidden` (403), `too-large` (413), `unsupported` (415) or `unfit` (422: the
+request is well formed and the house refuses it). No answer and a 5xx have no kind: the page calls them
+`offline` and tries again.
+
+The page decides what a failed request means in one place, `failureOf` in `apps/web/src/api/index.ts`. It reads
+`kind` from the body, and falls back to the status for a body without one: an api of the version before, a
+proxy's error page.
+
+The fields a page of the version before reads are still in the body, beside `kind`: `statusCode`, `error`,
+`message`, `issues`, and `currentVersion` and `conflicts` of a `409` on a use (the `UseConflict` schema). They
+stay until no deployed page reads them.
 
 | Route                                              | Notes                                                                                 |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -175,7 +200,7 @@ Per-home settings stored on top of the home model from git, which every deploy r
 - `GET /api/homes/:homeId/settings` → `{ homeId, magneticDeclination: Bearing | null, version, updatedAt }`
   (`version: 0`, `null` when never set; 404 for an unknown home).
 - `PUT /api/homes/:homeId/settings` `{ version, magneticDeclination: Bearing | null }`: `version: 0` creates them,
-  a stale version is a 409 `UseConflict`, `null` goes back to git's value, and a PUT that changes nothing writes
+  a stale version is a 409 `Conflict`, `null` goes back to git's value, and a PUT that changes nothing writes
   nothing.
 - `GET /api/homes/:id` and its export return the **effective** model: `building.magneticDeclination` replaced by
   the setting when one is set.

@@ -9,9 +9,8 @@ import {
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
-import { problem } from '../core/errors';
+import { notFound, refused } from '../core/errors';
 import type { Db } from './types';
-import { notFound } from './placements';
 import { homes } from './schema';
 import { subjectResolver } from './subjects';
 import { notes, type NoteRow } from './userdata-schema';
@@ -32,16 +31,16 @@ export function noteStore(db: Db) {
   const scope = (subject: Subject, homeId: string | null | undefined) => {
     if (subject.kind === 'type') {
       if (homeId != null) {
-        throw problem(400, 'A type note is environment-wide: leave out homeId', {
-          issues: [{ path: 'homeId', message: 'Not allowed for a type subject' }],
-        });
+        throw refused('invalid', 'A type note is environment-wide: leave out homeId', [
+          { path: 'homeId', message: 'Not allowed for a type subject' },
+        ]);
       }
       return null;
     }
     if (homeId == null) {
-      throw problem(400, 'A use note needs its homeId', {
-        issues: [{ path: 'homeId', message: 'Required for a use subject' }],
-      });
+      throw refused('invalid', 'A use note needs its homeId', [
+        { path: 'homeId', message: 'Required for a use subject' },
+      ]);
     }
     return homeId;
   };
@@ -69,9 +68,9 @@ export function noteStore(db: Db) {
     async create(body: z.output<typeof CreateNoteBody>, actor: ResolvedActor): Promise<Note> {
       const homeId = scope(body.subject, body.homeId);
       if (body.subject.kind === 'type' && !catalog.get(body.subject.id)) {
-        throw problem(400, `Type "${body.subject.id}" is not in the catalogue`, {
-          issues: [{ path: 'subject.id', message: 'Unknown type' }],
-        });
+        throw refused('invalid', `Type "${body.subject.id}" is not in the catalogue`, [
+          { path: 'subject.id', message: 'Unknown type' },
+        ]);
       }
       if (homeId !== null) {
         const [home] = await db.select({ id: homes.id }).from(homes).where(eq(homes.id, homeId));

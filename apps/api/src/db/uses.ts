@@ -26,10 +26,11 @@ import {
   undoPlan,
   type HistoryActor,
 } from './history';
+import { conflict, notFound } from '../core/errors';
 import { homeSettingsStore, settingsState } from './home-settings';
 import { homeStore } from './homes';
 import { openingOverrideStore, overrideState } from './opening-overrides';
-import { conflict, notFound, placementState, placementStore } from './placements';
+import { placementState, placementStore } from './placements';
 import { homes } from './schema';
 import {
   history,
@@ -299,16 +300,20 @@ export function useStore(db: Db, options: { retentionDays: number }) {
             .from(history)
             .where(eq(history.undoesId, entryId));
           if (undone) {
-            throw conflict('This change was already undone', version, ['already undone']);
+            throw conflict('This change was already undone', {
+              currentVersion: version,
+              conflicts: ['already undone'],
+            });
           }
           const plan = undoPlan(entry, locked.state);
-          if (plan.fields.length === 0) throw conflict('Nothing to undo', version, []);
+          if (plan.fields.length === 0) {
+            throw conflict('Nothing to undo', { currentVersion: version });
+          }
           if (plan.conflicts.length > 0) {
-            throw conflict(
-              'Changed again later: undo the later change first',
-              version,
-              plan.conflicts.map(conflictText),
-            );
+            throw conflict('Changed again later: undo the later change first', {
+              currentVersion: version,
+              conflicts: plan.conflicts.map(conflictText),
+            });
           }
           const written =
             entry.useKind === 'placement'
@@ -355,7 +360,10 @@ export function useStore(db: Db, options: { retentionDays: number }) {
                     .where(
                       and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)),
                     );
-          throw conflict('This change was already undone', row?.version ?? 0, ['already undone']);
+          throw conflict('This change was already undone', {
+            currentVersion: row?.version ?? 0,
+            conflicts: ['already undone'],
+          });
         }
         throw err;
       }

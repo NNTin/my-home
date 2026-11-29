@@ -1,6 +1,7 @@
 import {
   ApiError,
   CatalogUsageResponse,
+  FailureBody,
   HomeModel,
   ListHomesResponse,
   ListHistoryResponse,
@@ -11,7 +12,9 @@ import {
   Note,
   OpeningOverride,
   UndoResponse,
+  UseConflict,
   WhoAmIResponse,
+  meaningOfStatus,
   EmptyTrashResponse,
   HomeSettings,
   ListPhotoRequestsResponse,
@@ -25,6 +28,7 @@ import {
   type CreateNoteBody,
   type CreatePhotoMeta,
   type PutOpeningOverrideBody,
+  type RefusedReason,
   type Subject,
   type CreatePlacementBody,
   type PutHomeSettingsBody,
@@ -36,7 +40,39 @@ interface Schema<T> {
   parse(value: unknown): T;
 }
 
+export type Failure =
+  | { kind: 'offline'; message: string }
+  | { kind: 'conflict'; message: string; conflicts: string[]; currentVersion?: number }
+  | { kind: 'gone'; message: string }
+  | { kind: 'refused'; message: string; reason: RefusedReason; issues: string[] };
+
+function failureOfResponse(message: string, status: number, body: unknown): Failure {
+  const typed = FailureBody.safeParse(body);
+  const meaning = typed.success ? typed.data : meaningOfStatus(status);
+  if (meaning.kind === 'conflict') {
+    const conflict = typed.success ? typed : UseConflict.safeParse(body);
+    return conflict.success && 'conflicts' in conflict.data
+      ? {
+          kind: 'conflict',
+          message,
+          conflicts: conflict.data.conflicts,
+          currentVersion: conflict.data.currentVersion,
+        }
+      : { kind: 'conflict', message, conflicts: [] };
+  }
+  if (meaning.kind === 'refused') {
+    const described = typed.success ? typed : ApiError.safeParse(body);
+    const issues = described.success
+      ? (described.data.issues?.map((i) => i.message) ?? [described.data.message])
+      : [];
+    return { kind: 'refused', message, reason: meaning.reason, issues };
+  }
+  return { kind: meaning.kind, message };
+}
+
 export class ApiRequestError extends Error {
+  readonly failure: Failure;
+
   constructor(
     message: string,
     readonly status: number,
@@ -44,8 +80,14 @@ export class ApiRequestError extends Error {
   ) {
     super(message);
     this.name = 'ApiRequestError';
+    this.failure = failureOfResponse(message, status, body);
   }
 }
+
+export const failureOf = (err: unknown): Failure =>
+  err instanceof ApiRequestError
+    ? err.failure
+    : { kind: 'offline', message: err instanceof Error ? err.message : String(err) };
 
 async function jsonIfItIsOne(res: Response): Promise<unknown> {
   try {

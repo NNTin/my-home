@@ -1,6 +1,5 @@
 import multipart from '@fastify/multipart';
 import {
-  ApiError,
   CreatePhotoMeta,
   CreatePhotoRequestBody,
   EmptyTrashResponse,
@@ -24,20 +23,10 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
+import { conflict, fails, found, gone, notFound, refused } from '../core/errors';
 import type { Db } from '../db/types';
 import { photoStore, type PurgeResult } from '../db/photos';
 import { processImage } from '../photos/image';
-
-const error = (statusCode: number, name: string, message: string, extra: object = {}) => ({
-  statusCode,
-  error: name,
-  message,
-  ...extra,
-});
-const notFound = (kind: 'Photo' | 'Photo request', id: string) =>
-  error(404, 'Not Found', `${kind} "${id}" not found`);
-const badRequest = (message: string, extra: object = {}) =>
-  error(400, 'Bad Request', message, extra);
 
 async function readUpload(request: FastifyRequest) {
   let meta: string | undefined;
@@ -64,17 +53,12 @@ export const photoRoutes =
       limits: { fileSize: config.photoMaxUploadBytes, files: 1, fields: 4, fieldSize: 64 * 1024 },
     });
 
-    const ownerOnly = async (request: FastifyRequest, reply: FastifyReply) => {
+    const ownerOnly = async (request: FastifyRequest) => {
       if (resolveActor(request.headers, config).actor !== 'agent') return;
-      return reply
-        .code(403)
-        .send(
-          error(
-            403,
-            'Forbidden',
-            'An agent never deletes or purges photos or photo requests: the owner does, in the app. Cancel a request you made with POST /api/photo-requests/:id/cancel (photo-requests.sh close) instead.',
-          ),
-        );
+      throw refused(
+        'forbidden',
+        'An agent never deletes or purges photos or photo requests: the owner does, in the app. Cancel a request you made with POST /api/photo-requests/:id/cancel (photo-requests.sh close) instead.',
+      );
     };
 
     const purged = (
@@ -84,10 +68,8 @@ export const photoRoutes =
       reply: FastifyReply,
     ) => {
       if (result === 'purged') return reply.code(204).send();
-      if (result === 'not-found') return reply.code(404).send(notFound(kind, id));
-      return reply
-        .code(409)
-        .send(error(409, 'Conflict', `${kind} "${id}" is not in the trash: delete it first`));
+      if (result === 'not-found') throw notFound(kind, id);
+      throw conflict(`${kind} "${id}" is not in the trash: delete it first`);
     };
 
     app.post(
@@ -95,43 +77,44 @@ export const photoRoutes =
       {
         schema: {
           params: PhotoHomeParams,
-          response: { 201: Photo, 400: ApiError, 409: ApiError, 413: ApiError, 415: ApiError },
+          response: {
+            201: Photo,
+            ...fails.invalid,
+            ...fails.conflict,
+            ...fails.tooLarge,
+            ...fails.unsupported,
+          },
         },
       },
       async (request, reply) => {
         if (!request.isMultipart()) {
-          return reply
-            .code(400)
-            .send(
-              badRequest('Send multipart/form-data with a "meta" JSON part and an "image" file'),
-            );
+          throw refused(
+            'invalid',
+            'Send multipart/form-data with a "meta" JSON part and an "image" file',
+          );
         }
         const upload = await readUpload(request);
         if (!upload.image || upload.image.byteLength === 0) {
-          return reply.code(400).send(badRequest('The "image" file part is missing'));
+          throw refused('invalid', 'The "image" file part is missing');
         }
         let json: unknown;
         try {
           json = JSON.parse(upload.meta ?? '');
         } catch {
-          return reply.code(400).send(badRequest('The "meta" part is missing or not JSON'));
+          throw refused('invalid', 'The "meta" part is missing or not JSON');
         }
         const meta = CreatePhotoMeta.safeParse(json);
         if (!meta.success) {
           const issues = formatIssues(meta.error);
-          return reply.code(400).send(
-            badRequest(`Invalid meta: ${issues[0]!.path || '(root)'}: ${issues[0]!.message}`, {
-              issues,
-            }),
+          throw refused(
+            'invalid',
+            `Invalid meta: ${issues[0]!.path || '(root)'}: ${issues[0]!.message}`,
+            issues,
           );
         }
         const processed = await processImage(upload.image);
         const photo = await store.create(request.params.homeId, meta.data, processed);
-        if (!photo) {
-          return reply
-            .code(409)
-            .send(error(409, 'Conflict', `Photo "${meta.data.id}" already exists`));
-        }
+        if (!photo) throw conflict(`Photo "${meta.data.id}" already exists`);
         return reply.code(201).send(photo);
       },
     );
@@ -142,7 +125,7 @@ export const photoRoutes =
         schema: {
           params: PhotoHomeParams,
           querystring: ListPhotosQuery,
-          response: { 200: ListPhotosResponse, 400: ApiError },
+          response: { 200: ListPhotosResponse, ...fails.invalid },
         },
       },
       (request) => store.list(request.params.homeId, request.query),
@@ -150,10 +133,8 @@ export const photoRoutes =
 
     app.get(
       '/photos/:id',
-      { schema: { params: PhotoParams, response: { 200: Photo, 404: ApiError } } },
-      async (request, reply) =>
-        (await store.get(request.params.id)) ??
-        reply.code(404).send(notFound('Photo', request.params.id)),
+      { schema: { params: PhotoParams, response: { 200: Photo, ...fails.gone } } },
+      async (request) => found(await store.get(request.params.id), 'Photo', request.params.id),
     );
 
     for (const kind of ['image', 'thumbnail'] as const) {
@@ -162,7 +143,7 @@ export const photoRoutes =
         { schema: { params: PhotoParams } },
         async (request, reply) => {
           const image = await store.image(request.params.id, kind);
-          if (!image) return reply.code(404).send(notFound('Photo', request.params.id));
+          if (!image) throw notFound('Photo', request.params.id);
           const etag = `"${image.sha256}-${kind}"`;
           reply
             .header('cache-control', 'private, max-age=31536000, immutable')
@@ -179,25 +160,30 @@ export const photoRoutes =
         schema: {
           params: PhotoParams,
           body: UpdatePhotoBody,
-          response: { 200: Photo, 400: ApiError, 404: ApiError },
+          response: { 200: Photo, ...fails.invalid, ...fails.gone },
         },
       },
-      async (request, reply) =>
-        (await store.update(
+      async (request) =>
+        found(
+          await store.update(
+            request.params.id,
+            request.body,
+            resolveActor(request.headers, config),
+          ),
+          'Photo',
           request.params.id,
-          request.body,
-          resolveActor(request.headers, config),
-        )) ?? reply.code(404).send(notFound('Photo', request.params.id)),
+        ),
     );
 
     app.get(
       '/photos/:id/pose-history',
       {
-        schema: { params: PhotoParams, response: { 200: PhotoPoseHistoryResponse, 404: ApiError } },
+        schema: { params: PhotoParams, response: { 200: PhotoPoseHistoryResponse, ...fails.gone } },
       },
-      async (request, reply) => {
+      async (request) => {
         const items = await store.poseHistory(request.params.id);
-        return items ? { items } : reply.code(404).send(notFound('Photo', request.params.id));
+        if (!items) throw notFound('Photo', request.params.id);
+        return { items };
       },
     );
 
@@ -206,29 +192,21 @@ export const photoRoutes =
       {
         schema: {
           params: PhotoPoseChangeParams,
-          response: { 200: UndoPhotoPoseResponse, 404: ApiError, 409: ApiError },
+          response: { 200: UndoPhotoPoseResponse, ...fails.gone, ...fails.conflict },
         },
       },
-      async (request, reply) => {
+      async (request) => {
         const { id, changeId } = request.params;
         const result = await store.undoPose(id, changeId, resolveActor(request.headers, config));
         if (result.status === 'undone') return { change: result.change, photo: result.photo };
         if (result.status === 'not-found') {
-          return reply
-            .code(404)
-            .send(error(404, 'Not Found', `Pose change "${changeId}" of photo "${id}" not found`));
+          throw gone(`Pose change "${changeId}" of photo "${id}" not found`);
         }
-        return reply
-          .code(409)
-          .send(
-            error(
-              409,
-              'Conflict',
-              result.status === 'already-undone'
-                ? 'This change was undone already'
-                : 'The pose has changed since: undo the later change first',
-            ),
-          );
+        throw conflict(
+          result.status === 'already-undone'
+            ? 'This change was undone already'
+            : 'The pose has changed since: undo the later change first',
+        );
       },
     );
 
@@ -236,19 +214,19 @@ export const photoRoutes =
       '/photos/:id',
       {
         preHandler: ownerOnly,
-        schema: { params: PhotoParams, response: { 200: Photo, 403: ApiError, 404: ApiError } },
+        schema: {
+          params: PhotoParams,
+          response: { 200: Photo, ...fails.forbidden, ...fails.gone },
+        },
       },
-      async (request, reply) =>
-        (await store.softDelete(request.params.id)) ??
-        reply.code(404).send(notFound('Photo', request.params.id)),
+      async (request) =>
+        found(await store.softDelete(request.params.id), 'Photo', request.params.id),
     );
 
     app.post(
       '/photos/:id/restore',
-      { schema: { params: PhotoParams, response: { 200: Photo, 404: ApiError } } },
-      async (request, reply) =>
-        (await store.restore(request.params.id)) ??
-        reply.code(404).send(notFound('Photo', request.params.id)),
+      { schema: { params: PhotoParams, response: { 200: Photo, ...fails.gone } } },
+      async (request) => found(await store.restore(request.params.id), 'Photo', request.params.id),
     );
 
     app.post(
@@ -264,7 +242,7 @@ export const photoRoutes =
         schema: {
           params: PhotoHomeParams,
           body: CreatePhotoRequestBody,
-          response: { 201: PhotoRequest, 400: ApiError },
+          response: { 201: PhotoRequest, ...fails.invalid },
         },
       },
       async (request, reply) =>
@@ -285,7 +263,7 @@ export const photoRoutes =
         schema: {
           params: PhotoHomeParams,
           querystring: ListPhotoRequestsQuery,
-          response: { 200: ListPhotoRequestsResponse, 400: ApiError },
+          response: { 200: ListPhotoRequestsResponse, ...fails.invalid },
         },
       },
       async (request) => ({
@@ -295,10 +273,9 @@ export const photoRoutes =
 
     app.get(
       '/photo-requests/:id',
-      { schema: { params: PhotoParams, response: { 200: PhotoRequest, 404: ApiError } } },
-      async (request, reply) =>
-        (await store.getRequest(request.params.id)) ??
-        reply.code(404).send(notFound('Photo request', request.params.id)),
+      { schema: { params: PhotoParams, response: { 200: PhotoRequest, ...fails.gone } } },
+      async (request) =>
+        found(await store.getRequest(request.params.id), 'Photo request', request.params.id),
     );
 
     app.post(
@@ -307,20 +284,19 @@ export const photoRoutes =
         schema: {
           params: PhotoParams,
           body: FulfilPhotoRequestBody,
-          response: { 200: PhotoRequest, 400: ApiError, 404: ApiError },
+          response: { 200: PhotoRequest, ...fails.invalid, ...fails.gone },
         },
       },
-      async (request, reply) => {
+      async (request) => {
         const result = await store.fulfilRequest(request.params.id, request.body.photoId);
         if (result.status === 'fulfilled') return result.request;
         if (result.status === 'not-found') {
-          return reply.code(404).send(notFound('Photo request', request.params.id));
+          throw notFound('Photo request', request.params.id);
         }
-        return reply
-          .code(400)
-          .send(
-            badRequest(`Photo "${request.body.photoId}" is not a photo of this request's home`),
-          );
+        throw refused(
+          'invalid',
+          `Photo "${request.body.photoId}" is not a photo of this request's home`,
+        );
       },
     );
 
@@ -332,10 +308,8 @@ export const photoRoutes =
     for (const [action, run] of Object.entries(requestActions)) {
       app.post(
         `/photo-requests/:id/${action}`,
-        { schema: { params: PhotoParams, response: { 200: PhotoRequest, 404: ApiError } } },
-        async (request, reply) =>
-          (await run(request.params.id)) ??
-          reply.code(404).send(notFound('Photo request', request.params.id)),
+        { schema: { params: PhotoParams, response: { 200: PhotoRequest, ...fails.gone } } },
+        async (request) => found(await run(request.params.id), 'Photo request', request.params.id),
       );
     }
 
@@ -345,12 +319,11 @@ export const photoRoutes =
         preHandler: ownerOnly,
         schema: {
           params: PhotoParams,
-          response: { 200: PhotoRequest, 403: ApiError, 404: ApiError },
+          response: { 200: PhotoRequest, ...fails.forbidden, ...fails.gone },
         },
       },
-      async (request, reply) =>
-        (await store.softDeleteRequest(request.params.id)) ??
-        reply.code(404).send(notFound('Photo request', request.params.id)),
+      async (request) =>
+        found(await store.softDeleteRequest(request.params.id), 'Photo request', request.params.id),
     );
 
     app.post(
@@ -378,7 +351,10 @@ export const photoRoutes =
       '/homes/:homeId/trash/empty',
       {
         preHandler: ownerOnly,
-        schema: { params: PhotoHomeParams, response: { 200: EmptyTrashResponse, 403: ApiError } },
+        schema: {
+          params: PhotoHomeParams,
+          response: { 200: EmptyTrashResponse, ...fails.forbidden },
+        },
       },
       (request) => store.emptyTrash(request.params.homeId),
     );
