@@ -26,8 +26,29 @@
   --hud-gate-page: #f4f5f6;
   --hud-gate-ink: #1d2125;
   --hud-gate-rule: #c9ced3;
+  --hud-scroll-thumb: var(--sk-dim);
+  --hud-scroll-track: var(--sk-card);
+  scrollbar-color: var(--hud-scroll-thumb) var(--hud-scroll-track);
   color-scheme: light;
   accent-color: var(--sk-pri);
+}
+
+:where(*) {
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: var(--hud-r-compact);
+  background: var(--hud-scroll-thumb);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--hud-scroll-track);
 }
 
 html,
@@ -1872,15 +1893,17 @@ body {
 .hints {
   position: absolute;
   right: 0.75rem;
-  bottom: 4.25rem;
+  bottom: calc(4.25rem + var(--stage-safe-bottom, 0px));
   left: 0.75rem;
   z-index: 7;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   max-width: 24rem;
-  max-height: calc(100% - 5rem);
+  max-height: calc(100% - 5rem - var(--stage-safe-bottom, 0px));
   margin: 0 auto;
   padding: 0.75rem 1rem;
-  overflow-y: auto;
+  overflow: clip;
   border: var(--hud-line-compact);
   border-radius: var(--hud-r-compact);
   background: var(--sk-card);
@@ -1892,6 +1915,9 @@ body {
   margin: 0;
   padding: 0;
   list-style: none;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
 }
 
 .hints li + li {
@@ -1900,6 +1926,7 @@ body {
 
 .hints .hints-ok {
   display: block;
+  flex: none;
   width: max-content;
   margin: 0.75rem 0 0 auto;
 }

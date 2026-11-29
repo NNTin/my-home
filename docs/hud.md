@@ -13,6 +13,11 @@ design `docs/design/hud.md`. This page says what exists and how the app uses it.
 - If `sakuga-hud` did not load, `main.tsx` defines plain stand-ins for its tags (`apps/web/src/hud/fallback.ts`):
   the HUD works without reactions.
 
+Use native scrolling for overflowing HUD content. The scrollbar theme in `apps/web/src/styles.css` applies
+automatically, and the HUD CSS check in CI rejects local scrollbar resets. Keep the scroll surface limited to
+the overflowing content so actions remain reachable. The Photos panel uses a Sakuga spring to shade its thumb
+during a scroll.
+
 ## The look: paper
 
 - **The HUD is white paper on the scene** (design §3): every panel, bar, sheet, floating tool and page an opaque

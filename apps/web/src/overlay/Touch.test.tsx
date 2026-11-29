@@ -297,7 +297,7 @@ describe('first-run hints', () => {
   it('shows once on a phone and stays away after "Got it"', async () => {
     await open('portrait');
     expect(hints()).toHaveTextContent(/Drag to turn the view/);
-    expect(hints()).toHaveTextContent(/Tap a tab below/);
+    expect(hints()).toHaveTextContent(/Open a panel from Tools/);
     expect(hints()).toHaveTextContent(/Walk lets you walk/);
     fireEvent.click(within(hints()!).getByRole('button', { name: 'Got it' }));
     expect(hints()).not.toBeInTheDocument();
@@ -310,9 +310,9 @@ describe('first-run hints', () => {
     expect(hints()).not.toBeInTheDocument();
   });
 
-  it('points to the side when the phone is held across, and is not for desktops', async () => {
+  it('shows the Tools instruction in landscape and is omitted on desktop', async () => {
     const { turn } = await open('landscape');
-    expect(hints()).toHaveTextContent(/Tap a tab at the side/);
+    expect(hints()).toHaveTextContent(/Open a panel from Tools/);
     turn('desktop');
     expect(hints()).not.toBeInTheDocument();
   });

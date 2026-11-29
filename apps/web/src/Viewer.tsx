@@ -1402,7 +1402,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                 tools={toolsMenu}
                 tone={hudTone}
               />
-              <Hints side={side} />
+              <Hints />
             </>
           )}
           {walkView && (

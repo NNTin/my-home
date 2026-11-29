@@ -15,7 +15,7 @@ function seen(): boolean {
   }
 }
 
-export function Hints({ side }: { side: boolean }) {
+export function Hints() {
   const [open, setOpen] = useState(() => !switchedOff() && !seen());
   if (!open) return null;
   const dismiss = () => {
@@ -30,8 +30,8 @@ export function Hints({ side }: { side: boolean }) {
           move it.
         </li>
         <li>
-          <HudIcon name="more" /> Tap a tab {side ? 'at the side' : 'below'} to open a panel, and
-          tap it again to close it.
+          <HudIcon name="tools" /> Open a panel from <strong>Tools</strong>. Use{' '}
+          <strong>Close</strong> to return to the view.
         </li>
         <li>
           <HudIcon name="walk" /> <strong>Walk</strong> lets you walk through the home and take

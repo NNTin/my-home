@@ -14,9 +14,9 @@ class SakugaPanel extends fx.Base {
   static css = `
     :host { display: block; box-sizing: border-box; border: var(--sk-bw) solid var(--sk-ink); border-radius: var(--sk-r); background: var(--sk-card); box-shadow: var(--sk-sh); color: var(--sk-ink); transform-origin: 50% 0; }
     :host([size=compact]) { border-width: 2.5px; border-radius: 11px; box-shadow: 3px 4px 0 var(--sk-soft); --sk-fx-scale: .7; }
-    :host([scroll-effects]) { --sk-scroll-thumb: color-mix(in srgb, var(--sk-ink) calc(28% + var(--sk-scroll-shade, 0) * 58%), var(--sk-soft)); scrollbar-width: thin; scrollbar-color: var(--sk-scroll-thumb) var(--sk-card); }
+    :host([scroll-effects]) { --hud-scroll-thumb: color-mix(in srgb, var(--sk-ink) calc(28% + var(--sk-scroll-shade, 0) * 58%), var(--sk-soft)); scrollbar-width: thin; scrollbar-color: var(--hud-scroll-thumb) var(--hud-scroll-track, var(--sk-card)); }
     :host([scroll-effects])::-webkit-scrollbar { width: 0.5rem; }
-    :host([scroll-effects])::-webkit-scrollbar-thumb { background: var(--sk-scroll-thumb); border-radius: var(--sk-r); }
+    :host([scroll-effects])::-webkit-scrollbar-thumb { background: var(--hud-scroll-thumb); border-radius: var(--sk-r); }
     :host(.gone) { display: none; }`;
   get shown() { return this.hasAttribute('shown'); }
   set shown(v) { this.toggleAttribute('shown', !!v); }

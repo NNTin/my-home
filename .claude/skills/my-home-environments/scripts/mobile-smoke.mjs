@@ -1072,6 +1072,27 @@ async function smoke(out, homeId) {
 
     const hints = page.getByRole('complementary', { name: 'How to use the viewer' });
     check('the first-run hints show', await hints.isVisible());
+    const hintScroll = await hints.evaluate((panel) => {
+      const copy = panel.querySelector('ul');
+      const style = window.getComputedStyle(copy);
+      return {
+        x: copy.scrollWidth - copy.clientWidth,
+        y: copy.scrollHeight - copy.clientHeight,
+        panelOverflow: window.getComputedStyle(panel).overflow,
+        thumb: style.scrollbarColor,
+        width: style.scrollbarWidth,
+      };
+    });
+    check(
+      'the phone hints fit their copy and have no empty scroll area',
+      hintScroll.x <= 1 && hintScroll.y <= 1 && hintScroll.panelOverflow === 'clip',
+      JSON.stringify(hintScroll),
+    );
+    check(
+      'the hints copy uses the shared scrollbar theme when space is limited',
+      hintScroll.thumb !== 'auto' && hintScroll.width === 'thin',
+      JSON.stringify(hintScroll),
+    );
     await hints.getByRole('button', { name: 'Got it' }).tap();
     await hints.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).catch(() => {});
     check('"Got it" dismisses the hints', (await hints.count()) === 0);
