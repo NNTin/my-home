@@ -82,7 +82,7 @@ check 'saying the checks run on staging only' says 'on staging only'
 run TOKEN_SET=false
 check 'without the token, a pull request of ours fails: nothing was checked' test "$code" -eq 1
 check 'saying the secret is not set' first_line '### Browser checks on staging: FAILED, the secret NNTIN_BOT_TOKEN is not set'
-check 'naming where to set it' says '§ The secret `NNTIN_BOT_TOKEN`'
+check 'naming where to set it' says '§ The secret NNTIN_BOT_TOKEN'
 check 'as an error' grep -q '::error::browser checks on staging: FAILED, the secret NNTIN_BOT_TOKEN is not set' "$work/out"
 run TOKEN_SET=false DEPENDABOT=true
 check "Dependabot's pull request gets no secrets: passes" test "$code" -eq 0

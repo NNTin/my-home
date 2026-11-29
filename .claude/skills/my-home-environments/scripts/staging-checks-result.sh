@@ -78,7 +78,7 @@ if [[ ${TOKEN_SET:-} != true && ${DEPENDABOT:-} == true ]]; then
 fi
 if [[ ${TOKEN_SET:-} != true ]]; then
   verdict 1 'FAILED, the secret NNTIN_BOT_TOKEN is not set' \
-    'Nothing was checked on staging. Set the secret (docs/deployment.md § The secret `NNTIN_BOT_TOKEN`), then re-run the failed jobs.'
+    'Nothing was checked on staging. Set the secret (docs/deployment.md § The secret NNTIN_BOT_TOKEN), then re-run the failed jobs.'
 fi
 listed=0
 shards || listed=1
