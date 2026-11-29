@@ -278,18 +278,22 @@ describe('WalkHud', () => {
     expect(onExit).toHaveBeenCalled();
   });
 
-  it('looks up and down with the buttons, shown as the view tilt', async () => {
+  it('reports the tilt from dragging without dedicated look buttons', async () => {
     render(<Harness />);
     expect(screen.queryByRole('status', { name: 'View tilt' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Look (up|down)$/ })).toBeNull();
     openOptions();
-    expect(screen.getByRole('status', { name: 'View tilt' })).toHaveTextContent('◆ 0°');
-    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
-    await waitFor(() => expect(pitch()).toBeCloseTo(rad(20), 2));
-    expect(screen.getByRole('status', { name: 'View tilt' })).toHaveTextContent('▲ 20°');
-    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Look down' }));
-    await waitFor(() => expect(pitch()).toBeCloseTo(rad(-20), 2));
-    expect(screen.getByRole('status', { name: 'View tilt' })).toHaveTextContent('▼ 20°');
+    const tilt = screen.getByRole('status', { name: 'View tilt' });
+    expect(tilt).toHaveTextContent('◆ 0°');
+    const view = screen.getByLabelText('Drag to look around');
+    firePointer(view, 'pointerdown', 200, 400);
+    firePointer(view, 'pointermove', 200, 330);
+    firePointer(view, 'pointerup', 200, 330);
+    await waitFor(() => expect(tilt).toHaveTextContent('▲ 20°'));
+    firePointer(view, 'pointerdown', 200, 330);
+    firePointer(view, 'pointermove', 200, 470);
+    firePointer(view, 'pointerup', 200, 470);
+    await waitFor(() => expect(tilt).toHaveTextContent('▼ 20°'));
   });
 
   it('looks up by dragging the view up, down by dragging it down', async () => {
@@ -328,7 +332,7 @@ describe('WalkHud', () => {
     render(<Harness />);
     openOptions();
     expect(screen.queryByRole('radiogroup', { name: 'Camera mode' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Look up' })).toBeEnabled();
+    expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
@@ -362,9 +366,11 @@ describe('WalkHud', () => {
       await wait(200);
       expect(at().yaw).toBe(0);
       expect(pitch()).toBe(0);
-      fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
-      await waitFor(() => expect(pitch()).toBeCloseTo(rad(10), 2));
       const view = screen.getByLabelText('Drag to look around');
+      firePointer(view, 'pointerdown', 200, 300);
+      firePointer(view, 'pointermove', 200, 265);
+      firePointer(view, 'pointerup', 200, 265);
+      await waitFor(() => expect(pitch()).toBeCloseTo(rad(10), 2));
       firePointer(view, 'pointerdown', 200, 300);
       firePointer(view, 'pointermove', 300, 300);
       firePointer(view, 'pointerup', 300, 300);
@@ -389,13 +395,13 @@ describe('WalkHud', () => {
       await wait(200);
       expect(at().yaw).toBeLessThan(rad(-87));
       expect(pitch()).toBeLessThan(rad(-27));
-      expect(screen.getByRole('button', { name: 'Look up' })).toBeEnabled();
+      expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
     });
 
-    it('only walks in Sensor mode: drag and ▲▼ change nothing and are hidden, the pad sidesteps', async () => {
+    it('ignores view drags and sidesteps with the pad in Sensor mode', async () => {
       render(<Harness />);
       chooseSensors();
-      expect(screen.queryByRole('group', { name: 'Look up and down' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Drag to look around')).not.toBeInTheDocument();
       expect(screen.queryByText(/drag to look/)).not.toBeInTheDocument();
       const pad = screen.getByRole('application', { name: 'Movement pad' });
       firePointer(pad, 'pointerdown', 44, 0);
@@ -439,7 +445,7 @@ describe('WalkHud', () => {
       unmount();
       render(<Harness />);
       expect(modeButton(/Sensors/)).toHaveAttribute('aria-checked', 'true');
-      expect(screen.queryByRole('group', { name: 'Look up and down' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Drag to look around')).not.toBeInTheDocument();
     });
 
     it('says that the view is held for the photo, not that the sensors are paused', async () => {
@@ -579,7 +585,7 @@ describe('WalkHud', () => {
       chooseSensors();
       expect(await screen.findByRole('alert')).toHaveTextContent(/did not allow.*Manual/);
       expect(modeButton(/Manual/)).toHaveAttribute('aria-checked', 'true');
-      expect(screen.getByRole('button', { name: 'Look up' })).toBeEnabled();
+      expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
 
       requestPermission.mockResolvedValue('granted');
       chooseSensors();
@@ -591,7 +597,7 @@ describe('WalkHud', () => {
         { timeout: 4000 },
       );
       expect(modeButton(/Manual/)).toHaveAttribute('aria-checked', 'true');
-      expect(screen.getByRole('button', { name: 'Look up' })).toBeEnabled();
+      expect(screen.getByLabelText('Drag to look around')).toBeInTheDocument();
     }, 10_000);
 
     it('stores the sensor snapshot with a photo taken in Sensor mode', async () => {

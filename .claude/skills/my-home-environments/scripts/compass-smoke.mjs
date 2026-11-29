@@ -224,12 +224,12 @@ async function android(browser, home) {
     'Manual mode: mocked orientation events change nothing',
     apart(ignored.heading, start.heading) < 0.3 && Math.abs(ignored.pitch - start.pitch) < 0.3,
   );
-  await s.button('Look up').click();
+  await s.drag(0, -35);
   const looked = await s.settle({ pitch: [start.pitch + 10, 1] }, 'to look up 10°');
   await s.drag(35, 0);
   const turned = await s.settle({ heading: [start.heading + 10, 3] }, 'to turn 10°');
   check(
-    'Manual mode: ▲ and a drag turn the view',
+    'Manual mode: vertical and horizontal drags turn the view',
     Math.abs(looked.pitch - start.pitch - 10) < 1 && apart(turned.heading, start.heading + 10) < 3,
   );
 
@@ -249,7 +249,10 @@ async function android(browser, home) {
     Math.abs(up.pitch - 25) < 3,
     `${up.pitch.toFixed(1)}°`,
   );
-  check('Sensor mode: the ▲▼ buttons are hidden', (await s.button('Look up').count()) === 0);
+  check(
+    'Sensor mode: the view identifies its phone input',
+    (await s.page.getByLabel('Turn the phone to look around').count()) === 1,
+  );
   await s.page.screenshot({ path: out.replace(/\.png$/, '-tilt-up.png'), timeout: TIMEOUT.SHOT });
 
   const seen = [];
@@ -483,8 +486,7 @@ async function ios(browser, home) {
     /did not allow/.test(notice) && (await s.read()).mode === 'manual',
     notice,
   );
-  await s.button('Look up').click();
-  await s.button('Look up').click();
+  await s.drag(0, -70);
   const manual = await s.settle({ pitch: [20, 1] }, 'to look up 20°');
   check(
     'after a refusal, looking up by hand still works',

@@ -1,12 +1,12 @@
 import { inScope } from '../scope/scope';
 import { publisher } from '../published/states';
+import { SkIconButton } from '../hud/SkIconButton';
 import {
   createElement,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
@@ -15,13 +15,6 @@ import {
 
 export type SheetSnap = 'collapsed' | 'half' | 'full';
 
-export interface SheetTab<T extends string> {
-  id: T;
-  label: string;
-  icon: string;
-  badge?: number;
-}
-
 const COMPACT_PERCENT = 28;
 const OPEN_SHARE = {
   bottom: { half: 0.5, full: 1 },
@@ -29,7 +22,7 @@ const OPEN_SHARE = {
 };
 
 export function sheetSize(snap: SheetSnap, side: boolean, compact = false): string {
-  if (snap === 'collapsed') return 'var(--sheet-collapsed)';
+  if (snap === 'collapsed') return '0px';
   if (compact && !side && snap === 'half') return `${COMPACT_PERCENT}%`;
   return `${OPEN_SHARE[side ? 'side' : 'bottom'][snap] * 100}%`;
 }
@@ -37,13 +30,12 @@ export function sheetSize(snap: SheetSnap, side: boolean, compact = false): stri
 export function nearestSnap(
   size: number,
   available: number,
-  collapsed: number,
   side: boolean,
   compact = false,
 ): SheetSnap {
   const share = OPEN_SHARE[side ? 'side' : 'bottom'];
   const sizes: [SheetSnap, number][] = [
-    ['collapsed', collapsed],
+    ['collapsed', 0],
     ['half', available * (compact && !side ? COMPACT_PERCENT / 100 : share.half)],
     ['full', available * share.full],
   ];
@@ -54,10 +46,8 @@ export function nearestSnap(
 
 const DRAG_THRESHOLD = 8;
 
-interface Props<T extends string> {
-  tabs: SheetTab<T>[];
-  active: T;
-  onTab(id: T): void;
+interface Props {
+  title: string | undefined;
   snap: SheetSnap;
   onSnap(snap: SheetSnap): void;
   side: boolean;
@@ -72,22 +62,21 @@ interface Drag {
   moved: boolean;
 }
 
-export function Sheet<T extends string>({
-  tabs,
-  active,
-  onTab,
-  snap,
-  onSnap,
-  side,
-  compact,
-  children,
-}: Props<T>) {
+export function Sheet({ title, snap, onSnap, side, compact, children }: Props) {
   const sheet = useRef<HTMLElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | undefined>(undefined);
   const dragged = useRef(false);
   const open = snap !== 'collapsed';
   const axis = side ? 'width' : 'height';
+
+  const wasOpen = useRef(open);
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) {
+      sheet.current?.querySelector<HTMLElement>('.sheet-toggle')?.focus({ preventScroll: true });
+    }
+    wasOpen.current = open;
+  }, [open]);
 
   useEffect(() => {
     const element = bar.current;
@@ -148,11 +137,10 @@ export function Sheet<T extends string>({
     dragged.current = true;
     const size = element.getBoundingClientRect()[axis];
     const available = element.parentElement?.getBoundingClientRect()[axis] ?? size;
-    const collapsed = bar.current?.getBoundingClientRect()[axis] ?? 0;
     element.classList.remove('dragging');
     element.style[axis] = '';
     element.toggleAttribute('dragging', false);
-    onSnap(nearestSnap(size, available, collapsed, side, compact));
+    onSnap(nearestSnap(size, available, side, compact));
   };
 
   const end = useEffectEvent((e: globalThis.PointerEvent) => finish(e.pointerId));
@@ -165,29 +153,6 @@ export function Sheet<T extends string>({
     [],
   );
 
-  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
-    const at = all.indexOf(document.activeElement as HTMLElement);
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    const next =
-      e.key === 'Home'
-        ? all[0]
-        : e.key === 'End'
-          ? all.at(-1)
-          : step !== undefined && at >= 0
-            ? all[(at + step + all.length) % all.length]
-            : undefined;
-    if (!next) return;
-    e.preventDefault();
-    next.focus();
-  };
-
-  const select = (id: T) => {
-    if (id === active && open) return onSnap('collapsed');
-    onTab(id);
-    if (!open) onSnap('half');
-  };
-
   return (
     <SheetFrame
       sheet={sheet}
@@ -197,7 +162,8 @@ export function Sheet<T extends string>({
     >
       <div
         ref={bar}
-        className="sheet-bar"
+        className="sheet-header"
+        hidden={!open}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onClickCapture={(e) => {
@@ -206,66 +172,25 @@ export function Sheet<T extends string>({
           e.stopPropagation();
         }}
       >
-        <div
-          className="sheet-tabs"
-          role="tablist"
-          aria-label="Panels"
-          aria-orientation={side ? 'vertical' : 'horizontal'}
-          onKeyDown={onTabKey}
-        >
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`sheet-tab-${tab.id}`}
-              aria-selected={tab.id === active}
-              aria-controls="sheet-panel"
-              tabIndex={tab.id === active ? 0 : -1}
-              onClick={() => select(tab.id)}
-            >
-              <span className="sheet-tab-icon" aria-hidden="true">
-                {tab.icon}
-              </span>
-              {tab.label}{' '}
-              {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="badge" aria-label={`${tab.badge} open`}>
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-        {open && (
-          <button
-            type="button"
-            className="sheet-size"
-            aria-label={snap === 'full' ? 'Make the panel smaller' : 'Make the panel larger'}
-            title={snap === 'full' ? 'Smaller' : 'Larger'}
-            onClick={() => onSnap(snap === 'full' ? 'half' : 'full')}
-          >
-            <span aria-hidden="true">{snap === 'full' ? '⤡' : '⤢'}</span>
-          </button>
-        )}
-        <button
-          type="button"
+        {title && <h2>{title}</h2>}
+        <SkIconButton
+          className="sheet-size"
+          size="compact"
+          appearance="clear"
+          icon={snap === 'full' ? 'collapse' : 'expand'}
+          label={snap === 'full' ? 'Make the panel smaller' : 'Make the panel larger'}
+          onClick={() => onSnap(snap === 'full' ? 'half' : 'full')}
+        />
+        <SkIconButton
           className="sheet-toggle"
-          aria-expanded={open}
-          aria-controls="sheet-panel"
-          aria-label={open ? 'Close the panel' : 'Open the panel'}
-          title={open ? 'Close the panel' : 'Open the panel'}
-          onClick={() => onSnap(open ? 'collapsed' : 'half')}
-        >
-          <span className="sheet-arrow" aria-hidden="true" />
-        </button>
+          size="compact"
+          appearance="clear"
+          icon="close"
+          label="Close the panel"
+          onClick={() => onSnap('collapsed')}
+        />
       </div>
-      <div
-        className="sheet-body"
-        role="tabpanel"
-        id="sheet-panel"
-        aria-labelledby={`sheet-tab-${active}`}
-        hidden={!open}
-      >
+      <div className="sheet-body" hidden={!open}>
         {children}
       </div>
     </SheetFrame>

@@ -75,7 +75,7 @@ import {
 } from './overlay/FurniturePanel';
 import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToolbar';
 import { Hints } from './overlay/Hints';
-import { Sheet, sheetSize, type SheetSnap, type SheetTab } from './overlay/Sheet';
+import { Sheet, sheetSize, type SheetSnap } from './overlay/Sheet';
 import { StageTools } from './overlay/StageTools';
 import { EditActions } from './overlay/EditActions';
 import { ToolsMenu } from './overlay/ToolsMenu';
@@ -885,16 +885,16 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     setPhoneFurniture('add');
     setSnap('half');
   };
-  const openFurniture = () => {
-    if (!mobile) {
-      closePhotos();
-      setSurface('furniture');
-      return;
-    }
+  const openPhonePanel = (id: PanelId) => {
     setPhoneTools(false);
     setPhoneMap(false);
-    showPanel('furniture');
+    showPanel(id);
     if (snap === 'collapsed') setSnap('half');
+  };
+  const openFurniture = () => {
+    if (mobile) return openPhonePanel('furniture');
+    closePhotos();
+    setSurface('furniture');
   };
   const closeSurface = () => {
     const trigger = mobile
@@ -935,6 +935,14 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       )
       ?.focus();
   };
+  const changeSheetSnap = (next: SheetSnap) => {
+    if (next === 'collapsed') {
+      if (addOpen) return closeAdd();
+      if (compactInspector) return closeInspector();
+      document.querySelector<HTMLElement>('.stage-tools .hud-tools')?.focus();
+    }
+    setSnap(next);
+  };
   const run = (id: ActionId): boolean => {
     const editingItem = editing && selectedItem !== undefined;
     switch (id) {
@@ -961,7 +969,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         if (mobile && (phoneTools || phoneMap)) return (closeSurface(), true);
         if (addOpen) return (closeAdd(), true);
         if (!mobile && shown) return (closeSurface(), true);
-        if (mobile && compactInspector && snap !== 'collapsed') return (closeInspector(), true);
+        if (mobile && snap !== 'collapsed') return (changeSheetSnap('collapsed'), true);
         if (rendering) return false;
         if (measuring) return (stopMeasure(), true);
         if (
@@ -1073,15 +1081,19 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       helpAsked={helpAsked}
       onMeasure={measureApplies ? startMeasure : undefined}
       onFurniture={openFurniture}
+      onViewPanel={mobile ? () => openPhonePanel('view') : undefined}
+      onRequests={mobile ? () => openPhonePanel('requests') : undefined}
       className={mobile ? 'tools-popover' : undefined}
       photosOpen={mobile ? panel === 'photos' && snap !== 'collapsed' : photosOpen}
       onPhotos={() => {
         if (mobile) {
-          setPhoneTools(false);
-          if (panel === 'photos' && snap !== 'collapsed') return setSnap('collapsed');
-          showPanel('photos');
-          if (snap === 'collapsed') setSnap('half');
-        } else if (photosOpen) closePhotos();
+          if (panel === 'photos' && snap !== 'collapsed') {
+            setPhoneTools(false);
+            return changeSheetSnap('collapsed');
+          }
+          return openPhonePanel('photos');
+        }
+        if (photosOpen) closePhotos();
         else {
           setSurface(undefined);
           setPhotosOpen(true);
@@ -1185,12 +1197,10 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       rendering={rendering}
     />
   );
-  const tabs: SheetTab<PanelId>[] = [
-    { id: 'view', label: 'View', icon: '👁' },
-    { id: 'furniture', label: 'Furniture', icon: '🛋' },
-    { id: 'photos', label: 'Photos', icon: '📷' },
-    { id: 'requests', label: 'Requests', icon: '📌', badge: controls.openRequests },
-  ];
+  const panelTitle =
+    addOpen || compactInspector
+      ? undefined
+      : { view: 'View', furniture: 'Furniture', photos: 'Photos', requests: 'Requests' }[panel];
   const toolbar: FurnitureToolbarProps | undefined =
     mobile && !walking && editing && selectedItem
       ? {
@@ -1392,7 +1402,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                 tools={toolsMenu}
                 tone={hudTone}
               />
-              <Hints side={side} />
+              <Hints />
             </>
           )}
           {walkView && (
@@ -1440,11 +1450,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         {!walking &&
           (mobile ? (
             <Sheet
-              tabs={tabs}
-              active={panel}
-              onTab={showPanel}
+              title={panelTitle}
               snap={snap}
-              onSnap={setSnap}
+              onSnap={changeSheetSnap}
               side={side}
               compact={compactInspector}
             >

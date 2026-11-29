@@ -35,7 +35,6 @@ export type WalkView = 'first' | 'third';
 
 export type DeclinationSource = 'geodata' | 'measured';
 
-const TILT_STEP = (10 * Math.PI) / 180;
 const LOOK_SENSITIVITY = 0.005;
 
 interface Props {
@@ -635,30 +634,6 @@ export function WalkHud({
                   setOptionsOpen(false);
                 }}
               />
-            )}
-            {!sensorMode && (
-              <div className="walk-tilt" role="group" aria-label="Look up and down">
-                <SkIconButton
-                  size="compact"
-                  appearance="clear"
-                  backing
-                  tone={tone}
-                  icon="up"
-                  dir="up"
-                  label="Look up"
-                  onClick={() => onLook(0, TILT_STEP)}
-                />
-                <SkIconButton
-                  size="compact"
-                  appearance="clear"
-                  backing
-                  tone={tone}
-                  icon="down"
-                  dir="down"
-                  label="Look down"
-                  onClick={() => onLook(0, -TILT_STEP)}
-                />
-              </div>
             )}
             {inPage ? (
               <button

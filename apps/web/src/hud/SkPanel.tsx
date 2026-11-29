@@ -7,11 +7,21 @@ export interface SkPanelProps {
   kind?: 'note' | 'dialog';
   size?: 'compact';
   arrive?: boolean;
+  scrollEffects?: boolean;
   className?: string;
   [data: `data-${string}`]: string | undefined;
 }
 
-export function SkPanel({ children, label, kind, size, arrive, className, ...data }: SkPanelProps) {
+export function SkPanel({
+  children,
+  label,
+  kind,
+  size,
+  arrive,
+  scrollEffects,
+  className,
+  ...data
+}: SkPanelProps) {
   const [host, setHost] = useHost<HTMLElement>();
   const [lands] = useState(arrive);
   useEffect(() => {
@@ -19,7 +29,17 @@ export function SkPanel({ children, label, kind, size, arrive, className, ...dat
   }, [host, lands]);
   return createElement(
     'sakuga-panel',
-    { ref: setHost, shown: lands ? undefined : true, label, kind, size, className, ...data },
+    {
+      ref: setHost,
+      shown: lands ? undefined : true,
+      label,
+      kind,
+      size,
+      'scroll-effects': scrollEffects ? '' : undefined,
+      tabIndex: scrollEffects ? 0 : undefined,
+      className,
+      ...data,
+    },
     children,
   );
 }

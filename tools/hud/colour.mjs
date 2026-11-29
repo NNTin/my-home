@@ -49,8 +49,7 @@ export const MESSAGE =
 
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '));
 
-export const cssFindings = (css) => {
-  const found = [];
+export function* cssDeclarations(css) {
   const text = strip(css);
   const stack = [];
   let start = 0;
@@ -66,14 +65,22 @@ export const cssFindings = (css) => {
       if (colon > 0) {
         const property = declaration.slice(0, colon).trim();
         const value = declaration.slice(colon + 1);
-        const token = stack.length === 1 && stack[0] === ':root' && property.startsWith('--');
-        const colour = colourIn(value);
-        if (colour && !token)
-          found.push({ line: lineAt(start + colon + 1 + value.search(/\S/)), property, colour });
+        yield {
+          line: lineAt(start + colon + 1 + value.search(/\S/)),
+          rules: [...stack],
+          property,
+          value: value.trim(),
+        };
       }
       if (char === '}') stack.pop();
       start = index + 1;
     }
   }
-  return found;
-};
+}
+
+export const cssFindings = (css) =>
+  [...cssDeclarations(css)].flatMap(({ line, rules, property, value }) => {
+    const token = rules.length === 1 && rules[0] === ':root' && property.startsWith('--');
+    const colour = colourIn(value);
+    return colour && !token ? [{ line, property, colour }] : [];
+  });
