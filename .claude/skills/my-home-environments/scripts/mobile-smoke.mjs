@@ -1367,6 +1367,7 @@ async function smoke(out, homeId) {
     };
 
     const [placed] = await items();
+    await atRest();
     const from = await onItem();
     void touch('touchStart', from.x, from.y);
     const dragPath = [14, 16, 18, 20, 22, 24];
