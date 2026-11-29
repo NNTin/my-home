@@ -92,6 +92,14 @@ export const chunkLoaded = (page, chunk, { timeout = TIMEOUT.APPEARS } = {}) =>
     { timeout },
   );
 
+export const figureCondition = (predicate, arg = null) => `(() => {
+  const state = {};
+  return () => {
+    const figure = (${readFigure})();
+    return figure !== undefined && (${predicate})(figure, ${JSON.stringify(arg)}, state);
+  };
+})()`;
+
 export function figureAt(page, what, predicate = () => true, arg = null, options = {}) {
   const expression = `(() => {
     const figure = (${readFigure})();

@@ -3,6 +3,17 @@ import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import {
+  figureAt,
+  figureCondition,
+  figureStill,
+  holding,
+  settled,
+  until,
+  WALK_HUD,
+  watchDuring,
+} from './waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
@@ -15,7 +26,8 @@ const redact = (text) => {
 };
 
 const failures = [];
-const SHOT_TIMEOUT_MS = 180_000;
+const QUIET_MS = 1500;
+const STEER_STEPS = 400;
 
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok   ' : 'FAIL '} ${name}${detail ? `: ${detail}` : ''}`);
@@ -59,38 +71,42 @@ async function smoke(out) {
 
     await page.goto(new URL('/?walk=first', base).href, {
       waitUntil: 'networkidle',
-      timeout: 60_000,
+      timeout: TIMEOUT.PAGE,
     });
     if (new URL(page.url()).host !== host)
       throw new Error('ended on another host (login redirect?)');
-    await page.waitForSelector(SCENE, { timeout: 30_000 });
-    const hud = page.locator('[data-testid=walk-hud]');
-    await hud.waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(4000);
+    await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
+    const hud = page.locator(WALK_HUD);
+    await hud.waitFor({ timeout: TIMEOUT.APPEARS });
     check(
       'the loading screen goes once the view is in',
-      await loadingScreenGone(page, 240_000).then(
+      await loadingScreenGone(page, TIMEOUT.SETTLE).then(
         () => true,
         () => false,
       ),
     );
+    await settled(page);
 
     const figure = async () => {
       const data = await hud.evaluate((element) => ({ ...element.dataset }));
       return { x: Number(data.x), z: Number(data.z), yaw: Number(data.yaw), level: data.level };
     };
     const where = () => page.locator('.walk-where').innerText();
-    const pad = async (dx, dy, done) => {
+    const pad = async (dx, dy, what, condition, timeout = TIMEOUT.ANSWER) => {
       const box = await page.locator('.joystick').boundingBox();
       const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x + dx, y + dy, { steps: 5 });
-      const deadline = Date.now() + 20_000;
-      while (Date.now() < deadline && !(await done())) await page.waitForTimeout(250);
-      await page.mouse.up();
-      await page.waitForTimeout(500);
+      await holding(page, 'the pad', what, condition, undefined, {
+        timeout,
+        press: async () => {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x + dx, y + dy, { steps: 5 });
+        },
+        release: () => page.mouse.up(),
+      }).catch((error) => console.log(`      (${error.message})`));
+      await figureStill(page).catch((error) => console.log(`      (${error.message})`));
     };
+    const walkedFrom = (f, [x, z, metres]) => Math.hypot(f.x - x, f.z - z) > metres;
 
     const start = await figure();
     console.log(`start ${JSON.stringify(start)} in "${await where()}"`);
@@ -146,7 +162,12 @@ async function smoke(out) {
         others.length === 0,
       others.join(', '),
     );
-    await pad(0, -44, async () => moved(await figure(), start) > 0.5);
+    await pad(
+      0,
+      -44,
+      'the figure to walk 0.5 m',
+      figureCondition(walkedFrom, [start.x, start.z, 0.5]),
+    );
     const walked = await figure();
     check(
       'pushing the pad up walks the figure',
@@ -154,23 +175,34 @@ async function smoke(out) {
       `${moved(walked, start).toFixed(2)} m`,
     );
 
-    await pad(-44, 0, async () => Math.abs((await figure()).yaw - walked.yaw) > 0.3);
+    await pad(
+      -44,
+      0,
+      'the figure to turn left',
+      figureCondition((f, yaw) => Math.abs(f.yaw - yaw) > 0.3, walked.yaw),
+    );
     const turned = await figure();
     check('pushing the pad left turns it left', Math.abs(turned.yaw - walked.yaw) > 0.3);
 
-    await page.waitForTimeout(600);
     const rest = await figure();
-    await page.waitForTimeout(600);
-    check('it stands still when the pad is released', moved(await figure(), rest) === 0);
+    const after = await watchDuring(page, QUIET_MS, () => {
+      const { x, z } = document.querySelector('[data-testid=walk-hud]').dataset;
+      return [x, z];
+    });
+    check(
+      'it stands still when the pad is released',
+      after.changes === 0 && moved(await figure(), rest) === 0,
+      `${after.changes} changes in ${QUIET_MS} ms`,
+    );
     check('the minimap followed the walk', await mapMatches(), JSON.stringify(await onMap()));
 
     await page.getByRole('button', { name: 'Overview' }).click();
-    await page.waitForTimeout(2500);
+    await settled(page);
     check(
       'the overview has no look layer over the canvas',
       (await page.locator('.walk-look').count()) === 0,
     );
-    await page.screenshot({ path: out, timeout: SHOT_TIMEOUT_MS });
+    await page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
 
     await page.locator('.walk-map').click();
     const stair = await page.locator('.walk-map-large .walk-map-svg').evaluate((svg, level) => {
@@ -207,7 +239,7 @@ async function smoke(out) {
       const closed = () =>
         page
           .locator('.walk-map-large')
-          .waitFor({ state: 'detached', timeout: 3000 })
+          .waitFor({ state: 'detached', timeout: TIMEOUT.REACTS })
           .then(
             () => true,
             () => false,
@@ -224,11 +256,16 @@ async function smoke(out) {
           await closed();
         }
       }
-      let placed = await figure();
-      for (const deadline = Date.now() + 3000; !atStair(placed) && Date.now() < deadline;) {
-        await page.waitForTimeout(100);
-        placed = await figure();
-      }
+      await figureAt(
+        page,
+        'at the stair',
+        (f, [foot, first]) =>
+          Math.hypot(f.x - foot[0], f.z - foot[1]) < 0.5 ||
+          Math.hypot(f.x - first[0], f.z - first[1]) < 0.5,
+        [foot, first],
+        { timeout: TIMEOUT.REACTS },
+      ).catch((error) => console.log(`      (${error.message})`));
+      const placed = await figure();
       check(
         'a tap on the enlarged map puts the figure at the stair',
         atStair(placed),
@@ -239,8 +276,7 @@ async function smoke(out) {
         const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
         await page.mouse.move(cx, cy);
         await page.mouse.down();
-        const deadline = Date.now() + 25_000;
-        while (Date.now() < deadline) {
+        for (let step = 0; step < STEER_STEPS; step++) {
           const f = await figure();
           const [dx, dz] = [tx - f.x, tz - f.z];
           const distance = Math.hypot(dx, dz);
@@ -250,7 +286,20 @@ async function smoke(out) {
           const kx = Math.max(-44, Math.min(44, -diff * 50));
           const ky = Math.abs(diff) < 0.35 ? -Math.min(36, 8 + distance * 60) : 0;
           await page.mouse.move(cx + kx, cy + ky);
-          await page.waitForTimeout(150);
+          const shown = await until(
+            page,
+            'the walk HUD to show the figure after a step of the pad',
+            figureCondition(
+              (now, was) => now.x !== was.x || now.z !== was.z || now.yaw !== was.yaw,
+              f,
+            ),
+            undefined,
+            { timeout: TIMEOUT.REACTS },
+          ).then(
+            () => true,
+            () => false,
+          );
+          if (!shown) break;
         }
         await page.mouse.move(cx, cy);
         await page.mouse.up();
@@ -262,7 +311,7 @@ async function smoke(out) {
         await steer(point);
         if ((await figure()).level === stair.to) break;
       }
-      await page.waitForTimeout(600);
+      await figureStill(page).catch((error) => console.log(`      (${error.message})`));
       const top = await figure();
       check(
         'the pad walks the figure up the stair',
@@ -276,15 +325,15 @@ async function smoke(out) {
       );
       await page.screenshot({
         path: out.replace(/\.png$/, '-stair.png'),
-        timeout: SHOT_TIMEOUT_MS,
+        timeout: TIMEOUT.SHOT,
       });
     }
     console.log(`end ${JSON.stringify(await figure())} in "${await where()}"`);
     const exit = async (label) => {
       const before = errors.length;
       await page.getByRole('button', { name: /Exit/ }).click();
-      await hud.waitFor({ state: 'detached', timeout: 30_000 });
-      await page.waitForTimeout(1500);
+      await hud.waitFor({ state: 'detached', timeout: TIMEOUT.APPEARS });
+      await settled(page).catch((error) => console.log(`      (${error.message})`));
       check(
         `leaving ${label} logs no error`,
         errors.length === before,
@@ -295,17 +344,22 @@ async function smoke(out) {
       );
     };
     const open = async (path) => {
-      await page.goto(new URL(path, base).href, { waitUntil: 'networkidle', timeout: 60_000 });
-      await hud.waitFor({ timeout: 30_000 });
-      await page.waitForTimeout(3000);
+      await page.goto(new URL(path, base).href, {
+        waitUntil: 'networkidle',
+        timeout: TIMEOUT.PAGE,
+      });
+      await hud.waitFor({ timeout: TIMEOUT.APPEARS });
+      await loadingScreenGone(page, TIMEOUT.PAGE);
+      await settled(page);
     };
     await exit('the overview of a walk');
     await open('/?walk=third');
     await exit('the overview opened by address');
     await open('/?walk=first');
-    await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
-    await hud.waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(3000);
+    await page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+    await hud.waitFor({ timeout: TIMEOUT.APPEARS });
+    await loadingScreenGone(page, TIMEOUT.PAGE);
+    await settled(page);
     await exit('a walk restored after a reload');
 
     const inPath = async (mounting) => {
@@ -351,21 +405,23 @@ async function smoke(out) {
         ].map((p) => ({ ...p, homeId }));
         return route.fulfill({ response, json: { items: [...body.items, ...extra] } });
       });
-      await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
-      await hud.waitFor({ timeout: 30_000 });
-      await page.waitForTimeout(3000);
+      await page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+      await hud.waitFor({ timeout: TIMEOUT.APPEARS });
+      await loadingScreenGone(page, TIMEOUT.PAGE);
+      await settled(page);
       const restored = await figure();
-      const box = await page.locator('.joystick').boundingBox();
-      const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
-      await page.mouse.move(cx, cy);
-      await page.mouse.down();
-      await page.mouse.move(cx, cy - 44, { steps: 5 });
-      const deadline = Date.now() + 8000;
-      while (Date.now() < deadline && moved(await figure(), restored) < 1.2) {
-        await page.waitForTimeout(250);
-      }
-      await page.mouse.up();
-      await page.waitForTimeout(500);
+      await pad(
+        0,
+        -44,
+        'the figure to walk 1.2 m, or to stop against what is in its path',
+        figureCondition(
+          (f, [x, z], state) => {
+            if (!f.still) state.moved = true;
+            return Math.hypot(f.x - x, f.z - z) >= 1.2 || (Boolean(state.moved) && f.still);
+          },
+          [restored.x, restored.z],
+        ),
+      );
       const distance = moved(await figure(), restored);
       await page.unroute(/\/api\/homes\/[^/]+\/placements(\?|$)/);
       await exit(`the walk past a ${mounting} cabinet`);
@@ -386,9 +442,9 @@ async function smoke(out) {
     await page.waitForLoadState('networkidle').catch(() => undefined);
     await page.goto(new URL('/?walk=first&quality=auto&stepdown=off&hints=off', base).href, {
       waitUntil: 'networkidle',
-      timeout: 60_000,
+      timeout: TIMEOUT.PAGE,
     });
-    await hud.waitFor({ timeout: 30_000 });
+    await hud.waitFor({ timeout: TIMEOUT.APPEARS });
     const mark = () =>
       page
         .locator(SCENE)
@@ -397,7 +453,7 @@ async function smoke(out) {
     const refined = () =>
       page
         .waitForSelector(`${SCENE}[data-frame="settled"][data-tier="beautiful"]`, {
-          timeout: 240_000,
+          timeout: TIMEOUT.SETTLE,
         })
         .then(
           () => true,
@@ -409,11 +465,23 @@ async function smoke(out) {
       console.log('skip  the tiers while walking: a build before #111 (no beautiful tier)');
     } else {
       const from = await figure();
-      const marks = [];
-      await pad(0, -44, async () => {
-        marks.push(await mark());
-        return moved(await figure(), from) > 0.8;
+      await page.evaluate(() => {
+        window.__marks = [];
       });
+      await pad(
+        0,
+        -44,
+        'the figure to walk 0.8 m',
+        figureCondition(
+          (f, [x, z, metres, sceneSelector]) => {
+            const scene = document.querySelector(sceneSelector);
+            window.__marks.push(`${scene?.dataset.frame}/${scene?.dataset.tier}`);
+            return Math.hypot(f.x - x, f.z - z) > metres;
+          },
+          [from.x, from.z, 0.8, SCENE],
+        ),
+      );
+      const marks = await page.evaluate(() => window.__marks);
       const walking = marks.slice(Math.max(0, marks.indexOf('moving/fast')));
       check(
         'walking draws fast frames',
@@ -454,10 +522,11 @@ async function perfReadoutSideways(browser, { base, host }) {
     const page = await context.newPage();
     await page.goto(new URL('/?walk=first&perf=1&hints=off', base).href, {
       waitUntil: 'networkidle',
-      timeout: 60_000,
+      timeout: TIMEOUT.PAGE,
     });
-    await page.locator('[data-testid=walk-hud]').waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(3000);
+    await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
+    await loadingScreenGone(page, TIMEOUT.PAGE);
+    await settled(page);
     const readout = page.locator('.perf-readout');
     const fold = readout.getByRole('button', { name: /Perf/ });
     if ((await fold.count()) === 0) {
@@ -505,7 +574,10 @@ async function perfReadoutSideways(browser, { base, host }) {
     const folded = await covered();
     check('held sideways: the folded perf readout covers no control', folded.ok, folded.detail);
     await readout.getByRole('button', { name: 'Copy' }).tap();
-    await page.waitForTimeout(500);
+    await readout
+      .getByRole('button', { name: 'Copied' })
+      .waitFor({ timeout: TIMEOUT.REACTS })
+      .catch(() => {});
     const text = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
     check(
       'held sideways: a tap on Copy copies the readout, with the walk and its level',
@@ -514,7 +586,11 @@ async function perfReadoutSideways(browser, { base, host }) {
       text.split('\n').find((line) => line.startsWith('| Mode')) ?? 'nothing on the clipboard',
     );
     await fold.tap();
-    await page.waitForTimeout(500);
+    await readout
+      .locator('dl')
+      .waitFor({ timeout: TIMEOUT.REACTS })
+      .catch(() => {});
+    await settled(page).catch(() => {});
     const open = await covered();
     check(
       'held sideways: the open perf readout covers no control',

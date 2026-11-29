@@ -58,9 +58,17 @@ function fakePage(frames) {
     },
     async waitForFunction(code, arg, options) {
       page.asked.push(options.timeout);
+      let kept;
+      const poll = () => {
+        if (kept) return kept(arg);
+        const value = run(code, arg);
+        if (typeof value !== 'function') return value;
+        kept = value;
+        return kept(arg);
+      };
       for (; at < frames.length; at++) {
         frame = frames[at];
-        if (run(code, arg)) return true;
+        if (poll()) return true;
       }
       throw new Error(`page.waitForFunction: Timeout ${options.timeout}ms exceeded.`);
     },
@@ -148,6 +156,22 @@ await check('figureAt waits for the figure to stand still where it is asked, not
   ]);
   await waits.figureAt(page, 'at x 2', (f, x) => Math.abs(f.x - x) < 0.01, 2);
   assert.equal(frame.hud.x, '2.00');
+  assert.equal(frame.attributes['data-app-figure'], 'still');
+});
+
+await check('figureCondition keeps its state from one look at the figure to the next', async () => {
+  const page = fakePage([
+    hud(true, { x: '0.00' }),
+    hud(false, { x: '0.10' }),
+    hud(false, { x: '0.20' }),
+    hud(true, { x: '0.20' }),
+  ]);
+  const stopped = waits.figureCondition((f, from, state) => {
+    if (!f.still) state.moved = true;
+    return Boolean(state.moved) && f.still && f.x > from;
+  }, 0.1);
+  await waits.until(page, 'the figure to walk and stop', stopped);
+  assert.equal(frame.hud.x, '0.20');
   assert.equal(frame.attributes['data-app-figure'], 'still');
 });
 
