@@ -413,7 +413,9 @@ describe('App', () => {
     };
     fireEvent.keyDown(aim, { key: 'ArrowRight' });
     fireEvent.keyDown(aim, { key: 'ArrowUp', shiftKey: true });
-    act(() => fireEvent.click(aim));
+    act(() => {
+      fireEvent.click(aim);
+    });
     expect(picked[0]![0]).toBeCloseTo(0.52);
     expect(picked[0]![1]).toBeCloseTo(0.4);
     expect(bar.getByRole('status')).toHaveTextContent('Distance 5.00 m.');

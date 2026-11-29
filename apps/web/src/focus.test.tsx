@@ -6,8 +6,11 @@ import { frameFor, piecePageHref, scenePieces } from './placements/focus';
 import { buildHome } from './builder/buildHome';
 import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
+import { pass, fakeTime } from './test/time';
 import { mockHome, testPlacement } from './test/fixtures';
 import { shownScene } from './test/screen';
+
+fakeTime();
 
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
@@ -27,7 +30,7 @@ async function openAt(search: string, options?: Parameters<typeof fakeApi>[0]) {
   render(<App />);
   await screen.findByTestId('scene');
   await vi.waitFor(() => expect(api.calls('GET', /placements/).length).toBeGreaterThan(0));
-  await act(() => new Promise((r) => setTimeout(r, 20)));
+  await act(() => pass(20));
 }
 
 afterEach(() => {

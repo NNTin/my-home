@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { placementsApi, type PlacementsApi } from '../api';
 import type { EditorItem } from '../editor/item';
 import { fakeApi } from '../test/fakeApi';
+import { pass, fakeTime } from '../test/time';
 import { editorItem, testPlacement } from '../test/fixtures';
 import {
   changedFields,
@@ -11,6 +12,8 @@ import {
   type OpStore,
   type PendingOp,
 } from './sync';
+
+fakeTime();
 
 const memoryOps = (): OpStore & { saved: PendingOp[] } => {
   const store = {
@@ -117,7 +120,7 @@ describe('PlacementSync', () => {
       <A extends unknown[], R>(f: (...a: A) => Promise<R>) =>
       async (...a: A) => {
         most = Math.max(most, ++inFlight);
-        await new Promise((r) => setTimeout(r, 5));
+        await pass(5);
         try {
           return await f(...a);
         } finally {
@@ -132,7 +135,7 @@ describe('PlacementSync', () => {
     const { sync, writes, server } = setup({ api });
     const [b] = sync.open([bed, chair]);
     sync.edit([{ ...b!, rotationY: 1 }, toEditorItem(chair)]);
-    await new Promise((r) => setTimeout(r, 1));
+    await pass(1);
     sync.edit([{ ...b!, rotationY: 2 }, toEditorItem(chair)]);
     sync.edit([
       { ...b!, rotationY: 3 },

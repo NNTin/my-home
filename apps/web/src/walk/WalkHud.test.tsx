@@ -6,6 +6,7 @@ import { buildHome } from '../builder/buildHome';
 import { createContext } from '../editor/operations';
 import { furniture } from '../catalog/furniture';
 import { mockHome, testRequest } from '../test/fixtures';
+import { pass, fakeTime } from '../test/time';
 import type { Figure } from './figure';
 import { saveHomeDeclination } from './declination';
 import { useWalk, type Walk } from './useWalk';
@@ -14,6 +15,8 @@ import { minimapLevels } from './minimap';
 import { WALK_SESSION_KEY } from './walkSession';
 import { restoreAll, setSlot } from '../keys/bindings';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
+
+fakeTime();
 
 const world = buildWalkWorld(mockHome, buildHome(mockHome));
 const mapLevels = minimapLevels(
@@ -125,15 +128,8 @@ const at = () => ({
 });
 const pitch = () => Number(hud().dataset.pitch);
 const live = () => harness.walk!.figureRef.current;
-const frames = (count = 2) =>
-  act(
-    () =>
-      new Promise<void>((resolve) => {
-        const step = (left: number) =>
-          left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1));
-        step(count);
-      }),
-  );
+const FRAME_MS = 16;
+const frames = (count = 2) => act(() => pass(count * FRAME_MS));
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 const tiltPhone = (beta: number, bearing?: number) =>
   act(
@@ -216,7 +212,7 @@ describe('WalkHud', () => {
     firePointer(view, 'pointerup', 300, 300);
     await waitFor(() => expect(at().yaw).toBeCloseTo(-0.5));
     firePointer(view, 'pointermove', 500, 300);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+    await act(() => pass(150));
     expect(at().yaw).toBeCloseTo(-0.5);
   });
 
@@ -351,7 +347,7 @@ describe('WalkHud', () => {
       return screen.getByRole('radio', { name });
     };
     const chooseSensors = () => fireEvent.click(modeButton(/Sensors/));
-    const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+    const wait = (ms: number) => act(() => pass(ms));
 
     it('starts in Manual mode: no orientation listeners, the view is turned by hand', async () => {
       const add = vi.spyOn(window, 'addEventListener');
@@ -994,7 +990,7 @@ describe('WalkHud', () => {
         }),
       );
       render(<Harness restored={{ mode: 'sensors', lostPhoto: false }} />);
-      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      await act(() => pass(50));
       openOptions();
       expect(screen.getByRole('radio', { name: /Manual/ })).toHaveAttribute('aria-checked', 'true');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();

@@ -1,9 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../test/fakeApi';
+import { pass, fakeTime } from '../test/time';
 import { editorItem, testPlacement } from '../test/fixtures';
 import type { OpStore, PendingOp } from './sync';
 import { usePlacements } from './usePlacements';
+
+fakeTime();
 
 const memoryOps = (saved: PendingOp[] = []): OpStore => ({
   read: () => saved,
@@ -76,7 +79,7 @@ describe('usePlacements', () => {
         item: { ...bed, position: { x: -3.4, z: 2.5 } },
       }),
     );
-    await new Promise((r) => setTimeout(r, 10));
+    await act(() => pass(10));
     expect(api.calls('PATCH', /placements/)).toHaveLength(0);
     act(() => result.current.dispatch({ type: 'dragEnd' }));
     await waitFor(() => expect(api.calls('PATCH', /placements/)).toHaveLength(1));

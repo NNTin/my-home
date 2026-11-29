@@ -45,7 +45,9 @@ describe('SakugaProgress', () => {
       vi.advanceTimersByTime(HOLD_MS);
     });
     expect(bar.hasAttribute('data-leaving')).toBe(true);
-    act(() => vi.advanceTimersByTime(LEAVE_MS));
+    act(() => {
+      vi.advanceTimersByTime(LEAVE_MS);
+    });
     expect(onEnd).toHaveBeenCalledOnce();
   });
 });

@@ -4,8 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
+import { pass, fakeTime } from './test/time';
 import { enterEditMode } from './test/editMode';
 import { testPlacement } from './test/fixtures';
+
+fakeTime();
 
 let lastScene: SceneProps | undefined;
 vi.mock('./scene/Scene', () => ({
@@ -356,7 +359,7 @@ describe('furniture editor', () => {
     expect(panel().getByText(/too wide/)).toBeInTheDocument();
     expect(furniture()[0]!.rotationY).toBe(0);
     expect(localStorage.getItem('my-home:placement-ops:mock-home')).toBeNull();
-    await new Promise((r) => setTimeout(r, 300));
+    await pass(300);
     expect(api.calls('PATCH', /placements/)).toHaveLength(1);
   });
 

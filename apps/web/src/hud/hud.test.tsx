@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FALLBACKS, installFallback } from './fallback';
+import { pass, fakeTime } from '../test/time';
 import { SkBadge } from './SkBadge';
 import { SkButton, type SkButtonHandle } from './SkButton';
 import { SkCard } from './SkCard';
@@ -14,6 +15,8 @@ import { SkSegmented } from './SkSegmented';
 import { SkSlider } from './SkSlider';
 import { SkTabs } from './SkTabs';
 import { SkNotice, SkToast, type SkToastHandle } from './SkToast';
+
+fakeTime();
 
 describe('the fallback', () => {
   it('stands in for every HUD tag, and leaves a defined one alone', () => {
@@ -365,7 +368,7 @@ describe('SkSegmented: the app owns the choice', () => {
     );
     fireEvent.click(screen.getByRole('radio', { name: 'Sensors' }));
     expect(onChange).toHaveBeenCalledWith('sensors');
-    await act(() => new Promise((r) => setTimeout(r, 0)));
+    await act(() => pass(0));
     expect(screen.getByRole('radio', { name: 'Manual' })).toHaveAttribute('aria-checked', 'true');
   });
 });
