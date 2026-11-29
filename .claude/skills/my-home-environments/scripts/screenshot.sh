@@ -10,19 +10,21 @@ export MY_HOME_PLAYWRIGHT_DIR
 
 usage_text() {
   cat <<'USAGE'
-screenshot.sh <staging|production> [--path /?home=...] [--out file.png] [--wait ms] [--viewport WxH] [--touch]
-              [--canvas] [--click <playwright selector>]... [--drag DX,DY]... [--pad DX,DY,MS]... [--key KEY,MS]...
+screenshot.sh <staging|production> [--path /?home=...] [--out file.png] [--viewport WxH] [--touch]
+              [--canvas] [--click <playwright selector>]... [--drag DX,DY]... [--pad DX,DY,AMOUNT]... [--key KEY,AMOUNT]...
 screenshot.sh --check
 
 Screenshots the 3D viewer in headless Chromium (Playwright, kept outside the repository in
 MY_HOME_PLAYWRIGHT_DIR, default ${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright; browsers in
-~/.cache/ms-playwright). Waits for the canvas plus --wait ms (default 6000), then prints the final host,
-status, title and console/page errors. Default --out: ${TMPDIR:-/tmp}/my-home-<env>-<time>.png.
---click and --drag run in the given order after the wait, each followed by a short settle: --click clicks a
+~/.cache/ms-playwright). Waits for the loading screen to go and the 3D view to settle (off the viewer: for
+every image in view and every catalogue thumbnail in view), then prints the final host, status, title and
+console/page errors. Default --out: ${TMPDIR:-/tmp}/my-home-<env>-<time>.png.
+--click and --drag run in the given order after that, each followed by the same wait: --click clicks a
 Playwright selector (e.g. 'label:has-text("Souterrain")'), --drag drags DX,DY pixels from the canvas centre
 (orbits the camera). For walk mode (--path '/?walk=first' or '/?walk=third'): --pad holds the movement pad
-deflected by DX,DY pixels (up to 44; up is negative DY and walks forward, left turns left) for MS
-milliseconds, and --key holds a key (w, a, s, d, q, e, ArrowUp, ...) for MS milliseconds.
+deflected by DX,DY pixels (up to 44; up is negative DY and walks forward, left turns left) and --key holds a
+key (w, a, s, d, q, e, ArrowUp, ...), each until the figure has walked or turned AMOUNT (3m, 1.5m, 90deg),
+then waits for it to stand still: the same pose on every machine.
 --touch emulates a phone (touch screen, coarse pointer); the phone layout also shows without it at phone
 sizes such as 390x844 or 844x390. Open a panel with --path '/?panel=furniture&sheet=full' (docs/mobile.md).
 --canvas shoots only the 3D canvas: every other element is hidden and the shot is clipped to the canvas, so UI
@@ -78,7 +80,7 @@ fi
 [[ $# -ge 1 ]] || usage
 resolve_env "$1"
 shift
-target=/ out='' wait_ms=6000 viewport=1440x900 actions='[]' touch='' canvas=''
+target=/ out='' viewport=1440x900 actions='[]' touch='' canvas=''
 while [[ $# -gt 0 ]]; do
   if [[ $1 == --touch ]]; then
     touch='touch'
@@ -94,7 +96,6 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --path) target=$2 ;;
     --out) out=$2 ;;
-    --wait) wait_ms=$2 ;;
     --viewport) viewport=$2 ;;
     --click | --click-if-present)
       click_key=click
@@ -106,19 +107,18 @@ while [[ $# -gt 0 ]]; do
       actions=$(jq -c --arg d "$2" '. + [{drag: ($d | split(",") | map(tonumber))}]' <<<"$actions")
       ;;
     --pad)
-      [[ $2 =~ ^-?[0-9]+,-?[0-9]+,[0-9]+$ ]] || die "--pad must be DX,DY,MS, e.g. 0,-44,2000"
-      actions=$(jq -c --arg d "$2" '. + [{pad: ($d | split(",") | map(tonumber))}]' <<<"$actions")
+      [[ $2 =~ ^-?[0-9]+,-?[0-9]+,[0-9]+(\.[0-9]+)?(m|deg)$ ]] || die "--pad must be DX,DY,AMOUNT, e.g. 0,-44,3m or -44,0,90deg"
+      actions=$(jq -c --arg d "$2" '. + [{pad: ($d | split(",") | [(.[0] | tonumber), (.[1] | tonumber), .[2]])}]' <<<"$actions")
       ;;
     --key)
-      [[ $2 =~ ^[A-Za-z]+,[0-9]+$ ]] || die "--key must be KEY,MS, e.g. w,1500"
-      actions=$(jq -c --arg d "$2" '. + [{key: ($d | split(",") | [.[0], (.[1] | tonumber)])}]' <<<"$actions")
+      [[ $2 =~ ^[A-Za-z]+,[0-9]+(\.[0-9]+)?(m|deg)$ ]] || die "--key must be KEY,AMOUNT, e.g. w,2m or q,45deg"
+      actions=$(jq -c --arg d "$2" '. + [{key: ($d | split(","))}]' <<<"$actions")
       ;;
     *) usage ;;
   esac
   shift 2
 done
 [[ $target == /* ]] || target="/$target"
-[[ $wait_ms =~ ^[0-9]+$ ]] || die "--wait must be milliseconds"
 [[ $viewport =~ ^([0-9]+)x([0-9]+)$ ]] || die "--viewport must be WxH, e.g. 1440x900"
 width=${BASH_REMATCH[1]} height=${BASH_REMATCH[2]}
 out=${out:-${TMPDIR:-/tmp}/my-home-$SITE_ENV-$(date +%Y%m%d-%H%M%S).png}
@@ -128,4 +128,4 @@ ensure_playwright
 node_cmd=(node)
 command -v ao-heavy >/dev/null 2>&1 && [[ ${AO_HEAVY_ACTIVE:-} != 1 ]] && node_cmd=(ao-heavy node)
 "$script_dir/with-site-token.sh" "$SITE_ENV" -- \
-  "${node_cmd[@]}" "$script_dir/screenshot.mjs" "$out" "$target" "$wait_ms" "$width" "$height" "$actions" "$touch" "$canvas"
+  "${node_cmd[@]}" "$script_dir/screenshot.mjs" "$out" "$target" "$width" "$height" "$actions" "$touch" "$canvas"

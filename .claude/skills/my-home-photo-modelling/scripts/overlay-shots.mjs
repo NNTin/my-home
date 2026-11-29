@@ -1,5 +1,9 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { answeredInfrastructure } from '../../my-home-environments/scripts/infrastructure.mjs';
+import { loadingScreenGone, SCENE } from '../../my-home-environments/scripts/scene.mjs';
+import { TIMEOUT } from '../../my-home-environments/scripts/timeouts.mjs';
+import { settled, until } from '../../my-home-environments/scripts/waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
@@ -7,7 +11,6 @@ const { chromium } = require('playwright');
 const { SITE_BASE, SITE_HOST, SITE_TOKEN = '' } = process.env;
 const [out, home, width, height, opacity, ...ids] = process.argv.slice(2);
 const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const SHOT_TIMEOUT = 120_000;
 const HIDE_UI = '.panel, .photos-panel, header, nav { visibility: hidden !important; }';
 
 const redact = (text) => {
@@ -27,6 +30,7 @@ try {
     await context.route('**/*', (route) => {
       const request = route.request();
       if (new URL(request.url()).host !== SITE_HOST) return route.continue();
+      if (answeredInfrastructure(route, SITE_HOST)) return;
       return route.continue({
         headers: { ...request.headers(), authorization: `Bearer ${SITE_TOKEN}` },
       });
@@ -35,27 +39,42 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(redact(e.message)));
     try {
-      await page.goto(`/?home=${encodeURIComponent(home)}&panel=photos&hints=off`);
-      await page.waitForSelector('canvas', { timeout: 60_000 });
-      await page.waitForTimeout(4000);
+      await page.goto(`/?home=${encodeURIComponent(home)}&panel=photos&hints=off`, {
+        timeout: TIMEOUT.PAGE,
+      });
+      await page.waitForSelector(SCENE, { timeout: TIMEOUT.PAGE });
+      await loadingScreenGone(page, TIMEOUT.PAGE);
+      await settled(page);
       await page
         .locator(`button.thumbnail:has(img[src*="${id}"])`)
         .first()
-        .click({ timeout: 30_000 });
-      await page.getByRole('button', { name: 'View from here' }).click({ timeout: 30_000 });
-      await page.waitForTimeout(3000);
+        .click({ timeout: TIMEOUT.APPEARS });
+      await page
+        .getByRole('button', { name: 'View from here' })
+        .click({ timeout: TIMEOUT.APPEARS });
+      await settled(page);
       const hidden = await page.addStyleTag({ content: HIDE_UI });
-      await page.waitForTimeout(1000);
+      await settled(page);
       const short = id.slice(0, 8);
-      await page.screenshot({ path: path.join(out, `${short}-model.png`), timeout: SHOT_TIMEOUT });
+      await page.screenshot({ path: path.join(out, `${short}-model.png`), timeout: TIMEOUT.SHOT });
       await hidden.evaluate((node) => node.remove());
       await page.getByLabel('Lay the photo over the 3D view').check();
       await page.locator('.overlay-settings').getByLabel('Opacity').fill(opacity);
       await page.addStyleTag({ content: HIDE_UI });
-      await page.waitForTimeout(2000);
+      await until(
+        page,
+        'the photo laid over the view',
+        () => {
+          const photo = document.querySelector('img.photo-overlay');
+          return photo !== null && photo.complete && photo.naturalWidth > 0;
+        },
+        null,
+        { timeout: TIMEOUT.ANSWER },
+      );
+      await settled(page);
       await page.screenshot({
         path: path.join(out, `${short}-overlay.png`),
-        timeout: SHOT_TIMEOUT,
+        timeout: TIMEOUT.SHOT,
       });
       console.log(`ok    ${id}${errors.length ? ` (page errors: ${errors.join('; ')})` : ''}`);
     } catch (e) {

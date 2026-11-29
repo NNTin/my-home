@@ -14,10 +14,12 @@ const PAGE_GLOBALS = {
   'camera-smoke.mjs': ['window', 'document'],
   'catalog-smoke.mjs': ['document', 'window', 'caches'],
   'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent'],
+  'overlay-shots.mjs': ['document'],
   'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext'],
   'scene.mjs': ['document', 'window'],
+  'screenshot.mjs': ['document'],
   'visual-diff.mjs': ['Image', 'ImageData', 'document'],
-  'waits.mjs': ['document'],
+  'waits.mjs': ['document', 'window', 'requestAnimationFrame'],
   'walk-smoke.mjs': ['document'],
 };
 
@@ -52,7 +54,7 @@ export default tseslint.config(
     rules: { 'hud/no-style-colour': 'error' },
   },
   ...Object.entries(PAGE_GLOBALS).map(([file, names]) => ({
-    files: [`.claude/skills/my-home-environments/scripts/${file}`],
+    files: [`.claude/skills/*/scripts/${file}`],
     languageOptions: { globals: Object.fromEntries(names.map((name) => [name, 'readonly'])) },
   })),
   {

@@ -26,6 +26,12 @@ const readFigure = () => {
 
 export const appStates = (page) => page.evaluate(readStates);
 
+export const reacted = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+
 export const figure = (page) => page.evaluate(readFigure);
 
 async function shown(page, show) {
@@ -59,6 +65,7 @@ export function stateIs(page, name, values, options = {}) {
 }
 
 export async function settled(page, { tier, timeout = TIMEOUT.SETTLE } = {}) {
+  await reacted(page);
   await stateIs(page, 'view', 'settled', { what: 'the 3D view to settle', timeout });
   if (tier) await stateIs(page, 'tier', tier, { what: `the ${tier} tier on screen`, timeout });
 }
@@ -98,15 +105,20 @@ export function figureAt(page, what, predicate = () => true, arg = null, options
 
 export const figureStill = (page, options) => figureAt(page, 'anywhere', undefined, null, options);
 
-export async function holding(page, key, what, predicate, arg, options) {
-  await page.keyboard.down(key);
+export async function holding(page, key, what, predicate, arg, options = {}) {
+  const {
+    press = () => page.keyboard.down(key),
+    release = () => page.keyboard.up(key),
+    ...rest
+  } = options;
+  await press();
   try {
     await until(page, `${what} while ${key} is held`, predicate, arg, {
       timeout: TIMEOUT.ANSWER,
-      ...options,
+      ...rest,
     });
   } finally {
-    await page.keyboard.up(key);
+    await release();
   }
 }
 
@@ -121,3 +133,36 @@ export function drawnDuring(page, ms, counter) {
   })`;
   return page.evaluate(expression);
 }
+
+const unshownImages = () => {
+  const inView = (element) => {
+    const r = element.getBoundingClientRect();
+    return (
+      r.width > 0 &&
+      r.height > 0 &&
+      r.bottom > 0 &&
+      r.right > 0 &&
+      r.top < window.innerHeight &&
+      r.left < window.innerWidth
+    );
+  };
+  const loading = [...document.images]
+    .filter(inView)
+    .filter((image) => !(image.complete && image.naturalWidth > 0))
+    .map((image) => image.currentSrc || image.src);
+  const thumbnails = [...document.querySelectorAll('.catalog-thumb:not(.finish-swatch)')]
+    .filter(inView)
+    .filter((thumb) => !thumb.querySelector('img')).length;
+  return { loading, thumbnails };
+};
+
+export const imagesShown = async (page, { timeout = TIMEOUT.APPEARS } = {}) => {
+  await reacted(page);
+  return until(
+    page,
+    'every image in view to load and every catalogue card in view to show its thumbnail',
+    `(() => { const left = (${unshownImages})(); return left.loading.length === 0 && left.thumbnails === 0; })()`,
+    undefined,
+    { timeout, show: unshownImages },
+  );
+};
