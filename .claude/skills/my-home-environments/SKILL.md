@@ -34,7 +34,7 @@ The scripts below do all of this. Dependencies: `bash`, `curl`, `jq`, `gh`. Run 
 (`staging-checks (mobile 2/4)`); `staging-checks-result` is the one result. Do not run these four from your own
 machine to verify a pull request: read the job instead.
 
-- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
+- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
 - `gh run view <run-id> --repo NNTin/my-home`: the summary: failed checks, the comparison table
 - `gh run view <run-id> --repo NNTin/my-home --log --job <job-id> | grep -E '^.*(FAIL|skip) '`: one job's output
 - `gh run download <run-id> --repo NNTin/my-home -n visual-diff-<full commit sha> --dir /tmp/vd`: the canvas shots, a folder per shard
@@ -223,7 +223,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   walk control folded or open, and its Copy answers a tap; nothing may log an error. Read-only. Playwright (pinned) is installed outside the repository in
   `${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright`, Chromium in `~/.cache/ms-playwright`;
   `screenshot.sh --check` installs them if missing and verifies a headless launch.
-- `staging-checks.sh <walk|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
+- `staging-checks.sh <walk|camera|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
   job runs. One check, or one shard of it (`--shard`; the scripts take it too: `parts.mjs` splits the parts, balanced
   by their measured seconds in `shard-weights.json`, every part in exactly one shard), counted only if staging ran `<commit>` (full sha) before and after it (exit 6 otherwise). `visual-diff`
   shoots every view twice and fails if any but `orbit-180` differs; it is not counted either when the seed

@@ -139,6 +139,7 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 | Check         | Runs                                                 | Passes when                                                                                                               |
 | ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `walk`        | `walk-smoke.sh staging`                              | the smoke passes                                                                                                          |
+| `camera`      | `camera-smoke.sh staging`                            | the smoke passes: a photo with a fake camera in walk mode, the camera app's fallback, a reload; nothing is stored         |
 | `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card |
 | `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                 |
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                        |
