@@ -134,6 +134,24 @@ async function open(browser, initScript) {
     absolute: true,
   });
   const face = (bearing, beta) => send('deviceorientationabsolute', pose(bearing, beta));
+  const stream = (type, init) =>
+    page.evaluate(
+      ([type, init]) => {
+        const { webkitCompassHeading, webkitCompassAccuracy, ...rest } = init;
+        const event = () => {
+          const made = new DeviceOrientationEvent(type, rest);
+          const define = (name, value) =>
+            value !== undefined && Object.defineProperty(made, name, { value });
+          define('webkitCompassHeading', webkitCompassHeading);
+          define('webkitCompassAccuracy', webkitCompassAccuracy);
+          return made;
+        };
+        window.clearInterval(window.__stream);
+        window.__stream = window.setInterval(() => window.dispatchEvent(event()), 50);
+      },
+      [type, init],
+    );
+  const unstream = () => page.evaluate(() => window.clearInterval(window.__stream));
   const hold = (bearing, beta) =>
     page.evaluate(
       ([key, init]) => window.sessionStorage.setItem(key, JSON.stringify(init)),
@@ -167,6 +185,9 @@ async function open(browser, initScript) {
     quiet,
     send,
     face,
+    pose,
+    stream,
+    unstream,
     hold,
     release,
     screenAngle,
@@ -213,8 +234,9 @@ async function android(browser, home) {
   );
 
   await s.mode(/Sensors/).click();
-  await s.face(0, 60);
+  await s.stream('deviceorientationabsolute', s.pose(0, 60));
   const down = await s.settle({ pitch: [-30, 3], heading: [plan(0), 3] }, 'to look down 30°');
+  await s.unstream();
   check(
     'Sensor mode: tipping the phone down 30° looks down',
     Math.abs(down.pitch + 30) < 3,
@@ -479,20 +501,20 @@ async function ios(browser, home) {
     'a granted permission switches Sensor mode on',
     (await s.page.evaluate(() => window.__asked)) === 2 && granted.mode === 'sensors',
   );
-  const safari = (heading, beta = 90) =>
-    s.send('deviceorientation', {
-      alpha: 42,
-      beta,
-      gamma: 0,
-      absolute: false,
-      webkitCompassHeading: heading,
-      webkitCompassAccuracy: 15,
-    });
-  await safari(120, 70);
+  const safari = (heading, beta = 90) => ({
+    alpha: 42,
+    beta,
+    gamma: 0,
+    absolute: false,
+    webkitCompassHeading: heading,
+    webkitCompassAccuracy: 15,
+  });
+  await s.stream('deviceorientation', safari(120, 70));
   const view = await s.settle(
     { heading: [plan(120), 3], pitch: [-20, 3] },
     'to face 120°, 20° down',
   );
+  await s.unstream();
   check(
     'the Safari heading turns the figure',
     apart(view.heading, plan(120)) < 3,
