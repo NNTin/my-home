@@ -5,9 +5,8 @@ import {
   type Placement,
   type UpdatePlacementBody,
 } from '@my-home/shared';
-import { failureOf } from '../api';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
-import { latestWins } from '../scope/scope';
+import { saveLoop, work, type SaveLoop } from '../save';
 import { storedIfPossible } from '../storage/storedIfPossible';
 
 export type SyncStatus = 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
@@ -154,19 +153,13 @@ export interface SyncOptions {
 const sameChange = (op: PendingOp) =>
   canonical({ op: op.op, id: op.id, item: 'item' in op ? op.item : null });
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
 export class PlacementSync {
   private known = new Map<string, Known>();
   private desired = new Map<string, EditorItem>();
   private aliases = new Map<string, string>();
   private refused = false;
-  private running: Promise<void> | undefined;
-  private busy = false;
-  private again = false;
-  private readonly retry = latestWins();
-  private offline = false;
-  private closed = false;
+  private done: string | undefined;
+  private readonly loop: SaveLoop;
   private state: SyncState = { status: 'saved', restored: false };
   private readonly ops: OpStore;
   private readonly retryMs: number;
@@ -174,6 +167,19 @@ export class PlacementSync {
   constructor(private readonly options: SyncOptions) {
     this.ops = options.ops ?? opStore();
     this.retryMs = options.retryMs ?? 5000;
+    this.loop = saveLoop({
+      retryMs: this.retryMs,
+      begin: () => {
+        this.done = undefined;
+      },
+      next: () => this.next(),
+      step: () => this.update(),
+      settled: () => this.persist(),
+      offline: (failure) => {
+        this.state = { ...this.state, error: failure.message };
+      },
+      rested: () => this.update(),
+    });
   }
 
   get current(): SyncState {
@@ -181,7 +187,7 @@ export class PlacementSync {
   }
 
   get idle(): boolean {
-    return !this.running && this.pending().length === 0;
+    return !this.loop.running && this.pending().length === 0;
   }
 
   open(placements: Placement[]): EditorItem[] {
@@ -207,7 +213,7 @@ export class PlacementSync {
     this.state = { status: 'saved', restored };
     if (stale.length > 0) this.state.changedElsewhere = stale;
     this.update();
-    this.kick();
+    this.loop.kick();
     return [...this.desired.values()];
   }
 
@@ -234,16 +240,15 @@ export class PlacementSync {
     this.refused = false;
     this.persist();
     this.update();
-    this.kick();
+    this.loop.kick();
   }
 
-  async flush() {
-    while (this.running) await this.running;
+  flush() {
+    return this.loop.flush();
   }
 
   close() {
-    this.closed = true;
-    this.retry.end();
+    this.loop.close();
   }
 
   private setServer(placements: Placement[]) {
@@ -277,8 +282,8 @@ export class PlacementSync {
     if (changedElsewhere) base.changedElsewhere = changedElsewhere;
     const open = this.pending();
     let next: SyncState;
-    if (this.busy && open.length > 0) next = { ...base, status: 'saving' };
-    else if (this.offline && open.length > 0) next = { ...base, status: 'offline' };
+    if (this.loop.busy && open.length > 0) next = { ...base, status: 'saving' };
+    else if (this.loop.offline && open.length > 0) next = { ...base, status: 'offline' };
     else if (open.length > 0) next = { ...base, status: 'pending' };
     else if (this.refused) next = { ...base, status: 'rejected' };
     else if (changedElsewhere) next = { ...base, status: 'conflict' };
@@ -297,78 +302,71 @@ export class PlacementSync {
     this.options.onSynced(id, item);
   }
 
-  private kick() {
-    if (this.closed) return;
-    if (this.running) {
-      this.again = true;
-      return;
-    }
-    this.retry.end();
-    this.again = false;
-    this.running = this.runToItsEnd();
-  }
-
-  private async runToItsEnd() {
-    try {
-      await this.run();
-    } finally {
-      this.running = undefined;
-      this.update();
-      if (this.again && !this.offline) this.kick();
-    }
-  }
-
-  private async run() {
-    this.busy = true;
-    try {
-      await this.loop();
-    } finally {
-      this.busy = false;
-    }
-  }
-
-  private async loop() {
-    let done: string | undefined;
+  private next() {
     for (;;) {
-      if (this.closed) return;
       const op = this.pending()[0];
-      if (!op) return;
-      if (sameChange(op) === done) {
-        this.revert(op.id);
-        continue;
-      }
-      this.update();
-      try {
-        await this.perform(op);
-        this.offline = false;
-        done = sameChange(op);
-      } catch (err) {
-        const failure = failureOf(err);
-        if (failure.kind === 'conflict' || failure.kind === 'gone') {
-          try {
-            await this.reload(op.id);
-          } catch (e) {
-            this.fail(e);
+      if (!op) return undefined;
+      if (sameChange(op) !== this.done) return this.work(op);
+      this.revert(op.id);
+    }
+  }
+
+  private work(op: PendingOp) {
+    return work({
+      run: async () => {
+        const perform = async () => {
+          const { api, homeId } = this.options;
+          if (op.op === 'create') {
+            const { item } = op;
+            const created = await api.create(homeId, {
+              typeId: item.typeId,
+              levelId: item.levelId,
+              position: item.position,
+              rotationY: item.rotationY,
+              mounting: mountingOfItem(item),
+              elevation: elevationOfItem(item),
+              params: item.params,
+              ...(item.name !== '' && { name: item.name }),
+            });
+            this.remember(created);
+            this.aliases.set(op.id, created.id);
+            const now = this.desired.get(op.id);
+            this.desired = new Map(
+              [...this.desired].map(([id, i]) =>
+                id === op.id
+                  ? [created.id, { ...i, id: created.id, name: i.name || created.name }]
+                  : [id, i],
+              ),
+            );
+            const synced = now && { ...now, id: created.id, name: now.name || created.name };
+            if (synced) this.options.onSynced(op.id, synced);
             return;
           }
-        } else if (failure.kind === 'refused') {
-          this.revert(op.id);
-          this.refused = true;
-          this.state = { ...this.state, error: failure.message };
-        } else {
-          this.fail(err);
-          return;
-        }
-      } finally {
-        this.persist();
-      }
-    }
-  }
-
-  private fail(err: unknown) {
-    this.offline = true;
-    this.state = { ...this.state, error: message(err) };
-    if (!this.closed) this.retry.start().after(this.retryMs, () => this.kick());
+          if (op.op === 'delete') {
+            this.remember(await api.remove(homeId, op.id, op.baseVersion));
+            return;
+          }
+          let version = op.baseVersion;
+          if (op.restore) {
+            const restored = await api.restore(homeId, op.id);
+            this.remember(restored);
+            version = restored.version;
+          }
+          const k = this.known.get(op.id)!;
+          const body = changedFields(k.item, op.item);
+          if (Object.keys(body).length === 0) return;
+          this.remember(await api.update(homeId, op.id, { version, ...body }));
+        };
+        await perform();
+        this.done = sameChange(op);
+      },
+      changed: () => this.reload(op.id),
+      refused: (failure) => {
+        this.revert(op.id);
+        this.refused = true;
+        this.state = { ...this.state, error: failure.message };
+      },
+    });
   }
 
   private remember(p: Placement) {
@@ -377,50 +375,6 @@ export class PlacementSync {
       version: p.version,
       removed: p.removedAt !== null,
     });
-  }
-
-  private async perform(op: PendingOp) {
-    const { api, homeId } = this.options;
-    if (op.op === 'create') {
-      const { item } = op;
-      const created = await api.create(homeId, {
-        typeId: item.typeId,
-        levelId: item.levelId,
-        position: item.position,
-        rotationY: item.rotationY,
-        mounting: mountingOfItem(item),
-        elevation: elevationOfItem(item),
-        params: item.params,
-        ...(item.name !== '' && { name: item.name }),
-      });
-      this.remember(created);
-      this.aliases.set(op.id, created.id);
-      const now = this.desired.get(op.id);
-      this.desired = new Map(
-        [...this.desired].map(([id, i]) =>
-          id === op.id
-            ? [created.id, { ...i, id: created.id, name: i.name || created.name }]
-            : [id, i],
-        ),
-      );
-      const synced = now && { ...now, id: created.id, name: now.name || created.name };
-      if (synced) this.options.onSynced(op.id, synced);
-      return;
-    }
-    if (op.op === 'delete') {
-      this.remember(await api.remove(homeId, op.id, op.baseVersion));
-      return;
-    }
-    let version = op.baseVersion;
-    if (op.restore) {
-      const restored = await api.restore(homeId, op.id);
-      this.remember(restored);
-      version = restored.version;
-    }
-    const k = this.known.get(op.id)!;
-    const body = changedFields(k.item, op.item);
-    if (Object.keys(body).length === 0) return;
-    this.remember(await api.update(homeId, op.id, { version, ...body }));
   }
 
   private async reload(id: string) {

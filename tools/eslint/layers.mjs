@@ -4,6 +4,7 @@ export const packages = [
     layers: [
       ['scope'],
       ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'storage'],
+      ['save'],
       ['hud'],
       ['catalog'],
       ['builder'],
