@@ -42,6 +42,7 @@ export default tseslint.config(
     files: ['apps/web/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: { ...globals.browser } },
+    rules: { 'react-hooks/exhaustive-deps': 'error' },
   },
   {
     files: ['apps/web/**/*.tsx'],
@@ -126,7 +127,7 @@ export default tseslint.config(
     files: ['apps/web/src/**/*.{ts,tsx}'],
     ignores: ['apps/web/src/scope/scope.ts'],
     plugins: { 'stale-async': staleAsync },
-    rules: Object.fromEntries(STALE_ASYNC_RULES.map((rule) => [rule, 'warn'])),
+    rules: Object.fromEntries(STALE_ASYNC_RULES.map((rule) => [rule, 'error'])),
   },
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],

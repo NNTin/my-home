@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +21,7 @@ const levels = async (file, rules, from = eslint) => {
 };
 
 describe('the stale-async rules in the configuration', () => {
-  it('hold every file of the web app, its tests too', async () => {
+  it('are errors for every file of the web app, its tests too, with exhaustive-deps', async () => {
     for (const file of [
       'apps/web/src/Viewer.tsx',
       'apps/web/src/render-mode/still.ts',
@@ -33,9 +34,10 @@ describe('the stale-async rules in the configuration', () => {
         ...(await levels(file, TYPE_AWARE, typed)),
       ];
       assert.ok(
-        found.every((level) => level !== 0),
+        found.every((level) => level === 2),
         `${file}: ${found.join(' ')}`,
       );
+      assert.deepEqual(await levels(file, ['react-hooks/exhaustive-deps']), [2], file);
     }
   });
 
@@ -57,6 +59,16 @@ describe('the stale-async rules in the configuration', () => {
     assert.equal(config.languageOptions.parserOptions?.projectService, undefined);
     const { scripts } = JSON.parse(readFileSync(`${root}/package.json`, 'utf8'));
     assert.match(scripts.lint, /eslint -c eslint\.types\.config\.js apps\/web\/src/);
+  });
+
+  it('are disabled nowhere in the web app, and neither is a react-hooks rule', () => {
+    const found = spawnSync(
+      'git',
+      ['grep', '-n', '-I', '-E', 'eslint-disable.*(react-hooks|stale-async)/', '--', 'apps/web'],
+      { cwd: root, encoding: 'utf8' },
+    );
+    assert.equal(found.stdout, '');
+    assert.equal(found.status, 1);
   });
 
   it('are not for the api or the tools', async () => {

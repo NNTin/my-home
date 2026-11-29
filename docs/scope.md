@@ -51,7 +51,8 @@ useEffect(() => inScope((scope) => void scope.listen(window, 'keydown', onKey)),
 ## The lint rules
 
 The plugin `stale-async` (`tools/eslint/stale-async/`, one file and one test per rule) holds `apps/web/src`,
-tests included, with `scope/scope.ts` as the only file outside it. Each message names what to use instead.
+tests included, with `scope/scope.ts` as the only file outside it. Every rule is an error, and so is
+`react-hooks/exhaustive-deps`. Each message names what to use instead.
 
 | Rule                                                             | What it fails                                                                           |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
