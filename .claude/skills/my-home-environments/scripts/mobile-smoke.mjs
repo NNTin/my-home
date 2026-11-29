@@ -40,8 +40,6 @@ const PORTRAIT = { width: 390, height: 844 };
 const LANDSCAPE = { width: 844, height: 390 };
 const TOUCH = 44;
 
-const RAIL_MAX = 96;
-
 const IDLE_MS = 2000;
 const QUIET_MS = 1500;
 
@@ -981,7 +979,7 @@ async function smoke(out, homeId) {
       throw new Error('ended on another host (login redirect?)');
     await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
     const sheet = page.locator('.sheet');
-    await sheet.waitFor({ timeout: TIMEOUT.APPEARS });
+    await sheet.waitFor({ state: 'attached', timeout: TIMEOUT.APPEARS });
     await loadingScreenGone(page, TIMEOUT.PAGE);
     const atRest = () => settledIn(page);
     for (const chunk of ['render-views', 'render-beautiful'])
@@ -1049,7 +1047,10 @@ async function smoke(out, homeId) {
     const box = (selector) => page.locator(selector).first().boundingBox();
     const snap = async () =>
       /sheet-(collapsed|half|full)/.exec(await sheet.getAttribute('class'))?.[1];
-    const tab = (name) => page.getByRole('tab', { name });
+    const openPanel = async (name) => {
+      await page.getByRole('button', { name: 'Tools', exact: true }).tap();
+      await page.getByRole('region', { name: 'Tools' }).getByRole('button', { name }).tap();
+    };
     const snapped = (to) =>
       sheetAt(page, to).catch((error) => console.log(`      (${error.message})`));
     const editIs = (on) =>
@@ -1079,39 +1080,34 @@ async function smoke(out, homeId) {
       (await page.locator('.viewer.mobile.portrait').count()) === 1,
     );
     check('the sheet starts collapsed', (await snap()) === 'collapsed');
-    const [bar, canvas, tabs, rose] = [
-      await box('.topbar'),
-      await box(SCENE),
-      await box('.sheet'),
-      await box('.compass'),
-    ];
+    const [bar, canvas, rose] = [await box('.topbar'), await box(SCENE), await box('.compass')];
     check(
       'the 3D view takes most of the screen',
       canvas.height > PORTRAIT.height * 0.7,
       `${Math.round(canvas.height)} of ${PORTRAIT.height} px`,
     );
+    check('the top controls float over the 3D view', overlap(canvas, bar));
     check(
-      'the top controls float over the 3D view, which stops at the sheet',
-      overlap(canvas, bar) && !overlap(canvas, tabs),
+      'the collapsed sheet leaves no bar at the bottom',
+      !(await sheet.locator('.sheet-header').isVisible()) &&
+        (await sheet.evaluate((e) => e.getBoundingClientRect().height)) <= 1 &&
+        canvas.y + canvas.height >= PORTRAIT.height - 1,
     );
-    check(
-      'the compass is on the 3D view, clear of the bars',
-      !overlap(rose, bar) && !overlap(rose, tabs),
-    );
+    check('the compass is on the 3D view, clear of the top bar', !overlap(rose, bar));
     const reset = await box('.reset-view');
     check(
-      '"Reset view" is on the 3D view, clear of the bars and the compass',
-      reset !== null && !overlap(reset, bar) && !overlap(reset, tabs) && !overlap(reset, rose),
+      '"Reset view" is on the 3D view, clear of the top bar and the compass',
+      reset !== null && !overlap(reset, bar) && !overlap(reset, rose),
     );
     const width = await page.evaluate(() => document.scrollingElement.scrollWidth);
     check('nothing is wider than the screen', width <= PORTRAIT.width, `${width} px`);
     const small = await page
       .locator(
-        '.topbar button, .topbar select, .topbar sakuga-icon-button, .sheet-bar button, .reset-view, .stage-tools .hud-tools',
+        '.topbar button, .topbar select, .topbar sakuga-icon-button, .reset-view, .stage-tools .hud-tools',
       )
       .evaluateAll(missedTouches, TOUCH);
     check(
-      `top bar and tab bar controls take a touch at least ${TOUCH} px across`,
+      `resting HUD controls take a touch at least ${TOUCH} px across`,
       small.length === 0,
       small.join(', '),
     );
@@ -1195,9 +1191,9 @@ async function smoke(out, homeId) {
       app.icons?.length >= 3 && app.icons.every((status) => status === 200),
     );
 
-    await tab(/View/).tap();
+    await openPanel('View controls');
     await snapped('half');
-    check('a tap on a tab opens its panel', (await snap()) === 'half');
+    check('a choice in Tools opens its panel', (await snap()) === 'half');
     check(
       'the View panel shows',
       await page.getByRole('region', { name: 'View controls' }).isVisible(),
@@ -1232,17 +1228,53 @@ async function smoke(out, homeId) {
       'the 3D view ends where the open sheet begins',
       !overlap(half, await box('.sheet')) && half.height < canvas.height,
     );
-    await tab(/View/).tap();
+    const smallHeader = await sheet
+      .locator('.sheet-header sakuga-icon-button')
+      .evaluateAll(missedTouches, TOUCH);
+    check(
+      `sheet controls take a touch at least ${TOUCH} px across`,
+      smallHeader.length === 0,
+      smallHeader.join(', '),
+    );
+    await page.getByRole('button', { name: 'Close the panel' }).tap();
     await snapped('collapsed');
-    check('a tap on the open tab closes it', (await snap()) === 'collapsed');
-    await page.getByRole('button', { name: 'Open the panel' }).tap();
+    check('Close gives the 3D view its full height again', (await snap()) === 'collapsed');
+    await openPanel('View controls');
     await snapped('half');
     await page.getByRole('button', { name: 'Make the panel larger' }).tap();
     await snapped('full');
     check('the sheet opens to the full height', (await snap()) === 'full');
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await snapped('collapsed');
-    check('the arrow closes the sheet', (await snap()) === 'collapsed');
+    check('Close collapses the full sheet', (await snap()) === 'collapsed');
+
+    await openPanel(/^Photos \(/);
+    await snapped('half');
+    const gallery = page.getByRole('region', { name: 'Photos', exact: true });
+    const scroll = await gallery.evaluate((element) => {
+      const style = window.getComputedStyle(element);
+      return {
+        x: style.overflowX,
+        y: style.overflowY,
+        width: style.scrollbarWidth,
+        extra: element.scrollWidth - element.clientWidth,
+      };
+    });
+    check(
+      'Photos uses a thin vertical scrollbar without sideways overflow',
+      scroll.x === 'hidden' && scroll.y === 'auto' && scroll.width === 'thin' && scroll.extra <= 1,
+      JSON.stringify(scroll),
+    );
+    const tiles = gallery.locator('.thumbnails sakuga-card');
+    if ((await tiles.count()) > 0) {
+      const padding = await tiles.first().evaluate((tile) => {
+        const face = tile.shadowRoot?.querySelector('[part="card"]');
+        return face && window.getComputedStyle(face).padding;
+      });
+      check('the photo fills its card without a paper inset', padding === '0px', String(padding));
+    }
+    await page.getByRole('button', { name: 'Close the panel' }).tap();
+    await snapped('collapsed');
 
     const levelChip = page.getByRole('button', { name: /^Level: / });
     await levelChip.tap();
@@ -1287,7 +1319,7 @@ async function smoke(out, homeId) {
       smallEdit.join(', '),
     );
 
-    await tab(/Furniture/).tap();
+    await openPanel('Furniture controls');
     await snapped('half');
     const furniture = page.getByRole('region', { name: 'Furniture' });
     check('the Furniture panel shows', await furniture.isVisible());
@@ -1329,7 +1361,7 @@ async function smoke(out, homeId) {
       !(await addPicker.isVisible()) && (await snap()) === 'collapsed',
     );
     check('the placement is saved', (await created).ok());
-    await tab(/Furniture/).tap();
+    await openPanel('Furniture controls');
     await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     check('the item is saved as one placement', active().length === 1, `${active().length}`);
     check(
@@ -1424,7 +1456,7 @@ async function smoke(out, homeId) {
       `${posted.mounting} ${posted.elevation}`,
     );
     const cabinetId = (await wallResponse.json()).id;
-    await tab(/Furniture/).tap();
+    await openPanel('Furniture controls');
     await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     const height = furniture.getByLabel('Height above the floor in cm');
     check('the panel shows its height in cm', (await height.inputValue()) === '133');
@@ -1464,7 +1496,7 @@ async function smoke(out, homeId) {
         afterView.rotationY === beforeView.rotationY &&
         answered === writesBefore,
     );
-    await tab(/Furniture/).tap();
+    await openPanel('Furniture controls');
     await snapped('half');
 
     await page.getByRole('button', { name: 'Walk and take photos' }).tap();
@@ -1515,17 +1547,17 @@ async function smoke(out, homeId) {
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await page
       .waitForFunction(
-        (limit) => document.querySelector('.sheet')?.getBoundingClientRect().width <= limit,
-        RAIL_MAX,
+        () => document.querySelector('.sheet')?.getBoundingClientRect().width <= 1,
+        undefined,
         { timeout: TIMEOUT.ANSWER },
       )
       .catch(() => undefined);
     await snapped('collapsed');
-    const rail = await box('.sheet');
+    const collapsedWidth = await sheet.evaluate((e) => e.getBoundingClientRect().width);
     check(
-      'collapsed, the side sheet is a narrow rail',
-      rail.width <= RAIL_MAX,
-      `${Math.round(rail.width)} px`,
+      'collapsed, the side sheet leaves its full width to the view',
+      collapsedWidth <= 1 && !(await sheet.locator('.sheet-header').isVisible()),
+      `${Math.round(collapsedWidth)} px`,
     );
     await page.screenshot({
       path: out.replace(/\.png$/, '-landscape.png'),
@@ -1541,7 +1573,7 @@ async function smoke(out, homeId) {
     ).catch((error) => console.log(`      (${error.message})`));
     await snapped('collapsed');
 
-    await tab(/Furniture/).tap();
+    await openPanel('Furniture controls');
     await snapped('half');
     await page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
     check(

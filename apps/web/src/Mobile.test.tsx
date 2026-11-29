@@ -23,11 +23,15 @@ vi.mock('./scene/Scene', () => ({
 const levelsOf = () => new Set(shown()?.walls.map((w) => w.levelId));
 const viewer = () => screen.getByTestId('scene').closest('.viewer') as HTMLElement;
 const sheet = () => screen.getByRole('region', { name: 'Panels' });
-const tab = (name: RegExp) => screen.getByRole('tab', { name });
 const topBar = () => within(screen.getByRole('toolbar'));
 const level = (name: string) => openLevelPicker().getByRole('radio', { name });
 const region = (name: string) => screen.queryByRole('region', { name });
 const tools = () => fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+const openPanel = (name: string | RegExp) => {
+  tools();
+  fireEvent.click(within(region('Tools')!).getByRole('button', { name }));
+};
+const closePanel = () => fireEvent.click(screen.getByRole('button', { name: 'Close the panel' }));
 
 async function open(
   mode: Parameters<typeof stubScreen>[0],
@@ -78,40 +82,37 @@ describe('phone layout', () => {
     expect(region('Furniture')).not.toBeInTheDocument();
     expect(sheet()).toHaveClass('sheet-collapsed');
     expect(sheet()).not.toHaveClass('sheet-side');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent?.trim())).toEqual([
-      '👁View',
-      '🛋Furniture',
-      '📷Photos',
-      '📌Requests',
-    ]);
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(sheet().querySelector('.sheet-header')).not.toBeVisible();
     expect(topBar().getByText('Orbit')).toBeInTheDocument();
     expect(topBar().getByRole('button', { name: 'Walk and take photos' })).toBeInTheDocument();
     expect(topBar().queryByRole('button', { name: /Photos/ })).toBeNull();
     tools();
     expect(within(region('Tools')!).getByText('Mock home')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Photos (0)' })).toBeInTheDocument();
-    expect(viewer().style.getPropertyValue('--stage-inset')).toBe('var(--sheet-collapsed)');
+    expect(viewer().style.getPropertyValue('--stage-inset')).toBe('0px');
     expect(levelsOf()).toEqual(new Set(['souterrain']));
     expect(level('Souterrain')).toBeChecked();
   });
 
   it('opens one panel at a time and closes it with one tap', async () => {
     await open('portrait');
-    fireEvent.click(tab(/Furniture/));
+    openPanel('Furniture controls');
     expect(sheet()).toHaveClass('sheet-half');
     expect(region('Furniture')).toBeInTheDocument();
     expect(region('View controls')).not.toBeInTheDocument();
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('50%');
 
-    fireEvent.click(tab(/View/));
+    openPanel('View controls');
     expect(region('View controls')).toBeInTheDocument();
     expect(region('Furniture')).not.toBeInTheDocument();
 
-    fireEvent.click(tab(/View/));
+    closePanel();
+    expect(screen.getByRole('button', { name: 'Tools' })).toHaveFocus();
     expect(sheet()).toHaveClass('sheet-collapsed');
     expect(region('View controls')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open the panel' }));
+    openPanel('View controls');
     expect(region('View controls')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Make the panel larger' }));
     expect(sheet()).toHaveClass('sheet-full');
@@ -156,7 +157,7 @@ describe('phone layout', () => {
     const inspector = within(region('Furniture')!);
     expect(inspector.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('28%');
-    fireEvent.click(inspector.getByRole('button', { name: 'Close inspector' }));
+    closePanel();
     expect(details).toHaveFocus();
     expect(sheet()).toHaveClass('sheet-collapsed');
     fireEvent.click(details);
@@ -168,7 +169,7 @@ describe('phone layout', () => {
   it('offers the quality setting in the View panel, in a phone\u2019s words, and remembers it', async () => {
     await open('portrait');
     expect(lastScene?.quality).toBe('auto');
-    fireEvent.click(tab(/View/));
+    openPanel('View controls');
     const quality = within(
       within(region('View controls')!).getByRole('group', { name: 'Quality' }),
     );
@@ -185,7 +186,7 @@ describe('phone layout', () => {
 
   it('folds the rarely used switches away and shows or hides a whole group', async () => {
     await open('portrait');
-    fireEvent.click(tab(/View/));
+    openPanel('View controls');
     const panel = within(region('View controls')!);
     expect(panel.getByRole('switch', { name: 'Room names' })).toBeChecked();
     const outdoor = panel.getByRole('group', { name: 'Outdoor' });
@@ -227,7 +228,7 @@ describe('phone layout', () => {
     );
   });
 
-  it('opens the photos from Tools and the requests from their tab', async () => {
+  it('opens photos and requests from Tools', async () => {
     const photo = testPhoto({ id: 'hallway' });
     await open('portrait', { photos: [photo], requests: [testRequest()] });
     const photos = async () => {
@@ -236,26 +237,28 @@ describe('phone layout', () => {
     };
     let button = await photos();
     expect(button).toHaveAttribute('aria-pressed', 'false');
-    expect(tab(/Requests/)).toHaveAccessibleName('Requests 1 open');
+    expect(
+      within(region('Tools')!).getByRole('button', { name: 'Requests (1)' }),
+    ).toBeInTheDocument();
     expect(lastScene?.photoMarkers).toEqual([]);
 
     fireEvent.click(button);
     expect(region('Tools')).not.toBeInTheDocument();
     expect(sheet()).toHaveClass('sheet-half');
-    expect(tab(/Photos/)).toHaveAttribute('aria-selected', 'true');
+    expect(within(sheet()).getByRole('heading', { name: 'Photos' })).toBeVisible();
     expect(region('Photos')).toBeInTheDocument();
     expect(lastScene?.photoMarkers?.map((m) => m.id)).toEqual(['hallway']);
 
-    fireEvent.click(tab(/Requests/));
-    expect(tab(/Requests/)).toHaveAttribute('aria-selected', 'true');
+    openPanel('Requests (1)');
+    expect(within(sheet()).getByRole('heading', { name: 'Requests' })).toBeVisible();
     expect(within(region('Photos')!).getByText(testRequest().reason)).toBeInTheDocument();
 
-    fireEvent.click(tab(/Photos/));
+    openPanel(/^Photos/);
     button = await photos();
     expect(button).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(button);
     expect(sheet()).toHaveClass('sheet-collapsed');
-    fireEvent.click(tab(/Furniture/));
+    openPanel('Furniture controls');
     expect(lastScene?.photoMarkers).toEqual([]);
   });
 
@@ -263,12 +266,12 @@ describe('phone layout', () => {
     await open('portrait', { photos: [testPhoto({ id: 'hallway' })] });
     tools();
     fireEvent.click(await screen.findByRole('button', { name: 'Photos (1)' }));
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
 
     fireEvent.click(await screen.findByRole('button', { name: /Trash \(0\)/ }));
     expect(screen.getByText('The trash is empty.')).toBeInTheDocument();
-    expect(tab(/Photos/)).toHaveAttribute('aria-selected', 'true');
+    expect(within(sheet()).getByRole('heading', { name: 'Photos' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Back to the photos/ }));
     expect(screen.queryByText('The trash is empty.')).not.toBeInTheDocument();
   });
@@ -277,7 +280,7 @@ describe('phone layout', () => {
     await open('portrait', { photos: [testPhoto({ id: 'hallway' })] });
     tools();
     fireEvent.click(await screen.findByRole('button', { name: 'Photos (1)' }));
-    fireEvent.click(tab(/Photos/));
+    closePanel();
     expect(sheet()).toHaveClass('sheet-collapsed');
 
     lastScene?.onSelectPhoto?.('hallway');
@@ -288,7 +291,7 @@ describe('phone layout', () => {
   it('leaves the whole screen to walking and comes back as it was', async () => {
     await open('portrait');
     fireEvent.click(level('Ground floor'));
-    fireEvent.click(tab(/Furniture/));
+    openPanel('Furniture controls');
     fireEvent.click(topBar().getByRole('button', { name: 'Walk and take photos' }));
 
     expect(viewer()).toHaveClass('mobile', 'walking');
@@ -311,7 +314,7 @@ describe('phone layout', () => {
     expect(viewer()).toHaveClass('mobile', 'portrait');
     expect(region('View controls')).not.toBeInTheDocument();
     expect(level('Souterrain')).toBeChecked();
-    fireEvent.click(tab(/Furniture/));
+    openPanel('Furniture controls');
     expect(viewer().style.getPropertyValue('--stage-inset')).toBe('50%');
 
     turn('landscape');
@@ -331,7 +334,7 @@ describe('phone layout', () => {
     window.history.replaceState(null, '', '/?panel=furniture&sheet=full');
     await open('portrait');
     expect(sheet()).toHaveClass('sheet-full');
-    expect(tab(/Furniture/)).toHaveAttribute('aria-selected', 'true');
+    expect(within(sheet()).getByRole('heading', { name: 'Furniture', level: 2 })).toBeVisible();
     expect(region('Furniture')).toBeInTheDocument();
   });
 
@@ -339,7 +342,7 @@ describe('phone layout', () => {
     window.history.replaceState(null, '', '/?panel=requests');
     const { turn } = await open('landscape', { requests: [testRequest()] });
     expect(sheet()).toHaveClass('sheet-half');
-    expect(tab(/Requests/)).toHaveAttribute('aria-selected', 'true');
+    expect(within(sheet()).getByRole('heading', { name: 'Requests' })).toBeVisible();
     expect(await screen.findByText(testRequest().reason)).toBeInTheDocument();
 
     turn('desktop');

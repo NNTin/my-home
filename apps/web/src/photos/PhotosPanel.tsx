@@ -327,7 +327,12 @@ export function PhotosPanel({
   );
 
   return (
-    <SkPanel className="overlay panel panel-right photos-panel" label="Photos" arrive={!compact}>
+    <SkPanel
+      className="overlay panel panel-right photos-panel"
+      label="Photos"
+      arrive={!compact}
+      scrollEffects
+    >
       {compact ? (
         tab === 'trash' && trashSwitch
       ) : (

@@ -121,6 +121,10 @@ async function smoke(out) {
 
     const moved = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+    check(
+      'the movement HUD leaves looking up and down to the view',
+      (await hud.getByRole('button', { name: /^Look (up|down)$/ }).count()) === 0,
+    );
     const map = page.locator('.walk-map-svg');
     const onMap = async () => ({
       level: await map.getAttribute('data-level'),
@@ -144,7 +148,6 @@ async function smoke(out) {
     for (const selector of [
       '.joystick',
       '.shutter',
-      '.walk-tilt',
       '.walk-bar > *',
       '.walk-actions > *',
       '.compass',
@@ -543,14 +546,7 @@ async function perfReadoutSideways(browser, { base, host }) {
       b.x < a.x + a.width - 1 &&
       a.y < b.y + b.height - 1 &&
       b.y < a.y + a.height - 1;
-    const controls = [
-      '.walk-bar > *',
-      '.walk-actions > *',
-      '.joystick',
-      '.shutter',
-      '.walk-tilt',
-      '.walk-map',
-    ];
+    const controls = ['.walk-bar > *', '.walk-actions > *', '.joystick', '.shutter', '.walk-map'];
     const covered = async () => {
       const box = await readout.boundingBox();
       const hit = [];

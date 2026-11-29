@@ -14,6 +14,9 @@ class SakugaPanel extends fx.Base {
   static css = `
     :host { display: block; box-sizing: border-box; border: var(--sk-bw) solid var(--sk-ink); border-radius: var(--sk-r); background: var(--sk-card); box-shadow: var(--sk-sh); color: var(--sk-ink); transform-origin: 50% 0; }
     :host([size=compact]) { border-width: 2.5px; border-radius: 11px; box-shadow: 3px 4px 0 var(--sk-soft); --sk-fx-scale: .7; }
+    :host([scroll-effects]) { --sk-scroll-thumb: color-mix(in srgb, var(--sk-ink) calc(28% + var(--sk-scroll-shade, 0) * 58%), var(--sk-soft)); scrollbar-width: thin; scrollbar-color: var(--sk-scroll-thumb) var(--sk-card); }
+    :host([scroll-effects])::-webkit-scrollbar { width: 0.5rem; }
+    :host([scroll-effects])::-webkit-scrollbar-thumb { background: var(--sk-scroll-thumb); border-radius: var(--sk-r); }
     :host(.gone) { display: none; }`;
   get shown() { return this.hasAttribute('shown'); }
   set shown(v) { this.toggleAttribute('shown', !!v); }
@@ -21,6 +24,13 @@ class SakugaPanel extends fx.Base {
   setup() {
     this.y = new Spring(0, 420, 20); this.sq = new Spring(1, 520, 16); this.sc = new Spring(this.shown ? 1 : 0, 460, 22); this.out = !this.shown;
     this.classList.toggle('gone', !this.shown); this.aria();
+    if (this.hasAttribute('scroll-effects')) {
+      this.scrollShade = new Spring(0, 360, 24); this.scrollUntil = 0;
+      this.addEventListener('scroll', () => {
+        if (fx.calm) return;
+        this.scrollUntil = performance.now() + 160; this.scrollShade.to = 1;
+      }, { passive: true });
+    }
   }
   aria() {
     const kind = this.getAttribute('kind') || 'region';
@@ -41,7 +51,15 @@ class SakugaPanel extends fx.Base {
   }
   // it goes: shrinks to its anchor, then takes no room
   leave() { this.out = true; this.sc.to = 0; if (fx.calm) this.sc.x = 0; }
+  busy() { return this.scrollShade?.to === 1; }
   frame(dt) {
+    if (this.scrollShade) {
+      if (fx.calm) {
+        this.scrollShade.x = this.scrollShade.v = this.scrollShade.to = 0;
+      } else if (performance.now() >= this.scrollUntil) this.scrollShade.to = 0;
+      const shade = Math.max(0, Math.min(1, this.scrollShade.step(dt)));
+      this.style.setProperty('--sk-scroll-shade', shade.toFixed(3));
+    }
     const y = this.y.step(dt), q = this.sq.step(dt), s = this.sc.step(dt);
     if (!this.landed && !this.out && this.y.v > 0 && y > -0.5) {   // the landing: a squash and a puff at each lower corner
       this.landed = true; this.sq.x = 0.9; this.sq.v = 0; const c = at(this);

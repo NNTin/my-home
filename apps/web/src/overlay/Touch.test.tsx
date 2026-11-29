@@ -22,7 +22,6 @@ vi.mock('../scene/Scene', () => ({
 }));
 
 const sheet = () => screen.getByRole('region', { name: 'Panels' });
-const tab = (name: RegExp) => screen.getByRole('tab', { name });
 const furniture = () => lastScene?.furniture ?? [];
 
 async function open(
@@ -134,13 +133,11 @@ describe('furniture by touch', () => {
     act(() => lastScene!.handlers.onSelect('bed-1'));
     act(() => lastScene!.toolbar!.onMore());
     expect(sheet()).toHaveClass('sheet-half');
-    expect(tab(/Furniture/)).toHaveAttribute('aria-selected', 'true');
     const inspector = within(screen.getByRole('region', { name: 'Furniture' }));
     expect(inspector.getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
     expect(inspector.getByLabelText('Selected item')).toBeInTheDocument();
 
-    fireEvent.click(tab(/View/));
-    fireEvent.click(tab(/View/));
+    fireEvent.click(screen.getByRole('button', { name: 'Close the panel' }));
     expect(sheet()).toHaveClass('sheet-collapsed');
     act(() => lastScene!.handlers.onSelect(undefined));
 
@@ -148,7 +145,6 @@ describe('furniture by touch', () => {
     act(() => lastScene!.handlers.onMoveStart('bed-1'));
     act(() => lastScene!.handlers.onLongPress!('bed-1'));
     expect(sheet()).toHaveClass('sheet-half');
-    expect(tab(/Furniture/)).toHaveAttribute('aria-selected', 'true');
     expect(furniture()[0]).toMatchObject({ selected: true, position: at });
     expect(screen.queryByRole('status', { name: 'Status' })).not.toBeInTheDocument();
   });

@@ -30,17 +30,16 @@ screen while the page is open (turning the phone, resizing a window), and what w
 
 At the foot of the 3D view, within thumb reach: **Edit**, the painted switch that turns
 [edit mode](furniture.md#view-mode-and-edit-mode) on (an "Edit mode" badge shows while it is on), **Tools**, **Reset
-view** and the status chip. **Tools** opens a menu above them with what left the top bar in HUD v2: the home
-(its name, or a selector when there are several), **Photos (n)** (opens the gallery in the sheet, says the open
-photo requests; pressed again while the photos show, it closes the sheet) and **Catalogue** (a link, keeping
-`?home=`). Below them: the status in words, **Effects**, **Gestures** (folded: this device's gestures),
-**Keyboard shortcuts** (folded: every action's keys, to change, clear or reset), **Measure a distance** (Orbit only: its task bar at the head of the stage, left of the compass; a tap on the model is a point) and **Diagnostics** (the performance readout, the measuring pages). A choice closes the menu; Escape or Tools again closes it and gives the focus back to Tools.
+view** and the status chip. **Tools** opens a menu above them. Choose **View controls**, **Furniture controls**,
+**Photos** or **Requests** to open the corresponding sheet. The menu also has the home selector, **Catalogue**,
+**Effects**, gesture help, keyboard shortcuts, measurement and diagnostics. A choice closes the menu. Escape or
+Tools again closes the menu and returns focus to Tools.
 
 ## The desktop
 
 The compass is at the upper right (the orientation area), as on a phone; the surfaces open below it.
 Under the compass, **Floor overview** opens the level in view from above, north up (the walking figure is never
-moved): on a desktop as the open surface, on a phone at the foot of the view above the tab bar.
+moved): on a desktop as the open surface, on a phone in the space at the foot of the view.
 
 Full-bleed at rest: the mode, **Walk** and the level switcher at the upper left; **Views**, **Edit** and **Tools**
 at the lower right, clear controls on the scene (`HudCorners.tsx`). The corners take no input themselves, so drags,
@@ -50,32 +49,25 @@ show/hide groups), **Tools** (the menu above), the photos (from Tools; Tools ove
 furniture panel, which opens with Edit and is the selection's inspector: a selection shows a short label at the
 lower left ("Bed ›"), which opens it; a `?focus=` link opens it at once; outside Edit it closes when the selection
 ends. On a phone the selected window, door, gate or item shows a chip at the top: its name opens the
-sheet's Furniture tab on it. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
+sheet on that selection. In view mode a click or tap on a room's floor selects the room: its floor is outlined,
 its label shows, and its inspector says its level and offers **Focus room**. A selected door or window says which
 spaces it links. A trigger
 pressed again, or Escape, closes the surface and gives the focus back to the trigger.
 
 ## Sheet
 
-Four tabs, one panel at a time:
+Tools opens one panel at a time.
 
-| Tab       | Panel                                                                                                                                                                                                                                                                        |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| View      | room names, **Plan colours** (room floors in the colours that tell rooms apart, instead of their finishes; remembered on the device), the quality, and **Show / hide…**: levels, apartments and outdoor areas, folded away by default, each with **Show all** / **Hide all** |
-| Furniture | the [catalogue and edit tools](furniture.md)                                                                                                                                                                                                                                 |
-| Photos    | the [gallery](photos.md#browsing-photos); the trash is behind **🗑 Trash** at its end                                                                                                                                                                                         |
-| Requests  | the photo requests                                                                                                                                                                                                                                                           |
+- **View controls** contains named views, plan colours, quality, and show/hide groups.
+- **Furniture controls** contains the [furniture settings and selection details](furniture.md). **Add** remains
+  its own picker in Edit mode.
+- **Photos** opens the [gallery](photos.md#browsing-photos), with **Trash** at its end. **Requests** opens the photo
+  requests.
 
-The sheet has three sizes: **collapsed** (only the tabs), **half** and **full**.
-
-- A tap on a tab opens its panel; a tap on the open tab, or on the arrow, closes it.
-- **⤢** makes an open sheet full size and back.
-- The tab bar can be dragged; on release the sheet takes the nearest size.
-
-The 3D view ends where the sheet begins (the `.stage` element is inset by the sheet's size), so the model stays
-centred in what is visible, and the compass rose and everything else that floats on the view can never lie under
-a panel. A sheet opened to full size lies over the view instead of squeezing it to nothing. Held across, the
-sheet is a rail of tabs at the right with the panel beside it, and the view keeps most of the width.
+The sheet has three positions. **Collapsed** gives the canvas the whole stage. **Half** makes room for the sheet
+below the view in portrait or at the right in landscape. **Full** lets the sheet extend over the view. Drag its
+header to resize, use the expand button to switch between Half and Full, or use Close to return to the view.
+Photos scroll vertically inside the panel, with a scrollbar that reacts to scrolling when effects are enabled.
 
 Walking takes the whole screen: the top bar and the sheet are gone until **Exit**, and come back as they were.
 

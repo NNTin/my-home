@@ -22,7 +22,7 @@ const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {
 };
 
 export function stageStatusText(status: StageStatus): { text: string; warn: boolean } | undefined {
-  if (status.photosError) return { text: 'Photos: a problem, see the Photos tab', warn: true };
+  if (status.photosError) return { text: 'Photos: open the gallery for details', warn: true };
   if (status.loading) return { text: 'Loading furniture…', warn: false };
   if (status.save === 'saved') return status.edited ? { text: 'Saved', warn: false } : undefined;
   return {

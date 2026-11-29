@@ -173,7 +173,7 @@ describe('edit mode on a phone', () => {
     drag([2, 2]);
     expect(furniture()[0]!.position).toEqual(before);
     fireEvent.click(within(view).getByRole('button', { name: 'Bed: details' }));
-    expect(screen.getByRole('tab', { name: /Furniture/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('region', { name: 'Panels' })).toHaveClass('sheet-half');
     expect(panel().getByRole('heading', { name: 'Bed' })).toBeInTheDocument();
     expect(
       within(panel().getByLabelText('Selected item')).getByRole('link', {

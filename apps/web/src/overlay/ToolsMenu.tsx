@@ -22,6 +22,8 @@ export interface ToolsMenuProps {
   photosOpen: boolean;
   onPhotos(): void;
   onFurniture(): void;
+  onViewPanel?: (() => void) | undefined;
+  onRequests?: (() => void) | undefined;
   status: StageStatus;
   touch: boolean;
   helpAsked?: number;
@@ -38,6 +40,8 @@ export function ToolsMenu({
   photosOpen,
   onPhotos,
   onFurniture,
+  onViewPanel,
+  onRequests,
   status,
   touch,
   helpAsked = 0,
@@ -83,6 +87,16 @@ export function ToolsMenu({
         <SkButton size="compact" variant="secondary" onClick={onFurniture}>
           <HudIcon name="furniture" /> Furniture controls
         </SkButton>
+        {onViewPanel && (
+          <SkButton size="compact" variant="secondary" onClick={onViewPanel}>
+            <HudIcon name="view" /> View controls
+          </SkButton>
+        )}
+        {onRequests && (
+          <SkButton size="compact" variant="secondary" onClick={onRequests}>
+            <HudIcon name="requests" /> Requests ({openRequests})
+          </SkButton>
+        )}
       </div>
       <p className={said?.warn ? 'tools-status warning' : 'tools-status'} role="status">
         {said?.text ?? 'All changes saved'}
