@@ -249,6 +249,14 @@ privacy film (seen on several souterrain windows) are not modelled. Per-window v
 the seed (`data/homes/home.seed.json`: set on staging with `uses.sh set`, then exported), never in `home.json`. Both types share every parameter, so a git
 change from one to the other keeps a use's overrides.
 
+## Hinged doors (`door.interior`, `door.exterior`)
+
+Door overrides choose a solid leaf or, for exterior doors, a three-pane glazed leaf. The hinge side is
+the left or right jamb as seen from the side the door opens into. Exterior doors open inward. For
+interior doors, the swing side is left or right in plan when facing from the wall's start to its end.
+The open amount sets the displayed angle from fully closed to 90°. The apartment seed uses open poses
+to keep the walking routes clear. Openings without a leaf override use the frame-only style.
+
 ## Kitchen, corridor and fixture types
 
 From the corridor survey: the souterrain kitchen and corridor. Sizes are defaults (basic parameters with
@@ -292,8 +300,8 @@ in its colour (D81).
   quarter of an ellipse about that corner; the shower's glass is on the front and on the other side.
 - The **ledge**'s tiles are lacquer in the tile's colour: the tile finishes are for floors and walls, not for
   parts. The tub's apron is plain for the same reason (the real one is a mosaic).
-- Not types yet, for want of a photo that shows them whole: a mirror or cabinet over the washbasin, the wall
-  cabinet beside the window. A door has no leaf (D82), so the hooks on the door have nowhere to hang.
+- Not types yet, for want of a photo that shows them whole: a mirror or cabinet over the washbasin and the wall
+  cabinet beside the window.
 
 ## Street side
 

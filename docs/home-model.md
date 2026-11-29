@@ -243,8 +243,9 @@ names what it connects, and the catalogue type `"typeId": "gate.swing"` (other f
 }
 ```
 
-`type` is `window`, `door` (drawn open), `french-door` (glazed down to the floor) or `garage-door`
-(a closed panel); the builder draws by it. `typeId` is the [piece type](#piece-types) and must
+`type` is `window`, `door`, `french-door` (glazed down to the floor) or `garage-door`
+(a closed panel). A `door.interior` or `door.exterior` use can specify its [leaf and swing](catalog.md#hinged-doors-doorinterior-doorexterior)
+in the seed. `typeId` is the [piece type](#piece-types) and must
 carry that `type` (a `door.interior` is a `door`, a `window.casement` a `window`). `name` follows
 § Naming. Roof windows and outbuilding openings have a `name` and a `typeId` too.
 

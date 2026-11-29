@@ -17,10 +17,14 @@ const STILE = 0.09;
 const LEAF = 0.04;
 const STOP = 0.015;
 
+export const frameSize = ({ width, height, wallDepth }: PieceContext, options: FrameOptions) => ({
+  width: Math.min(options.frameWidth, width / 4, height / 4),
+  depth: Math.min(options.frameDepth, wallDepth),
+});
+
 export function frameParts(ctx: PieceContext, options: FrameOptions): Part[] {
-  const { width: w, height: h, wallDepth } = ctx;
-  const f = Math.min(options.frameWidth, w / 4, h / 4);
-  const d = Math.min(options.frameDepth, wallDepth);
+  const { width: w, height: h } = ctx;
+  const { width: f, depth: d } = frameSize(ctx, options);
   const { color, material } = wood(options.frameColor);
   const member = (center: Part['center'], size: Part['size'], role: Part['role'] = 'frame') =>
     box(center, size, color, role, material);

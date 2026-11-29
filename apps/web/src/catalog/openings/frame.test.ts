@@ -128,6 +128,52 @@ describe('frame parts', () => {
     );
   });
 
+  it.each([
+    ['left', 'left', 1, -1],
+    ['right', 'left', -1, -1],
+    ['left', 'right', -1, 1],
+    ['right', 'right', 1, 1],
+  ])('hangs an interior leaf with %s hinges swinging to the %s', (hingeSide, swingSide, x, z) => {
+    const ctx = { width: 0.82, height: 2, wallDepth: 0.24 };
+    const options = { leaf: 'solid', hingeSide, swingSide };
+    const open = partsOf('door.interior', ctx, options);
+    const leaf = open.find((part) => part.role === 'leaf')!;
+    const pivots = open.filter((part) => part.shape === 'cylinder');
+    expect(pivots).toHaveLength(2);
+    expect(pivots.every((part) => Math.sign(part.center[0]) === x)).toBe(true);
+    expect(Math.sign(leaf.center[2])).toBe(z);
+    expect(leaf.rotationY).toBeCloseTo((x * z * Math.PI) / 2);
+    expect(Math.abs(leaf.center[0]) - leaf.size[2] / 2).toBeGreaterThan(0.26);
+    expect(leaf.center[1] - leaf.size[1] / 2).toBeCloseTo(-ctx.height / 2 + 0.009);
+
+    const closed = partsOf('door.interior', ctx, { ...options, openAmount: 0 }).find(
+      (part) => part.role === 'leaf',
+    )!;
+    expect(closed.center[0]).toBeCloseTo(0);
+    expect(closed.size[0] / 2).toBeLessThan(ctx.width / 2 - 0.06);
+    expect(closed.center[1] + closed.size[1] / 2).toBeLessThan(ctx.height / 2 - 0.06);
+  });
+
+  it.each([1, -1] as const)(
+    'glazes the inward-opening patio leaf with outside at %i',
+    (outside) => {
+      const ctx = { width: 1, height: 2.1, wallDepth: 0.48, outside };
+      const options = { leaf: 'three-pane', hingeSide: 'right' };
+      const panes = partsOf('door.exterior', ctx, options).filter((part) => part.role === 'glass');
+      expect(panes).toHaveLength(3);
+      expect(new Set(panes.map((part) => part.center[1])).size).toBe(3);
+      expect(panes.every((part) => part.center[2] * outside < 0)).toBe(true);
+
+      const handles = partsOf('door.exterior', ctx, { ...options, openAmount: 0 }).filter(
+        (part) => part.role === 'handle',
+      );
+      const pullBar = handles.find((part) => part.size[1] > 0.3)!;
+      const lever = handles.find((part) => part.size[0] > 0.09)!;
+      expect((pullBar.center[2] - lever.center[2]) * outside).toBeGreaterThan(0.1);
+      expect(Math.sign(pullBar.center[0])).toBe(outside);
+    },
+  );
+
   it('glazes French doors to the floor, a leaf at a time, and closes garage doors with sections', () => {
     const french = partsOf('door.french', { width: 2, height: 2.2, wallDepth: 0.36 });
     expect(french.filter((p) => p.role === 'frame')).toHaveLength(3);
