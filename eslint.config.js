@@ -7,6 +7,7 @@ import { COMMENT_RULES, comments } from './tools/eslint/comments.mjs';
 import { hud } from './tools/eslint/hud-colours.mjs';
 import { importLayers } from './tools/eslint/import-layers.mjs';
 import * as layers from './tools/eslint/layers.mjs';
+import { STALE_ASYNC_RULES, staleAsync } from './tools/eslint/stale-async/index.mjs';
 
 const PAGE_GLOBALS = {
   'camera-smoke.mjs': ['window', 'document'],
@@ -17,6 +18,22 @@ const PAGE_GLOBALS = {
   'visual-diff.mjs': ['Image', 'ImageData', 'document'],
   'walk-smoke.mjs': ['document'],
 };
+
+const TYPE_AWARE =
+  process.env.MY_HOME_LINT_TYPES === 'off'
+    ? []
+    : [
+        {
+          files: ['apps/web/src/**/*.{ts,tsx}'],
+          languageOptions: {
+            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+          },
+          rules: {
+            '@typescript-eslint/no-floating-promises': 'warn',
+            '@typescript-eslint/no-misused-promises': 'warn',
+          },
+        },
+      ];
 
 export default tseslint.config(
   {
@@ -121,6 +138,13 @@ export default tseslint.config(
     plugins: { 'import-layers': importLayers({ repo: import.meta.dirname, ...layers }) },
     rules: { 'import-layers/order': 'error', 'import-layers/no-cycle': 'error' },
   },
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/scope/scope.ts'],
+    plugins: { 'stale-async': staleAsync },
+    rules: Object.fromEntries(STALE_ASYNC_RULES.map((rule) => [rule, 'warn'])),
+  },
+  ...TYPE_AWARE,
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     ignores: ['packages/sakuga-vfx/**'],
