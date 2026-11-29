@@ -3,12 +3,12 @@ import {
   CreateNoteBody,
   ListNotesQuery,
   ListNotesResponse,
+  NoContent,
   Note,
   NoteParams,
   UpdateNoteBody,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
 import type { Db } from '../db/types';
@@ -61,7 +61,7 @@ export const noteRoutes =
 
     app.delete(
       '/notes/:id',
-      { schema: { params: NoteParams, response: { 204: z.null(), 404: ApiError } } },
+      { schema: { params: NoteParams, response: { 204: NoContent, 404: ApiError } } },
       async (request, reply) => {
         await store.remove(request.params.id, resolveActor(request.headers, config));
         return reply.code(204).send(null);

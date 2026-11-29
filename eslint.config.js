@@ -52,6 +52,72 @@ export default tseslint.config(
     languageOptions: { globals: Object.fromEntries(names.map((name) => [name, 'readonly'])) },
   })),
   {
+    files: ['apps/api/src/routes/**/*.ts', 'apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'apps/web/src/test/**', 'apps/web/src/test-setup.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              message:
+                'API request and response shapes live in packages/shared: import the schema from @my-home/shared, or add it there.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/api/test/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='listen']",
+          message:
+            'An api test calls the app with app.inject (fastify.inject), never a listening server: injector() in test/helpers.ts.',
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      'apps/web/src/**/*.test.{ts,tsx}',
+      'apps/web/src/test/**/*.{ts,tsx}',
+      'apps/web/src/test-setup.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@react-three/fiber',
+              importNames: ['Canvas'],
+              message:
+                'Web tests run in jsdom without WebGL: test the scene description, or mock the canvas.',
+            },
+            {
+              name: 'three',
+              importNames: ['WebGLRenderer'],
+              message:
+                'Web tests run in jsdom without WebGL: test the scene description, or mock the renderer.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name='getContext'][arguments.0.value=/^webgl/]",
+          message: 'Web tests run in jsdom without WebGL: never ask for a WebGL context.',
+        },
+      ],
+    },
+  },
+  {
     plugins: { 'import-layers': importLayers({ repo: import.meta.dirname, ...layers }) },
     rules: { 'import-layers/order': 'error', 'import-layers/no-cycle': 'error' },
   },

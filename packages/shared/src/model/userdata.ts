@@ -260,6 +260,9 @@ export type UndoResponse = z.infer<typeof UndoResponse>;
 export const UndoHomeSettingsResponse = z.object({ entry: HistoryEntry, settings: HomeSettings });
 export type UndoHomeSettingsResponse = z.infer<typeof UndoHomeSettingsResponse>;
 
+export const UndoHistoryEntryResponse = z.union([UndoResponse, UndoHomeSettingsResponse]);
+export type UndoHistoryEntryResponse = z.infer<typeof UndoHistoryEntryResponse>;
+
 export const UseConflict = ApiError.extend({
   currentVersion: z.number().int().nonnegative(),
   conflicts: z.array(z.string()),
