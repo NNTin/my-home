@@ -1,6 +1,7 @@
 import type { CatalogType, HomeModel, ParamValues } from '@my-home/shared';
 import { useId, useState } from 'react';
 import { placementsApi } from '../api';
+import { attempt } from '../save';
 import { furniture } from '../catalog/furniture';
 import { createContext, createItem } from '../editor/operations';
 import { toEditorItem } from '../placements/sync';
@@ -60,7 +61,7 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
     if (!data || !model) return;
     setBusy(true);
     setError(undefined);
-    try {
+    const { failure } = await attempt(async () => {
       const ctx = createContext(model, furniture);
       const items = data.placements.filter((p) => p.removedAt === null).map(toEditorItem);
       const item = createItem(ctx, items, {
@@ -78,8 +79,9 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
         params,
       });
       navigate(href({ page: 'viewer' }, { home: homeId, focus: created.id, panel: 'furniture' }));
-    } catch (err) {
-      setError((err as Error).message);
+    });
+    if (failure) {
+      setError(failure.message);
       setBusy(false);
     }
   };

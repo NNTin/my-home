@@ -1,7 +1,8 @@
 import { isSeedChange, type HistoryEntry } from '@my-home/shared';
 import { useEffect, useState } from 'react';
 import { inScope } from '../scope/scope';
-import { failureOf, usesApi } from '../api';
+import { usesApi } from '../api';
+import { attempt } from '../save';
 import { SkButton } from '../hud/SkButton';
 
 const ACTORS = { owner: 'You', agent: 'Agent', system: 'System' } as const;
@@ -104,11 +105,11 @@ export function History({
   const undo = async (entry: HistoryEntry) => {
     setBusy(true);
     setUndoError(undefined);
-    try {
+    const { failure } = await attempt(async () => {
       await usesApi.undo(homeId, useId, entry.id);
       await onUndone();
-    } catch (err) {
-      const failure = failureOf(err);
+    });
+    if (failure) {
       setUndoError(
         failure.kind === 'conflict' && failure.currentVersion !== undefined
           ? failure.conflicts.includes('already undone')
@@ -116,10 +117,9 @@ export function History({
             : 'Changed again later: undo the later change first.'
           : failure.message,
       );
-    } finally {
-      setBusy(false);
-      setTurn((t) => t + 1);
     }
+    setBusy(false);
+    setTurn((t) => t + 1);
   };
 
   const byId = new Map(entries?.map((e) => [e.id, e]));

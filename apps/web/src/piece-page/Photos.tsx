@@ -2,6 +2,7 @@ import type { Photo, PhotoRequest, Use } from '@my-home/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { photosApi } from '../api';
+import { attempt } from '../save';
 import { roomLabel } from '../photos/filters';
 import { href, Link } from '../routing';
 import { photosOfUse, requestsOfUse } from './uses';
@@ -123,13 +124,12 @@ export function UsePhotos({
   );
 
   const patch = async (photo: Photo, subjects: { kind: 'type' | 'use'; id: string }[]) => {
-    try {
+    const { failure } = await attempt(async () => {
       await photosApi.update(photo.id, { subjects });
       setError(undefined);
       await onChanged();
-    } catch (err) {
-      setError((err as Error).message);
-    }
+    });
+    if (failure) setError(failure.message);
   };
   const link = (photo: Photo) => patch(photo, [...asSubjects(photo), { kind: 'use', id: use.id }]);
   const unlink = (photo: Photo) =>
