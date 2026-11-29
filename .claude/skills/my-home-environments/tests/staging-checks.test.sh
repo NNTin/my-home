@@ -45,6 +45,7 @@ at=$((calls < ${#seeds[@]} ? calls : ${#seeds[@]} - 1))
 printf '{"placements":"%s"}\n' "${seeds[$at]}"
 STUB
 cp "$work/smoke" "$work/walk-smoke.sh"
+cp "$work/smoke" "$work/camera-smoke.sh"
 cp "$work/smoke" "$work/mobile-smoke.sh"
 cp "$work/smoke" "$work/catalog-smoke.sh"
 chmod +x "$work"/site-curl "$work"/*.sh
@@ -150,6 +151,14 @@ done
 code=0
 "$scripts/staging-checks.sh" walk abc --shard 1/2 >/dev/null 2>&1 || code=$?
 check 'walk is not sharded' test "$code" -eq 1
+code=0
+"$scripts/staging-checks.sh" camera abc --shard 1/2 >/dev/null 2>&1 || code=$?
+check 'camera is not sharded' test "$code" -eq 1
+
+run 'abc abc' camera abc
+check 'the camera check runs camera-smoke and passes on the commit' test "$code" -eq 0
+check 'its summary names it' grep -q 'camera on staging at abc: passed' "$work/summary"
+check 'its screenshot is named for it' grep -q -- '--out .*/camera.png' "$work/args"
 
 code=0
 "$scripts/staging-checks.sh" gallery abc >/dev/null 2>&1 || code=$?

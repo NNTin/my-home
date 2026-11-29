@@ -6,12 +6,13 @@ source "$script_dir/lib.sh"
 
 usage_text() {
   cat <<'USAGE'
-staging-checks.sh <walk|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]
+staging-checks.sh <walk|camera|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]
 
 One of the browser checks of a pull request on staging, as CI runs them after the deploy (the `staging-checks`
 job of .github/workflows/ci.yml). Read-only. Staging is shared and the latest deploy wins, so the check only
 counts when staging ran <commit> (the full sha) before and after it:
   walk         walk-smoke.sh
+  camera       camera-smoke.sh (taking a photo in walk mode on a phone, with a fake camera; nothing is stored)
   mobile       mobile-smoke.sh (phone layout, frame loop and budgets, named views, section, "Save image")
   catalog      catalog-smoke.sh (the catalogue, every piece page in 3D with its dimensions, sections, thumbnails,
                the playground; its screenshots can show photos and stay on the runner)
@@ -51,11 +52,11 @@ while [[ $# -gt 0 ]]; do
   shift 2
 done
 case "$check" in
-  walk | mobile | catalog | visual-diff) ;;
+  walk | camera | mobile | catalog | visual-diff) ;;
   *) usage ;;
 esac
 if [[ -n $shard ]]; then
-  [[ $check != walk ]] || die "walk is not sharded"
+  [[ $check != walk && $check != camera ]] || die "$check is not sharded"
   if ! [[ $shard =~ ^([0-9]+)/([0-9]+)$ ]] || ((BASH_REMATCH[1] < 1 || BASH_REMATCH[1] > BASH_REMATCH[2])); then
     die "--shard must be I/N with 1 <= I <= N, e.g. 2/4"
   fi
@@ -116,6 +117,7 @@ status=0
 started=$(date +%s.%N)
 case "$check" in
   walk) "$checks_dir/walk-smoke.sh" staging --out "$out/walk.png" >"$log" 2>&1 || status=$? ;;
+  camera) "$checks_dir/camera-smoke.sh" staging --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
   mobile) "$checks_dir/mobile-smoke.sh" staging --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   catalog)
     SITE_TOKEN_MIN_TTL=${SITE_TOKEN_MIN_TTL:-2700} \

@@ -14,6 +14,7 @@ export const BASE_TIMEOUTS = Object.freeze({
   PAGE: 60_000,
   APPEARS: 30_000,
   ANSWER: 20_000,
+  PHOTO: 60_000,
   REACTS: 15_000,
   SHOT: 120_000,
   SETTLE: 240_000,

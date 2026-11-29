@@ -65,7 +65,7 @@ while nothing moves"). `appStates(page)` and `figure(page)` read the states and 
 ## Timeouts
 
 `timeouts.mjs` names them by what is waited for: `PAGE` (a page loads), `APPEARS` (an element or the HUD
-appears), `ANSWER` (the app answers an action: a save, a photo, a figure that walks), `REACTS` (a control
+appears), `ANSWER` (the app answers an action: a save, a figure that walks), `PHOTO` (a full-size photo is prepared and saved), `REACTS` (a control
 reacts), `SHOT` (a screenshot), `SETTLE` (the 3D view settles in software rendering), `RENDER` (render mode).
 `MY_HOME_SLOW=2` makes every one twice as long, for a slow machine. A timeout is a limit, never a wait: a state
 that comes early ends it early.

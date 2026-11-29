@@ -2,6 +2,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
+import { loadingScreenGone } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import { figureStill, holding, settled, WALK_HUD } from './waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
@@ -143,11 +146,12 @@ async function open(browser, label, { denyCamera = false } = {}) {
   page.on('pageerror', (error) => errors.push(`${label}: pageerror: ${error.message}`));
   await page.goto(new URL('/?walk=first&hints=off', base).href, {
     waitUntil: 'networkidle',
-    timeout: 60_000,
+    timeout: TIMEOUT.PAGE,
   });
   if (new URL(page.url()).host !== host) throw new Error('ended on another host (login redirect?)');
-  await page.locator('[data-testid=walk-hud]').waitFor({ timeout: 60_000 });
-  await page.waitForTimeout(3000);
+  await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.PAGE });
+  await loadingScreenGone(page, TIMEOUT.PAGE);
+  await settled(page);
   return { context, page, uploads };
 }
 
@@ -173,11 +177,16 @@ async function syntheticJpeg(page) {
   return { name: 'camera.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') };
 }
 
+const steppedFrom = ([x, z]) => {
+  const { dataset } = document.querySelector('[data-testid=walk-hud]');
+  return dataset.x !== x || dataset.z !== z;
+};
+
 const saved = async (page) => {
   await page.getByRole('button', { name: 'Save photo' }).tap();
   return page
     .getByText('Photo saved')
-    .waitFor({ timeout: 60_000 })
+    .waitFor({ timeout: TIMEOUT.PHOTO })
     .then(
       () => true,
       () => false,
@@ -201,7 +210,7 @@ async function smoke() {
       const shutter = page.getByRole('button', { name: 'Take the photo' });
       await page
         .waitForFunction(() => !document.querySelector('.camera-shutter')?.disabled, null, {
-          timeout: 20_000,
+          timeout: TIMEOUT.ANSWER,
         })
         .catch(() => undefined);
       const size = await page
@@ -210,7 +219,7 @@ async function smoke() {
       check('the viewfinder shows the camera', size[0] > 0 && size[1] > 0, size.join('x'));
       check('the shutter is ready once the camera runs', await shutter.isEnabled());
       await shutter.tap();
-      await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: 20_000 });
+      await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: TIMEOUT.ANSWER });
       await page.getByLabel('Note').fill('camera-smoke: not stored');
       check('the photo of the page camera is saved', await saved(page));
       check('exactly one upload was sent', uploads.length === 1, String(uploads.length));
@@ -222,16 +231,16 @@ async function smoke() {
       await page.getByRole('button', { name: 'Take photo' }).tap();
       const alert = await page
         .locator('.camera-view [role=alert]')
-        .textContent({ timeout: 15_000 })
+        .textContent({ timeout: TIMEOUT.REACTS })
         .catch(() => '');
       check('a refused camera is explained', /not allowed/.test(alert), alert);
       await page.getByLabel('Camera app').setInputFiles(await syntheticJpeg(page));
-      await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: 20_000 });
+      await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: TIMEOUT.ANSWER });
       check('the photo of the camera app is saved', await saved(page));
       await page.getByRole('button', { name: 'Done' }).tap();
       await page.getByRole('button', { name: 'Take photo' }).tap();
       await page.getByLabel('Gallery').setInputFiles(await syntheticJpeg(page));
-      await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: 20_000 });
+      await page.getByRole('region', { name: 'New photo' }).waitFor({ timeout: TIMEOUT.ANSWER });
       check('a photo from the gallery is saved', await saved(page));
       check('two uploads were sent', uploads.length === 2, String(uploads.length));
       await context.close();
@@ -239,25 +248,23 @@ async function smoke() {
 
     {
       const { context, page } = await open(browser, 'reload', { denyCamera: true });
-      const hud = page.locator('[data-testid=walk-hud]');
+      const hud = page.locator(WALK_HUD);
       await page.getByRole('button', { name: 'Overview' }).tap();
       const start = await hud.evaluate((element) => ({ ...element.dataset }));
-      await page.keyboard.down('w');
-      await page.waitForTimeout(800);
-      await page.keyboard.up('w');
-      await page.keyboard.down('a');
-      await page.waitForTimeout(400);
-      await page.keyboard.up('a');
-      await page.waitForTimeout(500);
+      await holding(page, 'w', 'the figure to walk forward', steppedFrom, [start.x, start.z]);
+      await figureStill(page);
+      const walked = await hud.evaluate((element) => ({ ...element.dataset }));
+      await holding(page, 'a', 'the figure to step left', steppedFrom, [walked.x, walked.z]);
+      await figureStill(page);
       const moved = await hud.evaluate((element) => ({ ...element.dataset }));
       check('the figure walked before the photo', moved.x !== start.x || moved.z !== start.z);
       await page.getByRole('button', { name: 'Take photo' }).tap();
-      const chooser = page.waitForEvent('filechooser', { timeout: 15_000 });
+      const chooser = page.waitForEvent('filechooser', { timeout: TIMEOUT.REACTS });
       await page.locator('label.camera-alt', { hasText: 'Camera app' }).tap();
       await chooser;
       const before = await hud.evaluate((element) => ({ ...element.dataset }));
-      await page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
-      const back = await hud.waitFor({ timeout: 60_000 }).then(
+      await page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+      const back = await hud.waitFor({ timeout: TIMEOUT.PAGE }).then(
         () => true,
         () => false,
       );
@@ -280,7 +287,7 @@ async function smoke() {
             .catch(() => '')) ?? '';
         check('the lost photo is explained', /please take it again/.test(notice), notice);
       }
-      await page.screenshot({ path: out, timeout: 60_000 }).catch(() => undefined);
+      await page.screenshot({ path: out, timeout: TIMEOUT.SHOT }).catch(() => undefined);
       await context.close();
     }
     check('no page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
