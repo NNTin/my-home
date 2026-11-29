@@ -241,9 +241,9 @@ the custom format; a plain-text dump doubles it). Requirements for the databases
 - Items are **purged** (deleted for good, with their image) by `POST …/purge` on an item in the trash, by
   `POST /api/homes/:homeId/trash/empty`, or automatically `PHOTO_TRASH_RETENTION_DAYS` (30) after deletion. The
   api checks hourly and whenever the trash is listed.
-- Deleting, purging and emptying the trash are the **owner's** actions in the app. **Agents never delete or purge
-  photos or requests** and the skill has no script for it. The only exception is test data an agent uploaded
-  itself in the same task.
+- Deleting, purging and emptying the trash are the **owner's** actions in the app. The api answers an agent (the
+  bot's identity, or `X-My-Home-Actor: agent`) with 403 on all five, and the skills' scripts hold no such request
+  (`tests/no-photo-deletes.test.sh`). An agent cancels a request it made (`POST /photo-requests/:id/cancel`).
 
 ## Browsing photos
 

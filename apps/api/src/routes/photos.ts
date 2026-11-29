@@ -64,6 +64,19 @@ export const photoRoutes =
       limits: { fileSize: config.photoMaxUploadBytes, files: 1, fields: 4, fieldSize: 64 * 1024 },
     });
 
+    const ownerOnly = async (request: FastifyRequest, reply: FastifyReply) => {
+      if (resolveActor(request.headers, config).actor !== 'agent') return;
+      return reply
+        .code(403)
+        .send(
+          error(
+            403,
+            'Forbidden',
+            'An agent never deletes or purges photos or photo requests: the owner does, in the app. Cancel a request you made with POST /api/photo-requests/:id/cancel (photo-requests.sh close) instead.',
+          ),
+        );
+    };
+
     const purged = (
       result: PurgeResult,
       kind: 'Photo' | 'Photo request',
@@ -221,7 +234,10 @@ export const photoRoutes =
 
     app.delete(
       '/photos/:id',
-      { schema: { params: PhotoParams, response: { 200: Photo, 404: ApiError } } },
+      {
+        preHandler: ownerOnly,
+        schema: { params: PhotoParams, response: { 200: Photo, 403: ApiError, 404: ApiError } },
+      },
       async (request, reply) =>
         (await store.softDelete(request.params.id)) ??
         reply.code(404).send(notFound('Photo', request.params.id)),
@@ -235,8 +251,11 @@ export const photoRoutes =
         reply.code(404).send(notFound('Photo', request.params.id)),
     );
 
-    app.post('/photos/:id/purge', { schema: { params: PhotoParams } }, async (request, reply) =>
-      purged(await store.purge(request.params.id), 'Photo', request.params.id, reply),
+    app.post(
+      '/photos/:id/purge',
+      { preHandler: ownerOnly, schema: { params: PhotoParams } },
+      async (request, reply) =>
+        purged(await store.purge(request.params.id), 'Photo', request.params.id, reply),
     );
 
     app.post(
@@ -322,7 +341,13 @@ export const photoRoutes =
 
     app.delete(
       '/photo-requests/:id',
-      { schema: { params: PhotoParams, response: { 200: PhotoRequest, 404: ApiError } } },
+      {
+        preHandler: ownerOnly,
+        schema: {
+          params: PhotoParams,
+          response: { 200: PhotoRequest, 403: ApiError, 404: ApiError },
+        },
+      },
       async (request, reply) =>
         (await store.softDeleteRequest(request.params.id)) ??
         reply.code(404).send(notFound('Photo request', request.params.id)),
@@ -330,7 +355,7 @@ export const photoRoutes =
 
     app.post(
       '/photo-requests/:id/purge',
-      { schema: { params: PhotoParams } },
+      { preHandler: ownerOnly, schema: { params: PhotoParams } },
       async (request, reply) =>
         purged(
           await store.purgeRequest(request.params.id),
@@ -351,7 +376,10 @@ export const photoRoutes =
 
     app.post(
       '/homes/:homeId/trash/empty',
-      { schema: { params: PhotoHomeParams, response: { 200: EmptyTrashResponse } } },
+      {
+        preHandler: ownerOnly,
+        schema: { params: PhotoHomeParams, response: { 200: EmptyTrashResponse, 403: ApiError } },
+      },
       (request) => store.emptyTrash(request.params.homeId),
     );
   };
