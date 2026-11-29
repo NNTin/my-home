@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+set -euo pipefail
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
+
+SCRIPTS_DIR=$scripts node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const load = (name) => import(pathToFileURL(path.join(process.env.SCRIPTS_DIR, name)).href);
+const waits = await load('waits.mjs');
+const { BASE_TIMEOUTS, SLOW_VARIABLE, TIMEOUT, slowFactor, timeouts } = await load('timeouts.mjs');
+
+let passed = 0;
+const check = async (name, run) => {
+  await run();
+  passed += 1;
+  console.log(`ok    ${name}`);
+};
+
+let frame = { attributes: {}, hud: undefined };
+globalThis.document = {
+  get documentElement() {
+    return {
+      get attributes() {
+        return Object.entries(frame.attributes).map(([name, value]) => ({ name, value }));
+      },
+      getAttribute: (name) => frame.attributes[name] ?? null,
+    };
+  },
+  querySelector: (selector) =>
+    selector === waits.WALK_HUD && frame.hud ? { dataset: frame.hud } : null,
+};
+
+const run = (code, arg) => (typeof code === 'string' ? (0, eval)(code) : code(arg));
+
+function fakePage(frames) {
+  let at = 0;
+  const page = {
+    asked: [],
+    keys: [],
+    keyboard: {
+      down: async (key) => page.keys.push(`down ${key}`),
+      up: async (key) => page.keys.push(`up ${key}`),
+    },
+    async waitForFunction(code, arg, options) {
+      page.asked.push(options.timeout);
+      for (; at < frames.length; at++) {
+        frame = frames[at];
+        if (run(code, arg)) return true;
+      }
+      throw new Error(`page.waitForFunction: Timeout ${options.timeout}ms exceeded.`);
+    },
+    evaluate: async (code, arg) => run(code, arg),
+  };
+  frame = frames[0];
+  return page;
+}
+
+const states = (attributes) => ({ attributes, hud: undefined });
+
+await check('the timeouts are named, and one factor makes every one longer', () => {
+  assert.deepEqual(timeouts({}), BASE_TIMEOUTS);
+  assert.equal(TIMEOUT.SETTLE, BASE_TIMEOUTS.SETTLE * slowFactor());
+  const slow = timeouts({ [SLOW_VARIABLE]: '2.5' });
+  for (const [name, ms] of Object.entries(BASE_TIMEOUTS)) assert.equal(slow[name], ms * 2.5);
+  assert.throws(() => timeouts({ [SLOW_VARIABLE]: '0.5' }), /MY_HOME_SLOW is a factor of 1 or more/);
+  assert.throws(() => timeouts({ [SLOW_VARIABLE]: 'fast' }), /not "fast"/);
+  assert.throws(() => {
+    TIMEOUT.SETTLE = 1;
+  }, TypeError);
+});
+
+await check('settled resolves once the app says the view settled, in the tier asked for', async () => {
+  const page = fakePage([
+    states({ 'data-app-view': 'moving', 'data-app-tier': 'fast' }),
+    states({ 'data-app-view': 'settled', 'data-app-tier': 'fast' }),
+    states({ 'data-app-view': 'settled', 'data-app-tier': 'beautiful' }),
+  ]);
+  await waits.settled(page, { tier: 'beautiful' });
+  assert.deepEqual(page.asked, [TIMEOUT.SETTLE, TIMEOUT.SETTLE]);
+});
+
+await check('a state that does not come fails with what was waited for and what it was', async () => {
+  const page = fakePage([states({ 'data-app-view': 'moving', 'data-app-boot': 'gone' })]);
+  await assert.rejects(waits.settled(page, { timeout: 5 }), (error) => {
+    assert.equal(
+      error.message,
+      'waited 5 ms for the 3D view to settle; it was {"view":"moving","boot":"gone"}',
+    );
+    assert.match(error.cause.message, /Timeout 5ms exceeded/);
+    return true;
+  });
+});
+
+await check('saved, the sheet at its snap and a loaded chunk wait for their states', async () => {
+  await waits.saved(fakePage([states({ 'data-app-save': 'saving' }), states({ 'data-app-save': 'saved' })]));
+  await waits.sheetAt(
+    fakePage([states({ 'data-app-sheet': 'moving' }), states({ 'data-app-sheet': 'half' })]),
+    'half',
+  );
+  await waits.chunkLoaded(
+    fakePage([states({ 'data-app-chunks': 'render-views' }), states({ 'data-app-chunks': 'catalog-page render-views' })]),
+    'catalog-page',
+  );
+  await assert.rejects(
+    waits.saved(fakePage([states({ 'data-app-save': 'offline' })]), { timeout: 7 }),
+    /waited 7 ms for the placements to be saved; it was \{"save":"offline"\}/,
+  );
+  await assert.rejects(
+    waits.chunkLoaded(fakePage([states({ 'data-app-chunks': 'catalog-page-x' })]), 'catalog-page', { timeout: 1 }),
+    /the lazy chunk catalog-page to load/,
+  );
+});
+
+await check('a closed map is also no map at all; an open one is only open', async () => {
+  await waits.mapIs(fakePage([states({})]), 'closed');
+  await waits.mapIs(fakePage([states({ 'data-app-map': 'closed' })]), 'closed');
+  await assert.rejects(waits.mapIs(fakePage([states({})]), 'open', { timeout: 1 }), /the map to be open/);
+});
+
+const hud = (still, figure) => ({
+  attributes: { 'data-app-figure': still ? 'still' : 'moving' },
+  hud: { x: '0.00', y: '0.00', z: '0.00', yaw: '0.000', pitch: '0.000', level: 'souterrain', ...figure },
+});
+
+await check('figureAt waits for the figure to stand still where it is asked, not just to be there', async () => {
+  const page = fakePage([
+    hud(false, { x: '1.00' }),
+    hud(false, { x: '2.00' }),
+    hud(true, { x: '1.00' }),
+    hud(true, { x: '2.00' }),
+  ]);
+  await waits.figureAt(page, 'at x 2', (f, x) => Math.abs(f.x - x) < 0.01, 2);
+  assert.equal(frame.hud.x, '2.00');
+  assert.equal(frame.attributes['data-app-figure'], 'still');
+});
+
+await check('a figure that never arrives fails with where it stood', async () => {
+  const page = fakePage([hud(true, { x: '1.00', level: 'garden' })]);
+  await assert.rejects(
+    waits.figureAt(page, 'on the souterrain', (f, level) => f.level === level, 'souterrain', { timeout: 3 }),
+    (error) => {
+      assert.match(error.message, /^waited 3 ms for the walk figure to stand still on the souterrain; it was /);
+      assert.match(error.message, /"x":1,.*"level":"garden","still":true/);
+      return true;
+    },
+  );
+  await assert.rejects(waits.figureStill(fakePage([states({})]), { timeout: 1 }), /it was undefined|it was null/);
+});
+
+await check('holding presses a key until the state comes, and lets go when it does not', async () => {
+  const page = fakePage([hud(false, { x: '0.00' }), hud(false, { x: '0.50' })]);
+  await waits.holding(page, 'w', 'the figure walking', () => Number(document.querySelector(waits.WALK_HUD).dataset.x) > 0.4);
+  assert.deepEqual(page.keys, ['down w', 'up w']);
+  const stuck = fakePage([hud(false, {})]);
+  await assert.rejects(
+    waits.holding(stuck, 'a', 'the figure walking', () => false, null, { timeout: 2 }),
+    /waited 2 ms for the figure walking while a is held/,
+  );
+  assert.deepEqual(stuck.keys, ['down a', 'up a']);
+});
+
+await check('drawnDuring counts what is drawn over a window of the page clock', async () => {
+  let now = 0;
+  globalThis.window = { __draws: 0 };
+  Object.defineProperty(globalThis, 'performance', { value: { now: () => now }, configurable: true });
+  globalThis.requestAnimationFrame = (step) => {
+    now += 16;
+    if (now <= 160) globalThis.window.__draws += 1;
+    queueMicrotask(step);
+  };
+  const page = fakePage([states({})]);
+  assert.equal(await waits.drawnDuring(page, 160, () => window.__draws), 10);
+  assert.equal(await waits.drawnDuring(page, 500, () => window.__draws), 0);
+});
+
+console.log(`${passed} passed`);
+JS

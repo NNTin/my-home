@@ -1,0 +1,71 @@
+# Published states: what a smoke or a test waits for
+
+A smoke asks the app whether it is ready; it never guesses with a fixed time. The app publishes its states as
+attributes of the root element (`<html data-app-…>`), in every build, and the scripts wait on them with the
+helpers of `.claude/skills/my-home-environments/scripts/waits.mjs`.
+
+## The states
+
+`apps/web/src/published/states.ts` is the one module that writes them (layer 0: it imports nothing). A state
+that is not known has no attribute.
+
+| Attribute         | Values                                                          | Written by                                                                       |
+| ----------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `data-app-boot`   | `loading`, `gone`                                               | the loading screen (`loading/loading.ts`): `gone` when `#boot` is removed        |
+| `data-app-view`   | `moving`, `settled`                                             | the frame governor through `scene/frameMarks.ts`, with the canvas's `data-frame` |
+| `data-app-tier`   | `fast`, `beautiful`                                             | the same: the tier on screen                                                     |
+| `data-app-save`   | `saved`, `pending`, `saving`, `offline`, `rejected`, `conflict` | the placement sync (`placements/sync.ts`)                                        |
+| `data-app-figure` | `moving`, `still`                                               | the walk (`walk/useWalk.ts`), while walk mode is on                              |
+| `data-app-map`    | `open`, `closed`                                                | the map (`walk/Minimap.tsx`), while one is shown                                 |
+| `data-app-sheet`  | `collapsed`, `half`, `full`, `moving`                           | the phone's sheet (`overlay/Sheet.tsx`)                                          |
+| `data-app-chunks` | the lazy chunks that ran, sorted, separated by spaces           | each lazy entry, when its module runs                                            |
+
+What each one means:
+
+- **`view` settled:** no frame is pending, no source moves the view (orbit, a view's flight, the walk, a drag,
+  a section cut, the measuring HUD) and every texture asked for has arrived or failed. The camera moves only by
+  drawing frames, so a settled view is also a camera at rest.
+- **`figure` still:** the figure did not change in the last frame, and the walk HUD's `data-x`, `data-z`,
+  `data-yaw`, `data-level` show that figure. The HUD shows the figure at most every 100 ms; a script that reads
+  it right after a tap on the map reads the figure before it moved. `still` comes one frame after the HUD shows
+  the last figure.
+- **`sheet` at a snap:** the Sakuga sheet springs its size to a new snap and holds an inline size while it does;
+  the state is the snap once the spring let go and no finger drags it, and `moving` before.
+- **`map` closed:** a walk map that is not enlarged. With no map on the page the attribute is absent; the
+  helper counts that as closed too.
+- **`save` saved:** nothing is waiting to be written and no write is out.
+
+A state is written only when it changes. A component that unmounts removes what it wrote, unless a newer one
+wrote it since (`publisher(name)`).
+
+## The helpers for the scripts
+
+`waits.mjs`, each built on `page.waitForFunction` (Playwright polls on the page's frames), each with its default
+timeout from `timeouts.mjs`, each failing with what it waited for and what the states were:
+
+| Helper                                     | Waits for                                                        |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| `settled(page, { tier })`                  | `view` settled, and the tier if one is given                     |
+| `saved(page)`                              | `save` saved                                                     |
+| `figureAt(page, what, predicate, arg)`     | the figure still and `predicate(figure, arg)` true, in the page  |
+| `figureStill(page)`                        | the figure still, anywhere                                       |
+| `mapIs(page, 'open' \| 'closed')`          | the map                                                          |
+| `sheetAt(page, snap)`                      | the sheet resting at a snap                                      |
+| `chunkLoaded(page, name)`                  | a lazy chunk                                                     |
+| `holding(page, key, what, predicate, arg)` | holds a key until the predicate is true, and lets go in any case |
+| `until(page, what, predicate, arg)`        | anything else the page can answer                                |
+| `stateIs(page, name, values)`              | any published state                                              |
+| `drawnDuring(page, ms, counter)`           | nothing: counts what is drawn over `ms` of the page's clock      |
+
+`drawnDuring` is the one wait for a time: it proves that something does not happen ("no draw call in 2 s
+while nothing moves"). `appStates(page)` and `figure(page)` read the states and the figure once.
+
+`loadingScreenGone` and `SCENE` stay in `scene.mjs`.
+
+## Timeouts
+
+`timeouts.mjs` names them by what is waited for: `PAGE` (a page loads), `APPEARS` (an element or the HUD
+appears), `ANSWER` (the app answers an action: a save, a photo, a figure that walks), `REACTS` (a control
+reacts), `SHOT` (a screenshot), `SETTLE` (the 3D view settles in software rendering), `RENDER` (render mode).
+`MY_HOME_SLOW=2` makes every one twice as long, for a slow machine. A timeout is a limit, never a wait: a state
+that comes early ends it early.

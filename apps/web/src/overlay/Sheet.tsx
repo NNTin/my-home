@@ -1,8 +1,11 @@
 import { inScope } from '../scope/scope';
+import { publisher } from '../published/states';
 import {
   createElement,
   useEffect,
+  useLayoutEffect,
   useRef,
+  useState,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -93,6 +96,21 @@ export function Sheet<T extends string>({
     element.addEventListener('touchmove', hold, { passive: false });
     return () => element.removeEventListener('touchmove', hold);
   }, []);
+
+  const [sheetState] = useState(() => publisher('sheet'));
+  useLayoutEffect(() => {
+    const element = sheet.current;
+    if (!element) return;
+    const mark = () =>
+      sheetState.set(
+        element.style[axis] === '' && !element.hasAttribute('dragging') ? snap : 'moving',
+      );
+    mark();
+    const watch = new MutationObserver(mark);
+    watch.observe(element, { attributes: true, attributeFilter: ['style', 'dragging'] });
+    return () => watch.disconnect();
+  }, [sheetState, snap, axis]);
+  useLayoutEffect(() => () => sheetState.clear(), [sheetState]);
 
   const along = (e: PointerEvent) => (side ? e.clientX : e.clientY);
 

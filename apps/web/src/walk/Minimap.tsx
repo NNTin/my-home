@@ -17,6 +17,7 @@ import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSegmented } from '../hud/SkSegmented';
 import { storedIfPossible } from '../storage/storedIfPossible';
+import { publisher } from '../published/states';
 
 const ORIENTATIONS = [
   { value: 'heading', label: 'Heading up' },
@@ -107,6 +108,9 @@ export function Minimap({
   const [refused, setRefused] = useState(false);
   const [frame, setFrame] = useHost<HTMLElement>();
   const wasEnlarged = useRef(false);
+  const [mapState] = useState(() => publisher('map'));
+  useLayoutEffect(() => mapState.set(large ? 'open' : 'closed'), [mapState, large]);
+  useLayoutEffect(() => () => mapState.clear(), [mapState]);
   useLayoutEffect(() => {
     if (!frame || wasEnlarged.current === enlarged) return;
     wasEnlarged.current = enlarged;

@@ -10,6 +10,9 @@ import { FinishesSection, listedFinishes } from './Finishes';
 import { catalogSections, usesText, type CatalogGroup } from './sections';
 import { useThumbnail } from './thumbnails';
 import { useUsage, type Usage } from './useUsage';
+import { chunkLoaded } from '../published/states';
+
+chunkLoaded('catalog-page');
 
 function countOf(usage: Usage, type: CatalogType): number | undefined {
   return usage.status === 'ready' ? (usage.counts[type.id] ?? 0) : undefined;

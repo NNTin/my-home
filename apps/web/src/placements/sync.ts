@@ -7,6 +7,7 @@ import {
 } from '@my-home/shared';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
 import { saveLoop, work, type SaveLoop } from '../save';
+import { publisher } from '../published/states';
 import { storedIfPossible } from '../storage/storedIfPossible';
 
 export type SyncStatus = 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
@@ -163,6 +164,7 @@ export class PlacementSync {
   private state: SyncState = { status: 'saved', restored: false };
   private readonly ops: OpStore;
   private readonly retryMs: number;
+  private readonly saved = publisher('save');
 
   constructor(private readonly options: SyncOptions) {
     this.ops = options.ops ?? opStore();
@@ -249,6 +251,7 @@ export class PlacementSync {
 
   close() {
     this.loop.close();
+    this.saved.clear();
   }
 
   private setServer(placements: Placement[]) {
@@ -273,6 +276,7 @@ export class PlacementSync {
 
   private set(state: SyncState) {
     this.state = state;
+    this.saved.set(state.status);
     this.options.onChange(state);
   }
 

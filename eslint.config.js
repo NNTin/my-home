@@ -17,6 +17,7 @@ const PAGE_GLOBALS = {
   'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext'],
   'scene.mjs': ['document', 'window'],
   'visual-diff.mjs': ['Image', 'ImageData', 'document'],
+  'waits.mjs': ['document'],
   'walk-smoke.mjs': ['document'],
 };
 

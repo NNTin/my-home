@@ -13,6 +13,7 @@ import { FrameOutput, gpuIdle } from './output';
 import { FrameContext as Context, type FrameControl } from './frameControl';
 import { casterBounds } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
+import { frameMarks } from './frameMarks';
 import type { FinishTextures } from '../finishes/textures';
 
 function texturesLoading(textures: FinishTextures) {
@@ -167,12 +168,10 @@ export function FrameLoop({
 
   useLayoutEffect(() => {
     const canvas = gl.domElement;
-    const mark = () => {
-      canvas.setAttribute('data-frame', governor.state);
-      canvas.setAttribute('data-tier', governor.shownTier);
-    };
+    const marks = frameMarks(canvas);
+    const mark = () => marks.mark(governor.state, governor.shownTier);
     mark();
-    return governor.attach({
+    const detach = governor.attach({
       onChange: mark,
       framePending: () => get().internal.frames > 0,
       requestFrame: () => invalidate(),
@@ -187,6 +186,10 @@ export function FrameLoop({
         void idle();
       },
     });
+    return () => {
+      detach();
+      marks.clear();
+    };
   }, [gl, governor, get, invalidate]);
 
   const chunk = useRef<'idle' | 'loading' | 'here' | 'failed'>('idle');

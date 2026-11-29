@@ -8,6 +8,9 @@ import { shortUserAgent } from '../quality/perfReport';
 import { sakuga, type SakugaApi } from '../hud/sakuga';
 import { hudReport, type HudContext, type Rest, type Run, type RunKind } from './report';
 import './hud-measure.css';
+import { chunkLoaded } from '../published/states';
+
+chunkLoaded('hud-measure');
 
 const RUN_MS = 5000;
 const REST_MS = 2000;
