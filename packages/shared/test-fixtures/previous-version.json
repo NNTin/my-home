@@ -1,0 +1,8 @@
+{
+  "Actor": ["owner", "agent", "system"],
+  "ActorSource": ["identity", "declared", "default"],
+  "UseKind": ["placement", "opening", "home"],
+  "HistoryAction": ["create", "update", "remove", "restore", "undo", "import"],
+  "SubjectKind": ["type", "use"],
+  "PlacementMounting": ["floor", "wall", "ceiling"]
+}

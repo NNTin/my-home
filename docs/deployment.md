@@ -245,6 +245,15 @@ Rollbacks never undo migrations. Keep production migrations **forward-only and b
 previous api version: add columns and tables, backfill, and drop only in a later release, once no running version
 reads them.
 
+The same holds for the values a release writes. The release job runs before the new pods, and the api of the
+version before validates its responses: a row with a value it does not know makes it fail. Two tests hold this
+(`apps/api/test/previous-version.test.ts`, `packages/shared/src/model/previous-version.test.ts`):
+`packages/shared/test-fixtures/previous-version.json` lists, for each enum that a row stores and a response
+returns, the values the version before reads; a release of this version, run on a database with a changed and a
+removed placement, must write nothing outside the list, and no listed value may leave its enum. A new value
+takes two pull requests: the first adds it to the enum, the second writes it and adds it to the list, once the
+first is deployed.
+
 A rollback deploys the older commit's `data/homes` too: its release job syncs those files. A rollback to a release
 from **before the release job** (when production ran only `dist/migrate.js`) keeps the newer home
 document, which that release may not parse (its `GET /api/homes/:id` then fails). Re-deploy forward instead.
