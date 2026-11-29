@@ -50,6 +50,9 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,6 +68,16 @@ jobs:
       - name: The pull request's title is a conventional commit message
         if: github.event_name == 'pull_request'
         run: node tools/commits/check-message.mjs --event "$GITHUB_EVENT_PATH"
+      - name: Goldens changed by another module are named in the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/pr-body.md"
+          node tools/goldens/check-named.mjs --diff "$BASE" "$HEAD" --body "$RUNNER_TEMP/pr-body.md"
       - name: Shellcheck the skill scripts
         run: shellcheck -x -P SCRIPTDIR .claude/skills/*/scripts/*.sh .claude/skills/*/tests/*.sh
       - run: for t in .claude/skills/*/tests/*.test.sh; do "$t"; done
