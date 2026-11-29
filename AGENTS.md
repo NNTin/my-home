@@ -20,7 +20,6 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - `pnpm lint`, `pnpm format`, `pnpm typecheck`
 - One package's tests: `pnpm --filter @my-home/web exec vitest run <files>`
 - Goldens: `pnpm goldens:update`
-- After a schema change: `pnpm schema:generate` (HomeModel), `pnpm db:generate` (Drizzle); commit what they write
 
 ## This machine
 
