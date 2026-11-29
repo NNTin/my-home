@@ -226,7 +226,8 @@ matrix, finish and tint, material settings, shadow flags, in draw order) with th
 everything the renderer is given; how it is merged into meshes is not recorded. **A design change updates the
 goldens in the same PR and says so**: run `pnpm goldens:update` and review the diff (one line per solid). A refactor must leave them unchanged. A piece of another family may use a shared helper
 (`catalog/cabinet.ts`): changing one changes that family's goldens too, so read `git diff --stat` of `__golden__`
-before a commit. A new type changes no golden until a home or the furniture list uses it (the furniture
+before a commit. CI's `check` job fails until the pull request's description names each type whose goldens
+changed while its own module did not (`tools/goldens/check-named.mjs`). A new type changes no golden until a home or the furniture list uses it (the furniture
 golden lists every furniture type, so a new furniture type adds its lines). `triangles.json` beside them
 lists the triangles of every type; a new type adds its line.
 
