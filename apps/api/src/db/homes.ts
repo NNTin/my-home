@@ -1,5 +1,7 @@
 import { HomeModel, HOME_SCHEMA_VERSION, type HomeSummary } from '@my-home/shared';
 import { asc, eq } from 'drizzle-orm';
+import { notFound } from '../core/errors';
+import type { TxOf } from '../write';
 import type { Db } from './types';
 import { homes, type HomeRow } from './schema';
 
@@ -18,6 +20,11 @@ const columns = (model: HomeModel) => ({
   schemaVersion: HOME_SCHEMA_VERSION,
   model,
 });
+
+export async function requireHome(db: Db | TxOf<Db>, homeId: string) {
+  const [row] = await db.select({ id: homes.id }).from(homes).where(eq(homes.id, homeId));
+  if (!row) throw notFound('Home', homeId);
+}
 
 export function homeStore(db: Db) {
   return {

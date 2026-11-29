@@ -1,0 +1,122 @@
+import type { SQL } from 'drizzle-orm';
+import type { AnyPgColumn, PgDatabase, PgQueryResultHKT, PgTable } from 'drizzle-orm/pg-core';
+import { conflict, type HttpProblem } from '../core/errors';
+
+export type AnyDb = PgDatabase<PgQueryResultHKT, Record<string, unknown>>;
+export type TxOf<D extends AnyDb> = Parameters<Parameters<D['transaction']>[0]>[0];
+
+type Row<T extends PgTable> = T['$inferSelect'];
+type Insert<T extends PgTable> = T['$inferInsert'];
+
+export const atomically = <D extends AnyDb, R>(
+  db: D,
+  run: (tx: TxOf<D>) => Promise<R>,
+): Promise<R> => db.transaction((tx) => run(tx as TxOf<D>));
+
+export const snapshot = <D extends AnyDb, R>(db: D, run: (tx: TxOf<D>) => Promise<R>): Promise<R> =>
+  db.transaction((tx) => run(tx as TxOf<D>), {
+    isolationLevel: 'repeatable read',
+    accessMode: 'read only',
+  });
+
+export async function lockRows<T extends PgTable>(
+  tx: AnyDb,
+  table: T,
+  where: SQL | undefined,
+): Promise<Row<T>[]> {
+  const rows = await tx
+    .select()
+    .from(table as PgTable)
+    .where(where)
+    .for('update');
+  return rows as Row<T>[];
+}
+
+export async function insertIfAbsent<T extends PgTable>(
+  tx: AnyDb,
+  table: T,
+  values: Insert<T> | Insert<T>[],
+): Promise<Row<T>[]> {
+  const rows = await tx
+    .insert(table as PgTable)
+    .values(values as Insert<PgTable>)
+    .onConflictDoNothing()
+    .returning();
+  return rows as Row<T>[];
+}
+
+type Versioned = PgTable & { version: AnyPgColumn; updatedAt: AnyPgColumn };
+export type VersionedRow<T extends Versioned> = Row<T> & { version: number };
+
+export type Change<T extends Versioned> =
+  | { same: true }
+  | { insert: Insert<T> }
+  | { set: Partial<Omit<Insert<T>, 'version' | 'updatedAt'>> };
+
+interface RowWrite<X, T extends Versioned> {
+  table: T;
+  row: SQL;
+  words: { is: string; was: string };
+  record: (tx: X, before: VersionedRow<T> | undefined, after: VersionedRow<T>) => Promise<unknown>;
+}
+
+export interface LockedWrite<X, T extends Versioned> extends RowWrite<X, T> {
+  current: VersionedRow<T> | undefined;
+  change: Change<T>;
+  at?: Date;
+}
+
+export async function writeLocked<X extends AnyDb, T extends Versioned>(
+  tx: X,
+  write: LockedWrite<X, T>,
+): Promise<VersionedRow<T> | undefined> {
+  const { current, change } = write;
+  const currentVersion = current?.version ?? 0;
+  if ('same' in change) return current;
+  let written: VersionedRow<T> | undefined;
+  if ('insert' in change) {
+    [written] = (await insertIfAbsent(tx, write.table, change.insert)) as VersionedRow<T>[];
+  } else {
+    const rows = await tx
+      .update(write.table as PgTable)
+      .set({ ...change.set, version: currentVersion + 1, updatedAt: write.at ?? new Date() })
+      .where(write.row)
+      .returning();
+    written = rows[0] as VersionedRow<T> | undefined;
+  }
+  if (!written) {
+    throw conflict(
+      `Version ${currentVersion} is stale: ${write.words.was} just created; reload and retry`,
+      { currentVersion: 1, conflicts: ['version'] },
+    );
+  }
+  await write.record(tx, current, written);
+  return written;
+}
+
+export interface VersionedWrite<D extends AnyDb, T extends Versioned> extends RowWrite<TxOf<D>, T> {
+  expected: number | undefined;
+  within: (tx: TxOf<D>) => Promise<void>;
+  absent: 'first write' | (() => HttpProblem);
+  check?: (current: VersionedRow<T>) => void;
+  change: (current: VersionedRow<T> | undefined, tx: TxOf<D>) => Change<T> | Promise<Change<T>>;
+}
+
+export const versionedWrite = <D extends AnyDb, T extends Versioned>(
+  db: D,
+  write: VersionedWrite<D, T>,
+): Promise<VersionedRow<T> | undefined> =>
+  atomically(db, async (tx) => {
+    await write.within(tx);
+    const [current] = (await lockRows(tx, write.table, write.row)) as VersionedRow<T>[];
+    if (!current && write.absent !== 'first write') throw write.absent();
+    if (current) write.check?.(current);
+    const currentVersion = current?.version ?? 0;
+    if (write.expected !== undefined && write.expected !== currentVersion) {
+      throw conflict(
+        `Version ${write.expected} is stale: ${write.words.is} at version ${currentVersion}; reload and retry`,
+        { currentVersion, conflicts: ['version'] },
+      );
+    }
+    return writeLocked(tx, { ...write, current, change: await write.change(current, tx) });
+  });

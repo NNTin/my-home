@@ -112,6 +112,37 @@ Every write runs in **one transaction** with its history row, and bumps the use'
 version it read; a stale one is a `409` (`Conflict`: `currentVersion`, `conflicts`). A write that changes
 nothing (the same params, name or position again) writes nothing: no new version, no history.
 
+### The write path
+
+One module holds every transaction, row lock and conflict clause of the api: `apps/api/src/write/index.ts`. A
+store states what changes and the module does the rest, in this order:
+
+1. opens the transaction;
+2. runs the store's scope check, `within` (the home is there: `requireHome`), so a row of another home is never
+   read or written;
+3. locks the row (`select … for update`);
+4. refuses a row that is not there, unless the store says a missing row is the first write;
+5. compares the version the caller read with the row's (`0` when there is none): a stale one is a `Conflict`;
+6. asks the store for the change: nothing, an insert or the columns to set;
+7. writes it. An update bumps `version` and `updatedAt`. An insert is `on conflict do nothing`: of two first
+   writes at once one wins, and the other finds nothing inserted and gets the same `Conflict`
+   (`currentVersion: 1`);
+8. writes the history row the store describes (`record`), in the same transaction.
+
+`versionedWrite` takes all of this as one object, and each part is a required field: a store cannot leave a step
+out. One part is optional, `check`: what a store refuses before the version is compared (a placement in the
+trash).
+
+The parts are also there alone, for a write that is not one versioned row:
+
+| Function         | What it is for                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `atomically`     | a transaction                                                                             |
+| `snapshot`       | a read-only transaction at one point in time (an export)                                  |
+| `lockRows`       | `select … for update` (the rows of a home before the seed is applied)                     |
+| `insertIfAbsent` | `insert … on conflict do nothing` (an issued id, a link)                                  |
+| `writeLocked`    | steps 6 to 8 on a row that is locked already (each row of a seed, the row an undo resets) |
+
 ### Failures
 
 A request the api refuses says what the refusal means in its body, in `kind`. The schemas are in
