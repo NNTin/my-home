@@ -63,7 +63,8 @@ tests included, with `scope/scope.ts` as the only file outside it. Each message 
 | `stale-async/no-disable`                                         | an `eslint-disable` of a `react-hooks` or `stale-async` rule                |
 | `@typescript-eslint/no-floating-promises`, `no-misused-promises` | a promise nobody waits for; an `async` function where none is expected      |
 
-The two type-aware rules run in `pnpm lint` (CI's `check` job), not in the commit hook: they double a lint run.
-`.husky/pre-commit` switches them off with `MY_HOME_LINT_TYPES=off`.
+The two type-aware rules have a configuration of their own, `eslint.types.config.js`, which `pnpm lint` runs
+after the main one (CI's `check` job). The commit hook and the editors read `eslint.config.js` only: type
+information doubles a lint run, and it cannot read a file that is not on disk.
 
 A test never waits for real time: `vi.useFakeTimers()` and `vi.advanceTimersByTimeAsync(ms)`.

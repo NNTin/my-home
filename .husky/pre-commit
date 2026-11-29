@@ -1,1 +1,1 @@
-MY_HOME_LINT_TYPES=off pnpm exec lint-staged
+pnpm exec lint-staged

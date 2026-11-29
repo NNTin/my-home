@@ -19,22 +19,6 @@ const PAGE_GLOBALS = {
   'walk-smoke.mjs': ['document'],
 };
 
-const TYPE_AWARE =
-  process.env.MY_HOME_LINT_TYPES === 'off'
-    ? []
-    : [
-        {
-          files: ['apps/web/src/**/*.{ts,tsx}'],
-          languageOptions: {
-            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-          },
-          rules: {
-            '@typescript-eslint/no-floating-promises': 'warn',
-            '@typescript-eslint/no-misused-promises': 'warn',
-          },
-        },
-      ];
-
 export default tseslint.config(
   {
     ignores: [
@@ -144,7 +128,6 @@ export default tseslint.config(
     plugins: { 'stale-async': staleAsync },
     rules: Object.fromEntries(STALE_ASYNC_RULES.map((rule) => [rule, 'warn'])),
   },
-  ...TYPE_AWARE,
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     ignores: ['packages/sakuga-vfx/**'],

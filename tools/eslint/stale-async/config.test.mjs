@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
@@ -11,8 +12,10 @@ const TYPE_AWARE = [
   '@typescript-eslint/no-misused-promises',
 ];
 
-const levels = async (file, rules) => {
-  const config = await eslint.calculateConfigForFile(`${root}/${file}`);
+const typed = new ESLint({ cwd: root, overrideConfigFile: `${root}/eslint.types.config.js` });
+
+const levels = async (file, rules, from = eslint) => {
+  const config = await from.calculateConfigForFile(`${root}/${file}`);
   return rules.map((rule) => config.rules?.[rule]?.[0] ?? 0);
 };
 
@@ -25,7 +28,10 @@ describe('the stale-async rules in the configuration', () => {
       'apps/web/src/scope/useRuns.ts',
       'apps/web/src/scope/scope.test.ts',
     ]) {
-      const found = await levels(file, [...STALE_ASYNC_RULES, ...TYPE_AWARE]);
+      const found = [
+        ...(await levels(file, STALE_ASYNC_RULES)),
+        ...(await levels(file, TYPE_AWARE, typed)),
+      ];
       assert.ok(
         found.every((level) => level !== 0),
         `${file}: ${found.join(' ')}`,
@@ -43,6 +49,14 @@ describe('the stale-async rules in the configuration', () => {
     assert.equal(blocks.length, 1);
     assert.deepEqual(blocks[0].files, ['apps/web/src/**/*.{ts,tsx}']);
     assert.deepEqual(blocks[0].ignores, ['apps/web/src/scope/scope.ts']);
+  });
+
+  it('keep type information out of the configuration the commit hook and the editors read', async () => {
+    assert.deepEqual(await levels('apps/web/src/Viewer.tsx', TYPE_AWARE), [0, 0]);
+    const config = await eslint.calculateConfigForFile(`${root}/apps/web/src/Viewer.tsx`);
+    assert.equal(config.languageOptions.parserOptions?.projectService, undefined);
+    const { scripts } = JSON.parse(readFileSync(`${root}/package.json`, 'utf8'));
+    assert.match(scripts.lint, /eslint -c eslint\.types\.config\.js apps\/web\/src/);
   });
 
   it('are not for the api or the tools', async () => {
