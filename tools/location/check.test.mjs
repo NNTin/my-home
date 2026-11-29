@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { addedLines, linesFor, scan } from './check.mjs';
+import { addedLines, eventLines, linesFor, scan } from './check.mjs';
 import { findings } from './patterns.mjs';
 
 const script = fileURLToPath(new URL('./check.mjs', import.meta.url));
@@ -95,12 +95,24 @@ describe('the lines it reads', () => {
     assert.equal(scan(addedLines(diff))[0].includes(OCEAN), false);
   });
 
-  it("reads a pull request's title and body from the environment", () => {
-    const lines = linesFor(root, ['--env', 'TITLE', 'BODY'], { TITLE: 't', BODY: `a\n${OCEAN}` });
-    assert.deepEqual(
-      scan(lines).map((line) => line.split('  ')[0]),
-      ['BODY:2'],
+  it("reads a pull request's title and body from the event file", () => {
+    const event = path.join(
+      mkdtempSync(path.join(tmpdir(), 'check-location-event-')),
+      'event.json',
     );
+    writeFileSync(event, JSON.stringify({ pull_request: { title: 't', body: `a\n${OCEAN}` } }));
+    assert.deepEqual(
+      scan(linesFor(root, ['--event', event])).map((line) => line.split('  ')[0]),
+      ['pull request body:2'],
+    );
+    rmSync(path.dirname(event), { recursive: true, force: true });
+  });
+
+  it('reads an event without a body', () => {
+    assert.deepEqual(eventLines({ pull_request: { title: 't', body: null } }), [
+      { where: 'pull request title:1', text: 't' },
+      { where: 'pull request body:1', text: '' },
+    ]);
   });
 
   it('passes the repository as it is', () => {

@@ -42,26 +42,29 @@ const tracked = (repo) =>
         .map((text, index) => ({ where: `${file}:${index + 1}`, text }));
     });
 
-export const linesFor = (repo, args, env = process.env) => {
+const textLines = (name, text) =>
+  (text ?? '').split('\n').map((line, index) => ({ where: `${name}:${index + 1}`, text: line }));
+
+export const eventLines = (event) => [
+  ...textLines('pull request title', event.pull_request?.title),
+  ...textLines('pull request body', event.pull_request?.body),
+];
+
+export const linesFor = (repo, args) => {
   const [mode, ...rest] = args;
   if (mode === '--diff' && rest.length === 2) return diffOf(repo, [`${rest[0]}...${rest[1]}`]);
   if (mode === '--staged') return diffOf(repo, ['--cached']);
   if (mode === '--all' && rest.length === 0) return tracked(repo);
-  if (mode === '--env' && rest.length > 0)
-    return rest.flatMap((name) =>
-      (env[name] ?? '').split('\n').map((text, index) => ({ where: `${name}:${index + 1}`, text })),
-    );
+  if (mode === '--event' && rest.length === 1)
+    return eventLines(JSON.parse(readFileSync(rest[0], 'utf8')));
   return undefined;
 };
 
-export const main = (
-  args,
-  { error = console.error, log = console.log, env = process.env } = {},
-) => {
+export const main = (args, { error = console.error, log = console.log } = {}) => {
   const repo = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim();
-  const lines = linesFor(repo, args, env);
+  const lines = linesFor(repo, args);
   if (lines === undefined) {
-    error('usage: check.mjs --diff <base> <head> | --staged | --all | --env <NAME>...');
+    error('usage: check.mjs --diff <base> <head> | --staged | --all | --event <event.json>');
     return 2;
   }
   const found = scan(lines);
