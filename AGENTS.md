@@ -68,7 +68,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 - Never write the house's address or location (coordinates, map links, tile ids, place names) in the repo or on GitHub.
 - Never delete or purge photos or photo requests.
-- Name photos by id; never commit or upload one, nor a smoke's screenshot.
+- Name photos by id; never upload one, nor a smoke's screenshot.
 - Ask for a photo with `photo-requests.sh` instead of guessing.
 
 ## Environments
