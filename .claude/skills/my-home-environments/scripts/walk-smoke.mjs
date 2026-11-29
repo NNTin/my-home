@@ -416,15 +416,13 @@ async function smoke(out) {
         'the figure to walk 1.2 m, or to stop against what is in its path',
         figureCondition(
           (f, [x, z, quietMs], state) => {
-            const shown = `${f.x.toFixed(2)},${f.z.toFixed(2)}`;
             const now = performance.now();
-            if (state.shown !== shown) {
-              state.moved = state.shown !== undefined;
-              state.shown = shown;
+            const away = Math.hypot(f.x - x, f.z - z);
+            if (state.furthest === undefined || away >= state.furthest + 0.01) {
+              state.furthest = away;
               state.since = now;
             }
-            const stopped = Boolean(state.moved) && now - state.since >= quietMs;
-            return Math.hypot(f.x - x, f.z - z) >= 1.2 || stopped;
+            return away >= 1.2 || now - state.since >= quietMs;
           },
           [restored.x, restored.z, QUIET_MS],
         ),
