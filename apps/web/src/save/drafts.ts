@@ -58,6 +58,7 @@ export function draftQueue<D, R>(options: DraftQueueOptions<D, R>): DraftQueue<D
         async run() {
           const result = await options.save(sent.draft);
           leave(sent);
+          stopped = undefined;
           options.saved?.(result, sent.draft, waiting === undefined);
         },
         async changed(failure) {

@@ -143,6 +143,33 @@ describe('the draft queue', () => {
     sent[1]!.answer();
     await queue.flush();
     expect(saved).toEqual([['good', true]]);
+    expect(queue.state).toEqual({ status: 'saved' });
+  });
+
+  it('says saved when a newer draft is saved after the one before it met a conflict', async () => {
+    const { queue, sent, changed, saved } = setup<string>();
+    queue.edit('old');
+    queue.edit('new');
+    sent[0]!.fail(failed(409));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(changed).toEqual(['old']);
+    expect(queue.state.status).toBe('saving');
+    sent[1]!.answer();
+    await queue.flush();
+    expect(saved).toEqual([['new', true]]);
+    expect(queue.state).toEqual({ status: 'saved' });
+  });
+
+  it('keeps saying rejected when the newer draft is refused too', async () => {
+    const { queue, sent, refused } = setup<string>();
+    queue.edit('bad');
+    queue.edit('worse');
+    sent[0]!.fail(failed(400));
+    await vi.advanceTimersByTimeAsync(0);
+    sent[1]!.fail(failed(422));
+    await queue.flush();
+    expect(refused).toEqual(['bad', 'worse']);
+    expect(queue.state).toEqual({ status: 'rejected', error: 'failed: 422' });
   });
 
   it('stops on a conflict and on a row that is gone, and tells the owner to reload', async () => {
