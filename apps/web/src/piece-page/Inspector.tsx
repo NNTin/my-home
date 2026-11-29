@@ -1,6 +1,6 @@
 import { Line, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'react';
 import { Vector3 } from 'three';
 import type { Vec3 } from '../geom/types';
 import { PartsMesh } from '../scene/PartsMesh';
@@ -70,9 +70,12 @@ function Framer({
   const key = [...bounds.min, ...bounds.max].map((n) => n.toFixed(4)).join(',');
   const placed = useRef(false);
 
-  useEffect(() => {
+  const extent = useEffectEvent(() => {
     const center = new Vector3(...bounds.min).add(new Vector3(...bounds.max)).multiplyScalar(0.5);
-    const radius = Math.max(new Vector3(...bounds.max).distanceTo(center), 0.1);
+    return { center, radius: Math.max(new Vector3(...bounds.max).distanceTo(center), 0.1) };
+  });
+  useEffect(() => {
+    const { center, radius } = extent();
     const frame = (from?: Vector3) => {
       const { camera, size, invalidate } = get();
       const direction =
@@ -101,7 +104,6 @@ function Framer({
     return () => {
       resetRef.current = undefined;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- frames the piece again only for a new key or view
   }, [key, controls, get, resetRef, view]);
   return null;
 }

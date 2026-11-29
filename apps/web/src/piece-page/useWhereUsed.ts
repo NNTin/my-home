@@ -1,5 +1,6 @@
 import { isPlacedKind, type CatalogType, type HomeSummary } from '@my-home/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { inScope } from '../scope/scope';
 import { fetchHome, fetchHomes, photosApi, placementsApi, usesApi } from '../api';
 import type { HomeData } from './uses';
 
@@ -44,18 +45,20 @@ async function loadHome(type: CatalogType, home: HomeSummary, signal?: AbortSign
 export function useWhereUsed(type: CatalogType) {
   const [state, setState] = useState<WhereUsedState>({ status: 'loading' });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    (async () => {
-      const { items } = await fetchHomes(signal);
-      const homes = await Promise.all(items.map((home) => loadHome(type, home, signal)));
-      if (!signal.aborted) setState({ status: 'ready', homes });
-    })().catch((err: unknown) => {
-      if (!signal.aborted) setState({ status: 'error', message: message(err) });
-    });
-    return () => controller.abort();
-  }, [type]);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        const { signal } = scope;
+        try {
+          const { items } = await fetchHomes(signal);
+          const homes = await Promise.all(items.map((home) => loadHome(type, home, signal)));
+          if (!scope.ended) setState({ status: 'ready', homes });
+        } catch (err) {
+          if (!scope.ended) setState({ status: 'error', message: message(err) });
+        }
+      }),
+    [type],
+  );
 
   const turns = useRef(new Map<string, number>());
   const reload = useCallback(

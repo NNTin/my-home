@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { inScope } from '../scope/scope';
 import {
   chunkSize,
   gateDenoiser,
@@ -33,79 +34,85 @@ export function Gate({ inputs }: { inputs: GateInputs }) {
   useEffect(() => {
     const target = host.current;
     if (!target) return;
-    const controller = new AbortController();
-    const { signal } = controller;
     const urls: string[] = [];
     const finished: GateResult[] = [];
-    void (async () => {
-      setStatus({ view: 'denoiser', text: 'Loading', backdrop: '#ffffff' });
-      const [names, commit, denoiser] = await Promise.all([
-        graphicsNames(),
-        releaseCommit(signal),
-        gateDenoiser(settings.weights),
-      ]);
-      if (signal.aborted) return;
-      await runGate(
-        target,
-        settings,
-        measured,
-        denoiser.source,
-        {
-          status: setStatus,
-          result(result) {
-            finished.push(result);
-            const url = result.image && URL.createObjectURL(result.image);
-            const rawUrl = result.raw && URL.createObjectURL(result.raw);
-            for (const made of [url, rawUrl]) if (made) urls.push(made);
-            setResults((list) => [
-              ...list,
-              { ...result, ...(url && { url }), ...(rawUrl && { rawUrl }) },
-            ]);
+    return inScope(async (scope) => {
+      const { signal } = scope;
+      scope.onEnd(() => {
+        for (const url of urls) URL.revokeObjectURL(url);
+      });
+      try {
+        setStatus({ view: 'denoiser', text: 'Loading', backdrop: '#ffffff' });
+        const [names, commit, denoiser] = await Promise.all([
+          graphicsNames(),
+          releaseCommit(signal),
+          gateDenoiser(settings.weights),
+        ]);
+        if (signal.aborted) return;
+        await runGate(
+          target,
+          settings,
+          measured,
+          denoiser.source,
+          {
+            status: setStatus,
+            result(result) {
+              finished.push(result);
+              const url = result.image && URL.createObjectURL(result.image);
+              const rawUrl = result.raw && URL.createObjectURL(result.raw);
+              for (const made of [url, rawUrl]) if (made) urls.push(made);
+              setResults((list) => [
+                ...list,
+                { ...result, ...(url && { url }), ...(rawUrl && { rawUrl }) },
+              ]);
+            },
           },
-        },
-        signal,
-      );
-      if (signal.aborted) return;
-      const chunks = await Promise.all(
-        CHUNKS.map(async (name) => ({ name, size: await chunkSize(name) })),
-      );
-      if (signal.aborted) return;
-      const context: GateContext = {
-        commit,
-        time: new Date(),
-        browser: navigator.userAgent,
-        ...names,
-        width: settings.width,
-        height: settings.height,
-        samples: settings.samples,
-        bounces: settings.bounces,
-        limit: settings.limit,
-        kernel: settings.megakernel ? 'megakernel' : 'wavefront',
-        denoiser: denoiser.text,
-        chunks,
-      };
-      setReport(
-        gateReport(
-          context,
-          finished.map((r) => r.measurement),
-        ),
-      );
-      setStatus(undefined);
-    })().catch((error: unknown) => {
-      if (!signal.aborted) setFailure(error instanceof Error ? error.message : String(error));
+          signal,
+        );
+        if (signal.aborted) return;
+        const chunks = await Promise.all(
+          CHUNKS.map(async (name) => ({ name, size: await chunkSize(name) })),
+        );
+        if (signal.aborted) return;
+        const context: GateContext = {
+          commit,
+          time: new Date(),
+          browser: navigator.userAgent,
+          ...names,
+          width: settings.width,
+          height: settings.height,
+          samples: settings.samples,
+          bounces: settings.bounces,
+          limit: settings.limit,
+          kernel: settings.megakernel ? 'megakernel' : 'wavefront',
+          denoiser: denoiser.text,
+          chunks,
+        };
+        setReport(
+          gateReport(
+            context,
+            finished.map((r) => r.measurement),
+          ),
+        );
+        setStatus(undefined);
+      } catch (error) {
+        if (!signal.aborted) setFailure(error instanceof Error ? error.message : String(error));
+      }
     });
-    return () => {
-      controller.abort();
-      for (const url of urls) URL.revokeObjectURL(url);
-    };
   }, [settings, measured]);
 
   const copy = () => {
-    if (!report) return;
-    void navigator.clipboard?.writeText(report).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
+    const written = report && navigator.clipboard?.writeText(report);
+    if (!written) return;
+    const told = async () => {
+      try {
+        await written;
+      } catch {
+        return setCopied(false);
+      }
+      setCopied(true);
+    };
+    void told();
   };
 
   return (

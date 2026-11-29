@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { inScope } from '../scope/scope';
 import { catalogApi } from '../api';
 
 export type Usage =
@@ -8,15 +9,17 @@ export type Usage =
 
 export function useUsage(): Usage {
   const [usage, setUsage] = useState<Usage>({ status: 'loading' });
-  useEffect(() => {
-    const controller = new AbortController();
-    catalogApi
-      .usage(controller.signal)
-      .then(({ counts }) => setUsage({ status: 'ready', counts }))
-      .catch(() => {
-        if (!controller.signal.aborted) setUsage({ status: 'error' });
-      });
-    return () => controller.abort();
-  }, []);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        try {
+          const { counts } = await catalogApi.usage(scope.signal);
+          if (!scope.ended) setUsage({ status: 'ready', counts });
+        } catch {
+          if (!scope.ended) setUsage({ status: 'error' });
+        }
+      }),
+    [],
+  );
   return usage;
 }

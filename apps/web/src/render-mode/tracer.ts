@@ -7,6 +7,7 @@ import {
 } from 'three-gpu-pathtracer/webgpu';
 import { checkpoints } from './measure';
 import type { TraceScene } from './traceScene';
+import { latestWins } from '../scope/scope';
 
 export type Weights = 'small' | 'default';
 
@@ -47,6 +48,14 @@ export interface TraceCheckpoint {
 
 const DENOISERS = new Map<Weights, Promise<DenoiserSource>>();
 
+async function forgottenIfItFails(weights: Weights, loading: Promise<DenoiserSource>) {
+  try {
+    await loading;
+  } catch {
+    DENOISERS.delete(weights);
+  }
+}
+
 export function loadDenoiser(
   weights: Weights = 'small',
   now: () => number = () => performance.now(),
@@ -68,7 +77,7 @@ export function loadDenoiser(
       };
     })();
     DENOISERS.set(weights, loading);
-    loading.catch(() => DENOISERS.delete(weights));
+    void forgottenIfItFails(weights, loading);
   }
   return loading;
 }
@@ -76,7 +85,7 @@ export function loadDenoiser(
 export class Trace {
   private readonly tracer: WebGPUPathTracer;
   private denoiser: OIDNDenoiser | undefined;
-  private frame = 0;
+  private readonly frames = latestWins();
   private stopped = false;
   private finishing = false;
   private ahead: number[] = [];
@@ -193,14 +202,14 @@ export class Trace {
     this.tracer.pause = false;
     this.tracer.setScene(built.scene, camera);
     this.stopped = false;
-    cancelAnimationFrame(this.frame);
+    const frames = this.frames.start();
     const step = () => {
       if (this.stopped) return;
       this.tracer.renderSample();
       if (this.pending !== undefined) this.checkpoint(this.pending);
-      if (!this.stopped) this.frame = requestAnimationFrame(step);
+      if (!this.stopped) frames.frame(step);
     };
-    this.frame = requestAnimationFrame(step);
+    frames.frame(step);
   }
 
   private checkpoint(samples: number) {
@@ -263,7 +272,7 @@ export class Trace {
     this.stopped = true;
     this.finishing = false;
     this.tracer.pause = true;
-    cancelAnimationFrame(this.frame);
+    this.frames.end();
   }
 
   get running(): boolean {

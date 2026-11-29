@@ -15,6 +15,7 @@ import {
 import { PART_FINISH, partItems, partShape } from '../builder/drawList';
 import type { Part } from '../catalog/types';
 import { finishMaterials } from '../finishes/materials';
+import { createScope } from '../scope/scope';
 import { batches, shapeGeometry } from '../scene/batches';
 
 export const THUMBNAIL_SIZE = 256;
@@ -75,14 +76,14 @@ async function finishMeshes(parts: readonly Part[]): Promise<Mesh[]> {
   const set = finishMaterials('phone');
   for (const item of items) set.textures.request(item.finish);
   if (set.textures.pending > 0) {
+    const wait = createScope();
     await new Promise<void>((resolve) => {
       const done = () => {
-        clearTimeout(timer);
-        stop();
+        wait.end();
         resolve();
       };
-      const timer = setTimeout(done, TEXTURE_WAIT_MS);
-      const stop = set.textures.subscribe(() => set.textures.pending === 0 && done());
+      wait.after(TEXTURE_WAIT_MS, done);
+      wait.onEnd(set.textures.subscribe(() => set.textures.pending === 0 && done()));
     });
   }
   return batches(items).map((b) => new Mesh(b.geometry, set.material(b.finish, b.material)));

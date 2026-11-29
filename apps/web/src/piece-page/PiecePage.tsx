@@ -9,6 +9,7 @@ import {
   type TypeId,
 } from '@my-home/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { inScope } from '../scope/scope';
 import { previewContext } from '../catalog-page/preview';
 import { pieces } from '../catalog/registry';
 import { useLayoutMode } from '../hud/useLayoutMode';
@@ -70,14 +71,18 @@ const sharedOverrides = (type: CatalogType) =>
 const ADDRESS_DELAY = 400;
 
 function useSharedOverrides(type: CatalogType, overrides: ParamValues) {
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const query = { ...keptQuery(), p: encodeOverrides(overrides) };
-      const to = href({ page: 'piece', kind: type.kind, typeId: type.id }, query);
-      navigate(to + window.location.hash, { replace: true });
-    }, ADDRESS_DELAY);
-    return () => window.clearTimeout(timer);
-  }, [type, overrides]);
+  useEffect(
+    () =>
+      inScope(
+        (scope) =>
+          void scope.after(ADDRESS_DELAY, () => {
+            const query = { ...keptQuery(), p: encodeOverrides(overrides) };
+            const to = href({ page: 'piece', kind: type.kind, typeId: type.id }, query);
+            navigate(to + window.location.hash, { replace: true });
+          }),
+      ),
+    [type, overrides],
+  );
 }
 
 type RequestedUse = Omit<OpenUse, 'homeId'> & { homeId?: string };
@@ -156,8 +161,7 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
       setRequested(next);
       setDraft(undefined);
     };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    return inScope((scope) => void scope.listen(window, 'hashchange', onHash));
   }, []);
   useEffect(() => {
     if (!open || scrollTo.current !== open.useId) return;
