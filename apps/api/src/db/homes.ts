@@ -1,7 +1,7 @@
 import { HomeModel, HOME_SCHEMA_VERSION, type HomeSummary } from '@my-home/shared';
 import { asc, eq } from 'drizzle-orm';
 import { notFound } from '../core/errors';
-import type { TxOf } from '../write';
+import { insertIfAbsent, type TxOf } from '../write';
 import type { Db } from './types';
 import { homes, type HomeRow } from './schema';
 
@@ -49,11 +49,7 @@ export function homeStore(db: Db) {
     },
 
     async insert(model: HomeModel): Promise<boolean> {
-      const rows = await db
-        .insert(homes)
-        .values({ id: model.id, ...columns(model) })
-        .onConflictDoNothing({ target: homes.id })
-        .returning({ id: homes.id });
+      const rows = await insertIfAbsent(db, homes, { id: model.id, ...columns(model) });
       return rows.length > 0;
     },
 

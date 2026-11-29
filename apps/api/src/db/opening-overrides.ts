@@ -8,12 +8,14 @@ import {
 } from '@my-home/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import { gone, notFound, refused } from '../core/errors';
-import { lockRows, versionedWrite } from '../write';
+import { lockRows, versionedWrite, writeLocked } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { homeStore, requireHome } from './homes';
 import { validOverrides } from './placements';
 import { openingOverrides, type OpeningOverrideRow } from './userdata-schema';
+
+const WORDS = { is: 'the override is', was: 'the override was' };
 
 export const toOpeningOverride = (row: OpeningOverrideRow): OpeningOverride => ({
   homeId: row.homeId,
@@ -69,7 +71,7 @@ export function openingOverrideStore(db: Db) {
         table: openingOverrides,
         row: and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId))!,
         expected: input.version,
-        words: { is: 'the override is', was: 'the override was' },
+        words: WORDS,
         within: (tx) => requireHome(tx, homeId),
         absent: 'first write',
         change: (current) =>
@@ -101,12 +103,24 @@ export function openingOverrideStore(db: Db) {
       return row && { row, state: overrideState(row) };
     },
 
-    async applyState(tx: Tx, row: OpeningOverrideRow, state: UseState) {
-      const [updated] = await tx
-        .update(openingOverrides)
-        .set({ params: state.params, version: row.version + 1, updatedAt: new Date() })
-        .where(and(eq(openingOverrides.homeId, row.homeId), eq(openingOverrides.useId, row.useId)))
-        .returning();
+    async applyState(
+      tx: Tx,
+      row: OpeningOverrideRow,
+      state: UseState,
+      recorded: (
+        tx: Tx,
+        before: OpeningOverrideRow | undefined,
+        after: OpeningOverrideRow,
+      ) => Promise<unknown>,
+    ) {
+      const updated = await writeLocked(tx, {
+        table: openingOverrides,
+        row: and(eq(openingOverrides.homeId, row.homeId), eq(openingOverrides.useId, row.useId))!,
+        words: WORDS,
+        current: row,
+        change: { set: { params: state.params } },
+        record: recorded,
+      });
       return updated!;
     },
   };

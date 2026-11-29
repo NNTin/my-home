@@ -1,4 +1,5 @@
 import { count, eq } from 'drizzle-orm';
+import { atomically } from '../write';
 import type { Db } from './types';
 import { photoRequests, photos } from './media-schema';
 import { homes } from './schema';
@@ -20,7 +21,7 @@ export interface PurgeReport {
 }
 
 export async function purgeHome(db: Db, homeId: string): Promise<PurgeReport> {
-  return db.transaction(async (tx) => {
+  return atomically(db, async (tx) => {
     const removed: Record<string, number> = {};
     const del = async (name: string, run: () => Promise<{ id?: unknown }[]>) => {
       removed[name] = (await run()).length;

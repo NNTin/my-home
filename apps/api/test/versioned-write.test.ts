@@ -3,7 +3,9 @@ import {
   Gone,
   HomeSettings,
   ListHistoryResponse,
+  ListPlacementsResponse,
   OpeningOverride,
+  Placement,
 } from '@my-home/shared';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -165,5 +167,84 @@ describe('a versioned write', () => {
     expect(row!.params).toEqual(answers[0]!.statusCode === 200 ? { sashes: 2 } : { sashes: 1 });
     const rows = await ctx.database.db.select().from(history).where(eq(history.useId, use));
     expect(rows).toHaveLength(3);
+  });
+
+  describe('of a placement', () => {
+    const base = '/api/homes/mock-home/placements';
+    const place = async () =>
+      Placement.parse(
+        (
+          await inject('POST', base, {
+            typeId: 'furniture.bed',
+            levelId: 'souterrain',
+            position: { x: -3, z: 2.5 },
+          })
+        ).json(),
+      );
+    const patch = (id: string, version: number, width: number) =>
+      inject('PATCH', `${base}/${id}`, { version, params: { width } });
+    const read = async (id: string) =>
+      ListPlacementsResponse.parse(
+        (await inject('GET', `${base}?include=removed`)).json(),
+      ).items.find((p) => p.id === id)!;
+
+    it('gives two placements made at once two ids', async () => {
+      const [a, b] = await Promise.all([place(), place()]);
+      expect(a.id).not.toBe(b.id);
+      expect(a.name).not.toBe('');
+    });
+
+    it('lets one of two concurrent updates of one version win', async () => {
+      const bed = await place();
+      const answers = await Promise.all([patch(bed.id, 1, 1.8), patch(bed.id, 1, 2)]);
+      expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+      expect(Conflict.parse(answers.find((r) => r.statusCode === 409)!.json())).toMatchObject({
+        currentVersion: 2,
+        conflicts: ['version'],
+      });
+      expect((await read(bed.id)).version).toBe(2);
+      expect(await entries(bed.id)).toHaveLength(2);
+    });
+
+    it('lets one of an update and a removal of one version win', async () => {
+      const bed = await place();
+      const answers = await Promise.all([
+        patch(bed.id, 1, 1.8),
+        inject('DELETE', `${base}/${bed.id}?version=1`),
+      ]);
+      expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+      const now = await read(bed.id);
+      expect(now.version).toBe(2);
+      expect(now.removedAt === null).toBe(answers[0]!.statusCode === 200);
+      expect(await entries(bed.id)).toHaveLength(2);
+    });
+
+    it('keeps an undo and an update that race each other consistent', async () => {
+      const bed = await place();
+      expect((await patch(bed.id, 1, 1.8)).statusCode).toBe(200);
+      const [resize] = await entries(bed.id);
+      const answers = await Promise.all([
+        inject('POST', `/api/homes/mock-home/uses/${bed.id}/history/${resize!.id}/undo`),
+        patch(bed.id, 2, 2),
+      ]);
+      expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+      const now = await read(bed.id);
+      expect(now.version).toBe(3);
+      expect(now.params).toEqual(answers[0]!.statusCode === 200 ? {} : { width: 2 });
+      expect(await entries(bed.id)).toHaveLength(3);
+    });
+
+    it('refuses a placement of another home by its id', async () => {
+      const bed = await place();
+      const model = await readHomeFile(mockHomeFile);
+      await homeStore(ctx.database.db).upsert({ ...model, id: 'other-home' });
+      const foreign = await inject('PATCH', `/api/homes/other-home/placements/${bed.id}`, {
+        version: 1,
+        params: { width: 1.8 },
+      });
+      expect(foreign.statusCode).toBe(404);
+      expect(Gone.parse(foreign.json()).kind).toBe('gone');
+      expect((await read(bed.id)).version).toBe(1);
+    });
   });
 });

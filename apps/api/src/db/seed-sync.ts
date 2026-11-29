@@ -19,6 +19,7 @@ import {
   type UseState,
 } from '@my-home/shared';
 import { and, asc, eq, isNull } from 'drizzle-orm';
+import { atomically, insertIfAbsent, lockRows, writeLocked, type Change } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { overrideState } from './opening-overrides';
@@ -30,6 +31,7 @@ import {
   openingOverrides,
   placements,
   type NoteRow,
+  type PlacementRow,
 } from './userdata-schema';
 
 const LAYOUTS_SOURCE = 'layouts';
@@ -159,20 +161,41 @@ async function syncPlacements(
   changes: SeedChanges['placements'],
 ) {
   const homeId = model.id;
-  const rows = await tx
-    .select()
-    .from(placements)
-    .where(eq(placements.homeId, homeId))
-    .for('update');
-  const byId = new Map(rows.map((r) => [r.id, r]));
-  const wanted = new Set(seed.placements.map((p) => p.id));
   const now = new Date();
+  const rows = await lockRows(tx, placements, eq(placements.homeId, homeId));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const write = (
+    id: string,
+    current: PlacementRow | undefined,
+    change: Change<typeof placements>,
+    action: 'create' | 'update' | 'restore' | 'remove',
+  ) =>
+    writeLocked(tx, {
+      table: placements,
+      row: and(eq(placements.homeId, homeId), eq(placements.id, id))!,
+      words: { is: 'the use is', was: 'the use was' },
+      current,
+      change,
+      at: now,
+      record: (t, before, after) =>
+        recordHistory(t, {
+          homeId,
+          useId: id,
+          useKind: 'placement',
+          action,
+          actor,
+          before: before ? placementState(before) : null,
+          after: placementState(after),
+        }),
+    });
+  const wanted = new Set(seed.placements.map((p) => p.id));
 
   if (seed.placements.length > 0) {
-    await tx
-      .insert(issuedIds)
-      .values(seed.placements.map((p) => ({ homeId, id: p.id })))
-      .onConflictDoNothing();
+    await insertIfAbsent(
+      tx,
+      issuedIds,
+      seed.placements.map((p) => ({ homeId, id: p.id })),
+    );
   }
 
   for (const p of seed.placements) {
@@ -191,58 +214,24 @@ async function syncPlacements(
     };
     const row = byId.get(p.id);
     if (!row) {
-      const [inserted] = await tx
-        .insert(placements)
-        .values({ homeId, id: p.id, ...values })
-        .returning();
-      await recordHistory(tx, {
-        homeId,
-        useId: p.id,
-        useKind: 'placement',
-        action: 'create',
-        actor,
-        before: null,
-        after: placementState(inserted!),
-      });
+      await write(p.id, undefined, { insert: { homeId, id: p.id, ...values } }, 'create');
       changes.created.push(p.id);
       continue;
     }
-    const before = placementState(row);
-    if (row.typeId === p.typeId && sameJson(before, target)) continue;
-    const [updated] = await tx
-      .update(placements)
-      .set({ ...values, removedAt: null, version: row.version + 1, updatedAt: now })
-      .where(and(eq(placements.homeId, homeId), eq(placements.id, p.id)))
-      .returning();
+    if (row.typeId === p.typeId && sameJson(placementState(row), target)) continue;
     const restored = row.removedAt !== null;
-    await recordHistory(tx, {
-      homeId,
-      useId: p.id,
-      useKind: 'placement',
-      action: restored ? 'restore' : 'update',
-      actor,
-      before,
-      after: placementState(updated!),
-    });
+    await write(
+      p.id,
+      row,
+      { set: { ...values, removedAt: null } },
+      restored ? 'restore' : 'update',
+    );
     (restored ? changes.restored : changes.updated).push(p.id);
   }
 
   for (const row of rows) {
     if (wanted.has(row.id) || row.removedAt !== null) continue;
-    const [removed] = await tx
-      .update(placements)
-      .set({ removedAt: now, version: row.version + 1, updatedAt: now })
-      .where(and(eq(placements.homeId, homeId), eq(placements.id, row.id)))
-      .returning();
-    await recordHistory(tx, {
-      homeId,
-      useId: row.id,
-      useKind: 'placement',
-      action: 'remove',
-      actor,
-      before: placementState(row),
-      after: placementState(removed!),
-    });
+    await write(row.id, row, { set: { removedAt: now } }, 'remove');
     changes.removed.push(row.id);
   }
 }
@@ -254,31 +243,29 @@ async function syncOverrides(
   actor: HistoryActor,
   changes: SeedChanges['openingOverrides'],
 ) {
-  const rows = await tx
-    .select()
-    .from(openingOverrides)
-    .where(eq(openingOverrides.homeId, homeId))
-    .for('update');
+  const rows = await lockRows(tx, openingOverrides, eq(openingOverrides.homeId, homeId));
   const byId = new Map(rows.map((r) => [r.useId, r]));
   const wanted = new Set(seed.openingOverrides.map((o) => o.useId));
   const now = new Date();
-  const write = async (useId: string, typeId: string, params: Record<string, string | number>) => {
+  const write = (useId: string, typeId: string, params: Record<string, string | number>) => {
     const row = byId.get(useId);
-    const [written] = row
-      ? await tx
-          .update(openingOverrides)
-          .set({ typeId, params, version: row.version + 1, updatedAt: now })
-          .where(and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)))
-          .returning()
-      : await tx.insert(openingOverrides).values({ homeId, useId, typeId, params }).returning();
-    await recordHistory(tx, {
-      homeId,
-      useId,
-      useKind: 'opening',
-      action: 'update',
-      actor,
-      before: overrideState(row),
-      after: overrideState(written),
+    return writeLocked(tx, {
+      table: openingOverrides,
+      row: and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId))!,
+      words: { is: 'the override is', was: 'the override was' },
+      current: row,
+      change: row ? { set: { typeId, params } } : { insert: { homeId, useId, typeId, params } },
+      at: now,
+      record: (t, before, after) =>
+        recordHistory(t, {
+          homeId,
+          useId,
+          useKind: 'opening',
+          action: 'update',
+          actor,
+          before: overrideState(before),
+          after: overrideState(after),
+        }),
     });
   };
   for (const o of seed.openingOverrides) {
@@ -316,7 +303,7 @@ async function syncNotes(
       updatedAt: new Date(n.updatedAt),
       deletedAt: null,
     };
-    const [row] = await tx.select().from(notes).where(eq(notes.id, n.id)).for('update');
+    const [row] = await lockRows(tx, notes, eq(notes.id, n.id));
     if (!row) {
       await tx.insert(notes).values({ id: n.id, ...values });
       changes.created.push(n.id);
@@ -334,16 +321,11 @@ async function syncNotes(
     await tx.update(notes).set(values).where(eq(notes.id, n.id));
     changes.updated.push(n.id);
   }
-  const active = await tx
-    .select({ id: notes.id, subjectKind: notes.subjectKind, subjectId: notes.subjectId })
-    .from(notes)
-    .where(
-      and(
-        homeId === null ? isNull(notes.homeId) : eq(notes.homeId, homeId),
-        isNull(notes.deletedAt),
-      ),
-    )
-    .for('update');
+  const active = await lockRows(
+    tx,
+    notes,
+    and(homeId === null ? isNull(notes.homeId) : eq(notes.homeId, homeId), isNull(notes.deletedAt)),
+  );
   for (const { id, subjectKind, subjectId } of active) {
     if (ids.has(id)) continue;
     if (scope && (subjectKind !== 'use' || !scope.has(subjectId))) continue;
@@ -373,7 +355,7 @@ export async function syncSeeds(
       typeNotes.set(note.id, note);
     }
   }
-  return db.transaction(async (tx) => {
+  return atomically(db, async (tx) => {
     const report: SeedSyncReport = { homes: [], typeNotes: noteChanges() };
     for (const { model, seed } of inputs) {
       if (seed.homeId !== model.id) {
@@ -393,14 +375,11 @@ export async function syncSeeds(
         seed.placements.map((p) => p.id),
       );
       await syncNotes(tx, model.id, useNotes, actor, changes.notes, scope);
-      await tx
-        .insert(imports)
-        .values({
-          homeId: model.id,
-          source: LAYOUTS_SOURCE,
-          detail: { status: 'skipped', reason: 'seeded from git' },
-        })
-        .onConflictDoNothing();
+      await insertIfAbsent(tx, imports, {
+        homeId: model.id,
+        source: LAYOUTS_SOURCE,
+        detail: { status: 'skipped', reason: 'seeded from git' },
+      });
       report.homes.push(changes);
     }
     if (inputs.length > 0) {

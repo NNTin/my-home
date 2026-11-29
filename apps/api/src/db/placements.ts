@@ -21,9 +21,10 @@ import {
 } from '@my-home/shared';
 import { and, asc, eq, isNull, like, lt } from 'drizzle-orm';
 import { conflict, notFound, refused } from '../core/errors';
+import { atomically, insertIfAbsent, lockRows, versionedWrite, writeLocked } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
-import { homeStore } from './homes';
+import { homeStore, requireHome } from './homes';
 import { history, issuedIds, placements, type PlacementRow } from './userdata-schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -74,11 +75,7 @@ export const placementState = (row: PlacementRow): UseState => ({
   removed: row.removedAt !== null,
 });
 
-const stale = (row: { version: number }, given: number) =>
-  conflict(`Version ${given} is stale: the use is at version ${row.version}; reload and retry`, {
-    currentVersion: row.version,
-    conflicts: ['version'],
-  });
+const WORDS = { is: 'the use is', was: 'the use was' };
 
 export function validOverrides(type: CatalogType, params: unknown): ParamValues {
   const parsed = basicOverridesSchema(type).safeParse(params);
@@ -162,15 +159,26 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     return found;
   };
 
-  const lockRow = async (tx: Tx, homeId: string, id: string) => {
-    const [row] = await tx
-      .select()
-      .from(placements)
-      .where(and(eq(placements.homeId, homeId), eq(placements.id, id)))
-      .for('update');
-    if (!row) throw notFound('Placement', id);
-    return row;
-  };
+  const rowOf = (homeId: string, id: string) =>
+    and(eq(placements.homeId, homeId), eq(placements.id, id))!;
+
+  const record =
+    (
+      homeId: string,
+      id: string,
+      action: 'create' | 'import' | 'update' | 'remove' | 'restore',
+      actor: HistoryActor,
+    ) =>
+    (tx: Tx, before: PlacementRow | undefined, after: PlacementRow) =>
+      recordHistory(tx, {
+        homeId,
+        useId: id,
+        useKind: 'placement',
+        action,
+        actor,
+        before: before ? placementState(before) : null,
+        after: placementState(after),
+      });
 
   const issueId = async (
     tx: Tx,
@@ -202,11 +210,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     for (;;) {
       const id = `${prefixFor(n)}-${n}`;
       if (!taken.has(id)) {
-        const inserted = await tx
-          .insert(issuedIds)
-          .values({ homeId, id })
-          .onConflictDoNothing()
-          .returning({ id: issuedIds.id });
+        const inserted = await insertIfAbsent(tx, issuedIds, { homeId, id });
         if (inserted.length > 0) return id;
       }
       n++;
@@ -268,7 +272,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       );
       if (high.length > 0) throw tooHigh(high);
       checkOutside(m, type, level.id, input.position);
-      const row = await db.transaction((tx) =>
+      const row = await atomically(db, (tx) =>
         store.insert(
           tx,
           homeId,
@@ -305,31 +309,28 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
           names.typeName,
           room?.name ?? area?.name ?? names.levelName,
         ));
-      const [inserted] = await tx
-        .insert(placements)
-        .values({
-          homeId,
-          id,
-          typeId: input.typeId,
-          name,
-          levelId: input.levelId,
-          roomId: room?.id ?? null,
-          x: input.position.x,
-          z: input.position.z,
-          rotationY: input.rotationY,
-          mounting: input.mounting ?? 'floor',
-          elevation: input.elevation ?? 0,
-          params: input.params,
-        })
-        .returning();
-      await recordHistory(tx, {
-        homeId,
-        useId: id,
-        useKind: 'placement',
-        action,
-        actor,
-        before: null,
-        after: placementState(inserted!),
+      const inserted = await writeLocked(tx, {
+        table: placements,
+        row: rowOf(homeId, id),
+        words: WORDS,
+        current: undefined,
+        change: {
+          insert: {
+            homeId,
+            id,
+            typeId: input.typeId,
+            name,
+            levelId: input.levelId,
+            roomId: room?.id ?? null,
+            x: input.position.x,
+            z: input.position.z,
+            rotationY: input.rotationY,
+            mounting: input.mounting ?? 'floor',
+            elevation: input.elevation ?? 0,
+            params: input.params,
+          },
+        },
+        record: record(homeId, id, action, actor),
       });
       return inserted!;
     },
@@ -341,15 +342,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       actor: HistoryActor,
     ): Promise<Placement> {
       const m = await model(homeId);
-      const row = await db.transaction(async (tx) => {
-        const current = await lockRow(tx, homeId, id);
-        if (current.removedAt) {
-          throw conflict(`Placement "${id}" is in the trash: restore it first`, {
-            currentVersion: current.version,
-            conflicts: ['removed'],
-          });
-        }
-        if (current.version !== input.version) throw stale(current, input.version);
+      const change = (current: PlacementRow) => {
         const type = catalog.get(current.typeId);
         let params = current.params;
         if (input.params !== undefined) {
@@ -428,27 +421,29 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
           elevation,
           params,
         };
-        const before = placementState(current);
-        if (sameJson(placementState({ ...current, ...next }), before)) {
-          return current;
-        }
-        const [updated] = await tx
-          .update(placements)
-          .set({ ...next, version: current.version + 1, updatedAt: new Date() })
-          .where(and(eq(placements.homeId, homeId), eq(placements.id, id)))
-          .returning();
-        await recordHistory(tx, {
-          homeId,
-          useId: id,
-          useKind: 'placement',
-          action: 'update',
-          actor,
-          before,
-          after: placementState(updated!),
-        });
-        return updated!;
+        return sameJson(placementState({ ...current, ...next }), placementState(current))
+          ? { same: true as const }
+          : { set: next };
+      };
+      const row = await versionedWrite(db, {
+        table: placements,
+        row: rowOf(homeId, id),
+        expected: input.version,
+        words: WORDS,
+        within: (tx) => requireHome(tx, homeId),
+        absent: () => notFound('Placement', id),
+        check: (current) => {
+          if (current.removedAt) {
+            throw conflict(`Placement "${id}" is in the trash: restore it first`, {
+              currentVersion: current.version,
+              conflicts: ['removed'],
+            });
+          }
+        },
+        change: (current) => change(current!),
+        record: record(homeId, id, 'update', actor),
       });
-      return toPlacement(row);
+      return toPlacement(row!);
     },
 
     async setRemoved(
@@ -459,74 +454,67 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       version?: number,
     ): Promise<Placement> {
       await model(homeId);
-      const row = await db.transaction(async (tx) => {
-        const current = await lockRow(tx, homeId, id);
-        if ((current.removedAt !== null) === removed) {
-          throw conflict(
-            removed
-              ? `Placement "${id}" is already in the trash`
-              : `Placement "${id}" is not in the trash`,
-            { currentVersion: current.version, conflicts: ['removed'] },
-          );
-        }
-        if (version !== undefined && current.version !== version) throw stale(current, version);
-        const [updated] = await tx
-          .update(placements)
-          .set({
-            removedAt: removed ? new Date() : null,
-            version: current.version + 1,
-            updatedAt: new Date(),
-          })
-          .where(and(eq(placements.homeId, homeId), eq(placements.id, id)))
-          .returning();
-        await recordHistory(tx, {
-          homeId,
-          useId: id,
-          useKind: 'placement',
-          action: removed ? 'remove' : 'restore',
-          actor,
-          before: placementState(current),
-          after: placementState(updated!),
-        });
-        return updated!;
+      const row = await versionedWrite(db, {
+        table: placements,
+        row: rowOf(homeId, id),
+        expected: version,
+        words: WORDS,
+        within: (tx) => requireHome(tx, homeId),
+        absent: () => notFound('Placement', id),
+        check: (current) => {
+          if ((current.removedAt !== null) === removed) {
+            throw conflict(
+              removed
+                ? `Placement "${id}" is already in the trash`
+                : `Placement "${id}" is not in the trash`,
+              { currentVersion: current.version, conflicts: ['removed'] },
+            );
+          }
+        },
+        change: () => ({ set: { removedAt: removed ? new Date() : null } }),
+        record: record(homeId, id, removed ? 'remove' : 'restore', actor),
       });
-      return toPlacement(row);
+      return toPlacement(row!);
     },
 
     async lockState(tx: Tx, homeId: string, id: string) {
-      const [row] = await tx
-        .select()
-        .from(placements)
-        .where(and(eq(placements.homeId, homeId), eq(placements.id, id)))
-        .for('update');
+      const [row] = await lockRows(tx, placements, rowOf(homeId, id));
       return row && { row, state: placementState(row) };
     },
 
-    async applyState(tx: Tx, row: PlacementRow, state: UseState) {
-      const [updated] = await tx
-        .update(placements)
-        .set({
-          name: state.name ?? row.name,
-          levelId: state.levelId ?? row.levelId,
-          roomId: state.roomId === undefined ? row.roomId : state.roomId,
-          x: state.position?.x ?? row.x,
-          z: state.position?.z ?? row.z,
-          rotationY: state.rotationY ?? row.rotationY,
-          mounting: state.mounting ?? row.mounting,
-          elevation: state.elevation ?? row.elevation,
-          params: state.params,
-          removedAt: state.removed ? (row.removedAt ?? new Date()) : null,
-          version: row.version + 1,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(placements.homeId, row.homeId), eq(placements.id, row.id)))
-        .returning();
+    async applyState(
+      tx: Tx,
+      row: PlacementRow,
+      state: UseState,
+      recorded: (tx: Tx, before: PlacementRow | undefined, after: PlacementRow) => Promise<unknown>,
+    ) {
+      const updated = await writeLocked(tx, {
+        table: placements,
+        row: rowOf(row.homeId, row.id),
+        words: WORDS,
+        current: row,
+        change: {
+          set: {
+            name: state.name ?? row.name,
+            levelId: state.levelId ?? row.levelId,
+            roomId: state.roomId === undefined ? row.roomId : state.roomId,
+            x: state.position?.x ?? row.x,
+            z: state.position?.z ?? row.z,
+            rotationY: state.rotationY ?? row.rotationY,
+            mounting: state.mounting ?? row.mounting,
+            elevation: state.elevation ?? row.elevation,
+            params: state.params,
+            removedAt: state.removed ? (row.removedAt ?? new Date()) : null,
+          },
+        },
+        record: recorded,
+      });
       return updated!;
     },
 
     async purgeExpired(now = new Date()) {
       const cutoff = new Date(now.getTime() - retentionMs);
-      return db.transaction(async (tx) => {
+      return atomically(db, async (tx) => {
         const purged = await tx
           .delete(placements)
           .where(lt(placements.removedAt, cutoff))
