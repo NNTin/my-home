@@ -7,10 +7,11 @@ import {
   type UseState,
 } from '@my-home/shared';
 import { and, asc, eq } from 'drizzle-orm';
-import { conflict, gone, notFound, refused } from '../core/errors';
+import { gone, notFound, refused } from '../core/errors';
+import { lockRows, versionedWrite } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
-import { homeStore } from './homes';
+import { homeStore, requireHome } from './homes';
 import { validOverrides } from './placements';
 import { openingOverrides, type OpeningOverrideRow } from './userdata-schema';
 
@@ -64,58 +65,39 @@ export function openingOverrideStore(db: Db) {
         );
       }
 
-      const row = await db.transaction(async (tx) => {
-        const [current] = await tx
-          .select()
-          .from(openingOverrides)
-          .where(and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)))
-          .for('update');
-        const currentVersion = current?.version ?? 0;
-        if (currentVersion !== input.version) {
-          throw conflict(
-            `Version ${input.version} is stale: the override is at version ${currentVersion}; reload and retry`,
-            { currentVersion, conflicts: ['version'] },
-          );
-        }
-        if (current && current.typeId === type.id && sameJson(current.params, params))
-          return current;
-        const [written] = current
-          ? await tx
-              .update(openingOverrides)
-              .set({ typeId: type.id, params, version: current.version + 1, updatedAt: new Date() })
-              .where(and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)))
-              .returning()
-          : await tx
-              .insert(openingOverrides)
-              .values({ homeId, useId, typeId: type.id, params })
-              .onConflictDoNothing()
-              .returning();
-        if (!written) {
-          throw conflict(
-            `Version ${input.version} is stale: the override was just created; reload and retry`,
-            { currentVersion: 1, conflicts: ['version'] },
-          );
-        }
-        await recordHistory(tx, {
-          homeId,
-          useId,
-          useKind: 'opening',
-          action: 'update',
-          actor,
-          before: overrideState(current),
-          after: overrideState(written),
-        });
-        return written;
+      const row = await versionedWrite(db, {
+        table: openingOverrides,
+        row: and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId))!,
+        expected: input.version,
+        words: { is: 'the override is', was: 'the override was' },
+        within: (tx) => requireHome(tx, homeId),
+        absent: 'first write',
+        change: (current) =>
+          current && current.typeId === type.id && sameJson(current.params, params)
+            ? { same: true }
+            : current
+              ? { set: { typeId: type.id, params } }
+              : { insert: { homeId, useId, typeId: type.id, params } },
+        record: (tx, current, written) =>
+          recordHistory(tx, {
+            homeId,
+            useId,
+            useKind: 'opening',
+            action: 'update',
+            actor,
+            before: overrideState(current),
+            after: overrideState(written),
+          }),
       });
-      return toOpeningOverride(row);
+      return toOpeningOverride(row!);
     },
 
     async lockState(tx: Tx, homeId: string, useId: string) {
-      const [row] = await tx
-        .select()
-        .from(openingOverrides)
-        .where(and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)))
-        .for('update');
+      const [row] = await lockRows(
+        tx,
+        openingOverrides,
+        and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)),
+      );
       return row && { row, state: overrideState(row) };
     },
 

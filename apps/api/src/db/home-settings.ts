@@ -1,9 +1,9 @@
 import type { HomeModel, HomeSettings, UseState } from '@my-home/shared';
 import { eq } from 'drizzle-orm';
-import { conflict, notFound } from '../core/errors';
+import { lockRows, versionedWrite } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
-import { homes } from './schema';
+import { requireHome } from './homes';
 import { homeSettings, type HomeSettingsRow } from './userdata-schema';
 
 const toHomeSettings = (homeId: string, row: HomeSettingsRow | undefined): HomeSettings => ({
@@ -31,18 +31,13 @@ export function homeSettingsStore(db: Db) {
     return row;
   };
 
-  const requireHome = async (homeId: string, tx: Tx | Db = db) => {
-    const [row] = await tx.select({ id: homes.id }).from(homes).where(eq(homes.id, homeId));
-    if (!row) throw notFound('Home', homeId);
-  };
-
   return {
     async find(homeId: string): Promise<HomeSettings> {
       return toHomeSettings(homeId, await find(db, homeId));
     },
 
     async get(homeId: string): Promise<HomeSettings> {
-      await requireHome(homeId);
+      await requireHome(db, homeId);
       return toHomeSettings(homeId, await find(db, homeId));
     },
 
@@ -51,53 +46,30 @@ export function homeSettingsStore(db: Db) {
       input: { version: number; magneticDeclination: HomeSettings['magneticDeclination'] },
       actor: HistoryActor,
     ): Promise<HomeSettings> {
-      const row = await db.transaction(async (tx) => {
-        await requireHome(homeId, tx);
-        const [current] = await tx
-          .select()
-          .from(homeSettings)
-          .where(eq(homeSettings.homeId, homeId))
-          .for('update');
-        const currentVersion = current?.version ?? 0;
-        if (currentVersion !== input.version) {
-          throw conflict(
-            `Version ${input.version} is stale: the settings are at version ${currentVersion}; reload and retry`,
-            { currentVersion, conflicts: ['version'] },
-          );
-        }
-        const declination = input.magneticDeclination;
-        if (sameJson(current?.magneticDeclination ?? null, declination)) return current;
-        const [written] = current
-          ? await tx
-              .update(homeSettings)
-              .set({
-                magneticDeclination: declination,
-                version: current.version + 1,
-                updatedAt: new Date(),
-              })
-              .where(eq(homeSettings.homeId, homeId))
-              .returning()
-          : await tx
-              .insert(homeSettings)
-              .values({ homeId, magneticDeclination: declination })
-              .onConflictDoNothing()
-              .returning();
-        if (!written) {
-          throw conflict(
-            `Version ${input.version} is stale: the settings were just created; reload and retry`,
-            { currentVersion: 1, conflicts: ['version'] },
-          );
-        }
-        await recordHistory(tx, {
-          homeId,
-          useId: homeId,
-          useKind: 'home',
-          action: 'update',
-          actor,
-          before: settingsState(current),
-          after: settingsState(written),
-        });
-        return written;
+      const declination = input.magneticDeclination;
+      const row = await versionedWrite(db, {
+        table: homeSettings,
+        row: eq(homeSettings.homeId, homeId),
+        expected: input.version,
+        words: { is: 'the settings are', was: 'the settings were' },
+        within: (tx) => requireHome(tx, homeId),
+        absent: 'first write',
+        change: (current) =>
+          sameJson(current?.magneticDeclination ?? null, declination)
+            ? { same: true }
+            : current
+              ? { set: { magneticDeclination: declination } }
+              : { insert: { homeId, magneticDeclination: declination } },
+        record: (tx, current, written) =>
+          recordHistory(tx, {
+            homeId,
+            useId: homeId,
+            useKind: 'home',
+            action: 'update',
+            actor,
+            before: settingsState(current),
+            after: settingsState(written),
+          }),
       });
       return toHomeSettings(homeId, row);
     },
@@ -105,11 +77,7 @@ export function homeSettingsStore(db: Db) {
     state: async (homeId: string) => settingsState(await find(db, homeId)),
 
     async lockState(tx: Tx, homeId: string) {
-      const [row] = await tx
-        .select()
-        .from(homeSettings)
-        .where(eq(homeSettings.homeId, homeId))
-        .for('update');
+      const [row] = await lockRows(tx, homeSettings, eq(homeSettings.homeId, homeId));
       return row && { row, state: settingsState(row) };
     },
 

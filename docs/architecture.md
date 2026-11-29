@@ -37,13 +37,13 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `apps/api`
 
-| Layer | Folders            | What is there                                                 |
-| ----- | ------------------ | ------------------------------------------------------------- |
-| 0     | `core`, `paths.ts` | configuration, errors, the actor; the folders the api reads   |
-| 1     | `photos`           | image handling                                                |
-| 2     | `db`               | the database                                                  |
-| 3     | `routes`           | the HTTP routes                                               |
-| 4     | `(root)`           | `app.ts` and the programs (`server`, `migrate`, `seed`, more) |
+| Layer | Folders            | What is there                                                   |
+| ----- | ------------------ | --------------------------------------------------------------- |
+| 0     | `core`, `paths.ts` | configuration, errors, the actor; the folders the api reads     |
+| 1     | `photos`, `write`  | image handling; the one way to write a row (`docs/userdata.md`) |
+| 2     | `db`               | the database                                                    |
+| 3     | `routes`           | the HTTP routes                                                 |
+| 4     | `(root)`           | `app.ts` and the programs (`server`, `migrate`, `seed`, more)   |
 
 `paths.ts` is a file of `src` with a layer of its own. It finds the migrations and the homes from its own place
 (`import.meta.url`), and the bundle in `dist/` is at the same depth as `src/`: it cannot move into a folder.
