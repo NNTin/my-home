@@ -1,6 +1,6 @@
 import { HealthResponse, LiveResponse } from '@my-home/shared';
 import { sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTestApp } from './helpers';
 
 describe('GET /api/health', () => {
@@ -43,13 +43,16 @@ describe('GET /api/health', () => {
     'survives postgres terminating idle pool clients',
     async () => {
       await ctx.database.ping();
+      const errors = vi.spyOn(ctx.logger, 'error');
       const killer = await createTestApp();
       try {
         await killer.database.db.execute(
           sql`select pg_terminate_backend(pid) from pg_stat_activity
               where datname = current_database() and pid <> pg_backend_pid()`,
         );
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await vi.waitFor(() =>
+          expect(errors).toHaveBeenCalledWith(expect.anything(), 'idle postgres client error'),
+        );
         const res = await ctx.app.inject({ method: 'GET', url: '/api/health' });
         expect(res.statusCode).toBe(200);
       } finally {

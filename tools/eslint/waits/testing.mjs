@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { Linter } from 'eslint';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 import { waits } from './index.mjs';
 
 const linter = new Linter();
@@ -8,8 +9,10 @@ const linter = new Linter();
 export const linting = (rule) => {
   const config = [
     {
-      files: ['**/*.mjs'],
+      files: ['**/*.mjs', '**/*.ts', '**/*.tsx'],
       languageOptions: {
+        parser: tseslint.parser,
+        parserOptions: { ecmaFeatures: { jsx: true } },
         ecmaVersion: 'latest',
         sourceType: 'module',
         globals: { ...globals.node, ...globals.browser },

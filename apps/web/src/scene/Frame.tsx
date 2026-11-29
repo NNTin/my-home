@@ -107,6 +107,7 @@ export function FrameLoop({
   const drawn = useRef(false);
   const life = useRef<Scope | undefined>(undefined);
   const compiles = useRef<Runs | undefined>(undefined);
+  const remark = useRef<(() => void) | undefined>(undefined);
   const pending = useRef<Pending>({
     shadow: true,
     lampShadows: false,
@@ -169,7 +170,15 @@ export function FrameLoop({
   useLayoutEffect(() => {
     const canvas = gl.domElement;
     const marks = frameMarks(canvas);
-    const mark = () => marks.mark(governor.state, governor.shownTier);
+    const mark = () => {
+      const p = pending.current;
+      marks.mark(
+        governor.state,
+        governor.shownTier,
+        p.compile || p.compiling || get().internal.frames > 0,
+      );
+    };
+    remark.current = mark;
     mark();
     const detach = governor.attach({
       onChange: mark,
@@ -188,6 +197,7 @@ export function FrameLoop({
     });
     return () => {
       detach();
+      remark.current = undefined;
       marks.clear();
     };
   }, [gl, governor, get, invalidate]);
@@ -295,6 +305,7 @@ export function FrameLoop({
     if (p.compile) {
       p.compile = false;
       p.compiling = true;
+      remark.current?.();
       const compile = (compiles.current ??= latestWins()).start();
       const done = () => {
         if (compile.ended || !p.compiling) return;
@@ -302,6 +313,7 @@ export function FrameLoop({
         for (const id of programIds(gl)) p.programs.add(id);
         if (output.beautiful) governor.setBeautifulReady(true);
         invalidate();
+        remark.current?.();
       };
       const giveUp = compile.after(COMPILE_TIMEOUT_MS, done);
       const compiled = async () => {

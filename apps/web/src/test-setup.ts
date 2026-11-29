@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { setEditMode } from './editMode/editMode';
 import { resetLoadingForTests } from './loading/loading';
+
+const STATE_WAIT_MS = 4000;
+
+configure({ asyncUtilTimeout: STATE_WAIT_MS });
 
 if (typeof customElements !== 'undefined') (await import('./hud/fallback')).installFallback();
 

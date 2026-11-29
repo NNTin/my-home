@@ -20,9 +20,25 @@ const scripts = ['my-home-environments', 'my-home-photo-modelling'].flatMap((ski
 
 describe('the waits rules in the configuration', () => {
   it('are errors for every browser script of both skills', async () => {
+    const forTests = ['waits/no-real-timer', 'waits/no-skipped-test'];
     for (const file of scripts)
-      for (const rule of RULES.filter((r) => r !== 'waits/no-timeout-literal'))
+      for (const rule of RULES.filter(
+        (r) => r !== 'waits/no-timeout-literal' && !forTests.includes(r),
+      ))
         assert.equal(await level(file, rule), 2, `${file}: ${rule}`);
+  });
+
+  it('hold every test of the apps and the shared package, and the vitest configurations', async () => {
+    for (const file of [
+      'apps/web/src/Mobile.test.tsx',
+      'apps/web/src/test/fakeApi.ts',
+      'apps/api/test/health.test.ts',
+      'packages/shared/src/model/home-model.test.ts',
+    ])
+      for (const rule of ['waits/no-real-timer', 'waits/no-skipped-test', 'waits/no-disable'])
+        assert.equal(await level(file, rule), 2, `${file}: ${rule}`);
+    for (const file of ['apps/api/vitest.config.ts', 'apps/web/vite.config.ts'])
+      assert.equal(await level(file, 'waits/no-skipped-test'), 2, file);
   });
 
   it('leave a timeout literal only to the module that names them', async () => {
