@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { afterEffects } from '../loading/loading';
+import { latestWins } from '../scope/scope';
 import { sakuga } from './sakuga';
 import { storedIfPossible } from '../storage/storedIfPossible';
 
 export const EFFECTS_KEY = 'my-home.effects';
 const FLIP_MS = 1500;
-let choice = 0;
+const choices = latestWins();
 
 function stored(): boolean {
   try {
@@ -26,13 +27,15 @@ export function useEffectsSetting(): [boolean, (on: boolean) => void] {
     setOn(next);
     storedIfPossible(() => window.localStorage.setItem(EFFECTS_KEY, next ? 'on' : 'off'));
     const fx = sakuga();
-    const mine = ++choice;
+    const choice = choices.start();
     if (!fx) return;
     if (next) fx.calm = false;
     else
-      afterEffects(FLIP_MS, () => {
-        if (mine === choice) fx.calm = true;
-      });
+      choice.onEnd(
+        afterEffects(FLIP_MS, () => {
+          fx.calm = true;
+        }),
+      );
   };
   return [on, set];
 }

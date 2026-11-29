@@ -1,3 +1,5 @@
+import { createScope, type Scope } from '../scope/scope';
+
 export const PLANS = {
   viewer: { app: 0.25, homes: 0.05, home: 0.15, views: 0.05, scene: 0.15, textures: 0.35 },
   page: { app: 0.5, page: 0.5 },
@@ -14,15 +16,13 @@ export const GIVE_UP_MS = 90_000;
 
 export function afterEffects(ms: number, run: () => void): () => void {
   const fx = (window as { SakugaFX?: { later?: (ms: number, run: () => void) => void } }).SakugaFX;
-  if (fx?.later) {
-    let live = true;
-    fx.later(ms, () => live && run());
-    return () => {
-      live = false;
-    };
-  }
-  const timer = setTimeout(run, ms);
-  return () => clearTimeout(timer);
+  const scope = createScope();
+  if (fx?.later)
+    fx.later(ms, () => {
+      if (!scope.ended) run();
+    });
+  else scope.after(ms, run);
+  return () => scope.end();
 }
 
 interface ProgressElement extends HTMLElement {
@@ -34,7 +34,7 @@ interface Session {
   plan: Plan;
   done: Map<string, number>;
   ending: boolean;
-  timers: (() => void)[];
+  scope: Scope;
 }
 
 let session: Session | undefined;
@@ -68,18 +68,8 @@ function value(s: Session): number {
   return complete ? 1 : Math.min(0.99, sum);
 }
 
-function clearTimers(s: Session) {
-  for (const cancel of s.timers) cancel();
-  s.timers = [];
-}
-
-function wait(s: Session, ms: number, run: () => void) {
-  const timer = setTimeout(run, ms);
-  s.timers.push(() => clearTimeout(timer));
-}
-
 function remove(s: Session) {
-  clearTimers(s);
+  s.scope.end();
   if (session === s) session = undefined;
   document.getElementById('boot')?.remove();
 }
@@ -89,11 +79,11 @@ function end(s: Session, bar: HTMLElement) {
   const leave = () => {
     if (session !== s) return;
     if (calm()) return remove(s);
-    s.timers.push(
+    s.scope.onEnd(
       afterEffects(HOLD_MS, () => {
         if (session !== s) return;
         document.getElementById('boot')?.setAttribute('data-leaving', '');
-        wait(s, LEAVE_MS, () => remove(s));
+        s.scope.after(LEAVE_MS, () => remove(s));
       }),
     );
   };
@@ -111,14 +101,19 @@ function show(s: Session) {
 
 export function beginLoading(plan: Plan): void {
   if (session?.plan === plan && !session.ending) return;
-  if (session) clearTimers(session);
+  session?.scope.end();
   const { boot, bar } = screen();
   boot.removeAttribute('data-leaving');
   boot.removeAttribute('data-backdrop');
   if (upgraded(bar)) bar.reset();
-  const s: Session = { plan, done: new Map([['app', 1]]), ending: false, timers: [] };
+  const s: Session = {
+    plan,
+    done: new Map([['app', 1]]),
+    ending: false,
+    scope: createScope(),
+  };
   session = s;
-  wait(s, GIVE_UP_MS, () => remove(s));
+  s.scope.after(GIVE_UP_MS, () => remove(s));
   show(s);
 }
 
@@ -138,6 +133,6 @@ export function stopLoading(plan?: Plan): void {
 }
 
 export function resetLoadingForTests(): void {
-  if (session) clearTimers(session);
+  session?.scope.end();
   session = undefined;
 }
