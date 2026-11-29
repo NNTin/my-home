@@ -1,0 +1,1 @@
+node tools/commits/check-message.mjs --file "$1"

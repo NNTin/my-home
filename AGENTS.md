@@ -42,7 +42,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 ## Code
 
-- Keep changes scoped; write conventional commit messages.
+- Keep changes scoped.
 - Fix a lint report by moving code, never by a disable comment or an allow list.
 - Put the reason for a change in the pull request, not in the code.
 - Put API request and response shapes in `packages/shared` and validate with them on both sides.
