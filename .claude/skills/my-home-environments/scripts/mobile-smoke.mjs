@@ -966,6 +966,9 @@ async function smoke(out, homeId) {
       console.log(`      (${error.message})`),
     );
     await atRest();
+    const draws = () => page.evaluate(() => window.__draws);
+    const idle = await idleDraws(page);
+    check('the 3D view rests when nothing moves', idle === 0, `${idle} draw calls in 2 s`);
 
     const box = (selector) => page.locator(selector).first().boundingBox();
     const snap = async () =>
@@ -1061,23 +1064,20 @@ async function smoke(out, homeId) {
     };
     await named('of the default view');
 
-    const draws = () => page.evaluate(() => window.__draws);
     await atRest();
-    const idle = await idleDraws(page);
-    const resting = (await draws()) - idle;
-    check('the 3D view rests when nothing moves', idle === 0, `${idle} draw calls in 2 s`);
+    const resting = await draws();
     const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
     await touch('touchStart', middle.x, middle.y);
     for (let step = 1; step <= 5; step++) await touch('touchMove', middle.x + step * 12, middle.y);
     await touch('touchEnd');
-    await drawsAfter(page, resting + idle, 'the view drawn for the finger');
+    await drawsAfter(page, resting, 'the view drawn for the finger');
     await atRest();
-    const orbited = (await draws()) - resting - idle;
+    const orbited = (await draws()) - resting;
     check('turning the view with a finger draws it', orbited > 0, `${orbited} draw calls`);
     const beforeReset = await draws();
     await page.getByRole('button', { name: /Reset view/ }).tap();
     await drawsAfter(page, beforeReset, 'the view drawn for "Reset view"');
-    const back = (await draws()) - resting - idle - orbited;
+    const back = (await draws()) - beforeReset;
     check('"Reset view" draws it again', back > 0, `${back} draw calls`);
     const rested = (await atRest()) && (await idleDraws(page)) === 0;
     check('and it comes to rest again', rested);
