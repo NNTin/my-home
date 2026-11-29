@@ -16,6 +16,16 @@
   --hud-rule: 1.5px solid var(--sk-soft);
   --hud-focus: 2.5px solid var(--sk-acc);
   --hud-page: #fff;
+  --hud-tint: #ecebff;
+  --hud-backdrop: #1d2129;
+  --hud-camera: #000;
+  --hud-piece-backdrop: #cfdde8;
+  --hud-dimension: #1f4e8c;
+  --hud-section-line: #2c2f36;
+  --hud-section-floor: #5d5a54;
+  --hud-gate-page: #f4f5f6;
+  --hud-gate-ink: #1d2125;
+  --hud-gate-rule: #c9ced3;
   color-scheme: light;
   accent-color: var(--sk-pri);
 }
@@ -30,7 +40,7 @@ body,
 }
 
 body {
-  background: #1d2129;
+  background: var(--hud-backdrop);
   color: var(--sk-ink);
   font-family: system-ui, sans-serif;
   overscroll-behavior: none;
@@ -454,7 +464,7 @@ body {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  background: #000;
+  background: var(--hud-camera);
 }
 
 .camera-view video {
@@ -979,7 +989,7 @@ body {
 }
 
 .map-footprint {
-  fill: #ecebff;
+  fill: var(--hud-tint);
   stroke: var(--sk-ink);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
@@ -1009,7 +1019,7 @@ body {
 }
 
 .map-stair {
-  fill: #ecebff;
+  fill: var(--hud-tint);
   stroke: var(--sk-pri);
   stroke-width: 0.5px;
   vector-effect: non-scaling-stroke;
@@ -1034,7 +1044,7 @@ body {
 }
 
 .map-request {
-  fill: rgb(255 95 168 / 0.15);
+  fill: color-mix(in srgb, var(--sk-acc) 15%, transparent);
   stroke: var(--sk-acc);
   stroke-dasharray: 2 2;
   stroke-width: 1.5px;
@@ -1042,12 +1052,12 @@ body {
 }
 
 .map-request.active {
-  fill: rgb(255 95 168 / 0.4);
+  fill: color-mix(in srgb, var(--sk-acc) 40%, transparent);
   stroke-dasharray: none;
 }
 
 .map-photo path {
-  fill: rgb(143 141 247 / 0.35);
+  fill: color-mix(in srgb, var(--sk-pri) 35%, transparent);
 }
 
 .map-photo circle {

@@ -1,0 +1,30 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MESSAGE, cssFindings } from './colour.mjs';
+
+export const SCOPE = /^apps\/web\/src\/.*\.css$/;
+
+export const check = (repo) => {
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: repo, encoding: 'utf8' })
+    .split('\0')
+    .filter((file) => SCOPE.test(file) && existsSync(path.join(repo, file)));
+  const problems = files.flatMap((file) =>
+    cssFindings(readFileSync(path.join(repo, file), 'utf8')).map(
+      ({ line, property }) => `${file}:${line}  ${property}: ${MESSAGE}`,
+    ),
+  );
+  return { files: files.length, problems };
+};
+
+export const main = ({ error = console.error, log = console.log } = {}) => {
+  const repo = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const { files, problems } = check(repo);
+  for (const problem of problems) error(problem);
+  if (problems.length > 0) return 1;
+  log(`HUD colours: ${files} stylesheets, every colour through a :root value.`);
+  return 0;
+};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main();

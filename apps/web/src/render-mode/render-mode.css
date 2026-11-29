@@ -4,8 +4,8 @@
   z-index: 50;
   overflow: auto;
   padding: 1.5rem 2rem 3rem;
-  background: #f4f5f6;
-  color: #1d2125;
+  background: var(--hud-gate-page);
+  color: var(--hud-gate-ink);
 }
 
 .render-gate h1 {
@@ -19,7 +19,7 @@
 
 .render-gate-canvas {
   width: min(100%, 960px);
-  border: 1px solid #c9ced3;
+  border: 1px solid var(--hud-gate-rule);
 }
 
 .render-gate-canvas canvas {
@@ -41,7 +41,7 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid #c9ced3;
+  border: 1px solid var(--hud-gate-rule);
 }
 
 .render-gate-report {

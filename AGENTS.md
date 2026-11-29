@@ -50,7 +50,6 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Test the api with `fastify.inject`, on PGlite and on real Postgres.
 - Run web tests in jsdom with the R3F canvas mocked; never require WebGL.
 - Read `git diff --stat` of `__golden__` before a commit.
-- Restyle the HUD only through the `--sk-*` and `--hud-*` values in `styles.css`'s `:root`.
 - Keep what only a lazy page reads out of `@my-home/shared`'s index.
 
 ## House and data

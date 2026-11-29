@@ -74,7 +74,7 @@
   height: 5rem;
   overflow: hidden;
   border-radius: calc(var(--hud-r-compact) - 3px);
-  background: #ecebff;
+  background: var(--hud-tint);
   font-size: 2rem;
 }
 
