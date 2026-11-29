@@ -9,6 +9,7 @@ import { TIMEOUT } from './timeouts.mjs';
 import {
   chunkLoaded,
   drawnDuring,
+  watchDuring,
   figureCondition,
   holding,
   reacted,
@@ -962,13 +963,30 @@ async function smoke(out, homeId) {
     await sheet.waitFor({ timeout: TIMEOUT.APPEARS });
     await loadingScreenGone(page, TIMEOUT.PAGE);
     const atRest = () => settledIn(page);
-    await chunkLoaded(page, 'render-beautiful').catch((error) =>
-      console.log(`      (${error.message})`),
-    );
+    for (const chunk of ['render-views', 'render-beautiful'])
+      await chunkLoaded(page, chunk).catch((error) => console.log(`      (${error.message})`));
     await atRest();
     const draws = () => page.evaluate(() => window.__draws);
-    const idle = await idleDraws(page);
-    check('the 3D view rests when nothing moves', idle === 0, `${idle} draw calls in 2 s`);
+    const watched = await watchDuring(
+      page,
+      IDLE_MS,
+      `() => {
+        const scene = document.querySelector(${JSON.stringify(SCENE)});
+        const states = Object.fromEntries(
+          [...document.documentElement.attributes]
+            .filter(({ name }) => name.startsWith('data-app-'))
+            .map(({ name, value }) => [name.slice('data-app-'.length), value]),
+        );
+        return { draws: window.__draws, states, scene: scene && [scene.width, scene.height] };
+      }`,
+    );
+    const idle = watched.last.draws - watched.first.draws;
+    const around = (seen) => JSON.stringify({ states: seen.states, scene: seen.scene });
+    check(
+      'the 3D view rests when nothing moves',
+      idle === 0,
+      `${idle} draw calls in 2 s${idle ? `; from ${around(watched.first)} to ${around(watched.last)}` : ''}`,
+    );
 
     const box = (selector) => page.locator(selector).first().boundingBox();
     const snap = async () =>
