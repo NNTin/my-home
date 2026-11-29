@@ -3,7 +3,7 @@ import { existsSync, lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const LIMITS = { lines: 100, words: 1000 };
+export const LIMITS = { lines: 80, words: 650 };
 
 export const measure = (text) => ({
   lines: text.split('\n').length - (text.endsWith('\n') ? 1 : 0),

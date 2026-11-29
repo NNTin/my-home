@@ -43,7 +43,7 @@ describe('measure', () => {
 
 describe('the check', () => {
   it('passes the trimmed file with CLAUDE.md linked to it', () => {
-    assert.deepEqual(problems(repo({ lines: 86, words: 734 })), []);
+    assert.deepEqual(problems(repo({ lines: 77, words: 601 })), []);
   });
 
   it('passes a file at the limits', () => {
@@ -53,13 +53,13 @@ describe('the check', () => {
   it('fails the file as it was before the trim, 265 lines and 3,370 words, naming where text goes', () => {
     const found = problems(repo({ lines: 265, words: 3370 }));
     assert.equal(found.length, 2);
-    assert.match(found[0], /AGENTS\.md has 265 lines, more than 100/);
-    assert.match(found[1], /AGENTS\.md has 3370 words, more than 1000/);
+    assert.match(found[0], /AGENTS\.md has 265 lines, more than 80/);
+    assert.match(found[1], /AGENTS\.md has 3370 words, more than 650/);
     assert.match(found[0], /docs\/.*\.claude\/skills\/.*check/);
   });
 
   it('fails one line too many', () => {
-    assert.match(problems(repo({ lines: LIMITS.lines + 1, words: 500 }))[0], /101 lines/);
+    assert.match(problems(repo({ lines: LIMITS.lines + 1, words: 500 }))[0], /81 lines/);
   });
 
   it('fails a CLAUDE.md that is a copy, missing or linked elsewhere', () => {
