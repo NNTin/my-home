@@ -20,7 +20,7 @@ const PAGE_GLOBALS = {
   'screenshot.mjs': ['document'],
   'visual-diff.mjs': ['Image', 'ImageData', 'document'],
   'waits.mjs': ['document', 'window', 'requestAnimationFrame'],
-  'walk-smoke.mjs': ['document'],
+  'walk-smoke.mjs': ['document', 'window'],
 };
 
 export default tseslint.config(

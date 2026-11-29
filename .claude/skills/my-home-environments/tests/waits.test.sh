@@ -151,6 +151,28 @@ await check('figureAt waits for the figure to stand still where it is asked, not
   assert.equal(frame.attributes['data-app-figure'], 'still');
 });
 
+await check('figureCondition is a fresh look at the figure each time, with its state kept in the page', async () => {
+  const page = fakePage([
+    hud(true, { x: '0.00' }),
+    hud(false, { x: '0.10' }),
+    hud(false, { x: '0.20' }),
+    hud(true, { x: '0.20' }),
+  ]);
+  const stopped = waits.figureCondition((f, from, state) => {
+    if (!f.still) state.moved = true;
+    return Boolean(state.moved) && f.still && f.x > from;
+  }, 0.1);
+  await waits.until(page, 'the figure to walk and stop', stopped);
+  assert.equal(frame.hud.x, '0.20');
+  assert.equal(frame.attributes['data-app-figure'], 'still');
+});
+
+await check('a string that names a function is no condition: it would be taken as true at once', () => {
+  const condition = waits.figureCondition(() => false);
+  frame = hud(true, {});
+  assert.equal(typeof (0, eval)(condition), 'boolean');
+});
+
 await check('a figure that never arrives fails with where it stood', async () => {
   const page = fakePage([hud(true, { x: '1.00', level: 'garden' })]);
   await assert.rejects(
