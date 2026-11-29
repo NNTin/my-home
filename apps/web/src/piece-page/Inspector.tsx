@@ -6,6 +6,7 @@ import type { Vec3 } from '../geom/types';
 import { PartsMesh } from '../scene/PartsMesh';
 import { projectLabel } from '../geom/projectLabel';
 import type { DimensionLine, Part } from '../catalog/types';
+import { inspectorRest } from './rest';
 
 export const MAX_LABELS = 8;
 const VIEW_FROM = new Vector3(0.9, 0.6, 1.8).normalize();
@@ -187,6 +188,18 @@ export interface InspectorProps {
   resetRef: RefObject<(() => void) | undefined>;
 }
 
+function PublishRest() {
+  const get = useThree((s) => s.get);
+  const rest = useRef<ReturnType<typeof inspectorRest>>(undefined);
+  useEffect(() => {
+    const made = inspectorRest(() => get().internal.frames > 0);
+    rest.current = made;
+    return () => made.end();
+  }, [get]);
+  useFrame(() => rest.current?.drawn());
+  return null;
+}
+
 export function Inspector({
   parts,
   context = [],
@@ -222,6 +235,7 @@ export function Inspector({
         <OrbitControls makeDefault enableDamping />
         <Framer bounds={bounds} view={view} resetRef={resetRef} />
         <DimensionLabelTracker lines={lines} layerRef={layerRef} />
+        <PublishRest />
       </Canvas>
       <div className="dimension-labels" ref={layerRef} hidden={!showDimensions}>
         {lines.slice(0, MAX_LABELS).map((line, i) => (

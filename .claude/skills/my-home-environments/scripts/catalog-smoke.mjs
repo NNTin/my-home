@@ -4,6 +4,8 @@ import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import { reacted, settled, until } from './waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
@@ -55,6 +57,34 @@ const SCREENS = [
     deviceScaleFactor: 2,
   },
 ];
+
+const comes = (wait) =>
+  wait.then(
+    () => true,
+    () => false,
+  );
+
+const scrolledTo = (page, y) =>
+  until(
+    page,
+    `the page to rest scrolled to ${y} px`,
+    (top) => {
+      const most = document.scrollingElement.scrollHeight - window.innerHeight;
+      return Math.abs(window.scrollY - Math.max(0, Math.min(top, most))) < 1;
+    },
+    y,
+    { timeout: TIMEOUT.REACTS },
+  );
+
+async function laidOut(page, { width }) {
+  await until(page, `the page to lay out ${width} px wide`, (w) => window.innerWidth === w, width, {
+    timeout: TIMEOUT.REACTS,
+  });
+  await reacted(page);
+}
+
+const restedForShot = (page) =>
+  settled(page).catch((error) => console.log(`warning: ${redact(error.message)}`));
 
 const viewSwitch = (p, name) =>
   p
@@ -119,7 +149,7 @@ async function smoke(out, homeId) {
       const press = (locator) => (device.hasTouch ? locator.tap() : locator.click());
       const path = (page) => new URL(page.url()).pathname;
       const shows = (locator) =>
-        locator.waitFor({ timeout: 60_000 }).then(
+        locator.waitFor({ timeout: TIMEOUT.PAGE }).then(
           () => true,
           () => false,
         );
@@ -131,7 +161,7 @@ async function smoke(out, homeId) {
       if (runs(`${label}/catalogue`)) {
         {
           const { context: focusContext, page: focused, errors: focusErrors } = await open();
-          await focused.goto(at('/'), { waitUntil: 'domcontentloaded', timeout: 60_000 });
+          await focused.goto(at('/'), { waitUntil: 'domcontentloaded', timeout: TIMEOUT.PAGE });
           onHost(focused);
           const shown = await focused.evaluate(async (id) => {
             const homes = (await (await fetch('/api/homes')).json()).items;
@@ -144,12 +174,12 @@ async function smoke(out, homeId) {
           focusUrl.searchParams.set('home', shown.home);
           focusUrl.searchParams.set('focus', shown.id);
           focusUrl.searchParams.set('hints', 'off');
-          await focused.goto(focusUrl.href, { waitUntil: 'networkidle', timeout: 60_000 });
-          await focused.waitForSelector(SCENE, { timeout: 30_000 });
+          await focused.goto(focusUrl.href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+          await focused.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
           const chip = device.hasTouch
             ? focused.locator('.piece-toolbar')
             : focused.getByRole('region', { name: 'Furniture' }).getByLabel('Selected piece');
-          await chip.waitFor({ timeout: 30_000 }).catch(() => {});
+          await chip.waitFor({ timeout: TIMEOUT.APPEARS }).catch(() => {});
           check(
             `${label}: ?focus= selects ${shown.id} and its chip shows its name`,
             (await chip.count()) === 1 && (await chip.textContent()).includes(shown.name),
@@ -164,18 +194,21 @@ async function smoke(out, homeId) {
             `${label}: the focused opening is in view`,
             await focused.evaluate((scene) => document.querySelector(scene)?.width > 0, SCENE),
           );
-          await focused.waitForTimeout(1500);
+          await restedForShot(focused);
           const shot = out.replace(/\.png$/, `-focus${device.hasTouch ? '-phone' : ''}.png`);
           await focused
-            .screenshot({ path: shot, timeout: 60_000 })
+            .screenshot({ path: shot, timeout: TIMEOUT.PAGE })
             .then(() => console.log(`screenshot ${shot}`))
             .catch((error) => console.log(`no focus screenshot: ${redact(error.message)}`));
           focusUrl.searchParams.set('focus', 'catalog-smoke-nope');
-          await focused.goto(focusUrl.href, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+          await focused.goto(focusUrl.href, {
+            waitUntil: 'domcontentloaded',
+            timeout: TIMEOUT.PAGE,
+          });
           const alert = focused.getByRole('alert').filter({ hasText: 'Not found in this home' });
           check(
             `${label}: an unknown ?focus= says "Not found in this home"`,
-            await alert.waitFor({ timeout: 30_000 }).then(
+            await alert.waitFor({ timeout: TIMEOUT.APPEARS }).then(
               () => true,
               () => false,
             ),
@@ -192,20 +225,16 @@ async function smoke(out, homeId) {
         const { context, page, errors } = await open();
         const viewerUrl = new URL(at('/'));
         viewerUrl.searchParams.set('hints', 'off');
-        await page.goto(viewerUrl.href, { waitUntil: 'networkidle', timeout: 60_000 });
+        await page.goto(viewerUrl.href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
         onHost(page);
-        await page.waitForSelector(SCENE, { timeout: 30_000 });
-        if ((await page.locator(SCENE).first().getAttribute('data-frame')) !== null) {
-          await page
-            .waitForSelector(`${SCENE}[data-frame="settled"]`, { timeout: 240_000 })
-            .catch(() => {});
-        }
+        await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
+        await settled(page).catch(() => {});
         const toolsButton = page.getByRole('button', { name: 'Tools', exact: true });
         if ((await toolsButton.count()) > 0) {
           await (device.hasTouch ? toolsButton.tap() : toolsButton.click());
         }
         const entry = page.getByRole('link', { name: /Catalogue$/ }).first();
-        await entry.waitFor({ timeout: 30_000 });
+        await entry.waitFor({ timeout: TIMEOUT.APPEARS });
         if (device.hasTouch) {
           const box = await entry.boundingBox();
           const missed = await entry.evaluate((e, min) => {
@@ -237,7 +266,7 @@ async function smoke(out, homeId) {
         }
         await press(entry);
         const heading = page.getByRole('heading', { level: 1, name: 'Catalogue' });
-        await heading.waitFor({ timeout: 30_000 });
+        await heading.waitFor({ timeout: TIMEOUT.APPEARS });
         check(`${label}: the entry opens /catalog`, path(page) === '/catalog', page.url());
         check(`${label}: the viewer is gone`, (await page.locator(SCENE).count()) === 0);
 
@@ -302,7 +331,7 @@ async function smoke(out, homeId) {
         check(`${label}: cards are listed`, total >= 10, `${total}`);
         await page
           .waitForFunction(() => !document.body.textContent.includes('…'), null, {
-            timeout: 20_000,
+            timeout: TIMEOUT.ANSWER,
           })
           .catch(() => {});
         const counted = await page.locator('.catalog-uses').allTextContents();
@@ -350,12 +379,11 @@ async function smoke(out, homeId) {
         );
         const firstThumb = page.locator('.catalog-thumb img').first();
         const drawn = await firstThumb
-          .waitFor({ timeout: 30_000 })
+          .waitFor({ timeout: TIMEOUT.APPEARS })
           .then(() => true)
           .catch(() => false);
         check(`${label}: thumbnails are rendered`, drawn);
         if (drawn) {
-          await page.waitForTimeout(1500);
           const cached = await page.evaluate(async () => {
             const cache = await caches.open('my-home-thumbnails');
             return (await cache.keys()).map((r) => decodeURIComponent(new URL(r.url).pathname));
@@ -371,7 +399,13 @@ async function smoke(out, homeId) {
         lap(`${label}/kinds`);
         const search = page.getByRole('searchbox', { name: 'Search the catalogue' });
         await search.fill('casement');
-        await page.waitForTimeout(300);
+        await until(
+          page,
+          'the search to leave one card',
+          (card) => document.querySelectorAll(card).length === 1,
+          CARD,
+          { timeout: TIMEOUT.REACTS },
+        ).catch(() => {});
         const found = await cards.evaluateAll((links) => links.map((a) => a.dataset.typeId));
         check(
           `${label}: search filters`,
@@ -383,7 +417,13 @@ async function smoke(out, homeId) {
           (await page.getByRole('heading', { level: 2, name: 'Furniture' }).count()) === 0,
         );
         await search.fill('');
-        await page.waitForTimeout(300);
+        await until(
+          page,
+          `the search to show all ${total} cards`,
+          ([card, all]) => document.querySelectorAll(card).length === all,
+          [CARD, total],
+          { timeout: TIMEOUT.REACTS },
+        ).catch(() => {});
         check(`${label}: clearing the search shows everything`, (await cards.count()) === total);
 
         const unnamed = await page
@@ -440,7 +480,7 @@ async function smoke(out, homeId) {
               ).size === 1,
           );
           await page.evaluate(() => window.scrollTo(0, 600));
-          await page.waitForTimeout(400);
+          await scrolledTo(page, 600);
           const header = await page.locator('.page-header').boundingBox();
           check(
             'phone: the header with the search stays at the top',
@@ -449,7 +489,7 @@ async function smoke(out, homeId) {
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.screenshot({ path: out.replace(/\.png$/, '-phone.png') });
           await page.setViewportSize(across);
-          await page.waitForTimeout(800);
+          await laidOut(page, across);
           const acrossWide = await page.evaluate(() => document.scrollingElement.scrollWidth);
           check(
             `${label}: nothing scrolls sideways (across)`,
@@ -457,7 +497,7 @@ async function smoke(out, homeId) {
             `${acrossWide} px`,
           );
           await page.setViewportSize(viewport);
-          await page.waitForTimeout(500);
+          await laidOut(page, viewport);
         } else {
           await page.screenshot({ path: out });
         }
@@ -475,7 +515,7 @@ async function smoke(out, homeId) {
         );
         await page.goBack();
         const viewerBack = await page
-          .waitForSelector(SCENE, { timeout: 30_000 })
+          .waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS })
           .then(() => true)
           .catch(() => false);
         check(
@@ -494,7 +534,7 @@ async function smoke(out, homeId) {
         const deep = await open();
         const response = await deep.page.goto(at(PIECE), {
           waitUntil: 'networkidle',
-          timeout: 60_000,
+          timeout: TIMEOUT.PAGE,
         });
         onHost(deep.page);
         check(
@@ -503,7 +543,7 @@ async function smoke(out, homeId) {
           `${response?.status()}`,
         );
         const pieceHeading = deep.page.getByRole('heading', { level: 1, name: /Bed/ });
-        const loaded = await pieceHeading.waitFor({ timeout: 30_000 }).then(
+        const loaded = await pieceHeading.waitFor({ timeout: TIMEOUT.APPEARS }).then(
           () => true,
           () => false,
         );
@@ -519,8 +559,8 @@ async function smoke(out, homeId) {
             () => false,
           ),
         );
-        await deep.page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
-        const reloaded = await pieceHeading.waitFor({ timeout: 30_000 }).then(
+        await deep.page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+        const reloaded = await pieceHeading.waitFor({ timeout: TIMEOUT.APPEARS }).then(
           () => true,
           () => false,
         );
@@ -534,10 +574,10 @@ async function smoke(out, homeId) {
           backHome && path(deep.page) === '/catalog' && new URL(deep.page.url()).search === query,
           deep.page.url(),
         );
-        await deep.page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
+        await deep.page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
         const again = await deep.page
           .getByRole('heading', { level: 1, name: 'Catalogue' })
-          .waitFor({ timeout: 30_000 })
+          .waitFor({ timeout: TIMEOUT.APPEARS })
           .then(
             () => true,
             () => false,
@@ -554,9 +594,9 @@ async function smoke(out, homeId) {
       }
       const pages = await open();
       const p = pages.page;
-      await p.goto(at('/catalog'), { waitUntil: 'networkidle', timeout: 60_000 });
+      await p.goto(at('/catalog'), { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
       onHost(p);
-      await p.locator(CARD).first().waitFor({ timeout: 30_000 });
+      await p.locator(CARD).first().waitFor({ timeout: TIMEOUT.APPEARS });
       const types = await p.locator(CARD).evaluateAll((links) =>
         links.map((a) => ({
           id: a.dataset.typeId,
@@ -575,17 +615,17 @@ async function smoke(out, homeId) {
       const shot = (name) =>
         out.replace(/\.png$/, `-${name}${device.hasTouch ? '-phone' : ''}.png`);
       for (const { id, href } of types.filter((t) => runs(`${label}/piece/${t.id}`))) {
-        await p.goto(at(href), { waitUntil: 'networkidle', timeout: 60_000 });
-        await p.locator('h1').waitFor({ timeout: 30_000 });
+        await p.goto(at(href), { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+        await p.locator('h1').waitFor({ timeout: TIMEOUT.APPEARS });
         const canvas = await p
           .locator('.piece-viewport canvas')
-          .waitFor({ timeout: 30_000 })
+          .waitFor({ timeout: TIMEOUT.APPEARS })
           .then(() => true)
           .catch(() => false);
         const labels = await p
           .locator('.dimension-label')
           .first()
-          .waitFor({ timeout: 15_000 })
+          .waitFor({ timeout: TIMEOUT.REACTS })
           .then(() => p.locator('.dimension-label').allTextContents())
           .catch(() => []);
         const listed = await p.locator('.piece-dimensions dd').allTextContents();
@@ -613,7 +653,7 @@ async function smoke(out, homeId) {
           await p
             .getByText(/uses? in this environment/)
             .first()
-            .waitFor({ timeout: 20_000 })
+            .waitFor({ timeout: TIMEOUT.ANSWER })
             .catch(() => {});
           const edit = p.getByRole('switch', { name: 'Edit', exact: true });
           const editable = (await edit.count()) > 0;
@@ -651,7 +691,7 @@ async function smoke(out, homeId) {
           await p
             .getByText(/uses? in this environment/)
             .first()
-            .waitFor({ timeout: 20_000 })
+            .waitFor({ timeout: TIMEOUT.ANSWER })
             .catch(() => {});
           const viewPlace = await p.getByRole('button', { name: 'Place…' }).count();
           check(`${label}: ${id} offers no Place in view mode`, viewPlace === 0, `${viewPlace}`);
@@ -660,7 +700,11 @@ async function smoke(out, homeId) {
           check(`${label}: ${id} offers Place in edit mode`, place === 1, `${place} Place buttons`);
           await press(p.getByRole('switch', { name: 'Edit', exact: true }));
           if (!device.hasTouch) {
-            await p.waitForTimeout(500);
+            await p.getByRole('button', { name: 'Place…' }).waitFor({
+              state: 'detached',
+              timeout: TIMEOUT.REACTS,
+            });
+            await restedForShot(p);
             await p.screenshot({ path: shot(id.replace('.', '-')) });
           }
         }
@@ -669,7 +713,7 @@ async function smoke(out, homeId) {
             await p.screenshot({ path: shot('window') });
           await press(viewSwitch(p, 'Section'));
           const svg = p.locator('svg.section');
-          await svg.waitFor({ timeout: 10_000 }).catch(() => {});
+          await svg.waitFor({ timeout: TIMEOUT.REACTS }).catch(() => {});
           const roles = await svg
             .locator('rect[data-role]')
             .evaluateAll((rects) => rects.map((r) => r.dataset.role));
@@ -695,9 +739,9 @@ async function smoke(out, homeId) {
             await p
               .locator('.dimension-label')
               .first()
-              .waitFor({ timeout: 15_000 })
+              .waitFor({ timeout: TIMEOUT.REACTS })
               .catch(() => {});
-            await p.waitForTimeout(500);
+            await restedForShot(p);
             await p.screenshot({ path: shot('door') });
           }
         }
@@ -707,16 +751,27 @@ async function smoke(out, homeId) {
       if (runs(`${label}/catalogue`)) {
         await p.goto(at('/catalog/furniture/furniture.bed'), {
           waitUntil: 'networkidle',
-          timeout: 60_000,
+          timeout: TIMEOUT.PAGE,
         });
-        await p.locator('.piece-viewport canvas').waitFor({ timeout: 30_000 });
+        await p.locator('.piece-viewport canvas').waitFor({ timeout: TIMEOUT.APPEARS });
         const hex = p.getByRole('textbox', { name: 'Colour, hex' });
         await hex.fill('#336699');
         await hex.blur();
         const width = p.getByRole('textbox', { name: 'Width', exact: true });
         await width.fill('180');
         await width.blur();
-        await p.waitForTimeout(800);
+        await until(
+          p,
+          'the bed to be 180.0 cm wide in its dimensions, its labels and the address',
+          () =>
+            new URLSearchParams(window.location.search).has('p') &&
+            document.querySelector('.piece-dimensions dd')?.textContent === '180.0 cm' &&
+            [...document.querySelectorAll('.dimension-label')].some(
+              (label) => label.textContent === '180.0 cm',
+            ),
+          null,
+          { timeout: TIMEOUT.REACTS },
+        ).catch(() => {});
         const shown = await p.locator('.piece-dimensions dd').first().textContent();
         const labelled = await p.locator('.dimension-label').allTextContents();
         check(
@@ -762,10 +817,12 @@ async function smoke(out, homeId) {
             stage ? `${Math.round(stage.height)} px` : 'not shown',
           );
           await p.evaluate(() => window.scrollTo(0, 0));
-          await p.waitForTimeout(300);
+          await scrolledTo(p, 0);
+          await restedForShot(p);
           await p.screenshot({ path: shot('bed') });
           await p.setViewportSize(across);
-          await p.waitForTimeout(800);
+          await laidOut(p, across);
+          await restedForShot(p);
           const acrossStage = await p.locator('.piece-viewport').boundingBox();
           const acrossWide = await p.evaluate(() => document.scrollingElement.scrollWidth);
           check(
@@ -822,10 +879,10 @@ async function listTypes(browser, host, url) {
   });
   try {
     const page = await context.newPage();
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
+    await page.goto(url, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
     if (new URL(page.url()).host !== host)
       throw new Error('ended on another host (login redirect?)');
-    await page.locator(CARD).first().waitFor({ timeout: 30_000 });
+    await page.locator(CARD).first().waitFor({ timeout: TIMEOUT.APPEARS });
     return await page.locator(CARD).evaluateAll((cards) => cards.map((c) => c.dataset.typeId));
   } finally {
     await context.close();
@@ -834,11 +891,8 @@ async function listTypes(browser, host, url) {
 
 const WINDOW = 'window.casement';
 
-const until = (page, fn, arg, timeout = 30_000) =>
-  page.waitForFunction(fn, arg, { timeout }).then(
-    () => true,
-    () => false,
-  );
+const cameTrue = (page, fn, arg) =>
+  comes(page.waitForFunction(fn, arg, { timeout: TIMEOUT.APPEARS }));
 
 async function usesStep({ label, device, open, press, base, homeId, shot }) {
   const url = (p) => new URL(p, base).href;
@@ -846,7 +900,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
 
   {
     const { context, page, errors } = await open();
-    await page.goto(url('/'), { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.goto(url('/'), { waitUntil: 'domcontentloaded', timeout: TIMEOUT.PAGE });
     facts = await page.evaluate(
       async ({ id }) => {
         const homes = (await (await fetch('/api/homes')).json()).items;
@@ -860,9 +914,9 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
     );
     await page.goto(url(`/catalog/openings/door.interior?home=${encodeURIComponent(facts.home)}`), {
       waitUntil: 'networkidle',
-      timeout: 60_000,
+      timeout: TIMEOUT.PAGE,
     });
-    await page.locator('.piece-page h1').waitFor({ timeout: 30_000 });
+    await page.locator('.piece-page h1').waitFor({ timeout: TIMEOUT.APPEARS });
     if ((await page.getByRole('region', { name: 'Uses' }).count()) === 0) {
       console.log(
         `skip  ${label}: this build's piece page has no uses (before #45): step 7 left out`,
@@ -871,7 +925,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
       return;
     }
     const count = page.locator('.uses-count');
-    await count.waitFor({ timeout: 30_000 }).catch(() => {});
+    await count.waitFor({ timeout: TIMEOUT.APPEARS }).catch(() => {});
     check(
       `${label}: where-used counts the uses as the catalogue does`,
       (await count.count()) === 1 &&
@@ -893,7 +947,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
     const section = page.getByRole('region', { name: 'Uses' });
     await section.scrollIntoViewIfNeeded().catch(() => {});
     await section
-      .screenshot({ path: shot('uses'), timeout: 60_000 })
+      .screenshot({ path: shot('uses'), timeout: TIMEOUT.PAGE })
       .catch((error) => console.log(`no uses screenshot: ${redact(error.message)}`));
     check(
       `${label}: no console or page errors on where-used`,
@@ -916,7 +970,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
       };
     };
     const { context, page, errors } = await open({ fake });
-    await page.goto(url('/'), { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await page.goto(url('/'), { waitUntil: 'domcontentloaded', timeout: TIMEOUT.PAGE });
     const picked = await page.evaluate(
       async ({ home, type }) => {
         const res = await fetch(`/api/homes/${home}/uses?typeId=${type}`);
@@ -933,7 +987,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
       const colour = picked.effective.frameColor === '#2a5d8f' ? '#8f2a5d' : '#2a5d8f';
       await page.goto(
         url(`/catalog/openings/${WINDOW}?home=${encodeURIComponent(facts.home)}#use=${picked.id}`),
-        { waitUntil: 'networkidle', timeout: 60_000 },
+        { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE },
       );
       const row = page.locator(`[id="use-${facts.home}-${picked.id}"]`);
       const editor = page.getByRole('region', { name: `Edit ${picked.name}` });
@@ -941,7 +995,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
         `${label}: in view mode #use= opens the history, with no editor, Edit or Undo`,
         (await row
           .getByRole('region', { name: 'History' })
-          .waitFor({ timeout: 30_000 })
+          .waitFor({ timeout: TIMEOUT.APPEARS })
           .then(
             () => true,
             () => false,
@@ -953,7 +1007,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
       await press(page.getByRole('switch', { name: 'Edit', exact: true }));
       check(
         `${label}: #use= opens the use's editor`,
-        await editor.waitFor({ timeout: 30_000 }).then(
+        await editor.waitFor({ timeout: TIMEOUT.APPEARS }).then(
           () => true,
           () => false,
         ),
@@ -962,11 +1016,17 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
         const hex = editor.getByRole('textbox', { name: 'Frame colour, hex' });
         await hex.fill(colour);
         await hex.blur();
+        const answered = page.waitForResponse(
+          (response) =>
+            response.request().method() === 'PUT' &&
+            /\/opening-overrides\//.test(new URL(response.url()).pathname),
+          { timeout: TIMEOUT.ANSWER },
+        );
         await press(editor.getByRole('button', { name: 'Save', exact: true }));
+        await comes(answered);
         check(
           `${label}: Save sends the edit (answered in the browser, nothing is written)`,
-          (await page.waitForTimeout(1500),
-          puts.length === 1 && puts[0].params?.frameColor === colour),
+          puts.length === 1 && puts[0].params?.frameColor === colour,
           JSON.stringify(puts[0] ?? {}),
         );
         check(
@@ -978,15 +1038,24 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
       await press(row.getByRole('button', { name: `History of ${picked.name}` }));
       check(
         `${label}: the history opens (read-only)`,
-        await history.waitFor({ timeout: 30_000 }).then(
+        await history.waitFor({ timeout: TIMEOUT.APPEARS }).then(
           () => true,
           () => false,
         ),
       );
       await row.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(300);
+      await until(
+        page,
+        'the history row to rest in view',
+        (element) => {
+          const box = element.getBoundingClientRect();
+          return box.top >= 0 && box.top < window.innerHeight;
+        },
+        await row.elementHandle(),
+        { timeout: TIMEOUT.REACTS },
+      ).catch(() => {});
       await row
-        .screenshot({ path: shot('history'), timeout: 60_000 })
+        .screenshot({ path: shot('history'), timeout: TIMEOUT.PAGE })
         .catch((error) => console.log(`no history screenshot: ${redact(error.message)}`));
     }
     check(
@@ -1028,11 +1097,11 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
     };
     const { context, page } = await open({ fake });
     const p = `/catalog/furniture/furniture.bed?home=${encodeURIComponent(placeHome)}&p=${Buffer.from(JSON.stringify({ width: 1.8 })).toString('base64url')}`;
-    await page.goto(url(p), { waitUntil: 'networkidle', timeout: 60_000 });
+    await page.goto(url(p), { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
     await page
       .getByText(/uses? in this environment/)
       .first()
-      .waitFor({ timeout: 20_000 })
+      .waitFor({ timeout: TIMEOUT.ANSWER })
       .catch(() => {});
     check(
       `${label}: the bed's page offers no Place in view mode`,
@@ -1040,15 +1109,15 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
     );
     await press(page.getByRole('switch', { name: 'Edit', exact: true }));
     const placeButton = page.getByRole('button', { name: 'Place…' });
-    await placeButton.waitFor({ timeout: 30_000 }).catch(() => {});
+    await placeButton.waitFor({ timeout: TIMEOUT.APPEARS }).catch(() => {});
     if ((await placeButton.count()) === 1) {
       await press(placeButton);
       const form = page.getByRole('form', { name: 'Place' });
-      await form.waitFor({ timeout: 10_000 });
+      await form.waitFor({ timeout: TIMEOUT.REACTS });
       await form.scrollIntoViewIfNeeded();
       await form.screenshot({ path: shot('place') }).catch(() => {});
       await press(form.getByRole('button', { name: 'Place and open in the viewer' }));
-      const opened = await until(page, () => window.location.pathname === '/');
+      const opened = await cameTrue(page, () => window.location.pathname === '/');
       const search = new URL(page.url()).searchParams;
       check(
         `${label}: Place sends the playground values and opens the viewer on the new piece`,
