@@ -411,7 +411,7 @@ async function lampWalk(page, { device, base, homeId, perf, settled }) {
         [metres, start.lampChanges, QUIET_MS],
       ),
       undefined,
-      { timeout: TIMEOUT.ANSWER },
+      { timeout: TIMEOUT.SETTLE },
     ).catch((error) => console.log(`      (${error.message})`));
     if ((await perf()).lampChanges > start.lampChanges) break;
   }
