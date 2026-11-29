@@ -143,7 +143,7 @@ export function Gate({ inputs }: { inputs: GateInputs }) {
         className="render-gate-canvas"
         style={{
           aspectRatio: `${settings.width} / ${settings.height}`,
-          background: status?.backdrop ?? '#ffffff',
+          background: status?.backdrop ?? 'var(--hud-page)',
         }}
         hidden={report !== undefined || failure !== undefined}
       />

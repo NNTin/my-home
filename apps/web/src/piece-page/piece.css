@@ -57,7 +57,7 @@
   overflow: hidden;
   border: var(--hud-line);
   border-radius: var(--sk-r);
-  background: #cfdde8;
+  background: var(--hud-piece-backdrop);
   box-shadow: var(--sk-sh);
 }
 
@@ -89,10 +89,10 @@
   top: 0;
   left: 0;
   padding: 0 0.3125rem;
-  border: 2px solid #1f4e8c;
+  border: 2px solid var(--hud-dimension);
   border-radius: 0.5rem;
   background: var(--sk-card);
-  color: #1f4e8c;
+  color: var(--hud-dimension);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -169,25 +169,25 @@ svg.section {
 }
 
 svg.section rect {
-  stroke: #2c2f36;
+  stroke: var(--hud-section-line);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
 .section-floor {
-  stroke: #5d5a54;
+  stroke: var(--hud-section-floor);
   stroke-width: 2px;
   vector-effect: non-scaling-stroke;
 }
 
 .section-mark line {
-  stroke: #1f4e8c;
+  stroke: var(--hud-dimension);
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }
 
 .section-mark text {
-  fill: #1f4e8c;
+  fill: var(--hud-dimension);
   font-weight: 600;
 }
 

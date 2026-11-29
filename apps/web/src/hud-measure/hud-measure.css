@@ -8,11 +8,11 @@
   max-height: calc(100vh - 24px);
   overflow: auto;
   padding: 12px 14px;
-  border: var(--sk-bw, 3.2px) solid var(--sk-ink, #1d1a4a);
+  border: var(--sk-bw) solid var(--sk-ink);
   border-radius: var(--sk-r, 15px);
-  background: var(--sk-card, #fff);
-  box-shadow: var(--sk-sh, 6px 7px 0 #b8b3ff);
-  color: var(--sk-ink, #1d1a4a);
+  background: var(--sk-card);
+  box-shadow: var(--sk-sh);
+  color: var(--sk-ink);
   font:
     500 14px/1.4 system-ui,
     sans-serif;
@@ -44,6 +44,6 @@
 .hud-measure li img {
   display: block;
   width: 96px;
-  border: 2px solid var(--sk-ink, #1d1a4a);
+  border: 2px solid var(--sk-ink);
   border-radius: 8px;
 }
