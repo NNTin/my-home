@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState, type RefObject } from 'react';
+import { inScope } from '../scope/scope';
 import { SkBadge } from '../hud/SkBadge';
 import type { HomeScene } from '../builder/buildHome';
 import type { PlacementDraw } from '../builder/drawList';
@@ -47,22 +48,21 @@ function useRenderChunk(wanted: boolean, anyAdapter: boolean): Loaded {
   const asked = wanted && !loaded.chunk;
   useEffect(() => {
     if (!asked) return;
-    let current = true;
-    void renderSupport()
-      .then((support) => {
+    return inScope(async (scope) => {
+      let chunk: Chunk;
+      try {
+        const support = await renderSupport();
         if (support === 'none' || (support === 'software' && !anyAdapter)) {
-          if (current) setLoaded({ refused: NO_RENDER });
-          return undefined;
+          if (!scope.ended) setLoaded({ refused: NO_RENDER });
+          return;
         }
-        return import('../render-mode/render-path');
-      })
-      .then(
-        (chunk) => current && chunk && setLoaded({ chunk }),
-        () => current && setLoaded({ refused: 'Render mode could not be loaded' }),
-      );
-    return () => {
-      current = false;
-    };
+        chunk = await import('../render-mode/render-path');
+      } catch {
+        if (!scope.ended) setLoaded({ refused: 'Render mode could not be loaded' });
+        return;
+      }
+      if (!scope.ended) setLoaded({ chunk });
+    });
   }, [asked, anyAdapter]);
   return loaded;
 }
@@ -87,11 +87,13 @@ export function RenderMode({
   const measure = request.measure && !phone;
   const { chunk, refused } = useRenderChunk(measure || (on && !phone), request.anyAdapter);
 
+  const refuse = useEffectEvent((reason: string) => {
+    onNotice(reason);
+    onClose();
+  });
   useEffect(() => {
     if (!on || measure || (!refused && !phone)) return;
-    onNotice(refused ?? NO_RENDER);
-    onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports once per state, whatever the handlers' identity
+    refuse(refused ?? NO_RENDER);
   }, [on, measure, refused, phone]);
 
   const rigView = view && viewRig(view);
