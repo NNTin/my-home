@@ -30,7 +30,7 @@ export async function createTestApp(env: NodeJS.ProcessEnv = {}) {
   const app = await buildApp(config, database, logger);
   app.addHook('onClose', () => database.close());
   await app.ready();
-  return { app, database };
+  return { app, database, logger };
 }
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;

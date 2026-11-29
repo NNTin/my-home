@@ -43,7 +43,7 @@ describe('GET /api/health', () => {
     'survives postgres terminating idle pool clients',
     async () => {
       await ctx.database.ping();
-      const errors = vi.spyOn(ctx.app.log, 'error');
+      const errors = vi.spyOn(ctx.logger, 'error');
       const killer = await createTestApp();
       try {
         await killer.database.db.execute(
