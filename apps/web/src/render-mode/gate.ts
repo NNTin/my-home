@@ -40,6 +40,7 @@ import {
   whenTexturesArrived,
 } from './traceScene';
 import type { TraceInputs } from '../views/traceInputs';
+import { createScope } from '../scope/scope';
 
 export interface GateSettings extends TraceSettings {
   limit: number;
@@ -112,7 +113,8 @@ export interface GateResult {
   imageSamples?: number;
 }
 
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const pauses = createScope();
+const pause = (ms: number) => pauses.sleep(ms);
 const now = () => performance.now() / 1000;
 
 async function measureView(

@@ -1,5 +1,6 @@
 import type { Photo, PhotoRequest, Use } from '@my-home/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { inScope } from '../scope/scope';
 import { photosApi } from '../api';
 import { roomLabel } from '../photos/filters';
 import { href, Link } from '../routing';
@@ -38,17 +39,12 @@ function PhotoStrip({
 
 export function PhotoViewer({ photo, onClose }: { photo: Photo; onClose(): void }) {
   const close = useRef<HTMLSpanElement>(null);
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Escape') onClose();
   });
   useEffect(() => {
     close.current?.querySelector<HTMLElement>('sakuga-button, button')?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeRef.current();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return inScope((scope) => void scope.listen(window, 'keydown', (e) => onKey(e)));
   }, [photo.id]);
   const room = roomLabel(photo);
   return (

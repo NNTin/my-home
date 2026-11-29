@@ -1,5 +1,6 @@
 import { MAX_NOTE_LENGTH, type Note, type Subject } from '@my-home/shared';
 import { useEffect, useId, useState } from 'react';
+import { inScope } from '../scope/scope';
 import { notesApi } from '../api';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
@@ -86,16 +87,18 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
   const [turn, setTurn] = useState(0);
   const { kind, id: subjectId } = subject;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    notesApi
-      .list({ kind, id: subjectId }, homeId, controller.signal)
-      .then(({ items }) => setNotes(items))
-      .catch((err: unknown) => {
-        if (!controller.signal.aborted) setError((err as Error).message);
-      });
-    return () => controller.abort();
-  }, [kind, subjectId, homeId, turn]);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        try {
+          const { items } = await notesApi.list({ kind, id: subjectId }, homeId, scope.signal);
+          if (!scope.ended) setNotes(items);
+        } catch (err) {
+          if (!scope.ended) setError((err as Error).message);
+        }
+      }),
+    [kind, subjectId, homeId, turn],
+  );
 
   const reload = () => setTurn((t) => t + 1);
   const add = async () => {

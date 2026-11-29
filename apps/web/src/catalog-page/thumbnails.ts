@@ -1,5 +1,6 @@
 import { catalog, type CatalogType } from '@my-home/shared';
 import { useEffect, useState } from 'react';
+import { inScope } from '../scope/scope';
 import type { Part } from '../catalog/types';
 import { thumbnailParts } from './preview';
 import { renderThumbnail } from './renderThumbnail';
@@ -72,6 +73,14 @@ export interface Thumbnailer {
   get(typeId: string, parts: readonly Part[]): Promise<string>;
 }
 
+async function orNothing<T>(work: Promise<T> | undefined): Promise<T | undefined> {
+  try {
+    return await work;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createThumbnailer({
   store,
   render,
@@ -83,16 +92,20 @@ export function createThumbnailer({
 }): Thumbnailer {
   const urls = new Map<string, Promise<string>>();
   let queue: Promise<unknown> = Promise.resolve();
+  const inTurn = async (before: Promise<unknown>, parts: readonly Part[]) => {
+    await before;
+    return render(parts);
+  };
   const rendered = (parts: readonly Part[]) => {
-    const next = queue.then(() => render(parts));
-    queue = next.catch(() => undefined);
+    const next = inTurn(queue, parts);
+    queue = orNothing(next);
     return next;
   };
   const load = async (key: string, parts: readonly Part[]) => {
-    const cached = await store.get(key).catch(() => undefined);
+    const cached = await orNothing(store.get(key));
     if (cached) return toUrl(cached);
     const blob = await rendered(parts);
-    await store.put(key, blob).catch(() => undefined);
+    await orNothing(store.put(key, blob));
     return toUrl(blob);
   };
   return {
@@ -112,7 +125,7 @@ let shared: Thumbnailer | undefined;
 const thumbnailer = () => {
   if (shared) return shared;
   const store = typeof caches === 'undefined' ? memoryStore() : cacheStorageStore();
-  void store.prune?.(new Set(catalog.types.map((t) => t.id))).catch(() => undefined);
+  void orNothing(store.prune?.(new Set(catalog.types.map((t) => t.id))));
   return (shared = createThumbnailer({ store, render: renderThumbnail }));
 };
 
@@ -120,29 +133,23 @@ export function useThumbnail(type: CatalogType, element: Element | null): string
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     if (!element) return;
-    let live = true;
-    const start = () =>
-      thumbnailer()
-        .get(type.id, thumbnailParts(type))
-        .then((u) => live && setUrl(u))
-        .catch(() => undefined);
-    if (typeof IntersectionObserver === 'undefined') {
-      void start();
-      return () => void (live = false);
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        observer.disconnect();
-        void start();
-      },
-      { rootMargin: '200px' },
-    );
-    observer.observe(element);
-    return () => {
-      live = false;
-      observer.disconnect();
-    };
+    return inScope((scope) => {
+      const start = async () => {
+        const made = await orNothing(thumbnailer().get(type.id, thumbnailParts(type)));
+        if (made !== undefined && !scope.ended) setUrl(made);
+      };
+      if (typeof IntersectionObserver === 'undefined') return void start();
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer.disconnect();
+          void start();
+        },
+        { rootMargin: '200px' },
+      );
+      observer.observe(element);
+      scope.onEnd(() => observer.disconnect());
+    });
   }, [type, element]);
   return url;
 }

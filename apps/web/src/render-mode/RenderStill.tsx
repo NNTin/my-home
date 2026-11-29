@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
+import { inScope } from '../scope/scope';
 import type { PerspectiveCamera } from 'three';
 import { download } from '../views/exportImage';
 import { imageName } from '../views/named';
@@ -51,34 +52,36 @@ export function RenderStill({
     if (!host.current) return;
     const made = new Still(host.current);
     setStill(made);
-    const timer = window.setInterval(() => setProgress(made.progress()), 250);
-    return () => {
-      window.clearInterval(timer);
-      made.dispose();
-    };
+    return inScope((scope) => {
+      scope.every(250, () => setProgress(made.progress()));
+      scope.onEnd(() => made.dispose());
+    });
   }, []);
 
   const [resized, setResized] = useState(0);
-  useEffect(() => {
-    const onResize = () => setResized((n) => n + 1);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+  useEffect(
+    () => inScope((scope) => void scope.listen(window, 'resize', () => setResized((n) => n + 1))),
+    [],
+  );
   useEffect(() => {
     if (!still) return;
-    const timer = window.setTimeout(() => {
-      const view = camera.current?.();
-      if (view) still.show(inputs, view);
-    }, RESTART_MS);
-    return () => window.clearTimeout(timer);
+    return inScope(
+      (scope) =>
+        void scope.after(RESTART_MS, () => {
+          const view = camera.current?.();
+          if (view) still.show(inputs, view);
+        }),
+    );
   }, [still, inputs, camera, resized]);
 
   const { failed } = progress;
-  useEffect(() => {
-    if (failed === undefined) return;
+  const fail = useEffectEvent(() => {
     onNotice('The render could not be made');
     onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports a failure once, whatever the handlers' identity
+  });
+  useEffect(() => {
+    if (failed === undefined) return;
+    fail();
   }, [failed]);
 
   useEffect(() => {
@@ -97,18 +100,23 @@ export function RenderStill({
         event.target instanceof HTMLElement && event.target.closest('input, select, textarea');
       if (event.key === 'Escape' && !field) onClose();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return inScope((scope) => void scope.listen(window, 'keydown', onKey));
   }, [onClose]);
 
   const save = () => {
     if (!still || saving) return;
     setSaving(true);
-    still
-      .image()
-      .then((blob) => download(blob, imageName(`${name}-render`, new Date())))
-      .catch(() => onNotice('The image could not be saved'))
-      .finally(() => setSaving(false));
+    const made = still.image();
+    const saved = async () => {
+      try {
+        download(await made, imageName(`${name}-render`, new Date()));
+      } catch {
+        onNotice('The image could not be saved');
+      } finally {
+        setSaving(false);
+      }
+    };
+    void saved();
   };
 
   return (

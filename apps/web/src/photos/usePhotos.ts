@@ -1,5 +1,6 @@
 import type { Photo, PhotoRequest, TrashResponse, UpdatePhotoBody } from '@my-home/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRuns } from '../scope/useRuns';
 import { photosApi, type PhotosApi } from '../api';
 
 export interface PhotosState {
@@ -30,21 +31,20 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
   const tagWrites = useRef(new Set<string>());
   const [savingTags, setSavingTags] = useState<ReadonlySet<string>>(new Set());
 
-  const latest = useRef(0);
+  const reloads = useRuns();
   const reload = useCallback(async () => {
-    const turn = ++latest.current;
+    const turn = reloads.start();
     try {
       const [photos, requests, trash] = await Promise.all([
         api.list(homeId),
         api.requests(homeId),
         api.trash(homeId),
       ]);
-      if (turn === latest.current)
-        setState({ photos: photos.items, requests: requests.items, trash });
+      if (!turn.ended) setState({ photos: photos.items, requests: requests.items, trash });
     } catch (err) {
-      if (turn === latest.current) setState((s) => ({ ...s, error: (err as Error).message }));
+      if (!turn.ended) setState((s) => ({ ...s, error: (err as Error).message }));
     }
-  }, [api, homeId]);
+  }, [api, homeId, reloads]);
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -72,7 +72,7 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
         try {
           await run(async () => {
             const saved = await api.update(id, body);
-            ++latest.current;
+            reloads.end();
             setState((s) => ({
               ...s,
               photos: s.photos.map((p) => (p.id === id ? { ...p, tags: saved.tags } : p)),
@@ -94,5 +94,5 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
       purgeRequest: (id) => run(() => api.purgeRequest(id))(),
       emptyTrash: run(() => api.emptyTrash(homeId)),
     };
-  }, [api, homeId, reload, savingTags, state]);
+  }, [api, homeId, reload, reloads, savingTags, state]);
 }

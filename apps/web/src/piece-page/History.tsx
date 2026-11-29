@@ -1,5 +1,6 @@
 import { isSeedChange, UseConflict, type HistoryEntry } from '@my-home/shared';
 import { useEffect, useState } from 'react';
+import { inScope } from '../scope/scope';
 import { ApiRequestError, usesApi } from '../api';
 import { SkButton } from '../hud/SkButton';
 
@@ -85,19 +86,20 @@ export function History({
   const [busy, setBusy] = useState(false);
   const [turn, setTurn] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    usesApi
-      .history(homeId, useId, controller.signal)
-      .then(({ items }) => {
-        setEntries(items);
-        setError(undefined);
-      })
-      .catch((err: unknown) => {
-        if (!controller.signal.aborted) setError((err as Error).message);
-      });
-    return () => controller.abort();
-  }, [homeId, useId, refreshKey, turn]);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        try {
+          const { items } = await usesApi.history(homeId, useId, scope.signal);
+          if (scope.ended) return;
+          setEntries(items);
+          setError(undefined);
+        } catch (err) {
+          if (!scope.ended) setError((err as Error).message);
+        }
+      }),
+    [homeId, useId, refreshKey, turn],
+  );
 
   const undo = async (entry: HistoryEntry) => {
     setBusy(true);

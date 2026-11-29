@@ -1,5 +1,6 @@
 import type { Photo, PhotoPose, PhotoPoseChange } from '@my-home/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { inScope } from '../scope/scope';
 import { photosApi, type PhotosApi } from '../api';
 import { fovHOf, headingDegrees } from './frustum';
 import type { Photos } from './usePhotos';
@@ -81,21 +82,27 @@ export function PoseEditor({ photo, photos, onDraft, api = photosApi }: Props) {
     setShownKey(storedKey);
     setValues(stored);
   }
+  const draft = useEffectEvent((report: Props['onDraft'], pose: Values | undefined) =>
+    report(pose && poseOf(photo, pose)),
+  );
   useEffect(() => {
-    onDraft(changed ? poseOf(photo, values) : undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- photo matters only through values, which a correction keeps
+    draft(onDraft, changed ? values : undefined);
   }, [changed, values, onDraft]);
   useEffect(() => () => onDraft(undefined), [onDraft]);
-  useEffect(() => {
-    const controller = new AbortController();
-    api.poseHistory(photo.id, controller.signal).then(
-      (response) => setHistory(response.items),
-      () => {
-        if (!controller.signal.aborted) setHistory([]);
-      },
-    );
-    return () => controller.abort();
-  }, [api, photo.id, storedKey]);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        let response;
+        try {
+          response = await api.poseHistory(photo.id, scope.signal);
+        } catch {
+          if (!scope.ended) setHistory([]);
+          return;
+        }
+        if (!scope.ended) setHistory(response.items);
+      }),
+    [api, photo.id, storedKey],
+  );
 
   const set = (key: keyof Values, value: number) =>
     Number.isFinite(value) && setValues((v) => ({ ...v, [key]: clamp(key, value) }));
