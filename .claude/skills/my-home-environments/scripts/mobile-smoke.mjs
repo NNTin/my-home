@@ -334,10 +334,15 @@ async function copyReadout(page, { device, where, draws, perf }) {
   console.log(`the readout copied ${where}:\n${text}`);
 }
 
+async function openPhonePanel(page, name) {
+  await page.getByRole('button', { name: 'Tools', exact: true }).tap();
+  await page.getByRole('region', { name: 'Tools' }).getByRole('button', { name }).tap();
+}
+
 async function tierSwitch(page, { device, where, perf, settled }) {
   const phone = device === 'phone';
   if (phone) {
-    await page.getByRole('tab', { name: /View/ }).tap();
+    await openPhonePanel(page, 'View controls');
     await sheetAt(page, 'half').catch((error) => console.log(`      (${error.message})`));
   } else {
     const button = page.getByRole('button', { name: 'Views', exact: true });
@@ -1047,10 +1052,6 @@ async function smoke(out, homeId) {
     const box = (selector) => page.locator(selector).first().boundingBox();
     const snap = async () =>
       /sheet-(collapsed|half|full)/.exec(await sheet.getAttribute('class'))?.[1];
-    const openPanel = async (name) => {
-      await page.getByRole('button', { name: 'Tools', exact: true }).tap();
-      await page.getByRole('region', { name: 'Tools' }).getByRole('button', { name }).tap();
-    };
     const snapped = (to) =>
       sheetAt(page, to).catch((error) => console.log(`      (${error.message})`));
     const editIs = (on) =>
@@ -1191,7 +1192,7 @@ async function smoke(out, homeId) {
       app.icons?.length >= 3 && app.icons.every((status) => status === 200),
     );
 
-    await openPanel('View controls');
+    await openPhonePanel(page, 'View controls');
     await snapped('half');
     check('a choice in Tools opens its panel', (await snap()) === 'half');
     check(
@@ -1239,7 +1240,7 @@ async function smoke(out, homeId) {
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await snapped('collapsed');
     check('Close gives the 3D view its full height again', (await snap()) === 'collapsed');
-    await openPanel('View controls');
+    await openPhonePanel(page, 'View controls');
     await snapped('half');
     await page.getByRole('button', { name: 'Make the panel larger' }).tap();
     await snapped('full');
@@ -1248,7 +1249,7 @@ async function smoke(out, homeId) {
     await snapped('collapsed');
     check('Close collapses the full sheet', (await snap()) === 'collapsed');
 
-    await openPanel(/^Photos \(/);
+    await openPhonePanel(page, /^Photos \(/);
     await snapped('half');
     const gallery = page.getByRole('region', { name: 'Photos', exact: true });
     const scroll = await gallery.evaluate((element) => {
@@ -1319,7 +1320,7 @@ async function smoke(out, homeId) {
       smallEdit.join(', '),
     );
 
-    await openPanel('Furniture controls');
+    await openPhonePanel(page, 'Furniture controls');
     await snapped('half');
     const furniture = page.getByRole('region', { name: 'Furniture' });
     check('the Furniture panel shows', await furniture.isVisible());
@@ -1361,7 +1362,7 @@ async function smoke(out, homeId) {
       !(await addPicker.isVisible()) && (await snap()) === 'collapsed',
     );
     check('the placement is saved', (await created).ok());
-    await openPanel('Furniture controls');
+    await openPhonePanel(page, 'Furniture controls');
     await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     check('the item is saved as one placement', active().length === 1, `${active().length}`);
     check(
@@ -1456,7 +1457,7 @@ async function smoke(out, homeId) {
       `${posted.mounting} ${posted.elevation}`,
     );
     const cabinetId = (await wallResponse.json()).id;
-    await openPanel('Furniture controls');
+    await openPhonePanel(page, 'Furniture controls');
     await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     const height = furniture.getByLabel('Height above the floor in cm');
     check('the panel shows its height in cm', (await height.inputValue()) === '133');
@@ -1496,7 +1497,7 @@ async function smoke(out, homeId) {
         afterView.rotationY === beforeView.rotationY &&
         answered === writesBefore,
     );
-    await openPanel('Furniture controls');
+    await openPhonePanel(page, 'Furniture controls');
     await snapped('half');
 
     await page.getByRole('button', { name: 'Walk and take photos' }).tap();
@@ -1573,7 +1574,7 @@ async function smoke(out, homeId) {
     ).catch((error) => console.log(`      (${error.message})`));
     await snapped('collapsed');
 
-    await openPanel('Furniture controls');
+    await openPhonePanel(page, 'Furniture controls');
     await snapped('half');
     await page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
     check(
