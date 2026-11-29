@@ -73,12 +73,14 @@ function traceStates() {
   window.__stateLog = [];
   new MutationObserver((changes) => {
     for (const change of changes)
-      window.__stateLog.push({
-        t: Math.round(performance.now()),
-        name: change.attributeName.slice('data-app-'.length),
-        value: document.documentElement.getAttribute(change.attributeName),
-      });
-  }).observe(document.documentElement, {
+      if (change.target === document.documentElement)
+        window.__stateLog.push({
+          t: Math.round(performance.now()),
+          name: change.attributeName.slice('data-app-'.length),
+          value: document.documentElement.getAttribute(change.attributeName),
+        });
+  }).observe(document, {
+    subtree: true,
     attributes: true,
     attributeFilter: ['data-app-view', 'data-app-tier'],
   });
