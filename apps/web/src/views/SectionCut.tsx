@@ -1,6 +1,7 @@
 import { finishes } from '@my-home/shared';
 import { useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from 'react';
+import { inScope } from '../scope/scope';
 import {
   AlwaysDepth,
   AlwaysStencilFunc,
@@ -106,8 +107,9 @@ export function SectionCut({
   const { normal, constant } = sectionPlane(scene, view);
   const [nx, ny, nz] = normal;
 
+  const place = useEffectEvent(() => cut.move([nx, ny, nz], constant));
   useLayoutEffect(() => {
-    cut.move([nx, ny, nz], constant);
+    place();
     cut.on(gl);
     frame?.useStencil();
     frame?.materialsChanged();
@@ -117,18 +119,16 @@ export function SectionCut({
       frame?.materialsChanged();
       frame?.castersChanged();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- switches the cut on and off; moving it is the next effect
   }, [cut, gl, frame]);
   useEffect(() => {
     cut.move([nx, ny, nz], constant);
     frame?.castersChanged();
     frame?.governor.setMoving('cut', true);
     invalidate();
-    const rest = window.setTimeout(() => frame?.governor.setMoving('cut', false), CUT_REST_MS);
-    return () => {
-      window.clearTimeout(rest);
-      frame?.governor.setMoving('cut', false);
-    };
+    return inScope((scope) => {
+      scope.after(CUT_REST_MS, () => frame?.governor.setMoving('cut', false));
+      scope.onEnd(() => frame?.governor.setMoving('cut', false));
+    });
   }, [cut, nx, ny, nz, constant, frame, invalidate]);
 
   const home = useMemo(() => capSolids(homeItems(scene)), [scene]);

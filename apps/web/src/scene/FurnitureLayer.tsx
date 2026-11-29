@@ -1,6 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
+import { useRuns } from '../scope/useRuns';
 import { DoubleSide, Plane, Vector3, type Camera, type Object3D, type Ray } from 'three';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { ItemSize } from '../catalog/furniture';
@@ -95,16 +96,16 @@ function useControlsLock() {
 
 function useDrag(item: FurnitureView, handlers: FurnitureHandlers) {
   const drag = useRef<Drag>(undefined);
-  const hold = useRef<{ timer: number; x: number; y: number } | undefined>(undefined);
+  const hold = useRef<{ x: number; y: number } | undefined>(undefined);
+  const holds = useRuns();
   const lock = useControlsLock();
   const elevation = item.position[1];
   const { onLongPress } = handlers;
 
   const release = () => {
-    if (hold.current) window.clearTimeout(hold.current.timer);
+    holds.end();
     hold.current = undefined;
   };
-  useEffect(() => release, []);
 
   const start = (kind: Drag['kind']) => (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0 || !onCanvas(e.nativeEvent)) return;
@@ -123,15 +124,12 @@ function useDrag(item: FurnitureView, handlers: FurnitureHandlers) {
     else handlers.onRotateStart(item.id);
     release();
     if (kind === 'move' && onLongPress) {
-      hold.current = {
-        timer: window.setTimeout(() => {
-          hold.current = undefined;
-          swallowNextClick();
-          onLongPress(item.id);
-        }, LONG_PRESS_MS),
-        x: e.nativeEvent.clientX,
-        y: e.nativeEvent.clientY,
-      };
+      holds.start().after(LONG_PRESS_MS, () => {
+        hold.current = undefined;
+        swallowNextClick();
+        onLongPress(item.id);
+      });
+      hold.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
     }
   };
 

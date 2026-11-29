@@ -1,6 +1,7 @@
 import type { RootState } from '@react-three/fiber';
 import type { Object3D } from 'three';
 import type { FrameControl } from '../scene/Frame';
+import { createScope } from '../scope/scope';
 import { exportSize, imageName } from './named';
 
 export async function exportImage(state: RootState, frame: FrameControl): Promise<Blob> {
@@ -28,6 +29,8 @@ export async function exportImage(state: RootState, frame: FrameControl): Promis
   return blob;
 }
 
+const downloads = createScope();
+
 export function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -36,7 +39,7 @@ export function download(blob: Blob, name: string) {
   document.body.append(link);
   link.click();
   link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  downloads.after(10_000, () => URL.revokeObjectURL(url));
 }
 
 export async function saveImage(state: RootState, frame: FrameControl, view: string) {

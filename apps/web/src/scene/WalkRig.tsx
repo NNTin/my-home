@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type RefObject } from 'react';
+import { inScope } from '../scope/scope';
 import type { Group, PerspectiveCamera, Vector3 } from 'three';
 import { turnRose, type RoseTarget } from '../compass/Compass';
 import type { Figure } from '../walk/figure';
@@ -36,25 +37,27 @@ export function WalkRig({ figure, view, rose }: Props) {
 
   const invalidate = useThree((s) => s.invalidate);
   const frame = useFrameControl();
-  useEffect(() => {
-    let last: Figure | undefined;
-    let walking = false;
-    let id = requestAnimationFrame(function watch() {
-      const f = figure.current;
-      const moved = !last || !sameFigure(f, last);
-      if (moved) {
-        last = f;
-        if (view === 'third') frame?.castersChanged();
-        invalidate();
-      }
-      if (moved !== walking) frame?.governor.setMoving('walk', (walking = moved));
-      id = requestAnimationFrame(watch);
-    });
-    return () => {
-      cancelAnimationFrame(id);
-      frame?.governor.setMoving('walk', false);
-    };
-  }, [figure, invalidate, frame, view]);
+  useEffect(
+    () =>
+      inScope((scope) => {
+        let last: Figure | undefined;
+        let walking = false;
+        const watch = () => {
+          const f = figure.current;
+          const moved = !last || !sameFigure(f, last);
+          if (moved) {
+            last = f;
+            if (view === 'third') frame?.castersChanged();
+            invalidate();
+          }
+          if (moved !== walking) frame?.governor.setMoving('walk', (walking = moved));
+          scope.frame(watch);
+        };
+        scope.frame(watch);
+        scope.onEnd(() => frame?.governor.setMoving('walk', false));
+      }),
+    [figure, invalidate, frame, view],
+  );
 
   useEffect(() => {
     const camera = get().camera as PerspectiveCamera;

@@ -4,6 +4,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { PCFShadowMap, type PerspectiveCamera } from 'three';
+import { inScope, type Scope } from '../scope/scope';
 import { distance, metres } from '../measure/measure';
 import { MeasureRig, type MeasureRigProps } from '../measure/MeasureRig';
 import type { HomeScene } from '../builder/buildHome';
@@ -181,7 +183,7 @@ export function extentDistance(
 }
 const EXTENT_MARGIN = 1.06;
 
-function applyFrame(state: RootState, frame: FrameRequest) {
+function applyFrame(state: RootState, frame: FrameRequest, scope: Scope) {
   const { camera, size, controls, invalidate } = state;
   if (frame.fov !== undefined) setFov(camera, frame.fov);
   const fov = (camera as PerspectiveCamera).fov ?? ORBIT_FOV;
@@ -200,33 +202,34 @@ function applyFrame(state: RootState, frame: FrameRequest) {
     frame.center,
   );
   invalidate();
-  for (const ms of [100, 400, 1000]) setTimeout(() => invalidate(), ms);
+  for (const ms of [100, 400, 1000]) scope.after(ms, () => invalidate());
 }
 
 function FrameView({ frame }: { frame: (FrameRequest & { key: number }) | undefined }) {
   const get = useThree((s) => s.get);
   const control = useFrameControl();
   const key = frame?.key;
-  useEffect(() => {
+  const apply = useEffectEvent((scope: Scope) => {
     if (!frame) return;
-    const apply = () => {
-      applyFrame(get(), frame);
-      control?.cameraJumped();
-    };
-    if (get().controls) return apply();
-    const id = requestAnimationFrame(apply);
-    return () => cancelAnimationFrame(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new frame request moves the camera, not a re-render of the same one
+    applyFrame(get(), frame, scope);
+    control?.cameraJumped();
+  });
+  useEffect(() => {
+    if (key === undefined) return;
+    return inScope((scope) => {
+      if (get().controls) return apply(scope);
+      scope.frame(() => apply(scope));
+    });
   }, [get, key]);
   return null;
 }
 
-const HudMeasureRig = lazy(() =>
-  import('../hud-measure/hud-measure').then((m) => ({ default: m.MeasureRig })),
-);
-const HudMeasurePage = lazy(() =>
-  import('../hud-measure/hud-measure').then((m) => ({ default: m.MeasurePage })),
-);
+const HudMeasureRig = lazy(async () => ({
+  default: (await import('../hud-measure/hud-measure')).MeasureRig,
+}));
+const HudMeasurePage = lazy(async () => ({
+  default: (await import('../hud-measure/hud-measure')).MeasurePage,
+}));
 
 export function Scene({
   scene,

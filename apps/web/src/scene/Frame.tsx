@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createScope, latestWins, type Runs, type Scope } from '../scope/scope';
 import { Box3, type Light, type Vector3, type WebGLRenderer } from 'three';
 import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
@@ -56,7 +57,6 @@ interface Pending {
   lampShadows: boolean;
   compile: boolean;
   compiling: boolean;
-  generation: number;
   programs: Set<number>;
 }
 
@@ -104,13 +104,13 @@ export function FrameLoop({
     notice.current = onNotice;
   }, [onNotice]);
   const drawn = useRef(false);
-  const current = useRef(true);
+  const life = useRef<Scope | undefined>(undefined);
+  const compiles = useRef<Runs | undefined>(undefined);
   const pending = useRef<Pending>({
     shadow: true,
     lampShadows: false,
     compile: true,
     compiling: false,
-    generation: 0,
     programs: new Set(),
   });
 
@@ -179,7 +179,13 @@ export function FrameLoop({
       beforeRefine: () => endDamping(get().controls as Damped | null),
       onStill: () => pending.current.lampShadows && invalidate(),
       onStepDown: () => notice.current?.(STEPPED_DOWN),
-      whenDrawn: (done) => void gpuIdle(gl.getContext(), DRAWN_TIMEOUT_MS).then(done),
+      whenDrawn: (done) => {
+        const idle = async () => {
+          await gpuIdle(gl.getContext(), DRAWN_TIMEOUT_MS);
+          done();
+        };
+        void idle();
+      },
     });
   }, [gl, governor, get, invalidate]);
 
@@ -188,27 +194,31 @@ export function FrameLoop({
   const loadBeautiful = useCallback(() => {
     if (chunk.current !== 'idle' || !wanted.current || !drawn.current) return;
     chunk.current = 'loading';
-    import('../beautiful/render-beautiful').then(
-      ({ createAmbientOcclusion }) => {
-        if (!current.current) return;
-        chunk.current = 'here';
-        const { scene, camera } = get();
-        output.setAmbientOcclusion(createAmbientOcclusion(scene, camera, phone));
-        pending.current.compile = true;
-        invalidate();
-      },
-      () => {
-        if (!current.current) return;
+    const load = async () => {
+      let createAmbientOcclusion;
+      try {
+        ({ createAmbientOcclusion } = await import('../beautiful/render-beautiful'));
+      } catch {
+        if (life.current?.ended) return;
         chunk.current = 'failed';
         notice.current?.(CHUNK_FAILED);
-      },
-    );
+        return;
+      }
+      if (life.current?.ended) return;
+      chunk.current = 'here';
+      const { scene, camera } = get();
+      output.setAmbientOcclusion(createAmbientOcclusion(scene, camera, phone));
+      pending.current.compile = true;
+      invalidate();
+    };
+    void load();
   }, [get, output, phone, invalidate]);
   useEffect(() => {
-    current.current = true;
+    const scope = createScope();
+    life.current = scope;
     chunk.current = 'idle';
     return () => {
-      current.current = false;
+      scope.end();
       governor.setBeautifulReady(false);
     };
   }, [output, governor]);
@@ -263,10 +273,11 @@ export function FrameLoop({
         wanted.current = true;
         loadBeautiful();
         const until = performance.now() + BEAUTIFUL_TIMEOUT_MS;
+        const waits = createScope();
         while (!output.beautiful || pending.current.compiling) {
           if (chunk.current === 'failed' || performance.now() > until) return false;
           invalidate();
-          await new Promise((resolve) => window.setTimeout(resolve, 100));
+          await waits.sleep(100);
         }
         return true;
       },
@@ -281,22 +292,26 @@ export function FrameLoop({
     if (p.compile) {
       p.compile = false;
       p.compiling = true;
-      const generation = ++p.generation;
+      const compile = (compiles.current ??= latestWins()).start();
       const done = () => {
-        if (p.generation !== generation || !p.compiling) return;
+        if (compile.ended || !p.compiling) return;
         p.compiling = false;
         for (const id of programIds(gl)) p.programs.add(id);
         if (output.beautiful) governor.setBeautifulReady(true);
         invalidate();
       };
-      const timeout = window.setTimeout(done, COMPILE_TIMEOUT_MS);
-      void output
-        .compile(scene, camera)
-        .catch(() => undefined)
-        .then(() => {
-          window.clearTimeout(timeout);
+      const giveUp = compile.after(COMPILE_TIMEOUT_MS, done);
+      const compiled = async () => {
+        try {
+          await output.compile(scene, camera);
+        } catch {
+          return;
+        } finally {
+          giveUp();
           done();
-        });
+        }
+      };
+      void compiled();
     }
     if (p.compiling) return;
 

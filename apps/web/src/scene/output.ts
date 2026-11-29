@@ -23,6 +23,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { AmbientOcclusion } from '../beautiful/render-beautiful';
+import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
 
@@ -71,11 +72,12 @@ export function gpuIdle(
   if (!sync) return Promise.resolve();
   gl.flush();
   const started = performance.now();
+  const polls = createScope();
   return new Promise((resolve) => {
     const look = () => {
       const status = gl.clientWaitSync(sync, 0, 0);
       const waiting = status === gl.TIMEOUT_EXPIRED && performance.now() - started < maxMs;
-      if (waiting) return void window.setTimeout(look, GPU_POLL_MS);
+      if (waiting) return void polls.after(GPU_POLL_MS, look);
       gl.deleteSync(sync);
       resolve();
     };
