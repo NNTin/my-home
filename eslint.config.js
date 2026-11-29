@@ -13,7 +13,7 @@ import { WRITES_BLOCKS } from './tools/eslint/writes/index.mjs';
 const PAGE_GLOBALS = {
   'camera-smoke.mjs': ['window', 'document'],
   'catalog-smoke.mjs': ['document', 'window', 'caches'],
-  'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent'],
+  'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent', 'document'],
   'overlay-shots.mjs': ['document'],
   'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext'],
   'scene.mjs': ['document', 'window'],

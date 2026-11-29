@@ -45,22 +45,23 @@ wrote it since (`publisher(name)`).
 `waits.mjs`, each built on `page.waitForFunction` (Playwright polls on the page's frames), each with its default
 timeout from `timeouts.mjs`, each failing with what it waited for and what the states were:
 
-| Helper                                     | Waits for                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------- |
-| `settled(page, { tier })`                  | `view` settled, and the tier if one is given                                |
-| `saved(page)`                              | `save` saved                                                                |
-| `figureAt(page, what, predicate, arg)`     | the figure still and `predicate(figure, arg)` true, in the page             |
-| `figureStill(page)`                        | the figure still, anywhere                                                  |
-| `mapIs(page, 'open' \| 'closed')`          | the map                                                                     |
-| `sheetAt(page, snap)`                      | the sheet resting at a snap                                                 |
-| `chunkLoaded(page, name)`                  | a lazy chunk                                                                |
-| `holding(page, key, what, predicate, arg)` | holds a key until the predicate is true, and lets go in any case            |
-| `until(page, what, predicate, arg)`        | anything else the page can answer                                           |
-| `imagesShown(page)`                        | every image in view loaded, every catalogue card in view with its thumbnail |
-| `stateIs(page, name, values)`              | any published state                                                         |
-| `drawnDuring(page, ms, counter)`           | nothing: counts what is drawn over `ms` of the page's clock                 |
+| Helper                                     | Waits for                                                                                                        |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `settled(page, { tier })`                  | `view` settled, and the tier if one is given                                                                     |
+| `saved(page)`                              | `save` saved                                                                                                     |
+| `figureAt(page, what, predicate, arg)`     | the figure still and `predicate(figure, arg)` true, in the page                                                  |
+| `figureStill(page)`                        | the figure still, anywhere                                                                                       |
+| `mapIs(page, 'open' \| 'closed')`          | the map                                                                                                          |
+| `sheetAt(page, snap)`                      | the sheet resting at a snap                                                                                      |
+| `chunkLoaded(page, name)`                  | a lazy chunk                                                                                                     |
+| `holding(page, key, what, predicate, arg)` | holds a key until the predicate is true, and lets go in any case                                                 |
+| `until(page, what, predicate, arg)`        | anything else the page can answer                                                                                |
+| `imagesShown(page)`                        | every image in view loaded, every catalogue card in view with its thumbnail                                      |
+| `stateIs(page, name, values)`              | any published state                                                                                              |
+| `watchDuring(page, ms, sample)`            | nothing: counts how often `sample()` changed over `ms` of the page's clock, and returns the first and last value |
+| `drawnDuring(page, ms, counter)`           | `watchDuring` for a counter: what is drawn over `ms`                                                             |
 
-`settled` and `imagesShown` first give the page two animation frames (`reacted(page)`) to react to what the script did, so a view that was settled before a click is not taken for the view after it. `drawnDuring` is the one wait for a time: it proves that something does not happen ("no draw call in 2 s
+`settled` and `imagesShown` first give the page two animation frames (`reacted(page)`) to react to what the script did, so a view that was settled before a click is not taken for the view after it. `watchDuring` is the one wait for a time: it proves that something does not happen ("no draw call in 2 s
 while nothing moves"). `appStates(page)` and `figure(page)` read the states and the figure once.
 
 `loadingScreenGone` and `SCENE` stay in `scene.mjs`.

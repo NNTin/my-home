@@ -122,16 +122,28 @@ export async function holding(page, key, what, predicate, arg, options = {}) {
   }
 }
 
-export function drawnDuring(page, ms, counter) {
+export function watchDuring(page, ms, sample) {
   const expression = `new Promise((resolve) => {
-    const count = ${counter};
-    const from = count();
+    const read = ${sample};
+    const first = read();
+    let last = first;
+    let changes = 0;
     const start = performance.now();
-    const step = () =>
-      performance.now() - start >= ${Number(ms)} ? resolve(count() - from) : requestAnimationFrame(step);
+    const step = () => {
+      const now = read();
+      if (JSON.stringify(now) !== JSON.stringify(last)) changes += 1;
+      last = now;
+      if (performance.now() - start >= ${Number(ms)}) resolve({ first, last, changes });
+      else requestAnimationFrame(step);
+    };
     requestAnimationFrame(step);
   })`;
   return page.evaluate(expression);
+}
+
+export async function drawnDuring(page, ms, counter) {
+  const { first, last } = await watchDuring(page, ms, counter);
+  return last - first;
 }
 
 const unshownImages = () => {

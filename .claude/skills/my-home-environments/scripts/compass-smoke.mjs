@@ -2,6 +2,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
+import { loadingScreenGone } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import { settled, until, WALK_HUD, watchDuring } from './waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
@@ -26,6 +29,35 @@ const deg = (radians) => (radians * 180) / Math.PI;
 const apart = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 const errors = [];
 const HELD_KEY = 'compass-smoke.held';
+const QUIET_MS = 1500;
+
+const readView = () => {
+  const hud = document.querySelector('[data-testid=walk-hud]');
+  if (!hud) return undefined;
+  const { yaw, pitch, x, z, mode } = hud.dataset;
+  const degrees = (radians) => (radians * 180) / Math.PI;
+  return {
+    heading: ((-degrees(Number(yaw)) % 360) + 360) % 360,
+    pitch: degrees(Number(pitch)),
+    x: Number(x),
+    z: Number(z),
+    mode,
+    still: document.documentElement.getAttribute('data-app-figure') === 'still',
+  };
+};
+
+const viewIs = (target, view) => {
+  if (!view) return false;
+  const off = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
+  return (
+    (target.heading === undefined || off(view.heading, target.heading[0]) < target.heading[1]) &&
+    (target.pitch === undefined || Math.abs(view.pitch - target.pitch[0]) < target.pitch[1]) &&
+    (target.mode === undefined || view.mode === target.mode) &&
+    (target.from === undefined ||
+      Math.hypot(view.x - target.from[0], view.z - target.from[1]) > target.from[2]) &&
+    (!target.still || view.still)
+  );
+};
 
 async function open(browser, initScript) {
   const context = await browser.newContext({
@@ -62,46 +94,26 @@ async function open(browser, initScript) {
   });
   await page.goto(new URL('/?walk=first', base).href, {
     waitUntil: 'networkidle',
-    timeout: 60_000,
+    timeout: TIMEOUT.PAGE,
   });
   if (new URL(page.url()).host !== host) throw new Error('ended on another host (login redirect?)');
-  const hud = page.locator('[data-testid=walk-hud]');
-  await hud.waitFor({ timeout: 60_000 });
-  await page.waitForTimeout(4000);
+  const hud = page.locator(WALK_HUD);
+  await hud.waitFor({ timeout: TIMEOUT.PAGE });
+  await loadingScreenGone(page, TIMEOUT.PAGE);
+  await settled(page);
 
-  const read = async () => {
-    const data = await hud.evaluate((element) => ({ ...element.dataset }));
-    return {
-      heading: ((-deg(Number(data.yaw)) % 360) + 360) % 360,
-      pitch: deg(Number(data.pitch)),
-      x: Number(data.x),
-      z: Number(data.z),
-      mode: data.mode,
-    };
+  const read = () => page.evaluate(readView);
+  const settle = async (target, what) => {
+    await until(
+      page,
+      `the view ${what}`,
+      `(${viewIs})(${JSON.stringify(target)}, (${readView})())`,
+      undefined,
+      { timeout: TIMEOUT.REACTS, show: readView },
+    ).catch((error) => console.log(`      (${error.message})`));
+    return read();
   };
-  const settle = async (done) => {
-    const deadline = Date.now() + 15_000;
-    let state = await read();
-    while (!done(state) && Date.now() < deadline) {
-      await page.waitForTimeout(250);
-      state = await read();
-    }
-    return state;
-  };
-  const settleStill = async (done) => {
-    const deadline = Date.now() + 15_000;
-    let before = await read();
-    await page.waitForTimeout(250);
-    let state = await read();
-    const still = () =>
-      Math.abs(state.pitch - before.pitch) < 0.1 && apart(state.heading, before.heading) < 0.1;
-    while (!(done(state) && still()) && Date.now() < deadline) {
-      before = state;
-      await page.waitForTimeout(250);
-      state = await read();
-    }
-    return state;
-  };
+  const quiet = async () => (await watchDuring(page, QUIET_MS, readView)).last;
   const send = (type, init) =>
     page.evaluate(
       ([type, init]) => {
@@ -152,7 +164,7 @@ async function open(browser, initScript) {
     hud,
     read,
     settle,
-    settleStill,
+    quiet,
     send,
     face,
     hold,
@@ -186,16 +198,15 @@ async function android(browser, home) {
     [200, 120],
   ])
     await s.face(bearing, beta);
-  await s.page.waitForTimeout(1500);
-  const ignored = await s.read();
+  const ignored = await s.quiet();
   check(
     'Manual mode: mocked orientation events change nothing',
     apart(ignored.heading, start.heading) < 0.3 && Math.abs(ignored.pitch - start.pitch) < 0.3,
   );
   await s.button('Look up').click();
-  const looked = await s.settle((v) => Math.abs(v.pitch - start.pitch - 10) < 1);
+  const looked = await s.settle({ pitch: [start.pitch + 10, 1] }, 'to look up 10°');
   await s.drag(35, 0);
-  const turned = await s.settle((v) => apart(v.heading, start.heading + 10) < 3);
+  const turned = await s.settle({ heading: [start.heading + 10, 3] }, 'to turn 10°');
   check(
     'Manual mode: ▲ and a drag turn the view',
     Math.abs(looked.pitch - start.pitch - 10) < 1 && apart(turned.heading, start.heading + 10) < 3,
@@ -203,26 +214,26 @@ async function android(browser, home) {
 
   await s.mode(/Sensors/).click();
   await s.face(0, 60);
-  const down = await s.settle((v) => Math.abs(v.pitch + 30) < 3 && apart(v.heading, plan(0)) < 3);
+  const down = await s.settle({ pitch: [-30, 3], heading: [plan(0), 3] }, 'to look down 30°');
   check(
     'Sensor mode: tipping the phone down 30° looks down',
     Math.abs(down.pitch + 30) < 3,
     `${down.pitch.toFixed(1)}°`,
   );
   await s.face(0, 115);
-  const up = await s.settle((v) => Math.abs(v.pitch - 25) < 3);
+  const up = await s.settle({ pitch: [25, 3] }, 'to look up 25°');
   check(
     'Sensor mode: tipping it up 25° looks up',
     Math.abs(up.pitch - 25) < 3,
     `${up.pitch.toFixed(1)}°`,
   );
   check('Sensor mode: the ▲▼ buttons are hidden', (await s.button('Look up').count()) === 0);
-  await s.page.screenshot({ path: out.replace(/\.png$/, '-tilt-up.png'), timeout: 120_000 });
+  await s.page.screenshot({ path: out.replace(/\.png$/, '-tilt-up.png'), timeout: TIMEOUT.SHOT });
 
   const seen = [];
   for (const bearing of [0, 90, 180, 270]) {
     await s.face(bearing);
-    const view = await s.settle((v) => apart(v.heading, plan(bearing)) < 3);
+    const view = await s.settle({ heading: [plan(bearing), 3] }, `to face ${bearing}°`);
     seen.push(`${bearing}->${view.heading.toFixed(1)}`);
     check(
       `heading: bearing ${bearing}° faces plan heading ${plan(bearing)}°`,
@@ -234,11 +245,11 @@ async function android(browser, home) {
   );
 
   await s.face(350);
-  let previous = await s.settle((v) => apart(v.heading, plan(350)) < 3);
+  let previous = await s.settle({ heading: [plan(350), 3] }, 'to face 350°');
   let smooth = true;
   for (const bearing of [358, 2, 10]) {
     await s.face(bearing);
-    const view = await s.settle((v) => apart(v.heading, plan(bearing)) < 3);
+    const view = await s.settle({ heading: [plan(bearing), 3] }, `to face ${bearing}°`);
     if (apart(view.heading, previous.heading) > 14 || apart(view.heading, plan(bearing)) > 3)
       smooth = false;
     previous = view;
@@ -246,26 +257,22 @@ async function android(browser, home) {
   check('north is crossed the short way, in small steps', smooth);
 
   await s.face(90);
-  await s.settle((v) => apart(v.heading, plan(90)) < 3);
-  await s.page.waitForTimeout(1500);
-  const still = await s.read();
+  const still = await s.settle({ heading: [plan(90), 3], still: true }, 'to rest facing 90°');
   for (const wobble of [91, 89.2, 90.6]) await s.face(wobble);
-  await s.page.waitForTimeout(1200);
   check(
     '±1° of jitter does not move the view',
-    apart((await s.read()).heading, still.heading) < 0.3,
+    apart((await s.quiet()).heading, still.heading) < 0.3,
   );
 
   await s.send('deviceorientation', { alpha: 200, beta: 90, gamma: 0, absolute: false });
-  await s.page.waitForTimeout(1200);
   check(
     'a relative alpha is not used as a compass',
-    apart((await s.read()).heading, still.heading) < 0.3,
+    apart((await s.quiet()).heading, still.heading) < 0.3,
   );
 
   await s.screenAngle(90);
   await s.send('deviceorientationabsolute', { alpha: 90, beta: 0, gamma: -90, absolute: true });
-  const landscape = await s.settle((v) => apart(v.heading, plan(0)) < 3 && Math.abs(v.pitch) < 3);
+  const landscape = await s.settle({ heading: [plan(0), 3], pitch: [0, 3] }, 'to face 0°, level');
   check(
     'landscape faces where the camera points',
     apart(landscape.heading, plan(0)) < 3,
@@ -281,12 +288,10 @@ async function android(browser, home) {
   const rose = () =>
     s.page.locator('.compass').evaluate((e) => parseFloat(e.style.getPropertyValue('--rose')));
   await s.face(0);
-  await s.settle((v) => apart(v.heading, plan(0)) < 3);
-  await s.page.waitForTimeout(600);
+  await s.settle({ heading: [plan(0), 3], still: true }, 'to rest facing 0°');
   const roseNorth = await rose();
   await s.face(90);
-  await s.settle((v) => apart(v.heading, plan(90)) < 3);
-  await s.page.waitForTimeout(600);
+  await s.settle({ heading: [plan(90), 3], still: true }, 'to rest facing 90°');
   const roseEast = await rose();
   check(
     'the compass rose turns with the figure in first person',
@@ -295,8 +300,9 @@ async function android(browser, home) {
   );
 
   await s.face(90, 75);
-  const shot = await s.settleStill(
-    (v) => Math.abs(v.pitch + 15) < 1 && apart(v.heading, plan(90)) < 1,
+  const shot = await s.settle(
+    { pitch: [-15, 1], heading: [plan(90), 1], still: true },
+    'to rest facing 90°, 15° down',
   );
   await s.page.locator('.shutter input').setInputFiles(photoFile);
   await s.page.getByLabel('Note').fill('compass-smoke: not stored');
@@ -336,7 +342,7 @@ async function android(browser, home) {
     });
   });
   await s.button('Save photo').click();
-  await s.page.getByText('Photo saved').waitFor({ timeout: 30_000 });
+  await s.page.getByText('Photo saved').waitFor({ timeout: TIMEOUT.PHOTO });
   await s.page.unroute('**/api/homes/*/photos');
   const photo = meta ?? {};
   const sensors = photo.sensors ?? {};
@@ -369,14 +375,11 @@ async function android(browser, home) {
   await s.button('Done').click();
 
   await s.face(90, 75);
-  await s.settle((v) => apart(v.heading, plan(90)) < 3);
-  await s.page.waitForTimeout(1500);
-  const before = await s.read();
+  const before = await s.settle({ heading: [plan(90), 3], still: true }, 'to rest facing 90°');
   await s.drag(35, 0);
   await s.drag(0, -120);
   await s.drag(-80, 90);
-  await s.page.waitForTimeout(1200);
-  const after = await s.read();
+  const after = await s.quiet();
   check(
     'Sensor mode: mocked drags change neither yaw nor pitch',
     apart(after.heading, before.heading) < 0.3 && Math.abs(after.pitch - before.pitch) < 0.3,
@@ -389,7 +392,7 @@ async function android(browser, home) {
   await s.page.mouse.move(cx, cy);
   await s.page.mouse.down();
   await s.page.mouse.move(cx + 44, cy, { steps: 3 });
-  const stepped = await s.settle((v) => Math.hypot(v.x - before.x, v.z - before.z) > 0.3);
+  const stepped = await s.settle({ from: [before.x, before.z, 0.3] }, 'to sidestep 0.3 m');
   await s.page.mouse.up();
   check(
     "Sensor mode: the pad's right sidesteps and does not turn",
@@ -397,12 +400,15 @@ async function android(browser, home) {
       apart(stepped.heading, before.heading) < 1,
     `moved ${Math.hypot(stepped.x - before.x, stepped.z - before.z).toFixed(2)} m`,
   );
-  await s.page.screenshot({ path: out, timeout: 120_000 });
+  await s.page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
 
   await s.hold(90);
-  await s.page.reload({ waitUntil: 'networkidle', timeout: 60_000 });
-  await s.hud.waitFor({ timeout: 60_000 });
-  const restored = await s.settle((v) => v.mode === 'sensors' && apart(v.heading, plan(90)) < 3);
+  await s.page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+  await s.hud.waitFor({ timeout: TIMEOUT.PAGE });
+  const restored = await s.settle(
+    { mode: 'sensors', heading: [plan(90), 3] },
+    'in Sensor mode, facing 90°',
+  );
   await s.release();
   check(
     'after a reload Sensor mode is back on and follows the phone',
@@ -411,11 +417,9 @@ async function android(browser, home) {
   );
   await s.openOptions();
   await s.mode(/Manual/).click();
-  await s.page.waitForTimeout(500);
-  const manual = await s.read();
+  const manual = await s.settle({ mode: 'manual', still: true }, 'in Manual mode');
   await s.face(250, 40);
-  await s.page.waitForTimeout(1500);
-  const unmoved = await s.read();
+  const unmoved = await s.quiet();
   check(
     'back in Manual mode the phone no longer moves the view',
     apart(unmoved.heading, manual.heading) < 0.3 && Math.abs(unmoved.pitch - manual.pitch) < 0.3,
@@ -441,7 +445,13 @@ async function ios(browser, home) {
     (await s.page.evaluate(() => window.__asked)) === 0,
   );
   await s.mode(/Sensors/).click();
-  await s.page.waitForTimeout(800);
+  await until(
+    s.page,
+    'the refusal to be reported',
+    () => /did not allow/.test(document.querySelector('.walk-bar .walk-notice')?.textContent ?? ''),
+    null,
+    { timeout: TIMEOUT.REACTS },
+  ).catch(() => {});
   const notice = await s.page
     .locator('.walk-bar .walk-notice')
     .innerText()
@@ -453,7 +463,7 @@ async function ios(browser, home) {
   );
   await s.button('Look up').click();
   await s.button('Look up').click();
-  const manual = await s.settle((v) => Math.abs(v.pitch - 20) < 1);
+  const manual = await s.settle({ pitch: [20, 1] }, 'to look up 20°');
   check(
     'after a refusal, looking up by hand still works',
     Math.abs(manual.pitch - 20) < 1,
@@ -464,10 +474,10 @@ async function ios(browser, home) {
     window.__answer = 'granted';
   });
   await s.mode(/Sensors/).click();
-  await s.page.waitForTimeout(800);
+  const granted = await s.settle({ mode: 'sensors' }, 'in Sensor mode');
   check(
     'a granted permission switches Sensor mode on',
-    (await s.page.evaluate(() => window.__asked)) === 2 && (await s.read()).mode === 'sensors',
+    (await s.page.evaluate(() => window.__asked)) === 2 && granted.mode === 'sensors',
   );
   const safari = (heading, beta = 90) =>
     s.send('deviceorientation', {
@@ -479,7 +489,10 @@ async function ios(browser, home) {
       webkitCompassAccuracy: 15,
     });
   await safari(120, 70);
-  const view = await s.settle((v) => apart(v.heading, plan(120)) < 3 && Math.abs(v.pitch + 20) < 3);
+  const view = await s.settle(
+    { heading: [plan(120), 3], pitch: [-20, 3] },
+    'to face 120°, 20° down',
+  );
   check(
     'the Safari heading turns the figure',
     apart(view.heading, plan(120)) < 3,
@@ -496,17 +509,17 @@ async function ios(browser, home) {
     webkitCompassHeading: 120,
     webkitCompassAccuracy: 15,
   });
-  const landscape = await s.settle((v) => apart(v.heading, plan(210)) < 3);
+  const landscape = await s.settle({ heading: [plan(210), 3] }, 'to face 210°');
   check(
     'landscape: the Safari heading is corrected by the screen angle',
     apart(landscape.heading, plan(210)) < 3,
     `${landscape.heading.toFixed(1)}°`,
   );
-  await s.page.screenshot({ path: out.replace(/\.png$/, '-ios.png'), timeout: 120_000 });
+  await s.page.screenshot({ path: out.replace(/\.png$/, '-ios.png'), timeout: TIMEOUT.SHOT });
 
   await s.mode(/Manual/).click();
   await s.mode(/Sensors/).click();
-  const fallen = await s.settle((v) => v.mode === 'manual');
+  const fallen = await s.settle({ mode: 'manual' }, 'back in Manual mode');
   const silent = await s.page
     .locator('.walk-bar .walk-notice')
     .innerText()

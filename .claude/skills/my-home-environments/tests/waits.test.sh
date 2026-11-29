@@ -209,7 +209,7 @@ await check('imagesShown waits for the images and thumbnails in view, not those 
   );
 });
 
-await check('drawnDuring counts what is drawn over a window of the page clock', async () => {
+await check('drawnDuring and watchDuring count what changed over a window of the page clock', async () => {
   let now = 0;
   globalThis.window = { __draws: 0 };
   Object.defineProperty(globalThis, 'performance', { value: { now: () => now }, configurable: true });
@@ -221,6 +221,17 @@ await check('drawnDuring counts what is drawn over a window of the page clock', 
   const page = fakePage([states({})]);
   assert.equal(await waits.drawnDuring(page, 160, () => window.__draws), 10);
   assert.equal(await waits.drawnDuring(page, 500, () => window.__draws), 0);
+  globalThis.window.heading = 90;
+  globalThis.requestAnimationFrame = (step) => {
+    now += 16;
+    if (now % 160 === 0) globalThis.window.heading += 1;
+    queueMicrotask(step);
+  };
+  const watched = await waits.watchDuring(page, 320, () => ({ heading: window.heading }));
+  assert.equal(watched.changes, 2);
+  assert.deepEqual([watched.first.heading, watched.last.heading], [90, 92]);
+  const quiet = await waits.watchDuring(page, 100, () => 'still');
+  assert.equal(quiet.changes, 0);
 });
 
 console.log(`${passed} passed`);
