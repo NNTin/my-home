@@ -151,7 +151,8 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
   runner. Each shard reads the commit before and after it (and `visual-diff`'s the seed export), on its own.
 - **One result:** the job `staging-checks-result` needs every shard and fails if one failed, was cancelled or
   was skipped though staging was deployed; its summary lists every shard with its conclusion. It says "not run"
-  for a push to `main` or a fork's pull request, and "skipped" without the secret, never "passed".
+  for a push to `main` or a fork's pull request and "skipped" for Dependabot's, never "passed"; without the secret
+  it fails (below).
 - **Results:** the run's summary page has a section per check (the smoke's failed checks, or the comparison
   table, the shard's parts and the time of each part); the full output is the job's log. `visual-diff` uploads
   its two sets of canvas shots and the table as the artifact `visual-diff-<commit>` (kept 14 days), one folder
@@ -206,7 +207,8 @@ Staging is behind SSO. The checks pass it as agents do: a GitHub token of the **
 at `POST /agent-auth/token` for a site token (the skill's `site-curl.sh`). CI needs that GitHub token as the
 repository secret `NNTIN_BOT_TOKEN`; the workflow's own `GITHUB_TOKEN` belongs to another account and is
 refused. Without the secret every staging-checks job passes with a warning and checks nothing, and
-`staging-checks-result` says "skipped".
+`staging-checks-result` fails ("FAILED, the secret NNTIN_BOT_TOKEN is not set"). Only a Dependabot pull request,
+which gets no secrets, passes it as "skipped".
 
 To set it (the owner, once, and again when the token expires):
 

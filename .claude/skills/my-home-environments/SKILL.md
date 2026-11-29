@@ -40,8 +40,9 @@ machine to verify a pull request: read the job instead.
 - `gh run download <run-id> --repo NNTin/my-home -n visual-diff-<full commit sha> --dir /tmp/vd`: the canvas shots, a folder per shard
 - `gh run rerun <run-id> --repo NNTin/my-home --failed`: after "another deploy came first"
 
-- "skipped, the secret NNTIN_BOT_TOKEN is not set": nothing was checked; tell the owner (the same section says
-  how to set it).
+- "FAILED, the secret NNTIN_BOT_TOKEN is not set" (`staging-checks-result`; each shard says "skipped"): nothing
+  was checked; tell the owner (the same section says how to set it). A Dependabot pull request, which gets no
+  secrets, says "skipped" and passes.
 - "answered 504 for the page" (or another status of 400 and above): staging itself failed that request; the
   view was not looked at. It is a matter for `env-status.sh`, not for the pull request's code.
 - Cloudflare's own requests on the environment's host (`/cdn-cgi/*`, its analytics beacon, which GitHub's

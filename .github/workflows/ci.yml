@@ -556,6 +556,7 @@ jobs:
           CHECKS: ${{ needs.staging-checks.result }}
           FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
+          DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
           DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
           DOCS_FILES: ${{ needs.changes.outputs.files }}
         run: .claude/skills/my-home-environments/scripts/staging-checks-result.sh

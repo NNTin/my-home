@@ -9,12 +9,13 @@ The one result of a CI run's browser checks on staging (the job `staging-checks-
 .github/workflows/ci.yml), from the results of the jobs before it, in the environment:
   CHANNEL   publish's channel (staging, main or empty)    PUBLISH, DEPLOY, CHECKS  their jobs' results
   FORK      true for a pull request from a fork             TOKEN_SET  true when NNTIN_BOT_TOKEN is set
+  DEPENDABOT true for a pull request Dependabot opened (it gets no secrets)
   DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
   RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
 GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed, or when there was nothing to check
-(a push to main, a fork's pull request, documentation only, or no token: said so, never as "passed"); 1 when a shard failed, was
-cancelled or skipped though staging was deployed, or the deploy did not happen.
+(a push to main, a fork's or Dependabot's pull request, documentation only: said so, never as "passed"); 1 when a shard
+failed, was cancelled or skipped though staging was deployed, the deploy did not happen, or the token is not set.
 USAGE
 }
 
@@ -71,9 +72,13 @@ fi
 if [[ ${PUBLISH:-} != success || ${DEPLOY:-} != success ]]; then
   verdict 1 'not run, the deploy did not happen' "publish: ${PUBLISH:-none}, deploy: ${DEPLOY:-none}."
 fi
+if [[ ${TOKEN_SET:-} != true && ${DEPENDABOT:-} == true ]]; then
+  echo "::notice::Dependabot's pull requests get no secrets: the checks on staging were skipped."
+  verdict 0 "skipped, Dependabot's pull requests get no secrets" 'Nothing was checked on staging: this is no pass.'
+fi
 if [[ ${TOKEN_SET:-} != true ]]; then
-  echo '::warning::The secret NNTIN_BOT_TOKEN is not set: the checks on staging were skipped (docs/deployment.md § Checks on staging).'
-  verdict 0 'skipped, the secret NNTIN_BOT_TOKEN is not set' 'Nothing was checked: this is no pass.'
+  verdict 1 'FAILED, the secret NNTIN_BOT_TOKEN is not set' \
+    'Nothing was checked on staging. Set the secret (docs/deployment.md § The secret NNTIN_BOT_TOKEN), then re-run the failed jobs.'
 fi
 listed=0
 shards || listed=1
