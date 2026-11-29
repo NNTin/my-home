@@ -1,7 +1,7 @@
-import { isSeedChange, UseConflict, type HistoryEntry } from '@my-home/shared';
+import { isSeedChange, type HistoryEntry } from '@my-home/shared';
 import { useEffect, useState } from 'react';
 import { inScope } from '../scope/scope';
-import { ApiRequestError, usesApi } from '../api';
+import { failureOf, usesApi } from '../api';
 import { SkButton } from '../hud/SkButton';
 
 const ACTORS = { owner: 'You', agent: 'Agent', system: 'System' } as const;
@@ -108,16 +108,13 @@ export function History({
       await usesApi.undo(homeId, useId, entry.id);
       await onUndone();
     } catch (err) {
-      const conflict =
-        err instanceof ApiRequestError && err.status === 409
-          ? UseConflict.safeParse(err.body)
-          : undefined;
+      const failure = failureOf(err);
       setUndoError(
-        conflict?.success
-          ? conflict.data.conflicts.includes('already undone')
+        failure.kind === 'conflict' && failure.currentVersion !== undefined
+          ? failure.conflicts.includes('already undone')
             ? 'Already undone.'
             : 'Changed again later: undo the later change first.'
-          : (err as Error).message,
+          : failure.message,
       );
     } finally {
       setBusy(false);

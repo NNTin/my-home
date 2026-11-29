@@ -1,5 +1,4 @@
 import {
-  ApiError,
   formatSeed,
   HomeSeed,
   normalizeSeed,
@@ -11,10 +10,10 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
+import { fails, notFound, refused } from '../core/errors';
 import type { Db } from '../db/types';
 import { homeStore } from '../db/homes';
 import { exportSeed, syncSeeds } from '../db/seed-sync';
-import { problem } from '../core/errors';
 
 export const SEED_REPLACED_ON_DEPLOY =
   '299 - "Replaced from data/homes/<home>.seed.json on the next deploy"';
@@ -24,7 +23,7 @@ export const seedRoutes =
   async (app) => {
     const model = async (homeId: string, reader: Db = db) => {
       const found = await homeStore(reader).get(homeId);
-      if (!found) throw problem(404, `Home "${homeId}" not found`);
+      if (!found) throw notFound('Home', homeId);
       return found;
     };
 
@@ -42,14 +41,18 @@ export const seedRoutes =
         schema: {
           params: SeedParams,
           body: HomeSeed,
-          response: { 200: SeedSyncReport, 400: ApiError, 404: ApiError },
+          response: { 200: SeedSyncReport, ...fails.invalid, ...fails.gone },
         },
       },
       async (request, reply) => {
         const m = await model(request.params.homeId);
         const issues = seedIssues(request.body, m);
         if (issues.length > 0) {
-          throw problem(400, `Invalid seed: ${issues[0]!.path}: ${issues[0]!.message}`, { issues });
+          throw refused(
+            'invalid',
+            `Invalid seed: ${issues[0]!.path}: ${issues[0]!.message}`,
+            issues,
+          );
         }
         const who = resolveActor(request.headers, config);
         const seed = normalizeSeed(request.body);

@@ -1,5 +1,4 @@
 import {
-  ApiError,
   CreatePlacementBody,
   ListPlacementsQuery,
   ListPlacementsResponse,
@@ -7,12 +6,12 @@ import {
   PlacementParams,
   RemovePlacementQuery,
   UpdatePlacementBody,
-  UseConflict,
   UseHomeParams,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
+import { fails } from '../core/errors';
 import type { Db } from '../db/types';
 import { placementStore } from '../db/placements';
 
@@ -30,7 +29,7 @@ export const placementRoutes =
         schema: {
           params: UseHomeParams,
           querystring: ListPlacementsQuery,
-          response: { 200: ListPlacementsResponse, 400: ApiError, 404: ApiError },
+          response: { 200: ListPlacementsResponse, ...fails.invalid, ...fails.gone },
         },
       },
       async (request) => ({
@@ -44,7 +43,7 @@ export const placementRoutes =
         schema: {
           params: UseHomeParams,
           body: CreatePlacementBody,
-          response: { 201: Placement, 400: ApiError, 404: ApiError, 422: ApiError },
+          response: { 201: Placement, ...fails.invalid, ...fails.gone, ...fails.unfit },
         },
       },
       async (request, reply) => {
@@ -65,10 +64,10 @@ export const placementRoutes =
           body: UpdatePlacementBody,
           response: {
             200: Placement,
-            400: ApiError,
-            404: ApiError,
-            409: UseConflict,
-            422: ApiError,
+            ...fails.invalid,
+            ...fails.gone,
+            ...fails.conflict,
+            ...fails.unfit,
           },
         },
       },
@@ -84,7 +83,7 @@ export const placementRoutes =
         schema: {
           params: PlacementParams,
           querystring: RemovePlacementQuery,
-          response: { 200: Placement, 400: ApiError, 404: ApiError, 409: UseConflict },
+          response: { 200: Placement, ...fails.invalid, ...fails.gone, ...fails.conflict },
         },
       },
       async (request) => {
@@ -99,7 +98,7 @@ export const placementRoutes =
       {
         schema: {
           params: PlacementParams,
-          response: { 200: Placement, 404: ApiError, 409: UseConflict },
+          response: { 200: Placement, ...fails.gone, ...fails.conflict },
         },
       },
       async (request) => {

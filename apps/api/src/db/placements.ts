@@ -20,7 +20,7 @@ import {
   type UseState,
 } from '@my-home/shared';
 import { and, asc, eq, isNull, like, lt } from 'drizzle-orm';
-import { problem } from '../core/errors';
+import { conflict, notFound, refused } from '../core/errors';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { homeStore } from './homes';
@@ -74,17 +74,11 @@ export const placementState = (row: PlacementRow): UseState => ({
   removed: row.removedAt !== null,
 });
 
-export const notFound = (kind: string, id: string) => problem(404, `${kind} "${id}" not found`);
-
-export const conflict = (message: string, currentVersion: number, conflicts: string[] = []) =>
-  problem(409, message, { currentVersion, conflicts });
-
 const stale = (row: { version: number }, given: number) =>
-  conflict(
-    `Version ${given} is stale: the use is at version ${row.version}; reload and retry`,
-    row.version,
-    ['version'],
-  );
+  conflict(`Version ${given} is stale: the use is at version ${row.version}; reload and retry`, {
+    currentVersion: row.version,
+    conflicts: ['version'],
+  });
 
 export function validOverrides(type: CatalogType, params: unknown): ParamValues {
   const parsed = basicOverridesSchema(type).safeParse(params);
@@ -94,12 +88,12 @@ export function validOverrides(type: CatalogType, params: unknown): ParamValues 
     message: i.message,
   }));
   const first = issues[0]!;
-  throw problem(400, `Invalid params: ${first.path}: ${first.message}`, { issues });
+  throw refused('invalid', `Invalid params: ${first.path}: ${first.message}`, issues);
 }
 
 const checkMounting = (type: CatalogType, mounting: PlacementMounting, elevation: number) => {
   const issue = mountingIssue(type, mounting, elevation);
-  if (issue) throw problem(400, issue, { issues: [{ path: 'mounting', message: issue }] });
+  if (issue) throw refused('invalid', issue, [{ path: 'mounting', message: issue }]);
 };
 
 const checkOutside = (
@@ -109,17 +103,21 @@ const checkOutside = (
   at: { x: number; z: number },
 ) => {
   const issue = outdoorRoomIssue(model, type, levelId, at);
-  if (issue) throw problem(422, issue, { issues: [{ path: 'position', message: issue }] });
+  if (issue) throw refused('unfit', issue, [{ path: 'position', message: issue }]);
 };
 
 const tooHigh = (issues: string[]) =>
-  problem(422, issues[0]!, { issues: issues.map((message) => ({ path: 'elevation', message })) });
+  refused(
+    'unfit',
+    issues[0]!,
+    issues.map((message) => ({ path: 'elevation', message })),
+  );
 
 const furnitureType = (typeId: string): CatalogType => {
   const type = catalog.get(typeId);
-  if (!type) throw problem(400, `Unknown type "${typeId}"`);
+  if (!type) throw refused('invalid', `Unknown type "${typeId}"`);
   if (!isPlacedKind(type)) {
-    throw problem(400, `Type "${typeId}" is not a furniture, fixture or outdoor type`);
+    throw refused('invalid', `Type "${typeId}" is not a furniture, fixture or outdoor type`);
   }
   return type;
 };
@@ -346,15 +344,17 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       const row = await db.transaction(async (tx) => {
         const current = await lockRow(tx, homeId, id);
         if (current.removedAt) {
-          throw conflict(`Placement "${id}" is in the trash: restore it first`, current.version, [
-            'removed',
-          ]);
+          throw conflict(`Placement "${id}" is in the trash: restore it first`, {
+            currentVersion: current.version,
+            conflicts: ['removed'],
+          });
         }
         if (current.version !== input.version) throw stale(current, input.version);
         const type = catalog.get(current.typeId);
         let params = current.params;
         if (input.params !== undefined) {
-          if (!type) throw problem(422, `Type "${current.typeId}" is no longer in the catalogue`);
+          if (!type)
+            throw refused('unfit', `Type "${current.typeId}" is no longer in the catalogue`);
           params = validOverrides(type, input.params);
         }
         const levelId = input.levelId ?? current.levelId;
@@ -409,9 +409,11 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
           );
           const issues = furnitureFitIssues(type, effectiveParams(type, params).values, at, room);
           if (fitted.length === 0 && issues.length > 0) {
-            throw problem(422, issues[0]!, {
-              issues: issues.map((message) => ({ path: 'params', message })),
-            });
+            throw refused(
+              'unfit',
+              issues[0]!,
+              issues.map((message) => ({ path: 'params', message })),
+            );
           }
         }
 
@@ -464,8 +466,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
             removed
               ? `Placement "${id}" is already in the trash`
               : `Placement "${id}" is not in the trash`,
-            current.version,
-            ['removed'],
+            { currentVersion: current.version, conflicts: ['removed'] },
           );
         }
         if (version !== undefined && current.version !== version) throw stale(current, version);

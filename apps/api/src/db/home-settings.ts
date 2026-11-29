@@ -1,8 +1,8 @@
 import type { HomeModel, HomeSettings, UseState } from '@my-home/shared';
 import { eq } from 'drizzle-orm';
+import { conflict, notFound } from '../core/errors';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
-import { conflict, notFound } from './placements';
 import { homes } from './schema';
 import { homeSettings, type HomeSettingsRow } from './userdata-schema';
 
@@ -62,8 +62,7 @@ export function homeSettingsStore(db: Db) {
         if (currentVersion !== input.version) {
           throw conflict(
             `Version ${input.version} is stale: the settings are at version ${currentVersion}; reload and retry`,
-            currentVersion,
-            ['version'],
+            { currentVersion, conflicts: ['version'] },
           );
         }
         const declination = input.magneticDeclination;
@@ -86,8 +85,7 @@ export function homeSettingsStore(db: Db) {
         if (!written) {
           throw conflict(
             `Version ${input.version} is stale: the settings were just created; reload and retry`,
-            1,
-            ['version'],
+            { currentVersion: 1, conflicts: ['version'] },
           );
         }
         await recordHistory(tx, {

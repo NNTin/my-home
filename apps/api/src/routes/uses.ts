@@ -1,11 +1,9 @@
 import {
-  ApiError,
   HistoryEntryParams,
   ListHistoryResponse,
   ListUsesQuery,
   ListUsesResponse,
   UndoHistoryEntryResponse,
-  UseConflict,
   UseHomeParams,
   UseParams,
   WhoAmIResponse,
@@ -13,6 +11,7 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
+import { fails } from '../core/errors';
 import type { Db } from '../db/types';
 import { useStore } from '../db/uses';
 
@@ -35,7 +34,7 @@ export const useRoutes =
         schema: {
           params: UseHomeParams,
           querystring: ListUsesQuery,
-          response: { 200: ListUsesResponse, 400: ApiError, 404: ApiError },
+          response: { 200: ListUsesResponse, ...fails.invalid, ...fails.gone },
         },
       },
       async (request) => ({ items: await store.list(request.params.homeId, request.query) }),
@@ -46,7 +45,7 @@ export const useRoutes =
       {
         schema: {
           params: UseParams,
-          response: { 200: ListHistoryResponse, 404: ApiError },
+          response: { 200: ListHistoryResponse, ...fails.gone },
         },
       },
       async (request) => ({
@@ -61,8 +60,8 @@ export const useRoutes =
           params: HistoryEntryParams,
           response: {
             200: UndoHistoryEntryResponse,
-            404: ApiError,
-            409: UseConflict,
+            ...fails.gone,
+            ...fails.conflict,
           },
         },
       },

@@ -1,5 +1,4 @@
 import {
-  ApiError,
   effectiveParams,
   openingFitIssues,
   type CatalogType,
@@ -8,7 +7,7 @@ import {
   type Use,
 } from '@my-home/shared';
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { ApiRequestError, openingOverridesApi, placementsApi } from '../api';
+import { failureOf, openingOverridesApi, placementsApi } from '../api';
 import { BasicControl } from './Playground';
 import { overrideSummary, contextOfUse } from './uses';
 import { SkButton } from '../hud/SkButton';
@@ -30,18 +29,13 @@ type Failure =
   | { kind: 'reloaded' }
   | { kind: 'error'; message: string };
 
-const failureOf = (err: unknown): Failure => {
-  if (err instanceof ApiRequestError) {
-    if (err.status === 409) return { kind: 'conflict' };
-    const body = ApiError.safeParse(err.body);
-    if (err.status === 422 && body.success) {
-      return {
-        kind: 'fit',
-        issues: body.data.issues?.map((i) => i.message) ?? [body.data.message],
-      };
-    }
+const saveFailure = (err: unknown): Failure => {
+  const failure = failureOf(err);
+  if (failure.kind === 'conflict') return { kind: 'conflict' };
+  if (failure.kind === 'refused' && failure.reason === 'unfit' && failure.issues.length > 0) {
+    return { kind: 'fit', issues: failure.issues };
   }
-  return { kind: 'error', message: err instanceof Error ? err.message : String(err) };
+  return { kind: 'error', message: failure.message };
 };
 
 interface Props {
@@ -86,7 +80,7 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
       if (await onReload()) after?.();
       setFailure(undefined);
     } catch (err) {
-      setFailure(failureOf(err));
+      setFailure(saveFailure(err));
     } finally {
       setBusy(false);
     }
@@ -107,7 +101,7 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
       await onReload();
       setFailure({ kind: 'reloaded' });
     } catch (err) {
-      setFailure(failureOf(err));
+      setFailure(saveFailure(err));
     } finally {
       setBusy(false);
     }

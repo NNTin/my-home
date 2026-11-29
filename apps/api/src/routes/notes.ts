@@ -1,5 +1,4 @@
 import {
-  ApiError,
   CreateNoteBody,
   ListNotesQuery,
   ListNotesResponse,
@@ -11,6 +10,7 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
+import { fails } from '../core/errors';
 import type { Db } from '../db/types';
 import { noteStore } from '../db/notes';
 
@@ -24,7 +24,7 @@ export const noteRoutes =
       {
         schema: {
           querystring: ListNotesQuery,
-          response: { 200: ListNotesResponse, 400: ApiError },
+          response: { 200: ListNotesResponse, ...fails.invalid },
         },
       },
       async (request) => ({
@@ -37,7 +37,7 @@ export const noteRoutes =
       {
         schema: {
           body: CreateNoteBody,
-          response: { 201: Note, 400: ApiError, 404: ApiError },
+          response: { 201: Note, ...fails.invalid, ...fails.gone },
         },
       },
       async (request, reply) =>
@@ -52,7 +52,7 @@ export const noteRoutes =
         schema: {
           params: NoteParams,
           body: UpdateNoteBody,
-          response: { 200: Note, 400: ApiError, 404: ApiError },
+          response: { 200: Note, ...fails.invalid, ...fails.gone },
         },
       },
       (request) =>
@@ -61,7 +61,7 @@ export const noteRoutes =
 
     app.delete(
       '/notes/:id',
-      { schema: { params: NoteParams, response: { 204: NoContent, 404: ApiError } } },
+      { schema: { params: NoteParams, response: { 204: NoContent, ...fails.gone } } },
       async (request, reply) => {
         await store.remove(request.params.id, resolveActor(request.headers, config));
         return reply.code(204).send(null);

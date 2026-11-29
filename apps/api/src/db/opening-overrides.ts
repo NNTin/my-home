@@ -7,11 +7,11 @@ import {
   type UseState,
 } from '@my-home/shared';
 import { and, asc, eq } from 'drizzle-orm';
-import { problem } from '../core/errors';
+import { conflict, gone, notFound, refused } from '../core/errors';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { homeStore } from './homes';
-import { conflict, notFound, validOverrides } from './placements';
+import { validOverrides } from './placements';
 import { openingOverrides, type OpeningOverrideRow } from './userdata-schema';
 
 export const toOpeningOverride = (row: OpeningOverrideRow): OpeningOverride => ({
@@ -50,16 +50,18 @@ export function openingOverrideStore(db: Db) {
       const model = await homes.get(homeId);
       if (!model) throw notFound('Home', homeId);
       const use = modelUses(model).find((u) => u.id === useId);
-      if (!use) throw problem(404, `Use "${useId}" is not in the home model of "${homeId}"`);
+      if (!use) throw gone(`Use "${useId}" is not in the home model of "${homeId}"`);
       const type = catalog.get(use.typeId)!;
       const params = validOverrides(type, input.params);
       const issues = use.hole
         ? openingFitIssues(type, effectiveParams(type, params).values, use.hole)
         : [];
       if (issues.length > 0) {
-        throw problem(422, issues[0]!, {
-          issues: issues.map((message) => ({ path: 'params', message })),
-        });
+        throw refused(
+          'unfit',
+          issues[0]!,
+          issues.map((message) => ({ path: 'params', message })),
+        );
       }
 
       const row = await db.transaction(async (tx) => {
@@ -72,8 +74,7 @@ export function openingOverrideStore(db: Db) {
         if (currentVersion !== input.version) {
           throw conflict(
             `Version ${input.version} is stale: the override is at version ${currentVersion}; reload and retry`,
-            currentVersion,
-            ['version'],
+            { currentVersion, conflicts: ['version'] },
           );
         }
         if (current && current.typeId === type.id && sameJson(current.params, params))
@@ -92,8 +93,7 @@ export function openingOverrideStore(db: Db) {
         if (!written) {
           throw conflict(
             `Version ${input.version} is stale: the override was just created; reload and retry`,
-            1,
-            ['version'],
+            { currentVersion: 1, conflicts: ['version'] },
           );
         }
         await recordHistory(tx, {

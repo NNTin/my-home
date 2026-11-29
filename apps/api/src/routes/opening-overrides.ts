@@ -1,15 +1,14 @@
 import {
-  ApiError,
   ListOpeningOverridesResponse,
   OpeningOverride,
   PutOpeningOverrideBody,
-  UseConflict,
   UseHomeParams,
   UseParams,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
+import { fails } from '../core/errors';
 import type { Db } from '../db/types';
 import { openingOverrideStore } from '../db/opening-overrides';
 
@@ -23,7 +22,7 @@ export const openingOverrideRoutes =
       {
         schema: {
           params: UseHomeParams,
-          response: { 200: ListOpeningOverridesResponse, 404: ApiError },
+          response: { 200: ListOpeningOverridesResponse, ...fails.gone },
         },
       },
       async (request) => ({ items: await store.list(request.params.homeId) }),
@@ -37,10 +36,10 @@ export const openingOverrideRoutes =
           body: PutOpeningOverrideBody,
           response: {
             200: OpeningOverride,
-            400: ApiError,
-            404: ApiError,
-            409: UseConflict,
-            422: ApiError,
+            ...fails.invalid,
+            ...fails.gone,
+            ...fails.conflict,
+            ...fails.unfit,
           },
         },
       },
