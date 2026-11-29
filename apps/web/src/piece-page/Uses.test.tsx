@@ -2,10 +2,13 @@ import type { OpeningOverride } from '@my-home/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { homeSummary } from '../test/fakeApi';
+import { pass, fakeTime } from '../test/time';
 import { mockHome } from '../test/fixtures';
 import { openPiece, rowOf, usesSection } from '../test/piecePage';
 import { overrideSummary, whereUsed } from './uses';
 import { catalog } from '@my-home/shared';
+
+fakeTime();
 
 vi.mock('./Inspector', () => ({ Inspector: () => <div data-testid="inspector" /> }));
 vi.mock('../catalog-page/renderThumbnail', () => ({
@@ -33,7 +36,7 @@ describe('where-used', () => {
     cleanup();
     vi.unstubAllGlobals();
     window.location.hash = '';
-    await new Promise((r) => setTimeout(r, 0));
+    await pass(0);
   });
 
   it('lists the uses of every home, grouped by home and level', async () => {

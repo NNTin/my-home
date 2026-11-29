@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
+import { createScope } from '../scope/scope';
 import { createRef } from 'react';
 import { RoomLabels } from './RoomLabels';
 import { projectLabel } from '../geom/projectLabel';
@@ -35,7 +36,8 @@ describe('RoomLabels', () => {
   it('follows its labels without a React root of its own and without errors', () => {
     const errors: unknown[] = [];
     const onError = (e: ErrorEvent) => errors.push(e.error);
-    window.addEventListener('error', onError);
+    const heard = createScope();
+    heard.listen(window, 'error', onError);
     const layerRef = createRef<HTMLDivElement>();
     const { rerender, container } = render(
       <RoomLabels labels={[{ id: 'a', name: 'Hall', at }]} layerRef={layerRef} />,
@@ -56,7 +58,7 @@ describe('RoomLabels', () => {
     ]);
     rerender(<RoomLabels labels={[]} layerRef={layerRef} />);
     expect(layerRef.current!.children).toHaveLength(0);
-    window.removeEventListener('error', onError);
+    heard.end();
     expect(errors).toEqual([]);
   });
 });

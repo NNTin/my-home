@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { createScope } from '../scope/scope';
 import { MeasureBar } from './MeasureBar';
 
 const props = () => ({
@@ -16,7 +17,8 @@ describe('the measure task bar', () => {
   it('aims the cross with the arrows, within the view, and keeps them from the shortcuts', () => {
     const p = props();
     const onWindow = vi.fn();
-    window.addEventListener('keydown', onWindow);
+    const heard = createScope();
+    heard.listen(window, 'keydown', onWindow);
     render(<MeasureBar {...p} cross={[0.97, 0.5]} />);
     const aim = screen.getByRole('button', { name: /Pick the point under the cross/ });
     expect(document.activeElement).toBe(aim);
@@ -25,7 +27,7 @@ describe('the measure task bar', () => {
     fireEvent.keyDown(aim, { key: 'ArrowDown' });
     expect(p.onCross).toHaveBeenLastCalledWith([0.97, 0.52]);
     expect(onWindow).not.toHaveBeenCalled();
-    window.removeEventListener('keydown', onWindow);
+    heard.end();
     fireEvent.click(aim);
     expect(p.onPickCross).toHaveBeenCalledOnce();
   });

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createScope, type Scope } from '../scope/scope';
 import {
   href,
   keptQuery,
@@ -143,8 +144,10 @@ describe('scroll positions in history entries', () => {
     expect(window.history.state).toEqual({ scrollY: 12 });
 
     window.history.back();
+    const heard = createScope();
     return new Promise<void>((resolve) => {
-      window.addEventListener(
+      heard.listen(
+        window,
         'popstate',
         () => {
           expect(window.location.pathname).toBe('/catalog');
@@ -174,11 +177,13 @@ describe('Link', () => {
     leftToBrowser.push(!e.defaultPrevented);
     e.preventDefault();
   };
+  let recording: Scope;
   beforeEach(() => {
     leftToBrowser = [];
-    document.addEventListener('click', record);
+    recording = createScope();
+    recording.listen(document, 'click', record);
   });
-  afterEach(() => document.removeEventListener('click', record));
+  afterEach(() => recording.end());
 
   it('is a real link', () => {
     render(<Link to="/catalog?home=x">Catalogue</Link>);

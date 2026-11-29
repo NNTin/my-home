@@ -15,9 +15,12 @@ import { hashParts } from '../catalog-page/thumbnails';
 import { FinishMaterials, PLACEHOLDERS } from '../finishes/materials';
 import { FinishTextures } from '../finishes/textures';
 import { batches } from '../scene/batches';
+import { pass, fakeTime } from '../test/time';
 import { partBatches } from '../scene/PartsMesh';
 import { box } from './parts';
 import { pieces } from './registry';
+
+fakeTime();
 
 const group = { kind: 'placement', id: 'p' } as const;
 const drawn = (material: Parameters<typeof box>[4], color = '#806040') =>
@@ -134,7 +137,7 @@ describe('the material of a part’s finish', () => {
     textures.request('wood.veneer');
     const version = glowing.version;
     for (const arrive of waiting) arrive(new Texture());
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await pass(0);
     expect(glowing.map).not.toBe(PLACEHOLDERS.color);
     expect(glowing.map).toBe(plain.map);
     expect(glowing.version).toBe(version);

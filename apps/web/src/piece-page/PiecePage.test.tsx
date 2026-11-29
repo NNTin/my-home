@@ -1,4 +1,5 @@
 import { enterEditMode } from '../test/editMode';
+import { pass, fakeTime } from '../test/time';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -6,6 +7,8 @@ import { fakeApi } from '../test/fakeApi';
 import { stubScreen } from '../test/screen';
 import type { InspectorProps } from './Inspector';
 import { encodeOverrides } from './playground';
+
+fakeTime();
 
 let inspector: InspectorProps | undefined;
 vi.mock('./Inspector', () => ({
@@ -173,7 +176,7 @@ describe('the piece page', () => {
     expect(inspector!.parts.length).toBe(before);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Dimensions' }));
     expect(inspector!.showDimensions).toBe(false);
-    await act(() => new Promise((r) => setTimeout(r, 500)));
+    await act(() => pass(500));
     expect(nonGet(api)).toEqual([]);
   });
 
@@ -191,7 +194,7 @@ describe('the piece page', () => {
           fireEvent.input(slider);
         });
       for (const button of region.queryAllByRole('button')) fireEvent.click(button);
-      await act(() => new Promise((r) => setTimeout(r, 450)));
+      await act(() => pass(450));
       expect(nonGet(api), type.id).toEqual([]);
       cleanup();
     }

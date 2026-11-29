@@ -2,6 +2,7 @@ import { Blob as NodeBlob } from 'node:buffer';
 import { catalog, defaultParams } from '@my-home/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { box } from '../catalog/parts';
+import { pass, fakeTime } from '../test/time';
 import { partBatches } from '../scene/PartsMesh';
 import { previewParts, thumbnailParts } from './preview';
 import {
@@ -11,6 +12,8 @@ import {
   memoryStore,
   thumbnailKey,
 } from './thumbnails';
+
+fakeTime();
 
 vi.mock('./renderThumbnail', () => ({ renderThumbnail: vi.fn(), THUMBNAIL_SIZE: 256 }));
 
@@ -50,7 +53,7 @@ describe('createThumbnailer', () => {
     let most = 0;
     const render = vi.fn(async () => {
       most = Math.max(most, ++running);
-      await new Promise((r) => setTimeout(r, 5));
+      await pass(5);
       running--;
       return new Blob(['x'], { type: 'image/png' });
     });
