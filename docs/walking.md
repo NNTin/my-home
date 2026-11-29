@@ -272,4 +272,4 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/compass-smoke.sh staging`: Sensors and Manual with mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, and a reload
 - `$S/mobile-smoke.sh staging`: the phone layout around it (docs/mobile.md)
-- `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,2000`
+- `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,3m`

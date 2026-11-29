@@ -71,7 +71,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/env-status.sh all`: health, auth, deployed commit vs GitHub
 - `$S/screenshot.sh staging --out /tmp/staging.png`: render the 3D viewer in headless Chromium
 - `$S/screenshot.sh staging --click-if-present .hud-level-trigger --click 'role=radio[name="Souterrain"s]' --drag -300,0`
-- `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,2000`: walk, then shoot
+- `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,3m`: walk 3 m, then shoot
 - `$S/screenshot.sh staging --viewport 390x844 --touch --path '/?panel=furniture'`: phone layout, a panel open
 - `$S/screenshot.sh staging --canvas --out /tmp/view.png`: the 3D canvas only, no UI text
 - `$S/screenshot.sh staging --canvas --path '/?view=cutaway&hints=off'`: a named view (docs/views.md): cutaway, section, eye
@@ -103,17 +103,18 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `env-status.sh [staging|production|all]`: OK, DEPLOYING, PENDING, CI_FAILED or BROKEN per environment (see
   below). Exit 4 when one is BROKEN, 1 on a script
   or tool error. The output names the PR or tag staging runs.
-- `screenshot.sh <env> [--path /?home=...] [--out file.png] [--wait ms] [--viewport WxH] [--touch]`: waits for the canvas
-  (on other pages than `/`, such as `/catalog`, for the heading) plus `--wait` (default 6000 ms), then runs any `--click <playwright selector>` and `--drag DX,DY` (pixels from
+- `screenshot.sh <env> [--path /?home=...] [--out file.png] [--viewport WxH] [--touch]`: waits for the canvas and the
+  settled view (on other pages than `/`, such as `/catalog`, for the heading and every image and thumbnail in view), then runs any `--click <playwright selector>` and `--drag DX,DY` (pixels from
   the canvas centre, orbits the camera) in the given order, and prints the final host, status and console/page errors. It runs in the
   shared `ao-heavy` queue when available. In walk mode (`--path '/?walk=first'` or `'/?walk=third'`, see
-  `docs/walking.md`), `--pad DX,DY,MS` holds the movement pad deflected (up to 44 px; negative DY walks
-  forward, negative DX turns left) and `--key KEY,MS` holds a key. `--touch` emulates a phone (touch screen,
+  `docs/walking.md`), `--pad DX,DY,AMOUNT` holds the movement pad deflected (up to 44 px; negative DY walks
+  forward, negative DX turns left) and `--key KEY,AMOUNT` holds a key, each until the figure has walked or turned
+  AMOUNT (`3m`, `90deg`) and stands still: the same pose on every machine. `--touch` emulates a phone (touch screen,
   coarse pointer); the phone layout (`docs/mobile.md`) also shows without it at phone sizes such as 390x844 or
   844x390, and `--path '/?panel=view|furniture|photos|requests&sheet=half|full'` opens a panel of its sheet.
   Add `&hints=off` there, or the first-run hints cover the foot of the view in every fresh browser.
 - Every shot of the viewer **waits for the settled frame** (`canvas[data-frame="settled"]`: the last frame is
-  drawn and nothing asks for another) after `--wait` and after the actions, and with `quality=auto` or
+  drawn and nothing asks for another) after the load and after each action, and with `quality=auto` or
   `quality=beautiful` in `--path` also for the beautiful tier (`data-tier="beautiful"`), which arrives with a
   lazy chunk. Under software rendering a beautiful frame takes many seconds, and the viewer **steps down** to a
   faster setting by itself: add `&stepdown=off` to shoot the tier you asked for.
@@ -202,7 +203,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   `<out>-{bed,bed-across,focus,uses,history,place}-phone.png`. Every write is refused or answered inside the browser
   ("nothing was written": no smoke writes on a deployed environment). `screenshot.sh --path '/catalog'`
   shoots the catalogue too: off `/` it waits for the page's heading instead of the canvas (the thumbnails
-  render within the default `--wait`).
+  are waited for).
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / Manual) at 390x844 with
   **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). Manual mode
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north

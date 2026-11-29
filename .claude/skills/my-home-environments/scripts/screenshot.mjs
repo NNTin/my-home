@@ -5,14 +5,14 @@ import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { stopwatch } from './parts.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import { figure, figureStill, holding, imagesShown, settled as viewSettled } from './waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
 const { version } = require('playwright/package.json');
 
 const SETTLE_MS = 1000;
-
-const SHOT_TIMEOUT_MS = 180_000;
 
 const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const token = process.env.SITE_TOKEN ?? '';
@@ -31,21 +31,43 @@ async function check() {
   await browser.close();
 }
 
-const SETTLED_TIMEOUT_MS = 240_000;
-
 async function settled(page) {
-  const canvas = page.locator(SCENE).first();
-  if ((await canvas.getAttribute('data-frame').catch(() => null)) === null) return;
   const quality = new URL(page.url()).searchParams.get('quality');
-  const tier = quality === 'auto' || quality === 'beautiful' ? '[data-tier="beautiful"]' : '';
-  await page
-    .waitForSelector(`${SCENE}[data-frame="settled"]${tier}`, { timeout: SETTLED_TIMEOUT_MS })
-    .catch(() =>
-      console.log(`warning: the view did not settle${tier && ' in the beautiful tier'}`),
-    );
+  const tier = quality === 'auto' || quality === 'beautiful' ? 'beautiful' : undefined;
+  await viewSettled(page, { tier }).catch((error) => console.log(`warning: ${error.message}`));
 }
 
-async function runActions(page, actions, settle) {
+async function shown(page, viewer) {
+  if (viewer) return settled(page);
+  await imagesShown(page).catch((error) => console.log(`warning: ${error.message}`));
+}
+
+const AMOUNT = /^(\d+(?:\.\d+)?)(m|deg)$/;
+
+const reached = ([from, metres, degrees]) => {
+  const { dataset } = document.querySelector('[data-testid=walk-hud]');
+  const walked = Math.hypot(Number(dataset.x) - from.x, Number(dataset.z) - from.z);
+  const turn = Math.abs(Number(dataset.yaw) - from.yaw) % (2 * Math.PI);
+  const turned = (Math.min(turn, 2 * Math.PI - turn) * 180) / Math.PI;
+  return walked >= metres || turned >= degrees;
+};
+
+async function hold(page, key, amount, press, release) {
+  const [, value, unit] = AMOUNT.exec(String(amount)) ?? [];
+  if (value === undefined)
+    throw new Error(`${amount}: an amount is metres or degrees, e.g. 3m or 90deg`);
+  const from = await figure(page);
+  if (!from)
+    throw new Error('--pad and --key walk the figure: open walk mode, e.g. --path /?walk=first');
+  const limits = unit === 'm' ? [Number(value), Infinity] : [Infinity, Number(value)];
+  await holding(page, key, `the figure to have gone ${amount}`, reached, [from, ...limits], {
+    press,
+    release,
+  });
+  await figureStill(page);
+}
+
+async function runActions(page, actions, settle, viewer) {
   let paused = false;
   for (const action of actions) {
     const selector = action.click ?? action.clickIfPresent;
@@ -53,24 +75,28 @@ async function runActions(page, actions, settle) {
       const target = page.locator(selector).first();
       if (action.clickIfPresent !== undefined && !(await target.isVisible())) continue;
       console.log(`click ${selector}`);
-      await target.click({ timeout: 15_000 });
+      await target.click({ timeout: TIMEOUT.REACTS });
     } else if (action.pad) {
-      const [dx, dy, ms] = action.pad;
-      const box = await page.locator('.joystick').first().boundingBox({ timeout: 15_000 });
+      const [dx, dy, amount] = action.pad;
+      const box = await page.locator('.joystick').first().boundingBox({ timeout: TIMEOUT.REACTS });
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
-      console.log(`pad ${dx},${dy} for ${ms} ms`);
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x + dx, y + dy, { steps: 5 });
-      await page.waitForTimeout(ms);
-      await page.mouse.up();
+      console.log(`pad ${dx},${dy} for ${amount}`);
+      await hold(
+        page,
+        'pad',
+        amount,
+        async () => {
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x + dx, y + dy, { steps: 5 });
+        },
+        () => page.mouse.up(),
+      );
     } else if (action.key) {
-      const [key, ms] = action.key;
-      console.log(`key ${key} for ${ms} ms`);
-      await page.keyboard.down(key);
-      await page.waitForTimeout(Number(ms));
-      await page.keyboard.up(key);
+      const [key, amount] = action.key;
+      console.log(`key ${key} for ${amount}`);
+      await hold(page, key, amount);
     } else if (action.drag) {
       const [dx, dy] = action.drag;
       if (settle && !paused) {
@@ -88,21 +114,12 @@ async function runActions(page, actions, settle) {
       await page.mouse.up();
     }
     if (paused) await page.clock.runFor(SETTLE_MS);
-    else await page.waitForTimeout(1000);
+    else await shown(page, viewer);
   }
   return paused;
 }
 
-async function shoot([
-  out,
-  target,
-  waitMs,
-  width,
-  height,
-  actions = '[]',
-  touch = '',
-  canvas = '',
-]) {
+async function shoot([out, target, width, height, actions = '[]', touch = '', canvas = '']) {
   const base = siteBase();
   const host = new URL(base).host;
   const lap = stopwatch();
@@ -131,7 +148,7 @@ async function shoot([
 
     const response = await page.goto(new URL(target, base).href, {
       waitUntil: 'networkidle',
-      timeout: 60_000,
+      timeout: TIMEOUT.PAGE,
     });
     const finalHost = new URL(page.url()).host;
     console.log(`final host ${finalHost}, status ${response?.status() ?? 'none'}`);
@@ -140,24 +157,21 @@ async function shoot([
     if (status >= 400)
       throw new Error(`${host} answered ${status} for the page: the environment, not the view`);
     const viewer = new URL(page.url()).pathname === '/';
-    await page.waitForSelector(viewer ? SCENE : 'h1', { timeout: 30_000 });
+    await page.waitForSelector(viewer ? SCENE : 'h1', { timeout: TIMEOUT.APPEARS });
     lap('load');
-    await page.waitForTimeout(Number(waitMs));
-    lap('wait');
     console.log(`title ${await page.title()}`);
-    if (viewer) await settled(page);
-    await loadingScreenGone(page, viewer ? 30_000 : 60_000).catch(() =>
+    await loadingScreenGone(page, TIMEOUT.PAGE).catch(() =>
       console.log('warning: the loading screen is still up'),
     );
+    await shown(page, viewer);
     lap('settle');
-    const paused = await runActions(page, JSON.parse(actions), canvas === 'canvas');
-    if (viewer && !paused) await settled(page);
+    const paused = await runActions(page, JSON.parse(actions), canvas === 'canvas', viewer);
     lap('actions');
     if (canvas === 'canvas') {
       await page.addStyleTag({
         content: `* { visibility: hidden !important; } ${SCENE} { visibility: visible !important; }`,
       });
-      await page.waitForTimeout(500);
+      if (!paused) await settled(page);
       if (paused) {
         const { x, y, width, height } = await page.locator(SCENE).first().boundingBox();
         const cdp = await context.newCDPSession(page);
@@ -170,10 +184,10 @@ async function shoot([
         await page
           .locator(SCENE)
           .first()
-          .screenshot({ path: out, animations: 'disabled', timeout: SHOT_TIMEOUT_MS });
+          .screenshot({ path: out, animations: 'disabled', timeout: TIMEOUT.SHOT });
       }
     } else {
-      await page.screenshot({ path: out, timeout: SHOT_TIMEOUT_MS });
+      await page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
     }
     lap('shot');
     console.log(`errors ${errors.length ? '' : 'none'}`);

@@ -19,7 +19,20 @@ const check = async (name, run) => {
 };
 
 let frame = { attributes: {}, hud: undefined };
+globalThis.window = { innerWidth: 400, innerHeight: 300 };
+let frames = 0;
+globalThis.requestAnimationFrame = (step) => {
+  frames += 1;
+  queueMicrotask(step);
+};
+const box = (top) => ({ width: 10, height: 10, top, left: 0, bottom: top + 10, right: 10 });
+const element = (top, rest = {}) => ({ getBoundingClientRect: () => box(top), ...rest });
 globalThis.document = {
+  get images() {
+    return frame.images ?? [];
+  },
+  querySelectorAll: (selector) =>
+    selector === '.catalog-thumb:not(.finish-swatch)' ? (frame.thumbs ?? []) : [],
   get documentElement() {
     return {
       get attributes() {
@@ -77,8 +90,10 @@ await check('settled resolves once the app says the view settled, in the tier as
     states({ 'data-app-view': 'settled', 'data-app-tier': 'fast' }),
     states({ 'data-app-view': 'settled', 'data-app-tier': 'beautiful' }),
   ]);
+  const before = frames;
   await waits.settled(page, { tier: 'beautiful' });
   assert.deepEqual(page.asked, [TIMEOUT.SETTLE, TIMEOUT.SETTLE]);
+  assert.equal(frames - before, 2, 'the page has two frames to react to what was done before');
 });
 
 await check('a state that does not come fails with what was waited for and what it was', async () => {
@@ -159,6 +174,39 @@ await check('holding presses a key until the state comes, and lets go when it do
     /waited 2 ms for the figure walking while a is held/,
   );
   assert.deepEqual(stuck.keys, ['down a', 'up a']);
+});
+
+await check('holding presses and lets go the way it is told, for a pad', async () => {
+  const page = fakePage([hud(false, {})]);
+  const done = [];
+  await assert.rejects(
+    waits.holding(page, 'pad', 'the figure walking', () => false, null, {
+      timeout: 1,
+      press: async () => done.push('down'),
+      release: async () => done.push('up'),
+    }),
+    /while pad is held/,
+  );
+  assert.deepEqual(done, ['down', 'up']);
+  assert.deepEqual(page.keys, []);
+});
+
+const image = (top, loaded, src = 'a.png') =>
+  element(top, { complete: loaded, naturalWidth: loaded ? 256 : 0, src, currentSrc: src });
+const thumb = (top, drawn) => element(top, { querySelector: () => (drawn ? {} : null) });
+
+await check('imagesShown waits for the images and thumbnails in view, not those below it', async () => {
+  const page = fakePage([
+    { attributes: {}, images: [image(10, false)], thumbs: [thumb(20, false)] },
+    { attributes: {}, images: [image(10, true)], thumbs: [thumb(20, false), thumb(900, false)] },
+    { attributes: {}, images: [image(10, true), image(900, false)], thumbs: [thumb(20, true), thumb(900, false)] },
+  ]);
+  await waits.imagesShown(page);
+  assert.equal(frame.thumbs[0].querySelector() !== null, true);
+  await assert.rejects(
+    waits.imagesShown(fakePage([{ attributes: {}, images: [image(10, false, 'late.webp')], thumbs: [thumb(5, false)] }]), { timeout: 4 }),
+    /every image in view to load .* it was \{"loading":\["late.webp"\],"thumbnails":1\}/,
+  );
 });
 
 await check('drawnDuring counts what is drawn over a window of the page clock', async () => {
