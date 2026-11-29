@@ -12,6 +12,7 @@ import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
 import { fails, notFound, refused } from '../core/errors';
 import type { Db } from '../db/types';
+import { snapshot } from '../write';
 import { homeStore } from '../db/homes';
 import { exportSeed, syncSeeds } from '../db/seed-sync';
 
@@ -28,9 +29,8 @@ export const seedRoutes =
     };
 
     app.get('/homes/:homeId/seed', { schema: { params: SeedParams } }, async (request, reply) => {
-      const seed = await db.transaction(
-        async (tx) => exportSeed(tx, await model(request.params.homeId, tx)),
-        { isolationLevel: 'repeatable read', accessMode: 'read only' },
+      const seed = await snapshot(db, async (tx) =>
+        exportSeed(tx, await model(request.params.homeId, tx)),
       );
       return reply.type('application/json; charset=utf-8').send(formatSeed(seed));
     });

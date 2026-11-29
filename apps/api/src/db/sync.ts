@@ -3,6 +3,7 @@ import { isAbsolute, join } from 'node:path';
 import type { HomeModel } from '@my-home/shared';
 import { asc, eq } from 'drizzle-orm';
 import { homesFolder } from '../paths';
+import { atomically, lockRows } from '../write';
 import type { Db } from './types';
 import { sameJson } from './history';
 import { homeStore } from './homes';
@@ -56,15 +57,11 @@ export async function syncHomes(
   options: { retentionDays?: number } = {},
 ): Promise<SyncReport> {
   const models = 'models' in input ? input.models : await loadHomeFiles(input.files);
-  const statuses = await db.transaction(async (tx) => {
+  const statuses = await atomically(db, async (tx) => {
     const store = homeStore(tx as unknown as Db);
     const result: SyncResult['status'][] = [];
     for (const model of models) {
-      const [stored] = await tx
-        .select({ name: homes.name, model: homes.model })
-        .from(homes)
-        .where(eq(homes.id, model.id))
-        .for('update');
+      const [stored] = await lockRows(tx, homes, eq(homes.id, model.id));
       if (stored && stored.name === model.name && sameJson(stored.model, model)) {
         result.push('unchanged');
       } else {

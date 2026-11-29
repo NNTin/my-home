@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
+import { atomically } from '../write';
 import type { Db } from './types';
 
 export interface SchemaMigration {
@@ -38,7 +39,7 @@ export interface MigrateSchemaOptions {
 export async function migrateSchema(db: Db, options: MigrateSchemaOptions): Promise<string[]> {
   const migrations = options.migrations ?? readSchemaMigrations(options.folder);
   const schema = sql.identifier(options.schema);
-  return db.transaction(async (tx) => {
+  return atomically(db, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${sql.raw(String(options.lockKey))})`);
     await tx.execute(sql`create schema if not exists ${schema}`);
     await tx.execute(sql`

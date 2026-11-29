@@ -27,6 +27,7 @@ import {
   type HistoryActor,
 } from './history';
 import { conflict, notFound } from '../core/errors';
+import { atomically } from '../write';
 import { homeSettingsStore, settingsState } from './home-settings';
 import { homeStore } from './homes';
 import { openingOverrideStore, overrideState } from './opening-overrides';
@@ -286,7 +287,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       if (!entry) throw notFound('History entry', entryId);
       let undoId: string;
       try {
-        undoId = await db.transaction(async (tx) => {
+        undoId = await atomically(db, async (tx) => {
           const locked =
             entry.useKind === 'placement'
               ? await placementRows.lockState(tx, homeId, useId)
@@ -315,33 +316,43 @@ export function useStore(db: Db, options: { retentionDays: number }) {
               conflicts: plan.conflicts.map(conflictText),
             });
           }
-          const written =
-            entry.useKind === 'placement'
-              ? placementState(
-                  await placementRows.applyState(tx, locked.row as PlacementRow, plan.target),
-                )
-              : entry.useKind === 'home'
-                ? settingsState(
-                    await settingsRows.applyState(tx, locked.row as HomeSettingsRow, plan.target),
-                  )
-                : overrideState(
-                    await overrideRows.applyState(
-                      tx,
-                      locked.row as OpeningOverrideRow,
-                      plan.target,
-                    ),
-                  );
-          const row = await recordHistory(tx, {
-            homeId,
-            useId,
-            useKind: entry.useKind as 'placement' | 'opening' | 'home',
-            action: 'undo',
-            actor,
-            before: locked.state,
-            after: written,
-            undoesId: entryId,
-          });
-          return row.id;
+          let recorded: string | undefined;
+          const record = async (after: UseState) => {
+            const row = await recordHistory(tx, {
+              homeId,
+              useId,
+              useKind: entry.useKind as 'placement' | 'opening' | 'home',
+              action: 'undo',
+              actor,
+              before: locked.state,
+              after,
+              undoesId: entryId,
+            });
+            recorded = row.id;
+          };
+          if (entry.useKind === 'placement') {
+            await placementRows.applyState(
+              tx,
+              locked.row as PlacementRow,
+              plan.target,
+              (_tx, _before, after) => record(placementState(after)),
+            );
+          } else if (entry.useKind === 'home') {
+            await settingsRows.applyState(
+              tx,
+              locked.row as HomeSettingsRow,
+              plan.target,
+              (_tx, _before, after) => record(settingsState(after)),
+            );
+          } else {
+            await overrideRows.applyState(
+              tx,
+              locked.row as OpeningOverrideRow,
+              plan.target,
+              (_tx, _before, after) => record(overrideState(after)),
+            );
+          }
+          return recorded!;
         });
       } catch (err) {
         if (isUniqueViolation(err)) {

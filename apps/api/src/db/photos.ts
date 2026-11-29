@@ -21,6 +21,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } f
 import { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
 import { refused } from '../core/errors';
+import { atomically, insertIfAbsent, lockRows } from '../write';
 import type { ProcessedImage } from '../photos/image';
 import type { Db } from './types';
 import type { Tx } from './history';
@@ -210,16 +211,17 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
   const one = async (row: PhotoRow | undefined, model?: ModelRooms) =>
     row && (await toPhotos([row], model ?? (await modelRooms(row.homeId))))[0];
 
-  const link = async (tx: Pick<Db, 'insert'>, photoId: string, subjects: Subject[]) => {
+  const link = async (tx: Db | Tx, photoId: string, subjects: Subject[]) => {
     if (subjects.length === 0) return;
-    await tx
-      .insert(photoSubjects)
-      .values(subjects.map((s) => ({ photoId, subjectKind: s.kind, subjectId: s.id })))
-      .onConflictDoNothing();
+    await insertIfAbsent(
+      tx,
+      photoSubjects,
+      subjects.map((s) => ({ photoId, subjectKind: s.kind, subjectId: s.id })),
+    );
   };
 
   const linkRequestSubject = async (
-    tx: Pick<Db, 'insert' | 'select'>,
+    tx: Db | Tx,
     photoId: string,
     requestId: string,
     homeId: string,
@@ -328,7 +330,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       );
 
   const lockPhoto = async (tx: Tx, id: string) => {
-    const [current] = await tx.select().from(photos).where(eq(photos.id, id)).for('update');
+    const [current] = await lockRows(tx, photos, eq(photos.id, id));
     return current;
   };
 
@@ -411,37 +413,33 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       const levelId = meta.levelId ?? null;
       const { position } = meta.pose;
       const id = meta.id ?? randomUUID();
-      const row = await db.transaction(async (tx) => {
-        const [inserted] = await tx
-          .insert(photos)
-          .values({
-            id,
-            homeId,
-            levelId,
-            x: position.x,
-            y: position.y,
-            z: position.z,
-            yaw: meta.pose.yaw,
-            pitch: meta.pose.pitch,
-            fovH: meta.pose.fovH ?? null,
-            ...capturedRoom(model, levelId, position, meta),
-            takenAt: meta.takenAt ? new Date(meta.takenAt) : new Date(),
-            note: meta.note,
-            tags: meta.tags,
-            requestId: meta.requestId ?? null,
-            contentType: processed.image.contentType,
-            width: processed.image.width,
-            height: processed.image.height,
-            byteSize: processed.image.data.byteLength,
-            thumbnailContentType: processed.thumbnail.contentType,
-            thumbnailWidth: processed.thumbnail.width,
-            thumbnailHeight: processed.thumbnail.height,
-            thumbnailByteSize: processed.thumbnail.data.byteLength,
-            sha256: processed.sha256,
-            sensors: meta.sensors ?? null,
-          })
-          .onConflictDoNothing({ target: photos.id })
-          .returning();
+      const row = await atomically(db, async (tx) => {
+        const [inserted] = await insertIfAbsent(tx, photos, {
+          id,
+          homeId,
+          levelId,
+          x: position.x,
+          y: position.y,
+          z: position.z,
+          yaw: meta.pose.yaw,
+          pitch: meta.pose.pitch,
+          fovH: meta.pose.fovH ?? null,
+          ...capturedRoom(model, levelId, position, meta),
+          takenAt: meta.takenAt ? new Date(meta.takenAt) : new Date(),
+          note: meta.note,
+          tags: meta.tags,
+          requestId: meta.requestId ?? null,
+          contentType: processed.image.contentType,
+          width: processed.image.width,
+          height: processed.image.height,
+          byteSize: processed.image.data.byteLength,
+          thumbnailContentType: processed.thumbnail.contentType,
+          thumbnailWidth: processed.thumbnail.width,
+          thumbnailHeight: processed.thumbnail.height,
+          thumbnailByteSize: processed.thumbnail.data.byteLength,
+          sha256: processed.sha256,
+          sensors: meta.sensors ?? null,
+        });
         if (!inserted) return undefined;
         await tx.insert(photoBlobs).values({ photoId: id, data: processed.image.data });
         await tx.insert(photoThumbnails).values({ photoId: id, data: processed.thumbnail.data });
@@ -540,7 +538,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       actor: Pick<ResolvedActor, 'actor' | 'source' | 'username'> = DEFAULT_ACTOR,
       undoesId: string | null = null,
     ): Promise<{ photo: Photo; change: PhotoPoseChangeRow | undefined } | undefined> {
-      const row = await db.transaction(async (tx) => {
+      const row = await atomically(db, async (tx) => {
         const current = await lockPhoto(tx, id);
         return current && updateLocked(tx, current, body, actor, undoesId);
       });
@@ -567,7 +565,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       actor: Pick<ResolvedActor, 'actor' | 'source' | 'username'>,
     ): Promise<UndoPoseResult> {
       try {
-        const result = await db.transaction(async (tx) => {
+        const result = await atomically(db, async (tx) => {
           const current = await lockPhoto(tx, id);
           if (!current) return { status: 'not-found' } as const;
           const [target] = await tx
@@ -693,7 +691,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     async fulfilRequest(id: string, photoId: string): Promise<FulfilResult> {
       const [request] = await db.select().from(photoRequests).where(eq(photoRequests.id, id));
       if (!request) return { status: 'not-found' };
-      const linked = await db.transaction(async (tx) => {
+      const linked = await atomically(db, async (tx) => {
         const rows = await tx
           .update(photos)
           .set({ requestId: id, updatedAt: new Date() })

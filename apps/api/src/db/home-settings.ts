@@ -1,10 +1,12 @@
 import type { HomeModel, HomeSettings, UseState } from '@my-home/shared';
 import { eq } from 'drizzle-orm';
-import { lockRows, versionedWrite } from '../write';
+import { lockRows, versionedWrite, writeLocked } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { requireHome } from './homes';
 import { homeSettings, type HomeSettingsRow } from './userdata-schema';
+
+const WORDS = { is: 'the settings are', was: 'the settings were' };
 
 const toHomeSettings = (homeId: string, row: HomeSettingsRow | undefined): HomeSettings => ({
   homeId,
@@ -51,7 +53,7 @@ export function homeSettingsStore(db: Db) {
         table: homeSettings,
         row: eq(homeSettings.homeId, homeId),
         expected: input.version,
-        words: { is: 'the settings are', was: 'the settings were' },
+        words: WORDS,
         within: (tx) => requireHome(tx, homeId),
         absent: 'first write',
         change: (current) =>
@@ -81,16 +83,24 @@ export function homeSettingsStore(db: Db) {
       return row && { row, state: settingsState(row) };
     },
 
-    async applyState(tx: Tx, row: HomeSettingsRow, state: UseState) {
-      const [updated] = await tx
-        .update(homeSettings)
-        .set({
-          magneticDeclination: state.magneticDeclination ?? null,
-          version: row.version + 1,
-          updatedAt: new Date(),
-        })
-        .where(eq(homeSettings.homeId, row.homeId))
-        .returning();
+    async applyState(
+      tx: Tx,
+      row: HomeSettingsRow,
+      state: UseState,
+      recorded: (
+        tx: Tx,
+        before: HomeSettingsRow | undefined,
+        after: HomeSettingsRow,
+      ) => Promise<unknown>,
+    ) {
+      const updated = await writeLocked(tx, {
+        table: homeSettings,
+        row: eq(homeSettings.homeId, row.homeId),
+        words: WORDS,
+        current: row,
+        change: { set: { magneticDeclination: state.magneticDeclination ?? null } },
+        record: recorded,
+      });
       return updated!;
     },
 
