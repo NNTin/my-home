@@ -45,9 +45,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Keep changes scoped.
 - Fix a lint report by moving code, never by a disable comment or an allow list.
 - Put the reason for a change in the pull request, not in the code.
-- Put API request and response shapes in `packages/shared` and validate with them on both sides.
-- Test the api with `fastify.inject`, on PGlite and on real Postgres.
-- Run web tests in jsdom with the R3F canvas mocked; never require WebGL.
+- Validate API requests and responses with the `@my-home/shared` schemas on both sides.
 - Read `git diff --stat` of `__golden__` before a commit.
 - Keep what only a lazy page reads out of `@my-home/shared`'s index.
 

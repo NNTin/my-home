@@ -4,15 +4,13 @@ import {
   ListHistoryResponse,
   ListUsesQuery,
   ListUsesResponse,
-  UndoHomeSettingsResponse,
-  UndoResponse,
+  UndoHistoryEntryResponse,
   UseConflict,
   UseHomeParams,
   UseParams,
   WhoAmIResponse,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
 import type { Db } from '../db/types';
@@ -62,7 +60,7 @@ export const useRoutes =
         schema: {
           params: HistoryEntryParams,
           response: {
-            200: z.union([UndoResponse, UndoHomeSettingsResponse]),
+            200: UndoHistoryEntryResponse,
             404: ApiError,
             409: UseConflict,
           },

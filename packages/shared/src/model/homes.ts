@@ -30,3 +30,6 @@ export const ApiError = z.object({
   issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
 });
 export type ApiError = z.infer<typeof ApiError>;
+
+export const NoContent = z.null();
+export type NoContent = z.infer<typeof NoContent>;
