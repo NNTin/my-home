@@ -1,5 +1,6 @@
 import type { PhotoSensors } from '@my-home/shared';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { inScope } from '../scope/scope';
 import type { Figure } from './figure';
 import {
   bearingOfYaw,
@@ -127,22 +128,22 @@ export function useCompass({
   const settings = useRef<CompassSettings>({ northBearing, declination, calibration });
 
   const chosen = useRef(false);
+  const startsWithSensors = useEffectEvent(
+    () => initialMode === 'sensors' && supported && needsPermission(),
+  );
   useEffect(() => {
-    if (initialMode !== 'sensors' || !supported || !needsPermission()) return;
-    let current = true;
-    const request = (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission!;
-    Promise.resolve()
-      .then(() => request.call(DeviceOrientationEvent))
-      .then(
-        (result) => {
-          if (current && !chosen.current && result === 'granted') setWanted(true);
-        },
-        () => {},
-      );
-    return () => {
-      current = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only for the mode the walk starts in
+    if (!startsWithSensors()) return;
+    return inScope(async (scope) => {
+      const request = (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission!;
+      await Promise.resolve();
+      let result: string;
+      try {
+        result = await request.call(DeviceOrientationEvent);
+      } catch {
+        return;
+      }
+      if (!scope.ended && !chosen.current && result === 'granted') setWanted(true);
+    });
   }, []);
 
   const apply = useCallback(() => {
@@ -175,14 +176,11 @@ export function useCompass({
       setHeardCompass('waiting');
       setHeardTilt('waiting');
     };
-    document.addEventListener('visibilitychange', update);
-    window.addEventListener('blur', update);
-    window.addEventListener('focus', update);
-    return () => {
-      document.removeEventListener('visibilitychange', update);
-      window.removeEventListener('blur', update);
-      window.removeEventListener('focus', update);
-    };
+    return inScope((scope) => {
+      scope.listen(document, 'visibilitychange', update);
+      scope.listen(window, 'blur', update);
+      scope.listen(window, 'focus', update);
+    });
   }, [wanted]);
 
   useEffect(() => {
@@ -190,12 +188,12 @@ export function useCompass({
     live.current = true;
     apply();
     const heard = { compass: false, tilt: false };
-    const silent = setTimeout(() => {
+    const silent = () => {
       if (heard.compass && heard.tilt) return;
       storeCameraMode('manual');
       setRefusal('no-events');
       setWanted(false);
-    }, NO_EVENTS_MS);
+    };
     const onOrientation = (event: Event) => {
       const e = event as DeviceOrientationEvent & {
         webkitCompassHeading?: number;
@@ -225,15 +223,15 @@ export function useCompass({
       }
       apply();
     };
-    window.addEventListener('deviceorientationabsolute', onOrientation);
-    window.addEventListener('deviceorientation', onOrientation);
-    return () => {
-      clearTimeout(silent);
-      window.removeEventListener('deviceorientationabsolute', onOrientation);
-      window.removeEventListener('deviceorientation', onOrientation);
-      live.current = false;
-      setFollow(undefined);
-    };
+    return inScope((scope) => {
+      scope.after(NO_EVENTS_MS, silent);
+      scope.listen(window, 'deviceorientationabsolute', onOrientation);
+      scope.listen(window, 'deviceorientation', onOrientation);
+      scope.onEnd(() => {
+        live.current = false;
+        setFollow(undefined);
+      });
+    });
   }, [wanted, paused, held, apply, setFollow]);
 
   const setMode = useCallback(
@@ -257,10 +255,18 @@ export function useCompass({
       };
       const request = (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission;
       if (!request) return start();
-      request.call(DeviceOrientationEvent).then(
-        (result) => (result === 'granted' ? start() : setRefusal('denied')),
-        () => setRefusal('unavailable'),
-      );
+      const asked = request.call(DeviceOrientationEvent);
+      const answer = async () => {
+        let result: string;
+        try {
+          result = await asked;
+        } catch {
+          return setRefusal('unavailable');
+        }
+        if (result === 'granted') start();
+        else setRefusal('denied');
+      };
+      void answer();
     },
     [wanted, supported],
   );

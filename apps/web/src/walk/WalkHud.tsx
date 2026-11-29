@@ -1,5 +1,6 @@
 import type { PhotoRequest, PhotoSensors } from '@my-home/shared';
 import { createElement, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { inScope } from '../scope/scope';
 import type { PhotosApi } from '../api';
 import { activeRequest, openRequests } from '../photos/requests';
 import { CameraView, hasInPageCamera } from './CameraView';
@@ -142,19 +143,17 @@ export function WalkHud({
       });
     keep.current();
   }, [homeId, view, compass.mode, figureRef]);
-  useEffect(() => {
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') keep.current();
-    };
-    const onPageHide = () => keep.current();
-    document.addEventListener('visibilitychange', onHide);
-    window.addEventListener('pagehide', onPageHide);
-    return () => {
-      document.removeEventListener('visibilitychange', onHide);
-      window.removeEventListener('pagehide', onPageHide);
-      saveWalkSession(undefined);
-    };
-  }, []);
+  useEffect(
+    () =>
+      inScope((scope) => {
+        scope.listen(document, 'visibilitychange', () => {
+          if (document.visibilityState === 'hidden') keep.current();
+        });
+        scope.listen(window, 'pagehide', () => keep.current());
+        scope.onEnd(() => saveWalkSession(undefined));
+      }),
+    [],
+  );
   const cameraOpen = viewfinder || away;
   useEffect(() => {
     onCamera?.(cameraOpen);
@@ -175,16 +174,12 @@ export function WalkHud({
       if (left && document.visibilityState !== 'hidden') resume();
     };
     const change = () => (document.visibilityState === 'hidden' ? leave() : back());
-    document.addEventListener('visibilitychange', change);
-    window.addEventListener('blur', leave);
-    window.addEventListener('focus', back);
-    window.addEventListener('pointerdown', resume, true);
-    return () => {
-      document.removeEventListener('visibilitychange', change);
-      window.removeEventListener('blur', leave);
-      window.removeEventListener('focus', back);
-      window.removeEventListener('pointerdown', resume, true);
-    };
+    return inScope((scope) => {
+      scope.listen(document, 'visibilitychange', change);
+      scope.listen(window, 'blur', leave);
+      scope.listen(window, 'focus', back);
+      scope.listen(window, 'pointerdown', resume, true);
+    });
   }, [away]);
 
   const shutter = () => {

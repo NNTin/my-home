@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { inScope } from '../scope/scope';
 import { jpegIsPortrait, type CameraHints } from './prepareImage';
 import { SkButton } from '../hud/SkButton';
 
@@ -94,30 +95,37 @@ export function CameraView({ onShutter, onPhoto, onClose, suspended = false, chi
 
   useEffect(() => {
     if (suspended) return;
-    let stopped = false;
-    navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS).then(
-      (media) => {
-        if (stopped) return media.getTracks().forEach((t) => t.stop());
-        stream.current = media;
-        const element = video.current;
-        if (!element) return;
-        const ready = () => {
-          if (!stopped && element.videoWidth > 0) setState('live');
-        };
-        element.addEventListener('loadedmetadata', ready, { once: true });
-        element.srcObject = media;
-        void Promise.resolve(element.play()).then(ready, () => undefined);
-      },
-      (error: unknown) => {
-        if (!stopped) setState({ error: cameraError(error) });
-      },
-    );
-    return () => {
-      stopped = true;
-      stream.current?.getTracks().forEach((t) => t.stop());
-      stream.current = undefined;
-      setState('starting');
-    };
+    return inScope(async (scope) => {
+      scope.onEnd(() => {
+        stream.current?.getTracks().forEach((t) => t.stop());
+        stream.current = undefined;
+        setState('starting');
+      });
+      const asked = navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+      let media: MediaStream;
+      try {
+        media = await asked;
+      } catch (error) {
+        if (!scope.ended) setState({ error: cameraError(error) });
+        return;
+      }
+      if (scope.ended) return media.getTracks().forEach((t) => t.stop());
+      stream.current = media;
+      const element = video.current;
+      if (!element) return;
+      const ready = () => {
+        if (!scope.ended && element.videoWidth > 0) setState('live');
+      };
+      element.addEventListener('loadedmetadata', ready, { once: true });
+      element.srcObject = media;
+      const playing = element.play();
+      try {
+        await playing;
+      } catch {
+        return;
+      }
+      ready();
+    });
   }, [suspended]);
 
   const shoot = async () => {

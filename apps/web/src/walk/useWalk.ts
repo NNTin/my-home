@@ -1,3 +1,4 @@
+import { createScope } from '../scope/scope';
 import {
   useCallback,
   useEffect,
@@ -75,7 +76,7 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
 
   useEffect(() => {
     if (!active) return;
-    let frame = 0;
+    const scope = createScope();
     let last = performance.now();
     let published = figureRef.current;
     let publishedAt = 0;
@@ -112,9 +113,9 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
         setLevelId(published.levelId);
         for (const listener of listeners.current) listener();
       }
-      frame = requestAnimationFrame(tick);
+      scope.frame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    scope.frame(tick);
 
     const pressed = new Map<string, string>();
     const down = (e: KeyboardEvent) => {
@@ -144,20 +145,13 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
     };
     const hidden = () => document.hidden && release();
     const field = (e: FocusEvent) => isTyping(e.target) && release();
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    window.addEventListener('blur', release);
-    window.addEventListener('focusin', field);
-    document.addEventListener('visibilitychange', hidden);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-      window.removeEventListener('blur', release);
-      window.removeEventListener('focusin', field);
-      document.removeEventListener('visibilitychange', hidden);
-      release();
-    };
+    scope.listen(window, 'keydown', down);
+    scope.listen(window, 'keyup', up);
+    scope.listen(window, 'blur', release);
+    scope.listen(window, 'focusin', field);
+    scope.listen(document, 'visibilitychange', hidden);
+    scope.onEnd(release);
+    return () => scope.end();
   }, [active]);
 
   const setPad = useCallback((x: number, y: number) => {
