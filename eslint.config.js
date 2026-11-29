@@ -8,6 +8,7 @@ import { hud } from './tools/eslint/hud-colours.mjs';
 import { importLayers } from './tools/eslint/import-layers.mjs';
 import * as layers from './tools/eslint/layers.mjs';
 import { STALE_ASYNC_RULES, staleAsync } from './tools/eslint/stale-async/index.mjs';
+import { WRITES_BLOCKS } from './tools/eslint/writes/index.mjs';
 
 const PAGE_GLOBALS = {
   'camera-smoke.mjs': ['window', 'document'],
@@ -129,6 +130,7 @@ export default tseslint.config(
     plugins: { 'stale-async': staleAsync },
     rules: Object.fromEntries(STALE_ASYNC_RULES.map((rule) => [rule, 'error'])),
   },
+  ...WRITES_BLOCKS,
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     ignores: ['packages/sakuga-vfx/**'],

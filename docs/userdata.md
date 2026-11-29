@@ -166,6 +166,29 @@ What the queue guarantees, tested once in `save/drafts.test.ts`:
 - a `conflict` or a `gone` row stops the queue and the owner reloads;
 - `close()` ends its scope: no timer fires and nothing starts after it.
 
+### The lint rules
+
+The plugin `writes` (`tools/eslint/writes/`, one file and one test per rule) holds both sides. Every rule is an
+error in `pnpm lint` (the commit hook and CI's `check` job), has no options and no list of exceptions, and its
+message names what to use instead. Each test fails the rule on the code of a past mistake and passes it on the
+code as it is now.
+
+| Rule                          | Where                                             | What it fails                                                                        |
+| ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `writes/only-in-write-module` | `apps/api/src`, but `write/`                      | `.transaction(`, `.for('update')`, `.onConflictDoNothing(` / `DoUpdate(`             |
+| `writes/no-tables-in-routes`  | `apps/api/src/routes`                             | an import of `drizzle-orm` or of a `db/*schema` file: a route calls a store          |
+| `writes/no-status-literals`   | `apps/api/src`, but `core/errors.ts`              | the literals `404`, `409` and `412`                                                  |
+| `writes/no-failure-status`    | `apps/web/src`, but `api/` and the tests          | `instanceof ApiRequestError`; `.status`, `.body` of a caught error                   |
+| `writes/only-in-save-path`    | `apps/web/src`, but `api/`, `save/` and the tests | a write of the api module that is not handed to the save path; a `fetch` that writes |
+| `writes/no-disable`           | `apps/api/src`, `apps/web/src`                    | an `eslint-disable` of one of these                                                  |
+
+`only-in-save-path` reads a call as a write when it is on something imported from `api` (or on an `api`, a
+`client` or a `…Api` that was handed in) and its name is not one of the reads (`list`, `get`, `history`,
+`usage`, `whoami`, `poseHistory`, `requests`, `trash`, `imageUrl`, `thumbnailUrl`, `fetchHome`, `fetchHomes`,
+`failureOf`): a new method is a write until it is listed as a read. Such a call is allowed inside an argument
+of a function imported from `save`: `attempt(() => …)`, `work({ run })`, `draftQueue({ save })`. The photo
+upload is no exception: it goes through `attempt` like every other write.
+
 ### Failures
 
 A request the api refuses says what the refusal means in its body, in `kind`. The schemas are in
