@@ -286,6 +286,6 @@ export class Trace {
   dispose() {
     this.stop();
     this.tracer.dispose();
-    this.renderer.dispose();
+    void this.renderer.dispose();
   }
 }
