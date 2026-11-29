@@ -519,6 +519,16 @@ async function ios(browser, home) {
 
   await s.mode(/Manual/).click();
   await s.mode(/Sensors/).click();
+  await until(
+    s.page,
+    'the fallback to Manual without sensor data',
+    () =>
+      /No motion sensor data/.test(
+        document.querySelector('.walk-bar .walk-notice')?.textContent ?? '',
+      ),
+    null,
+    { timeout: TIMEOUT.REACTS },
+  ).catch((error) => console.log(`      (${error.message})`));
   const fallen = await s.settle({ mode: 'manual' }, 'back in Manual mode');
   const silent = await s.page
     .locator('.walk-bar .walk-notice')
