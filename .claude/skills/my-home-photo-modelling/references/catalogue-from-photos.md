@@ -28,8 +28,8 @@ garden of the souterrain went this way: the `outdoor` kind, ten `garden.*` types
     parameters with defaults and limits from the photos, and design ones fixed;
   - the piece module in `apps/web/src/catalog/<family>/<variant>/`: shapes with finishes (`docs/adding-piece-type.md` § 2),
     at most 8 dimension lines;
-  - the tests that list every type (`catalog.test.ts`, `Catalog.test.tsx`), the goldens (`vitest run
-src/catalog/golden.test.ts -u`, reviewed), a test for anything clever, and the table in `docs/catalog.md`.
+  - the tests that list every type (`catalog.test.ts`, `Catalog.test.tsx`), the goldens
+    (`pnpm goldens:update`, reviewed), a test for anything clever, and the table in `docs/catalog.md`.
 - Pick the kind by where the piece is:
   - `furniture`: in a room, stands or hangs;
   - `fixtures`: built in (lights, heating);

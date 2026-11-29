@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { siteBase } from './site-base.mjs';
 import { stopwatch } from './parts.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 
@@ -102,7 +103,7 @@ async function shoot([
   touch = '',
   canvas = '',
 ]) {
-  const base = process.env.SITE_BASE;
+  const base = siteBase();
   const host = new URL(base).host;
   const lap = stopwatch();
   const browser = await chromium.launch({ args: LAUNCH_ARGS });
