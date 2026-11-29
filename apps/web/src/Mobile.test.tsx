@@ -217,6 +217,7 @@ describe('phone layout', () => {
     tools();
     const catalogue = screen.getByRole('link', { name: 'Catalogue' });
     expect(catalogue).toHaveAttribute('href', '/catalog?home=mock-home');
+    await import('./catalog-page/CatalogPage');
     fireEvent.click(catalogue);
     expect(await screen.findByRole('heading', { name: 'Catalogue' })).toBeInTheDocument();
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();

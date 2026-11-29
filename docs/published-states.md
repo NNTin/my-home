@@ -77,17 +77,22 @@ that comes early ends it early.
 ## The lint rules
 
 `tools/eslint/waits/`: one file and one test per rule, errors in `pnpm lint` for the browser scripts of both
-skills (`.claude/skills/*/scripts/*.mjs`). Each test fails on a real past mistake and passes on its fix.
+skills (`.claude/skills/*/scripts/*.mjs`), and the last two for the unit tests. Each test fails on a real past mistake and passes on its fix.
 
-| Rule                           | Fails                                                                             |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| `waits/no-fixed-wait`          | `waitForTimeout`, on any receiver                                                 |
-| `waits/no-sleep`               | a promise around `setTimeout`                                                     |
-| `waits/no-polling-loop`        | a loop that sleeps, or runs to a `Date.now()` deadline and awaits                 |
-| `waits/no-timeout-literal`     | a number as `timeout:`, but in `timeouts.mjs`                                     |
-| `waits/no-bare-canvas`         | a selector that starts with `canvas` (use `SCENE`)                                |
-| `waits/answers-infrastructure` | a script that goes to a page of the site and never calls `answeredInfrastructure` |
-| `waits/no-disable`             | an `eslint-disable` of one of these                                               |
+| Rule                           | Fails                                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `waits/no-fixed-wait`          | `waitForTimeout`, on any receiver                                                                                         |
+| `waits/no-sleep`               | a promise around `setTimeout`                                                                                             |
+| `waits/no-polling-loop`        | a loop that sleeps, or runs to a `Date.now()` deadline and awaits                                                         |
+| `waits/no-timeout-literal`     | a number as `timeout:`, but in `timeouts.mjs`                                                                             |
+| `waits/no-bare-canvas`         | a selector that starts with `canvas` (use `SCENE`)                                                                        |
+| `waits/answers-infrastructure` | a script that goes to a page of the site and never calls `answeredInfrastructure`                                         |
+| `waits/no-real-timer`          | a call of `setTimeout` or `setInterval` in a test of the apps or the shared package (use fake timers, or await the state) |
+| `waits/no-skipped-test`        | `.skip`, `.only`, `.todo` on a test, and a `retry`, in the tests and the vitest configurations                            |
+| `waits/no-disable`             | an `eslint-disable` of one of these                                                                                       |
 
 `tools/eslint/waits/config.test.mjs` checks that the rules are errors for every script and that the scripts as they
 are pass them.
+
+A Testing Library wait (`findBy…`, `waitFor`) in the web tests ends as soon as its state comes. Its limit is
+`STATE_WAIT_MS` (4 s), set once in `apps/web/src/test-setup.ts`, under the test's own 5 s.
