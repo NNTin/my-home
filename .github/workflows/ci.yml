@@ -71,6 +71,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: The Drizzle migrations match the schema
+        run: node tools/db/check-migrations.mjs
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
