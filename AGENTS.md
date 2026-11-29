@@ -55,7 +55,6 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 ## House and data
 
-- Never move, resize or re-angle the exterior, the floor plan or the room plan; ask the owner when one looks wrong.
 - Refine windows, doors, stairs, ceilings, floor levels, finishes and furniture from photos, with
   `my-home-photo-modelling`.
 - Model only the souterrain apartment inside.
