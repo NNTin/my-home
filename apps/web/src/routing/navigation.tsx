@@ -1,3 +1,4 @@
+import { createScope } from '../scope/scope';
 import {
   useLayoutEffect,
   useMemo,
@@ -33,12 +34,10 @@ export function navigate(to: string, { replace = false }: { replace?: boolean } 
 }
 
 function subscribe(onChange: () => void) {
-  window.addEventListener('popstate', onChange);
-  window.addEventListener(NAVIGATE_EVENT, onChange);
-  return () => {
-    window.removeEventListener('popstate', onChange);
-    window.removeEventListener(NAVIGATE_EVENT, onChange);
-  };
+  const scope = createScope();
+  scope.listen(window, 'popstate', onChange);
+  scope.listen(window, NAVIGATE_EVENT, onChange);
+  return () => scope.end();
 }
 
 export function usePathname(): string {

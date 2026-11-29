@@ -1,3 +1,4 @@
+import { inScope } from '../scope/scope';
 import type { ParamValues } from '@my-home/shared';
 import { useEffect, useState } from 'react';
 import { openingOverridesApi, type OpeningOverridesApi } from '../api';
@@ -15,17 +16,22 @@ export function useOpeningOverrides(
     key: '[]',
     map: EMPTY,
   });
-  useEffect(() => {
-    const controller = new AbortController();
-    api
-      .list(homeId, controller.signal)
-      .then(({ items }) => {
-        const entries = items.map((o) => [o.useId, o.params] as const);
-        const key = JSON.stringify(entries);
-        setOverrides((current) => (current.key === key ? current : { key, map: new Map(entries) }));
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [api, homeId, visibleAgain]);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        try {
+          const { items } = await api.list(homeId, scope.signal);
+          if (scope.ended) return;
+          const entries = items.map((o) => [o.useId, o.params] as const);
+          const key = JSON.stringify(entries);
+          setOverrides((current) =>
+            current.key === key ? current : { key, map: new Map(entries) },
+          );
+        } catch {
+          return;
+        }
+      }),
+    [api, homeId, visibleAgain],
+  );
   return overrides.map;
 }

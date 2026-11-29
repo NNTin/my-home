@@ -1,3 +1,4 @@
+import { inScope } from './scope/scope';
 import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { fetchHome, fetchHomes } from './api';
@@ -10,12 +11,18 @@ function loadPage<T>(load: () => Promise<T>): () => Promise<T> {
   return () => {
     beginLoading('page');
     const chunk = load();
-    chunk.then(
-      () => loadingProgress('page'),
-      () => stopLoading(),
-    );
+    void shownOnTheLoadingScreen(chunk);
     return chunk;
   };
+}
+
+async function shownOnTheLoadingScreen(chunk: Promise<unknown>) {
+  try {
+    await chunk;
+  } catch {
+    return stopLoading();
+  }
+  loadingProgress('page');
 }
 
 const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
@@ -37,29 +44,29 @@ function HomeViewer() {
   const [homeId, setHomeId] = useState<string | null>(homeFromUrl);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    beginLoading('viewer');
-    (async () => {
-      const { items } = await fetchHomes(signal);
-      loadingProgress('homes');
-      const id = homeId ?? items[0]?.id;
-      if (!id) {
+    return inScope(async (scope) => {
+      const { signal } = scope;
+      beginLoading('viewer');
+      scope.onEnd(() => stopLoading('viewer'));
+      try {
+        const { items } = await fetchHomes(signal);
+        if (scope.ended) return;
+        loadingProgress('homes');
+        const id = homeId ?? items[0]?.id;
+        if (!id) {
+          stopLoading();
+          return setState({ status: 'empty' });
+        }
+        const model = await fetchHome(id, signal);
+        if (scope.ended) return;
+        loadingProgress('home');
+        setState({ status: 'ready', homes: items, model });
+      } catch (err) {
+        if (scope.ended) return;
         stopLoading();
-        return setState({ status: 'empty' });
+        setState({ status: 'error', message: errorMessage(err) });
       }
-      const model = await fetchHome(id, signal);
-      loadingProgress('home');
-      setState({ status: 'ready', homes: items, model });
-    })().catch((err: unknown) => {
-      if (signal.aborted) return;
-      stopLoading();
-      setState({ status: 'error', message: errorMessage(err) });
     });
-    return () => {
-      controller.abort();
-      stopLoading('viewer');
-    };
   }, [homeId]);
 
   const selectHome = (id: string) => {

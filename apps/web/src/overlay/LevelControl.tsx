@@ -1,3 +1,4 @@
+import { inScope } from '../scope/scope';
 import { useEffect, useRef } from 'react';
 import type { HomeScene } from '../builder/buildHome';
 import { roofIndex, showUpTo, type Visibility } from '../builder/visibility';
@@ -39,8 +40,7 @@ export function LevelControl({
     const dismissOutside = (event: PointerEvent) => {
       if (control.current && !event.composedPath().includes(control.current)) onDismiss();
     };
-    document.addEventListener('pointerdown', dismissOutside);
-    return () => document.removeEventListener('pointerdown', dismissOutside);
+    return inScope((scope) => void scope.listen(document, 'pointerdown', dismissOutside));
   }, [open, onDismiss]);
   const roof = roofIndex(scene);
   const roofOption = { id: 'roof', name: 'Roof', label: 'Roof', index: roof };

@@ -1,3 +1,4 @@
+import { createScope, inScope } from '../scope/scope';
 import { LiveResponse } from '@my-home/shared';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
@@ -55,7 +56,8 @@ export function MeasureRig({ governor }: { governor: FrameGovernor }) {
   return null;
 }
 
-const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+const waits = createScope();
+const sleep = (ms: number) => waits.sleep(ms);
 const stats = () => sakuga()?.stats ?? { frames: 0, ms: 0, awake: 0, running: false };
 
 async function until(test: () => boolean, most = Infinity) {
@@ -96,12 +98,11 @@ async function run(kind: RunKind, effects: boolean): Promise<Run> {
   bridge.recording = true;
   const before = stats();
   let fired = 0;
-  const timer =
-    effects && fx
-      ? window.setInterval(() => {
-          if (!fx.calm) fire(fx, fired++);
-        }, FIRE_MS)
-      : undefined;
+  const firing = createScope();
+  if (effects && fx)
+    firing.every(FIRE_MS, () => {
+      if (!fx.calm) fire(fx, fired++);
+    });
   if (kind === 'orbit') {
     bridge.governor?.setMoving('measure', true);
     bridge.orbiting = true;
@@ -111,7 +112,7 @@ async function run(kind: RunKind, effects: boolean): Promise<Run> {
     key('keydown', 'q');
   }
   await sleep(RUN_MS);
-  window.clearInterval(timer);
+  firing.end();
   bridge.orbiting = false;
   bridge.governor?.setMoving('measure', false);
   key('keyup', 'w');
@@ -189,12 +190,11 @@ export function MeasurePage({ walking }: { walking: boolean }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    let live = true;
-    const say = (text: string) => live && setStatus(text);
-    void (async () => {
+    return inScope(async (scope) => {
+      const say = (text: string) => !scope.ended && setStatus(text);
       await until(() => bridge.ready && !document.getElementById('boot'));
       await sleep(2000);
-      if (!live) return;
+      if (scope.ended) return;
       const kept: Kept = walking
         ? ((JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as Kept | null) ?? {
             runs: [],
@@ -219,7 +219,7 @@ export function MeasurePage({ walking }: { walking: boolean }) {
           !ended,
         ),
       );
-      if (!live) return;
+      if (scope.ended) return;
       if (!walking) {
         sessionStorage.setItem(KEPT, JSON.stringify(kept));
         say('Now walking: the page opens again…');
@@ -244,22 +244,25 @@ export function MeasurePage({ walking }: { walking: boolean }) {
         core: fx !== undefined,
         hud: !!fx && customElements.get('sakuga-button')?.prototype instanceof fx.Base,
       };
-      if (!live) return;
+      if (scope.ended) return;
       setImages(drawn);
       setReport(hudReport(context, kept.runs, kept.rests));
       setStatus('Done.');
-    })();
-    return () => {
-      live = false;
-    };
+    });
   }, [walking]);
 
   const copy = () => {
-    if (!report) return;
-    void navigator.clipboard?.writeText(report).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
+    const written = report && navigator.clipboard?.writeText(report);
+    if (!written) return;
+    const told = async () => {
+      try {
+        await written;
+      } catch {
+        return setCopied(false);
+      }
+      setCopied(true);
+    };
+    void told();
   };
 
   return (

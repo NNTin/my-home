@@ -1,3 +1,4 @@
+import { inScope } from './scope/scope';
 import {
   catalog,
   effectiveParams,
@@ -11,7 +12,7 @@ import {
   type PhotoRequest,
 } from '@my-home/shared';
 import { SkNotice } from './hud/SkToast';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, useEffectEvent } from 'react';
 import { homeSettingsApi, photosApi } from './api';
 import {
   buildHome,
@@ -212,18 +213,20 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const [chosenBackdrop, setBackdrop] = useState<Backdrop | undefined>(() =>
     backdropRequested(window.location.search),
   );
-  useEffect(() => {
-    let wanted = true;
-    import('./views/render-views')
-      .then(
-        (chunk) => wanted && setViews(chunk),
-        () => wanted && setViewAsked(false),
-      )
-      .finally(() => loadingProgress('views'));
-    return () => {
-      wanted = false;
-    };
-  }, []);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        let chunk;
+        try {
+          chunk = await import('./views/render-views');
+        } catch {
+          if (!scope.ended) setViewAsked(false);
+        }
+        if (chunk && !scope.ended) setViews(chunk);
+        loadingProgress('views');
+      }),
+    [],
+  );
   const [cameraOpen, setCameraOpen] = useState(false);
   const photos = usePhotos(model.id);
   const layout = useLayoutMode();
@@ -319,13 +322,18 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     });
     return buildWalkWorld(model, scene, blockers);
   }, [model, scene, ctx, items]);
-  const start = useMemo(() => {
+  const startOfTheWalk = () => {
     const back = restored && (restored.pending?.figure ?? restored.figure);
     if (back) return back;
     const pose = startPose(model, world) ?? { x: 0, z: 0, y: 0, yaw: 0 };
     return { ...pose, pitch: 0 };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the figure starts once per model and must not jump when the world changes
-  }, [model]);
+  };
+  const [started, setStarted] = useState(() => ({ model, figure: startOfTheWalk() }));
+  let start = started.figure;
+  if (started.model !== model) {
+    start = startOfTheWalk();
+    setStarted({ model, figure: start });
+  }
   const walking = walkView !== undefined;
   const walk = useWalk(world, start, walking);
   const [declination, setDeclination] = useState(() => magneticDeclinationOf(model.building));
@@ -463,14 +471,12 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const [highlight, setHighlight] = useState<string>();
   useEffect(() => {
     if (highlight === undefined) return;
-    const timer = window.setTimeout(() => setHighlight(undefined), HIGHLIGHT_MS);
-    return () => window.clearTimeout(timer);
+    return inScope((scope) => void scope.after(HIGHLIGHT_MS, () => setHighlight(undefined)));
   }, [highlight]);
   const [toast, setToast] = useState<string>();
   useEffect(() => {
     if (toast === undefined) return;
-    const timer = window.setTimeout(() => setToast(undefined), TOAST_MS);
-    return () => window.clearTimeout(timer);
+    return inScope((scope) => void scope.after(TOAST_MS, () => setToast(undefined)));
   }, [toast]);
   const selectedRoom = editing ? undefined : scene.roomFloors.find((r) => r.id === selectedRoomId);
   const selectRoomAt = (point: Vec3) => {
@@ -1027,20 +1033,13 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         return false;
     }
   };
-  const onKey = useRef<(e: KeyboardEvent) => void>(undefined);
-  useEffect(() => {
-    onKey.current = (e) => {
-      if (keptByTarget(e)) return;
-      const chord = chordOf(e);
-      const action = chord && boundAction(chord, walking ? 'walk' : editing ? 'edit' : 'orbit');
-      if (action && run(action.id)) e.preventDefault();
-    };
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (keptByTarget(e)) return;
+    const chord = chordOf(e);
+    const action = chord && boundAction(chord, walking ? 'walk' : editing ? 'edit' : 'orbit');
+    if (action && run(action.id)) e.preventDefault();
   });
-  useEffect(() => {
-    const listener = (e: KeyboardEvent) => onKey.current?.(e);
-    window.addEventListener('keydown', listener);
-    return () => window.removeEventListener('keydown', listener);
-  }, []);
+  useEffect(() => inScope((scope) => void scope.listen(window, 'keydown', (e) => onKey(e))), []);
   const overviewOpen = mobile ? phoneMap : shown === 'map';
   const closeOverview = () => {
     if (mobile) setPhoneMap(false);
@@ -1170,9 +1169,17 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         const save = saveRender.current ?? saveImage.current;
         if (!save || saving) return;
         setSaving(true);
-        save(presented?.view.kind ?? 'free')
-          .catch(() => setToast('The image could not be saved'))
-          .finally(() => setSaving(false));
+        const made = save(presented?.view.kind ?? 'free');
+        const saved = async () => {
+          try {
+            await made;
+          } catch {
+            setToast('The image could not be saved');
+          } finally {
+            setSaving(false);
+          }
+        };
+        void saved();
       }}
       onRender={mobile || viewed ? undefined : () => setRendering((on) => !on)}
       rendering={rendering}

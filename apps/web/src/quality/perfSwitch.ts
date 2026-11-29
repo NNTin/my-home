@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { createScope } from '../scope/scope';
 import { perfRequested } from './PerfReadout';
 
 const listeners = new Set<() => void>();
@@ -16,12 +17,11 @@ export function setPerfShown(next: boolean): void {
 export function usePerfShown(): boolean {
   return useSyncExternalStore(
     (listener) => {
+      const scope = createScope();
       listeners.add(listener);
-      window.addEventListener('popstate', listener);
-      return () => {
-        listeners.delete(listener);
-        window.removeEventListener('popstate', listener);
-      };
+      scope.onEnd(() => listeners.delete(listener));
+      scope.listen(window, 'popstate', listener);
+      return () => scope.end();
     },
     read,
     read,

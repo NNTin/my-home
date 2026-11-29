@@ -1,3 +1,4 @@
+import { inScope } from '../scope/scope';
 import { LiveResponse } from '@my-home/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { FrameGovernor, PerfData } from './governor';
@@ -41,23 +42,29 @@ export function PerfReadout({ governor, phone, view }: PerfReadoutProps) {
 
   useEffect(() => {
     window.__myHomePerf = () => governor.perf();
-    const timer = window.setInterval(() => setData(governor.perf()), 250);
-    return () => {
-      window.clearInterval(timer);
-      delete window.__myHomePerf;
-    };
+    return inScope((scope) => {
+      scope.every(250, () => setData(governor.perf()));
+      scope.onEnd(() => delete window.__myHomePerf);
+    });
   }, [governor]);
 
-  useEffect(() => {
-    const abort = new AbortController();
-    appCommit(abort.signal).then(setCommit, () => undefined);
-    return () => abort.abort();
-  }, []);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        let made: string | undefined;
+        try {
+          made = await appCommit(scope.signal);
+        } catch {
+          return;
+        }
+        if (!scope.ended) setCommit(made);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), COPIED_MS);
-    return () => window.clearTimeout(timer);
+    return inScope((scope) => void scope.after(COPIED_MS, () => setCopied(false)));
   }, [copied]);
 
   useEffect(() => {
