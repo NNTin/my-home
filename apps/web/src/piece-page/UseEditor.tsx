@@ -7,7 +7,8 @@ import {
   type Use,
 } from '@my-home/shared';
 import { useState, type Dispatch, type SetStateAction } from 'react';
-import { failureOf, openingOverridesApi, placementsApi } from '../api';
+import { openingOverridesApi, placementsApi, type Failure as RequestFailure } from '../api';
+import { attempt, type Outcome } from '../save';
 import { BasicControl } from './Playground';
 import { overrideSummary, contextOfUse } from './uses';
 import { SkButton } from '../hud/SkButton';
@@ -29,8 +30,7 @@ type Failure =
   | { kind: 'reloaded' }
   | { kind: 'error'; message: string };
 
-const saveFailure = (err: unknown): Failure => {
-  const failure = failureOf(err);
+const saveFailure = (failure: RequestFailure): Failure => {
   if (failure.kind === 'conflict') return { kind: 'conflict' };
   if (failure.kind === 'refused' && failure.reason === 'unfit' && failure.issues.length > 0) {
     return { kind: 'fit', issues: failure.issues };
@@ -73,38 +73,33 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
     onDraft(Object.fromEntries(Object.entries(current).filter(([k]) => k !== key)));
   };
 
-  const write = async (action: () => Promise<unknown>, after?: () => void) => {
+  const settle = async (saving: Promise<Outcome<unknown>>, after?: () => void) => {
     setBusy(true);
-    try {
-      await action();
-      if (await onReload()) after?.();
-      setFailure(undefined);
-    } catch (err) {
-      setFailure(saveFailure(err));
-    } finally {
-      setBusy(false);
-    }
+    const written = await saving;
+    const { failure } = written.failure
+      ? written
+      : await attempt(async () => {
+          if (await onReload()) after?.();
+        });
+    setFailure(failure && saveFailure(failure));
+    setBusy(false);
   };
 
   const save = () =>
-    write(
-      () =>
+    settle(
+      attempt<unknown>(() =>
         placed
           ? placementsApi.update(homeId, use.id, { version: use.version, params: current })
           : openingOverridesApi.put(homeId, use.id, { version: use.version, params: current }),
+      ),
       () => onDraft((latest) => (latest === draft ? undefined : latest)),
     );
 
   const reload = async () => {
     setBusy(true);
-    try {
-      await onReload();
-      setFailure({ kind: 'reloaded' });
-    } catch (err) {
-      setFailure(saveFailure(err));
-    } finally {
-      setBusy(false);
-    }
+    const { failure } = await attempt(onReload);
+    setFailure(failure ? saveFailure(failure) : { kind: 'reloaded' });
+    setBusy(false);
   };
 
   return (
@@ -212,8 +207,13 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
               variant="secondary"
               disabled={busy || name.trim() === '' || name.trim() === use.name}
               onClick={() =>
-                void write(() =>
-                  placementsApi.update(homeId, use.id, { version: use.version, name: name.trim() }),
+                void settle(
+                  attempt(() =>
+                    placementsApi.update(homeId, use.id, {
+                      version: use.version,
+                      name: name.trim(),
+                    }),
+                  ),
                 )
               }
             >
@@ -223,7 +223,9 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
               size="compact"
               variant="secondary"
               disabled={busy}
-              onClick={() => void write(() => placementsApi.remove(homeId, use.id, use.version))}
+              onClick={() =>
+                void settle(attempt(() => placementsApi.remove(homeId, use.id, use.version)))
+              }
             >
               Remove (to the trash)
             </SkButton>

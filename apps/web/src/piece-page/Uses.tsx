@@ -1,6 +1,7 @@
 import type { CatalogType, ParamValues, Placement } from '@my-home/shared';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { placementsApi } from '../api';
+import { attempt } from '../save';
 import { href } from '../routing';
 import { History } from './History';
 import { Notes } from './Notes';
@@ -53,12 +54,11 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
   const placement = use.source === 'db';
 
   const remove = async () => {
-    try {
+    const { failure } = await attempt(async () => {
       await placementsApi.remove(homeId, use.id, use.version);
       await reload(homeId);
-    } catch (err) {
-      setError((err as Error).message);
-    }
+    });
+    if (failure) setError(failure.message);
   };
 
   return (
@@ -193,12 +193,11 @@ function Trash({
   const [editing] = useEditMode();
   const [error, setError] = useState<string>();
   const restore = async (p: Placement) => {
-    try {
+    const { failure } = await attempt(async () => {
       await placementsApi.restore(homeId, p.id);
       await reload(homeId);
-    } catch (err) {
-      setError((err as Error).message);
-    }
+    });
+    if (failure) setError(failure.message);
   };
   return (
     <SkFold className="use-trash" size="compact" title={`In the trash (${trash.length})`}>

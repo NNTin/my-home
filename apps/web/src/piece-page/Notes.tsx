@@ -2,6 +2,7 @@ import { MAX_NOTE_LENGTH, type Note, type Subject } from '@my-home/shared';
 import { useEffect, useId, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { notesApi } from '../api';
+import { attempt, type Outcome } from '../save';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 
@@ -13,15 +14,12 @@ const when = (iso: string) =>
 function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
   const [draft, setDraft] = useState<string>();
   const [error, setError] = useState<string>();
-  const run = async (action: () => Promise<unknown>) => {
-    try {
-      await action();
-      setDraft(undefined);
-      setError(undefined);
-      onChanged();
-    } catch (err) {
-      setError((err as Error).message);
-    }
+  const run = async (saving: Promise<Outcome<unknown>>) => {
+    const { failure } = await saving;
+    if (failure) return setError(failure.message);
+    setDraft(undefined);
+    setError(undefined);
+    onChanged();
   };
   return (
     <li className="note-item">
@@ -58,7 +56,7 @@ function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
               size="compact"
               variant="secondary"
               disabled={draft.trim() === '' || draft.trim() === note.body}
-              onClick={() => void run(() => notesApi.update(note.id, draft.trim()))}
+              onClick={() => void run(attempt(() => notesApi.update(note.id, draft.trim())))}
             >
               Save note
             </SkButton>
@@ -70,7 +68,7 @@ function NoteItem({ note, onChanged }: { note: Note; onChanged(): void }) {
         <SkButton
           size="compact"
           variant="secondary"
-          onClick={() => void run(() => notesApi.remove(note.id))}
+          onClick={() => void run(attempt(() => notesApi.remove(note.id)))}
         >
           Delete note
         </SkButton>
@@ -102,18 +100,17 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
 
   const reload = () => setTurn((t) => t + 1);
   const add = async () => {
-    try {
-      await notesApi.create({
+    const { failure } = await attempt(() =>
+      notesApi.create({
         subject,
         ...(homeId !== undefined && { homeId }),
         body: text.trim(),
-      });
-      setText('');
-      setError(undefined);
-      reload();
-    } catch (err) {
-      setError((err as Error).message);
-    }
+      }),
+    );
+    if (failure) return setError(failure.message);
+    setText('');
+    setError(undefined);
+    reload();
   };
 
   return (
