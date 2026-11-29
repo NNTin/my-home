@@ -1,3 +1,4 @@
+import { createScope } from '../scope/scope';
 import {
   deviceTextureFiles,
   finishes,
@@ -12,22 +13,17 @@ export type LoadTexture = (url: string) => Promise<Texture>;
 
 export const TEXTURE_TIMEOUT_MS = 30_000;
 
-const loadFromNetwork: LoadTexture = (url) => {
+const loadFromNetwork: LoadTexture = async (url) => {
   if (import.meta.env.MODE === 'test') {
-    return Promise.reject(new Error(`A test must not load a texture (${url})`));
+    throw new Error(`A test must not load a texture (${url})`);
   }
-  return fetch(url)
-    .then((response) => {
-      if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-      return response.blob();
-    })
-    .then((blob) => createImageBitmap(blob, { colorSpaceConversion: 'none' }))
-    .then((bitmap) => {
-      const texture = new Texture(bitmap);
-      texture.flipY = false;
-      texture.needsUpdate = true;
-      return texture;
-    });
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
+  const texture = new Texture(bitmap);
+  texture.flipY = false;
+  texture.needsUpdate = true;
+  return texture;
 };
 
 export interface TextureEvent {
@@ -60,37 +56,40 @@ export class FinishTextures {
     const repeat = 1 / finish.tileSize;
     for (const file of deviceTextureFiles(finish, this.device)) {
       this.inFlight += 1;
-      void this.fetch(file).then(
-        (texture) => {
-          if (this.disposed) return texture.dispose();
-          texture.wrapS = texture.wrapT = RepeatWrapping;
-          texture.repeat.set(repeat, -repeat);
-          texture.colorSpace = file.map === 'color' ? SRGBColorSpace : NoColorSpace;
-          texture.anisotropy = 4;
-          this.loaded.set(finishId, { ...this.loaded.get(finishId), [file.map]: texture });
-          this.settle(1, 0, { finish: finishId, map: file.map, texture });
-        },
-        () => this.settle(0, 1, { finish: finishId, map: file.map }),
-      );
+      void this.arrive(finishId, file, repeat);
     }
   }
 
-  private fetch(file: TextureFile): Promise<Texture> {
+  private async arrive(finishId: string, file: TextureFile, repeat: number) {
+    let texture: Texture;
+    try {
+      texture = await this.fetch(file);
+    } catch {
+      return this.settle(0, 1, { finish: finishId, map: file.map });
+    }
+    if (this.disposed) return texture.dispose();
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.repeat.set(repeat, -repeat);
+    texture.colorSpace = file.map === 'color' ? SRGBColorSpace : NoColorSpace;
+    texture.anisotropy = 4;
+    this.loaded.set(finishId, { ...this.loaded.get(finishId), [file.map]: texture });
+    this.settle(1, 0, { finish: finishId, map: file.map, texture });
+  }
+
+  private async fetch(file: TextureFile): Promise<Texture> {
     const url = this.urlOf(file.path);
-    if (!url) return Promise.reject(new Error(`No texture file ${file.path}`));
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`${file.path} timed out`)), this.timeoutMs);
-      this.load(url).then(
-        (texture) => {
-          clearTimeout(timer);
-          resolve(texture);
-        },
-        (error: unknown) => {
-          clearTimeout(timer);
-          reject(error instanceof Error ? error : new Error(String(error)));
-        },
-      );
+    if (!url) throw new Error(`No texture file ${file.path}`);
+    const wait = createScope();
+    const tooLate = new Promise<never>((_, reject) => {
+      wait.after(this.timeoutMs, () => reject(new Error(`${file.path} timed out`)));
     });
+    try {
+      return await Promise.race([this.load(url), tooLate]);
+    } catch (error) {
+      throw error instanceof Error ? error : new Error(String(error));
+    } finally {
+      wait.end();
+    }
   }
 
   private settle(done: number, failed: number, event: TextureEvent) {

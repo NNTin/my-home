@@ -1,3 +1,4 @@
+import { createScope } from '../scope/scope';
 import {
   Box3,
   BufferAttribute,
@@ -331,10 +332,10 @@ export function createTufts(scene: Scene): Tufts {
 
   const hooked = scene as unknown as { onBeforeRender: SceneHook };
   const before = hooked.onBeforeRender;
-  let gone = false;
+  const life = createScope();
   const hook: SceneHook = (renderer, frameScene, camera, target) => {
     before.call(scene, renderer, frameScene, camera, target);
-    if (!gone) update(frameScene, camera, target);
+    if (!life.ended) update(frameScene, camera, target);
   };
   hooked.onBeforeRender = hook;
 
@@ -342,7 +343,7 @@ export function createTufts(scene: Scene): Tufts {
     mesh,
     update,
     dispose() {
-      gone = true;
+      life.end();
       if (hooked.onBeforeRender === hook) hooked.onBeforeRender = before;
       scene.remove(mesh);
       mesh.dispose();

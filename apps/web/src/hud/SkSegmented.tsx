@@ -1,3 +1,4 @@
+import { useRuns } from '../scope/useRuns';
 import { createElement, useEffect, useRef } from 'react';
 import { useHost, useListeners } from './useElement';
 
@@ -21,6 +22,7 @@ export function SkSegmented<V extends string>({
   onChange,
 }: SkSegmentedProps<V>) {
   const [host, setHost] = useHost<HTMLElement & { value: string }>();
+  const settles = useRuns();
   const latest = useRef(value);
   useEffect(() => {
     latest.current = value;
@@ -30,7 +32,7 @@ export function SkSegmented<V extends string>({
       const next = (e as CustomEvent<{ value: string }>).detail?.value;
       const option = options.find((o) => o.value === next);
       if (option && option.value !== value) onChange(option.value);
-      setTimeout(() => {
+      settles.start().after(0, () => {
         if (host && host.value !== latest.current) host.value = latest.current;
       });
     },

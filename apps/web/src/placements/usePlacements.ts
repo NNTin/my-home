@@ -1,3 +1,4 @@
+import { inScope } from '../scope/scope';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { placementsApi } from '../api';
 import { editorReducer, initialEditorState, type EditorAction } from '../editor/editorState';
@@ -12,8 +13,7 @@ export function useVisibleAgain(): number {
     const onChange = () => {
       if (document.visibilityState === 'visible') setCount((n) => n + 1);
     };
-    document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
+    return inScope((scope) => void scope.listen(document, 'visibilitychange', onChange));
   }, []);
   return count;
 }
@@ -48,14 +48,18 @@ export function usePlacements(
   useEffect(() => {
     if (started.current === sync) return;
     started.current = sync;
-    api
-      .list(homeId)
-      .then(({ items }) => {
+    const load = async () => {
+      try {
+        const { items } = await api.list(homeId);
         setError(undefined);
         dispatch({ type: 'load', items: sync.open(items) });
-      })
-      .catch((err: unknown) => setError(`Loading the furniture failed: ${errorMessage(err)}`))
-      .finally(() => setLoading(false));
+      } catch (err) {
+        setError(`Loading the furniture failed: ${errorMessage(err)}`);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void load();
   }, [api, homeId, sync]);
 
   useEffect(() => {
@@ -69,18 +73,16 @@ export function usePlacements(
   });
   useEffect(() => {
     if (visibleAgain === 0 || !sync.idle) return;
-    let cancelled = false;
-    api
-      .list(homeId)
-      .then(({ items: placements }) => {
-        if (cancelled) return;
+    return inScope(async (scope) => {
+      try {
+        const { items: placements } = await api.list(homeId);
+        if (scope.ended) return;
         const next = sync.refresh(placements);
         if (next && !sameItems(next, items.current)) dispatch({ type: 'refresh', items: next });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+      } catch {
+        return;
+      }
+    });
   }, [api, homeId, sync, visibleAgain]);
 
   const mounted = useRef(false);
@@ -88,7 +90,7 @@ export function usePlacements(
     mounted.current = true;
     return () => {
       mounted.current = false;
-      void Promise.resolve().then(() => {
+      queueMicrotask(() => {
         if (!mounted.current) sync.close();
       });
     };

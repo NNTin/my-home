@@ -47,6 +47,14 @@ export class ApiRequestError extends Error {
   }
 }
 
+async function jsonIfItIsOne(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return undefined;
+  }
+}
+
 async function request<T>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   url: string,
@@ -61,7 +69,7 @@ async function request<T>(
   }
   const res = await (method === 'GET' ? fetch(url, { signal }) : fetch(url, init));
   if (!res.ok) {
-    const json: unknown = await res.json().catch(() => undefined);
+    const json = await jsonIfItIsOne(res);
     const error = ApiError.safeParse(json);
     throw new ApiRequestError(
       `${method} ${url} failed: ${error.success ? error.data.message : res.status}`,

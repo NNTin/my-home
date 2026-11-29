@@ -1,3 +1,4 @@
+import { inScope } from '../scope/scope';
 import {
   createElement,
   useEffect,
@@ -6,6 +7,7 @@ import {
   type PointerEvent,
   type ReactNode,
   type RefObject,
+  useEffectEvent,
 } from 'react';
 
 export type SheetSnap = 'collapsed' | 'half' | 'full';
@@ -135,19 +137,15 @@ export function Sheet<T extends string>({
     onSnap(nearestSnap(size, available, collapsed, side, compact));
   };
 
-  const finishRef = useRef(finish);
-  useEffect(() => {
-    finishRef.current = finish;
-  });
-  useEffect(() => {
-    const end = (e: globalThis.PointerEvent) => finishRef.current(e.pointerId);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    return () => {
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-    };
-  }, []);
+  const end = useEffectEvent((e: globalThis.PointerEvent) => finish(e.pointerId));
+  useEffect(
+    () =>
+      inScope((scope) => {
+        scope.listen(window, 'pointerup', (e) => end(e));
+        scope.listen(window, 'pointercancel', (e) => end(e));
+      }),
+    [],
+  );
 
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];

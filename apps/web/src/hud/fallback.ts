@@ -1,3 +1,4 @@
+import { latestWins } from '../scope/scope';
 const on = (el: Element, name: string, value: boolean) => el.toggleAttribute(name, value);
 const fire = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
 const isKey = (event: KeyboardEvent, ...keys: string[]) => keys.includes(event.key);
@@ -394,7 +395,7 @@ class FallbackSegmented extends HTMLElement {
 
 class FallbackToast extends Plain {
   private status = Object.assign(document.createElement('span'), { hidden: true });
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly waits = latestWins();
   get open() {
     return this.status.textContent !== '';
   }
@@ -409,19 +410,17 @@ class FallbackToast extends Plain {
   show(text?: string) {
     this.status.textContent = text ?? this.getAttribute('message') ?? '';
     this.status.hidden = !this.status.textContent;
-    clearTimeout(this.timer);
-    this.timer = setTimeout(
-      () => this.hide(),
-      (+(this.getAttribute('duration') ?? '') || 2.6) * 1000,
-    );
+    this.waits
+      .start()
+      .after((+(this.getAttribute('duration') ?? '') || 2.6) * 1000, () => this.hide());
   }
   hide() {
-    clearTimeout(this.timer);
+    this.waits.end();
     this.status.textContent = '';
     this.status.hidden = true;
   }
   disconnectedCallback() {
-    clearTimeout(this.timer);
+    this.waits.end();
   }
 }
 
