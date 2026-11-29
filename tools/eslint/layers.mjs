@@ -2,7 +2,7 @@ export const packages = [
   {
     root: 'apps/web',
     layers: [
-      ['scope'],
+      ['scope', 'published'],
       ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'storage'],
       ['save'],
       ['hud'],

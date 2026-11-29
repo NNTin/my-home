@@ -1,4 +1,5 @@
 import { createScope } from '../scope/scope';
+import { publisher } from '../published/states';
 import {
   useCallback,
   useEffect,
@@ -80,6 +81,9 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
     let last = performance.now();
     let published = figureRef.current;
     let publishedAt = 0;
+    let seen: Figure | undefined;
+    const figureState = publisher('figure');
+    scope.onEnd(() => figureState.clear());
     const tick = (now: number) => {
       const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, (now - last) / 1000));
       last = now;
@@ -106,13 +110,18 @@ export function useWalk(world: WalkWorld, start: Figure, active: boolean): Walk 
         if (yaw !== next.yaw || pitch !== next.pitch) next = { ...next, yaw, pitch };
       }
       figureRef.current = next;
+      let announcedNow = false;
       if (figureRef.current !== published && now - publishedAt >= PUBLISH_INTERVAL_MS) {
         published = figureRef.current;
         publishedAt = now;
         announced.current = published;
+        announcedNow = true;
         setLevelId(published.levelId);
         for (const listener of listeners.current) listener();
       }
+      const still = next === seen && published === next && !announcedNow;
+      seen = next;
+      figureState.set(still ? 'still' : 'moving');
       scope.frame(tick);
     };
     scope.frame(tick);

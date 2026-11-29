@@ -1,4 +1,5 @@
 import { createScope, type Scope } from '../scope/scope';
+import { publish } from '../published/states';
 
 export const PLANS = {
   viewer: { app: 0.25, homes: 0.05, home: 0.15, views: 0.05, scene: 0.15, textures: 0.35 },
@@ -72,6 +73,7 @@ function remove(s: Session) {
   s.scope.end();
   if (session === s) session = undefined;
   document.getElementById('boot')?.remove();
+  publish('boot', 'gone');
 }
 
 function end(s: Session, bar: HTMLElement) {
@@ -102,6 +104,7 @@ function show(s: Session) {
 export function beginLoading(plan: Plan): void {
   if (session?.plan === plan && !session.ending) return;
   session?.scope.end();
+  publish('boot', 'loading');
   const { boot, bar } = screen();
   boot.removeAttribute('data-leaving');
   boot.removeAttribute('data-backdrop');
@@ -129,7 +132,10 @@ export function loadingProgress(step: Step, fraction = 1): void {
 export function stopLoading(plan?: Plan): void {
   if (plan !== undefined && session?.plan !== plan) return;
   if (session) remove(session);
-  else document.getElementById('boot')?.remove();
+  else {
+    document.getElementById('boot')?.remove();
+    publish('boot', 'gone');
+  }
 }
 
 export function resetLoadingForTests(): void {

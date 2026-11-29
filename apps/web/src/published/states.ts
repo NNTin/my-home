@@ -1,0 +1,76 @@
+export interface AppStates {
+  boot: 'loading' | 'gone';
+  view: 'moving' | 'settled';
+  tier: 'fast' | 'beautiful';
+  save: 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
+  figure: 'moving' | 'still';
+  map: 'open' | 'closed';
+  sheet: 'collapsed' | 'half' | 'full' | 'moving';
+}
+
+export type StateName = keyof AppStates;
+
+export const LAZY_CHUNKS = [
+  'render-beautiful',
+  'render-views',
+  'render-path',
+  'render-denoise',
+  'catalog-page',
+  'hud-measure',
+  'piece-page',
+] as const;
+
+export type LazyChunk = (typeof LAZY_CHUNKS)[number];
+
+export const STATE_PREFIX = 'data-app-';
+export const CHUNKS_ATTRIBUTE = `${STATE_PREFIX}chunks`;
+
+const attribute = (name: StateName) => `${STATE_PREFIX}${name}`;
+
+const root = () => (typeof document === 'undefined' ? undefined : document.documentElement);
+
+export function publish<K extends StateName>(name: K, value: AppStates[K] | undefined): void {
+  const element = root();
+  if (!element) return;
+  const key = attribute(name);
+  if (value === undefined) element.removeAttribute(key);
+  else if (element.getAttribute(key) !== value) element.setAttribute(key, value);
+}
+
+const owners = new Map<StateName, object>();
+
+export function publisher<K extends StateName>(name: K) {
+  const me = {};
+  return {
+    set(value: AppStates[K]) {
+      owners.set(name, me);
+      publish(name, value);
+    },
+    clear() {
+      if (owners.get(name) !== me) return;
+      owners.delete(name);
+      publish(name, undefined);
+    },
+  };
+}
+
+export function chunkLoaded(chunk: LazyChunk): void {
+  const element = root();
+  if (!element) return;
+  const chunks = new Set((element.getAttribute(CHUNKS_ATTRIBUTE) ?? '').split(' ').filter(Boolean));
+  if (chunks.has(chunk)) return;
+  chunks.add(chunk);
+  element.setAttribute(CHUNKS_ATTRIBUTE, [...chunks].sort().join(' '));
+}
+
+export function publishedStates(): Partial<AppStates> & { chunks: LazyChunk[] } {
+  const element = root();
+  const states: Partial<Record<StateName, string>> = {};
+  for (const { name, value } of element ? [...element.attributes] : []) {
+    if (name.startsWith(STATE_PREFIX) && name !== CHUNKS_ATTRIBUTE) {
+      states[name.slice(STATE_PREFIX.length) as StateName] = value;
+    }
+  }
+  const chunks = (element?.getAttribute(CHUNKS_ATTRIBUTE) ?? '').split(' ').filter(Boolean);
+  return { ...(states as Partial<AppStates>), chunks: chunks as LazyChunk[] };
+}

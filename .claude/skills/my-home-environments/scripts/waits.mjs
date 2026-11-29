@@ -1,0 +1,123 @@
+import { TIMEOUT } from './timeouts.mjs';
+
+export const WALK_HUD = '[data-testid=walk-hud]';
+
+const readStates = () =>
+  Object.fromEntries(
+    [...document.documentElement.attributes]
+      .filter(({ name }) => name.startsWith('data-app-'))
+      .map(({ name, value }) => [name.slice('data-app-'.length), value]),
+  );
+
+const readFigure = () => {
+  const hud = document.querySelector('[data-testid=walk-hud]');
+  if (!hud) return undefined;
+  const { x, y, z, yaw, pitch, level } = hud.dataset;
+  return {
+    x: Number(x),
+    y: Number(y),
+    z: Number(z),
+    yaw: Number(yaw),
+    pitch: Number(pitch),
+    level: level ?? '',
+    still: document.documentElement.getAttribute('data-app-figure') === 'still',
+  };
+};
+
+export const appStates = (page) => page.evaluate(readStates);
+
+export const figure = (page) => page.evaluate(readFigure);
+
+async function shown(page, show) {
+  try {
+    return JSON.stringify(await page.evaluate(show));
+  } catch (error) {
+    return `unreadable (${error.message.split('\n')[0]})`;
+  }
+}
+
+export async function until(page, what, predicate, arg, options = {}) {
+  const { timeout = TIMEOUT.APPEARS, show = readStates } = options;
+  try {
+    await page.waitForFunction(predicate, arg, { timeout });
+  } catch (error) {
+    throw new Error(`waited ${timeout} ms for ${what}; it was ${await shown(page, show)}`, {
+      cause: error,
+    });
+  }
+}
+
+export function stateIs(page, name, values, options = {}) {
+  const wanted = [values].flat();
+  return until(
+    page,
+    options.what ?? `data-app-${name} to be ${wanted.join(' or ')}`,
+    ([attribute, list]) => list.includes(document.documentElement.getAttribute(attribute)),
+    [`data-app-${name}`, wanted.map((value) => (value === undefined ? null : value))],
+    options,
+  );
+}
+
+export async function settled(page, { tier, timeout = TIMEOUT.SETTLE } = {}) {
+  await stateIs(page, 'view', 'settled', { what: 'the 3D view to settle', timeout });
+  if (tier) await stateIs(page, 'tier', tier, { what: `the ${tier} tier on screen`, timeout });
+}
+
+export const saved = (page, { timeout = TIMEOUT.ANSWER } = {}) =>
+  stateIs(page, 'save', 'saved', { what: 'the placements to be saved', timeout });
+
+export const mapIs = (page, state, { timeout = TIMEOUT.REACTS } = {}) =>
+  stateIs(page, 'map', state === 'closed' ? ['closed', undefined] : state, {
+    what: `the map to be ${state}`,
+    timeout,
+  });
+
+export const sheetAt = (page, snap, { timeout = TIMEOUT.REACTS } = {}) =>
+  stateIs(page, 'sheet', snap, { what: `the sheet to rest at ${snap}`, timeout });
+
+export const chunkLoaded = (page, chunk, { timeout = TIMEOUT.APPEARS } = {}) =>
+  until(
+    page,
+    `the lazy chunk ${chunk} to load`,
+    (name) =>
+      (document.documentElement.getAttribute('data-app-chunks') ?? '').split(' ').includes(name),
+    chunk,
+    { timeout },
+  );
+
+export function figureAt(page, what, predicate = () => true, arg = null, options = {}) {
+  const expression = `(() => {
+    const figure = (${readFigure})();
+    return figure !== undefined && figure.still && (${predicate})(figure, ${JSON.stringify(arg)});
+  })()`;
+  return until(page, `the walk figure to stand still ${what}`, expression, undefined, {
+    timeout: options.timeout ?? TIMEOUT.ANSWER,
+    show: readFigure,
+  });
+}
+
+export const figureStill = (page, options) => figureAt(page, 'anywhere', undefined, null, options);
+
+export async function holding(page, key, what, predicate, arg, options) {
+  await page.keyboard.down(key);
+  try {
+    await until(page, `${what} while ${key} is held`, predicate, arg, {
+      timeout: TIMEOUT.ANSWER,
+      ...options,
+    });
+  } finally {
+    await page.keyboard.up(key);
+  }
+}
+
+export function drawnDuring(page, ms, counter) {
+  const expression = `new Promise((resolve) => {
+    const count = ${counter};
+    const from = count();
+    const start = performance.now();
+    const step = () =>
+      performance.now() - start >= ${Number(ms)} ? resolve(count() - from) : requestAnimationFrame(step);
+    requestAnimationFrame(step);
+  })`;
+  return page.evaluate(expression);
+}

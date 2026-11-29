@@ -1,6 +1,9 @@
 import { N8AOPass } from 'n8ao';
 import type { Camera, Scene, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { createTufts } from './tufts';
+import { chunkLoaded } from '../published/states';
+
+chunkLoaded('render-beautiful');
 
 export interface AmbientOcclusion {
   render(

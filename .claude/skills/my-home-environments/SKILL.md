@@ -51,6 +51,9 @@ machine to verify a pull request: read the job instead.
 - The scene's canvas is `SCENE` (`scripts/scene.mjs`), never a bare `canvas`: the HUD (Sakuga VFX) draws on
   canvases of its own, one over the page and one in a control's shadow root. A script waits for the loading
   screen to have gone (`loadingScreenGone`) before it shoots or pauses the page's clock.
+- A script waits for a state the app publishes, never for a time: `scripts/waits.mjs` (`settled`, `saved`,
+  `figureAt`, `sheetAt`, `mapIs`, …) and the named timeouts of `scripts/timeouts.mjs` (`MY_HOME_SLOW=2` for a slow
+  machine). The states: `docs/published-states.md`.
 - "another deploy came first" (exit 6): staging ran another commit before or after the check; run it again.
 - "the placements, overrides or notes on staging were changed while the views were shot" (exit 6, `visual-diff`):
   someone edited them on staging between the two shoots (the owner works there). Not the code: run it again,

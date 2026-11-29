@@ -32,6 +32,9 @@ import './piece.css';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkSegmented } from '../hud/SkSegmented';
+import { chunkLoaded } from '../published/states';
+
+chunkLoaded('piece-page');
 
 const VIEWS = [
   { value: '3d', label: '3D' },
