@@ -1,0 +1,127 @@
+import { failureOf, type Failure } from '../api';
+import { createScope, latestWins } from '../scope/scope';
+
+export type Changed = Extract<Failure, { kind: 'conflict' | 'gone' }>;
+export type Refused = Extract<Failure, { kind: 'refused' }>;
+
+export interface Work {
+  run(): Promise<void>;
+  changed(failure: Changed): void | Promise<void>;
+  refused(failure: Refused): void;
+}
+
+export const work = (w: Work): Work => w;
+
+export interface SaveLoopOptions {
+  next(): Work | undefined;
+  retryMs: number;
+  begin?(): void;
+  step?(): void;
+  settled?(): void;
+  offline(failure: Failure): void;
+  rested(): void;
+}
+
+export interface SaveLoop {
+  readonly running: boolean;
+  readonly busy: boolean;
+  readonly offline: boolean;
+  kick(): void;
+  flush(): Promise<void>;
+  close(): void;
+}
+
+export function saveLoop(options: SaveLoopOptions): SaveLoop {
+  const life = createScope();
+  const retry = latestWins(() => life.child());
+  let running: Promise<void> | undefined;
+  let busy = false;
+  let again = false;
+  let offline = false;
+
+  const fail = (err: unknown) => {
+    offline = true;
+    options.offline(failureOf(err));
+    retry.start().after(options.retryMs, kick);
+  };
+
+  const drain = async () => {
+    options.begin?.();
+    for (;;) {
+      if (life.ended) return;
+      const work = options.next();
+      if (!work) return;
+      options.step?.();
+      try {
+        await work.run();
+        offline = false;
+      } catch (err) {
+        const failure = failureOf(err);
+        if (failure.kind === 'conflict' || failure.kind === 'gone') {
+          try {
+            await work.changed(failure);
+          } catch (e) {
+            fail(e);
+            return;
+          }
+        } else if (failure.kind === 'refused') {
+          work.refused(failure);
+        } else {
+          fail(err);
+          return;
+        }
+      } finally {
+        options.settled?.();
+      }
+    }
+  };
+
+  const run = async () => {
+    busy = true;
+    try {
+      await drain();
+    } finally {
+      busy = false;
+    }
+  };
+
+  const runToItsEnd = async () => {
+    try {
+      await run();
+    } finally {
+      running = undefined;
+      options.rested();
+      if (again && !offline) kick();
+    }
+  };
+
+  function kick() {
+    if (life.ended) return;
+    if (running) {
+      again = true;
+      return;
+    }
+    retry.end();
+    again = false;
+    running = runToItsEnd();
+  }
+
+  return {
+    get running() {
+      return running !== undefined;
+    },
+    get busy() {
+      return busy;
+    },
+    get offline() {
+      return offline;
+    },
+    kick,
+    async flush() {
+      while (running) await running;
+    },
+    close() {
+      life.end();
+    },
+  };
+}

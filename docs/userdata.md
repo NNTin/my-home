@@ -143,6 +143,29 @@ The parts are also there alone, for a write that is not one versioned row:
 | `insertIfAbsent` | `insert … on conflict do nothing` (an issued id, a link)                                  |
 | `writeLocked`    | steps 6 to 8 on a row that is locked already (each row of a seed, the row an undo resets) |
 
+### The save path of the page
+
+The page saves through one module, `apps/web/src/save`, and nothing else decides what a failed write means or
+when to try again.
+
+| What                   | For                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `attempt(write)`       | one write from a button: it answers `{ saved }` or `{ failure }`, by kind, and never throws |
+| `draftQueue({ save })` | a draft that changes while it is saved: `edit(draft)` as often as it changes                |
+| `saveLoop({ next })`   | the loop under both: `PlacementSync` gives it one piece of work at a time                   |
+
+What the queue guarantees, tested once in `save/drafts.test.ts`:
+
+- one request is in flight at a time, and a draft that arrives meanwhile replaces the one that waits: N rapid
+  changes end in the last one;
+- a save that returns after a newer edit reports `latest: false` and the newer draft is saved next: an answer
+  never replaces a newer edit;
+- only `offline` is tried again (`retryMs`, a timer of the queue's scope, with the newest draft);
+- a `refused` draft leaves the queue and the owner keeps it to show the reason; a draft that arrived after it
+  is still saved;
+- a `conflict` or a `gone` row stops the queue and the owner reloads;
+- `close()` ends its scope: no timer fires and nothing starts after it.
+
 ### Failures
 
 A request the api refuses says what the refusal means in its body, in `kind`. The schemas are in

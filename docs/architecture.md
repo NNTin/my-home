@@ -20,20 +20,21 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | ----- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 0     | `scope`                                                             | the one owner of "is this still wanted": scopes, timers, latest wins (`docs/scope.md`)                        |
 | 1     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `storage` | leaves: vectors and plan maths, the api client, the addresses, a write to the browser's storage that may fail |
-| 2     | `hud`                                                               | the Sakuga wrappers                                                                                           |
-| 3     | `catalog`                                                           | the piece modules                                                                                             |
-| 4     | `builder`                                                           | home model to draw list                                                                                       |
-| 5     | `editor`                                                            | the furniture editor's maths                                                                                  |
-| 6     | `finishes`, `lighting`                                              | materials and textures; lamps and the light rig                                                               |
-| 7     | `placements`, `editMode`, `quality`, `compass`, `measure`           |                                                                                                               |
-| 8     | `photos`                                                            |                                                                                                               |
-| 9     | `walk`                                                              |                                                                                                               |
-| 10    | `overlay`                                                           | the viewer's HUD                                                                                              |
-| 11    | `scene`                                                             | composes the 3D view                                                                                          |
-| 12    | `views`                                                             | the named views (lazy)                                                                                        |
-| 13    | `render-mode`, `catalog-page`, `hud-measure`                        | lazy pages and render mode                                                                                    |
-| 14    | `piece-page`                                                        | lazy                                                                                                          |
-| 15    | `(root)`                                                            | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                           |
+| 2     | `save`                                                              | the one way to save from the page: the queue, the retry, what a failure means (`docs/userdata.md`)            |
+| 3     | `hud`                                                               | the Sakuga wrappers                                                                                           |
+| 4     | `catalog`                                                           | the piece modules                                                                                             |
+| 5     | `builder`                                                           | home model to draw list                                                                                       |
+| 6     | `editor`                                                            | the furniture editor's maths                                                                                  |
+| 7     | `finishes`, `lighting`                                              | materials and textures; lamps and the light rig                                                               |
+| 8     | `placements`, `editMode`, `quality`, `compass`, `measure`           |                                                                                                               |
+| 9     | `photos`                                                            |                                                                                                               |
+| 10    | `walk`                                                              |                                                                                                               |
+| 11    | `overlay`                                                           | the viewer's HUD                                                                                              |
+| 12    | `scene`                                                             | composes the 3D view                                                                                          |
+| 13    | `views`                                                             | the named views (lazy)                                                                                        |
+| 14    | `render-mode`, `catalog-page`, `hud-measure`                        | lazy pages and render mode                                                                                    |
+| 15    | `piece-page`                                                        | lazy                                                                                                          |
+| 16    | `(root)`                                                            | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                           |
 
 ### `apps/api`
 
