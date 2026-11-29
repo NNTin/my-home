@@ -5,6 +5,17 @@ import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import {
+  drawnDuring,
+  figureCondition,
+  holding,
+  reacted,
+  saved as placementsSaved,
+  settled as viewSettled,
+  sheetAt,
+  until,
+} from './waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
@@ -29,7 +40,24 @@ const TOUCH = 44;
 
 const RAIL_MAX = 96;
 
-const SHOT_TIMEOUT_MS = 180_000;
+const IDLE_MS = 2000;
+const QUIET_MS = 1500;
+
+const comes = (wait) =>
+  wait.then(
+    () => true,
+    () => false,
+  );
+const settledIn = (page, tier) => comes(viewSettled(page, { tier }));
+const framesAfter = (page, frames, what) =>
+  until(page, what, (n) => (window.__myHomePerf?.().frames ?? 0) > n, frames, {
+    timeout: TIMEOUT.REACTS,
+  }).catch((error) => console.log(`      (${error.message})`));
+const drawsAfter = (page, draws, what) =>
+  until(page, what, (n) => window.__draws > n, draws, { timeout: TIMEOUT.REACTS }).catch((error) =>
+    console.log(`      (${error.message})`),
+  );
+const idleDraws = (page) => drawnDuring(page, IDLE_MS, () => window.__draws);
 const DRAW_CALLS = { phone: [250, 350], desktop: [350, 500] };
 const LAMPS = { phone: [6, 1], desktop: [12, 5] };
 const QUALITIES = ['fast', 'auto', 'beautiful'];
@@ -73,16 +101,9 @@ async function frameChecks(browser, { device, base, host, homeId }) {
   const page = await context.newPage();
   const draws = () => page.evaluate(() => window.__draws);
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
-  const settled = (tier) =>
-    page
-      .waitForSelector(`${SCENE}[data-frame="settled"]${tier ? `[data-tier="${tier}"]` : ''}`, {
-        timeout: 240_000,
-      })
-      .then(
-        () => true,
-        () => false,
-      );
+  const settled = (tier) => settledIn(page, tier);
   const nudge = async () => {
+    const frames = (await perf())?.frames ?? 0;
     const canvas = await page.locator(SCENE).first().boundingBox();
     const x = canvas.x + canvas.width / 2;
     const y = canvas.y + canvas.height * 0.4;
@@ -100,7 +121,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       await page.mouse.move(x, y);
       await page.mouse.wheel(0, 120);
     }
-    await page.waitForTimeout(1500);
+    await framesAfter(page, frames, 'a frame drawn for the input');
   };
   const lap = stopwatch();
   let timing = '';
@@ -112,10 +133,12 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       if (homeId) query.set('home', homeId);
       await page.goto(new URL(`/?${query}`, base).href, {
         waitUntil: 'networkidle',
-        timeout: 60_000,
+        timeout: TIMEOUT.PAGE,
       });
-      await page.waitForSelector(SCENE, { timeout: 30_000 });
-      await page.waitForTimeout(1500);
+      await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
+      await until(page, 'the perf readout', () => window.__myHomePerf !== undefined, null).catch(
+        (error) => console.log(`      (${error.message})`),
+      );
       if (quality === QUALITIES[0])
         check(
           `on a ${device}: the loading screen goes once the view is in`,
@@ -132,9 +155,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       const tiers = (await perf())?.beautifulReady !== undefined;
       const atRest = tiers && quality !== 'fast' ? 'beautiful' : 'fast';
       check(`${where}: the view settles in the ${atRest} tier`, await settled(atRest));
-      const before = await draws();
-      await page.waitForTimeout(2000);
-      const idle = (await draws()) - before;
+      const idle = await idleDraws(page);
       const data = await perf();
       check(`${where}: nothing is drawn while idle`, idle === 0, `${idle} draw calls in 2 s`);
       check(
@@ -161,9 +182,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
           quality === 'auto' ? refined === 1 && more >= 2 : refined === 0 && more >= 1,
           `${more} frames, ${refined} refined`,
         );
-        const rested = await draws();
-        await page.waitForTimeout(2000);
-        check(`${where}: and nothing is drawn while it rests`, (await draws()) === rested);
+        check(`${where}: and nothing is drawn while it rests`, (await idleDraws(page)) === 0);
         check(
           `${where}: no shader was compiled by those frames`,
           after.compiles === data.compiles && after.programs === data.programs,
@@ -209,7 +228,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
         await roof.click();
         await levelChip.click();
       }
-      await page.waitForTimeout(1500);
+      await settled();
       await nudge();
       const house = await perf();
       check(
@@ -223,9 +242,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
         `${data.compiles} programs compiled at the start, ${house.compiles} now`,
       );
       check(`${where}: and the view settles again`, await settled());
-      const rest = await draws();
-      await page.waitForTimeout(2000);
-      check(`${where}: nothing is drawn afterwards`, (await draws()) === rest);
+      check(`${where}: nothing is drawn afterwards`, (await idleDraws(page)) === 0);
       await copyReadout(page, { device, where, draws, perf });
     }
     lap(timing);
@@ -244,10 +261,14 @@ async function copyReadout(page, { device, where, draws, perf }) {
     console.log(`skip  ${where}: copying the readout: a build before #123 (no Copy button)`);
     return;
   }
-  await page.waitForTimeout(1500);
+  await settledIn(page);
   const before = { draws: await draws(), frames: (await perf()).frames };
   await (device === 'phone' ? copy.tap() : copy.click());
-  await page.waitForTimeout(500);
+  await page
+    .locator('.perf-readout')
+    .getByRole('button', { name: 'Copied' })
+    .waitFor({ timeout: TIMEOUT.REACTS })
+    .catch(() => {});
   const copied = await page
     .locator('.perf-readout')
     .getByRole('button', { name: 'Copied' })
@@ -280,7 +301,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
       row('Frame, median').endsWith(`| ≤ ${device === 'phone' ? 33 : 17} ms |`),
     row('Draw calls, last frame'),
   );
-  await page.waitForTimeout(1500);
+  await drawnDuring(page, QUIET_MS, () => window.__draws);
   const after = { draws: await draws(), frames: (await perf()).frames };
   check(
     `${where}: copying draws no frame, and the copied idle count is 0`,
@@ -296,15 +317,15 @@ async function tierSwitch(page, { device, where, perf, settled }) {
   const phone = device === 'phone';
   if (phone) {
     await page.getByRole('tab', { name: /View/ }).tap();
-    await page.waitForTimeout(800);
+    await sheetAt(page, 'half').catch((error) => console.log(`      (${error.message})`));
   } else {
     const button = page.getByRole('button', { name: 'Views', exact: true });
     if ((await button.count()) > 0 && (await button.getAttribute('aria-pressed')) !== 'true') {
       await button.click();
-      await page.waitForTimeout(800);
     }
   }
   const group = page.getByRole('group', { name: 'Quality' });
+  await group.waitFor({ timeout: TIMEOUT.REACTS }).catch(() => {});
   const choose = async (name) => {
     const radio = group.getByLabel(name, { exact: true });
     await radio.scrollIntoViewIfNeeded();
@@ -337,8 +358,11 @@ async function tierSwitch(page, { device, where, perf, settled }) {
 async function lampWalk(page, { device, base, homeId, perf, settled }) {
   const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });
   if (homeId) query.set('home', homeId);
-  await page.goto(new URL(`/?${query}`, base).href, { waitUntil: 'networkidle', timeout: 60_000 });
-  await page.waitForSelector(SCENE, { timeout: 30_000 });
+  await page.goto(new URL(`/?${query}`, base).href, {
+    waitUntil: 'networkidle',
+    timeout: TIMEOUT.PAGE,
+  });
+  await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
   const where = `on a ${device}, walking`;
   check(`${where}: the view settles`, await settled());
   const start = await perf();
@@ -347,20 +371,44 @@ async function lampWalk(page, { device, base, homeId, perf, settled }) {
     return;
   }
   const [pool, shadows] = LAMPS[device];
-  for (const [key, ms] of [
-    ['w', 4000],
-    ['a', 900],
-    ['w', 4000],
-    ['a', 900],
-    ['w', 4000],
-    ['a', 900],
-    ['w', 6000],
-    ['a', 900],
-    ['w', 6000],
+  for (const [key, metres] of [
+    ['w', 6],
+    ['a', 1.35],
+    ['w', 6],
+    ['a', 1.35],
+    ['w', 6],
+    ['a', 1.35],
+    ['w', 9],
+    ['a', 1.35],
+    ['w', 9],
   ]) {
-    await page.keyboard.down(key);
-    await page.waitForTimeout(ms);
-    await page.keyboard.up(key);
+    const from = await page
+      .locator('[data-testid=walk-hud]')
+      .evaluate((hud) => [Number(hud.dataset.x), Number(hud.dataset.z)]);
+    await holding(
+      page,
+      key,
+      `the figure to walk ${metres} m, to stop against a wall, or the lamps to change`,
+      figureCondition(
+        (f, [x, z, far, lamps, quietMs], state) => {
+          const shown = `${f.x.toFixed(2)},${f.z.toFixed(2)}`;
+          const now = performance.now();
+          if (state.shown !== shown) {
+            state.moved = state.shown !== undefined;
+            state.shown = shown;
+            state.since = now;
+          }
+          return (
+            Math.hypot(f.x - x, f.z - z) >= far ||
+            (window.__myHomePerf?.().lampChanges ?? 0) > lamps ||
+            (Boolean(state.moved) && now - state.since >= quietMs)
+          );
+        },
+        [...from, metres, start.lampChanges, QUIET_MS],
+      ),
+      undefined,
+      { timeout: TIMEOUT.ANSWER },
+    ).catch((error) => console.log(`      (${error.message})`));
     if ((await perf()).lampChanges > start.lampChanges) break;
   }
   check(`${where}: the view settles after the walk`, await settled());
@@ -395,6 +443,9 @@ async function textureChecks(browser, { device, base, host, homeId }) {
   const requested = [];
   let release;
   const held = new Promise((resolve) => (release = resolve));
+  const isTexture = (request) =>
+    new URL(request.url()).pathname.endsWith('.webp') &&
+    ['fetch', 'image'].includes(request.resourceType());
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -417,15 +468,21 @@ async function textureChecks(browser, { device, base, host, homeId }) {
       stepdown: 'off',
     });
     if (homeId) query.set('home', homeId);
-    await page.goto(new URL(`/?${query}`, base).href, { waitUntil: 'load', timeout: 60_000 });
-    await page.waitForSelector(SCENE, { timeout: 30_000 });
+    const firstTexture = page
+      .waitForEvent('request', { predicate: isTexture, timeout: TIMEOUT.SETTLE })
+      .catch(() => undefined);
+    await page.goto(new URL(`/?${query}`, base).href, { waitUntil: 'load', timeout: TIMEOUT.PAGE });
+    await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
     const drawn = await page
-      .waitForFunction(() => (window.__myHomePerf?.().frames ?? 0) >= 1, null, { timeout: 240_000 })
+      .waitForFunction(() => (window.__myHomePerf?.().frames ?? 0) >= 1, null, {
+        timeout: TIMEOUT.SETTLE,
+      })
       .then(
         () => true,
         () => false,
       );
-    await page.waitForTimeout(3000);
+    await firstTexture;
+    await reacted(page);
     const before = await perf();
     if (before?.textureFiles === undefined) {
       console.log(`skip  finish textures ${where}: a build before #112 (no texture files)`);
@@ -442,12 +499,7 @@ async function textureChecks(browser, { device, base, host, homeId }) {
       (await page.locator(SCENE).first().getAttribute('data-frame')) === 'moving',
     );
     release();
-    const settled = await page
-      .waitForSelector(`${SCENE}[data-frame="settled"]`, { timeout: 240_000 })
-      .then(
-        () => true,
-        () => false,
-      );
+    const settled = await settledIn(page);
     const after = await perf();
     check(`${where}: the view settles once the textures are here`, settled);
     check(
@@ -512,11 +564,11 @@ async function renderChecks(page, { device, where, views, renderChunk }) {
   const outcome = await Promise.race([
     page
       .getByText(NO_RENDER, { exact: true })
-      .waitFor({ timeout: 30_000 })
+      .waitFor({ timeout: TIMEOUT.APPEARS })
       .then(() => 'sentence'),
     page
       .locator('.render-still')
-      .waitFor({ timeout: 30_000 })
+      .waitFor({ timeout: TIMEOUT.APPEARS })
       .then(() => 'still'),
   ]).catch(() => 'nothing');
   if (outcome === 'still') {
@@ -576,15 +628,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       renderChunk.push(request.url());
   });
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
-  const settled = (tier) =>
-    page
-      .waitForSelector(`${SCENE}[data-frame="settled"]${tier ? `[data-tier="${tier}"]` : ''}`, {
-        timeout: 240_000,
-      })
-      .then(
-        () => true,
-        () => false,
-      );
+  const settled = (tier) => settledIn(page, tier);
   const open = async (view) => {
     const query = new URLSearchParams({
       quality: 'fast',
@@ -596,9 +640,9 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     if (homeId) query.set('home', homeId);
     await page.goto(new URL(`/?${query}&${view}`, base).href, {
       waitUntil: 'networkidle',
-      timeout: 60_000,
+      timeout: TIMEOUT.PAGE,
     });
-    await page.waitForSelector(SCENE, { timeout: 30_000 });
+    await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
   };
   const views = page.getByRole('group', { name: 'Views', exact: true });
   const press = async (name) => {
@@ -611,7 +655,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     await press(name);
     await page
       .waitForFunction((n) => (window.__myHomePerf?.().frames ?? 0) > n, frames, {
-        timeout: 240_000,
+        timeout: TIMEOUT.SETTLE,
       })
       .catch(() => undefined);
     return settled('fast');
@@ -621,7 +665,9 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   const where = `on a ${device}`;
   try {
     await open('view=cutaway');
-    await page.waitForSelector('.views-control', { timeout: 30_000 }).catch(() => undefined);
+    await page
+      .waitForSelector('.views-control', { timeout: TIMEOUT.APPEARS })
+      .catch(() => undefined);
     if ((await page.locator('.views-control').count()) === 0) {
       console.log(`skip  the named views ${where}: a build before #114 (no Views control)`);
       return;
@@ -675,7 +721,13 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     const before = await at();
     await slider.focus();
     for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowRight');
-    await page.waitForTimeout(400);
+    await until(
+      page,
+      'the address to follow the cut',
+      (was) => new URL(window.location.href).searchParams.get('at') !== was,
+      before,
+      { timeout: TIMEOUT.REACTS },
+    ).catch((error) => console.log(`      (${error.message})`));
     const moved = await settled('fast');
     const after = await perf();
     check(
@@ -704,7 +756,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       await page.mouse.move(x, y);
       await page.mouse.wheel(0, 120);
     }
-    await page.waitForTimeout(1500);
+    await framesAfter(page, after.frames, 'a frame drawn for the turn');
     const turned = await settled('fast');
     const moving = await perf();
     const budget = DRAW_CALLS[device][1];
@@ -737,7 +789,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     const save = views.getByRole('button', { name: 'Save image' });
     await save.scrollIntoViewIfNeeded();
     const [download] = await Promise.all([
-      page.waitForEvent('download', { timeout: 300_000 }),
+      page.waitForEvent('download', { timeout: TIMEOUT.RENDER }),
       phone ? save.tap() : save.click(),
     ]);
     const size = pngSize(await download.path());
@@ -895,27 +947,34 @@ async function smoke(out, homeId) {
       if (message.type() === 'error') errors.push(`console: ${message.text()}`);
     });
 
-    await page.goto(new URL(target, base).href, { waitUntil: 'networkidle', timeout: 60_000 });
+    await page.goto(new URL(target, base).href, {
+      waitUntil: 'networkidle',
+      timeout: TIMEOUT.PAGE,
+    });
     if (new URL(page.url()).host !== host)
       throw new Error('ended on another host (login redirect?)');
-    await page.waitForSelector(SCENE, { timeout: 30_000 });
+    await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
     const sheet = page.locator('.sheet');
-    await sheet.waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(3000);
-    const atRest = async () => {
-      const canvas = page.locator(SCENE).first();
-      if ((await canvas.getAttribute('data-frame').catch(() => null)) === null) return;
-      await page
-        .waitForSelector(`${SCENE}[data-frame="settled"]`, { timeout: 240_000 })
-        .catch(() => {});
-    };
+    await sheet.waitFor({ timeout: TIMEOUT.APPEARS });
+    await loadingScreenGone(page, TIMEOUT.PAGE);
+    const atRest = () => settledIn(page);
     await atRest();
 
     const box = (selector) => page.locator(selector).first().boundingBox();
     const snap = async () =>
       /sheet-(collapsed|half|full)/.exec(await sheet.getAttribute('class'))?.[1];
     const tab = (name) => page.getByRole('tab', { name });
-    const settle = () => page.waitForTimeout(600);
+    const snapped = (to) =>
+      sheetAt(page, to).catch((error) => console.log(`      (${error.message})`));
+    const editIs = (on) =>
+      page
+        .getByRole('switch', { name: 'Edit', exact: true, checked: on })
+        .waitFor({ timeout: TIMEOUT.REACTS })
+        .catch(() => {});
+    const written = async () => {
+      await reacted(page);
+      await placementsSaved(page).catch((error) => console.log(`      (${error.message})`));
+    };
     const finger = await context.newCDPSession(page);
     const touch = (type, x, y) =>
       finger.send('Input.dispatchTouchEvent', {
@@ -926,7 +985,7 @@ async function smoke(out, homeId) {
     const hints = page.getByRole('complementary', { name: 'How to use the viewer' });
     check('the first-run hints show', await hints.isVisible());
     await hints.getByRole('button', { name: 'Got it' }).tap();
-    await settle();
+    await hints.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).catch(() => {});
     check('"Got it" dismisses the hints', (await hints.count()) === 0);
 
     check(
@@ -997,30 +1056,23 @@ async function smoke(out, homeId) {
 
     const draws = () => page.evaluate(() => window.__draws);
     await atRest();
-    await page.waitForTimeout(3000);
-    const resting = await draws();
-    await page.waitForTimeout(2000);
-    const idle = (await draws()) - resting;
+    const idle = await idleDraws(page);
+    const resting = (await draws()) - idle;
     check('the 3D view rests when nothing moves', idle === 0, `${idle} draw calls in 2 s`);
     const middle = { x: canvas.x + canvas.width / 2, y: canvas.y + canvas.height / 2 };
     await touch('touchStart', middle.x, middle.y);
     for (let step = 1; step <= 5; step++) await touch('touchMove', middle.x + step * 12, middle.y);
     await touch('touchEnd');
-    await page.waitForTimeout(1500);
+    await drawsAfter(page, resting + idle, 'the view drawn for the finger');
+    await atRest();
     const orbited = (await draws()) - resting - idle;
     check('turning the view with a finger draws it', orbited > 0, `${orbited} draw calls`);
+    const beforeReset = await draws();
     await page.getByRole('button', { name: /Reset view/ }).tap();
-    await page.waitForTimeout(3000);
+    await drawsAfter(page, beforeReset, 'the view drawn for "Reset view"');
     const back = (await draws()) - resting - idle - orbited;
     check('"Reset view" draws it again', back > 0, `${back} draw calls`);
-    let calm = await draws();
-    let rested = false;
-    for (let tries = 0; tries < 3 && !rested; tries++) {
-      await page.waitForTimeout(2000);
-      const now = await draws();
-      rested = now === calm;
-      calm = now;
-    }
+    const rested = (await atRest()) && (await idleDraws(page)) === 0;
     check('and it comes to rest again', rested);
     const ratio = await page.locator(SCENE).evaluate((c) => c.width / c.clientWidth);
     check(
@@ -1061,7 +1113,7 @@ async function smoke(out, homeId) {
     );
 
     await tab(/View/).tap();
-    await settle();
+    await snapped('half');
     check('a tap on a tab opens its panel', (await snap()) === 'half');
     check(
       'the View panel shows',
@@ -1098,15 +1150,15 @@ async function smoke(out, homeId) {
       !overlap(half, await box('.sheet')) && half.height < canvas.height,
     );
     await tab(/View/).tap();
-    await settle();
+    await snapped('collapsed');
     check('a tap on the open tab closes it', (await snap()) === 'collapsed');
     await page.getByRole('button', { name: 'Open the panel' }).tap();
-    await settle();
+    await snapped('half');
     await page.getByRole('button', { name: 'Make the panel larger' }).tap();
-    await settle();
+    await snapped('full');
     check('the sheet opens to the full height', (await snap()) === 'full');
     await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await settle();
+    await snapped('collapsed');
     check('the arrow closes the sheet', (await snap()) === 'collapsed');
 
     const levelChip = page.getByRole('button', { name: /^Level: / });
@@ -1115,12 +1167,21 @@ async function smoke(out, homeId) {
     const lowest = levels.last();
     const lowestName = await lowest.getAttribute('aria-label');
     await lowest.tap();
-    await page.waitForTimeout(1500);
+    await page
+      .getByRole('radiogroup', { name: 'Show up to level' })
+      .getByRole('radio', { name: lowestName, exact: true, checked: true })
+      .waitFor({ timeout: TIMEOUT.REACTS })
+      .catch(() => {});
     check(
       `the level switches to "${lowestName}"`,
       (await lowest.getAttribute('aria-checked')) === 'true',
     );
     await levelChip.tap();
+    await page
+      .locator('.room-label')
+      .first()
+      .waitFor({ timeout: TIMEOUT.REACTS })
+      .catch(() => {});
     check(
       'room names show once the building is cut away',
       (await page.locator('.room-label').count()) > 0,
@@ -1144,7 +1205,7 @@ async function smoke(out, homeId) {
     );
 
     await tab(/Furniture/).tap();
-    await settle();
+    await snapped('half');
     const furniture = page.getByRole('region', { name: 'Furniture' });
     check('the Furniture panel shows', await furniture.isVisible());
     await named('of the Furniture panel');
@@ -1154,14 +1215,14 @@ async function smoke(out, homeId) {
         (await furniture.getByRole('button', { name: 'New', exact: true }).count()) === 0,
     );
     const saved = () => furniture.getByRole('status').filter({ hasText: 'All changes saved' });
-    await saved().waitFor({ timeout: 20_000 });
+    await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     check(
       'in view mode the panel offers nothing to place, undo or delete',
       (await furniture.locator('.catalog-item').count()) === 0 &&
         (await furniture.getByRole('button', { name: /^(Undo|Redo|Delete)$/ }).count()) === 0,
     );
     await editButton.tap();
-    await settle();
+    await editIs(true);
     check(
       '"Edit" turns edit mode on: the switch is on and an indicator shows',
       (await editing()) && (await editBadge.isVisible()),
@@ -1174,19 +1235,19 @@ async function smoke(out, homeId) {
       (response) =>
         response.request().method() === 'POST' &&
         /\/api\/homes\/[^/]+\/placements$/.test(new URL(response.url()).pathname),
-      { timeout: 20_000 },
+      { timeout: TIMEOUT.ANSWER },
     );
     const catalog = addPicker.locator('.catalog-item');
     const solid = catalog.filter({ hasText: /wardrobe|desk|table/i });
     await ((await solid.count()) > 0 ? solid : catalog).first().tap();
-    await toolbar.waitFor({ timeout: 10_000 });
+    await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
     check(
       'a tap in the catalog places an item, selects it and closes the picker',
       !(await addPicker.isVisible()) && (await snap()) === 'collapsed',
     );
     check('the placement is saved', (await created).ok());
     await tab(/Furniture/).tap();
-    await saved().waitFor({ timeout: 20_000 });
+    await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     check('the item is saved as one placement', active().length === 1, `${active().length}`);
     check(
       'it gets the id the server gave it',
@@ -1194,8 +1255,8 @@ async function smoke(out, homeId) {
     );
 
     await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await settle();
-    await toolbar.waitFor({ timeout: 10_000 });
+    await snapped('collapsed');
+    await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
     const view = await box(SCENE);
     const tools = await toolbar.boundingBox();
     check(
@@ -1213,13 +1274,9 @@ async function smoke(out, homeId) {
     );
 
     const items = async () => active();
-    const until = async (done) => {
-      const deadline = Date.now() + 20_000;
-      for (;;) {
-        const list = await items();
-        if (done(list) || Date.now() > deadline) return list;
-        await page.waitForTimeout(500);
-      }
+    const afterSave = async () => {
+      await written();
+      return items();
     };
     const onItem = async () => {
       const at = await toolbar.boundingBox();
@@ -1234,11 +1291,11 @@ async function smoke(out, homeId) {
     void touch('touchMove', from.x, from.y + dragPath[0]);
     for (const dy of dragPath.slice(1)) {
       await touch('touchMove', from.x, from.y + dy);
-      await page.waitForTimeout(80);
+      await reacted(page);
     }
     await touch('touchEnd');
     const distance = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
-    const [moved] = await until((list) => distance(list[0], placed) > 0.05);
+    const [moved] = await afterSave();
     check(
       'dragging the item with a finger moves it',
       distance(moved, placed) > 0.05,
@@ -1246,34 +1303,32 @@ async function smoke(out, homeId) {
     );
 
     await toolbar.getByRole('button', { name: 'Rotate left' }).tap();
-    const [turned] = await until((list) => list[0].rotationY !== moved.rotationY);
+    const [turned] = await afterSave();
     check('the toolbar rotates it', turned.rotationY !== moved.rotationY);
 
     await atRest();
     await touch('touchStart', dropped.x, dropped.y);
-    const deadline = Date.now() + 20_000;
-    while (Date.now() < deadline && (await snap()) !== 'half') await page.waitForTimeout(100);
+    await snapped('half');
     await touch('touchEnd');
-    await settle();
+    await snapped('half');
     check(
       'a long press opens the furniture panel on the item',
       (await snap()) === 'half' && (await furniture.getByLabel('Selected item').isVisible()),
     );
-    await page.waitForTimeout(1500);
-    const [stayed] = await items();
+    const [stayed] = await afterSave();
     check('the long press does not move it', distance(stayed, turned) < 0.01);
 
     await toolbar.getByRole('button', { name: 'Duplicate' }).tap();
-    check('the toolbar duplicates it', (await until((list) => list.length === 2)).length === 2);
+    check('the toolbar duplicates it', (await afterSave()).length === 2);
     await toolbar.getByRole('button', { name: 'Delete' }).tap();
-    check('the toolbar deletes the copy', (await until((list) => list.length === 1)).length === 1);
+    check('the toolbar deletes the copy', (await afterSave()).length === 1);
     check('without a selection the toolbar is gone', (await toolbar.count()) === 0);
 
     const wallCreated = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
         /\/api\/homes\/[^/]+\/placements$/.test(new URL(response.url()).pathname),
-      { timeout: 20_000 },
+      { timeout: TIMEOUT.ANSWER },
     );
     await addButton.tap();
     await addPicker.getByRole('button', { name: /Wall cabinet/ }).tap();
@@ -1286,18 +1341,15 @@ async function smoke(out, homeId) {
     );
     const cabinetId = (await wallResponse.json()).id;
     await tab(/Furniture/).tap();
-    await saved().waitFor({ timeout: 20_000 });
+    await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     const height = furniture.getByLabel('Height above the floor in cm');
     check('the panel shows its height in cm', (await height.inputValue()) === '133');
     await page.getByRole('button', { name: 'Close the panel' }).tap();
-    await settle();
-    await toolbar.waitFor({ timeout: 10_000 });
+    await snapped('collapsed');
+    await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
     const elevation = () => fake.get(cabinetId)?.elevation;
     const heightIs = async (value) => {
-      const end = Date.now() + 20_000;
-      while (Date.now() < end && Math.abs((elevation() ?? 0) - value) > 1e-6) {
-        await page.waitForTimeout(500);
-      }
+      await written();
       return Math.abs((elevation() ?? 0) - value) < 1e-6;
     };
     await toolbar.getByRole('button', { name: 'Raise 5 cm' }).tap();
@@ -1305,9 +1357,9 @@ async function smoke(out, homeId) {
     await toolbar.getByRole('button', { name: 'Lower 5 cm' }).tap();
     check('▼ lowers it by 5 cm', await heightIs(1.33), `${elevation()}`);
     await toolbar.getByRole('button', { name: 'Delete' }).tap();
-    check('and the toolbar deletes it', (await until((list) => list.length === 1)).length === 1);
+    check('and the toolbar deletes it', (await afterSave()).length === 1);
     await editButton.tap();
-    await settle();
+    await editIs(false);
     check(
       'leaving edit mode takes the tools and the indicator away',
       (await toolbar.count()) === 0 && (await editBadge.count()) === 0 && !(await editing()),
@@ -1317,11 +1369,11 @@ async function smoke(out, homeId) {
     void touch('touchStart', dropped.x, dropped.y);
     for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0]) {
       await touch('touchMove', dropped.x, dropped.y + step * 3);
-      await page.waitForTimeout(80);
+      await reacted(page);
     }
     await touch('touchEnd');
-    await page.waitForTimeout(2500);
-    const afterView = (await items())[0];
+    await atRest();
+    const afterView = (await afterSave())[0];
     check(
       'a drag in view mode moves nothing',
       distance(afterView, beforeView) < 0.01 &&
@@ -1329,24 +1381,31 @@ async function smoke(out, homeId) {
         answered === writesBefore,
     );
     await tab(/Furniture/).tap();
-    await settle();
+    await snapped('half');
 
     await page.getByRole('button', { name: 'Walk and take photos' }).tap();
-    await page.locator('[data-testid=walk-hud]').waitFor({ timeout: 20_000 });
+    await page.locator('[data-testid=walk-hud]').waitFor({ timeout: TIMEOUT.ANSWER });
     check(
       'walking hides the top bar and the sheet',
       (await page.locator('.topbar').count()) === 0 && (await sheet.count()) === 0,
     );
     check('the movement pad is there', await page.locator('.joystick').isVisible());
     await page.getByRole('button', { name: /Exit/ }).tap();
-    await sheet.waitFor({ timeout: 20_000 });
+    await sheet.waitFor({ timeout: TIMEOUT.ANSWER });
     check(
       'leaving walk mode brings the panel back',
       (await snap()) === 'half' && (await furniture.isVisible()),
     );
 
     await page.setViewportSize(LANDSCAPE);
-    await page.waitForTimeout(1500);
+    await until(
+      page,
+      'the sheet at the side, held across',
+      (w) => window.innerWidth === w && document.querySelector('.sheet.sheet-side') !== null,
+      LANDSCAPE.width,
+      { timeout: TIMEOUT.REACTS },
+    ).catch((error) => console.log(`      (${error.message})`));
+    await snapped('half');
     check(
       'held across, the sheet is at the side',
       (await page.locator('.sheet.sheet-side').count()) === 1,
@@ -1363,9 +1422,10 @@ async function smoke(out, homeId) {
       .waitForFunction(
         (limit) => document.querySelector('.sheet')?.getBoundingClientRect().width <= limit,
         RAIL_MAX,
-        { timeout: 20_000 },
+        { timeout: TIMEOUT.ANSWER },
       )
       .catch(() => undefined);
+    await snapped('collapsed');
     const rail = await box('.sheet');
     check(
       'collapsed, the side sheet is a narrow rail',
@@ -1374,14 +1434,21 @@ async function smoke(out, homeId) {
     );
     await page.screenshot({
       path: out.replace(/\.png$/, '-landscape.png'),
-      timeout: SHOT_TIMEOUT_MS,
+      timeout: TIMEOUT.SHOT,
     });
     await page.setViewportSize(PORTRAIT);
-    await page.waitForTimeout(1500);
+    await until(
+      page,
+      'the sheet along the bottom again',
+      (w) => window.innerWidth === w && document.querySelector('.sheet.sheet-side') === null,
+      PORTRAIT.width,
+      { timeout: TIMEOUT.REACTS },
+    ).catch((error) => console.log(`      (${error.message})`));
+    await snapped('collapsed');
 
     await tab(/Furniture/).tap();
-    await settle();
-    await page.screenshot({ path: out, timeout: SHOT_TIMEOUT_MS });
+    await snapped('half');
+    await page.screenshot({ path: out, timeout: TIMEOUT.SHOT });
     check(
       'no console or page errors',
       errors.length === 0,
