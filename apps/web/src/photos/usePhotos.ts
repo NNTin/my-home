@@ -1,7 +1,8 @@
 import type { Photo, PhotoRequest, TrashResponse, UpdatePhotoBody } from '@my-home/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRuns } from '../scope/useRuns';
-import { photosApi, type PhotosApi } from '../api';
+import { photosApi, type Failure, type PhotosApi } from '../api';
+import { attempt } from '../save';
 
 export interface PhotosState {
   photos: Photo[];
@@ -50,49 +51,43 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
   }, [reload]);
 
   return useMemo(() => {
-    const run = (action: () => Promise<unknown>) => async () => {
-      let error: string | undefined;
-      try {
-        await action();
-      } catch (err) {
-        error = (err as Error).message;
-      }
+    const settle = async (saving: Promise<{ failure?: Failure }>) => {
+      const { failure } = await saving;
       await reload();
-      if (error !== undefined) setState((s) => ({ ...s, error }));
+      if (failure) setState((s) => ({ ...s, error: failure.message }));
     };
     return {
       ...state,
       savingTags,
       reload,
       update: async (id, body) => {
-        if (body.tags === undefined) return run(() => api.update(id, body))();
+        if (body.tags === undefined) return settle(attempt(() => api.update(id, body)));
         if (tagWrites.current.has(id)) return;
         tagWrites.current.add(id);
         setSavingTags(new Set(tagWrites.current));
-        try {
-          await run(async () => {
+        await settle(
+          attempt(async () => {
             const saved = await api.update(id, body);
             reloads.end();
             setState((s) => ({
               ...s,
               photos: s.photos.map((p) => (p.id === id ? { ...p, tags: saved.tags } : p)),
             }));
-          })();
-        } finally {
-          tagWrites.current.delete(id);
-          setSavingTags(new Set(tagWrites.current));
-        }
+          }),
+        );
+        tagWrites.current.delete(id);
+        setSavingTags(new Set(tagWrites.current));
       },
-      undoPose: (id, changeId) => run(() => api.undoPose(id, changeId))(),
-      remove: (id) => run(() => api.remove(id))(),
-      restore: (id) => run(() => api.restore(id))(),
-      purge: (id) => run(() => api.purge(id))(),
-      cancelRequest: (id) => run(() => api.cancelRequest(id))(),
-      reopenRequest: (id) => run(() => api.reopenRequest(id))(),
-      removeRequest: (id) => run(() => api.removeRequest(id))(),
-      restoreRequest: (id) => run(() => api.restoreRequest(id))(),
-      purgeRequest: (id) => run(() => api.purgeRequest(id))(),
-      emptyTrash: run(() => api.emptyTrash(homeId)),
+      undoPose: (id, changeId) => settle(attempt(() => api.undoPose(id, changeId))),
+      remove: (id) => settle(attempt(() => api.remove(id))),
+      restore: (id) => settle(attempt(() => api.restore(id))),
+      purge: (id) => settle(attempt(() => api.purge(id))),
+      cancelRequest: (id) => settle(attempt(() => api.cancelRequest(id))),
+      reopenRequest: (id) => settle(attempt(() => api.reopenRequest(id))),
+      removeRequest: (id) => settle(attempt(() => api.removeRequest(id))),
+      restoreRequest: (id) => settle(attempt(() => api.restoreRequest(id))),
+      purgeRequest: (id) => settle(attempt(() => api.purgeRequest(id))),
+      emptyTrash: () => settle(attempt(() => api.emptyTrash(homeId))),
     };
   }, [api, homeId, reload, reloads, savingTags, state]);
 }

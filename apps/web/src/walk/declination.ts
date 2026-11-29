@@ -1,4 +1,5 @@
 import type { HomeSettingsApi } from '../api';
+import { attempt, savedOrThrow } from '../save';
 import type { DeclinationSource } from './WalkHud';
 
 export async function saveHomeDeclination(
@@ -12,9 +13,13 @@ export async function saveHomeDeclination(
       ? 'Measured on site, entered in the app'
       : 'From a declination chart or model, entered in the app';
   const { version } = await api.get(homeId);
-  const saved = await api.put(homeId, {
-    version,
-    magneticDeclination: { value: degrees, source, note },
-  });
+  const saved = savedOrThrow(
+    await attempt(() =>
+      api.put(homeId, {
+        version,
+        magneticDeclination: { value: degrees, source, note },
+      }),
+    ),
+  );
   return saved.magneticDeclination?.value ?? degrees;
 }

@@ -4,6 +4,7 @@ import type { PhotosApi } from '../api';
 import { SakugaProgress } from '../loading/SakugaProgress';
 import { poseOf, type Figure } from './figure';
 import { prepareImage, takenAtOf, type CameraHints, type PreparedImage } from './prepareImage';
+import { attempt } from '../save';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
@@ -78,7 +79,7 @@ export function CaptureSheet({
   const save = async () => {
     setBarShown(true);
     setPhase({ step: 'uploading', progress: 0 });
-    try {
+    const { failure } = await attempt(async () => {
       const image = await prepared.current!;
       const figure = getFigure();
       const photo = await api.upload(
@@ -97,14 +98,13 @@ export function CaptureSheet({
       );
       setPhase({ step: 'saved', photo });
       onSaved?.();
-    } catch (err) {
-      setPhase({ step: 'failed', message: (err as Error).message });
-    }
+    });
+    if (failure) setPhase({ step: 'failed', message: failure.message });
   };
 
   const updatePose = async (photo: Photo) => {
     setPhase({ step: 'saved', photo, adjusted: 'saving' });
-    try {
+    const { failure } = await attempt(async () => {
       const figure = getFigure();
       const updated = await api.update(photo.id, {
         levelId: figure.levelId ?? null,
@@ -112,9 +112,8 @@ export function CaptureSheet({
       });
       setPhase({ step: 'saved', photo: updated, adjusted: 'saved' });
       onSaved?.();
-    } catch {
-      setPhase({ step: 'saved', photo, adjusted: 'failed' });
-    }
+    });
+    if (failure) setPhase({ step: 'saved', photo, adjusted: 'failed' });
   };
 
   const busy = phase.step === 'uploading';
