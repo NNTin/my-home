@@ -762,8 +762,9 @@ async function smoke(out, homeId) {
         await width.blur();
         await until(
           p,
-          'the bed to be 180.0 cm wide in its dimensions and its labels',
+          'the bed to be 180.0 cm wide in its dimensions, its labels and the address',
           () =>
+            new URLSearchParams(window.location.search).has('p') &&
             document.querySelector('.piece-dimensions dd')?.textContent === '180.0 cm' &&
             [...document.querySelectorAll('.dimension-label')].some(
               (label) => label.textContent === '180.0 cm',
