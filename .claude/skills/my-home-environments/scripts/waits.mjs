@@ -92,13 +92,17 @@ export const chunkLoaded = (page, chunk, { timeout = TIMEOUT.APPEARS } = {}) =>
     { timeout },
   );
 
-export const figureCondition = (predicate, arg = null) => `(() => {
-  const state = {};
-  return () => {
+let conditions = 0;
+
+export function figureCondition(predicate, arg = null) {
+  conditions += 1;
+  const key = JSON.stringify(`__figureCondition${process.pid}.${conditions}`);
+  return `(() => {
+    const state = (globalThis[${key}] ??= {});
     const figure = (${readFigure})();
     return figure !== undefined && (${predicate})(figure, ${JSON.stringify(arg)}, state);
-  };
-})()`;
+  })()`;
+}
 
 export function figureAt(page, what, predicate = () => true, arg = null, options = {}) {
   const expression = `(() => {
