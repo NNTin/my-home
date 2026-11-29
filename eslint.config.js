@@ -16,7 +16,7 @@ const PAGE_GLOBALS = {
   'catalog-smoke.mjs': ['document', 'window', 'caches'],
   'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent', 'document'],
   'overlay-shots.mjs': ['document'],
-  'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext'],
+  'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext', 'MutationObserver'],
   'scene.mjs': ['document', 'window'],
   'screenshot.mjs': ['document'],
   'visual-diff.mjs': ['Image', 'ImageData', 'document'],

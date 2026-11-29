@@ -69,8 +69,24 @@ const PARTS = [
   ...DEVICES.flatMap((device) => [`frames-${device}`, `textures-${device}`, `views-${device}`]),
 ];
 
+function traceStates() {
+  window.__stateLog = [];
+  new MutationObserver((changes) => {
+    for (const change of changes)
+      window.__stateLog.push({
+        t: Math.round(performance.now()),
+        name: change.attributeName.slice('data-app-'.length),
+        value: document.documentElement.getAttribute(change.attributeName),
+      });
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-app-view', 'data-app-tier'],
+  });
+}
+
 function countDraws() {
   window.__draws = 0;
+  window.__drawAt = [];
   for (const name of [
     'drawElements',
     'drawArrays',
@@ -80,6 +96,8 @@ function countDraws() {
     const original = WebGL2RenderingContext.prototype[name];
     WebGL2RenderingContext.prototype[name] = function (...args) {
       window.__draws++;
+      const now = performance.now();
+      if (now - (window.__drawAt.at(-1) ?? -Infinity) > 4) window.__drawAt.push(now);
       return original.apply(this, args);
     };
   }
@@ -880,6 +898,7 @@ async function smoke(out, homeId) {
       isMobile: true,
       deviceScaleFactor: 2,
     });
+    await context.addInitScript(traceStates);
     await context.addInitScript(countDraws);
     await context.route('**/*', async (route) => {
       const request = route.request();
@@ -977,15 +996,52 @@ async function smoke(out, homeId) {
             .filter(({ name }) => name.startsWith('data-app-'))
             .map(({ name, value }) => [name.slice('data-app-'.length), value]),
         );
-        return { draws: window.__draws, states, scene: scene && [scene.width, scene.height] };
+        return {
+          t: performance.now(),
+          draws: window.__draws,
+          states,
+          scene: scene && [scene.width, scene.height],
+        };
       }`,
     );
     const idle = watched.last.draws - watched.first.draws;
     const around = (seen) => JSON.stringify({ states: seen.states, scene: seen.scene });
+    const trace = idle
+      ? await page.evaluate(
+          ([from, to]) => {
+            const log = window.__stateLog ?? [];
+            const draws = (window.__drawAt ?? []).filter((t) => t >= from && t <= to);
+            return {
+              window: [Math.round(from), Math.round(to)],
+              draws: draws.map((t) => {
+                const settled = log
+                  .filter((e) => e.name === 'view' && e.value === 'settled' && e.t <= t)
+                  .at(-1);
+                const moving = log.some(
+                  (e) =>
+                    e.name === 'view' &&
+                    e.value === 'moving' &&
+                    e.t >= (settled?.t ?? 0) &&
+                    e.t <= t + 50,
+                );
+                return {
+                  at: Math.round(t - from),
+                  sinceSettled: settled ? Math.round(t - settled.t) : null,
+                  governorSawIt: moving,
+                };
+              }),
+              changes: log
+                .filter((e) => e.t >= from - 5000 && e.t <= to)
+                .map((e) => ({ ...e, at: e.t - Math.round(from) })),
+            };
+          },
+          [watched.first.t, watched.last.t],
+        )
+      : undefined;
     check(
       'the 3D view rests when nothing moves',
       idle === 0,
-      `${idle} draw calls in 2 s${idle ? `; from ${around(watched.first)} to ${around(watched.last)}` : ''}`,
+      `${idle} draw calls in 2 s${idle ? `; from ${around(watched.first)} to ${around(watched.last)}; trace ${JSON.stringify(trace)}` : ''}`,
     );
 
     const box = (selector) => page.locator(selector).first().boundingBox();
