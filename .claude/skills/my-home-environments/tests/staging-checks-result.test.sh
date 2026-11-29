@@ -80,9 +80,17 @@ check 'a push to main (production) passes' test "$code" -eq 0
 check 'saying the checks run on staging only' says 'on staging only'
 
 run TOKEN_SET=false
-check 'without the token: passes, as the shards do' test "$code" -eq 0
-check 'saying skipped, not passed' first_line '### Browser checks on staging: skipped, the secret NNTIN_BOT_TOKEN is not set'
-check 'with the warning' grep -q '::warning::The secret NNTIN_BOT_TOKEN is not set' "$work/out"
+check 'without the token, a pull request of ours fails: nothing was checked' test "$code" -eq 1
+check 'saying the secret is not set' first_line '### Browser checks on staging: FAILED, the secret NNTIN_BOT_TOKEN is not set'
+check 'naming where to set it' says '§ The secret `NNTIN_BOT_TOKEN`'
+check 'as an error' grep -q '::error::browser checks on staging: FAILED, the secret NNTIN_BOT_TOKEN is not set' "$work/out"
+run TOKEN_SET=false DEPENDABOT=true
+check "Dependabot's pull request gets no secrets: passes" test "$code" -eq 0
+check 'saying skipped, not passed' first_line "### Browser checks on staging: skipped, Dependabot's pull requests get no secrets"
+run TOKEN_SET=true DEPENDABOT=true
+check "Dependabot's pull request with the token is checked like any other" first_line '### Browser checks on staging: passed'
+run TOKEN_SET=false FORK=true PUBLISH=skipped DEPLOY=skipped CHECKS=skipped CHANNEL=
+check "a fork's pull request, which has no token either, passes" test "$code" -eq 0
 
 run DOCS_ONLY=true DOCS_FILES=$'docs/deployment.md\nAGENTS.md' PUBLISH=skipped DEPLOY=skipped CHECKS=skipped CHANNEL=
 check 'documentation only: passes, though nothing was deployed' test "$code" -eq 0
