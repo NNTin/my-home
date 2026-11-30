@@ -66,6 +66,12 @@ devices and older browser releases remain unverified, with capability-based fall
 | Signing identity | Dedicated production release key | Separate staging release key     |
 | Download entry   | `/downloads/android/latest.apk`  | `/downloads/android/latest.apk`  |
 
+The feasibility slice (§ 15) uses a third flavour that only the owner installs: application ID
+`xyz.nntin.myhome.feasibility`, launcher name "my-home Feasibility", intent scheme
+`myhome-feasibility`, the staging origin, and an owner-held feasibility key with its own statement
+entry. A different signing key under the staging application ID could never update in place to the
+release-signed staging app, so the two never share an ID; both install side by side.
+
 Use separate icons, storage, channel metadata and verification statements. A build cannot switch its
 origin at runtime. No staging certificate or package is authorized for production. Native releases are
 explicit releases; a PR push continues to update only the shared staging website.
@@ -228,8 +234,8 @@ XR coordinates, anchors and alignment are never restored as valid after a new XR
 | [Photo routes](../../apps/api/src/routes/photos.ts), [photo store](../../apps/api/src/db/photos.ts) | Idempotent ingest and additive pose/provenance storage                                                     |
 | Existing scene, catalogue, editor and save queue                                                    | Lazy AR view, reusable geometry/materials, placement validation and existing conflict handling             |
 
-Implement Android code as a separate app component in the monorepo, `apps/android` (Gradle, Kotlin, two
-product flavours), without a `package.json`, so pnpm, Vite and the web bundle never see it.
+Implement Android code as a separate app component in the monorepo, `apps/android` (Gradle, Kotlin, three
+product flavours: production, staging and feasibility), without a `package.json`, so pnpm, Vite and the web bundle never see it.
 
 ### 1a. Fit with the current architecture
 
@@ -393,9 +399,9 @@ middle of a device run. The independently pinned distribution service of § 12 s
 and the edge routes exactly `/.well-known/assetlinks.json` to that service without forward
 authentication. Its statements come from an owner-reviewed file per environment (package and public
 certificate fingerprints, neither a secret). Production's statements stay empty, and the path answers
-404, until the owner's production release adds the production fingerprint. Staging's list may also
-hold the fingerprint of an owner-held feasibility key (§ 15), removed when the staging release key
-ships.
+404, until the owner's production release adds the production fingerprint. Staging's statements
+also hold a separate entry for the feasibility flavour's package and key, removed only after the
+owner has uninstalled the feasibility app (§ 15).
 
 Native code validates the exact environment origin before opening a messaging channel. Fix source and
 target origin; verify the channel's initial web message. The page accepts a port only from a top-level
@@ -1021,10 +1027,18 @@ Use a **dedicated static APK distribution service per environment**, exposed at 
 `/downloads/android/` path behind the existing Authentik middleware. Package files and release metadata
 into a separate OCI image built only during a native release; publish it to the existing GHCR
 infrastructure. Pin its digest in an independent GitOps deployment, outside the frontend/API chart's
-ordinary digest-stamping path. The image and a small chart for it live in this repository; routing
-`/downloads/android/` to it, and the unauthenticated exception for `/.well-known/assetlinks.json`, are
-changes to the edge routes and Flux sources of the infrastructure repository, which the owner
-authorizes and applies. This avoids a new object-store dependency and prevents a web deployment
+ordinary digest-stamping path. The image's sources and a small chart for it live in this repository,
+code-owned (§ Signing, secrets and CI); routing `/downloads/android/` to it, and the unauthenticated
+exception for `/.well-known/assetlinks.json`, are changes to the edge routes and Flux sources of the
+infrastructure repository, which the owner authorizes and applies.
+
+The pin is the owner's. The digest of each environment's distribution image lives in that
+environment's Flux release in the infrastructure repository, and only the owner changes it; nothing
+in this repository and no workflow writes it. Pull request CI can push packages, so the image name
+alone proves nothing: the release workflow attaches a build-provenance attestation to the image, and
+before pinning a digest the owner verifies that its attestation names the release workflow of this
+repository at an `android-v*` tag (`gh attestation verify` with the signer workflow). "Promoting" a
+release means that owner change of the pin; Flux then serves the new image atomically. This avoids a new object-store dependency and prevents a web deployment
 from overwriting or removing the latest signed APK.
 
 The image contains the current and two previous signed APKs plus `release.json`. Versioned filenames
@@ -1056,22 +1070,27 @@ The repository is public, and pull request CI runs code from the branch. So:
   `android-production`, each with the owner as required reviewer. No other job and no repository-wide
   secret holds a key.
 - An approval gates that a job runs, not what it runs, and branches and tags are pushed by a bot
-  account. So both environments allow deployments only from `main` and from `android-v*` tags, and a
-  tag ruleset lets only the owner create, move or delete an `android-v*` tag. A native release is that
-  tag on a commit of `main`, approved by the owner in the environment.
+  account. So both environments allow deployments only from `android-v*` tags, never from `main` or
+  any branch, and the release workflow has no manual dispatch. A tag ruleset lets only the owner
+  create, move or delete an `android-v*` tag. A tag ruleset cannot require the tagged commit to be on
+  `main`, so the signing job first checks that it is an ancestor of `origin/main` and stops otherwise.
 - Build and signing are separate jobs. The build job has no secret and produces an unsigned APK, since
   Gradle runs plugin and dependency code. The signing job checks out no build code: it downloads the
   unsigned artifact, installs one fixed Android build-tools version and verifies its archive's SHA-256
   before running `apksigner`, verifies the output certificate's fingerprint against the one recorded
   for that environment, and only then publishes the APK, `release.json` and the distribution image.
-- The signing job's own steps are code too, and pull requests reach `main` through the bot. So the
-  release workflow, every script it runs, the asset-link statements, the accepted context public keys
-  and `.github/CODEOWNERS` itself are owned by the owner in `CODEOWNERS`, and a `main` ruleset requires
-  a code-owner review for them; the bot cannot approve its own change. Every action the release
-  workflow uses is pinned by full commit SHA. Setting the ruleset is an owner step.
-- Before approving each release, the owner reviews the diff of those owner-reviewed paths since the
-  last `android-v*` tag.
-- Pull request CI builds and tests both flavours unsigned, or with a throwaway key generated in the
+- Every job's steps are code, any workflow on `main` could name an environment, and pull requests
+  reach `main` through the bot. So the owner owns in `CODEOWNERS`, and a `main` ruleset requires a
+  code-owner review for: all of `.github/workflows/**` and `.github/actions/**`; all of `apps/android/**`
+  (the Kotlin that verifies `keyId`, signatures, nonces, origins and file handles, the Gradle build
+  scripts, the version catalogue, the Gradle wrapper with a pinned `distributionSha256Sum`, and Gradle
+  dependency verification metadata); the asset-link statement files and accepted context public keys;
+  the distribution image's sources and chart; and `.github/CODEOWNERS` itself. The bot cannot approve
+  its own change, so every native or workflow pull request waits for the owner's review. Every action
+  the release workflow uses is pinned by full commit SHA. Setting the ruleset is an owner step.
+- Before approving each release, the owner reviews the diff of all those owner-reviewed paths since
+  the last `android-v*` tag.
+- Pull request CI builds and tests every flavour unsigned, or with a throwaway key generated in the
   job; such an APK is never published, offered in Tools or listed in `assetlinks.json`.
 - CI fails on a keystore or key property file in the tree (`*.jks`, `*.keystore`, `*.p12`, signing
   property files), and on a built APK whose resources or build configuration carry anything beyond the
@@ -1133,6 +1152,7 @@ no camera frame, photo or screen recording of the home goes into git or GitHub.
 | Authentication         | Staging root redirects anonymously; real S23 GitHub/Authentik login succeeds in Chrome; expired login preserves drafts; account switch hides them, including browser-storage records written on companion loss; a context with a reused or foreign nonce, unknown `keyId` or bad signature is refused; a wrong phone clock does not break binding |
 | Asset links            | Deploying an older or foreign branch to staging leaves `/.well-known/assetlinks.json` unchanged and the staging app verified                                                                                                                                                                                                                      |
 | Download               | Tools uses document navigation; correct MIME/hash/signature/version; no SPA fallback; both apps install together and update in place                                                                                                                                                                                                              |
+| Release integrity      | A job naming an Android environment from `main`, a branch or a tag off `main` gets no key; the pinned distribution digest carries the release workflow's attestation                                                                                                                                                                              |
 | Native camera          | Rear camera, supported controls, refusal/revocation, camera already busy, rotation, cancellation and return after Chrome/process reclamation                                                                                                                                                                                                      |
 | AR features            | Both experiences work on S23; required features fail clearly; optional depth/camera access are reported honestly                                                                                                                                                                                                                                  |
 | AR photo               | Saved clean camera image includes real camera pixels, matched view pose/projection and roll; shutter/review leave session/alignment intact                                                                                                                                                                                                        |
@@ -1167,19 +1187,20 @@ numbers have been measured as part of this document.
 The work lands as five large pull requests. Steps marked **owner** are done by the owner only and are
 never faked, simulated or worked around; a pull request that needs one waits for it.
 
-1. **Feasibility slice.** `apps/android` with both flavours, the TWA launcher and MessagePort channel,
+1. **Feasibility slice.** `apps/android` with its three flavours, the TWA launcher and MessagePort channel,
    the nonce-launched CameraX activity with a minimal ledger, the `native` bridge client, the
    `android-measure` page with WebXR camera-frame readback under a Sakuga DOM overlay, the Android CI
    job and the Kotlin comment/format checks. Also the first distribution service: its image and chart
    serving only the asset-link statements, the owner-reviewed statement files, `CODEOWNERS` for the
-   owner-reviewed paths, and the release workflow that publishes that image from an `android-v*` tag.
-   CI produces the staging flavour unsigned. **Owner:** sets the `main` code-owner ruleset, the
-   `android-v*` tag ruleset and the environment branch rules; creates a feasibility key off the
-   repository and reviews the statement file that lists its public fingerprint; tags and approves the
-   first distribution release; routes `/.well-known/assetlinks.json` (and later `/downloads/android/`)
-   to the service and adds its Flux source in the infrastructure repository; signs the unsigned APK
-   locally with `apksigner`, installs it on the S23 and pastes the measure page's results, including
-   the reconnect after a companion process kill and the edge's answer to an expired API request.
+   owner-reviewed paths, and the release workflow that publishes and attests that image from an
+   `android-v*` tag. CI produces the feasibility flavour unsigned. **Owner:** sets the `main`
+   code-owner ruleset, the `android-v*` tag ruleset and the tag-only environment rules; creates a
+   feasibility key off the repository and reviews the statement entry for the feasibility package;
+   tags and approves the first distribution release, verifies its attestation and pins its digest in
+   the infrastructure repository; routes `/.well-known/assetlinks.json` (and later
+   `/downloads/android/`) to the service; signs the unsigned feasibility APK locally with
+   `apksigner`, installs it on the S23 and pastes the measure page's results, including the reconnect
+   after a companion process kill and the edge's answer to an expired API request.
    The device run follows the merge, on staging. A failing capability revises this specification
    before step 2.
 2. **Server and web contracts.** `@my-home/shared/android`, the principal in the actor resolver, the
@@ -1191,8 +1212,10 @@ never faked, simulated or worked around; a pull request that needs one waits for
 3. **Distribution and Tools.** APKs and `release.json` in the distribution image, the separate build
    and signing jobs, and the Tools download, version and update entries.
    **Owner:** the staging release key and environment secret; the `/downloads/android/` route;
-   approving the first staging APK release, then replacing the feasibility fingerprint in staging's
-   statement file with the release key's.
+   approving the first staging APK release and pinning its attested distribution digest. The
+   release-signed staging app installs beside the feasibility app. Later, the owner exports any
+   feasibility captures they want, uninstalls the feasibility app, and only then removes its
+   statement entry.
 4. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
    CameraX controls, orientation, review/export/share, haptics, thermal state and every recovery row
    of § 6, with account isolation.
