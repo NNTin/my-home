@@ -318,6 +318,7 @@ describe('catalog', () => {
     expect(allowed({ above: 0, why: 'None.' })).toThrow(/"above" must be a positive length/);
     expect(allowed({ front: Number.NaN, why: 'None.' })).toThrow(/"front" must be a positive/);
     expect(allowed({ nominal: 1, why: 'All of it.' })).toThrow(/"nominal" is a fraction/);
+    expect(allowed({ clearance: -0.01, why: 'A gap.' })).toThrow(/"clearance" must be a positive/);
     expect(allowed({ toFloor: true, why: 'A drape.' })).toThrow(/only a piece in a wall opening/);
     expect(allowed({ toFloor: true, why: 'A drape.' }, window)).not.toThrow();
     expect(allowed({ nominal: 0.05, why: 'A grown shape.' })).not.toThrow();

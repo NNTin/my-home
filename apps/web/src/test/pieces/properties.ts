@@ -8,9 +8,18 @@ import type {
 } from '../../catalog/types';
 import type { Vec3 } from '../../geom/types';
 import type { PieceCase } from './cases';
+import { boxesApart, gapBetween, gapToMount, measured, touching } from './contact';
 import { AXES, AXIS_NAMES, boundsOf, reach, type Bounds, type Span } from './extent';
 
-export const PROPERTIES = ['builds', 'inside', 'dimensions', 'emitters', 'sections'] as const;
+export const PROPERTIES = [
+  'builds',
+  'inside',
+  'attached',
+  'slits',
+  'dimensions',
+  'emitters',
+  'sections',
+] as const;
 export type Property = (typeof PROPERTIES)[number];
 
 export interface Finding {
@@ -23,6 +32,9 @@ export interface Finding {
 export const TOLERANCE = 1e-6;
 export const LABEL = 0.0005;
 export const REVEAL = 0.006;
+export const TOUCH = 0.0001;
+export const SLIT = 0.02;
+export const FACING = 0.005;
 
 const mm = (metres: number) => `${(metres * 1000).toFixed(1)} mm`;
 const at = (metres: number) => metres.toFixed(4);
@@ -164,6 +176,71 @@ function inside(type: CatalogType, c: PieceCase, parts: Part[], findings: Findin
   });
 }
 
+const overlap = ([aLow, aHigh]: Span, [bLow, bHigh]: Span) =>
+  Math.min(aHigh, bHigh) - Math.max(aLow, bLow);
+
+function contact(type: CatalogType, { ctx }: PieceCase, parts: Part[], findings: Finding[]) {
+  const all = measured(parts);
+  const count = all.length;
+  const name = (i: number) => `part ${i} (${parts[i]!.role}, ${parts[i]!.shape})`;
+  const toMount = all.map((part) => gapToMount(type, ctx, part));
+  const attached = toMount.map((gap) => gap <= TOUCH);
+  const queue = attached.flatMap((is, i) => (is ? [i] : []));
+  for (let next = queue.pop(); next !== undefined; next = queue.pop())
+    for (let i = 0; i < count; i++)
+      if (!attached[i] && touching(all[next]!, all[i]!, TOUCH)) {
+        attached[i] = true;
+        queue.push(i);
+      }
+  for (let i = 0; i < count; i++) {
+    if (attached[i]) continue;
+    let [nearest, apart] = [-1, Infinity];
+    for (let j = 0; j < count; j++) {
+      if (!attached[j]) continue;
+      const boxes = boxesApart(all[i]!, all[j]!);
+      if (boxes < apart) [nearest, apart] = [j, boxes];
+    }
+    const gap = nearest < 0 ? Infinity : gapBetween(all[i]!, all[nearest]!);
+    const [near, by] =
+      gap < toMount[i]! ? [gap, name(nearest)] : [toMount[i]!, 'what the piece is mounted on'];
+    findings.push({
+      property: 'attached',
+      subject: `${parts[i]!.role} floats`,
+      by: near,
+      what: `${name(i)} floats: nothing it touches leads to what the piece is mounted on, and it is ${mm(near)} from ${by}`,
+    });
+  }
+  const meant = type.allowance?.clearance;
+  for (let i = 0; i < count; i++)
+    for (let j = 0; j < count; j++) {
+      if (i === j || parts[i]!.role === 'leaf' || parts[j]!.role === 'leaf') continue;
+      const [under, over] = [all[i]!.bounds, all[j]!.bounds];
+      const gap = over[1][0] - under[1][1];
+      if (!(gap > TOUCH && gap < SLIT)) continue;
+      if (meant !== undefined && Math.abs(gap - meant) <= TOUCH) continue;
+      const facing: Span[] = [0, 2].map((axis) => [
+        Math.max(under[axis]![0], over[axis]![0]),
+        Math.min(under[axis]![1], over[axis]![1]),
+      ]);
+      if (facing.some(([low, high]) => high - low < FACING)) continue;
+      const filled = all.some(
+        ({ bounds }, k) =>
+          k !== i &&
+          k !== j &&
+          overlap(bounds[0], facing[0]!) > TOUCH &&
+          overlap(bounds[2], facing[1]!) > TOUCH &&
+          overlap(bounds[1], [under[1][1], over[1][0]]) > TOUCH,
+      );
+      if (filled) continue;
+      findings.push({
+        property: 'slits',
+        subject: `${parts[j]!.role} over ${parts[i]!.role}`,
+        by: gap,
+        what: `${name(j)} is ${mm(gap)} over ${name(i)} with nothing between them: a slit`,
+      });
+    }
+}
+
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 function dimensions(
@@ -270,6 +347,7 @@ export function findingsOf(type: CatalogType, module: PieceModule, c: PieceCase)
   const findings: Finding[] = [];
   const built = build(module, c, findings);
   inside(type, c, built.parts, findings);
+  contact(type, c, built.parts, findings);
   dimensions(type, c, built.lines, built.parts, findings);
   emitters(type, c, built.emitters, findings);
   sections(type, c, built.shapes, findings);

@@ -169,6 +169,10 @@ export const storageShelf = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: {
+    clearance: 0.0125,
+    why: 'A bin hangs on its runners, clear of the board over it.',
+  },
 });
 
 export const diningTable = defineType({

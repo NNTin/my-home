@@ -54,7 +54,7 @@ function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | 
   if (allowance.why.trim() === '') return 'an allowance says why';
   const reaches = ALLOWANCE_LENGTHS.filter((side) => allowance[side] !== undefined);
   if (reaches.length === 0 && !allowance.toFloor && allowance.nominal === undefined)
-    return 'an allowance allows something: a side, the floor, an emitter or a nominal size';
+    return 'an allowance allows something: a side, the floor, an emitter, a clearance or a nominal size';
   const bad = reaches.find((side) => !(Number.isFinite(allowance[side]) && allowance[side]! > 0));
   if (bad) return `allowance "${bad}" must be a positive length in metres`;
   if (allowance.nominal !== undefined && !(allowance.nominal > 0 && allowance.nominal < 1))

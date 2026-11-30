@@ -26,10 +26,19 @@ export interface Allowance {
   toFloor?: true;
   emitter?: number;
   nominal?: number;
+  clearance?: number;
   why: string;
 }
 
-export const ALLOWANCE_LENGTHS = ['sides', 'above', 'below', 'front', 'back', 'emitter'] as const;
+export const ALLOWANCE_LENGTHS = [
+  'sides',
+  'above',
+  'below',
+  'front',
+  'back',
+  'emitter',
+  'clearance',
+] as const;
 
 export interface CatalogType {
   id: TypeId;

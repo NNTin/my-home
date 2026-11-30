@@ -148,6 +148,11 @@ const placed: PieceCase = {
 const said = (type: CatalogType, module: PieceModule, c = placed) =>
   findingsOf(type, module, c).map((f) => `${f.property}: ${f.what}`);
 
+const joined = (parts: ReturnType<typeof box>[]) =>
+  findingsOf(cube(), piece({ parts: () => parts }), placed)
+    .map((f) => f.property)
+    .filter((property) => property === 'attached' || property === 'slits');
+
 describe('the properties of a piece', () => {
   it('finds nothing on a piece that is its size', () => {
     expect(said(cube(), piece({}))).toEqual([]);
@@ -209,8 +214,9 @@ describe('the properties of a piece', () => {
     const fronts = (gap: number) =>
       piece({
         parts: () => [
-          box([0, 0.25 - gap / 4, 0], [1, 0.5 - gap / 2, 1], '#000000', 'leaf'),
-          box([0, 0.75 + gap / 4, 0], [1, 0.5 - gap / 2, 1], '#000000', 'leaf'),
+          box([0, 0.5, -0.05], [1, 1, 0.9], '#000000', 'body'),
+          box([0, 0.25 - gap / 4, 0.45], [1, 0.5 - gap / 2, 0.1], '#000000', 'leaf'),
+          box([0, 0.75 + gap / 4, 0.45], [1, 0.5 - gap / 2, 0.1], '#000000', 'leaf'),
         ],
         dimensions: () => [dimension([0.5, 0, 0.5], [0.5, 0.5, 0.5], 0.5, 'Lower door')],
       });
@@ -224,6 +230,65 @@ describe('the properties of a piece', () => {
     const bush = piece({ parts: () => [box([0, 0.48, 0], [1, 0.96, 1], '#000000', 'body')] });
     expect(said(cube(), bush)).toHaveLength(1);
     expect(said(cube({ nominal: 0.05, why: 'A grown shape.' }), bush)).toEqual([]);
+  });
+
+  it('attached: a part that nothing leads to the floor from, however near', () => {
+    const legs = box([0, 0.2, 0], [1, 0.4, 1], '#000000', 'frame');
+    const top = (gap: number) => box([0, 0.7 + gap / 2, 0], [1, 0.6 - gap, 1], '#000000', 'board');
+    expect(said(cube(), piece({ parts: () => [legs, top(0)] }))).toEqual([]);
+    expect(said(cube(), piece({ parts: () => [legs, top(0.03)] }))).toEqual([
+      'attached: part 1 (board, box) floats: nothing it touches leads to what the piece is mounted on, and it is 30.0 mm from part 0 (frame, box)',
+    ]);
+    const lamp = box([0, 0.9, 0], [0.2, 0.2, 0.2], '#000000', 'detail');
+    const shade = box([0, 0.75, 0], [0.4, 0.1, 0.4], '#000000', 'detail');
+    expect(joined([legs, top(0), lamp, shade])).toEqual([]);
+    expect(joined([legs, lamp, shade])).toEqual(['attached', 'attached']);
+  });
+
+  it('attached: a leaning part is measured as it is drawn, not by its box', () => {
+    const seat = box([0, 0.2, 0], [1, 0.4, 1], '#000000', 'body');
+    const back = (lift: number) =>
+      tilted(box([0, 0.7 + lift, -0.3], [1, 0.6, 0.1], '#000000', 'body'), -0.3);
+    const lowest = boundsOf(back(0))[1][0];
+    expect(lowest).toBeLessThan(0.4);
+    expect(joined([seat, back(0)])).toEqual([]);
+    expect(joined([seat, back(0.41 - lowest)])).toEqual(['attached', 'slits']);
+    expect(joined([seat, back(0.45 - lowest)])).toEqual(['attached']);
+  });
+
+  it('attached: a wall piece hangs on its wall, a piece that stands at a wall may lean on it', () => {
+    const hung = { ...cube(), mounting: 'wall' as const, elevation: 1.3 };
+    const cabinet = (off: number) =>
+      piece({ parts: () => [box([0, 0.5, off / 2], [1, 1, 1 - off], '#000000', 'body')] });
+    expect(said(hung, cabinet(0))).toEqual([]);
+    expect(said(hung, cabinet(0.02)).map((line) => line.slice(0, 8))).toEqual(['attached']);
+    const rail = piece({
+      parts: () => [solid, box([0, 1.5, -0.45], [0.1, 0.4, 0.1], '#000000', 'detail')],
+    });
+    const tall = { above: 1, why: 'A rail on the wall.' };
+    expect(said(cube(tall), rail).map((line) => line.slice(0, 8))).toEqual(['attached']);
+    expect(said({ ...cube(tall), snapping: { wall: 'back' } }, rail)).toEqual([]);
+  });
+
+  it('slits: one part just over another, unless a part is between, one is a front, or it is the declared clearance', () => {
+    const base = box([0, 0.2, 0], [1, 0.4, 1], '#000000', 'body');
+    const side = box([0.45, 0.5, 0], [0.1, 1, 1], '#000000', 'body');
+    const lid = (gap: number, role: 'body' | 'leaf' = 'body') =>
+      box([-0.05, 0.7 + gap / 2, 0], [0.9, 0.6 - gap, 1], '#000000', role);
+    const slits = (type: CatalogType, parts: ReturnType<typeof box>[]) =>
+      said(type, piece({ parts: () => parts })).filter((line) => line.startsWith('slits'));
+    expect(slits(cube(), [base, side, lid(0)])).toEqual([]);
+    expect(slits(cube(), [base, side, lid(0.008)])).toEqual([
+      'slits: part 2 (body, box) is 8.0 mm over part 0 (body, box) with nothing between them: a slit',
+    ]);
+    expect(slits(cube(), [base, side, lid(0.019)])).toHaveLength(1);
+    expect(slits(cube(), [base, side, lid(0.03)])).toEqual([]);
+    expect(slits(cube(), [base, side, lid(0.008, 'leaf')])).toEqual([]);
+    const filler = box([0, 0.404, 0], [0.5, 0.008, 0.5], '#000000', 'detail');
+    expect(slits(cube(), [base, side, lid(0.008), filler])).toEqual([]);
+    const hanging = { clearance: 0.0125, why: 'A bin hangs clear.' };
+    expect(slits(cube(hanging), [base, side, lid(0.0125)])).toEqual([]);
+    expect(slits(cube(hanging), [base, side, lid(0.008)])).toHaveLength(1);
   });
 
   it('emitters: a light outside the size, unless declared', () => {
