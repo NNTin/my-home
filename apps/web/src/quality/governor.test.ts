@@ -557,6 +557,28 @@ describe('stepping down (§3.4)', () => {
     expect(tiers.at(-1)).toBe('fast');
   });
 
+  it('a step down is not settled before the frame it asks for is drawn', () => {
+    const { governor, frame, advance, seen, loop, tiers } = setup({ setting: 'auto', ready: true });
+    frame(0);
+    advance(SETTLE_MS);
+    expect(loop.requests).toBe(1);
+    loop.requests = 0;
+    frame(0, undefined, SLOW_REFINE_MS + 1);
+    expect(loop.steps).toEqual(['fast']);
+    expect(loop.requests).toBe(1);
+    expect(governor.state).toBe('moving');
+    expect(seen).not.toContain('settled/beautiful');
+    advance(SETTLE_MS * 5);
+    expect(governor.state).toBe('moving');
+    loop.requests = 0;
+    frame(0);
+    advance(SETTLE_MS);
+    expect(loop.requests).toBe(0);
+    expect(tiers.at(-1)).toBe('fast');
+    expect(governor.state).toBe('settled');
+    expect(seen.at(-1)).toBe('settled/fast');
+  });
+
   it('a refined frame that compiled a shader steps nothing down', () => {
     const { governor, frame, advance, loop } = setup({ setting: 'auto', ready: true });
     frame(0);

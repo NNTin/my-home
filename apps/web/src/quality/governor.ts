@@ -80,6 +80,7 @@ export class FrameGovernor {
   private run: number[] = [];
   private frames = 0;
   private refining = false;
+  private owed = false;
   private drawing: { tier: Tier; at: number; refined: boolean } | undefined;
   private readonly draws = latestWins();
   private shown: Tier = 'fast';
@@ -168,6 +169,7 @@ export class FrameGovernor {
   }
 
   frameStarted(): Tier {
+    this.owed = false;
     this.draws.start();
     this.unsettle();
     const tier = this.tier();
@@ -203,7 +205,13 @@ export class FrameGovernor {
       return this.whenDrawn(
         () => {
           this.refinedMs = this.clock.now() - drawing.at;
-          if (!report.compiled && this.refinedMs > SLOW_REFINE_MS) this.stepTo('fast');
+          const slow = !report.compiled && this.refinedMs > SLOW_REFINE_MS;
+          if (slow && this.stepDown && this.loop?.requestFrame) {
+            this.stepTo('fast');
+            this.owed = true;
+            this.loop.requestFrame();
+            return this.armSettle();
+          }
           this.settle();
         },
         () => this.armSettle(),
@@ -252,7 +260,7 @@ export class FrameGovernor {
   private armSettle() {
     this.settling.start().after(SETTLE_MS, () => {
       if (this.moving) return;
-      if (this.loop?.framePending()) return this.armSettle();
+      if (this.owed || this.loop?.framePending()) return this.armSettle();
       this.lastCounted = false;
       this.run = [];
       if (
