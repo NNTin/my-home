@@ -2,7 +2,6 @@ import { catalog, defaultParams, type CatalogType } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { casesOf, seededCase, type PieceCase } from '../test/pieces/cases';
 import { findingsOf, PROPERTIES, type Finding, type Property } from '../test/pieces/properties';
-import { UNFIXED } from '../test/pieces/unfixed';
 import { pieces } from './registry';
 
 interface Failure extends Finding {
@@ -37,29 +36,17 @@ const told = (type: CatalogType, property: Property, failures: Failure[]) =>
 
 describe.each(catalog.types.map((type) => [type.id, type] as const))(
   '%s over its parameter range',
-  (id, type) => {
+  (_id, type) => {
     let all: Failure[] | undefined;
     it.each(PROPERTIES)('%s', (property) => {
       all ??= failuresOf(type);
       const failures = all.filter((f) => f.property === property);
-      if (UNFIXED[id]?.includes(property))
-        expect(
-          failures.length,
-          `${id} keeps "${property}" now: take it off the list in test/pieces/unfixed.ts`,
-        ).toBeGreaterThan(0);
-      else expect(failures.length, told(type, property, failures)).toBe(0);
+      expect(failures.length, told(type, property, failures)).toBe(0);
     });
   },
 );
 
 describe('the cases of the property test', () => {
-  it('lists only catalogue types and properties as not fixed yet', () => {
-    for (const [id, properties] of Object.entries(UNFIXED)) {
-      expect(catalog.get(id), id).toBeDefined();
-      for (const property of properties) expect(PROPERTIES, id).toContain(property);
-    }
-  });
-
   it.each(catalog.types.map((type) => [type.id, type] as const))(
     '%s: the same cases every run, and a seed gives its case again',
     (_id, type) => {

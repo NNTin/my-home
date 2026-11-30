@@ -177,6 +177,22 @@ export const inFrontOf = (back: Part | number, part: Part): Part =>
 export const behind = (ahead: Part | number, part: Part): Part =>
   moved(part, 2, (typeof ahead === 'number' ? ahead : backOf(ahead)) - part.size[2] / 2);
 
+export function leaningBack(part: Part, lean: number, top: number, back: number): Part {
+  const [, length, thickness] = square(part).size;
+  const [sin, cos] = [Math.sin(lean), Math.cos(lean)];
+  return tilted(
+    {
+      ...part,
+      center: [
+        part.center[0],
+        top - (length / 2) * cos - (thickness / 2) * sin,
+        back + (length / 2) * sin + (thickness / 2) * cos,
+      ],
+    },
+    -lean,
+  );
+}
+
 export function endUnder(top: number, from: number, rake: number, gauge: number): number {
   let end = top - gauge / 2;
   for (let i = 0; i < 6; i++)

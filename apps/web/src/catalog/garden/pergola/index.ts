@@ -16,6 +16,7 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 
 const BEAM = 0.12;
 const RAFTER = 0.05;
+const BEDDED = 0.005;
 const WAVE = { pitch: 0.15, rise: 0.012 };
 
 export default definePiece({
@@ -40,13 +41,14 @@ export default definePiece({
       box([0, front - BEAM / 2, zPost], [w, BEAM, post], beam, 'frame', material),
       box([0, h - BEAM / 2, -d / 2 + 0.03], [w, BEAM, 0.06], beam, 'frame', material),
     );
+    const lift = Math.min(RAFTER / 2, RAFTER * 0.8 * Math.cos(slope) - BEDDED);
     const rafters = Math.max(2, Math.round(w / 0.8) + 1);
     for (let i = 0; i < rafters; i++) {
       const x = -w / 2 + RAFTER / 2 + ((w - RAFTER) * i) / (rafters - 1);
       parts.push(
         tilted(
           box(
-            [x, (h + front) / 2 + RAFTER / 2, 0],
+            [x, (h + front) / 2 + lift, 0],
             [RAFTER, RAFTER * 1.6, run],
             timber,
             'frame',
@@ -79,7 +81,7 @@ export default definePiece({
   },
   dimensions: (values) => {
     const { width: w, depth: d } = sizeOf(values);
-    const front = numberParam(values, 'frontHeight');
+    const front = Math.min(numberParam(values, 'frontHeight'), sizeOf(values).height);
     return [
       ...furnitureDimensions(values),
       dimension([w / 2, 0, d / 2], [w / 2, front, d / 2], front, 'Height at the posts'),

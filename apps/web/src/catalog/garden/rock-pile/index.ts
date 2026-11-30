@@ -39,12 +39,22 @@ export default definePiece({
       for (let i = 0; i < across; i++) {
         for (let j = 0; j < deep; j++) {
           const r = jitter(seed++);
-          const sx = (lw / across) * (0.8 + 0.2 * r);
-          const sz = (ld / deep) * (0.75 + 0.25 * jitter(seed++));
-          const sy = layer * (0.8 + 0.35 * jitter(seed++));
-          const x = -lw / 2 + (lw / across) * (i + 0.5) + (r - 0.5) * 0.04;
-          const z = -ld / 2 + (ld / deep) * (j + 0.5);
+          const deepness = jitter(seed++);
+          const tallness = jitter(seed++);
           const turn = (jitter(seed++) - 0.5) * 0.9;
+          const [cw, cd] = [lw / across, ld / deep];
+          const [sin, cos] = [Math.abs(Math.sin(turn)), Math.cos(turn)];
+          const [wide, long] = [cw * (0.8 + 0.2 * r), cd * (0.75 + 0.25 * deepness)];
+          const fit = Math.min(1, cw / (wide * cos + long * sin), cd / (wide * sin + long * cos));
+          const [sx, sz] = [wide * fit, long * fit];
+          const [spanX, spanZ] = [sx * cos + sz * sin, sx * sin + sz * cos];
+          const first = i === 0 && j === 0;
+          const sy =
+            l === layers - 1
+              ? layer * (first ? 1 : 0.8 + 0.2 * tallness)
+              : layer * (1 + 0.1 * tallness);
+          const x = -lw / 2 + cw * i + (i === 0 ? spanX / 2 : cw - spanX / 2);
+          const z = -ld / 2 + cd * j + (j === 0 ? spanZ / 2 : cd - spanZ / 2);
           const y0 = l * layer;
           const tone = shade(color, (r - 0.5) * 0.3);
           parts.push(

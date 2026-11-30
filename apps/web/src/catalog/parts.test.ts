@@ -12,6 +12,7 @@ import {
   endUnder,
   frontOf,
   inFrontOf,
+  leaningBack,
   onTopOf,
   plank,
   rod,
@@ -102,6 +103,21 @@ describe('joins', () => {
     expect(() => topOf(plank([0, 0, 0], [1, 0.02, 0.2], '#000000', 'board'))).toThrow(
       /neither turned nor tilted/,
     );
+  });
+});
+
+describe('a board that leans back', () => {
+  it.each([0.2, 0.6, 1.1])('ends at the height and at the back asked for: lean %f', (lean) => {
+    const stay = leaningBack(
+      box([0.4, 0, 0], [0.04, 0.5, 0.03], '#000000', 'frame'),
+      lean,
+      0.9,
+      -0.3,
+    );
+    const { min, max } = boundsOf([stay]);
+    expect(max[1]).toBeCloseTo(0.9, 9);
+    expect(min[2]).toBeCloseTo(-0.3, 9);
+    expect(stay.center[0]).toBe(0.4);
   });
 });
 

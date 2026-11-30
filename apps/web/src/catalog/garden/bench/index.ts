@@ -1,5 +1,5 @@
 import { wood } from '../../cabinet';
-import { box, colorParam, numberParam, plank, shade, tilted } from '../../parts';
+import { box, colorParam, leaningBack, numberParam, plank, shade, tilted } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../../furniture/size';
@@ -7,6 +7,9 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 const SLAT = 0.025;
 const LEG = 0.06;
 const LEAN = 0.2;
+const RAIL = 0.06;
+const STAY = 0.03;
+const GAP = 0.015;
 
 export default definePiece({
   id: 'garden.bench',
@@ -16,38 +19,54 @@ export default definePiece({
     const { color, material } = wood(colorParam(values, 'color'));
     const legs = shade(color, -0.15);
     const back = h - seat;
-    const lean = Math.sin(LEAN) * back;
+    const [sin, cos] = [Math.sin(LEAN), Math.cos(LEAN)];
+    const post = (back + SLAT + RAIL / 2 - STAY * sin) / cos;
+    const rear = -d / 2 + post * sin + STAY * cos;
     const parts: Part[] = [];
     for (const sx of [-1, 1]) {
       const x = sx * (w / 2 - LEG);
       parts.push(
-        box([x, (seat - SLAT) / 2, d / 2 - LEG], [LEG, seat - SLAT, LEG], legs, 'frame', material),
-        box([x, (seat - SLAT) / 2, -d / 2 + LEG], [LEG, seat - SLAT, LEG], legs, 'frame', material),
-        box([x, seat - SLAT - 0.03, 0], [LEG * 0.6, 0.06, d - 3 * LEG], legs, 'frame', material),
-        tilted(
-          box(
-            [x, seat + back / 2 - 0.02, -d / 2 + 0.009 - lean / 2],
-            [LEG * 0.6, back - 0.02, 0.03],
-            legs,
-            'frame',
-            material,
-          ),
-          -LEAN,
+        box(
+          [x, (seat - SLAT) / 2, d / 2 - LEG / 2],
+          [LEG, seat - SLAT, LEG],
+          legs,
+          'frame',
+          material,
+        ),
+        box([x, (seat - SLAT) / 2, rear], [LEG, seat - SLAT, LEG], legs, 'frame', material),
+        box(
+          [x, seat - SLAT - RAIL / 2, (d / 2 + rear - LEG) / 2],
+          [LEG * 0.6, RAIL, d / 2 - rear],
+          legs,
+          'frame',
+          material,
+        ),
+        leaningBack(
+          box([x, 0, 0], [LEG * 0.6, post, STAY], legs, 'frame', material),
+          LEAN,
+          h,
+          -d / 2,
         ),
       );
     }
     const slats = 4;
-    const pitch = (d - 0.04) / slats;
+    const from = rear - LEG / 2;
+    const pitch = (d / 2 - from) / slats;
     for (let i = 0; i < slats; i++) {
-      const z = -d / 2 + 0.02 + pitch * (i + 0.5);
-      parts.push(plank([0, seat - SLAT / 2, z], [w, SLAT, pitch - 0.015], color, 'body', material));
+      const z = from + pitch * (i + 1) - (pitch - GAP) / 2;
+      parts.push(plank([0, seat - SLAT / 2, z], [w, SLAT, pitch - GAP], color, 'body', material));
     }
+    const face = -d / 2 + STAY * cos;
     for (let i = 0; i < 3; i++) {
-      const y = seat + 0.08 + ((back - 0.12) * (i + 0.5)) / 3;
+      const down = 0.06 + ((back - 0.14) * (i + 0.5)) / 3;
       parts.push(
         tilted(
           box(
-            [0, y, -d / 2 + 0.03 - (lean * (y - seat)) / back],
+            [
+              0,
+              h - STAY * sin - down * cos + (SLAT / 2) * sin,
+              face + down * sin + (SLAT / 2) * cos,
+            ],
             [w, 0.08, SLAT],
             color,
             'body',

@@ -18,14 +18,16 @@ export default definePiece({
     const house = h - 0.3;
     const legLength = Math.hypot(house * 0.75, spread / 2);
     const lean = Math.atan2(spread / 2, house * 0.75);
+    const [sin, cos] = [Math.sin(lean), Math.cos(lean)];
+    const reach = spread / 2 - (legLength / 2) * sin - (LEG / 2) * cos;
+    const rise = (legLength / 2) * cos + (LEG / 2) * sin;
     const parts: Part[] = [];
     for (let i = 0; i < 3; i++) {
       const turn = (i / 3) * 2 * Math.PI;
       const leg = tilted(box([0, 0, 0], [LEG, legLength, LEG], timber, 'post', material), lean);
-      const reach = spread / 4;
       parts.push({
         ...leg,
-        center: [Math.sin(turn) * reach, (house * 0.75) / 2, Math.cos(turn) * reach],
+        center: [Math.sin(turn) * reach, rise, Math.cos(turn) * reach],
         rotationY: turn + Math.PI,
       });
     }
@@ -45,8 +47,14 @@ export default definePiece({
   dimensions: (values) => {
     const { height: h } = sizeOf(values);
     const spread = numberParam(values, 'diameter');
+    const rear = -spread / 4 - (LEG / 2) * Math.sin(Math.PI / 3);
     return [
-      dimension([-spread / 2, 0, spread / 2], [spread / 2, 0, spread / 2], spread, 'Stand width'),
+      dimension(
+        [-spread / 2, 0, rear],
+        [-spread / 2, 0, spread / 2],
+        spread / 2 - rear,
+        'Stand, front to back',
+      ),
       dimension([spread / 2, 0, 0], [spread / 2, h, 0], h, 'Height'),
     ];
   },

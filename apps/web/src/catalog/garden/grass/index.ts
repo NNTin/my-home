@@ -6,6 +6,7 @@ import { roundDimensions, sizeOf } from '../../furniture/size';
 import { jitter } from '../random';
 
 const BLADES = 24;
+const BLADE = 0.004;
 
 const blade = (length: number): Vec2[] => [
   [-0.02, 0],
@@ -22,18 +23,23 @@ export default definePiece({
     const parts: Part[] = [
       cylinder([0, h * 0.08, 0], w * 0.4, h * 0.16, shade(color, -0.25), 'body'),
     ];
-    const fan = Math.atan2(w / 2, h);
     for (let i = 0; i < BLADES; i++) {
       const turn = ((i + jitter(i) * 0.5) / BLADES) * 6 * Math.PI;
-      const lean = i === 0 ? 0 : fan * (0.25 + 0.75 * jitter(i + 30));
-      const length = i === 0 ? h : h * (1 - 0.45 * (lean / fan) * (0.6 + 0.4 * jitter(i + 60)));
+      const out = i === 0 ? 0 : 0.25 + 0.75 * jitter(i + 30);
+      const tip: Vec2 = [(w / 2) * out, h * (1 - 0.45 * out * (0.6 + 0.4 * jitter(i + 60)))];
+      const lean = Math.atan2(tip[0], tip[1]);
+      const length = Math.hypot(tip[0], tip[1]);
       const [c, s] = [Math.cos(turn), Math.sin(turn)];
       const reach = (Math.sin(lean) * length) / 2;
       parts.push({
-        ...extrude([0, 0, 0], blade(length), 0.004, shade(color, (i % 4) * 0.05 - 0.05), 'detail'),
+        ...extrude([0, 0, 0], blade(length), BLADE, shade(color, (i % 4) * 0.05 - 0.05), 'detail'),
         rotationX: lean,
         rotationY: turn,
-        center: [s * reach, (Math.cos(lean) * length) / 2, c * reach],
+        center: [
+          s * reach,
+          (Math.cos(lean) * length) / 2 + (BLADE / 2) * Math.sin(lean),
+          c * reach,
+        ],
       });
     }
     return parts;

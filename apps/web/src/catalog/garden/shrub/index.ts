@@ -7,6 +7,7 @@ import { jitter } from '../random';
 
 const CLUMPS = 7;
 const FLOWERS = 14;
+const ROSE = 0.07;
 
 export default definePiece({
   id: 'garden.shrub',
@@ -32,18 +33,17 @@ export default definePiece({
       );
     if (String(values.flowers) === 'roses') {
       const flower = colorParam(values, 'flowerColor');
+      const rose = Math.min(ROSE, w * 0.15);
       for (let i = 0; i < FLOWERS; i++) {
         const c = clumps[i % CLUMPS]!;
         const a = c.a + (jitter(i) - 0.5) * 1.6;
         const out = c.radius * 0.93;
+        const [x, z] = [c.x + Math.cos(a) * out, c.z + Math.sin(a) * out];
+        const within = Math.min(1, (w / 2 - rose * Math.SQRT1_2) / Math.hypot(x, z));
         parts.push({
           ...box(
-            [
-              c.x + Math.cos(a) * out,
-              c.bottom + c.height * (0.2 + 0.4 * jitter(i + 50)),
-              c.z + Math.sin(a) * out,
-            ],
-            [0.07, 0.07, 0.07],
+            [x * within, c.bottom + c.height * (0.2 + 0.4 * jitter(i + 50)), z * within],
+            [rose, rose, rose],
             flower,
             'detail',
           ),

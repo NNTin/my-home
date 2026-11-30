@@ -161,6 +161,10 @@ export const grass = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'ellipse',
+  allowance: {
+    nominal: 0.15,
+    why: 'A grown shape: no blade points exactly along the line that is measured.',
+  },
 });
 
 export const hedge = defineType({
@@ -232,6 +236,10 @@ export const rockPile = defineType({
   },
   snapping: { wall: 'any' },
   footprint: 'rectangle',
+  allowance: {
+    nominal: 0.15,
+    why: 'A piled shape: the stones are turned, so their corners do not reach the stated size everywhere.',
+  },
 });
 
 export const steppingStone = defineType({

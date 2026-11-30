@@ -159,6 +159,8 @@ export default definePiece({
     along one axis until it meets the other part's face, or a height or depth given as a number; `topOf`,
     `bottomOf`, `frontOf` and `backOf` read a face. They take parts that are neither turned nor tilted, and
     throw for any other (the oven of `kitchen.base-cabinet` stands under the worktop, in front of the carcass).
+    `leaningBack(part, lean, top, back)` tilts a board back and places it so that its highest point is `top` and
+    its rearmost `back` (the back of `garden.bench`).
     `endUnder(top, from, rake, gauge)` is where the centre line of a leaning bar ends for its highest point to be
     `top` (the back posts of `furniture.chair`): never a constant that fits the default size only.
   - **A plan outline standing up:** `upright(outline, bottom, top, …)` takes `[x, z]` points in the piece's frame
@@ -274,9 +276,6 @@ allowance: { front: 0.03, why: 'The door handles.' },
 
 Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
 way to pass: no type can be left out of the test.
-
-`test/pieces/unfixed.ts` lists the types that broke a property when the test was added and are not corrected yet.
-The test fails when a listed type keeps the property, so the list only gets shorter; add nothing to it.
 
 ## Golden draw lists
 
