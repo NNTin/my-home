@@ -103,7 +103,9 @@ describe('phone layout', () => {
       act(() => lastScene!.onNotice!(message));
       expect(screen.getByText(message)).toBeVisible();
       const sceneWithNotice = lastScene;
-      act(() => vi.advanceTimersByTime(4_000));
+      act(() => {
+        vi.advanceTimersByTime(4_000);
+      });
       expect(screen.queryByText(message)).toBeNull();
       expect(lastScene).toBe(sceneWithNotice);
       act(() => lastScene!.onNotice!(message));
