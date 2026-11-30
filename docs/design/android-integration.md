@@ -28,7 +28,9 @@ glTF conversion pipeline, native GitHub OAuth client or general web-bundle updat
 
 The native camera activity uses a small Sakuga web control surface over its CameraX preview. That
 surface is a versioned frontend build artifact transferred by the authenticated page to the native
-cache before launch. It follows web deployments too; its transport is specified below.
+cache before launch. It follows web deployments too; its transport is specified below. That Android
+System WebView, inside the camera activity, is the only WebView of the design: the viewer itself always
+runs in the Chrome TWA (§ 2).
 
 ```mermaid
 flowchart LR
@@ -48,8 +50,9 @@ neither; its remote `server.url` option is [not intended for production](https:/
 
 Use maintained AndroidX Browser/Android Browser Helper, CameraX and WebKit releases, pinned in the
 Android build. Start with `minSdk = 35`. Target the stable Android SDK selected at implementation and
-record the exact toolchain in CI. Initial certified configuration: S23/API 35, current stable Chrome
-and Google Play Services for AR. Record the exact Chrome build in the acceptance evidence. Other
+record the exact toolchain in CI. Initial certified configuration: the S23 on the Android release it
+runs at acceptance (Android 15, API 35, or a later one), current stable Chrome and Google Play Services
+for AR. Record the exact Android, Chrome and AR service builds in the acceptance evidence. Other
 devices and older browser releases remain unverified, with capability-based fallbacks.
 
 ### Environments and release boundary
@@ -108,13 +111,21 @@ for native result recovery. Never put image bytes into intents, saved instance s
 | `WebControlBundle`  | Web release/hash, surface protocol, manifest, verified file hashes, complete/partial state                                                                                     |
 | `ArEditDraft`       | Existing placement ID/version or new type/params, model-space transform, home revision; never a resumable XR anchor                                                            |
 
-Ledger states are explicit: `prepared`, `capturing`, `persisting`, `ready`, `uploading`,
-`auth-required`, `retryable`, `uploaded`, `discarded`, `failed`. A cancelled operation without a photo
-is terminal. A cancelled review with a durable photo returns to `ready`; it does not delete that photo.
+Ledger states are explicit: `prepared`, `cancelled`, `capturing`, `persisting`, `ready`, `uploading`,
+`auth-required`, `retryable`, `refused`, `conflicted`, `uploaded`, `discarded`, `failed`. A cancelled
+operation without a photo is terminal. A cancelled review with a durable photo returns to `ready`; it
+does not delete that photo. `failed` means no complete image exists; it keeps only the record of the
+attempt and is cleared by dismissing it. `refused` means the API answered a definitive `refused` failure
+(§ 10): nothing was committed and the key was not consumed, so the user may correct the draft, which
+unfreezes it, and freeze it again under the same capture UUID. `conflicted` means a different upload
+already holds this capture UUID (a digest conflict): automatic retry stops and only export or explicit
+discard remain. `retryable`, `auth-required`, `refused` and `conflicted` drafts can also be discarded.
 
-Set initial configurable bounds: 24 KiB JSON envelopes, 12 KiB decoded transfer chunks, one in-flight
+Set initial configurable bounds: 160 KiB JSON envelopes, 96 KiB decoded transfer chunks, one in-flight
 chunk per transfer, 64 MiB per native file, 256 MiB total pending files, 4 MiB per control bundle and
-60 seconds to consume a prepared activity-launch operation. These are design limits, not measurements.
+60 seconds to consume a prepared activity-launch operation. These are design limits, not measurements:
+a chunk crosses Android IPC as a base64 string, so it stays far below the per-process Binder buffer,
+and the feasibility slice measures the round trip and sets the final chunk size.
 Never evict unsent photos to meet a quota. Reject a new capture when space cannot be reserved.
 Exclude pending files and their ledger from Android cloud backup/device transfer. Logout locks access
 to pending records; a different account cannot recover or export them. Explicit discard is the only
@@ -132,7 +143,7 @@ contracts through a separate shared entry so the normal viewer does not load the
 | Photo `poseRoll`, `poseProjectionMode` | Optional top-level roll in radians and `symmetric/capture` projection mode; default zero and symmetric for older photos; keep the existing strict nested `PhotoPose` shape unchanged |
 | Photo `capture`                        | Optional/null immutable provenance object, version 1; old top-level `Photo` readers ignore it                                                                                        |
 | `media.photo_ingests`                  | Principal ID, capture UUID, home ID, submitted image SHA-256, canonical metadata hash, photo ID and receipt; unique principal/capture key                                            |
-| Idempotent upload                      | Optional `Idempotency-Key` UUID on the existing photo POST; same key/content returns the original photo, different content returns conflict; receipt is read separately              |
+| Idempotent upload                      | Optional `Idempotency-Key` UUID on the existing photo POST; same key/content returns the original photo, different content is a `conflict`; receipt is read separately               |
 | `GET /api/android/ingests/:captureId`  | Authenticated receipt lookup, scoped to the current principal; supports lost-response recovery                                                                                       |
 
 Also add `userdata.placement_commands` and `GET /api/android/placement-commands/:commandId` for
@@ -141,6 +152,15 @@ the command, canonical request hash, resulting placement ID/version and original
 with the placement/history transaction. Repeating identical content returns that response without a
 second placement/history row; different content conflicts. No foreign key targets `public`.
 
+Both receipts are written by the one write module (`apps/api/src/write`): the placement command is a
+part of the same `versionedWrite` as the placement and its history row, and the photo ingest is an
+`insertIfAbsent` inside the photo store's `atomically` transaction. The module gains that receipt part
+once, with its test; no route or store opens a transaction or a conflict clause of its own. Every
+refusal is one of the existing typed failures built in `apps/api/src/core/errors.ts`: a different
+upload under a used key is a `conflict` (`conflicts: ['image']` or `['meta']`), an unknown receipt is
+`gone`, and a malformed or unsupported request is `refused` with its reason. No new status or kind is
+introduced, and no status literal appears outside that module.
+
 The photo POST retains the existing multipart `meta` and `image` parts. Add optional `poseRoll`,
 `poseProjectionMode` and `capture` fields to `CreatePhotoMeta`; advertise support in context. Responses remain `201` on
 creation and add `200` on an identical retry. Hash the submitted bytes before server image processing;
@@ -148,7 +168,8 @@ the server's re-encoded stored image has a different identity from the upload. I
 blobs, request fulfilment and ingest receipt atomically through the existing write/transaction layer.
 Always retrieve `{captureId, photoId, inputSha256, metadataSha256}` from the validated receipt lookup
 before native acknowledgement, including after a successful POST. No custom receipt header is needed.
-Set `meta.id` to the capture UUID. Never equate an arbitrary 409 with success.
+Set `meta.id` (already an optional UUID of `CreatePhotoMeta`) to the capture UUID. Never equate an
+arbitrary 409 with success. A refused upload commits nothing, so its key is not consumed.
 
 Add nullable provenance JSON, a roll column with default zero and a projection-mode column through
 expand-only, idempotent media migrations. Older APIs must still read and write after migration. Preserve the old nested pose
@@ -194,10 +215,25 @@ XR coordinates, anchors and alignment are never restored as valid after a new XR
 | [Photo routes](../../apps/api/src/routes/photos.ts), [photo store](../../apps/api/src/db/photos.ts) | Idempotent ingest and additive pose/provenance storage                                                     |
 | Existing scene, catalogue, editor and save queue                                                    | Lazy AR view, reusable geometry/materials, placement validation and existing conflict handling             |
 
-Implement Android code as a separate app component in the monorepo; keep native build tooling out of
-the Vite production graph. Place lazy Android web integration below its consumers under the existing
-import-layer rules, declare its lazy entries and bundle budgets, and update architecture documentation
-when implementation establishes those folders. This design does not add code or alter those rules.
+Implement Android code as a separate app component in the monorepo, `apps/android` (Gradle, Kotlin, two
+product flavours), without a `package.json`, so pnpm, Vite and the web bundle never see it.
+
+### 1a. Fit with the current architecture
+
+The integration adds no exception to a repository rule. Each new piece has one existing owner:
+
+| Rule of the repository                                           | How the integration meets it                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layers ([architecture.md](../architecture.md))                   | New `apps/web` folders, added to `tools/eslint/layers.mjs` and its table in the pull request that creates them: `native` (bridge protocol and channel) at layer 1; `outbox` (capture review, upload and reconciliation) at layer 8; `ar` and `android-measure` as lazy folders at layer 14     |
+| Lazy entries and budgets                                         | `ar/render-ar` and `android-measure/android-measure` are declared lazy entries with budgets in `apps/web/bundle-budget.json`; the camera-control surface is its own build entry with its own budget, never in the main chunk                                                                   |
+| Shared entries                                                   | Android-only schemas live behind a new entry `@my-home/shared/android`; the import rule, `layers.mjs` and the architecture page list it beside `./finish-listing`. The main index exports none of them                                                                                         |
+| The one write path                                               | Receipts and idempotency are parts of `apps/api/src/write` (§ Server additions); routes call stores                                                                                                                                                                                            |
+| The one save path ([userdata.md](../userdata.md))                | Photo upload, receipt reconciliation, pose correction and AR Save are writes handed to `apps/web/src/save` (`attempt`); the reconcile-before-retry rule is a function of that module, tested there once. AR Save never enters the 2D editor's `draftQueue`                                     |
+| Typed failures                                                   | `failureOf` in `apps/web/src/api/index.ts` stays the one place that names a failure. It gains `signed-out`: today an expired sign-in reaches the page as `offline` and is retried; API requests use `redirect: 'manual'`, and a redirect becomes `signed-out`, which stops and keeps the draft |
+| Scopes ([scope.md](../scope.md))                                 | The context refresh is `scope.every`, the MessagePort and `message` listeners are `scope.listen`, transfers and probes take `scope.signal`, and the XR session's frame callbacks are cancelled through `scope.onEnd`; no flag, counter or controller of its own                                |
+| Published states ([published-states.md](../published-states.md)) | `published/states.ts` gains `data-app-native` (`absent`, `binding`, `bound`, `lost`), `data-app-xr` (`checking`, `scanning`, `aligning`, `aligned`, `paused`) and `data-app-capture` (the ledger state of the draft on screen); tests and the measure page wait on them                        |
+| The house is fixed                                               | AR reads the model and writes only placements through the existing API. Alignment residuals are reported, never written to `home.json`, the seed or overrides; the floor plan stays as it is                                                                                                   |
+| No comments                                                      | The comments check covers `.kt`, `.kts` and the Android XML files, and the reference check covers them too; Kotlin is formatted and linted in CI                                                                                                                                               |
 
 The HUD remains Sakuga. Read [its instructions](../../packages/sakuga-vfx/AGENTS.md) before implementation.
 Use existing buttons, panels, sheets, sliders and badges. Android permission dialogs, Photo Picker,
@@ -253,13 +289,18 @@ Native code performs no authenticated API uploads in version 1. The TWA page upl
 same-origin session. This avoids assuming that [browser and WebView sessions are interchangeable](https://developer.android.com/develop/ui/views/layout/webapps/in-app-browsing-embedded-web)
 or that an arbitrary token is accepted by [Authentik's proxy provider](https://docs.goauthentik.io/add-secure-apps/providers/proxy/header_authentication).
 
-The context endpoint derives the principal from the trusted `X-authentik-uid` supplied by the edge;
-reject a missing trusted identity on deployed hosts. Infrastructure must overwrite/strip spoofed
-identity headers before proxying. A local test fixture may supply an explicit test identity. Do not
-use the actor resolver's local `owner` fallback as deployed Android authentication.
+The principal comes from the actor resolver, `apps/api/src/core/actor.ts`, the one place that reads
+identity headers. Today it reads `X-Authentik-Username`, which the edge's forward authentication sets
+and replaces. The resolver gains a `principalId`: the edge's `X-Authentik-Uid` when the edge forwards
+it (stable across username changes), otherwise the username. Whether the edge forwards the uid is
+checked in the infrastructure repository before the implementation relies on it. The Android endpoints
+refuse (`refused`, `forbidden`) a request whose actor source is not `identity`, so the `declared` and
+`default` fallbacks never authenticate an Android flow on a deployed host; the API tests supply an
+identity header explicitly. An `agent` principal gets no Android context: the APK serves the owner.
 
 Context refreshes use the same authenticated home read that supplies the scene. Return a SHA-256
-revision of the canonical `HomeModel` without media/user drafts; include catalogue schema version
+revision of the canonical home model from git, without media, user drafts or home settings, so a
+changed magnetic declination does not invalidate an alignment; include catalogue schema version
 separately. Recheck it before a photo upload or placement Save. If the user has left the selected home,
 keep that capture tied to its original home instead of silently moving it to the current one.
 
@@ -286,10 +327,14 @@ JSON content type. This is a narrow infrastructure exception, not a public API o
 only that environment's release package and signing fingerprint, with both
 `delegate_permission/common.handle_all_urls` and `delegate_permission/common.use_as_origin`.
 [Android verification requirements](https://developer.android.com/training/app-links/configure-assetlinks)
-apply independently to both APKs.
+apply independently to both APKs. The web image's nginx serves the file from chart values per
+environment (package and public certificate fingerprint, neither a secret); the edge exempts exactly
+that path from forward authentication.
 
 Native code validates the exact environment origin before opening a messaging channel. Fix source and
-target origin; verify the channel's initial web message. Reject cross-origin frames, arbitrary intents,
+target origin; verify the channel's initial web message. The page accepts a port only from a top-level
+`message` event whose origin is the app origin Chrome reports for this environment's package (the
+feasibility slice records its exact form), and only while it has no bound channel. Reject cross-origin frames, arbitrary intents,
 unknown operations and messages after navigation until a new channel/binding is established. Do not
 use a wildcard trust rule for `*.nntin.xyz`.
 
@@ -377,13 +422,15 @@ home. Its snapshot/revision must agree with the scene read, or the page reloads/
 The photo provenance wrapper additionally carries `version`, `source`, `captureId`, `takenAt`,
 `imageWidthPx`, `imageHeightPx`, `poseSource` (`manual/native-sensor/xr-frame`), `homeRevision` and
 optional `xr` evidence. A web camera-frame capture has `xr`; a native still does not. Store no raw
-IMU stream, room map, depth image or AR session recording. A missing receipt returns 404; an identical
+IMU stream, room map, depth image or AR session recording. A receipt that does not exist is `gone`
+(404): nothing was committed under that key, so a retry with the frozen snapshot is safe. An identical
 photo retry returns 200 only after matching principal, home and both submitted hashes.
 
 Photo/placement receipts survive ordinary deploys and have no cascading deletion dependency on their
-resource. If the committed resource was removed or purged before local recovery, return a 410 tombstone
-with its identifier; retain the local draft for explicit export/discard and never recreate it automatically.
-The key's prior use remains reserved, so an old retry cannot resurrect an intentionally deleted resource.
+resource. If the committed resource was removed or purged before local recovery, the receipt lookup
+still answers 200 with the receipt and `resource: 'removed'`; the page marks the draft uploaded,
+keeps the local copy for explicit export/discard and never recreates the resource. A retry under that
+key answers the same receipt, so an old retry cannot resurrect an intentionally deleted resource.
 
 The native host supplies the environment, APK version code/name, protocol range and method capabilities.
 The page supplies a fresh page-instance UUID and authenticated context. Never infer native authorization
@@ -422,6 +469,7 @@ Commit verifies complete length and digest before publishing a file. Never send 
 postMessage: TWA transport crosses Android IPC. Do not serve a localhost HTTP file server or expose
 unrestricted `content://` or `file://` paths to Chrome.
 
+These bridge error codes are local to the MessagePort; an API failure keeps its `kind` from `failureOf`.
 Use stable errors: `unsupported`, `invalid-request`, `not-authorized`, `permission-denied`,
 `permission-blocked`, `cancelled`, `busy`, `camera-unavailable`, `storage-full`, `integrity-failed`,
 `expired-operation`, `channel-lost`, `stale-model`, `tracking-lost`. Cancellation is a normal outcome.
@@ -446,6 +494,10 @@ Load it over a private, app-owned [WebViewAssetLoader origin](https://developer.
 with no network navigation. Use [origin-restricted WebView messaging](https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge).
 Only the camera operation's methods and files are exposed. The surface has no browser cookies, GitHub
 login or direct API access; it does not need them. Its transparent controls sit over `PreviewView`.
+The WebView disables file and content access, uses no `addJavascriptInterface`, blocks every navigation
+and accepts messages only from the asset-loader origin. The bundle's trust equals the environment
+origin's: a compromised origin could change the controls, but they only reach the methods of the one
+operation they were opened for.
 
 Do not start a new native activity from an arbitrary postMessage callback. Prepare its context first,
 then present a real, user-activated Sakuga link with an explicit package-scoped `intent:` URI. Only an
@@ -477,7 +529,9 @@ Entry flow outside AR:
    tapping the preview sets focus/metering through `PreviewView` coordinate conversion. Disable unavailable
    controls. Haptics acknowledge actual capture persistence rather than a failed shutter request.
 6. On shutter, allocate capture UUID, persist `capturing` metadata first, write the result to a private
-   temporary file and normalize its orientation. Persist complete pose/image metadata and final digest
+   temporary file and normalize its orientation. Never set `ImageCapture.Metadata` location; the
+   normalized JPEG keeps only the identity orientation tag, so no GPS, device or time metadata
+   reaches the ledger, an export or a share. Persist complete pose/image metadata and final digest
    as `persisting` before publishing the file. Sync it, atomically rename it, and commit `ready`.
    Recovery can then distinguish a complete published file from an interrupted, unverified write.
 7. Return to the viewer's review sheet. Show “Saved on this phone” only after the durable native commit.
@@ -503,10 +557,19 @@ stateDiagram-v2
   Uploading --> Uploaded: verified server receipt
   Uploading --> AuthRequired: sign-in expired
   Uploading --> Retryable: connection or server failure
+  Uploading --> Refused: refused failure, nothing committed
+  Uploading --> Conflicted: key holds a different upload
   AuthRequired --> Ready: same principal signs in
   Retryable --> Ready: retry selected
+  Refused --> Ready: draft corrected and unfrozen
   Ready --> Discarded: explicit discard confirmed
+  Retryable --> Discarded: explicit discard confirmed
+  AuthRequired --> Discarded: explicit discard confirmed
+  Refused --> Discarded: explicit discard confirmed
+  Conflicted --> Discarded: explicit discard confirmed
+  Failed --> [*]: dismissed
   Uploaded --> [*]
+  Discarded --> [*]
   Cancelled --> [*]
 ```
 
@@ -534,9 +597,11 @@ operation parameter with history replacement. Neither returning nor reconnecting
 ### 7. Orientation, image rotation and screen-awake policy
 
 Expose **System**, **Portrait** and **Landscape** in Tools; System is the default. Store the preference
-per installed app. The TWA page applies it using the Screen Orientation API when permitted. The native
-camera applies it to its own activity. Setting the launcher's orientation does not control Chrome's
-activity. Return an honest unsupported/denied result if the browser or window mode refuses the lock.
+per installed app. The launcher passes it to Chrome at launch with the TWA intent builder's screen
+orientation; the launcher's own manifest orientation does not control Chrome's activity. A change while
+the TWA runs is applied by the page with the Screen Orientation API when permitted, and otherwise takes
+effect at the next launch. The native camera applies it to its own activity. Return an honest
+unsupported/denied result if the browser or window mode refuses the lock.
 
 | Preference | Chrome action                          | Native camera action                                        |
 | ---------- | -------------------------------------- | ----------------------------------------------------------- |
@@ -568,13 +633,16 @@ Add an AR action in Tools and on eligible catalogue furniture pages. Gate it on 
 `navigator.xr.isSessionSupported('immersive-ar')`, the current native bridge and supported scene content.
 Permission prompts originate from the user's AR press. Request `local-floor`, `hit-test`, `anchors`
 and `dom-overlay`; request `camera-access` for photography and `depth-sensing`/light estimation as
-optional enhancements. If camera access is declined/unavailable, allow placement/comparison while
+optional enhancements. An optional `depth-sensing` request always carries its `depthSensing`
+usage and data-format preferences; if a session request still fails, retry once without the optional
+depth and light features before reporting AR as unavailable, so an optional feature never blocks AR. If camera access is declined/unavailable, allow placement/comparison while
 clearly disabling AR photography. Missing required placement/HUD features blocks the certified AR mode.
 
 Use a lazy XR view and the existing scene's catalogue geometry and finishes. Do not export the house
 to a second native renderer. Use the fast tier, existing phone texture budgets and one active WebGL
-context; let the XR animation loop own frames while immersive. Suspend normal orbit/walk input and
-on-demand frame scheduling until XR ends. No beautiful/path-traced pass runs during AR.
+context; let the XR animation loop own frames while immersive: per-frame work runs in the renderer's
+XR loop with its `XRFrame`, and any callback the app registers on the session is cancelled by the AR
+view's scope. Suspend normal orbit/walk input and on-demand frame scheduling until XR ends. No beautiful/path-traced pass runs during AR.
 
 The [Google WebXR requirements](https://developers.google.com/ar/develop/webxr/requirements) cover
 device/runtime eligibility. Optional depth must be queried at runtime; the S23's native ARCore depth
@@ -666,8 +734,10 @@ the default parameter/validation rules from the existing editor.
 
 Furniture can be previewed without apartment alignment. In that state, Save reads “Align to save” and
 opens alignment. Photos requiring a home pose are also disabled until alignment is valid. On Save,
-transform the preview into home coordinates, resolve the level/mounting, run existing placement
-validation and call the existing placement API with its version. Show the saved item only after a
+transform the preview into home coordinates and reduce it to the placement's fields: `x`, `z`, the
+rotation about `+y` as `rotationY`, the aligned level and floor mounting; any tilt from the hit test is
+dropped. Run existing placement validation and call the existing placement API with its version,
+through `attempt` of the save path. Show the saved item only after a
 validated response. A 409 retains the local draft and offers the current server placement for review.
 
 Save uses the existing environment's draft/seed semantics from [userdata.md](../userdata.md). It does
@@ -763,9 +833,11 @@ is committed locally. On reconnect, query a receipt before retrying an uncertain
 conflict stops automatic retry and keeps both the draft and server reference available for investigation.
 Do not duplicate fulfilment of the same photo request.
 
-Use the existing save/error vocabulary for offline, conflict, gone and refused responses, adding explicit
-authentication status for this flow. Retry only transient failures. An expired login requires user sign-in;
-validation failures remain visible for correction. Native pending storage does not make the entire viewer
+Use the existing save/error vocabulary for offline, conflict, gone and refused responses, plus the
+`signed-out` meaning of § 1a. Only `offline` is retried, and only after the receipt lookup says nothing
+was committed. `signed-out` moves the draft to `auth-required` until the same principal signs in. A
+`refused` draft stays visible for correction (§ Durable device records); a `conflict` under the key
+moves it to `conflicted`. Native pending storage does not make the entire viewer
 offline-capable, and version 1 does not introduce background upload credentials or a WorkManager uploader.
 
 For upload hashing, serialize `meta` deterministically with sorted object keys, unchanged array order
@@ -817,7 +889,10 @@ Use a **dedicated static APK distribution service per environment**, exposed at 
 `/downloads/android/` path behind the existing Authentik middleware. Package files and release metadata
 into a separate OCI image built only during a native release; publish it to the existing GHCR
 infrastructure. Pin its digest in an independent GitOps deployment, outside the frontend/API chart's
-ordinary digest-stamping path. This avoids a new object-store dependency and prevents a web deployment
+ordinary digest-stamping path. The image and a small chart for it live in this repository; routing
+`/downloads/android/` to it, and the unauthenticated exception for `/.well-known/assetlinks.json`, are
+changes to the edge routes and Flux sources of the infrastructure repository, which the owner
+authorizes and applies. This avoids a new object-store dependency and prevents a web deployment
 from overwriting or removing the latest signed APK.
 
 The image contains the current and two previous signed APKs plus `release.json`. Versioned filenames
@@ -833,6 +908,23 @@ certificate fingerprint, minimum Android SDK, bridge protocol range, native buil
 notes. It contains no home data. Native version codes increase monotonically within each package.
 Both channels are release-signed; staging does not distribute a debug APK. Store keys in restricted
 release secrets, never in git, and preserve them for [in-place Android updates](https://developer.android.com/studio/publish/app-signing).
+
+#### Signing, secrets and CI
+
+The repository is public, and pull request CI runs code from the branch. So:
+
+- The owner creates both release keys off the repository, keeps their offline backup (a lost key ends
+  in-place updates), and stores each as a secret of its own GitHub environment, `android-staging` and
+  `android-production`, each with the owner as required reviewer. No other job and no repository-wide
+  secret holds a key.
+- A native release is a manual dispatch or `android-v*` tag that the owner approves in that environment.
+  Pull request CI builds and tests both flavours with a throwaway key generated in the job; such an
+  APK is never published, offered in Tools or listed in `assetlinks.json`.
+- CI fails on a keystore or key property file in the tree (`*.jks`, `*.keystore`, `*.p12`, signing
+  property files), and on a built APK whose resources or build configuration carry anything beyond the
+  fixed origin, package, version and protocol: no token, cookie, client secret or agent credential.
+- The production key, the production download image and the production `assetlinks.json` entry change
+  only in the owner's authorized production release.
 
 Tools behavior:
 
@@ -878,7 +970,8 @@ deployment asset handling. Do not mix files from two releases or reload an activ
 Add automated checks to CI; do not run full builds, browser suites, Docker or Android builds locally
 on this machine. Documentation work does not imply device verification. Existing web/API/package checks
 remain required in their normal jobs. Use synthetic image fixtures; never upload private photos or smoke
-screenshots to git/GitHub.
+screenshots to git/GitHub. Device evidence is the measure page's Markdown text and model renders only:
+no camera frame, photo or screen recording of the home goes into git or GitHub.
 
 | Gate                   | Required evidence                                                                                                                                    |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -916,17 +1009,34 @@ numbers have been measured as part of this document.
 
 ### 15. Implementation order and completion definition
 
-1. Establish the two package/signing identities, CI native build path, verification endpoints and
-   independent download service. Implement Tools download semantics and install both APKs.
-2. Prove Chrome/GitHub/Authentik return flow, authenticated context, bridge validation and capability
-   discovery. Add native ledger/file transfer and the versioned Sakuga camera surface.
-3. Prove CameraX capture, orientation and kill/recovery behavior; wire capture review/export/share.
-4. Prove lazy WebXR entry, DOM overlay, raw camera readback and unchanged session during photography.
-5. Implement rigid apartment alignment, tracking/reset handling and both AR presentations.
-6. Add explicit furniture Save and the additive photo roll/provenance/idempotency contracts. Complete
-   upload reconciliation, account isolation and web/API/APK rollback tests.
-7. Complete the S23 acceptance matrix on staging, then release the separately signed production APK
-   through the authorized production release workflow. Do not change production during documentation.
+The work lands as five large pull requests. Steps marked **owner** are done by the owner only and are
+never faked, simulated or worked around; a pull request that needs one waits for it.
+
+1. **Feasibility slice.** `apps/android` with both flavours, the TWA launcher and MessagePort channel,
+   the nonce-launched CameraX activity with a minimal ledger, the `native` bridge client, the
+   `android-measure` page with WebXR camera-frame readback under a Sakuga DOM overlay, `assetlinks.json`
+   from chart values, the Android CI job and the Kotlin comment/format checks.
+   **Owner:** staging release key and its environment secret; the edge exception for
+   `assetlinks.json`; installing the staging APK on the S23 and pasting the measure page's results.
+   A failing capability revises this specification before step 2.
+2. **Server and web contracts.** `@my-home/shared/android`, the principal in the actor resolver, the
+   context endpoint, photo ingest and placement command receipts in the write module, roll/projection/
+   provenance migrations, `signed-out` in `failureOf`, reconcile-before-retry in the save path, the new
+   published states, and the document/download link mode. Testable in CI without a device.
+3. **Distribution and Tools.** The download image and its chart, `release.json`, the owner-approved
+   release workflow, and the Tools download, version and update entries.
+   **Owner:** the `/downloads/android/` route and Flux source in the infrastructure repository;
+   approving the first staging release.
+4. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
+   CameraX controls, orientation, review/export/share, haptics, thermal state and every recovery row
+   of § 6, with account isolation.
+5. **AR.** The lazy `ar` view, alignment, tracking/reset handling, both experiences, AR photography and
+   AR Save through receipts, with web/API/APK rollback tests.
+
+Then **owner** runs the S23 acceptance matrix on staging and records it, and **owner** creates the
+production key and environment secret and approves the production release, the production
+`assetlinks.json` entry and the production download image. No pull request changes production on its
+own, and no store release is part of this work.
 
 The implementation is complete when both APKs are independently installable, Tools serves the matching
 signed artifact, GitHub login works through Authentik, web-only changes—including the native camera's
