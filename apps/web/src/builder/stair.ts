@@ -154,9 +154,11 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
     }
   });
 
-  const cross = flights
+  const turns = flights
     .slice(1)
-    .reduce((sum, f, i) => sum + flights[i]!.dir[0] * f.dir[1] - flights[i]!.dir[1] * f.dir[0], 0);
+    .map((f, i) => flights[i]!.dir[0] * f.dir[1] - flights[i]!.dir[1] * f.dir[0]);
+  const cross = turns.reduce((sum, each) => sum + each, 0);
+  const oneWay = turns.every((each) => each * cross > -EPS);
   const turn = Math.abs(cross) < EPS ? 'straight' : cross < 0 ? 'counter-clockwise' : 'clockwise';
 
   const nosings = (f: Flight, along: number) =>
@@ -190,7 +192,7 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
   });
 
   const railing: StairDescriptor['railing'] = { posts: [], rails: [], balusters: [] };
-  if (turn !== 'straight') {
+  if (turn !== 'straight' && oneWay) {
     const R = D.railing;
     const side = turn === 'clockwise' ? 1 : -1;
     const links = flights.filter((f) => f.link);
