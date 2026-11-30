@@ -3,7 +3,26 @@ import { describe, expect, it } from 'vitest';
 import { boundsOf } from '../piece-page/Inspector';
 import { handle } from './cabinet';
 import { partBatches } from '../scene/PartsMesh';
-import { arc, endUnder, plank, rod, roundedRect, slab, strip, veneerTint } from './parts';
+import {
+  arc,
+  backOf,
+  behind,
+  bottomOf,
+  box,
+  endUnder,
+  frontOf,
+  inFrontOf,
+  onTopOf,
+  plank,
+  rod,
+  roundedRect,
+  slab,
+  strip,
+  tilted,
+  topOf,
+  under,
+  veneerTint,
+} from './parts';
 import type { Part } from './types';
 
 function drawn(part: Part) {
@@ -51,6 +70,38 @@ describe('outlines', () => {
       [0.05, 0.95],
       [0.05, 0],
     ]);
+  });
+});
+
+describe('joins', () => {
+  const base = box([1, 0.4, 0.2], [2, 0.8, 0.6], '#000000', 'body');
+  const lid = box([0.3, 9, 0.1], [1, 0.04, 0.5], '#000000', 'board');
+
+  it('place a part on, under, before and behind another, keeping its other two coordinates', () => {
+    [bottomOf(base), topOf(base), backOf(base), frontOf(base)].forEach((face, i) =>
+      expect(face).toBeCloseTo([0, 0.8, -0.1, 0.5][i]!, 12),
+    );
+    const placed = onTopOf(base, lid);
+    expect([placed.center[0], placed.center[2]]).toEqual([0.3, 0.1]);
+    expect(placed.center[1]).toBeCloseTo(0.82, 12);
+    expect(bottomOf(onTopOf(base, lid))).toBe(topOf(base));
+    expect(topOf(under(base, lid))).toBe(bottomOf(base));
+    expect(backOf(inFrontOf(base, lid))).toBe(frontOf(base));
+    expect(frontOf(behind(base, lid))).toBe(backOf(base));
+    expect(onTopOf(base, lid).size).toEqual(lid.size);
+  });
+
+  it('take a height or a depth in place of a part', () => {
+    expect(topOf(under(0.86, lid))).toBe(0.86);
+    expect(bottomOf(onTopOf(0.9, lid))).toBeCloseTo(0.9, 12);
+    expect(backOf(inFrontOf(0.25, lid))).toBe(0.25);
+  });
+
+  it('refuse a part that is turned or tilted, whose size is not its box', () => {
+    expect(() => onTopOf(base, tilted(lid, 0.2))).toThrow(/neither turned nor tilted/);
+    expect(() => topOf(plank([0, 0, 0], [1, 0.02, 0.2], '#000000', 'board'))).toThrow(
+      /neither turned nor tilted/,
+    );
   });
 });
 

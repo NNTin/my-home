@@ -145,6 +145,38 @@ export const roundedRect = (width: number, height: number, radius: number): Vec2
     ),
   );
 
+function square(part: Part): Part {
+  if (part.rotationX || part.rotationY % Math.PI !== 0)
+    throw new Error('A join places a part that is neither turned nor tilted: its size is its box.');
+  return part;
+}
+
+const along = (axis: 0 | 1 | 2, side: 1 | -1) => (part: Part) =>
+  square(part).center[axis] + (side * part.size[axis]) / 2;
+
+export const topOf = along(1, 1);
+export const bottomOf = along(1, -1);
+export const frontOf = along(2, 1);
+export const backOf = along(2, -1);
+
+const moved = (part: Part, axis: 0 | 1 | 2, to: number): Part => {
+  const center: Vec3 = [...square(part).center];
+  center[axis] = to;
+  return { ...part, center };
+};
+
+export const onTopOf = (base: Part | number, part: Part): Part =>
+  moved(part, 1, (typeof base === 'number' ? base : topOf(base)) + part.size[1] / 2);
+
+export const under = (above: Part | number, part: Part): Part =>
+  moved(part, 1, (typeof above === 'number' ? above : bottomOf(above)) - part.size[1] / 2);
+
+export const inFrontOf = (back: Part | number, part: Part): Part =>
+  moved(part, 2, (typeof back === 'number' ? back : frontOf(back)) + part.size[2] / 2);
+
+export const behind = (ahead: Part | number, part: Part): Part =>
+  moved(part, 2, (typeof ahead === 'number' ? ahead : backOf(ahead)) - part.size[2] / 2);
+
 export function endUnder(top: number, from: number, rake: number, gauge: number): number {
   let end = top - gauge / 2;
   for (let i = 0; i < 6; i++)
