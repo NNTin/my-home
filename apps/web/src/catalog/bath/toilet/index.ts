@@ -38,10 +38,15 @@ export default definePiece({
   },
   dimensions: (values) => {
     const { width: w, depth: d, height: h } = sizeOf(values);
-    const plate = numberParam(values, 'plate');
+    const plate = numberParam(values, 'plate') - PLATE.height / 2;
     return [
       ...furnitureDimensions(values),
-      dimension([-w / 2, h, -d / 2], [-w / 2, h + plate, -d / 2], plate, 'Flush plate'),
+      dimension(
+        [-w / 2, h, -d / 2],
+        [-w / 2, h + plate, -d / 2],
+        plate,
+        'Flush plate over the seat',
+      ),
     ];
   },
 });

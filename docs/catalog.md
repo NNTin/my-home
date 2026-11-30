@@ -287,14 +287,14 @@ From the owner's photos of the souterrain bath room (`2505beb2`, `5726165a`, `c3
 sets its own. Everything is parametric (no mesh files); ceramic is the finish `ceramic.white`, chrome is lacquer
 in its colour (D81).
 
-| Type                        | Mounting             | Defaults                                                     | Basic besides colours and sizes        |
-| --------------------------- | -------------------- | ------------------------------------------------------------ | -------------------------------------- |
-| `bath.corner-tub`           | floor                | 140 × 140 cm, rim at 58, a quarter-round apron               | corner (the second wall left or right) |
-| `bath.shower`               | floor                | 90 × 90 cm, glass 200 high on the front and one side, a rail | corner (the second wall left or right) |
-| `bath.toilet`               | wall, bottom at 8 cm | 36 × 54 cm, seat at 43, the flush plate 58 above the seat    |                                        |
-| `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap   | drawers (1 to 3)                       |
-| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall       |                                        |
-| `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it |                                        |
+| Type                        | Mounting             | Defaults                                                           | Basic besides colours and sizes        |
+| --------------------------- | -------------------- | ------------------------------------------------------------------ | -------------------------------------- |
+| `bath.corner-tub`           | floor                | 140 × 140 cm, rim at 58, a quarter-round apron                     | corner (the second wall left or right) |
+| `bath.shower`               | floor                | 90 × 90 cm, glass 200 high on the front and one side, a rail       | corner (the second wall left or right) |
+| `bath.toilet`               | wall, bottom at 8 cm | 36 × 54 cm, seat at 43, the flush plate's middle 58 above the seat |                                        |
+| `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap         | drawers (1 to 3)                       |
+| `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             |                                        |
+| `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it       |                                        |
 
 - A **corner piece** stands with its back and one side at walls: `corner` says which side. The tub's front is a
   quarter of an ellipse about that corner; the shower's glass is on the front and on the other side.
