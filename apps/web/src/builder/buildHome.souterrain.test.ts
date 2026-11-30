@@ -1,6 +1,7 @@
-import { HomeModel } from '@my-home/shared';
+import { HomeModel, HomeSeed, seedIssues } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
+import realSeedJson from '../../../../data/homes/home.seed.json';
 import { collisions, createContext, createItem } from '../editor/operations';
 import { roomAt } from '../editor/placement';
 import { furniture } from '../catalog/furniture';
@@ -47,6 +48,24 @@ const SOUTERRAIN_ROOMS = [
 describe('the souterrain rooms', () => {
   const scene = buildHome(home());
   const floors = scene.roomFloors.filter((r) => r.levelId === 'souterrain');
+
+  it('renders the apartment door leaves from the seed inside the existing openings', () => {
+    const model = home();
+    const seed = HomeSeed.parse(realSeedJson);
+    expect(seedIssues(seed, model)).toEqual([]);
+    const overrides = new Map(seed.openingOverrides.map(({ useId, params }) => [useId, params]));
+    const withDoors = buildHome(model, overrides);
+    const doors = withDoors.openings.filter((o) => o.levelId === 'souterrain' && o.type === 'door');
+    expect(doors.filter((o) => o.parts.some((part) => part.role === 'leaf'))).toHaveLength(6);
+    const patio = doors.find((o) => o.typeId === 'door.exterior')!;
+    expect(patio.parts.filter((part) => part.role === 'glass')).toHaveLength(3);
+    for (const door of doors) {
+      const original = scene.openings.find(({ id }) => id === door.id)!;
+      expect(door.center).toEqual(original.center);
+      expect(door.size).toEqual(original.size);
+      expect(door.rotationY).toEqual(original.rotationY);
+    }
+  });
 
   it('get a floor each, on the souterrain floor, labelled in the middle', () => {
     expect(floors.map((r) => r.name)).toEqual(SOUTERRAIN_ROOMS);

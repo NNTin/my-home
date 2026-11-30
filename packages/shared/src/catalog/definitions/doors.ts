@@ -1,5 +1,5 @@
 import { defineType } from '../types';
-import { color, count, fixedLength, number } from './specs';
+import { choice, color, count, fixedLength, fraction, number } from './specs';
 
 const doorFrameParams = {
   frameColor: color('Frame colour', '#7b5a3c'),
@@ -7,17 +7,35 @@ const doorFrameParams = {
   frameDepth: fixedLength('Frame depth', 0.1),
 };
 
+const doorLeafParams = {
+  leafColor: color('Leaf colour', '#d4c8b4'),
+  hingeSide: choice('Hinges (seen from the side the door opens into)', {
+    left: 'Left',
+    right: 'Right',
+  }),
+  openAmount: fraction('Open amount', 1),
+  handleColor: color('Handle colour', '#b9bdc1'),
+};
+
 export const interiorDoor = defineType({
   id: 'door.interior',
   kind: 'openings',
   family: 'door',
   name: 'Interior door',
-  description: 'A door between two rooms, drawn open (frame only).',
+  description: 'A framed passage or a hinged single-leaf door between rooms.',
   icon: '🚪',
   placement: 'wall',
   openingTypes: ['door'],
   preview: { width: 0.85, height: 2.0, sill: 0, wallDepth: 0.12 },
-  params: doorFrameParams,
+  params: {
+    ...doorFrameParams,
+    leaf: choice('Leaf', { none: 'Frame only', solid: 'Solid' }),
+    ...doorLeafParams,
+    swingSide: choice('Opens to this side of the wall direction', {
+      left: 'Left',
+      right: 'Right',
+    }),
+  },
 });
 
 export const exteriorDoor = defineType({
@@ -25,12 +43,17 @@ export const exteriorDoor = defineType({
   kind: 'openings',
   family: 'door',
   name: 'Exterior door',
-  description: 'A door in an outside wall, drawn open (frame only).',
+  description: 'A framed passage or an inward-opening entrance door with a solid or glazed leaf.',
   icon: '🚪',
   placement: 'wall',
   openingTypes: ['door'],
   preview: { width: 1.0, height: 2.1, sill: 0, wallDepth: 0.36 },
-  params: doorFrameParams,
+  params: {
+    ...doorFrameParams,
+    leaf: choice('Leaf', { none: 'Frame only', solid: 'Solid', 'three-pane': 'Three panes' }),
+    ...doorLeafParams,
+    leafColor: color('Leaf colour', '#f7f7f5'),
+  },
 });
 
 export const frenchDoor = defineType({

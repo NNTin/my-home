@@ -12,7 +12,15 @@ import {
   type PhotoRequest,
 } from '@my-home/shared';
 import { SkNotice } from './hud/SkToast';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, useEffectEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  useEffectEvent,
+} from 'react';
 import { homeSettingsApi, photosApi } from './api';
 import {
   buildHome,
@@ -157,7 +165,6 @@ type Views = typeof import('./views/render-views');
 const NONE: never[] = [];
 
 const HIGHLIGHT_MS = 2000;
-const TOAST_MS = 4000;
 
 function initialWalk(): WalkView | undefined {
   const value = new URLSearchParams(window.location.search).get('walk');
@@ -473,11 +480,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     if (highlight === undefined) return;
     return inScope((scope) => void scope.after(HIGHLIGHT_MS, () => setHighlight(undefined)));
   }, [highlight]);
-  const [toast, setToast] = useState<string>();
-  useEffect(() => {
-    if (toast === undefined) return;
-    return inScope((scope) => void scope.after(TOAST_MS, () => setToast(undefined)));
-  }, [toast]);
+  const [notice, setNotice] = useState<{ message: string }>();
+  const showNotice = useCallback((message: string) => setNotice({ message }), []);
   const selectedRoom = editing ? undefined : scene.roomFloors.find((r) => r.id === selectedRoomId);
   const selectRoomAt = (point: Vec3) => {
     const room = roomFloorAt(scene, visibility, point);
@@ -564,7 +568,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         const radius = Math.hypot(size.width, size.depth, size.height) / 2;
         setFrame({ ...frameFor(scene, { center, radius, exterior: false }), key });
       } else {
-        setToast('Not found in this home');
+        showNotice('Not found in this home');
       }
     }
   }
@@ -1186,7 +1190,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
           try {
             await made;
           } catch {
-            setToast('The image could not be saved');
+            showNotice('The image could not be saved');
           } finally {
             setSaving(false);
           }
@@ -1309,7 +1313,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             roomOutline={roomShown ? selectedRoom : undefined}
             frame={frame}
             quality={quality}
-            onNotice={setToast}
+            onNotice={showNotice}
             planColours={planColours}
             measure={measure}
           />
@@ -1324,7 +1328,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               onDone={stopMeasure}
             />
           )}
-          <SkNotice className="viewer-toast" message={toast} duration={TOAST_MS / 1000} />
+          <SkNotice className="viewer-toast" notice={notice} duration={4} />
           {views && (
             <views.RenderMode
               scene={scene}
@@ -1340,7 +1344,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               camera={viewCamera}
               saveRef={saveRender}
               onClose={() => setRendering(false)}
-              onNotice={setToast}
+              onNotice={showNotice}
             />
           )}
           {mobile && !walking && inspected && (

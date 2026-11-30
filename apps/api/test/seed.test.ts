@@ -14,6 +14,9 @@ import { clearUserdata, createTestApp, injector } from './helpers';
 
 const seedFile = join(homesFolder, 'home.seed.json');
 const gitSeed = HomeSeed.parse(JSON.parse(await readFile(seedFile, 'utf8')));
+const windowOverride = gitSeed.openingOverrides.find(
+  ({ useId }) => useId === 'window-souterrain-bath-room-north',
+)!;
 const mockHome = await readHomeFile(mockHomeFile);
 const agent = { 'x-my-home-actor': 'agent' };
 
@@ -109,7 +112,6 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
   it('replaces unexported edits on the next deploy, visible in history as seed changes', async () => {
     await release();
     const [first, second] = gitSeed.placements;
-    const window = gitSeed.openingOverrides[0]!;
     const p1 = (await inject('GET', '/api/homes/home/placements')).json().items;
     const version = (id: string) => p1.find((p: { id: string }) => p.id === id).version as number;
     await inject(
@@ -138,7 +140,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       (
         await inject(
           'PUT',
-          `/api/homes/home/opening-overrides/${window.useId}`,
+          `/api/homes/home/opening-overrides/${windowOverride.useId}`,
           { version: 1, params: {} },
           agent,
         )
@@ -147,7 +149,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     const note = await inject(
       'POST',
       '/api/notes',
-      { subject: { kind: 'use', id: window.useId }, homeId: 'home', body: 'Draft note' },
+      { subject: { kind: 'use', id: windowOverride.useId }, homeId: 'home', body: 'Draft note' },
       agent,
     );
     expect(note.statusCode, note.body).toBe(201);
@@ -163,13 +165,13 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
         restored: [second!.id],
         removed: [extra.json().id],
       },
-      openingOverrides: { set: [window.useId], cleared: [] },
+      openingOverrides: { set: [windowOverride.useId], cleared: [] },
       notes: { created: [], updated: [], deleted: [note.json().id] },
     });
     expect(lines.info.some((l) => l.startsWith('release: home "home" seed applied: '))).toBe(true);
     expect(await exported()).toBe(formatSeed(gitSeed));
 
-    for (const id of [first!.id, second!.id, extra.json().id, window.useId]) {
+    for (const id of [first!.id, second!.id, extra.json().id, windowOverride.useId]) {
       const entries = (await inject('GET', `/api/homes/home/uses/${id}/history`)).json().items;
       expect(entries[0].actor, id).toBe('system');
       expect(entries[0].actorName, id).toBe('seed');
@@ -225,13 +227,13 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       [
         'invalid param',
         bad({
-          openingOverrides: [{ ...gitSeed.openingOverrides[0]!, params: { boardColor: 'red' } }],
+          openingOverrides: [{ ...windowOverride, params: { boardColor: 'red' } }],
         }),
         'boardColor',
       ],
       [
         'wrong type',
-        bad({ openingOverrides: [{ ...gitSeed.openingOverrides[0]!, typeId: 'window.casement' }] }),
+        bad({ openingOverrides: [{ ...windowOverride, typeId: 'window.casement' }] }),
         'window.tilt-turn',
       ],
       [

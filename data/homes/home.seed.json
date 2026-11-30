@@ -1034,6 +1034,83 @@
   ],
   "openingOverrides": [
     {
+      "useId": "door-souterrain-corridor-bath-room",
+      "typeId": "door.interior",
+      "params": {
+        "frameColor": "#c6b9a5",
+        "hingeSide": "right",
+        "leaf": "solid",
+        "leafColor": "#cbbca7",
+        "swingSide": "left"
+      }
+    },
+    {
+      "useId": "door-souterrain-corridor-bed-room",
+      "typeId": "door.interior",
+      "params": {
+        "frameColor": "#c6b9a5",
+        "hingeSide": "left",
+        "leaf": "solid",
+        "leafColor": "#d4c8b4",
+        "swingSide": "right"
+      }
+    },
+    {
+      "useId": "door-souterrain-corridor-boiler-room",
+      "typeId": "door.interior",
+      "params": {
+        "frameColor": "#a4a29b",
+        "hingeSide": "right",
+        "leaf": "solid",
+        "leafColor": "#c5bbab",
+        "swingSide": "right"
+      }
+    },
+    {
+      "useId": "door-souterrain-corridor-living-room",
+      "typeId": "door.interior",
+      "params": {
+        "frameColor": "#c6b9a5",
+        "hingeSide": "right",
+        "leaf": "solid",
+        "leafColor": "#d4c8b4",
+        "swingSide": "right"
+      }
+    },
+    {
+      "useId": "door-souterrain-corridor-patio",
+      "typeId": "door.exterior",
+      "params": {
+        "frameColor": "#f7f7f5",
+        "hingeSide": "right",
+        "leaf": "three-pane",
+        "leafColor": "#f7f7f5"
+      }
+    },
+    {
+      "useId": "door-souterrain-corridor-stair-hall",
+      "typeId": "door.interior",
+      "params": {
+        "frameColor": "#3e3936",
+        "handleColor": "#c7ae74",
+        "hingeSide": "left",
+        "leaf": "solid",
+        "leafColor": "#4c4744",
+        "swingSide": "left"
+      }
+    },
+    {
+      "useId": "door-souterrain-work-room-corridor",
+      "typeId": "door.interior",
+      "params": {
+        "frameColor": "#c6b9a5",
+        "hingeSide": "right",
+        "leaf": "solid",
+        "leafColor": "#d4c8b4",
+        "swingSide": "left"
+      }
+    },
+    {
       "useId": "window-souterrain-bath-room-north",
       "typeId": "window.tilt-turn",
       "params": {

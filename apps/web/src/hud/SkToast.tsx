@@ -27,17 +27,17 @@ export function SkToast({ duration, kind, className, ref }: SkToastProps) {
 }
 
 export function SkNotice({
-  message,
+  notice,
   duration,
   className,
 }: {
-  message: string | undefined;
+  notice: { message: string } | undefined;
   duration?: number;
   className?: string;
 }) {
   const [host, setHost] = useHost<ToastElement>();
   useEffect(() => {
-    if (message) host?.show(message);
-  }, [message, host]);
+    if (notice) host?.show(notice.message);
+  }, [notice, host]);
   return createElement('sakuga-toast', { ref: setHost, kind: 'warn', duration, className });
 }
