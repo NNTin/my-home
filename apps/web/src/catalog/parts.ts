@@ -145,6 +145,13 @@ export const roundedRect = (width: number, height: number, radius: number): Vec2
     ),
   );
 
+export function endUnder(top: number, from: number, rake: number, gauge: number): number {
+  let end = top - gauge / 2;
+  for (let i = 0; i < 6; i++)
+    end = top - ((gauge / 2) * Math.abs(rake)) / Math.hypot(rake, end - from);
+  return end;
+}
+
 export function strip(path: Vec2[], gauge: number): Vec2[] {
   const normals = path.slice(1).map(([x, y], i): Vec2 => {
     const [dx, dy] = [x - path[i]![0], y - path[i]![1]];

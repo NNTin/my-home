@@ -154,6 +154,9 @@ export default definePiece({
     board whose grain runs along it (below). For `extrude`: `strip(path, gauge)` is the outline of a bent bar or
     a tube seen from its side (a handle, a hook, a tap: `kitchen.base-cabinet`), `arc(center, radius, from, to)`
     the points of a bend, `roundedRect(width, height, radius)` a rectangle with rounded corners.
+  - **Joins** (the same file): place a part from the part it meets, so that a gap cannot be written.
+    `endUnder(top, from, rake, gauge)` is where the centre line of a leaning bar ends for its highest point to be
+    `top` (the back posts of `furniture.chair`): never a constant that fits the default size only.
   - **A plan outline standing up:** `upright(outline, bottom, top, …)` takes `[x, z]` points in the piece's frame
     and stands them from `bottom` to `top`: a tub's rim round its front, a bowl (`bath.corner-tub`, `bath.toilet`).
     With `strip` it is a bent wall. Its `size` is `[x, z, height]`, the box before the tilt.

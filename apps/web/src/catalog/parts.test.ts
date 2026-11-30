@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { boundsOf } from '../piece-page/Inspector';
 import { handle } from './cabinet';
 import { partBatches } from '../scene/PartsMesh';
-import { arc, plank, rod, roundedRect, slab, strip, veneerTint } from './parts';
+import { arc, endUnder, plank, rod, roundedRect, slab, strip, veneerTint } from './parts';
 import type { Part } from './types';
 
 function drawn(part: Part) {
@@ -52,6 +52,29 @@ describe('outlines', () => {
       [0.05, 0],
     ]);
   });
+});
+
+describe('a leaning bar', () => {
+  it.each([
+    [0.9, 0.46, 0.045, 0.036],
+    [1.2, 0.46, 0.045, 0.036],
+    [0.7, 0.46, -0.3, 0.05],
+    [2, 0, 1.5, 0.1],
+  ])(
+    'ends so that its highest point is the height asked for: %f from %f',
+    (top, from, rake, gauge) => {
+      const outline = strip(
+        [
+          [0, from],
+          [-rake, endUnder(top, from, rake, gauge)],
+        ],
+        gauge,
+      );
+      const highest = Math.max(...outline.map((point) => point[1]));
+      expect(highest).toBeCloseTo(top, 9);
+      expect(highest).toBeLessThanOrEqual(top);
+    },
+  );
 });
 
 describe('parts that lie down', () => {

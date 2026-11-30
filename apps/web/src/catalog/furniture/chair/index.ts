@@ -1,6 +1,6 @@
 import type { Vec2 } from '../../../geom/types';
 import { wood } from '../../cabinet';
-import { box, colorParam, extrude, shade, slab, strip, tilted } from '../../parts';
+import { box, colorParam, endUnder, extrude, shade, slab, strip, tilted } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
@@ -16,12 +16,12 @@ export default definePiece({
     const { color, material } = wood(colorParam(values, 'color'));
     const frame = shade(color, -0.2);
     const [x, front, rear] = [w / 2 - LEG / 2, d / 2 - LEG / 2, -d / 2 + RAKE + LEG / 2];
+    const lean = Math.atan2(RAKE, h - SEAT);
     const post: Vec2[] = [
       [rear, 0],
       [rear, SEAT],
-      [rear - RAKE, h - 0.003],
+      [rear - RAKE, endUnder(h, SEAT, RAKE, LEG)],
     ];
-    const lean = Math.atan2(RAKE, h - SEAT);
     const parts: Part[] = [];
     for (const side of [-1, 1]) {
       parts.push(
