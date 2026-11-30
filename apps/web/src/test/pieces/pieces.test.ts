@@ -270,7 +270,7 @@ describe('the properties of a piece', () => {
     expect(said({ ...cube(tall), snapping: { wall: 'back' } }, rail)).toEqual([]);
   });
 
-  it('slits: one part just over another, unless a part is between, one is a front, or it is the declared clearance', () => {
+  it('slits: one part just over another, unless it is a reveal, a part is between, or it is the declared clearance', () => {
     const base = box([0, 0.2, 0], [1, 0.4, 1], '#000000', 'body');
     const side = box([0.45, 0.5, 0], [0.1, 1, 1], '#000000', 'body');
     const lid = (gap: number, role: 'body' | 'leaf' = 'body') =>
@@ -283,7 +283,8 @@ describe('the properties of a piece', () => {
     ]);
     expect(slits(cube(), [base, side, lid(0.019)])).toHaveLength(1);
     expect(slits(cube(), [base, side, lid(0.03)])).toEqual([]);
-    expect(slits(cube(), [base, side, lid(0.008, 'leaf')])).toEqual([]);
+    expect(slits(cube(), [base, side, lid(0.006)])).toEqual([]);
+    expect(slits(cube(), [base, side, lid(0.008, 'leaf')])).toHaveLength(1);
     const filler = box([0, 0.404, 0], [0.5, 0.008, 0.5], '#000000', 'detail');
     expect(slits(cube(), [base, side, lid(0.008), filler])).toEqual([]);
     const hanging = { clearance: 0.0125, why: 'A bin hangs clear.' };

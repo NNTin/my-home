@@ -123,7 +123,8 @@ export function declaredSpace(type: CatalogType, { values, ctx }: PieceCase): Bo
   const floor = ctx.sill === undefined ? undefined : -h / 2 - ctx.sill;
   const hole = -h / 2 - below;
   const bottom = a?.toFloor && floor !== undefined ? Math.min(floor, hole) : hole;
-  const [room, outdoors] = [d / 2 + front, d / 2 + back];
+  const swing = a?.swing ? w : 0;
+  const [room, outdoors] = [d / 2 + front + swing, d / 2 + back + swing];
   return [
     x,
     [bottom, h / 2 + above],
@@ -213,10 +214,10 @@ function contact(type: CatalogType, { ctx }: PieceCase, parts: Part[], findings:
   const meant = type.allowance?.clearance;
   for (let i = 0; i < count; i++)
     for (let j = 0; j < count; j++) {
-      if (i === j || parts[i]!.role === 'leaf' || parts[j]!.role === 'leaf') continue;
+      if (i === j) continue;
       const [under, over] = [all[i]!.bounds, all[j]!.bounds];
       const gap = over[1][0] - under[1][1];
-      if (!(gap > TOUCH && gap < SLIT)) continue;
+      if (!(gap > REVEAL + TOLERANCE && gap < SLIT)) continue;
       if (meant !== undefined && Math.abs(gap - meant) <= TOUCH) continue;
       const facing: Span[] = [0, 2].map((axis) => [
         Math.max(under[axis]![0], over[axis]![0]),

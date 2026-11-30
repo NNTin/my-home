@@ -321,6 +321,10 @@ describe('catalog', () => {
     expect(allowed({ clearance: -0.01, why: 'A gap.' })).toThrow(/"clearance" must be a positive/);
     expect(allowed({ toFloor: true, why: 'A drape.' })).toThrow(/only a piece in a wall opening/);
     expect(allowed({ toFloor: true, why: 'A drape.' }, window)).not.toThrow();
+    expect(allowed({ swing: true, why: 'A leaf.' })).toThrow(
+      /only a piece in a wall opening swings/,
+    );
+    expect(type('door.interior').allowance?.swing).toBe(true);
     expect(allowed({ nominal: 0.05, why: 'A grown shape.' })).not.toThrow();
   });
 

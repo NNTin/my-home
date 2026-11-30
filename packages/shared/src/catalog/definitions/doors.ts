@@ -17,6 +17,11 @@ const doorLeafParams = {
   handleColor: color('Handle colour', '#b9bdc1'),
 };
 
+const doorLeafAllowance = {
+  swing: true,
+  why: 'The leaf swings open, out of the wall by up to the width of its hole.',
+} as const;
+
 export const interiorDoor = defineType({
   id: 'door.interior',
   kind: 'openings',
@@ -36,6 +41,7 @@ export const interiorDoor = defineType({
       right: 'Right',
     }),
   },
+  allowance: doorLeafAllowance,
 });
 
 export const exteriorDoor = defineType({
@@ -54,6 +60,7 @@ export const exteriorDoor = defineType({
     ...doorLeafParams,
     leafColor: color('Leaf colour', '#f7f7f5'),
   },
+  allowance: doorLeafAllowance,
 });
 
 export const frenchDoor = defineType({
