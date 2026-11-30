@@ -128,7 +128,8 @@ a chunk crosses Android IPC as a base64 string, so it stays far below the per-pr
 and the feasibility slice measures the round trip and sets the final chunk size.
 Never evict unsent photos to meet a quota. Reject a new capture when space cannot be reserved.
 Exclude pending files and their ledger from Android cloud backup/device transfer. Logout locks access
-to pending records; a different account cannot recover or export them. Explicit discard is the only
+to pending records; a different account cannot recover or export them, because native code binds only a
+principal from a context the API signed (§ 2). Explicit discard is the only
 way to delete an unsent photo. Uploaded files may be removed after a verified receipt is durably recorded.
 
 ### Server additions and compatibility
@@ -153,13 +154,25 @@ with the placement/history transaction. Repeating identical content returns that
 second placement/history row; different content conflicts. No foreign key targets `public`.
 
 Both receipts are written by the one write module (`apps/api/src/write`): the placement command is a
-part of the same `versionedWrite` as the placement and its history row, and the photo ingest is an
-`insertIfAbsent` inside the photo store's `atomically` transaction. The module gains that receipt part
-once, with its test; no route or store opens a transaction or a conflict clause of its own. Every
+part of the same `versionedWrite` as the placement and its history row, and the photo ingest is part of
+the photo store's `atomically` transaction. The module gains that receipt part once, with its test; no
+route or store opens a transaction or a conflict clause of its own. The key comes first, before the
+version check and before any insert of the resource:
+
+1. inside the transaction, after `within`, `insertIfAbsent` the key row (principal, key, request hash),
+   then lock it; a concurrent identical request waits on that row until the first one commits;
+2. if the key row already holds a result, compare the request hash: equal returns the stored response
+   (200), different is a `conflict`; neither reads the resource's version or calls `change`;
+3. otherwise run the ordinary steps (lock the resource, `check`, the version comparison, `change`,
+   the history row) and store the result and response in the key row, in the same transaction.
+
+So a PATCH that committed, lost its response and is retried with the old version answers the stored
+response, not a stale-version conflict. The write module's tests cover exactly that case and two
+concurrent identical requests, for a placement POST, a placement PATCH and a photo upload. Every
 refusal is one of the existing typed failures built in `apps/api/src/core/errors.ts`: a different
-upload under a used key is a `conflict` (`conflicts: ['image']` or `['meta']`), an unknown receipt is
-`gone`, and a malformed or unsupported request is `refused` with its reason. No new status or kind is
-introduced, and no status literal appears outside that module.
+upload under a used key is a `conflict` (`conflicts: ['image']` or `['meta']`), and a malformed or
+unsupported request is `refused` with its reason. No new status or kind is introduced, and no status
+literal appears outside that module.
 
 The photo POST retains the existing multipart `meta` and `image` parts. Add optional `poseRoll`,
 `poseProjectionMode` and `capture` fields to `CreatePhotoMeta`; advertise support in context. Responses remain `201` on
@@ -222,18 +235,18 @@ product flavours), without a `package.json`, so pnpm, Vite and the web bundle ne
 
 The integration adds no exception to a repository rule. Each new piece has one existing owner:
 
-| Rule of the repository                                           | How the integration meets it                                                                                                                                                                                                                                                                   |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layers ([architecture.md](../architecture.md))                   | New `apps/web` folders, added to `tools/eslint/layers.mjs` and its table in the pull request that creates them: `native` (bridge protocol and channel) at layer 1; `outbox` (capture review, upload and reconciliation) at layer 8; `ar` and `android-measure` as lazy folders at layer 14     |
-| Lazy entries and budgets                                         | `ar/render-ar` and `android-measure/android-measure` are declared lazy entries with budgets in `apps/web/bundle-budget.json`; the camera-control surface is its own build entry with its own budget, never in the main chunk                                                                   |
-| Shared entries                                                   | Android-only schemas live behind a new entry `@my-home/shared/android`; the import rule, `layers.mjs` and the architecture page list it beside `./finish-listing`. The main index exports none of them                                                                                         |
-| The one write path                                               | Receipts and idempotency are parts of `apps/api/src/write` (§ Server additions); routes call stores                                                                                                                                                                                            |
-| The one save path ([userdata.md](../userdata.md))                | Photo upload, receipt reconciliation, pose correction and AR Save are writes handed to `apps/web/src/save` (`attempt`); the reconcile-before-retry rule is a function of that module, tested there once. AR Save never enters the 2D editor's `draftQueue`                                     |
-| Typed failures                                                   | `failureOf` in `apps/web/src/api/index.ts` stays the one place that names a failure. It gains `signed-out`: today an expired sign-in reaches the page as `offline` and is retried; API requests use `redirect: 'manual'`, and a redirect becomes `signed-out`, which stops and keeps the draft |
-| Scopes ([scope.md](../scope.md))                                 | The context refresh is `scope.every`, the MessagePort and `message` listeners are `scope.listen`, transfers and probes take `scope.signal`, and the XR session's frame callbacks are cancelled through `scope.onEnd`; no flag, counter or controller of its own                                |
-| Published states ([published-states.md](../published-states.md)) | `published/states.ts` gains `data-app-native` (`absent`, `binding`, `bound`, `lost`), `data-app-xr` (`checking`, `scanning`, `aligning`, `aligned`, `paused`) and `data-app-capture` (the ledger state of the draft on screen); tests and the measure page wait on them                        |
-| The house is fixed                                               | AR reads the model and writes only placements through the existing API. Alignment residuals are reported, never written to `home.json`, the seed or overrides; the floor plan stays as it is                                                                                                   |
-| No comments                                                      | The comments check covers `.kt`, `.kts` and the Android XML files, and the reference check covers them too; Kotlin is formatted and linted in CI                                                                                                                                               |
+| Rule of the repository                                           | How the integration meets it                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layers ([architecture.md](../architecture.md))                   | New `apps/web` folders, added to `tools/eslint/layers.mjs` and its table in the pull request that creates them: `native` (bridge protocol and channel) at layer 1; `outbox` (capture review, upload and reconciliation) at layer 8; `ar` and `android-measure` as lazy folders at layer 14                                                         |
+| Lazy entries and budgets                                         | `ar/render-ar` and `android-measure/android-measure` are declared lazy entries with budgets in `apps/web/bundle-budget.json`; the camera-control surface is its own build entry with its own budget, never in the main chunk                                                                                                                       |
+| Shared entries                                                   | Android-only schemas live behind a new entry `@my-home/shared/android`; the import rule, `layers.mjs` and the architecture page list it beside `./finish-listing`. The main index exports none of them                                                                                                                                             |
+| The one write path                                               | Receipts and idempotency are parts of `apps/api/src/write` (§ Server additions); routes call stores                                                                                                                                                                                                                                                |
+| The one save path ([userdata.md](../userdata.md))                | Photo upload, receipt reconciliation, pose correction and AR Save are writes handed to `apps/web/src/save` (`attempt`); the reconcile-before-retry rule is a function of that module, tested there once. AR Save never enters the 2D editor's `draftQueue`                                                                                         |
+| Typed failures                                                   | `failureOf` in `apps/web/src/api/index.ts` stays the one place that names a failure. It gains `signed-out`: today an expired sign-in reaches the page as `offline` and is retried; API requests use `fetch` with `redirect: 'manual'`, and an `opaqueredirect` or a 401 becomes `signed-out`, which stops the save loop and keeps the draft (§ 10) |
+| Scopes ([scope.md](../scope.md))                                 | The context refresh is `scope.every`, the MessagePort and `message` listeners are `scope.listen`, transfers and probes take `scope.signal`, and the XR session's frame callbacks are cancelled through `scope.onEnd`; no flag, counter or controller of its own                                                                                    |
+| Published states ([published-states.md](../published-states.md)) | `data-app-save` gains `signed-out`, and `published/states.ts` gains `data-app-native` (`absent`, `binding`, `bound`, `lost`), `data-app-xr` (`checking`, `scanning`, `aligning`, `aligned`, `paused`) and `data-app-capture` (the ledger state of the draft on screen); tests and the measure page wait on them                                    |
+| The house is fixed                                               | AR reads the model and writes only placements through the existing API. Alignment residuals are reported, never written to `home.json`, the seed or overrides; the floor plan stays as it is                                                                                                                                                       |
+| No comments                                                      | The comments check covers `.kt`, `.kts` and the Android XML files, and the reference check covers them too; Kotlin is formatted and linted in CI                                                                                                                                                                                                   |
 
 The HUD remains Sakuga. Read [its instructions](../../packages/sakuga-vfx/AGENTS.md) before implementation.
 Use existing buttons, panels, sheets, sliders and badges. Android permission dialogs, Photo Picker,
@@ -291,12 +304,30 @@ or that an arbitrary token is accepted by [Authentik's proxy provider](https://d
 
 The principal comes from the actor resolver, `apps/api/src/core/actor.ts`, the one place that reads
 identity headers. Today it reads `X-Authentik-Username`, which the edge's forward authentication sets
-and replaces. The resolver gains a `principalId`: the edge's `X-Authentik-Uid` when the edge forwards
-it (stable across username changes), otherwise the username. Whether the edge forwards the uid is
-checked in the infrastructure repository before the implementation relies on it. The Android endpoints
+and replaces. The resolver gains a `principalId` read from one header chosen by API configuration,
+`ANDROID_PRINCIPAL_HEADER`: `username` (the default, `X-Authentik-Username`) or `uid`
+(`X-Authentik-Uid`). The choice never depends on which headers a request carries. `uid` is configured
+only after the infrastructure repository confirms that the edge sets and replaces `X-Authentik-Uid` on
+both hosts; until then a client-supplied `X-Authentik-Uid` is ignored, and an API test proves it.
+Changing the setting later changes every principal ID, so it is made before the first release, or
+together with a ledger migration that maps the old IDs. The Android endpoints
 refuse (`refused`, `forbidden`) a request whose actor source is not `identity`, so the `declared` and
 `default` fallbacks never authenticate an Android flow on a deployed host; the API tests supply an
 identity header explicitly. An `agent` principal gets no Android context: the APK serves the owner.
+
+Native code makes no authenticated request, so it cannot ask the API who is signed in; a principal the
+page merely asserts could be any string. The API therefore signs the context: `principalId`,
+`environment`, `validUntil` and a nonce that native code generated for this binding, with an Ed25519
+key per environment. The key is an API secret the owner creates; its public key is built into that
+environment's flavour. `session.bind` verifies the signature, environment, nonce and expiry before it
+binds, and each refresh repeats the check. A page can then bind only the principal the API saw on its
+own signed-in request.
+
+Threat model: this isolates one signed-in account's drafts from another account on the same phone. It
+does not protect against code served by the environment's own origin, which already acts with the
+signed-in user's session and can use the bridge methods of that principal. The staging APK therefore
+grants native access to whichever branch was deployed to staging last; that is why only the owner
+installs it, and why the production APK binds only production's origin and key.
 
 Context refreshes use the same authenticated home read that supplies the scene. Return a SHA-256
 revision of the canonical home model from git, without media, user drafts or home settings, so a
@@ -328,8 +359,10 @@ only that environment's release package and signing fingerprint, with both
 `delegate_permission/common.handle_all_urls` and `delegate_permission/common.use_as_origin`.
 [Android verification requirements](https://developer.android.com/training/app-links/configure-assetlinks)
 apply independently to both APKs. The web image's nginx serves the file from chart values per
-environment (package and public certificate fingerprint, neither a secret); the edge exempts exactly
-that path from forward authentication.
+environment (package and public certificate fingerprints, neither a secret); the edge exempts exactly
+that path from forward authentication. Production's values stay empty, and the path answers 404, until
+the owner's production release adds the production fingerprint. Staging's list may also hold the
+fingerprint of an owner-held feasibility key (§ 15), removed when the staging release key ships.
 
 Native code validates the exact environment origin before opening a messaging channel. Fix source and
 target origin; verify the channel's initial web message. The page accepts a port only from a top-level
@@ -375,6 +408,8 @@ interface AndroidContext {
   environment: 'production' | 'staging';
   principalId: string;
   validUntil: string; // ISO timestamp, five minutes after issuance
+  nonce: string; // generated by native code for this binding
+  signature: string; // Ed25519 over the canonical context, per-environment key
   homeId: string | null;
   homeRevision: string | null;
   catalogueSchemaVersion: number;
@@ -422,13 +457,17 @@ home. Its snapshot/revision must agree with the scene read, or the page reloads/
 The photo provenance wrapper additionally carries `version`, `source`, `captureId`, `takenAt`,
 `imageWidthPx`, `imageHeightPx`, `poseSource` (`manual/native-sensor/xr-frame`), `homeRevision` and
 optional `xr` evidence. A web camera-frame capture has `xr`; a native still does not. Store no raw
-IMU stream, room map, depth image or AR session recording. A receipt that does not exist is `gone`
-(404): nothing was committed under that key, so a retry with the frozen snapshot is safe. An identical
+IMU stream, room map, depth image or AR session recording. The receipt routes answer 200 with
+`{ status: 'none' }` when nothing was committed under the key, and `{ status: 'committed', receipt }`
+otherwise. Only that typed `none`, read right after a context fetch that still advertises the receipt
+capability, proves that a retry with the frozen snapshot is safe. Any 404 or other failure of the
+lookup, or a missing capability (an API rolled back to a release without the route), holds the draft
+and retries neither the lookup's write nor the upload until a later context advertises it. An identical
 photo retry returns 200 only after matching principal, home and both submitted hashes.
 
 Photo/placement receipts survive ordinary deploys and have no cascading deletion dependency on their
 resource. If the committed resource was removed or purged before local recovery, the receipt lookup
-still answers 200 with the receipt and `resource: 'removed'`; the page marks the draft uploaded,
+still answers `committed` with the receipt and `resource: 'removed'`; the page marks the draft uploaded,
 keeps the local copy for explicit export/discard and never recreates the resource. A retry under that
 key answers the same receipt, so an old retry cannot resurrect an intentionally deleted resource.
 
@@ -439,7 +478,7 @@ values, sizes, principal ownership and operation state before use.
 
 | Method family                                                                | Contract and ownership                                                                             |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `session.bind`, `session.clear`, `app.info`                                  | Bind verified origin/current principal, revoke access, return installed capabilities               |
+| `session.bind`, `session.clear`, `app.info`                                  | Bind the principal of an API-signed context, revoke access, return installed capabilities          |
 | `operations.prepare`, `operations.list`, `operations.get`                    | Durable launch/checkpoint record; prepare returns a one-use, expiring intent nonce                 |
 | `captures.list`, `captures.get`, `captures.update`                           | Current principal's summaries and editable draft metadata; no automatic upload                     |
 | `files.begin`, `files.append`, `files.commit`, `files.read`, `files.release` | Typed private handles; sequential chunks, byte length and SHA-256; reject paths and arbitrary URLs |
@@ -462,6 +501,17 @@ Messages are asynchronous. Retry a request with the same ID only if its method i
 code deduplicates side-effecting requests by operation/capture ID. Disconnection rejects browser promises
 with `channel-lost` but does not cancel or delete a durable capture. On reconnect, reconcile using
 `operations.list`/`captures.list`, not a remembered promise. Native events are hints and may be missed.
+
+Only native code can open the TWA channel, and only for a Custom Tabs session it holds. If the
+companion process dies while Chrome keeps the TWA visible, the new process holds no session for that
+tab, and the only way back is a relaunch of the TWA, which reloads the page. The page detects the loss
+by a failed request or a missed reply to `app.info`, sent by `scope.every` while bound, and publishes
+`data-app-native=lost`. It never reloads by itself: it shows that phone features are disconnected,
+keeps everything in memory, and offers **Reconnect**, a user-activated link to the launcher with the
+safe return route. Before that link is enabled, the page writes what it can to browser storage (the
+viewer checkpoint, an AR edit draft in home coordinates). An AR frame that was not yet committed
+natively stays in memory, with a browser export offered; Reconnect warns that it ends AR and discards
+that frame unless it was exported. After the relaunch, the page reconciles from the ledger as usual.
 
 For transfers, each append includes handle, offset and base64 bytes. The acknowledgement identifies
 the accepted offset; duplicate identical chunks are accepted, conflicting offsets/data are rejected.
@@ -530,8 +580,9 @@ Entry flow outside AR:
    controls. Haptics acknowledge actual capture persistence rather than a failed shutter request.
 6. On shutter, allocate capture UUID, persist `capturing` metadata first, write the result to a private
    temporary file and normalize its orientation. Never set `ImageCapture.Metadata` location; the
-   normalized JPEG keeps only the identity orientation tag, so no GPS, device or time metadata
-   reaches the ledger, an export or a share. Persist complete pose/image metadata and final digest
+   normalized JPEG keeps only the identity orientation tag: it carries no EXIF GPS, device or
+   date-time tags. `takenAt` lives only in the ledger's provenance object and the upload's `meta`; it
+   never goes into an exported or shared file. Persist complete pose/image metadata and final digest
    as `persisting` before publishing the file. Sync it, atomically rename it, and commit `ready`.
    Recovery can then distinguish a complete published file from an interrupted, unverified write.
 7. Return to the viewer's review sheet. Show “Saved on this phone” only after the durable native commit.
@@ -577,17 +628,18 @@ The ledger, not the activity result callback, owns the result. Register any [Act
 unconditionally on recreation. Use `ViewModel`/saved state only for small transient UI state and IDs;
 keep files and complete capture context in the ledger. A lifecycle teardown releases CameraX.
 
-| Interruption                                     | Required recovery                                                                                                    |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| User closes before shutter                       | Mark cancelled, release camera, restore viewer checkpoint                                                            |
-| Activity recreated before shutter                | Restore controls/operation; no duplicate capture                                                                     |
-| Process killed while writing                     | Reconcile ledger and temporary files; publish only a complete verified image; otherwise say capture did not complete |
-| Kill after file rename but before row is ready   | Recover complete file using prepared metadata and digest; do not silently orphan/delete it                           |
-| Chrome/TWA reclaimed while native camera is open | Relaunch the fixed origin and safe return route; reauthenticate if necessary; recover by capture UUID                |
-| Channel/event lost after capture                 | Next authenticated handshake lists the ready draft exactly once                                                      |
-| User signs out or changes account                | Keep the draft locked under its original principal                                                                   |
-| Phone reboot                                     | Recover the same ready drafts after sign-in; never reopen the camera automatically                                   |
-| Application update                               | Migrate ledger additively and retain pending files; signing/app identity must preserve installation                  |
+| Interruption                                      | Required recovery                                                                                                    |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| User closes before shutter                        | Mark cancelled, release camera, restore viewer checkpoint                                                            |
+| Activity recreated before shutter                 | Restore controls/operation; no duplicate capture                                                                     |
+| Process killed while writing                      | Reconcile ledger and temporary files; publish only a complete verified image; otherwise say capture did not complete |
+| Kill after file rename but before row is ready    | Recover complete file using prepared metadata and digest; do not silently orphan/delete it                           |
+| Chrome/TWA reclaimed while native camera is open  | Relaunch the fixed origin and safe return route; reauthenticate if necessary; recover by capture UUID                |
+| Companion process killed while the TWA is visible | Page shows `lost`, keeps state, offers Reconnect (a relaunch); in AR, warns that it ends AR and holds the frame      |
+| Channel/event lost after capture                  | Next authenticated handshake lists the ready draft exactly once                                                      |
+| User signs out or changes account                 | Keep the draft locked under its original principal                                                                   |
+| Phone reboot                                      | Recover the same ready drafts after sign-in; never reopen the camera automatically                                   |
+| Application update                                | Migrate ledger additively and retain pending files; signing/app identity must preserve installation                  |
 
 After capture or Close, finish back to the caller when it is present. If the caller was reclaimed,
 provide “Return to viewer” and relaunch through the app's launcher with the recorded safe route and
@@ -834,8 +886,21 @@ conflict stops automatic retry and keeps both the draft and server reference ava
 Do not duplicate fulfilment of the same photo request.
 
 Use the existing save/error vocabulary for offline, conflict, gone and refused responses, plus the
-`signed-out` meaning of § 1a. Only `offline` is retried, and only after the receipt lookup says nothing
-was committed. `signed-out` moves the draft to `auth-required` until the same principal signs in. A
+`signed-out` meaning of § 1a. Only `offline` is retried, and only after the receipt lookup says `none`.
+
+Outbox uploads use `fetch` with `redirect: 'manual'`, not the XHR of today's browser upload: an XHR
+follows the redirect to the Authentik host, fails CORS and reports a connection error. The loss of
+byte progress is accepted; the review sheet shows the frozen size and an indeterminate state. `failureOf`
+maps a response of `type: 'opaqueredirect'` (status 0) and a 401 to `signed-out`; the feasibility slice
+records what the edge actually answers an expired API request, and the mapping follows it. The browser
+viewer's API requests use the same `fetch` mode, and its existing XHR photo upload, after an `onerror`,
+runs one context probe to tell `signed-out` from `offline`.
+
+In the save path, `signed-out` stops the loop like a failure that needs the user: no retry timer runs.
+`SaveStatus` and `data-app-save` gain `signed-out`, so the 2D editor's autosave stops and says so
+instead of retrying against a sign-in page as today; its draft is kept. A successful context probe,
+made on foregrounding and after the sign-in page returns, kicks the loop, and the outbox resumes the
+`auth-required` drafts of the same principal. `signed-out` moves the draft to `auth-required` until the same principal signs in. A
 `refused` draft stays visible for correction (§ Durable device records); a `conflict` under the key
 moves it to `conflicted`. Native pending storage does not make the entire viewer
 offline-capable, and version 1 does not introduce background upload credentials or a WorkManager uploader.
@@ -900,8 +965,14 @@ are immutable while retained. `latest.apk` responds with a same-origin redirect 
 file. APK responses use `application/vnd.android.package-archive`, attachment disposition, correct
 length and range support; metadata/latest responses revalidate, versioned binaries are immutable.
 No HTML SPA fallback is served for download paths. Build the next image from the last verified release
-set plus the new artifact, then atomically promote its digest. Retain historical artifacts in the
-registry for rollback even after their download URLs leave the three-version window.
+set plus the new artifact, then atomically promote its digest. Tools offers only the current APK. The
+two previous ones are kept for a fresh install on a phone without the app and for comparison with a
+rebuild; Android refuses to install them over a newer version.
+
+A native rollback is a roll-forward: the older source, rebuilt with a higher `versionCode`, carrying
+every ledger migration of the newest release so its schema version is at least the installed one.
+The ledger never uses destructive migration, so no update deletes pending drafts; uninstalling does,
+and the app says so in Tools. Registry images keep every released APK for that rebuild.
 
 `release.json` contains environment, application ID, version code/name, APK path/size/SHA-256, signing
 certificate fingerprint, minimum Android SDK, bridge protocol range, native build commit and release
@@ -917,9 +988,17 @@ The repository is public, and pull request CI runs code from the branch. So:
   in-place updates), and stores each as a secret of its own GitHub environment, `android-staging` and
   `android-production`, each with the owner as required reviewer. No other job and no repository-wide
   secret holds a key.
-- A native release is a manual dispatch or `android-v*` tag that the owner approves in that environment.
-  Pull request CI builds and tests both flavours with a throwaway key generated in the job; such an
-  APK is never published, offered in Tools or listed in `assetlinks.json`.
+- An approval gates that a job runs, not what it runs, and branches and tags are pushed by a bot
+  account. So both environments allow deployments only from `main` and from `android-v*` tags, and a
+  tag ruleset lets only the owner create, move or delete an `android-v*` tag. A native release is that
+  tag on a commit of `main`, approved by the owner in the environment.
+- Build and signing are separate jobs. The build job has no secret and produces an unsigned APK, since
+  Gradle runs plugin and dependency code. The signing job checks out no build code: it downloads the
+  unsigned artifact, signs it with `apksigner` from the runner's pinned build tools, verifies the
+  output certificate's fingerprint against the one recorded for that environment, and only then
+  publishes the APK and `release.json`.
+- Pull request CI builds and tests both flavours unsigned, or with a throwaway key generated in the
+  job; such an APK is never published, offered in Tools or listed in `assetlinks.json`.
 - CI fails on a keystore or key property file in the tree (`*.jks`, `*.keystore`, `*.p12`, signing
   property files), and on a built APK whose resources or build configuration carry anything beyond the
   fixed origin, package, version and protocol: no token, cookie, client secret or agent credential.
@@ -985,6 +1064,7 @@ no camera frame, photo or screen recording of the home goes into git or GitHub.
 | Alignment maths        | Synthetic rigid-transform/inverse tests, nonzero floor elevation, all quarter turns, vertical camera poses, degenerate baseline and reference reset  |
 | Furniture Save         | Correct model coordinates and rotation, existing mounting validation, explicit action, retained draft on conflict and stale revision                 |
 | Upload                 | Lost response after commit creates one photo/fulfilment; mismatched hashes fail; rollback API holds unsupported native uploads                       |
+| Rollbacks              | An API rolled back without the receipt route holds drafts and retries nothing; an APK roll-forward over a newer one keeps every pending draft        |
 | Surface updates        | HTML/JS camera-control change works with the same APK; partial/corrupt bundle retains previous working surface                                       |
 | Return paths           | Camera, permissions, picker, share, login, rotation, Back/Home/task switch and process death restore the correct logical task                        |
 | Power/accessibility    | Idle viewer remains idle; camera released on hide; wake lock released; haptics preference, reduced motion, focus and 44 px touch targets work        |
@@ -1016,17 +1096,22 @@ never faked, simulated or worked around; a pull request that needs one waits for
    the nonce-launched CameraX activity with a minimal ledger, the `native` bridge client, the
    `android-measure` page with WebXR camera-frame readback under a Sakuga DOM overlay, `assetlinks.json`
    from chart values, the Android CI job and the Kotlin comment/format checks.
-   **Owner:** staging release key and its environment secret; the edge exception for
-   `assetlinks.json`; installing the staging APK on the S23 and pasting the measure page's results.
+   CI produces the staging flavour unsigned. **Owner:** creates a feasibility key off the repository,
+   signs that APK locally with `apksigner`, adds the key's public fingerprint to staging's
+   `assetlinks.json` values, and grants the edge exception for `assetlinks.json`; installs the APK
+   on the S23 and pastes the measure page's results, including the reconnect after a companion
+   process kill and the edge's answer to an expired API request.
    A failing capability revises this specification before step 2.
 2. **Server and web contracts.** `@my-home/shared/android`, the principal in the actor resolver, the
-   context endpoint, photo ingest and placement command receipts in the write module, roll/projection/
+   signed context endpoint, photo ingest and placement command receipts in the write module, roll/projection/
    provenance migrations, `signed-out` in `failureOf`, reconcile-before-retry in the save path, the new
    published states, and the document/download link mode. Testable in CI without a device.
-3. **Distribution and Tools.** The download image and its chart, `release.json`, the owner-approved
-   release workflow, and the Tools download, version and update entries.
-   **Owner:** the `/downloads/android/` route and Flux source in the infrastructure repository;
-   approving the first staging release.
+3. **Distribution and Tools.** The download image and its chart, `release.json`, the separate build
+   and signing jobs, and the Tools download, version and update entries.
+   **Owner:** the staging release key and environment secret, the environment branch rules and the
+   `android-v*` tag ruleset; the `/downloads/android/` route and Flux source in the infrastructure
+   repository; the API's context-signing key; approving the first staging release, then replacing
+   the feasibility fingerprint in staging's `assetlinks.json` with the release key's.
 4. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
    CameraX controls, orientation, review/export/share, haptics, thermal state and every recovery row
    of § 6, with account isolation.
