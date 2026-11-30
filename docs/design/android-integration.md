@@ -1,0 +1,935 @@
+# Android integration: implementation specification
+
+## Architectural Approach
+
+This is a design for work that has not been implemented. The owner's decisions below are settled;
+the device checks are release gates, not evidence that the proposed integration already works.
+Research date: 2026-11-30. Initial reference device: Samsung Galaxy S23, Android 15.
+
+### Product contract
+
+- Ship two independently installed, release-signed APKs, downloaded from the corresponding Tools panel.
+- Keep the frontend hosted: normal HTML, CSS, JavaScript, HUD, catalogue and house-data changes do not
+  require an APK release. Online viewer startup is sufficient.
+- Add native still capture, recoverable local photos, file export, Android sharing, haptics and
+  orientation preferences. Include lifecycle handling, screen-awake control and thermal reporting.
+- The first AR release includes furniture at real scale and alignment of the souterrain apartment
+  with its real rooms. Manual alignment each session is acceptable.
+- AR photography must preserve alignment and record the pose associated with the captured camera
+  frame. A pose-synchronized AR frame is sufficient; full-resolution native stills are used outside AR.
+- Furniture placed in AR can be written to existing placements only through an explicit Save action.
+- Preserve the current browser viewer, Authentik authorization, GitHub sign-in and photo privacy rules.
+
+### Selected architecture
+
+Use a **Chrome-backed Trusted Web Activity (TWA), a small Kotlin Android companion, CameraX outside AR,
+and WebXR inside AR**. Reuse the existing Three.js/R3F scene and Sakuga controls. No native AR renderer,
+glTF conversion pipeline, native GitHub OAuth client or general web-bundle updater is needed.
+
+The native camera activity uses a small Sakuga web control surface over its CameraX preview. That
+surface is a versioned frontend build artifact transferred by the authenticated page to the native
+cache before launch. It follows web deployments too; its transport is specified below.
+
+```mermaid
+flowchart LR
+  APK[Android launcher and durable outbox] <-->|validated message channel| TWA[Chrome TWA]
+  TWA -->|HTTPS and browser cookies| WEB[Environment frontend and API]
+  WEB --> AK[Authentik]
+  AK --> GH[GitHub sign-in]
+  TWA --> XR[WebXR: existing scene and AR frame capture]
+  TWA -->|user-activated intent| CAM[CameraX activity and Sakuga control surface]
+  CAM --> APK
+  XR -->|photo bytes and matched pose| APK
+```
+
+This choice keeps authentication in Chrome and avoids competing camera owners during AR. A hosted
+WebView would require separate session integration and AR support. A Capacitor wrapper alone supplies
+neither; its remote `server.url` option is [not intended for production](https://capacitorjs.com/docs/config).
+
+Use maintained AndroidX Browser/Android Browser Helper, CameraX and WebKit releases, pinned in the
+Android build. Start with `minSdk = 35`. Target the stable Android SDK selected at implementation and
+record the exact toolchain in CI. Initial certified configuration: S23/API 35, current stable Chrome
+and Google Play Services for AR. Record the exact Chrome build in the acceptance evidence. Other
+devices and older browser releases remain unverified, with capability-based fallbacks.
+
+### Environments and release boundary
+
+| Property         | Production                       | Staging                          |
+| ---------------- | -------------------------------- | -------------------------------- |
+| Fixed origin     | `https://home.nntin.xyz`         | `https://home-staging.nntin.xyz` |
+| Application ID   | `xyz.nntin.myhome`               | `xyz.nntin.myhome.staging`       |
+| Launcher name    | my-home                          | my-home Staging                  |
+| Intent scheme    | `myhome`                         | `myhome-staging`                 |
+| Signing identity | Dedicated production release key | Separate staging release key     |
+| Download entry   | `/downloads/android/latest.apk`  | `/downloads/android/latest.apk`  |
+
+Use separate icons, storage, channel metadata and verification statements. A build cannot switch its
+origin at runtime. No staging certificate or package is authorized for production. Native releases are
+explicit releases; a PR push continues to update only the shared staging website.
+
+| Change                                                                           | Delivery                                 |
+| -------------------------------------------------------------------------------- | ---------------------------------------- |
+| Web UI, AR logic, catalogue geometry, finishes, control-surface HTML/JS          | Normal web deployment                    |
+| Existing home data or seed                                                       | Existing data PR and deployment workflow |
+| Bridge additions, native camera behavior, permissions, SDK/plugin/security fixes | New APK                                  |
+
+New web code discovers native capabilities, supports older APKs, and offers an APK update for missing
+features. New launches and safe reloads fetch the deployed web release. Do not reload during capture,
+AR or an unsaved edit. A web rollback must remain usable with supported installed APKs.
+
+### Evidence and limits
+
+A read-only, unauthenticated GET to staging on the research date returned **302** to
+`https://auth.nntin.xyz/application/o/authorize/`, with OAuth authorization query keys. No login was
+performed and no state values were saved. The owner confirms that Authentik sign-in normally uses GitHub.
+The infrastructure's `infrastructure/kubernetes/my-home/edge/routes.yaml` in the parent infrastructure
+repository confirms forward authentication and identity headers on both hosts.
+
+Google lists the [Galaxy S23 as supporting ARCore and Depth](https://developers.google.com/ar/devices).
+This establishes eligibility, not measured accuracy, throughput or camera-frame resolution. The S23
+checks below must establish those. Automatic room recognition, persistent/cloud anchors, geographic
+location, native stills during AR, background authenticated uploads, notifications, BLE/NFC and biometric
+locking are follow-ups. These exclusions do not remove either required AR experience.
+
+## Data Model
+
+### Durable device records
+
+Keep a native SQLite/Room ledger and app-private files. Scope every record by environment and stable
+Authentik principal ID, obtained through the authenticated API. Browser storage alone is insufficient
+for native result recovery. Never put image bytes into intents, saved instance state or message envelopes.
+
+| Record              | Required content                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DevicePreferences` | Orientation `system/portrait/landscape`, haptics enabled, export preference                                                                                                    |
+| `NativeOperation`   | UUID, principal, environment, kind, bounded return route, viewer checkpoint, state, creation time, expiry for unlaunched operations                                            |
+| `CaptureDraft`      | UUID/photo ID, operation ID, home/level/subjects/request, note/tags, captured pose, provenance, model revision, private file handles, byte counts/digests, state, last failure |
+| `FrozenUpload`      | Capture UUID, immutable prepared JPEG and SHA-256, canonical metadata and hash, attempt state, confirmed server receipt                                                        |
+| `WebControlBundle`  | Web release/hash, surface protocol, manifest, verified file hashes, complete/partial state                                                                                     |
+| `ArEditDraft`       | Existing placement ID/version or new type/params, model-space transform, home revision; never a resumable XR anchor                                                            |
+
+Ledger states are explicit: `prepared`, `capturing`, `persisting`, `ready`, `uploading`,
+`auth-required`, `retryable`, `uploaded`, `discarded`, `failed`. A cancelled operation without a photo
+is terminal. A cancelled review with a durable photo returns to `ready`; it does not delete that photo.
+
+Set initial configurable bounds: 24 KiB JSON envelopes, 12 KiB decoded transfer chunks, one in-flight
+chunk per transfer, 64 MiB per native file, 256 MiB total pending files, 4 MiB per control bundle and
+60 seconds to consume a prepared activity-launch operation. These are design limits, not measurements.
+Never evict unsent photos to meet a quota. Reject a new capture when space cannot be reserved.
+Exclude pending files and their ledger from Android cloud backup/device transfer. Logout locks access
+to pending records; a different account cannot recover or export them. Explicit discard is the only
+way to delete an unsent photo. Uploaded files may be removed after a verified receipt is durably recorded.
+
+### Server additions and compatibility
+
+Keep photos in `media`, placements/history in `userdata`, and house/seed changes in git as today.
+Use `@my-home/shared` schemas for new request and response bodies on web and API. Publish Android-only
+contracts through a separate shared entry so the normal viewer does not load them eagerly.
+
+| Addition                               | Contract                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/android/context`             | Authenticated principal ID, environment, API capabilities, upload limit and home-model revision; no credentials; `Cache-Control: no-store`                                           |
+| Photo `poseRoll`, `poseProjectionMode` | Optional top-level roll in radians and `symmetric/capture` projection mode; default zero and symmetric for older photos; keep the existing strict nested `PhotoPose` shape unchanged |
+| Photo `capture`                        | Optional/null immutable provenance object, version 1; old top-level `Photo` readers ignore it                                                                                        |
+| `media.photo_ingests`                  | Principal ID, capture UUID, home ID, submitted image SHA-256, canonical metadata hash, photo ID and receipt; unique principal/capture key                                            |
+| Idempotent upload                      | Optional `Idempotency-Key` UUID on the existing photo POST; same key/content returns the original photo, different content returns conflict; receipt is read separately              |
+| `GET /api/android/ingests/:captureId`  | Authenticated receipt lookup, scoped to the current principal; supports lost-response recovery                                                                                       |
+
+Also add `userdata.placement_commands` and `GET /api/android/placement-commands/:commandId` for
+principal-scoped AR Save receipts. Existing placement POST/PATCH accept an optional idempotency UUID;
+the command, canonical request hash, resulting placement ID/version and original response are committed
+with the placement/history transaction. Repeating identical content returns that response without a
+second placement/history row; different content conflicts. No foreign key targets `public`.
+
+The photo POST retains the existing multipart `meta` and `image` parts. Add optional `poseRoll`,
+`poseProjectionMode` and `capture` fields to `CreatePhotoMeta`; advertise support in context. Responses remain `201` on
+creation and add `200` on an identical retry. Hash the submitted bytes before server image processing;
+the server's re-encoded stored image has a different identity from the upload. Insert the photo,
+blobs, request fulfilment and ingest receipt atomically through the existing write/transaction layer.
+Always retrieve `{captureId, photoId, inputSha256, metadataSha256}` from the validated receipt lookup
+before native acknowledgement, including after a successful POST. No custom receipt header is needed.
+Set `meta.id` to the capture UUID. Never equate an arbitrary 409 with success.
+
+Add nullable provenance JSON, a roll column with default zero and a projection-mode column through
+expand-only, idempotent media migrations. Older APIs must still read and write after migration. Preserve the old nested pose
+response shape; gate new request fields on capabilities. An older API without idempotency/provenance
+support holds these new native uploads on the device and explains that the server must be updated.
+Existing browser photo uploads continue through their current path.
+
+### Pose and provenance
+
+Retain metres and the current home axes, yaw and pitch from [photos.md](../photos.md#pose-conventions).
+`poseRoll` completes a Three.js Euler rotation in `YXZ` order: `(pitch, yaw, poseRoll)`. Readers and photo
+overlays must apply roll, including at near-vertical views. Pose correction accepts optional top-level
+roll/projection mode; history stores their before/after values outside the old strict nested poses.
+Roll-only changes create pose-history entries and can be undone. A manual FOV correction selects
+`symmetric`; Reset to captured calibration selects `capture`. Preserve immutable measured provenance.
+New history columns are nullable: an entry written by an older API has no roll/projection change.
+Undo of such an entry preserves those current fields instead of resetting them to defaults.
+
+`capture` contains source `android-camerax`, `android-gallery` or `webxr-camera`, wall-clock taken time, actual image size,
+pixel rotation/crop, pose source, and capture UUID. AR captures additionally store session/alignment
+UUIDs, model revision, the home-from-XR transform used, matched view quaternion/projection, XR frame
+time and whether the runtime reported emulated position. Clock values have explicit units/domains.
+Do not label XR presentation time as a sensor exposure timestamp; that field is null when unavailable.
+Native captures retain the user-specified position and distinguish measured orientation from manual
+orientation. Do not fabricate compass values, FOV or precision. `PhotoSensors` keeps its existing
+`sensor/manual` meanings; AR provenance is separate. No GPS or geographic coordinates are collected.
+
+Persist AR edit drafts in home coordinates, so an unsaved edit can survive interruption. Session-local
+XR coordinates, anchors and alignment are never restored as valid after a new XR session starts.
+
+## Component Architecture
+
+### 1. Existing integration seams
+
+| Current component                                                                                   | Required integration                                                                                       |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [ToolsMenu](../../apps/web/src/overlay/ToolsMenu.tsx)                                               | Environment-specific APK download, installed version/update status, Android preferences and recovery entry |
+| [SkButton](../../apps/web/src/hud/SkButton.tsx), [useLink](../../apps/web/src/hud/useLink.ts)       | Explicit document/download navigation; retain a real Sakuga link without SPA interception                  |
+| [CameraView](../../apps/web/src/walk/CameraView.tsx)                                                | Existing browser fallback; APK selects native stills outside AR                                            |
+| [CaptureSheet](../../apps/web/src/walk/CaptureSheet.tsx)                                            | Review native/AR drafts, recover, retry, export and explicitly discard                                     |
+| [walkSession](../../apps/web/src/walk/walkSession.ts)                                               | Bounded viewer checkpoint; native ledger owns pending photo/result recovery                                |
+| [API client](../../apps/web/src/api/index.ts)                                                       | Auth probe, versioned context, upload receipt validation and roll/provenance support                       |
+| [Photo routes](../../apps/api/src/routes/photos.ts), [photo store](../../apps/api/src/db/photos.ts) | Idempotent ingest and additive pose/provenance storage                                                     |
+| Existing scene, catalogue, editor and save queue                                                    | Lazy AR view, reusable geometry/materials, placement validation and existing conflict handling             |
+
+Implement Android code as a separate app component in the monorepo; keep native build tooling out of
+the Vite production graph. Place lazy Android web integration below its consumers under the existing
+import-layer rules, declare its lazy entries and bundle budgets, and update architecture documentation
+when implementation establishes those folders. This design does not add code or alter those rules.
+
+The HUD remains Sakuga. Read [its instructions](../../packages/sakuga-vfx/AGENTS.md) before implementation.
+Use existing buttons, panels, sheets, sliders and badges. Android permission dialogs, Photo Picker,
+Sharesheet and document picker remain system UI. Do not replace custom camera/AR controls with an
+unrelated native design system. Reduced motion and Effects settings still apply to web control surfaces.
+
+### 2. Browser runtime, authentication and channel establishment
+
+Require the Chrome provider for the certified Android configuration, and verify the chosen provider
+before connecting. Do not silently fall back to a WebView and then claim WebXR/native support. If Chrome
+is unavailable or too old, offer to open the normal website and explain the unavailable Android features.
+
+[TWA renders using the browser](https://developer.chrome.com/docs/android/trusted-web-activity), and
+[postMessage supports bidirectional native communication](https://developer.chrome.com/docs/android/post-message-twa).
+The following is the required application flow, not a new OAuth implementation:
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant App as Android launcher
+  participant Chrome as Chrome TWA
+  participant Edge as Environment and Authentik outpost
+  participant Auth as auth.nntin.xyz
+  participant GitHub
+  User->>App: Open my-home or my-home Staging
+  App->>Chrome: Launch fixed environment URL
+  Chrome->>Edge: GET viewer with Chrome cookies
+  alt No valid site session
+    Edge-->>Chrome: 302 to Authentik authorization
+    Chrome->>Auth: Existing sign-in flow
+    User->>GitHub: Sign in or approve existing session
+    GitHub->>Auth: Existing configured source callback
+    Auth->>Edge: Existing outpost callback
+    Edge-->>Chrome: Set site cookie and return to viewer
+  end
+  Chrome->>Edge: GET /api/android/context
+  Edge-->>Chrome: Principal and capabilities
+  App->>Chrome: Establish validated message channel
+  Chrome->>App: Bind current principal and page instance
+  App-->>Chrome: Capabilities and recoverable operation summaries
+```
+
+The owner signs in to GitHub **through the existing Authentik source**. Keep all password, passkey,
+MFA, GitHub consent and Authentik callback screens in Chrome. Do not collect GitHub credentials,
+embed a GitHub client secret, use the agent token exchange, copy browser cookies, or turn this APK
+into a second OIDC client. A first launch can require a Chrome login even if Samsung Internet is signed in.
+
+The Authentik origin and GitHub are outside the app's trusted origin. Their normal browser chrome may
+be visible while signing in. They never receive a native bridge. Preserve the existing outpost's state
+validation and return handling; do not intercept or rewrite its authorization callback into an app link.
+
+Native code performs no authenticated API uploads in version 1. The TWA page uploads using its own
+same-origin session. This avoids assuming that [browser and WebView sessions are interchangeable](https://developer.android.com/develop/ui/views/layout/webapps/in-app-browsing-embedded-web)
+or that an arbitrary token is accepted by [Authentik's proxy provider](https://docs.goauthentik.io/add-secure-apps/providers/proxy/header_authentication).
+
+The context endpoint derives the principal from the trusted `X-authentik-uid` supplied by the edge;
+reject a missing trusted identity on deployed hosts. Infrastructure must overwrite/strip spoofed
+identity headers before proxying. A local test fixture may supply an explicit test identity. Do not
+use the actor resolver's local `owner` fallback as deployed Android authentication.
+
+Context refreshes use the same authenticated home read that supplies the scene. Return a SHA-256
+revision of the canonical `HomeModel` without media/user drafts; include catalogue schema version
+separately. Recheck it before a photo upload or placement Save. If the user has left the selected home,
+keep that capture tied to its original home instead of silently moving it to the current one.
+
+Use an explicit same-origin fetch with `redirect: 'manual'` for the context probe. A redirect response
+means sign-in is required; a network failure stays a connection error. Neither is an upload success.
+Probe before recovery, before starting a new capture/edit and before each upload batch. Native binding
+expires after five minutes without a successful context refresh. An in-progress capture may finish
+writing under its already-bound principal; further reads, exports and recovery require refreshed binding.
+Refresh context every two minutes while an Android capture/AR flow is visible, and on foregrounding;
+cancel that timer when the flow is hidden/ended. Before an explicit export/share, refresh context again.
+The already-open native camera has only its operation's write capability until Close; it does not gain
+access to other drafts when the browser binding expires. Keep a blocked draft if authentication expires.
+Finish persisting an AR frame before offering sign-in;
+ending AR for login requires manual alignment when starting a new session afterwards.
+
+On explicit logout, clear the native binding, close outstanding channels, release camera resources and
+use the environment's existing Authentik logout route. Keep pending photos locked. On a different account's
+return, show only that account's records; never transfer an old account's capture into a new account's upload.
+
+### 3. Digital Asset Links and deep links
+
+Serve `/.well-known/assetlinks.json` on **each environment** without authentication or redirects, with
+JSON content type. This is a narrow infrastructure exception, not a public API or APK download. Authorize
+only that environment's release package and signing fingerprint, with both
+`delegate_permission/common.handle_all_urls` and `delegate_permission/common.use_as_origin`.
+[Android verification requirements](https://developer.android.com/training/app-links/configure-assetlinks)
+apply independently to both APKs.
+
+Native code validates the exact environment origin before opening a messaging channel. Fix source and
+target origin; verify the channel's initial web message. Reject cross-origin frames, arbitrary intents,
+unknown operations and messages after navigation until a new channel/binding is established. Do not
+use a wildcard trust rule for `*.nntin.xyz`.
+
+Verified app links cover only `/`, `/catalog` and `/catalog/…`. Exclude `/api`, `/downloads`,
+`/outpost.goauthentik.io`, verification files and native control artifacts. Return paths must parse as
+existing app routes with recognized bounded query state. Strip auth parameters, native launch nonces
+and unknown return URLs before a normal share/deep link is generated.
+
+An incoming link restores the intended home/catalogue item after authentication. Entering AR always
+requires a fresh user press. A link never automatically acquires the camera or starts an immersive session.
+
+### 4. Native bridge contract
+
+Use a small versioned JSON protocol over the TWA MessagePort. Share schema fixtures between TypeScript
+and Kotlin; generate or validate the Kotlin representation against the same JSON schemas in CI. Use
+decimal strings for integer nanosecond values to avoid JavaScript integer precision loss.
+
+```ts
+interface NativeRequest {
+  protocol: 1;
+  id: string;
+  pageInstanceId: string;
+  method: string;
+  params: unknown;
+}
+
+type NativeResponse =
+  | { protocol: 1; id: string; ok: true; result: unknown }
+  | { protocol: 1; id: string; ok: false; error: { code: string; message: string } };
+```
+
+The following interface names/fields form the shared API boundary. Matrix arrays are finite,
+column-major Three.js matrices of exactly 16 elements; quaternion arrays use `[x,y,z,w]` and must
+normalize to unit length. The implementation schemas enforce lengths, enums and integer bounds.
+
+```ts
+interface AndroidContext {
+  environment: 'production' | 'staging';
+  principalId: string;
+  validUntil: string; // ISO timestamp, five minutes after issuance
+  homeId: string | null;
+  homeRevision: string | null;
+  catalogueSchemaVersion: number;
+  maxUploadBytes: number;
+  capabilities: {
+    captureIdempotency: 1;
+    photoCaptureMetadata: 1;
+    photoRollProjection: 1;
+    placementCommandIdempotency: 1;
+  };
+}
+
+interface CaptureReceipt {
+  captureId: string;
+  photoId: string;
+  homeId: string;
+  environment: 'production' | 'staging';
+  principalId: string;
+  inputSha256: string;
+  metadataSha256: string;
+}
+
+interface XrCaptureEvidence {
+  sessionId: string;
+  alignmentId: string;
+  referenceSpace: 'local-floor';
+  homeFromXr: number[];
+  xrFromCamera: number[];
+  viewQuaternion: number[];
+  projectionMatrix: number[];
+  frameTimeMs: number; // XR RAF time, not sensor exposure time
+  performanceTimeOriginMs: number;
+  sensorExposureTimestampNs: null; // not exposed by this WebXR path
+  emulatedPosition: false;
+  cameraWidthPx: number;
+  cameraHeightPx: number;
+  imageFromCameraPixels: number[]; // finite 3x3 pixel transform
+}
+```
+
+`GET /api/android/context?homeId=<id>` validates the requested home and current user's access. Without
+the optional query it returns principal/capabilities with null home fields, permitting recovery/export
+even if a capture's home has been removed. New capture, AR and placement Save require a valid selected
+home. Its snapshot/revision must agree with the scene read, or the page reloads/re-aligns.
+The photo provenance wrapper additionally carries `version`, `source`, `captureId`, `takenAt`,
+`imageWidthPx`, `imageHeightPx`, `poseSource` (`manual/native-sensor/xr-frame`), `homeRevision` and
+optional `xr` evidence. A web camera-frame capture has `xr`; a native still does not. Store no raw
+IMU stream, room map, depth image or AR session recording. A missing receipt returns 404; an identical
+photo retry returns 200 only after matching principal, home and both submitted hashes.
+
+Photo/placement receipts survive ordinary deploys and have no cascading deletion dependency on their
+resource. If the committed resource was removed or purged before local recovery, return a 410 tombstone
+with its identifier; retain the local draft for explicit export/discard and never recreate it automatically.
+The key's prior use remains reserved, so an old retry cannot resurrect an intentionally deleted resource.
+
+The native host supplies the environment, APK version code/name, protocol range and method capabilities.
+The page supplies a fresh page-instance UUID and authenticated context. Never infer native authorization
+from a URL parameter, user agent or global JavaScript name. All handlers validate shapes, finite numeric
+values, sizes, principal ownership and operation state before use.
+
+| Method family                                                                | Contract and ownership                                                                             |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `session.bind`, `session.clear`, `app.info`                                  | Bind verified origin/current principal, revoke access, return installed capabilities               |
+| `operations.prepare`, `operations.list`, `operations.get`                    | Durable launch/checkpoint record; prepare returns a one-use, expiring intent nonce                 |
+| `captures.list`, `captures.get`, `captures.update`                           | Current principal's summaries and editable draft metadata; no automatic upload                     |
+| `files.begin`, `files.append`, `files.commit`, `files.read`, `files.release` | Typed private handles; sequential chunks, byte length and SHA-256; reject paths and arbitrary URLs |
+| `captures.freezeUpload`, `captures.acknowledge`, `captures.discard`          | Freeze upload bytes/metadata, record validated server receipt, explicit discard                    |
+| `surfaces.prepare`                                                           | Validate and atomically cache the current web camera-control bundle                                |
+| `preferences.get`, `preferences.set`                                         | Device orientation and haptics preferences                                                         |
+| `haptics.perform`                                                            | Named selection/impact/success/error patterns; respect system and app preferences                  |
+| `files.export`, `files.share`                                                | User-activated Android document picker/MediaStore/ShareSheet for an owned file                     |
+| `device.thermal`                                                             | Current thermal status and capability; no invented headroom when unsupported                       |
+
+The `edits.put`, `edits.list`, `edits.get`, `edits.acknowledge` and `edits.discard` methods own durable
+AR edit drafts and their Save command/receipt state. They use the same principal/environment checks;
+updating a preview draft never writes to the server or feeds the existing autosave queue.
+
+Native-only camera-surface methods are `camera.capabilities`, `camera.capture`, `camera.focusAt`,
+`camera.zoom`, `camera.torch`, `camera.exposure`, `camera.close`. Scope them to the active operation.
+They are not general camera access for arbitrary browser frames.
+
+Messages are asynchronous. Retry a request with the same ID only if its method is idempotent; native
+code deduplicates side-effecting requests by operation/capture ID. Disconnection rejects browser promises
+with `channel-lost` but does not cancel or delete a durable capture. On reconnect, reconcile using
+`operations.list`/`captures.list`, not a remembered promise. Native events are hints and may be missed.
+
+For transfers, each append includes handle, offset and base64 bytes. The acknowledgement identifies
+the accepted offset; duplicate identical chunks are accepted, conflicting offsets/data are rejected.
+Commit verifies complete length and digest before publishing a file. Never send a whole JPEG as one
+postMessage: TWA transport crosses Android IPC. Do not serve a localhost HTTP file server or expose
+unrestricted `content://` or `file://` paths to Chrome.
+
+Use stable errors: `unsupported`, `invalid-request`, `not-authorized`, `permission-denied`,
+`permission-blocked`, `cancelled`, `busy`, `camera-unavailable`, `storage-full`, `integrity-failed`,
+`expired-operation`, `channel-lost`, `stale-model`, `tracking-lost`. Cancellation is a normal outcome.
+Log identifiers/error codes only, with no photo bytes, notes, cookies, OAuth state or launch nonces.
+
+### 5. Native camera control surface and activity launch
+
+The web build emits a dedicated camera-control bundle: HTML, CSS, the necessary classic Sakuga scripts,
+and a manifest containing web release, surface protocol, entry file, sizes and SHA-256 for every file.
+It contains no home data or photos. The authenticated page fetches it from its own frontend and transfers
+it through the bridge. Native code checks allowed names, bounds and hashes, rejects archive traversal,
+then atomically installs it. Keep the last compatible complete bundle and an APK factory bundle.
+An interrupted update never replaces the working bundle. A new activity uses the current compatible
+bundle; an already-open activity keeps the one it started with.
+
+This small cached control surface is the only downloaded native web surface. Its interface can change
+with a web deployment, but new camera methods still require an APK. There is no independent OTA vendor
+or second frontend release channel. If the web surface requires unavailable methods, retain a compatible
+surface and offer an APK update instead of opening a broken camera.
+
+Load it over a private, app-owned [WebViewAssetLoader origin](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content),
+with no network navigation. Use [origin-restricted WebView messaging](https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge).
+Only the camera operation's methods and files are exposed. The surface has no browser cookies, GitHub
+login or direct API access; it does not need them. Its transparent controls sit over `PreviewView`.
+
+Do not start a new native activity from an arbitrary postMessage callback. Prepare its context first,
+then present a real, user-activated Sakuga link with an explicit package-scoped `intent:` URI. Only an
+opaque prepared-operation nonce crosses this URI. The receiving activity validates and consumes it,
+then loads context from its own ledger. Unknown/expired/replayed launches do not open the camera.
+This follows [Chrome's intent gesture requirement](https://developer.chrome.com/docs/android/intents)
+and avoids depending on a background activity-launch exemption.
+
+### 6. Native still capture and recovery
+
+Declare only the permissions used by this release: camera and vibration, plus normal network access
+where required by the Android libraries. Use Photo Picker/document APIs without broad media/storage
+permission. Do not request microphone, location, notifications, background camera or APK-install
+permission. The APK's native-camera grant and Chrome's per-origin XR/camera grants are independent;
+explain each at its own entry point and never claim one automatically grants the other.
+
+Entry flow outside AR:
+
+1. Preserve the current figure pose, camera mode, level, photo request, subjects, note, tags, selection,
+   panel and safe return route in a native operation. Fetch/check context and prepare the control bundle.
+2. Stop the in-page camera if running and suspend the 3D view. Only after media tracks have ended may
+   the native camera launch link become actionable.
+3. The user opens CameraX. Request `CAMERA` in context; a refusal returns to the viewer with gallery
+   and browser alternatives. No microphone or location permission is requested.
+4. Bind `Preview` and `ImageCapture` to the camera activity lifecycle. Default to the rear main camera,
+   normal photo capture, quality-oriented stills, no beauty/filter mode. Query supported resolution,
+   zoom range, torch and exposure controls; do not promise Samsung Camera's computational processing.
+5. Provide a Sakuga shutter, Close, zoom control, torch/flash choice and exposure control when supported;
+   tapping the preview sets focus/metering through `PreviewView` coordinate conversion. Disable unavailable
+   controls. Haptics acknowledge actual capture persistence rather than a failed shutter request.
+6. On shutter, allocate capture UUID, persist `capturing` metadata first, write the result to a private
+   temporary file and normalize its orientation. Persist complete pose/image metadata and final digest
+   as `persisting` before publishing the file. Sync it, atomically rename it, and commit `ready`.
+   Recovery can then distinguish a complete published file from an interrupted, unverified write.
+7. Return to the viewer's review sheet. Show “Saved on this phone” only after the durable native commit.
+   Upload is a separate explicit action. Keep a copy if connection/sign-in/upload fails.
+
+[CameraX controls](https://developer.android.com/media/camera/camerax/configuration) determine the
+available control ranges; [capture-to-file](https://developer.android.com/media/camera/camerax/take-photo)
+is used instead of a giant in-memory result. Freeze the manually specified model position while the
+native camera is open. Native sensors may measure orientation at capture in sensor mode, with their
+source/timing recorded; they do not measure the photographer's displacement. The review sheet can
+correct the resulting pose through the existing controls.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Prepared
+  Prepared --> Capturing: user opens camera and presses shutter
+  Prepared --> Cancelled: close before capture
+  Capturing --> Persisting: image received
+  Persisting --> Ready: file sync and ledger commit
+  Capturing --> Failed: no image
+  Persisting --> Failed: storage or integrity failure
+  Ready --> Uploading: Save photo
+  Uploading --> Uploaded: verified server receipt
+  Uploading --> AuthRequired: sign-in expired
+  Uploading --> Retryable: connection or server failure
+  AuthRequired --> Ready: same principal signs in
+  Retryable --> Ready: retry selected
+  Ready --> Discarded: explicit discard confirmed
+  Uploaded --> [*]
+  Cancelled --> [*]
+```
+
+The ledger, not the activity result callback, owns the result. Register any [Activity Result callbacks](https://developer.android.com/training/basics/intents/result)
+unconditionally on recreation. Use `ViewModel`/saved state only for small transient UI state and IDs;
+keep files and complete capture context in the ledger. A lifecycle teardown releases CameraX.
+
+| Interruption                                     | Required recovery                                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| User closes before shutter                       | Mark cancelled, release camera, restore viewer checkpoint                                                            |
+| Activity recreated before shutter                | Restore controls/operation; no duplicate capture                                                                     |
+| Process killed while writing                     | Reconcile ledger and temporary files; publish only a complete verified image; otherwise say capture did not complete |
+| Kill after file rename but before row is ready   | Recover complete file using prepared metadata and digest; do not silently orphan/delete it                           |
+| Chrome/TWA reclaimed while native camera is open | Relaunch the fixed origin and safe return route; reauthenticate if necessary; recover by capture UUID                |
+| Channel/event lost after capture                 | Next authenticated handshake lists the ready draft exactly once                                                      |
+| User signs out or changes account                | Keep the draft locked under its original principal                                                                   |
+| Phone reboot                                     | Recover the same ready drafts after sign-in; never reopen the camera automatically                                   |
+| Application update                               | Migrate ledger additively and retain pending files; signing/app identity must preserve installation                  |
+
+After capture or Close, finish back to the caller when it is present. If the caller was reclaimed,
+provide “Return to viewer” and relaunch through the app's launcher with the recorded safe route and
+operation ID. Never assume the old Chrome DOM survived. Reconcile UI from durable state and remove the
+operation parameter with history replacement. Neither returning nor reconnecting repeats the shutter.
+
+### 7. Orientation, image rotation and screen-awake policy
+
+Expose **System**, **Portrait** and **Landscape** in Tools; System is the default. Store the preference
+per installed app. The TWA page applies it using the Screen Orientation API when permitted. The native
+camera applies it to its own activity. Setting the launcher's orientation does not control Chrome's
+activity. Return an honest unsupported/denied result if the browser or window mode refuses the lock.
+
+| Preference | Chrome action                          | Native camera action                                        |
+| ---------- | -------------------------------------- | ----------------------------------------------------------- |
+| System     | `screen.orientation.unlock()`          | Follow the system/user rotation policy                      |
+| Portrait   | `screen.orientation.lock('portrait')`  | Sensor portrait, including reverse portrait where supported |
+| Landscape  | `screen.orientation.lock('landscape')` | Sensor landscape, allowing either landscape direction       |
+
+Camera output rotation is independent of the UI lock. Update CameraX target rotation using physical
+orientation/display changes, including 180-degree rotation where no activity recreation occurs.
+Snapshot target rotation at capture, then normalize JPEG pixels exactly once and write an identity
+EXIF orientation. Compute any derived FOV for the normalized image and its actual crop/zoom. Test both
+landscapes, portrait/reverse portrait and a UI locked while the phone turns.
+[CameraX rotation guidance](https://developer.android.com/media/camera/camerax/orientation-rotation)
+is the reference for implementation.
+
+In AR, let WebXR update the view/projection for each frame. Reflow the Sakuga DOM overlay on rotation;
+do not also apply DeviceOrientation camera rotations. A layout or viewport resize preserves alignment
+and pending model-space edits while the XR session remains valid. If the browser ends/replaces the
+session during a rotation, retain drafts and require manual alignment in the new session.
+
+Use a web screen wake lock only while AR/capture is active in Chrome; release it on hide/end and
+reacquire on a visible active session where supported. Use `FLAG_KEEP_SCREEN_ON` only while the native
+camera preview is visible. Ordinary idle viewing follows existing power behavior. Both settings are
+cleared on teardown; no permanent wake lock or background camera service is introduced.
+
+### 8. AR entry, rendering and alignment
+
+Add an AR action in Tools and on eligible catalogue furniture pages. Gate it on secure context,
+`navigator.xr.isSessionSupported('immersive-ar')`, the current native bridge and supported scene content.
+Permission prompts originate from the user's AR press. Request `local-floor`, `hit-test`, `anchors`
+and `dom-overlay`; request `camera-access` for photography and `depth-sensing`/light estimation as
+optional enhancements. If camera access is declined/unavailable, allow placement/comparison while
+clearly disabling AR photography. Missing required placement/HUD features blocks the certified AR mode.
+
+Use a lazy XR view and the existing scene's catalogue geometry and finishes. Do not export the house
+to a second native renderer. Use the fast tier, existing phone texture budgets and one active WebGL
+context; let the XR animation loop own frames while immersive. Suspend normal orbit/walk input and
+on-demand frame scheduling until XR ends. No beautiful/path-traced pass runs during AR.
+
+The [Google WebXR requirements](https://developers.google.com/ar/develop/webxr/requirements) cover
+device/runtime eligibility. Optional depth must be queried at runtime; the S23's native ARCore depth
+eligibility is not proof that a particular WebXR session grants depth. Use supported depth for
+occlusion of furniture by real objects, with a clear no-depth fallback. Lighting estimation changes
+presentation only; model geometry and dimensions remain authoritative.
+
+Keep the AR controls in a Sakuga DOM overlay: mode, tracking status, alignment steps, shutter,
+Save placement, Discard, Realign and Exit. Consume overlay selection events so tapping a control does
+not also place furniture behind it. [DOM overlay behavior](https://immersive-web.github.io/dom-overlays/)
+must be tested with actual touch and reduced motion.
+
+Keep the one Sakuga effects canvas/clock owned by the HUD inside the active DOM overlay root, and
+restore its normal host on exit. Do not create a second effects loop or leave an opaque scene canvas
+covering the camera in the overlay. The native camera surface has its own process-local Sakuga instance,
+which stops with that surface; it does not load the Three.js viewer.
+
+#### Alignment procedure
+
+1. Choose the souterrain level and a known, selectable model corner with an adjacent wall direction.
+   Use existing model points; no geographic information or new house geometry is introduced.
+2. Scan the floor until hit tests produce stable surface poses. Tap the real floor corner corresponding
+   to the selected model corner. Keep a visible provisional marker and allow a retry.
+3. Tap a second point on that floor along the selected wall direction. Require a horizontal baseline
+   of at least 0.5 m; reject coincident/degenerate points. The baseline is for direction, not model scale.
+4. Build the rigid transform below, preserving gravity and scale 1. Show a wireframe preview and allow
+   translation/yaw adjustments. Confirm alignment explicitly.
+5. Prompt for a third known point as a check. Display the measured model-space residual in centimetres
+   as “alignment check”, not a guarantee of absolute accuracy. The user can correct or accept the result.
+
+Let `H` be home coordinates and `X` the XR reference frame. Let `pH` be the chosen model floor point,
+`pX` its tapped XR counterpart, and `dH`/`dX` the normalized horizontal wall directions. The transform
+maps home coordinates into XR coordinates:
+
+```text
+R = gravity-preserving rotation that maps dH onto dX
+t = pX - R * pH
+T_XH = [ R  t ]        scale = 1
+       [ 0  1 ]
+pX = T_XH * pH
+T_HCamera = inverse(T_XH) * T_XCamera
+pH_furniture = inverse(T_XH) * pX_furniture
+```
+
+Use rigid-matrix/quaternion routines and test the forward/inverse identities. Match the selected
+level's model floor elevation through `pH.y`; do not replace it with zero or the phone's eye height.
+The magnetic compass is not the alignment reference. Keep all values in local home/XR frames.
+
+Create an XR anchor at the real reference point and express the model transform relative to it, so
+anchor updates move the whole model consistently. A null/removed anchor pauses alignment. Keep the
+model's internal relative geometry intact. Whole-apartment traversal can drift; do not silently warp
+the floor plan to fit independently moving anchors. Offer a known-point check and Realign.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Checking
+  Checking --> Scanning: required capabilities granted
+  Checking --> Unavailable: capability or permission failure
+  Scanning --> Aligning: floor and reference points selected
+  Aligning --> Aligned: user confirms rigid transform
+  Aligned --> CapturingFrame: shutter and valid tracked frame
+  CapturingFrame --> Aligned: frame copied and durable photo queued
+  Aligned --> Paused: tracking lost or app hidden
+  Paused --> Aligned: same session and valid tracking restored, user confirms reference
+  Paused --> Aligning: reset or alignment no longer trustworthy
+  Aligned --> Aligning: Realign
+  Aligned --> Ended: Exit or runtime session end
+  Paused --> Ended: session ends
+  Ended --> Scanning: user starts new AR session
+```
+
+Use `visibilitychange`, session `end`, reference-space `reset`, null viewer/anchor pose and
+`emulatedPosition` to stop pose-dependent actions. WebXR does not expose all native ARCore confidence
+states. Do not invent a confidence percentage. An absent/emulated pose disables photo and Save.
+After a reference reset, pause and require Realign; after a brief interruption in the same session,
+require the reference overlay to be confirmed before enabling edits/capture again. A new session always
+requires alignment. See the [WebXR reference-space and pose contract](https://www.w3.org/TR/webxr/).
+
+#### Two AR experiences
+
+**Compare apartment:** render the souterrain structure as a configurable outline/transparent overlay
+over the real camera. Existing model furniture starts hidden to avoid obscuring the room; it can be
+shown. The selected model and its scale stay fixed. This view does not edit walls, openings or finishes.
+
+**Place furniture:** select a catalogue type or existing placement, then use hit tests to position it
+at scale 1. Support translation and rotation, with a floor contact indicator. No pinch-to-scale model
+geometry. Start with floor-mounted furniture; disable unsupported mounting with an explanation. Keep
+the default parameter/validation rules from the existing editor.
+
+Furniture can be previewed without apartment alignment. In that state, Save reads “Align to save” and
+opens alignment. Photos requiring a home pose are also disabled until alignment is valid. On Save,
+transform the preview into home coordinates, resolve the level/mounting, run existing placement
+validation and call the existing placement API with its version. Show the saved item only after a
+validated response. A 409 retains the local draft and offers the current server placement for review.
+
+Save uses the existing environment's draft/seed semantics from [userdata.md](../userdata.md). It does
+not edit `home.json` or commit a seed. Before Save, refresh the home revision and placement version;
+a changed model invalidates alignment and requires a new alignment. Preserve the unsaved model-space
+draft for review. Exiting AR with a draft offers Save, Keep draft or Discard; Save is unavailable until
+alignment and validation are valid. Kept drafts can be restored after a new alignment.
+
+For each explicit Save, persist a command UUID and frozen canonical POST/PATCH payload before sending
+the request. Require `placementCommandIdempotency` support and use that UUID as `Idempotency-Key` on
+the existing endpoint. On a lost response, query `/api/android/placement-commands/:commandId` before
+retrying; identical retries must not allocate another furniture ID or history entry. Once a receipt
+proves application, fetch the current placement and reconcile its version. If the seed or another
+editor has since changed/removed it, show that newer state and retain the local draft for review;
+do not automatically replay the older edit. This extends the current save path's reliability without
+changing its validation, ID allocation, history, or seed authority.
+
+### 9. AR photography without activity switching
+
+AR shutter uses the camera texture belonging to the same XR view/frame as its pose. It does not start
+CameraX, `getUserMedia`, the Samsung camera or a second AR session. The [Raw Camera Access specification](https://immersive-web.github.io/raw-camera-access/)
+defines view-aligned camera textures; it does not promise a sensor-resolution JPEG or expose a native
+exposure timestamp. Record the frame-associated pose and identify it as `webxr-camera`.
+
+1. On shutter, require a valid viewer pose, anchor and confirmed alignment, and one available camera
+   view. Allow only one outstanding shutter operation. Snapshot home revision, alignment, view pose,
+   projection, viewport, camera dimensions and orientation in the same XR animation-frame callback.
+2. Obtain the camera image with the session's `XRWebGLBinding`. Draw it into an application-owned
+   render target while the frame/opaque texture is valid. Do not retain the browser-owned texture
+   for later callbacks, mutate it or assume it can be attached directly to a readback framebuffer.
+3. Produce a **clean camera photo**, without virtual furniture or HUD, for the photo evidence store.
+   A separate “Share AR image” action may composite camera and virtual scene into an export. Never
+   silently upload that composite as evidence of the physical home.
+4. Normalize pixel orientation/crop and derive intrinsics/FOV from the matched projection and actual
+   final image. For an asymmetric projection, preserve its calibrated intrinsics in provenance;
+   photo overlays must use that projection, adjusted for the final crop, when viewing the original
+   uncorrected pose. An explicit manual FOV correction switches to the corrected symmetric model.
+5. Encode the owned image asynchronously, transfer it with the frozen pose/provenance to native
+   storage, and wait for its durable commit. Keep the XR session and alignment alive throughout.
+6. Show capture review in the DOM overlay. Save uploads the durable draft; closing review returns to
+   the same AR view. No native activity or Sharesheet opens automatically during this operation.
+
+The raw camera pose is `XRView.transform` in the selected reference space. Transform it into the home
+frame with the confirmed alignment. Apply the same pixel-orientation transform to image calibration
+and orientation; include roll in the authoritative photo pose. `takenAt` is the wall-clock capture
+time; XR frame time stays separately typed. A missing matched image/pose results in no capture, not a
+photo with guessed metadata. If native persistence fails, retain the in-memory image and offer retry
+or a user-requested browser export, while reporting that durable device saving has not completed.
+
+An explicit AR composite export ends AR before opening an external native Sharesheet/document picker,
+after storing the composite and any edit draft. On returning, the viewer offers Start AR and manual
+alignment. Cancelling the picker does not delete the saved camera photo. Plain AR photography itself
+does not require this transition.
+
+Test the exact repo Three.js release with current stable Chrome and verify a real image, not just API
+presence. The [Three.js camera-access example](https://threejs.org/examples/webxr_ar_camera_access.html)
+is a useful independent baseline. The reference S23 must pass AR photography before release. Other
+uncertified configurations may expose placement with photography disabled when camera access is absent.
+
+### 10. Upload, deduplication and durable acknowledgement
+
+The browser page reads native file chunks and runs the current approved preparation rules: bounded
+dimensions, normalized orientation, metadata stripping and upload-size validation. Persist the prepared
+JPEG back into native storage. Freeze its bytes and canonical upload metadata before the first request;
+retries use that exact snapshot even if the frontend changes. Notes can be edited before freezing.
+After an ambiguous upload attempt, reconcile first; later corrections use the existing photo PATCH.
+
+```mermaid
+sequenceDiagram
+  participant Web as Authenticated TWA
+  participant Device as Native outbox
+  participant API as Existing photo API and ingest ledger
+  Web->>Device: Freeze prepared JPEG and canonical metadata
+  Device-->>Web: Capture ID and verified hashes
+  Web->>API: POST photo with capture UUID and Idempotency-Key
+  API->>API: Atomically store photo, blob and receipt
+  alt Response received
+    API-->>Web: Photo
+    Web->>API: GET ingest receipt for capture UUID
+    API-->>Web: Receipt matching submitted hashes
+  else Connection lost after commit
+    Web->>API: GET ingest receipt for capture UUID
+    API-->>Web: Original receipt and photo ID
+  end
+  Web->>Device: Acknowledge validated matching receipt
+  Device->>Device: Persist uploaded state
+  Device-->>Web: Uploaded; local file eligible for cleanup
+```
+
+Before acknowledgement, match environment, principal, capture UUID and both submitted hashes. A
+timeout/redirect/HTML login page never acknowledges a file. Keep the original draft until acknowledgement
+is committed locally. On reconnect, query a receipt before retrying an uncertain request. A digest
+conflict stops automatic retry and keeps both the draft and server reference available for investigation.
+Do not duplicate fulfilment of the same photo request.
+
+Use the existing save/error vocabulary for offline, conflict, gone and refused responses, adding explicit
+authentication status for this flow. Retry only transient failures. An expired login requires user sign-in;
+validation failures remain visible for correction. Native pending storage does not make the entire viewer
+offline-capable, and version 1 does not introduce background upload credentials or a WorkManager uploader.
+
+For upload hashing, serialize `meta` deterministically with sorted object keys, unchanged array order
+and finite JSON numbers. Hash those exact UTF-8 bytes; the API hashes the received `meta` text before
+schema defaults/normalization. Persist the serialized text with the frozen image. Require photo
+`Idempotency-Key` to equal `meta.id`. For placement commands, hash method, canonical route and the
+frozen canonical JSON body so the same key cannot name a different endpoint or edit.
+
+### 11. Files, sharing, haptics, thermal state and return behavior
+
+Export only owned handles. Use the Android document picker for Save a copy and a temporary read-only
+FileProvider grant for the Android Sharesheet. Copy to a dedicated export file before granting it;
+never expose the entire pending directory. Keep that copy while the recipient may read it, then clean
+expired export copies without touching unsent originals. The Photo Picker imports user-selected photos
+without broad storage permission; imported images are copied into the same durable draft flow and
+retain manual-pose provenance. Incoming external share targets are a follow-up, not implicitly supported.
+
+Haptics are semantic: selection on a completed snap, light impact on a successful shutter commit,
+success after a confirmed save and error on a visible failure. Respect the system's haptic settings
+and the app preference; do not pulse continuously while dragging or tracking. Unsupported haptics is
+a silent no-op.
+
+Report thermal status while the app is bound and visible. The web quality governor can step down AR
+render cost when status becomes severe, and restores normal policy when AR ends. Mark unsupported
+readings explicitly. Do not make a fixed FPS or battery-life claim from this integration. The existing
+viewer still draws nothing at rest outside AR. [Android thermal guidance](https://developer.android.com/games/optimize/adpf/thermal)
+supports adapting workload rather than requesting unlimited performance.
+
+| From / event                                 | Required behavior                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| Viewer to native camera                      | Persist checkpoint; release browser camera; launch from user action            |
+| Native camera to viewer                      | Release CameraX; recover by operation ID; open review only for a ready draft   |
+| Viewer to AR                                 | Persist navigation state; suspend ordinary controls; start XR from a press     |
+| AR shutter/review                            | Remain in XR with the same anchor/alignment                                    |
+| AR to login/share/native still camera        | Persist photo/edit drafts; end XR; require new alignment on return             |
+| Rotation with same XR session                | Reflow controls and update projection; retain alignment                        |
+| Process death, browser reload or session end | Restore logical drafts only; do not restore XR tracking as valid               |
+| Home/model change                            | Preserve drafts, stop pose-dependent actions, realign against the new revision |
+
+Android Back in native capture closes its top control panel first, then exits to the viewer with any
+ready capture retained. Browser/TWA Back uses the existing route/history behavior: close the top app
+surface first, leave XR on an explicit exit/Back handled by the browser, then leave the viewer. Do not
+claim that the native launcher can intercept every Back action in Chrome. Test actual gesture Back,
+toolbar Close, system Home and task switching. Never create a loop reopening a dismissed native screen.
+
+### 12. APK download hosting and Tools behavior
+
+Use a **dedicated static APK distribution service per environment**, exposed at the existing host's
+`/downloads/android/` path behind the existing Authentik middleware. Package files and release metadata
+into a separate OCI image built only during a native release; publish it to the existing GHCR
+infrastructure. Pin its digest in an independent GitOps deployment, outside the frontend/API chart's
+ordinary digest-stamping path. This avoids a new object-store dependency and prevents a web deployment
+from overwriting or removing the latest signed APK.
+
+The image contains the current and two previous signed APKs plus `release.json`. Versioned filenames
+are immutable while retained. `latest.apk` responds with a same-origin redirect to the exact current
+file. APK responses use `application/vnd.android.package-archive`, attachment disposition, correct
+length and range support; metadata/latest responses revalidate, versioned binaries are immutable.
+No HTML SPA fallback is served for download paths. Build the next image from the last verified release
+set plus the new artifact, then atomically promote its digest. Retain historical artifacts in the
+registry for rollback even after their download URLs leave the three-version window.
+
+`release.json` contains environment, application ID, version code/name, APK path/size/SHA-256, signing
+certificate fingerprint, minimum Android SDK, bridge protocol range, native build commit and release
+notes. It contains no home data. Native version codes increase monotonically within each package.
+Both channels are release-signed; staging does not distribute a debug APK. Store keys in restricted
+release secrets, never in git, and preserve them for [in-place Android updates](https://developer.android.com/studio/publish/app-signing).
+
+Tools behavior:
+
+- In any browser, show Download Android APK with environment, current APK version and size. The link
+  downloads that site's app, even when the other environment is installed.
+- In the APK, also show Installed version, web release and update availability. Offer the newer APK
+  when present; do not repeatedly present a fresh installation as necessary for a web-only release.
+- The existing `useLink` currently intercepts every same-origin link. Add an explicit document/download
+  navigation mode to the React wrapper; skip SPA interception for binary downloads. Preserve a real
+  accessible Sakuga anchor and the browser's user gesture. Merely adding `href` to today's wrapper fails.
+- Chrome handles download and Android's installation approval. Do not add a silent self-updater,
+  broad install permission or a second APK downloader in version 1. A cancelled download/install leaves
+  the existing app usable.
+- If metadata cannot be read, show the last known installed version and a retry; never invent a release.
+
+### 13. Web/native deployment compatibility
+
+```mermaid
+flowchart TD
+  W[Ordinary web or AR change] --> WC[Existing web CI and environment deploy]
+  WC --> Site[Hosted frontend plus current camera-control bundle]
+  Site --> Discover[Discover installed capabilities]
+  Discover --> Compatible[Use supported native methods]
+  Discover --> Missing[Offer APK update for missing features]
+  N[Explicit native release] --> NC[Android build and release checks]
+  NC --> Stage[Signed staging APK and download image]
+  Stage --> Device[S23 acceptance record]
+  Device --> Prod[Separately signed production APK and download image]
+```
+
+Install native support before web code depends on it. Deploy additive server support before enabling
+new upload fields. Gate on the context capability response so shared staging can safely run an older
+branch. Native ledgers accept additive migrations and preserve pending drafts across APK upgrades.
+The normal browser remains available when an installed APK is too old for a new native feature.
+
+Web source, native surface and protocol versions are separate. A page pins the camera-control bundle
+it has verified; a deployment during transfer either completes that release or retries a fresh manifest.
+Retain previous hashed web assets for outstanding page/control-surface requests, consistent with normal
+deployment asset handling. Do not mix files from two releases or reload an active camera to update its UI.
+
+### 14. Validation and release gates
+
+Add automated checks to CI; do not run full builds, browser suites, Docker or Android builds locally
+on this machine. Documentation work does not imply device verification. Existing web/API/package checks
+remain required in their normal jobs. Use synthetic image fixtures; never upload private photos or smoke
+screenshots to git/GitHub.
+
+| Gate                   | Required evidence                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Protocol and isolation | TS/Kotlin golden fixtures, malformed/oversized payload rejection, cross-origin/cross-environment denial, expired/replayed intent rejection           |
+| Durable capture        | Kill at each file/ledger transition, low storage, missing file, duplicate callback, app recreation, reboot and upgrade; complete drafts recover once |
+| Authentication         | Staging root redirects anonymously; real S23 GitHub/Authentik login succeeds in Chrome; expired login preserves drafts; account switch hides them    |
+| Download               | Tools uses document navigation; correct MIME/hash/signature/version; no SPA fallback; both apps install together and update in place                 |
+| Native camera          | Rear camera, supported controls, refusal/revocation, camera already busy, rotation, cancellation and return after Chrome/process reclamation         |
+| AR features            | Both experiences work on S23; required features fail clearly; optional depth/camera access are reported honestly                                     |
+| AR photo               | Saved clean camera image includes real camera pixels, matched view pose/projection and roll; shutter/review leave session/alignment intact           |
+| Alignment maths        | Synthetic rigid-transform/inverse tests, nonzero floor elevation, all quarter turns, vertical camera poses, degenerate baseline and reference reset  |
+| Furniture Save         | Correct model coordinates and rotation, existing mounting validation, explicit action, retained draft on conflict and stale revision                 |
+| Upload                 | Lost response after commit creates one photo/fulfilment; mismatched hashes fail; rollback API holds unsupported native uploads                       |
+| Surface updates        | HTML/JS camera-control change works with the same APK; partial/corrupt bundle retains previous working surface                                       |
+| Return paths           | Camera, permissions, picker, share, login, rotation, Back/Home/task switch and process death restore the correct logical task                        |
+| Power/accessibility    | Idle viewer remains idle; camera released on hide; wake lock released; haptics preference, reduced motion, focus and 44 px touch targets work        |
+
+The first implementation slice must prove **TWA channel + user-activated native CameraX + return/recovery**
+and **WebXR camera-frame readback + Sakuga DOM overlay** on the S23 before building the rest of the flow.
+If either fails, report the exact failing capability/version and revise this architecture explicitly;
+do not silently replace it with embedded GitHub login, untracked native-photo poses or a second renderer.
+
+Add a lazy `/?android=measure` page producing paste-ready Markdown. It must report actual app/Android/
+Chrome/AR service versions, environment, web commit, protocol/capabilities, permission results, real
+camera-frame and saved-image dimensions, capture/transfer/persist timings, channel reconnect outcomes,
+thermal status and measured moving-frame times. Never print a session token, photo, precise device
+identifier or private file path. Physical alignment checks require user-selected check points and
+report measured residuals with their method; empty observations stay “not measured”.
+
+Record S23 results for portrait and both landscapes, a capture while rotating, a short tracking loss,
+a full session restart, and movement between two rooms with check points before/after. Include a
+current-stable Chrome version in the acceptance record; API presence alone is insufficient. Use those
+results to set the final supported capture-resolution and performance expectations. No accuracy/FPS
+numbers have been measured as part of this document.
+
+### 15. Implementation order and completion definition
+
+1. Establish the two package/signing identities, CI native build path, verification endpoints and
+   independent download service. Implement Tools download semantics and install both APKs.
+2. Prove Chrome/GitHub/Authentik return flow, authenticated context, bridge validation and capability
+   discovery. Add native ledger/file transfer and the versioned Sakuga camera surface.
+3. Prove CameraX capture, orientation and kill/recovery behavior; wire capture review/export/share.
+4. Prove lazy WebXR entry, DOM overlay, raw camera readback and unchanged session during photography.
+5. Implement rigid apartment alignment, tracking/reset handling and both AR presentations.
+6. Add explicit furniture Save and the additive photo roll/provenance/idempotency contracts. Complete
+   upload reconciliation, account isolation and web/API/APK rollback tests.
+7. Complete the S23 acceptance matrix on staging, then release the separately signed production APK
+   through the authorized production release workflow. Do not change production during documentation.
+
+The implementation is complete when both APKs are independently installable, Tools serves the matching
+signed artifact, GitHub login works through Authentik, web-only changes—including the native camera's
+web controls—work without a new APK, native photos survive the documented interruptions, AR photographs
+preserve their session and matched pose, and aligned furniture Save uses existing placement/history
+semantics. All release gates need evidence; the specification itself is not that evidence.
