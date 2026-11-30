@@ -284,9 +284,9 @@ describe('SkToast', () => {
   });
 
   it('is an alert when it warns: SkNotice shows each new message', () => {
-    const { rerender } = render(<SkNotice message={undefined} />);
+    const { rerender } = render(<SkNotice notice={undefined} />);
     expect(screen.queryByRole('alert')).toBeNull();
-    rerender(<SkNotice message="The image could not be saved" />);
+    rerender(<SkNotice notice={{ message: 'The image could not be saved' }} />);
     expect(screen.getByRole('alert')).toHaveTextContent('The image could not be saved');
   });
 });

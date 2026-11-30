@@ -95,6 +95,24 @@ describe('phone layout', () => {
     expect(level('Souterrain')).toBeChecked();
   });
 
+  it('lets a quality notice expire without updating the scene and can show it again', async () => {
+    await open('portrait');
+    const message = 'Showing a faster view on this device';
+    vi.useFakeTimers();
+    try {
+      act(() => lastScene!.onNotice!(message));
+      expect(screen.getByText(message)).toBeVisible();
+      const sceneWithNotice = lastScene;
+      act(() => vi.advanceTimersByTime(4_000));
+      expect(screen.queryByText(message)).toBeNull();
+      expect(lastScene).toBe(sceneWithNotice);
+      act(() => lastScene!.onNotice!(message));
+      expect(screen.getByText(message)).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('opens one panel at a time and closes it with one tap', async () => {
     await open('portrait');
     openPanel('Furniture controls');
