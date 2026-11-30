@@ -139,6 +139,14 @@ async function smoke(out, homeId) {
           });
         });
         const page = await context.newPage();
+        page.on('response', (response) => {
+          const url = new URL(response.url());
+          if (url.host === host && response.status() >= 500) {
+            console.log(
+              `server  ${label}: ${response.status()} ${response.request().resourceType()} ${redact(url.pathname)}`,
+            );
+          }
+        });
         const errors = [];
         page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
         page.on('console', (message) => {
