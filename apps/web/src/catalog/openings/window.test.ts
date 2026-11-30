@@ -132,7 +132,8 @@ describe('windowParts', () => {
       'curtain',
     ).filter((p) => p.size[1] > 0.5);
     for (const p of panels) expect(top(p)).toBeLessThan(0.5 + 0.1);
-    expect(rod(0).center[1]).toBeCloseTo(0.5 + 0.011, 9);
+    expect(top(rod(0))).toBeCloseTo(0.5, 9);
+    expect(top(rod(0.02))).toBeCloseTo(0.5 + 0.02, 9);
   });
 
   it('hangs a curtain from a rod to the floor; closing widens the panels', () => {

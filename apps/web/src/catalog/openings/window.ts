@@ -46,6 +46,8 @@ const rounded = (part: Part, radius: number): Part => ({
 });
 
 const ROD = 0.022;
+const BOARD_RISE = 0.02;
+const THINNEST = 0.001;
 
 export function windowLayout(ctx: PieceContext, values: ParamValues) {
   const o = windowOptions(values);
@@ -147,8 +149,9 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
 
   const boardOuter = fi;
   const boardInner = -d / 2 - o.boardOverhang;
-  if (boardOuter > boardInner) {
-    const top = -h / 2 + 0.02;
+  const top = -h / 2 + BOARD_RISE;
+  const overFloor = ctx.sill === undefined || ctx.sill >= o.boardThickness - BOARD_RISE;
+  if (boardOuter > boardInner && overFloor) {
     parts.push(
       rounded(
         part(
@@ -168,7 +171,7 @@ export function windowParts(typeId: string, values: ParamValues, ctx: PieceConte
     part(0, -h / 2 - 0.005, fo, d / 2 + o.sillOverhang, [w + 0.06, 0.02], o.sillColor, 'sill'),
   );
 
-  if (o.shutter !== 'none') parts.push(...shutterParts(L, part));
+  if (o.shutter !== 'none') parts.push(...shutterParts(L, ctx, part));
   if (o.curtain !== 'none') parts.push(...curtainParts(L, s, ctx, part));
   return parts;
 }
@@ -184,17 +187,20 @@ type PartFn = (
   material?: Part['material'],
 ) => Part;
 
-function shutterParts(L: ReturnType<typeof windowLayout>, part: PartFn): Part[] {
+function shutterParts(L: ReturnType<typeof windowLayout>, ctx: PieceContext, part: PartFn): Part[] {
   const { o, w, h, d } = L;
   const parts: Part[] = [];
   const casing = shade(o.shutterColor, -0.08);
-  const bh = o.shutterBoxHeight;
+  const bh =
+    o.shutter === 'inside'
+      ? Math.min(o.shutterBoxHeight, ctx.headroom ?? Infinity)
+      : o.shutterBoxHeight;
   const inReveal = o.shutter === 'inside' && L.setback >= 0.05;
   if (o.shutter === 'outside') {
     parts.push(
       part(0, h / 2 + bh / 2, d / 2, d / 2 + o.shutterBoxDepth, [w + 0.06, bh], casing, 'shutter'),
     );
-  } else {
+  } else if (bh >= THINNEST) {
     parts.push(
       part(0, h / 2 + bh / 2, -d / 2, -d / 2 - 0.03, [w + 0.1, bh], o.frameColor, 'shutter'),
     );
@@ -230,7 +236,8 @@ function curtainParts(
   const { o, w, h, d } = L;
   const span = w + 2 * o.curtainRodReach;
   const room = ctx.headroom ?? Infinity;
-  const rodY = h / 2 + Math.max(ROD / 2, Math.min(o.curtainRodHeight, room - 0.03 - ROD / 2));
+  const underCeiling = Math.max(room - 0.03 - ROD / 2, Math.min(ROD / 2, room - ROD / 2));
+  const rodY = h / 2 + Math.min(o.curtainRodHeight, underCeiling);
   const rodT = -d / 2 - 0.09;
   const parts = [
     part(
@@ -245,7 +252,7 @@ function curtainParts(
     ),
   ];
   const top = rodY - 0.01;
-  const bottom = ctx.sill !== undefined && ctx.sill > 0 ? -h / 2 - ctx.sill + 0.015 : -h / 2 - 0.15;
+  const bottom = ctx.sill !== undefined ? -h / 2 - ctx.sill + 0.015 : -h / 2 - 0.15;
   const bunched = Math.min(0.32, span / 4);
   const panel = (fromEnd: 1 | -1, full: number) => {
     const width = bunched + (full - bunched) * o.curtainClosed;
