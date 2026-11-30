@@ -249,6 +249,7 @@ over its whole parameter range**. It reads `catalog.types`, so a new type is cov
   | `dimensions` | each line's `value` is its length, and each end is on a face of a drawn part, within 0.5 mm (half the last digit of the label), or in a reveal of at most 6 mm between two parts, or on the centre line of a round bar (a `cylinder`), or on the floor (a sill height)                   |
   | `emitters`   | each light is inside the size, with an intensity and a range above 0                                                                                                                                                                                                                     |
   | `sections`   | each shape of the piece's own section is inside the size                                                                                                                                                                                                                                 |
+  | `monotone`   | a larger width, depth, length, height or diameter, and a larger hole, never gives a smaller box round the parts: each from its least to its greatest value in 8 steps, from the defaults and from 4 seeded cases                                                                         |
 
 - **A failure names** the part or line, by how much, the case, and the values that are not the defaults. The piece
   is wrong, or it reaches out on purpose.

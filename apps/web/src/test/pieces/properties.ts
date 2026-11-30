@@ -19,6 +19,7 @@ export const PROPERTIES = [
   'dimensions',
   'emitters',
   'sections',
+  'monotone',
 ] as const;
 export type Property = (typeof PROPERTIES)[number];
 

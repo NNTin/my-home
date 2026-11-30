@@ -13,6 +13,7 @@ import {
 import { definePiece, type PieceContext, type PieceModule } from '../../catalog/types';
 import type { PieceCase } from './cases';
 import { boundsOf } from './extent';
+import { shrinkingOf } from './monotone';
 import { findingsOf } from './properties';
 
 const close = (bounds: number[][], expected: number[][]) =>
@@ -333,6 +334,70 @@ describe('the properties of a piece', () => {
     expect(said(cube(), cut)).toEqual([
       'sections: section shape 0 (body) is 100.0 mm outside the declared size along z',
     ]);
+  });
+});
+
+describe('a size that grows', () => {
+  const sized: CatalogType = {
+    ...cube(),
+    params: {
+      width: {
+        type: 'length',
+        tier: 'basic',
+        label: 'Width',
+        default: 1,
+        min: 0.5,
+        max: 2,
+        step: 0.001,
+      },
+      height: {
+        type: 'length',
+        tier: 'basic',
+        label: 'Height',
+        default: 1,
+        min: 1,
+        max: 1,
+        step: 0.001,
+      },
+      depth: {
+        type: 'length',
+        tier: 'basic',
+        label: 'Depth',
+        default: 1,
+        min: 1,
+        max: 1,
+        step: 0.001,
+      },
+    },
+  };
+  const wide = (width: (asked: number) => number) =>
+    definePiece({
+      id: 'furniture.cube',
+      parts: (values) => [box([0, 0.5, 0], [width(Number(values.width)), 1, 1], '#000000', 'body')],
+      dimensions: () => [],
+    });
+
+  it('never makes the piece smaller', () => {
+    expect(
+      shrinkingOf(
+        sized,
+        wide((asked) => asked),
+      ),
+    ).toEqual([]);
+    expect(
+      shrinkingOf(
+        sized,
+        wide((asked) => Math.min(asked, 1.2)),
+      ),
+    ).toEqual([]);
+    const folded = shrinkingOf(
+      sized,
+      wide((asked) => (asked > 1.4 ? asked - 0.5 : asked)),
+    );
+    expect(folded.map((f) => f.property)).toContain('monotone');
+    expect(folded[0]!.what).toMatch(
+      /^width 1\.\d+ to 1\.\d+ makes the piece \d+\.\d mm smaller along x \(default\)$/,
+    );
   });
 });
 

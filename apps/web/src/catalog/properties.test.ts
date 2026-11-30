@@ -1,6 +1,7 @@
 import { catalog, defaultParams, type CatalogType } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { casesOf, seededCase, type PieceCase } from '../test/pieces/cases';
+import { shrinkingOf } from '../test/pieces/monotone';
 import { findingsOf, PROPERTIES, type Finding, type Property } from '../test/pieces/properties';
 import { pieces } from './registry';
 
@@ -12,9 +13,11 @@ const SHOWN = 5;
 
 function failuresOf(type: CatalogType): Failure[] {
   const module = pieces.get(type.id)!;
-  return casesOf(type).flatMap((c) =>
-    findingsOf(type, module, c).map((finding) => ({ ...finding, in: c })),
-  );
+  const sized = casesOf(type);
+  return [
+    ...sized.flatMap((c) => findingsOf(type, module, c).map((finding) => ({ ...finding, in: c }))),
+    ...shrinkingOf(type, module).map((finding) => ({ ...finding, in: sized[0]! })),
+  ];
 }
 
 function changed(type: CatalogType, { values }: PieceCase) {
