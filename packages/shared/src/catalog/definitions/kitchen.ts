@@ -42,6 +42,11 @@ export const baseCabinet = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: {
+    above: 0.362,
+    front: 0.016,
+    why: 'The tap stands on the worktop; the handles are in front of the fronts.',
+  },
 });
 
 export const wallCabinet = defineType({
@@ -67,6 +72,7 @@ export const wallCabinet = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { front: 0.03, why: 'The door handles.' },
 });
 
 export const wallShelf = defineType({
@@ -92,6 +98,7 @@ export const wallShelf = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { below: 0.175, why: 'The rail and its hooks hang under the board.' },
 });
 
 export const tallCabinet = defineType({
@@ -117,6 +124,7 @@ export const tallCabinet = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { front: 0.03, why: 'The door handle.' },
 });
 
 export const kitchen = [baseCabinet, wallCabinet, wallShelf, tallCabinet];

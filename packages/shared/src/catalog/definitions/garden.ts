@@ -24,6 +24,13 @@ export const pergola = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'none',
+  allowance: {
+    sides: 0.051,
+    above: 0.108,
+    front: 0.033,
+    back: 0.033,
+    why: 'The rafters lie on the beams, and the roof sheet overhangs them.',
+  },
 });
 
 export const table = defineType({
@@ -109,6 +116,7 @@ export const planter = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'ellipse',
+  allowance: { above: 1.2, why: 'The plant, as tall as its own parameter allows.' },
 });
 
 export const shrub = defineType({
@@ -130,6 +138,10 @@ export const shrub = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'ellipse',
+  allowance: {
+    nominal: 0.07,
+    why: 'A grown shape: the leaves do not reach the stated size everywhere.',
+  },
 });
 
 export const grass = defineType({
@@ -170,6 +182,10 @@ export const hedge = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'rectangle',
+  allowance: {
+    nominal: 0.04,
+    why: 'A grown shape: the leaves do not reach the stated size everywhere.',
+  },
 });
 
 export const tree = defineType({
@@ -191,6 +207,10 @@ export const tree = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'none',
+  allowance: {
+    nominal: 0.02,
+    why: 'A grown shape: the crown does not reach the stated size everywhere.',
+  },
 });
 
 export const rockPile = defineType({
@@ -313,6 +333,7 @@ export const pillar = defineType({
   },
   snapping: { wall: 'any' },
   footprint: 'rectangle',
+  allowance: { sides: 0.03, front: 0.03, back: 0.03, why: 'The cap overhangs the shaft.' },
 });
 
 export const kerb = defineType({

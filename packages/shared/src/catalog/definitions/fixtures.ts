@@ -24,6 +24,11 @@ export const downlight = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'ellipse',
+  allowance: {
+    below: 0.006,
+    emitter: 0.25,
+    why: 'The trim is under the ceiling; the light hangs lower, to light the ceiling around it softly.',
+  },
 });
 
 export const radiator = defineType({
@@ -49,6 +54,11 @@ export const radiator = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: {
+    sides: 0.055,
+    below: 0.08,
+    why: 'The valve is at one end, and its pipe goes down towards the floor.',
+  },
 });
 
 export const fixtures = [downlight, radiator];

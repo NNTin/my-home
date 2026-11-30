@@ -207,7 +207,7 @@ export default definePiece({
 
 ## 3. Check it
 
-- `pnpm --filter @my-home/web test`: registry parity, piece and golden tests
+- `pnpm --filter @my-home/web test`: registry parity, the properties of every piece (below), piece and golden tests
 - `pnpm dev`: furniture: the type appears in the "Add to ..." catalogue
 
 The registry rejects a module whose `id` does not match its folder, that lacks `parts` or
@@ -216,6 +216,56 @@ broken piece fails the tests and the build.
 
 The catalogue smoke pins the "Fixtures" section to its two types, Heating and Lighting (`catalog-smoke.mjs`): a
 new built-in piece is kind `furniture`, as the bath room's are, or the smoke changes with the owner's leave.
+
+## What every piece is checked for
+
+[`catalog/properties.test.ts`](../apps/web/src/catalog/properties.test.ts) checks **every type of the catalogue
+over its whole parameter range**. It reads `catalog.types`, so a new type is covered without a line of test:
+
+- **The cases** ([`test/pieces/cases.ts`](../apps/web/src/test/pieces/cases.ts)): the defaults; each parameter at
+  each end of its range, the others at their defaults; every corner of all ranges together (at most 256, drawn
+  by seed when there are more); 64 seeded values in between. A choice counts with all its options. An opening
+  also varies its hole: 0.4 to 3 m wide, 0.4 to 2.6 m high, a wall of 0.05 to 0.6 m, a sill of 0 to 1.5 m or
+  unknown, either side or no side outdoors, and a headroom of 0 to 1.5 m or unknown. That is every `PieceContext`
+  the builder and the pages give. A case has a name (`height = 1.2`, `corner seed 2139429493`), and
+  `seededCase(type, kind, seed)` gives a seeded one again.
+- **The properties** ([`test/pieces/properties.ts`](../apps/web/src/test/pieces/properties.ts)):
+
+  | Property     | What must hold                                                                                                                                                                                                                                                                           |
+  | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `builds`     | `parts`, `dimensions`, `emits` and `section` do not throw, every number is finite, and no part has a size of 0 or less                                                                                                                                                                   |
+  | `inside`     | every part, as it is drawn (turned and tilted), is inside the type's size: `furnitureSize` of its values from the floor up, or the hole. In a wall opening, a part that reaches into the room also stays over the floor and under the ceiling, where the sill and the headroom are known |
+  | `dimensions` | each line's `value` is its length, and each end is on a face of a drawn part, within 0.5 mm (half the last digit of the label), or in a reveal of at most 6 mm between two parts, or on the floor (a sill height)                                                                        |
+  | `emitters`   | each light is inside the size, with an intensity and a range above 0                                                                                                                                                                                                                     |
+  | `sections`   | each shape of the piece's own section is inside the size                                                                                                                                                                                                                                 |
+
+- **A failure names** the part or line, by how much, the case, and the values that are not the defaults. The piece
+  is wrong, or it reaches out on purpose.
+
+### Declaring an allowance
+
+A part that is meant to reach past the size (a handle, a tap, a headboard, a curtain) is declared **on the type,
+beside its parameters**, never in the test:
+
+```ts
+allowance: { front: 0.03, why: 'The door handles.' },
+```
+
+| Field            | Allows                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `sides`          | metres past the width, on each side                                                                              |
+| `above`, `below` | metres past the top, and under the bottom                                                                        |
+| `front`, `back`  | metres past the depth. Of a placed piece the front is +z. Of an opening the front is the room, the back outdoors |
+| `toFloor`        | a wall opening only: down to the floor of the room, where the sill is known (a curtain)                          |
+| `emitter`        | metres a light may be outside the size (a downlight's light hangs under the ceiling)                             |
+| `nominal`        | a grown or piled shape: the fraction of a measure by which the drawn outline may fall short of it (a shrub)      |
+| `why`            | the reason, in a sentence. `catalog` refuses an allowance without one                                            |
+
+Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
+way to pass: no type can be left out of the test.
+
+`test/pieces/unfixed.ts` lists the types that broke a property when the test was added and are not corrected yet.
+The test fails when a listed type keeps the property, so the list only gets shorter; add nothing to it.
 
 ## Golden draw lists
 

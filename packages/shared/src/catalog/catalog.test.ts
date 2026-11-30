@@ -299,6 +299,30 @@ describe('catalog', () => {
     );
   });
 
+  it('takes an allowance that says why and what, and refuses any other', () => {
+    const bed = type('furniture.bed');
+    const window = type('window.casement');
+    expect(bed.allowance).toEqual({
+      above: 0.4,
+      why: 'The headboard and the pillows are above the mattress.',
+    });
+    expect(window.allowance?.toFloor).toBe(true);
+    const allowed =
+      (allowance: object, of = bed) =>
+      () =>
+        createCatalog([{ ...of, allowance: allowance as never }]);
+    expect(allowed({ above: 0.4, why: ' ' })).toThrow(
+      /Invalid catalogue type "furniture.bed".*why/,
+    );
+    expect(allowed({ why: 'Nothing.' })).toThrow(/allows something/);
+    expect(allowed({ above: 0, why: 'None.' })).toThrow(/"above" must be a positive length/);
+    expect(allowed({ front: Number.NaN, why: 'None.' })).toThrow(/"front" must be a positive/);
+    expect(allowed({ nominal: 1, why: 'All of it.' })).toThrow(/"nominal" is a fraction/);
+    expect(allowed({ toFloor: true, why: 'A drape.' })).toThrow(/only a piece in a wall opening/);
+    expect(allowed({ toFloor: true, why: 'A drape.' }, window)).not.toThrow();
+    expect(allowed({ nominal: 0.05, why: 'A grown shape.' })).not.toThrow();
+  });
+
   it('throws on duplicate ids, min above max and defaults outside their limits', () => {
     const bed = type('furniture.bed');
     expect(() => createCatalog([bed, bed])).toThrow(/"furniture.bed": duplicate id/);

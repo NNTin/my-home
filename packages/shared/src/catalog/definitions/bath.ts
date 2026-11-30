@@ -48,6 +48,11 @@ export const shower = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: {
+    sides: 0.037,
+    above: 0.3,
+    why: 'The door handle; the riser rail and the head are on the wall, above a low screen.',
+  },
 });
 
 export const toilet = defineType({
@@ -70,6 +75,7 @@ export const toilet = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { above: 0.6625, why: 'The flush plate is on the wall above the pan.' },
 });
 
 export const vanity = defineType({
@@ -94,6 +100,7 @@ export const vanity = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { above: 0.201, front: 0.01, why: 'The tap stands on the basin; the drawer handles.' },
 });
 
 export const ledge = defineType({
