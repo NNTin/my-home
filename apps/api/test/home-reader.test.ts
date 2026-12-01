@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalog, HomeSeed } from '@my-home/shared';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { HttpProblem } from '../src/core/errors';
@@ -71,6 +72,16 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     );
     expect(error).toBeInstanceOf(HttpProblem);
     return (error as HttpProblem).body;
+  };
+
+  const ownPlacement = async () => {
+    const [row] = await ctx.database.db
+      .select()
+      .from(placements)
+      .where(and(eq(placements.homeId, 'home'), isNull(placements.removedAt)))
+      .orderBy(asc(placements.id))
+      .limit(1);
+    return row;
   };
 
   beforeAll(async () => {
@@ -432,7 +443,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
   });
 
   it('leaves out of search a note whose use is in the trash', async () => {
-    const [row] = await ctx.database.db.select().from(placements).limit(1);
+    const row = await ownPlacement();
     const created = await inject(
       'POST',
       '/api/notes',
@@ -472,7 +483,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
 
   it('leaves out a removed placement', async () => {
     const before = await read((r) => r.overview(undefined));
-    const [row] = await ctx.database.db.select().from(placements).limit(1);
+    const row = await ownPlacement();
     const removed = await inject(
       'DELETE',
       `/api/homes/home/placements/${row!.id}?version=${row!.version}`,
