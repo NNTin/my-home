@@ -821,7 +821,11 @@ describe('photos API', () => {
       await inject('DELETE', `/api/photo-requests/${request.id}`);
 
       const res = await inject('POST', '/api/homes/mock-home/trash/empty');
-      expect(res.json()).toEqual({ purgedPhotos: 1, purgedRequests: 1 });
+      expect(res.json()).toEqual({
+        purgedPhotos: 1,
+        purgedRequests: 1,
+        purgedGeneratedImages: 0,
+      });
       expect(await ids()).toEqual([kept.id]);
       expect((await inject('GET', `/api/photos/${other.id}`)).statusCode).toBe(200);
       expect((await inject('GET', `/api/photo-requests/${request.id}`)).statusCode).toBe(404);
@@ -847,10 +851,15 @@ describe('photos API', () => {
       expect(await ids()).toEqual([live.id]);
 
       const store = photoStore(db, { retentionDays: 30 });
-      expect(await store.purgeExpired()).toEqual({ purgedPhotos: 0, purgedRequests: 0 });
+      expect(await store.purgeExpired()).toEqual({
+        purgedPhotos: 0,
+        purgedRequests: 0,
+        purgedGeneratedImages: 0,
+      });
       expect(await store.purgeExpired(new Date(Date.now() + 2 * 86_400_000))).toEqual({
         purgedPhotos: 1,
         purgedRequests: 0,
+        purgedGeneratedImages: 0,
       });
       expect(await ids()).toEqual([live.id]);
     });

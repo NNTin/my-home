@@ -40,7 +40,10 @@ async function encode(input: Buffer, edge: number, quality: number): Promise<Enc
 
 let queue: Promise<unknown> = Promise.resolve();
 
-export function processImage(input: Buffer): Promise<ProcessedImage> {
+export const PHOTO_QUALITY = 82;
+export const TEXTURE_QUALITY = 95;
+
+export function processImage(input: Buffer, quality = PHOTO_QUALITY): Promise<ProcessedImage> {
   const run = async (): Promise<ProcessedImage> => {
     let format: string | undefined;
     try {
@@ -55,7 +58,7 @@ export function processImage(input: Buffer): Promise<ProcessedImage> {
     }
     let image: EncodedImage;
     try {
-      image = await encode(input, MAX_PHOTO_EDGE, 82);
+      image = await encode(input, MAX_PHOTO_EDGE, quality);
     } catch (err) {
       throw new UnsupportedImageError(`The image cannot be decoded: ${(err as Error).message}`);
     }
