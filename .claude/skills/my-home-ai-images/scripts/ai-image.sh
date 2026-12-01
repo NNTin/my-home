@@ -103,7 +103,7 @@ account_limits() {
   printf '%s\n' \
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"my-home-ai-images","version":"1"}}}' \
     '{"jsonrpc":"2.0","method":"initialized"}' \
-    '{"jsonrpc":"2.0","id":2,"method":"account/rateLimits/read"}' >&"$in_fd" 2>/dev/null || true
+    '{"jsonrpc":"2.0","id":2,"method":"account/rateLimits/read"}' 1>&"$in_fd" 2>/dev/null || true
   while IFS= read -r -t "$probe_timeout" -u "$out_fd" line 2>/dev/null; do
     if jq -e '.id == 2 and (.result | type == "object")' <<<"$line" >/dev/null 2>&1; then
       result=$line
