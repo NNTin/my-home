@@ -20,6 +20,7 @@ env:
 jobs:
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       docs-only: ${{ steps.docs.outputs.docs-only }}
       files: ${{ steps.docs.outputs.files }}
@@ -50,6 +51,7 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: read
@@ -99,6 +101,7 @@ jobs:
 
   test-postgres:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -127,6 +130,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       IMAGE_TAG: ci
     steps:
@@ -319,6 +323,7 @@ jobs:
 
   chart:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -332,6 +337,7 @@ jobs:
       && needs.changes.outputs.docs-only != 'true'
     needs: [changes, check, test-postgres, docker, chart]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -414,6 +420,7 @@ jobs:
   deploy:
     needs: publish
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -468,7 +475,7 @@ jobs:
     needs: [publish, deploy]
     if: needs.publish.outputs.channel == 'staging'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -544,6 +551,7 @@ jobs:
     needs: [changes, publish, deploy, staging-checks]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read
