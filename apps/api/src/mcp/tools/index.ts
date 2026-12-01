@@ -1,0 +1,22 @@
+import type { Tool } from '../registry';
+import { getCatalogType } from './get-catalog-type';
+import { getHome } from './get-home';
+import { getRoom } from './get-room';
+import { listCatalogTypes } from './list-catalog-types';
+import { listFurniture } from './list-furniture';
+import { listOpenings } from './list-openings';
+import { listRooms } from './list-rooms';
+import { search } from './search';
+import { whoami } from './whoami';
+
+export const TOOLS: readonly Tool[] = [
+  whoami,
+  getHome,
+  listRooms,
+  getRoom,
+  listOpenings,
+  listFurniture,
+  listCatalogTypes,
+  getCatalogType,
+  search,
+];

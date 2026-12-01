@@ -399,6 +399,61 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     }
   });
 
+  it('searches by a type id, and shows a long note as an excerpt around the word', async () => {
+    const byType = await read((r) =>
+      r.search(undefined, { query: 'appliance.fridge-freezer', kinds: ['furniture'] }),
+    );
+    expect(byType.items).toMatchObject([
+      { id: FRIDGE, matched: { field: 'type', text: 'Fridge-freezer (appliance.fridge-freezer)' } },
+    ]);
+    const body = `${'Lorem ipsum dolor sit amet. '.repeat(20)}The needle is here. ${'Consectetur. '.repeat(20)}`;
+    const created = await inject(
+      'POST',
+      '/api/notes',
+      { subject: { kind: 'use', id: FRIDGE }, homeId: 'home', body },
+      { 'x-my-home-actor': 'agent' },
+    );
+    expect(created.statusCode).toBe(201);
+    try {
+      const found = valid(
+        SearchResults,
+        await read((r) => r.search(undefined, { query: 'needle' })),
+      );
+      expect(found.items).toHaveLength(1);
+      const [match] = found.items;
+      expect(match!.name).toHaveLength(80);
+      expect(match!.name.endsWith('…')).toBe(true);
+      expect(match!.matched.text.length).toBeLessThanOrEqual(160);
+      expect(match!.matched.text).toContain('needle');
+      expect(match!.matched.text.startsWith('…')).toBe(true);
+    } finally {
+      await ctx.database.db.delete(notes);
+    }
+  });
+
+  it('leaves out of search a note whose use is in the trash', async () => {
+    const [row] = await ctx.database.db.select().from(placements).limit(1);
+    const created = await inject(
+      'POST',
+      '/api/notes',
+      { subject: { kind: 'use', id: row!.id }, homeId: 'home', body: 'Trashed marker' },
+      { 'x-my-home-actor': 'agent' },
+    );
+    expect(created.statusCode).toBe(201);
+    try {
+      expect((await read((r) => r.search(undefined, { query: 'trashed marker' }))).total).toBe(1);
+      const removed = await inject(
+        'DELETE',
+        `/api/homes/home/placements/${row!.id}?version=${row!.version}`,
+      );
+      expect(removed.statusCode).toBeLessThan(300);
+      expect((await read((r) => r.search(undefined, { query: 'trashed marker' }))).total).toBe(0);
+    } finally {
+      await inject('POST', `/api/homes/home/placements/${row!.id}/restore`, undefined);
+      await ctx.database.db.delete(notes);
+    }
+  });
+
   it('answers an unknown id as gone, and an unknown filter id too', async () => {
     for (const run of [
       (r: HomeReader) => r.overview('no-such-home'),

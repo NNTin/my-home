@@ -200,6 +200,28 @@ jobs:
             -d '{"name":"smoke","scopes":["home:read"],"expiresIn":"1h"}')
           jq -e '(.key | startswith("mhk_")) and .grant.state == "active"' <<<"$key"
           curl -fsS "$base/api/access/grants" | jq -e '.items | length == 1 and .[0].name == "smoke"'
+      - name: Smoke test the MCP endpoint through nginx
+        run: |
+          set -euo pipefail
+          base=http://localhost:8080
+          mcp() { curl -sS -o mcp.body -D mcp.headers -w '%{http_code}' "$@" "$base/api/mcp"; }
+          test "$(mcp -X POST -H 'content-type: application/json' -d '{}')" = 401
+          grep -qi "^www-authenticate: Bearer resource_metadata=\"$base/.well-known/oauth-protected-resource\"" mcp.headers
+          test "$(mcp -X GET)" = 401
+          test "$(mcp -X OPTIONS)" = 204
+          key=$(curl -fsS -X POST "$base/api/access/keys" -H 'content-type: application/json' \
+            -d '{"name":"mcp smoke","scopes":["home:read"],"expiresIn":"1h"}' | jq -r .key)
+          auth=(-H "authorization: Bearer $key")
+          for method in GET DELETE; do
+            test "$(mcp -X "$method" "${auth[@]}")" = 405
+            grep -qi '^allow: POST, OPTIONS' mcp.headers
+          done
+          rpc() { curl -fsS "${auth[@]}" -H 'content-type: application/json' -d "$1" "$base/api/mcp"; }
+          rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
+            | jq -e '.result.serverInfo.name == "my-home"'
+          rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq -e '.result.tools | length == 9'
+          rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_home","arguments":{}}}' \
+            | jq -e '.result.structuredContent | .id == "home" and .counts.rooms == 10'
       - name: Smoke test placements
         run: |
           set -euo pipefail

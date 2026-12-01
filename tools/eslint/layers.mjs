@@ -32,7 +32,14 @@ export const packages = [
   },
   {
     root: 'apps/api',
-    layers: [['core', 'paths.ts'], ['photos', 'write'], ['db'], ['routes', 'read'], ['(root)']],
+    layers: [
+      ['core', 'paths.ts'],
+      ['photos', 'write'],
+      ['db'],
+      ['routes', 'read'],
+      ['mcp'],
+      ['(root)'],
+    ],
     lazy: [],
   },
   {

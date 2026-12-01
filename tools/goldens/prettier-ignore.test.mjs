@@ -31,6 +31,12 @@ describe('prettier and the goldens', () => {
     assert.equal(ignoredFrom(path.join(root, 'apps/web'), golden), true);
   });
 
+  it("leaves the api's contract golden alone too", () => {
+    const contract = path.join(root, 'apps/api/test/__golden__/mcp-tools.json');
+    assert.equal(ignoredFrom(root, contract), true);
+    assert.equal(ignoredFrom(path.join(root, 'apps/api'), contract), true);
+  });
+
   it('still formats the files beside them', () => {
     const source = path.join(root, 'apps/web/src/catalog/golden.test.ts');
     assert.equal(ignoredFrom(path.join(root, 'apps/web'), source), false);

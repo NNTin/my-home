@@ -512,6 +512,14 @@ export function accessStore(db: Db, options: AccessOptions) {
         for (const grant of gone) await record(tx, grant, 'deleted', 'system', at);
         await tx.delete(pending).where(lt(pending.expiresAt, at));
         await tx.delete(tokens).where(and(lt(tokens.expiresAt, at), eq(tokens.kind, 'access')));
+        await tx
+          .delete(tokens)
+          .where(
+            and(
+              lt(tokens.createdAt, cutoff),
+              sql`exists (select 1 from access.tokens newer where newer.hash = access.tokens.replaced_by and newer.replaced_by is not null)`,
+            ),
+          );
         const unused = new Date(at.getTime() - CLIENT_UNUSED_DAYS * DAY_MS);
         const inUse = tx
           .select({ id: grants.clientId })
