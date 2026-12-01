@@ -43,7 +43,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 0     | `core`, `paths.ts` | configuration, errors, the actor; the folders the api reads     |
 | 1     | `photos`, `write`  | image handling; the one way to write a row (`docs/userdata.md`) |
 | 2     | `db`               | the database                                                    |
-| 3     | `routes`           | the HTTP routes                                                 |
+| 3     | `routes`, `read`   | the HTTP routes; the read model of a home (`HomeReader`)        |
 | 4     | `(root)`           | `app.ts` and the programs (`server`, `migrate`, `seed`, more)   |
 
 `paths.ts` is a file of `src` with a layer of its own. It finds the migrations and the homes from its own place
@@ -51,12 +51,12 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `packages/shared`
 
-| Layer | Folders    | What is there                                               |
-| ----- | ---------- | ----------------------------------------------------------- |
-| 0     | `finishes` | the finish library                                          |
-| 1     | `catalog`  | the catalogue types                                         |
-| 2     | `model`    | the home model, the seed, the api's shapes                  |
-| 3     | `(root)`   | `index.ts`, the entry `.` (`./finish-listing` is the other) |
+| Layer | Folders              | What is there                                                            |
+| ----- | -------------------- | ------------------------------------------------------------------------ |
+| 0     | `finishes`, `access` | the finish library; the scopes of an AI's access (the entry `./access`)  |
+| 1     | `catalog`            | the catalogue types                                                      |
+| 2     | `model`              | the home model, the seed, the api's shapes                               |
+| 3     | `(root)`             | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others) |
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
 
@@ -80,7 +80,7 @@ load render mode from below it.
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`).
+(`@my-home/shared/finish-listing`, `@my-home/shared/access`).
 
 ## The rules
 
@@ -89,8 +89,8 @@ bundler keeps a module where its first importer is. It goes in a module behind a
 1. **No relative import leaves its package.** A test file may read `data/homes/` and
    `packages/shared/test-fixtures/`, nothing else. A file beside `src` in the same package (`bundle-budget.json`)
    is inside.
-2. **`@my-home/shared` only by its entries**, `@my-home/shared` and `@my-home/shared/finish-listing`. The apps
-   never import each other.
+2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access` and
+   `@my-home/shared/finish-listing`. The apps never import each other.
 3. **No production file imports a test file** (`*.test.ts`, `src/test/`, `test-setup.ts`, a package's `test/`).
 
 And for the production files of `src` (test files are held to rules 1 to 3 only: the catalogue's tests use

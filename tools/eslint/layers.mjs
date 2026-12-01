@@ -32,16 +32,20 @@ export const packages = [
   },
   {
     root: 'apps/api',
-    layers: [['core', 'paths.ts'], ['photos', 'write'], ['db'], ['routes'], ['(root)']],
+    layers: [['core', 'paths.ts'], ['photos', 'write'], ['db'], ['routes', 'read'], ['(root)']],
     lazy: [],
   },
   {
     root: 'packages/shared',
-    layers: [['finishes'], ['catalog'], ['model'], ['(root)']],
+    layers: [['finishes', 'access'], ['catalog'], ['model'], ['(root)']],
     lazy: [],
   },
 ];
 
-export const sharedEntries = ['@my-home/shared', '@my-home/shared/finish-listing'];
+export const sharedEntries = [
+  '@my-home/shared',
+  '@my-home/shared/access',
+  '@my-home/shared/finish-listing',
+];
 
 export const testData = ['data/homes', 'packages/shared/test-fixtures'];

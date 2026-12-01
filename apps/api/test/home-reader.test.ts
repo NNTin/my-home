@@ -1,0 +1,481 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { catalog, HomeSeed } from '@my-home/shared';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { z } from 'zod';
+import { HttpProblem } from '../src/core/errors';
+import { runRelease } from '../src/db/release';
+import { homes } from '../src/db/schema';
+import { history, notes, placements } from '../src/db/userdata-schema';
+import { homesFolder } from '../src/paths';
+import { readHome, type HomeReader } from '../src/read/home-reader';
+import {
+  CatalogTypeDetail,
+  CatalogTypeList,
+  FurnitureList,
+  HomeOverview,
+  OpeningList,
+  RoomDetail,
+  RoomList,
+  SearchResults,
+} from '../src/read/shapes';
+import { createTestApp, injector } from './helpers';
+
+const seed = HomeSeed.parse(
+  JSON.parse(await readFile(join(homesFolder, 'home.seed.json'), 'utf8')),
+);
+const KITCHEN = 'souterrain-kitchen';
+const BED_ROOM = 'souterrain-bed-room';
+const FRIDGE = 'souterrain-fridge-freezer-1';
+const FORBIDDEN = [
+  'lat',
+  'lon',
+  'latitude',
+  'longitude',
+  'address',
+  'declination',
+  'bearing',
+  'sensors',
+  'url',
+  'thumbnail',
+];
+
+function keysOf(value: unknown, into = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const item of value) keysOf(item, into);
+  else if (value && typeof value === 'object') {
+    for (const [key, inner] of Object.entries(value)) {
+      into.add(key);
+      keysOf(inner, into);
+    }
+  }
+  return into;
+}
+
+describe('the read model of a home (HomeReader) on the real home and its seed', () => {
+  let ctx: Awaited<ReturnType<typeof createTestApp>>;
+  let inject: ReturnType<typeof injector>;
+  const answers: unknown[] = [];
+
+  const read = <R>(run: (reader: HomeReader) => Promise<R>) =>
+    readHome(ctx.database.db, { retentionDays: 30 }, run);
+  const valid = <S extends z.ZodType>(schema: S, answer: unknown): z.output<S> => {
+    answers.push(answer);
+    const parsed = schema.parse(answer);
+    expect(parsed).toEqual(answer);
+    return parsed;
+  };
+  const problem = async (run: (reader: HomeReader) => Promise<unknown>) => {
+    const error = await read(run).then(
+      () => undefined,
+      (err: unknown) => err,
+    );
+    expect(error).toBeInstanceOf(HttpProblem);
+    return (error as HttpProblem).body;
+  };
+
+  beforeAll(async () => {
+    ctx = await createTestApp();
+    inject = injector(ctx);
+    await runRelease(
+      ctx.database,
+      {
+        resetPublic: false,
+        allowDatabaseReset: false,
+        homeFiles: undefined,
+        purgeHomes: [],
+        userdataTrashRetentionDays: 30,
+      },
+      { info: () => {}, warn: () => {} },
+    );
+  });
+
+  afterAll(async () => {
+    await ctx.app.close();
+  });
+
+  it('gives the overview: levels, apartments, numbers and floor areas', async () => {
+    const home = valid(HomeOverview, await read((r) => r.overview(undefined)));
+    expect(home.id).toBe('home');
+    expect(home.levels.map((l) => l.id)).toEqual(['souterrain', 'ground-floor', 'first-floor']);
+    expect(home.counts).toEqual({
+      rooms: 10,
+      openings: 27,
+      furniture: seed.placements.length,
+    });
+    const apartment = home.apartments.find((a) => a.id === 'apt-souterrain')!;
+    expect(apartment).toMatchObject({ levelIds: ['souterrain'], rooms: 8, floorArea: 115.54 });
+    expect(home.levels[0]).toMatchObject({ elevation: -2.6, height: 2.35, floorArea: 115.54 });
+    expect(await read((r) => r.overview('home'))).toEqual(home);
+  });
+
+  it('lists the rooms with their sizes, ceilings and finishes', async () => {
+    const rooms = valid(RoomList, await read((r) => r.rooms(undefined, {})));
+    expect(rooms.total).toBe(10);
+    expect(rooms.nextCursor).toBeNull();
+    const inApartment = valid(
+      RoomList,
+      await read((r) => r.rooms(undefined, { apartmentId: 'apt-souterrain' })),
+    );
+    expect(inApartment.total).toBe(8);
+    const largest = [...inApartment.items].sort((a, b) => b.floorArea - a.floorArea)[0]!;
+    expect(largest).toMatchObject({ name: 'Living room', floorArea: 29.54 });
+    const kitchen = rooms.items.find((r) => r.id === KITCHEN)!;
+    expect(kitchen).toMatchObject({
+      levelId: 'souterrain',
+      apartmentId: 'apt-souterrain',
+      floorArea: 11.22,
+      bounds: { width: 3.5, depth: 3.21 },
+      ceilingHeight: { lowest: 2.15, highest: 2.15 },
+      finishes: { floor: 'Oak laminate', walls: 'Plain paint', ceiling: 'Plain paint' },
+    });
+    const corridor = rooms.items.find((r) => r.id === 'souterrain-corridor')!;
+    expect(corridor.ceilingHeight).toEqual({ lowest: 2, highest: 2.15 });
+    const upstairs = await read((r) => r.rooms(undefined, { levelId: 'ground-floor' }));
+    expect(upstairs.items.map((r) => r.id)).toEqual(['ground-floor-interior']);
+  });
+
+  it('gives a room with its walls, openings, furniture and notes', async () => {
+    const kitchen = valid(RoomDetail, await read((r) => r.room(undefined, KITCHEN)));
+    expect(kitchen.walls.map((w) => [w.id, w.length, w.fullLength])).toEqual([
+      ['souterrain-wall-east', 3.21, 10.95],
+      ['souterrain-wall-north', 3.5, 12.46],
+      ['souterrain-wall-bath-room-kitchen', 3.21, 3.21],
+    ]);
+    expect(Math.max(...kitchen.walls.map((w) => w.length))).toBe(3.5);
+    expect(kitchen.walls[0]!.otherSide).toEqual({ outside: true, roomIds: [] });
+    expect(kitchen.walls[2]!.otherSide).toEqual({
+      outside: false,
+      roomIds: ['souterrain-bath-room'],
+    });
+    expect(kitchen.furniture.map((f) => f.id)).toContain(FRIDGE);
+    expect(kitchen.furniture).toHaveLength(
+      seed.placements.filter((p) => p.name.startsWith('Kitchen ·')).length,
+    );
+
+    const bedRoom = valid(RoomDetail, await read((r) => r.room(undefined, BED_ROOM)));
+    expect(bedRoom.walls).toHaveLength(4);
+    const door = bedRoom.openings.find((o) => o.kind === 'door')!;
+    expect(door).toMatchObject({
+      id: 'door-souterrain-corridor-bed-room',
+      width: 0.82,
+      height: 2,
+      sill: 0,
+      otherSide: { outside: false, roomIds: ['souterrain-corridor'] },
+    });
+    expect(bedRoom.openings.find((o) => o.kind === 'window')!.otherSide).toEqual({
+      outside: true,
+      roomIds: [],
+    });
+  });
+
+  it('lists the openings with their effective parameters, by room, level and kind', async () => {
+    const all = valid(OpeningList, await read((r) => r.openings(undefined, {})));
+    expect(all.total).toBe(27);
+    const doors = valid(OpeningList, await read((r) => r.openings(undefined, { kind: 'door' })));
+    expect(doors.total).toBe(10);
+    expect(new Set(doors.items.map((o) => o.openingType))).toEqual(
+      new Set(['door', 'french-door']),
+    );
+    const ofBedRoom = await read((r) => r.openings(undefined, { roomId: BED_ROOM }));
+    expect(ofBedRoom.items.map((o) => o.id).sort()).toEqual([
+      'door-souterrain-corridor-bed-room',
+      'window-souterrain-bed-room-east',
+    ]);
+    const door = ofBedRoom.items.find((o) => o.kind === 'door')!;
+    const override = seed.openingOverrides.find((o) => o.useId === door.id)!;
+    expect(door).toMatchObject({
+      type: { id: 'door.interior', name: catalog.get('door.interior')!.name },
+      wallId: 'souterrain-wall-corridor-bed-room',
+      levelId: 'souterrain',
+      roomIds: ['souterrain-corridor', BED_ROOM],
+      outside: false,
+      status: 'ok',
+    });
+    expect(door.parameters).toMatchObject(override.params);
+    const upstairs = await read((r) =>
+      r.openings(undefined, { levelId: 'ground-floor', kind: 'door' }),
+    );
+    expect(upstairs.total).toBe(3);
+  });
+
+  it('pages a list with a cursor, and refuses a cursor it did not answer', async () => {
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const page = await read((r) => r.openings(undefined, { limit: 10, cursor }));
+      expect(page.total).toBe(27);
+      seen.push(...page.items.map((o) => o.id));
+      cursor = page.nextCursor ?? undefined;
+      pages++;
+    } while (cursor !== undefined);
+    expect(pages).toBe(3);
+    expect(new Set(seen).size).toBe(27);
+    expect(await problem((r) => r.openings(undefined, { cursor: 'nonsense' }))).toMatchObject({
+      kind: 'refused',
+      reason: 'invalid',
+    });
+    const few = await read((r) => r.furniture(undefined, {}));
+    expect(few.items).toHaveLength(50);
+    expect(few.total).toBe(seed.placements.length);
+  });
+
+  it('lists the furniture with size, position and rotation in degrees', async () => {
+    const found = valid(
+      FurnitureList,
+      await read((r) => r.furniture(undefined, { query: 'fridge' })),
+    );
+    expect(found.items).toEqual([
+      {
+        id: FRIDGE,
+        name: 'Kitchen · fridge-freezer',
+        type: { id: 'appliance.fridge-freezer', name: 'Fridge-freezer' },
+        roomId: KITCHEN,
+        levelId: 'souterrain',
+        size: { width: 0.6, depth: 0.65, height: 1.85 },
+        position: { x: 12.62, z: -8.5 },
+        rotation: -90,
+        mounting: 'floor',
+        elevation: 0,
+        status: 'ok',
+        problems: [],
+      },
+    ]);
+    const lights = await read((r) =>
+      r.furniture(undefined, { typeId: 'fixture.downlight', limit: 200 }),
+    );
+    expect(lights.total).toBe(
+      seed.placements.filter((p) => p.typeId === 'fixture.downlight').length,
+    );
+    const inKitchen = await read((r) => r.furniture(undefined, { roomId: KITCHEN }));
+    expect(inKitchen.items.every((f) => f.roomId === KITCHEN)).toBe(true);
+    expect(inKitchen.items.map((f) => f.id)).toContain(FRIDGE);
+  });
+
+  it('lists the catalogue types with their uses in the home, and one with its parameters', async () => {
+    const all = valid(
+      CatalogTypeList,
+      await read((r) => r.catalogTypes(undefined, { limit: 200 })),
+    );
+    expect(all.total).toBe(catalog.types.length);
+    expect(all.items.find((t) => t.id === 'fixture.downlight')!.uses).toBe(
+      seed.placements.filter((p) => p.typeId === 'fixture.downlight').length,
+    );
+    const wardrobes = await read((r) => r.catalogTypes(undefined, { query: 'wardrobe' }));
+    expect(wardrobes.items).toEqual([
+      {
+        id: 'furniture.wardrobe',
+        kind: 'furniture',
+        name: 'Wardrobe',
+        defaultSize: { width: 1.2, depth: 0.6, height: 2 },
+        uses: 1,
+      },
+    ]);
+    const onlyOpenings = await read((r) => r.catalogTypes(undefined, { kind: 'openings' }));
+    expect(onlyOpenings.items.every((t) => t.kind === 'openings')).toBe(true);
+
+    const wardrobe = valid(
+      CatalogTypeDetail,
+      await read((r) => r.catalogType(undefined, 'furniture.wardrobe')),
+    );
+    expect(wardrobe.mounting).toBe('floor');
+    expect(wardrobe.parameters.find((p) => p.key === 'width')).toEqual({
+      key: 'width',
+      label: 'Width',
+      type: 'length',
+      default: 1.2,
+      min: 0.5,
+      max: 3,
+      step: 0.001,
+      options: null,
+    });
+    expect(wardrobe.uses).toEqual([
+      {
+        id: 'souterrain-wardrobe-1',
+        name: 'Stair hall · tall cabinet',
+        roomIds: ['souterrain-stair-hall'],
+      },
+    ]);
+    const door = await read((r) => r.catalogType(undefined, 'door.interior'));
+    expect(door.mounting).toBeNull();
+    expect(door.parameters.some((p) => p.type === 'choice' && p.options !== null)).toBe(true);
+  });
+
+  it('searches rooms, openings, furniture, catalogue types and notes', async () => {
+    const fridge = valid(
+      SearchResults,
+      await read((r) => r.search(undefined, { query: 'Fridge' })),
+    );
+    expect(fridge.items).toEqual([
+      {
+        kind: 'furniture',
+        id: FRIDGE,
+        name: 'Kitchen · fridge-freezer',
+        roomId: KITCHEN,
+        matched: { field: 'name', text: 'Kitchen · fridge-freezer' },
+      },
+      {
+        kind: 'catalog-type',
+        id: 'appliance.fridge-freezer',
+        name: 'Fridge-freezer',
+        roomId: null,
+        matched: { field: 'name', text: 'Fridge-freezer' },
+      },
+    ]);
+    const types = await read((r) =>
+      r.search(undefined, { query: 'fridge', kinds: ['catalog-type'] }),
+    );
+    expect(types.items.map((m) => m.kind)).toEqual(['catalog-type']);
+    const both = await read((r) => r.search(undefined, { query: 'bed room door' }));
+    expect(both.items.map((m) => m.id)).toContain('door-souterrain-corridor-bed-room');
+    const rooms = await read((r) => r.search(undefined, { query: 'kitchen', kinds: ['room'] }));
+    expect(rooms.items).toEqual([
+      {
+        kind: 'room',
+        id: KITCHEN,
+        name: 'Kitchen',
+        roomId: KITCHEN,
+        matched: { field: 'name', text: 'Kitchen' },
+      },
+    ]);
+    expect((await read((r) => r.search(undefined, { query: 'zzz-nothing' }))).total).toBe(0);
+  });
+
+  it('shows a note on a use in its room, a note on a type with the type, and both in search', async () => {
+    const agent = { 'x-my-home-actor': 'agent' };
+    const onUse = await inject(
+      'POST',
+      '/api/notes',
+      { subject: { kind: 'use', id: FRIDGE }, homeId: 'home', body: 'Hums at night (marker-use)' },
+      agent,
+    );
+    const onType = await inject(
+      'POST',
+      '/api/notes',
+      {
+        subject: { kind: 'type', id: 'furniture.wardrobe' },
+        body: 'Check the depth (marker-type)',
+      },
+      agent,
+    );
+    expect([onUse.statusCode, onType.statusCode]).toEqual([201, 201]);
+    try {
+      const kitchen = valid(RoomDetail, await read((r) => r.room(undefined, KITCHEN)));
+      expect(kitchen.notes).toEqual([
+        {
+          id: onUse.json().id,
+          subject: { kind: 'use', id: FRIDGE },
+          body: 'Hums at night (marker-use)',
+          updatedAt: onUse.json().updatedAt,
+        },
+      ]);
+      const wardrobe = valid(
+        CatalogTypeDetail,
+        await read((r) => r.catalogType(undefined, 'furniture.wardrobe')),
+      );
+      expect(wardrobe.notes.map((n) => n.body)).toEqual(['Check the depth (marker-type)']);
+      const found = valid(
+        SearchResults,
+        await read((r) => r.search(undefined, { query: 'marker' })),
+      );
+      expect(found.items).toEqual([
+        {
+          kind: 'note',
+          id: onUse.json().id,
+          name: 'Hums at night (marker-use)',
+          roomId: KITCHEN,
+          matched: { field: 'body', text: 'Hums at night (marker-use)' },
+        },
+        {
+          kind: 'note',
+          id: onType.json().id,
+          name: 'Check the depth (marker-type)',
+          roomId: null,
+          matched: { field: 'body', text: 'Check the depth (marker-type)' },
+        },
+      ]);
+    } finally {
+      await ctx.database.db.delete(notes);
+    }
+  });
+
+  it('answers an unknown id as gone, and an unknown filter id too', async () => {
+    for (const run of [
+      (r: HomeReader) => r.overview('no-such-home'),
+      (r: HomeReader) => r.room(undefined, 'no-such-room'),
+      (r: HomeReader) => r.rooms(undefined, { levelId: 'no-such-level' }),
+      (r: HomeReader) => r.rooms(undefined, { apartmentId: 'no-such-apartment' }),
+      (r: HomeReader) => r.openings(undefined, { roomId: 'no-such-room' }),
+      (r: HomeReader) => r.furniture(undefined, { levelId: 'no-such-level' }),
+      (r: HomeReader) => r.catalogType(undefined, 'furniture.no-such-type'),
+    ]) {
+      const body = await problem(run);
+      expect(body.kind).toBe('gone');
+      expect(body.message).toMatch(/no-such-.* not found$/);
+    }
+  });
+
+  it('leaves out a removed placement', async () => {
+    const before = await read((r) => r.overview(undefined));
+    const [row] = await ctx.database.db.select().from(placements).limit(1);
+    const removed = await inject(
+      'DELETE',
+      `/api/homes/home/placements/${row!.id}?version=${row!.version}`,
+    );
+    expect(removed.statusCode).toBeLessThan(300);
+    try {
+      const after = await read(async (r) => ({
+        overview: await r.overview(undefined),
+        found: await r.furniture(undefined, { limit: 200 }),
+        search: await r.search(undefined, { query: row!.id, kinds: ['furniture'] }),
+      }));
+      expect(after.overview.counts.furniture).toBe(before.counts.furniture - 1);
+      expect(after.found.items.map((f) => f.id)).not.toContain(row!.id);
+      expect(after.search.total).toBe(0);
+    } finally {
+      const restored = await inject(
+        'POST',
+        `/api/homes/home/placements/${row!.id}/restore`,
+        undefined,
+      );
+      expect(restored.statusCode).toBeLessThan(300);
+    }
+  });
+
+  it('changes no row, whatever is read', async () => {
+    const count = async () => [
+      (await ctx.database.db.select().from(homes)).length,
+      (await ctx.database.db.select().from(placements)).length,
+      (await ctx.database.db.select().from(history)).length,
+      (await ctx.database.db.select().from(notes)).length,
+    ];
+    const before = await count();
+    const calls: ((r: HomeReader) => Promise<unknown>)[] = [
+      (r: HomeReader) => r.overview(undefined),
+      (r: HomeReader) => r.rooms(undefined, {}),
+      (r: HomeReader) => r.room(undefined, KITCHEN),
+      (r: HomeReader) => r.openings(undefined, {}),
+      (r: HomeReader) => r.furniture(undefined, {}),
+      (r: HomeReader) => r.catalogTypes(undefined, {}),
+      (r: HomeReader) => r.catalogType(undefined, 'furniture.bed'),
+      (r: HomeReader) => r.search(undefined, { query: 'door' }),
+    ];
+    for (const run of calls) await read(run);
+    expect(await count()).toEqual(before);
+  });
+
+  it('never answers a key that tells where the house is or links to an image', () => {
+    expect(answers.length).toBeGreaterThan(10);
+    const keys = keysOf(answers);
+    expect(FORBIDDEN.filter((key) => keys.has(key))).toEqual([]);
+    expect([...keys].filter((key) => /bearing|declination|sensor/i.test(key))).toEqual([]);
+  });
+
+  it('says so when the environment has no home', async () => {
+    await ctx.database.db.delete(homes);
+    expect(await problem((r) => r.overview(undefined))).toMatchObject({
+      kind: 'gone',
+      message: 'This environment has no home',
+    });
+  });
+});
