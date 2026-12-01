@@ -1,0 +1,459 @@
+import {
+  catalog,
+  defaultParams,
+  furnitureSize,
+  modelUses,
+  mountingOf,
+  isPlacedKind,
+  type CatalogType,
+  type HomeModel,
+  type Note,
+  type ParamValues,
+  type Placement,
+  type Use,
+} from '@my-home/shared';
+import { found, gone } from '../core/errors';
+import { homeStore } from '../db/homes';
+import { noteStore } from '../db/notes';
+import { placementStore } from '../db/placements';
+import type { Db } from '../db/types';
+import { useStore } from '../db/uses';
+import { snapshot } from '../write';
+import { pageOf } from './paging';
+import { degrees, metres, openingKind, planOf, type Plan } from './plan';
+import type {
+  CatalogParameter,
+  CatalogTypeAnswer,
+  CatalogTypeDetail,
+  CatalogTypeFilter,
+  FurnitureAnswer,
+  FurnitureFilter,
+  HomeOverview,
+  NoteAnswer,
+  OpeningAnswer,
+  OpeningFilter,
+  Page,
+  RoomDetail,
+  RoomFilter,
+  RoomSummary,
+  SearchInput,
+  SearchKind,
+  SearchMatch,
+} from './shapes';
+
+export interface ReadOptions {
+  retentionDays: number;
+}
+
+type HomeId = string | undefined;
+
+export interface HomeReader {
+  overview(homeId: HomeId): Promise<HomeOverview>;
+  rooms(homeId: HomeId, filter: RoomFilter): Promise<Page<RoomSummary>>;
+  room(homeId: HomeId, roomId: string): Promise<RoomDetail>;
+  openings(homeId: HomeId, filter: OpeningFilter): Promise<Page<OpeningAnswer>>;
+  furniture(homeId: HomeId, filter: FurnitureFilter): Promise<Page<FurnitureAnswer>>;
+  catalogTypes(homeId: HomeId, filter: CatalogTypeFilter): Promise<Page<CatalogTypeAnswer>>;
+  catalogType(homeId: HomeId, typeId: string): Promise<CatalogTypeDetail>;
+  search(homeId: HomeId, input: SearchInput): Promise<Page<SearchMatch>>;
+}
+
+interface Loaded {
+  model: HomeModel;
+  plan: Plan;
+  uses: Use[];
+  byUse: Map<string, Use>;
+  placements: Placement[];
+  notes: Note[];
+}
+
+const EXCERPT = 80;
+
+const tokensOf = (query: string) =>
+  query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((token) => token !== '');
+
+type Field = { field: SearchMatch['matched']['field']; text: string };
+
+function matchOf(tokens: string[], fields: Field[]): Field | undefined {
+  const lower = fields.map((f) => f.text.toLowerCase());
+  if (!tokens.every((token) => lower.some((text) => text.includes(token)))) return undefined;
+  return fields.find((_, i) => tokens.some((token) => lower[i]!.includes(token)));
+}
+
+const toNote = (note: Note): NoteAnswer => ({
+  id: note.id,
+  subject: { kind: note.subject.kind, id: note.subject.id },
+  body: note.body,
+  updatedAt: note.updatedAt,
+});
+
+function sizeOf(values: ParamValues) {
+  const size = furnitureSize(values);
+  return { width: metres(size.width), depth: metres(size.depth), height: metres(size.height) };
+}
+
+function defaultSize(type: CatalogType) {
+  const size = sizeOf(defaultParams(type));
+  return size.width === 0 && size.depth === 0 && size.height === 0 ? null : size;
+}
+
+function parametersOf(type: CatalogType): CatalogParameter[] {
+  const parameters: CatalogParameter[] = [];
+  for (const [key, spec] of Object.entries(type.params)) {
+    if (spec.tier !== 'basic') continue;
+    parameters.push({
+      key,
+      label: spec.label,
+      type: spec.type,
+      default: spec.default,
+      min: 'min' in spec ? spec.min : spec.type === 'fraction' ? 0 : null,
+      max: 'max' in spec ? spec.max : spec.type === 'fraction' ? 1 : null,
+      step: 'step' in spec ? spec.step : null,
+      options: spec.type === 'choice' ? spec.options.map((o) => ({ ...o })) : null,
+    });
+  }
+  return parameters;
+}
+
+export function homeReader(db: Db, options: ReadOptions): HomeReader {
+  const homes = homeStore(db);
+  const uses = useStore(db, options);
+  const placed = placementStore(db, options);
+  const notes = noteStore(db);
+  const loaded = new Map<string, Promise<Loaded>>();
+
+  const read = async (id: string): Promise<Loaded> => {
+    const model = found(await homes.get(id), 'Home', id);
+    const inModel = new Set(modelUses(model).map((u) => u.id));
+    const current = (await uses.list(id, {})).filter((u) => u.source === 'db' || inModel.has(u.id));
+    return {
+      model,
+      plan: planOf(model),
+      uses: current,
+      byUse: new Map(current.map((u) => [u.id, u])),
+      placements: await placed.list(id, false),
+      notes: await notes.ofHome(id),
+    };
+  };
+
+  const load = async (homeId: HomeId): Promise<Loaded> => {
+    const id = homeId ?? (await homes.list(1))[0]?.id;
+    if (id === undefined) throw gone('This environment has no home');
+    let home = loaded.get(id);
+    if (!home) {
+      home = read(id);
+      loaded.set(id, home);
+    }
+    return home;
+  };
+
+  const typeRef = (typeId: string) => ({ id: typeId, name: catalog.get(typeId)?.name ?? typeId });
+
+  const furnitureOf = (home: Loaded, p: Placement): FurnitureAnswer => {
+    const use = home.byUse.get(p.id);
+    return {
+      id: p.id,
+      name: p.name,
+      type: typeRef(p.typeId),
+      roomId: p.roomId,
+      levelId: p.levelId,
+      size: sizeOf(use?.effective ?? p.params),
+      position: { x: metres(p.position.x), z: metres(p.position.z) },
+      rotation: degrees(p.rotationY),
+      mounting: p.mounting,
+      elevation: metres(p.elevation),
+      status: use?.status ?? 'ok',
+      problems: use?.problems ?? [],
+    };
+  };
+
+  const openingOf = (home: Loaded, o: HomeModel['openings'][number]): OpeningAnswer => {
+    const use = home.byUse.get(o.id);
+    const wall = home.plan.wallOf(o);
+    return {
+      id: o.id,
+      name: o.name,
+      kind: openingKind(o),
+      openingType: o.type,
+      type: typeRef(o.typeId),
+      width: metres(o.width.value),
+      height: metres(o.height.value),
+      sill: metres(o.sill.value),
+      wallId: o.wallId,
+      levelId: wall?.levelId ?? '',
+      roomIds: home.plan.roomsOfOpening(o),
+      outside: wall?.kind === 'exterior',
+      parameters: use?.effective ?? {},
+      status: use?.status ?? 'ok',
+      problems: use?.problems ?? [],
+    };
+  };
+
+  const level = (home: Loaded, id: string) =>
+    found(
+      home.model.levels.find((l) => l.id === id),
+      'Level',
+      id,
+    );
+  const room = (home: Loaded, id: string) =>
+    found(
+      home.model.rooms.find((r) => r.id === id),
+      'Room',
+      id,
+    );
+
+  const roomOfUse = (home: Loaded, useId: string): string | null => {
+    const use = home.byUse.get(useId);
+    return use?.roomIds[0] ?? null;
+  };
+
+  return {
+    async overview(homeId) {
+      const home = await load(homeId);
+      const { model, plan } = home;
+      return {
+        id: model.id,
+        name: model.name,
+        description: model.description ?? null,
+        levels: model.levels.map((l) => {
+          const rooms = model.rooms.filter((r) => r.levelId === l.id);
+          return {
+            id: l.id,
+            name: l.name,
+            elevation: metres(l.elevation.value),
+            height: metres(l.height.value),
+            floorArea: plan.floorArea(rooms),
+            rooms: rooms.length,
+          };
+        }),
+        apartments: model.apartments.map((a) => {
+          const rooms = model.rooms.filter((r) => r.apartmentId === a.id);
+          return {
+            id: a.id,
+            name: a.name,
+            levelIds: [...a.levelIds],
+            floorArea: plan.floorArea(rooms),
+            rooms: rooms.length,
+          };
+        }),
+        counts: {
+          rooms: model.rooms.length,
+          openings: model.openings.length,
+          furniture: home.placements.length,
+        },
+      };
+    },
+
+    async rooms(homeId, filter) {
+      const home = await load(homeId);
+      if (filter.levelId !== undefined) level(home, filter.levelId);
+      if (filter.apartmentId !== undefined) {
+        found(
+          home.model.apartments.find((a) => a.id === filter.apartmentId),
+          'Apartment',
+          filter.apartmentId,
+        );
+      }
+      const page = pageOf(
+        home.model.rooms.filter(
+          (r) =>
+            (filter.levelId === undefined || r.levelId === filter.levelId) &&
+            (filter.apartmentId === undefined || r.apartmentId === filter.apartmentId),
+        ),
+        filter,
+      );
+      return { ...page, items: page.items.map((r) => home.plan.roomSummary(r)) };
+    },
+
+    async room(homeId, roomId) {
+      const home = await load(homeId);
+      const r = room(home, roomId);
+      const openings = home.plan.openingsOf(r);
+      const furniture = home.placements.filter((p) => p.roomId === r.id);
+      const subjects = new Set([
+        ...openings.map((o) => o.opening.id),
+        ...furniture.map((p) => p.id),
+      ]);
+      return {
+        ...home.plan.roomSummary(r),
+        walls: home.plan.wallsOf(r).map((w) => ({
+          id: w.wall.id,
+          kind: w.wall.kind,
+          length: metres(w.length),
+          fullLength: metres(w.fullLength),
+          thickness: metres(w.wall.thickness.value),
+          otherSide: w.otherSide,
+        })),
+        openings: openings.map(({ opening: o, otherSide }) => ({
+          id: o.id,
+          name: o.name,
+          kind: openingKind(o),
+          openingType: o.type,
+          width: metres(o.width.value),
+          height: metres(o.height.value),
+          sill: metres(o.sill.value),
+          wallId: o.wallId,
+          otherSide,
+        })),
+        furniture: furniture.map((p) => {
+          const { width, depth } = furnitureOf(home, p).size;
+          return { id: p.id, name: p.name, type: typeRef(p.typeId), footprint: { width, depth } };
+        }),
+        notes: home.notes
+          .filter((n) => n.subject.kind === 'use' && subjects.has(n.subject.id))
+          .map(toNote),
+      };
+    },
+
+    async openings(homeId, filter) {
+      const home = await load(homeId);
+      if (filter.roomId !== undefined) room(home, filter.roomId);
+      if (filter.levelId !== undefined) level(home, filter.levelId);
+      const page = pageOf(
+        home.model.openings.filter(
+          (o) =>
+            (filter.kind === undefined || openingKind(o) === filter.kind) &&
+            (filter.levelId === undefined || home.plan.wallOf(o)?.levelId === filter.levelId) &&
+            (filter.roomId === undefined || home.plan.roomsOfOpening(o).includes(filter.roomId)),
+        ),
+        filter,
+      );
+      return { ...page, items: page.items.map((o) => openingOf(home, o)) };
+    },
+
+    async furniture(homeId, filter) {
+      const home = await load(homeId);
+      if (filter.roomId !== undefined) room(home, filter.roomId);
+      if (filter.levelId !== undefined) level(home, filter.levelId);
+      const tokens = tokensOf(filter.query ?? '');
+      const page = pageOf(
+        home.placements.filter(
+          (p) =>
+            (filter.roomId === undefined || p.roomId === filter.roomId) &&
+            (filter.levelId === undefined || p.levelId === filter.levelId) &&
+            (filter.typeId === undefined || p.typeId === filter.typeId) &&
+            (tokens.length === 0 ||
+              matchOf(tokens, [
+                { field: 'name', text: p.name },
+                { field: 'id', text: p.id },
+                { field: 'type', text: `${typeRef(p.typeId).name} ${p.typeId}` },
+              ]) !== undefined),
+        ),
+        filter,
+      );
+      return { ...page, items: page.items.map((p) => furnitureOf(home, p)) };
+    },
+
+    async catalogTypes(homeId, filter) {
+      const home = await load(homeId);
+      const counts = new Map<string, number>();
+      for (const use of home.uses) counts.set(use.typeId, (counts.get(use.typeId) ?? 0) + 1);
+      const tokens = tokensOf(filter.query ?? '');
+      const page = pageOf(
+        catalog.types.filter(
+          (t) =>
+            (filter.kind === undefined || t.kind === filter.kind) &&
+            (tokens.length === 0 ||
+              matchOf(tokens, [
+                { field: 'name', text: t.name },
+                { field: 'id', text: t.id },
+              ]) !== undefined),
+        ),
+        filter,
+      );
+      return {
+        ...page,
+        items: page.items.map((t) => ({
+          id: t.id,
+          kind: t.kind,
+          name: t.name,
+          defaultSize: defaultSize(t),
+          uses: counts.get(t.id) ?? 0,
+        })),
+      };
+    },
+
+    async catalogType(homeId, typeId) {
+      const home = await load(homeId);
+      const type = found(catalog.get(typeId), 'Catalogue type', typeId);
+      return {
+        id: type.id,
+        kind: type.kind,
+        name: type.name,
+        description: type.description,
+        mounting: isPlacedKind(type) ? mountingOf(type) : null,
+        defaultSize: defaultSize(type),
+        parameters: parametersOf(type),
+        uses: home.uses
+          .filter((u) => u.typeId === type.id)
+          .map((u) => ({ id: u.id, name: u.name, roomIds: [...u.roomIds] })),
+        notes: home.notes
+          .filter((n) => n.subject.kind === 'type' && n.subject.id === type.id)
+          .map(toNote),
+      };
+    },
+
+    async search(homeId, input) {
+      const home = await load(homeId);
+      const tokens = tokensOf(input.query);
+      const wanted = (kind: SearchKind) => input.kinds === undefined || input.kinds.includes(kind);
+      const matches: SearchMatch[] = [];
+      const add = (
+        kind: SearchKind,
+        entry: { id: string; name: string; roomId: string | null },
+        fields: Field[],
+      ) => {
+        const matched = matchOf(tokens, fields);
+        if (matched) matches.push({ kind, ...entry, matched });
+      };
+      const named = (name: string, id: string): Field[] => [
+        { field: 'name', text: name },
+        { field: 'id', text: id },
+      ];
+      if (wanted('room')) {
+        for (const r of home.model.rooms) {
+          add('room', { id: r.id, name: r.name, roomId: r.id }, named(r.name, r.id));
+        }
+      }
+      if (wanted('opening')) {
+        for (const o of home.model.openings) {
+          add(
+            'opening',
+            { id: o.id, name: o.name, roomId: home.plan.roomsOfOpening(o)[0] ?? null },
+            [...named(o.name, o.id), { field: 'type', text: typeRef(o.typeId).name }],
+          );
+        }
+      }
+      if (wanted('furniture')) {
+        for (const p of home.placements) {
+          add('furniture', { id: p.id, name: p.name, roomId: p.roomId }, [
+            ...named(p.name, p.id),
+            { field: 'type', text: typeRef(p.typeId).name },
+          ]);
+        }
+      }
+      if (wanted('catalog-type')) {
+        for (const t of catalog.types) {
+          add('catalog-type', { id: t.id, name: t.name, roomId: null }, named(t.name, t.id));
+        }
+      }
+      if (wanted('note')) {
+        for (const n of home.notes) {
+          const name = n.body.length > EXCERPT ? `${n.body.slice(0, EXCERPT - 1)}…` : n.body;
+          const roomId = n.subject.kind === 'use' ? roomOfUse(home, n.subject.id) : null;
+          add('note', { id: n.id, name, roomId }, [{ field: 'body', text: n.body }]);
+        }
+      }
+      return pageOf(matches, input);
+    },
+  };
+}
+
+export const readHome = <R>(
+  db: Db,
+  options: ReadOptions,
+  run: (reader: HomeReader) => Promise<R>,
+): Promise<R> => snapshot(db, (tx) => run(homeReader(tx as Db, options)));

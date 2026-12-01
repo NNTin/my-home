@@ -6,7 +6,7 @@ import {
   type Subject,
   type UpdateNoteBody,
 } from '@my-home/shared';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
 import { notFound, refused } from '../core/errors';
@@ -61,6 +61,15 @@ export function noteStore(db: Db) {
             isNull(notes.deletedAt),
           ),
         )
+        .orderBy(asc(notes.createdAt), asc(notes.id));
+      return rows.map(toNote);
+    },
+
+    async ofHome(homeId: string): Promise<Note[]> {
+      const rows = await db
+        .select()
+        .from(notes)
+        .where(and(or(eq(notes.homeId, homeId), isNull(notes.homeId)), isNull(notes.deletedAt)))
         .orderBy(asc(notes.createdAt), asc(notes.id));
       return rows.map(toNote);
     },
