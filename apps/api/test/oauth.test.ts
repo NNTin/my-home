@@ -322,11 +322,16 @@ describe('the authorization server', () => {
       { client_uri: 'http://client.test' },
       { logo_uri: 'data:image/png;base64,AAAA' },
       { client_uri: 'not an address' },
-    ])('refuses a link that is not https: %j', async (body) => {
+      { client_uri: '', logo_uri: 42 },
+    ])('registers, but keeps no link that is not https: %j', async (body) => {
       const response = await register(body);
-      expect(response.statusCode).toBe(400);
-      expect(OAuthError.parse(response.json()).error).toBe('invalid_client_metadata');
-      expect(await ctx.database.db.select().from(clients)).toEqual([]);
+      expect(response.statusCode).toBe(201);
+      const answered = RegisterClientResponse.parse(response.json());
+      expect(answered.client_uri).toBeUndefined();
+      expect(answered.logo_uri).toBeUndefined();
+      expect(await ctx.database.db.select().from(clients)).toMatchObject([
+        { uri: null, logoUri: null },
+      ]);
     });
 
     it('answers a body it cannot parse with the CORS header, so a browser sees the error', async () => {

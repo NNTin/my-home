@@ -38,6 +38,7 @@ export interface AppDeps {
   documents?: ClientDocuments;
   now?: () => Date;
   tools?: readonly Tool[];
+  toolFailed?: (tool: string, error: unknown) => void;
 }
 
 export async function buildApp(
@@ -77,6 +78,7 @@ export async function buildApp(
         await api.register(
           mcpRoutes(database.db, config, {
             ...(deps.tools ? { tools: deps.tools } : {}),
+            ...(deps.toolFailed ? { toolFailed: deps.toolFailed } : {}),
             ...(deps.now ? { now: deps.now } : {}),
           }),
         );

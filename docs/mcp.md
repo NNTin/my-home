@@ -64,8 +64,9 @@ What holds, each with a test:
   `authorize`: `https` on port 443 only, no IP literal, no address that is not public (the address checked is
   the address connected to), no redirect, 5 seconds, 5 KB, `application/json`, one fetch of an address at a
   time, kept for an hour (a failure for five minutes). The token endpoint and registration never fetch.
-- **A client's own links** (`client_uri`, `logo_uri`) must be `https`, in a registration and in a metadata
-  document: the consent page and the access list may show them.
+- **A client's own links** (`client_uri`, `logo_uri`) are kept only when they are `https`, from a registration
+  and from a metadata document: the consent page and the access list may show them. Another value is dropped,
+  not refused.
 - **Registration** is limited to 10 an hour per address and 100 an hour in all; a client never used within 30
   days is purged.
 - **Revoked and expired grants** are purged after `USERDATA_TRASH_RETENTION_DAYS`.
@@ -105,6 +106,9 @@ Conventions:
   first home, as in the web.
 - A list takes `limit` (50, at most 200) and `cursor`, and answers `items`, `total` and `nextCursor`.
 - An answer is `structuredContent` that matches the tool's `outputSchema`, and the same JSON as text.
+- An unexpected failure inside a tool is the JSON-RPC error "Internal error" and a line in the api's log
+  (`an MCP tool failed`, with the tool's name): never the failure's own text.
+- A request holds 20 messages at most.
 - An unknown id or an invalid argument is a result with `isError: true` and `{ "code": "not-found" | "invalid",
 "message": … }` as its text. An unknown tool is a JSON-RPC error.
 - A wall's `length` in `get_room` is the stretch along that room; `fullLength` is the whole wall, which may

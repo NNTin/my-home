@@ -24,9 +24,10 @@ export interface McpServerInput {
   caller: Principal;
   config: Pick<Config, 'environmentName' | 'commit'>;
   call: (name: string, args: unknown) => Promise<ToolResult>;
+  failed: (tool: string, error: unknown) => void;
 }
 
-export function mcpServer({ registry, caller, config, call }: McpServerInput): Server {
+export function mcpServer({ registry, caller, config, call, failed }: McpServerInput): Server {
   const server = new Server(
     {
       name: SERVER_NAME,
@@ -43,7 +44,8 @@ export function mcpServer({ registry, caller, config, call }: McpServerInput): S
       if (error instanceof UnknownTool || error instanceof ScopeRequired) {
         throw new McpError(ErrorCode.InvalidParams, error.message);
       }
-      throw error;
+      failed(request.params.name, error);
+      throw new McpError(ErrorCode.InternalError, 'Internal error');
     }
   });
   return server;

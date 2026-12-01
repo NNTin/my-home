@@ -17,9 +17,11 @@ export type McpConfig = AccessConfig & Pick<Config, 'environmentName' | 'commit'
 export interface McpDeps {
   tools?: readonly Tool[];
   now?: () => Date;
+  toolFailed?: (tool: string, error: unknown) => void;
 }
 
 const MAX_BODY_BYTES = 256 * 1024;
+export const MAX_BATCH = 20;
 const principals = new WeakMap<FastifyRequest, Principal>();
 
 interface CallMessage {
@@ -65,6 +67,13 @@ export const mcpRoutes =
     const post = async (request: FastifyRequest, reply: FastifyReply) => {
       const caller = principals.get(request)!;
       const body = request.body;
+      if (Array.isArray(body) && body.length > MAX_BATCH) {
+        return reply.code(400).send({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: `A request holds ${MAX_BATCH} messages at most`,
+        });
+      }
       const calls = (Array.isArray(body) ? body : [body]).filter(isCall);
       for (const call of calls) {
         const scope = registry.scopeOf(call.params.name);
@@ -79,7 +88,8 @@ export const mcpRoutes =
             });
         }
       }
-      await store.touch(caller.grantId, calls[0]?.params.name ?? null);
+      const known = calls.find((call) => registry.scopeOf(call.params.name) !== undefined);
+      await store.touch(caller.grantId, known?.params.name ?? null);
 
       const server = mcpServer({
         registry,
@@ -89,6 +99,10 @@ export const mcpRoutes =
           readHome(db, { retentionDays: config.userdataTrashRetentionDays }, (reader) =>
             registry.call(name, args, { reader, caller, environment: config }),
           ),
+        failed: (tool, error) => {
+          request.log.error({ err: error, tool }, 'an MCP tool failed');
+          deps.toolFailed?.(tool, error);
+        },
       });
       const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
       try {

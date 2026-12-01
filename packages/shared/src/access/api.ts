@@ -193,7 +193,11 @@ const isHttps = (value: string) => {
     return false;
   }
 };
-const OptionalUri = z.string().max(2000).refine(isHttps, 'Must be an https address').optional();
+const OptionalUri = z.preprocess(
+  (value) =>
+    typeof value === 'string' && value.length <= 2000 && isHttps(value) ? value : undefined,
+  z.string().optional(),
+);
 
 export const RegisterClientBody = z.object({
   client_name: ClientName,
