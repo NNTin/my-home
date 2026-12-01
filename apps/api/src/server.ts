@@ -33,7 +33,8 @@ try {
     Promise.all([
       photos.purgeExpired().then(
         (result) => {
-          if (result.purgedPhotos + result.purgedRequests > 0) app.log.info(result, 'trash purged');
+          if (result.purgedPhotos + result.purgedRequests + result.purgedGeneratedImages > 0)
+            app.log.info(result, 'trash purged');
         },
         (err: unknown) => app.log.error({ err }, 'purging the trash failed'),
       ),

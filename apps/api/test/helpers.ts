@@ -3,7 +3,13 @@ import sharp from 'sharp';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/core/config';
 import { createDatabase } from '../src/db/client';
-import { photoRequests, photos } from '../src/db/media-schema';
+import {
+  generatedImages,
+  imageGenerationAttempts,
+  imageGenerationLimit,
+  photoRequests,
+  photos,
+} from '../src/db/media-schema';
 import { homes } from '../src/db/schema';
 import {
   history,
@@ -38,6 +44,9 @@ type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 export async function clearMedia({ database }: Pick<TestApp, 'database'>) {
   await database.db.delete(photos);
   await database.db.delete(photoRequests);
+  await database.db.delete(generatedImages);
+  await database.db.delete(imageGenerationAttempts);
+  await database.db.delete(imageGenerationLimit);
 }
 
 export async function clearUserdata({ database }: Pick<TestApp, 'database'>) {

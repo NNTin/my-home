@@ -21,6 +21,8 @@ Everything is in the Postgres schema **`media`**, apart from the home model in `
 | `media.photo_requests`     | requests for new photos: target, reason, requester, subject, status, `deleted_at`                           |
 | `media.schema_migrations`  | the journal of this schema's own migrations                                                                 |
 
+AI-generated images made from photos have tables of their own, [below](#generated-images).
+
 Drizzle definitions: [`apps/api/src/db/media-schema.ts`](../apps/api/src/db/media-schema.ts). Request and response
 shapes: [`packages/shared/src/model/photos.ts`](../packages/shared/src/model/photos.ts).
 
@@ -320,6 +322,55 @@ subject and neither `roomId` nor `position`, the server puts the request in the 
 first room the opening touches; placements: their room) and on its level. A use with no room (a roof window, a
 gate) leaves both empty; an unknown use is a 400. A type alone is no place: give a room or a position with it. Uploading a photo with the request's id as `requestId`, or setting `requestId` on an existing photo with `PATCH`, fulfils an open request of the same home; `fulfil` does the same and also checks the photo. Only photos of the request's own home count as its answers. Unlinking a photo does not reopen the request. A request may have several photos; photos
 in the trash do not count.
+
+## Generated images
+
+An image Codex generates from the owner's photos (a room without its mess, an object from several sides, a
+texture, a photo with its geometry drawn in) is stored here too, **never as a photo**: it has no pose, is no
+camera marker, answers no request and is not in the photo lists. The design is
+[ai-images.md](design/ai-images.md); workers make one with the
+[my-home-ai-images](../.claude/skills/my-home-ai-images/SKILL.md) skill.
+
+| Table                                                             | Content                                                                                            |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `media.generated_images`                                          | metadata: home, kind, status, generator, prompt, template, model, params, actor, note, tags, sizes |
+| `media.generated_image_blobs`, `media.generated_image_thumbnails` | the bytes, re-encoded to WebP without metadata like a photo's                                      |
+| `media.generated_image_sources`                                   | the sources in order: a photo or another generated image, each with a role                         |
+| `media.generated_image_subjects`                                  | the types and uses it shows, as for photos                                                         |
+| `media.image_generation_limit`                                    | one row per provider: until when its usage limit blocks new requests                               |
+| `media.image_generation_attempts`                                 | one row per call of the provider, with its outcome                                                 |
+
+- **Id:** `ai-<uuid>`, issued by the server, so an id alone says that the image is generated.
+- **Kind:** `cleanup`, `perspective`, `texture`, `geometry`, or `model-render` (a render of the model used as a
+  source, generator `my-home`). A texture is stored at a higher quality; like every image it is scaled down only
+  above 2560 px.
+- **Sources** are soft references of the same home, checked when the image is uploaded. Read back, each has a
+  `status`: `current`, `deleted` (in the trash) or `missing` (purged). Only a model render has none.
+- **Status:** `pending` when uploaded, then `approved` or `rejected`, set by the **owner** only (an agent gets
+  403). Workers may look at a pending image; a value recorded in `home.json` or the seed cites only an approved one.
+- **Never edited:** apart from the status, the note, the tags and the subjects, a row stays as uploaded. A retry is
+  a new image with `supersedesId`.
+- **The trash** is the photos' trash: deleting and purging are the owner's actions, a deleted image is listed in
+  `GET /homes/:homeId/trash` as `generatedImages`, is restored unchanged with its status, and is purged with the
+  photos after the retention period. A photo's `generated` is the number of images made from it that are not in
+  the trash.
+- **The limit** only moves later: a `PUT` with an earlier time changes nothing. `blocked` is true while
+  `blockedUntil` lies in the future. Only the owner clears it.
+
+Shapes: [`packages/shared/src/model/generated-images.ts`](../packages/shared/src/model/generated-images.ts).
+
+| Method and path                                            | Purpose                                                                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `POST /homes/:homeId/generated-images`                     | upload: multipart with a `meta` JSON part (kind, sources, prompt, …) and an `image` file part |
+| `GET /homes/:homeId/generated-images`                      | list, newest first; filters `kind`, `status`, `source=photo:<id>`, `subject`, `since`         |
+| `GET /generated-images/:id`                                | metadata with resolved sources                                                                |
+| `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                |
+| `PATCH /generated-images/:id`                              | note, tags, subjects; `status` for the owner only                                             |
+| `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                |
+| `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                     |
+| `PUT /image-generation/limit`                              | record a limit's reset time                                                                   |
+| `DELETE /image-generation/limit`                           | clear it early; the owner only                                                                |
+| `POST /image-generation/attempts`, `GET …/attempts?since=` | record a call's outcome; the calls since a time (default: the last 24 hours)                  |
 
 ## Agent workflow
 

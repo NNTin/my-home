@@ -1,7 +1,7 @@
 # AI-generated images: design
 
-This is a design for work that is being implemented in phases (§ 11): Phase 0 and the worker skill exist, the
-store, the upload and the app do not. The owner's decisions in § 1 are settled; everything marked **default** is a
+This is a design for work that is being implemented in phases (§ 11): Phase 0, the worker skill and the store with
+its api (Phase 1) exist; the upload from the script and the app do not. The owner's decisions in § 1 are settled; everything marked **default** is a
 proposal the implementation may refine. Date: 2026-12-01.
 
 ## 1. Goal and decisions
@@ -392,7 +392,8 @@ flowchart LR
 - **Phase 0** generates a handful of test images on the NUC, records the findings (§ 13) and deletes the images.
   Done, together with the worker skill, the prompt templates and a first `ai-image.sh` that generates into a temp
   directory and keeps the block and the call count on the NUC until Phase 1 and 2 move them to staging.
-- Each later phase is one pull request. Phase 1 must be merged before any image is uploaded.
+- Each later phase is one pull request. Phase 1 must be merged before any image is uploaded. Done: the tables,
+  the shared schemas and the api are described in [photos.md](../photos.md#generated-images).
 - **Phase 1 ships every enum value** of § 2 at once: `kind` (including `texture` and `model-render`), `status`,
   `generator`, `role`, `source_kind` and the attempt `outcome`, even those only later phases write. A stored value
   that code checks against a fixed list cannot get new values later without breaking older branches' reads on the

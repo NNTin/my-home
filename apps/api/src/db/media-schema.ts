@@ -2,6 +2,7 @@ import type { PhotoPose, PhotoSensors } from '@my-home/shared';
 import { isNotNull } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   customType,
   doublePrecision,
   index,
@@ -142,3 +143,110 @@ export const photoPoseChanges = media.table(
   ],
 );
 export type PhotoPoseChangeRow = typeof photoPoseChanges.$inferSelect;
+
+export const generatedImages = media.table(
+  'generated_images',
+  {
+    id: text('id').primaryKey(),
+    homeId: text('home_id').notNull(),
+    kind: text('kind').notNull(),
+    status: text('status').notNull().default('pending'),
+    generator: text('generator').notNull(),
+    prompt: text('prompt').notNull().default(''),
+    template: text('template'),
+    model: text('model'),
+    generatorVersion: text('generator_version'),
+    params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
+    actor: text('actor').notNull(),
+    actorName: text('actor_name'),
+    note: text('note').notNull().default(''),
+    tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    supersedesId: text('supersedes_id'),
+    contentType: text('content_type').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    thumbnailContentType: text('thumbnail_content_type').notNull(),
+    thumbnailWidth: integer('thumbnail_width').notNull(),
+    thumbnailHeight: integer('thumbnail_height').notNull(),
+    thumbnailByteSize: integer('thumbnail_byte_size').notNull(),
+    sha256: text('sha256').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+    deletedAt: timestamptz('deleted_at'),
+  },
+  (t) => [index('generated_images_home_created_idx').on(t.homeId, t.createdAt)],
+);
+export type GeneratedImageRow = typeof generatedImages.$inferSelect;
+
+export const generatedImageBlobs = media.table('generated_image_blobs', {
+  generatedImageId: text('generated_image_id')
+    .primaryKey()
+    .references(() => generatedImages.id, { onDelete: 'cascade' }),
+  data: bytea('data').notNull(),
+});
+
+export const generatedImageThumbnails = media.table('generated_image_thumbnails', {
+  generatedImageId: text('generated_image_id')
+    .primaryKey()
+    .references(() => generatedImages.id, { onDelete: 'cascade' }),
+  data: bytea('data').notNull(),
+});
+
+export const generatedImageSources = media.table(
+  'generated_image_sources',
+  {
+    generatedImageId: text('generated_image_id')
+      .notNull()
+      .references(() => generatedImages.id, { onDelete: 'cascade' }),
+    ordinal: integer('ordinal').notNull(),
+    sourceKind: text('source_kind').notNull(),
+    sourceId: text('source_id').notNull(),
+    role: text('role').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.generatedImageId, t.ordinal] }),
+    index('generated_image_sources_source_idx').on(t.sourceKind, t.sourceId),
+  ],
+);
+export type GeneratedImageSourceRow = typeof generatedImageSources.$inferSelect;
+
+export const generatedImageSubjects = media.table(
+  'generated_image_subjects',
+  {
+    generatedImageId: text('generated_image_id')
+      .notNull()
+      .references(() => generatedImages.id, { onDelete: 'cascade' }),
+    subjectKind: text('subject_kind').notNull(),
+    subjectId: text('subject_id').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.generatedImageId, t.subjectKind, t.subjectId] }),
+    index('generated_image_subjects_subject_idx').on(t.subjectKind, t.subjectId),
+  ],
+);
+
+export const imageGenerationLimit = media.table('image_generation_limit', {
+  provider: text('provider').primaryKey(),
+  blockedUntil: timestamptz('blocked_until').notNull(),
+  estimated: boolean('estimated').notNull().default(false),
+  message: text('message').notNull().default(''),
+  recordedBy: text('recorded_by').notNull(),
+  recordedAt: timestamptz('recorded_at').notNull().defaultNow(),
+});
+
+export const imageGenerationAttempts = media.table(
+  'image_generation_attempts',
+  {
+    id: text('id').primaryKey(),
+    provider: text('provider').notNull(),
+    skill: text('skill').notNull(),
+    outcome: text('outcome').notNull(),
+    generatedImageId: text('generated_image_id'),
+    actor: text('actor').notNull(),
+    at: timestamptz('at').notNull().defaultNow(),
+  },
+  (t) => [index('image_generation_attempts_at_idx').on(t.provider, t.at)],
+);
+export type ImageGenerationAttemptRow = typeof imageGenerationAttempts.$inferSelect;

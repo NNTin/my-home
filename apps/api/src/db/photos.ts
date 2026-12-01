@@ -37,6 +37,7 @@ import {
   type PhotoRow,
 } from './media-schema';
 import { homes } from './schema';
+import { generatedImageStore } from './generated-images';
 import { subjectResolver } from './subjects';
 
 type CreateMeta = z.output<typeof CreatePhotoMeta>;
@@ -129,6 +130,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
   const retentionMs = options.retentionDays * DAY_MS;
   const purgeAt = (deletedAt: Date | null) =>
     deletedAt ? new Date(deletedAt.getTime() + retentionMs).toISOString() : null;
+  const generated = generatedImageStore(db, options);
 
   const modelRooms = async (
     homeId: string,
@@ -142,7 +144,12 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     return parsed.success ? parsed.data : undefined;
   };
 
-  const toPhoto = (row: PhotoRow, model: ModelRooms | undefined, subjects: SubjectRef[]): Photo =>
+  const toPhoto = (
+    row: PhotoRow,
+    model: ModelRooms | undefined,
+    subjects: SubjectRef[],
+    generatedCount: number,
+  ): Photo =>
     Photo.parse({
       id: row.id,
       homeId: row.homeId,
@@ -174,6 +181,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       },
       sensors: storedSensors(row.sensors),
       subjects,
+      generated: generatedCount,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       deletedAt: iso(row.deletedAt),
@@ -201,10 +209,16 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
 
   const toPhotos = async (rows: PhotoRow[], model: ModelRooms | undefined): Promise<Photo[]> => {
     const links = await subjectsByPhoto(rows.map((r) => r.id));
+    const counts = await generated.countsByPhoto(rows.map((r) => r.id));
     const resolver = subjectResolver(db);
     return Promise.all(
       rows.map(async (row) =>
-        toPhoto(row, model, await resolver.refs(row.homeId, links.get(row.id) ?? [])),
+        toPhoto(
+          row,
+          model,
+          await resolver.refs(row.homeId, links.get(row.id) ?? []),
+          counts.get(row.id) ?? 0,
+        ),
       ),
     );
   };
@@ -753,6 +767,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return {
         photos: await toPhotos(photoRows, model),
         requests: await toRequests(requestRows),
+        generatedImages: await generated.trash(homeId),
         retentionDays: options.retentionDays,
       };
     },
@@ -766,7 +781,11 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         .delete(photoRequests)
         .where(and(eq(photoRequests.homeId, homeId), isNotNull(photoRequests.deletedAt)))
         .returning({ id: photoRequests.id });
-      return { purgedPhotos: purgedPhotos.length, purgedRequests: purgedRequests.length };
+      return {
+        purgedPhotos: purgedPhotos.length,
+        purgedRequests: purgedRequests.length,
+        purgedGeneratedImages: await generated.emptyTrash(homeId),
+      };
     },
 
     async purgeExpired(now = new Date()) {
@@ -779,7 +798,11 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         .delete(photoRequests)
         .where(lt(photoRequests.deletedAt, cutoff))
         .returning({ id: photoRequests.id });
-      return { purgedPhotos: purgedPhotos.length, purgedRequests: purgedRequests.length };
+      return {
+        purgedPhotos: purgedPhotos.length,
+        purgedRequests: purgedRequests.length,
+        purgedGeneratedImages: await generated.purgeExpired(now),
+      };
     },
   };
   return store;

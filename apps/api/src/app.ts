@@ -9,6 +9,7 @@ import type { Config } from './core/config';
 import type { Database } from './db/client';
 import { errorHandler } from './core/errors';
 import { catalogRoutes } from './routes/catalog';
+import { generatedImageRoutes } from './routes/generated-images';
 import { healthRoutes } from './routes/health';
 import { homeRoutes } from './routes/homes';
 import { noteRoutes } from './routes/notes';
@@ -42,6 +43,7 @@ export async function buildApp(config: Config, database: Database, logger: Logge
       await api.register(healthRoutes(database, config));
       await api.register(homeRoutes(database.db, config));
       await api.register(photoRoutes(database.db, config));
+      await api.register(generatedImageRoutes(database.db, config));
       await api.register(catalogRoutes(database.db, config));
       await api.register(useRoutes(database.db, config));
       await api.register(placementRoutes(database.db, config));

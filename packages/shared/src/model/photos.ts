@@ -91,6 +91,7 @@ export const Photo = z.object({
   thumbnail: PhotoImageInfo,
   sensors: PhotoSensors.nullable().default(null),
   subjects: z.array(SubjectRef).default([]),
+  generated: z.number().int().nonnegative().optional(),
   createdAt: Timestamp,
   updatedAt: Timestamp,
   deletedAt: Timestamp.nullable(),
@@ -243,19 +244,6 @@ export type ListPhotoRequestsResponse = z.infer<typeof ListPhotoRequestsResponse
 
 export const FulfilPhotoRequestBody = z.strictObject({ photoId: Id });
 export type FulfilPhotoRequestBody = z.infer<typeof FulfilPhotoRequestBody>;
-
-export const TrashResponse = z.object({
-  photos: z.array(Photo),
-  requests: z.array(PhotoRequest),
-  retentionDays: z.number().positive(),
-});
-export type TrashResponse = z.infer<typeof TrashResponse>;
-
-export const EmptyTrashResponse = z.object({
-  purgedPhotos: z.number().int().nonnegative(),
-  purgedRequests: z.number().int().nonnegative(),
-});
-export type EmptyTrashResponse = z.infer<typeof EmptyTrashResponse>;
 
 export interface ModelRooms {
   levels: { id: string }[];
