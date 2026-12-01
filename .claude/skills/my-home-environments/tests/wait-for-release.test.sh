@@ -39,6 +39,10 @@ run() {
 }
 reads() { [[ $(cat "$work/reads") -eq $1 ]]; }
 
+run 'abc/0.1.0-staging.9.2+51c71a2e5d00'
+check 'the build metadata Flux adds to the chart version is not compared' test "$code" -eq 0
+check 'and the output names the release as it runs' grep -q 'as release 0.1.0-staging.9.2$' "$work/out"
+
 run 'abc/0.1.0-staging.9.2'
 check 'a rollout that is there passes at once' test "$code" -eq 0
 check 'after one read' reads 1

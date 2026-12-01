@@ -130,6 +130,9 @@ check 'the check waits for the api and the page to roll out the release' test "$
 STAGING_RELEASE=0.1.0-staging.9.2 STUB_API_RELEASES='0.1.0-staging.9.2' STUB_PAGE_RELEASES='0.1.0-staging.9.2 0.1.0-staging.9.3' run 'abc abc' walk abc
 check 'a newer release during the check: not counted (exit 6)' test "$code" -eq 6
 
+STAGING_RELEASE=0.1.0-staging.9.2 STUB_API_RELEASES='0.1.0-staging.9.2+51c71a2e5d00' STUB_PAGE_RELEASES='0.1.0-staging.9.2+51c71a2e5d00' run 'abc abc' walk abc
+check 'the build metadata Flux adds to the chart version is not compared' test "$code" -eq 0
+
 STUB_API_RELEASES='0.1.0-staging.1' STUB_PAGE_RELEASES='0.1.0-staging.1' run 'abc abc' walk abc
 check 'without STAGING_RELEASE the release is not looked at' test "$code" -eq 0
 
