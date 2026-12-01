@@ -555,6 +555,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+    env:
+      TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -562,7 +564,7 @@ jobs:
       - name: Merge the visual diff's shards
         if: >-
           needs.publish.outputs.channel == 'staging' && needs.staging-checks.result != 'skipped'
-          && needs.staging-checks.result != 'cancelled'
+          && needs.staging-checks.result != 'cancelled' && env.TOKEN_SET == 'true'
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-diff-${{ needs.publish.outputs.revision }}
@@ -580,7 +582,6 @@ jobs:
           DEPLOY: ${{ needs.deploy.result }}
           CHECKS: ${{ needs.staging-checks.result }}
           FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
-          TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
           DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
           DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
           DOCS_FILES: ${{ needs.changes.outputs.files }}
