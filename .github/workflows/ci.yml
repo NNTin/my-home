@@ -180,6 +180,26 @@ jobs:
             curl -fsS -o /dev/null "http://localhost:8080$icon"
           done
           curl -fsS http://localhost:8080/api/health/live | jq -e '.status == "ok"'
+      - name: Smoke test the authorization server through nginx
+        run: |
+          set -euo pipefail
+          base=http://localhost:8080
+          curl -fsS "$base/.well-known/oauth-authorization-server" \
+            | jq -e --arg base "$base" '.issuer == $base and .token_endpoint == $base + "/api/oauth/token"
+                and .code_challenge_methods_supported == ["S256"]'
+          for path in /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/api/mcp; do
+            curl -fsS "$base$path" \
+              | jq -e --arg base "$base" '.resource == $base + "/api/mcp" and .authorization_servers == [$base]'
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/oauth/token")" = 405
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$base/api/oauth/register")" = 204
+          curl -fsS -X POST "$base/api/oauth/register" -H 'content-type: application/json' \
+            -d '{"client_name":"smoke","redirect_uris":["http://127.0.0.1:9/callback"]}' \
+            | jq -e '(.client_id | startswith("mhc_")) and (has("client_secret") | not)'
+          key=$(curl -fsS -X POST "$base/api/access/keys" -H 'content-type: application/json' \
+            -d '{"name":"smoke","scopes":["home:read"],"expiresIn":"1h"}')
+          jq -e '(.key | startswith("mhk_")) and .grant.state == "active"' <<<"$key"
+          curl -fsS "$base/api/access/grants" | jq -e '.items | length == 1 and .[0].name == "smoke"'
       - name: Smoke test placements
         run: |
           set -euo pipefail
@@ -436,6 +456,7 @@ jobs:
       REVISION: ${{ needs.publish.outputs.revision }}
       CHANNEL: ${{ needs.publish.outputs.channel }}
       HOST: ${{ needs.publish.outputs.channel == 'main' && 'home.nntin.xyz' || 'home-staging.nntin.xyz' }}
+      ENVIRONMENT: ${{ needs.publish.outputs.channel == 'main' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -453,6 +474,7 @@ jobs:
           set -euo pipefail
           version="0.1.0-$CHANNEL.$GITHUB_RUN_NUMBER"
           python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST"
+          python3 tools/stamp-chart-environment.py "$ENVIRONMENT"
           printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
           printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           helm package charts/my-home --version "$version" --app-version "$REVISION" --destination release

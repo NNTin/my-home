@@ -29,8 +29,10 @@ flowchart LR
 
 1. `publish` pushes the api and web images (tags in [container-images.md](container-images.md#triggers-and-tags)).
 2. `deploy` runs in the GitHub environment `production` (from `main`) or `staging` (everything else).
-   - It stamps the image digests into `charts/my-home` and pushes chart `0.1.0-main.<run>` or `0.1.0-staging.<run>`
-     to `oci://ghcr.io/nntin/charts`.
+   - It stamps the image digests and the environment's name into `charts/my-home` and pushes chart
+     `0.1.0-main.<run>` or `0.1.0-staging.<run>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
+     differs between the two (`api.publicOrigin`, `api.mcp.enabled`), keyed by that name: a change to one of
+     them is a pull request here.
    - The environment allows one deploy at a time. If a newer build arrives while one is still waiting, the newer
      one replaces it.
 3. Flux follows each chart channel and upgrades the release. Before any new pod receives traffic, the chart's
@@ -40,7 +42,7 @@ flowchart LR
       upgrade and the old pods keep serving;
    2. staging only (`RESET_PUBLIC=true`, guarded by `ALLOW_DATABASE_RESET=true`): it drops the `public` and
       `drizzle` schemas (the homes and their migration journal);
-   3. it migrates `public`, `media` and `userdata`;
+   3. it migrates `public`, `media`, `userdata` and `access`;
    4. it syncs the homes from git (see [Homes come from git](#homes-come-from-git)) and logs one line per home;
    5. it makes each home's placements, opening overrides and notes match its seed (see
       [The seed comes from git](#the-seed-comes-from-git)): `release: home "home" seed unchanged`.
@@ -336,15 +338,21 @@ NNTin/lair.nntin.xyz; this repository only states what it needs from both of the
 | Storage        | PostgreSQL data on a persistent volume that survives pod restarts and redeploys                                                                                      |
 | Schema to keep | `media` (tables `photos`, `photo_blobs`, `photo_thumbnails`, `photo_requests`, `photo_subjects`, `schema_migrations`)                                                |
 | Schema to keep | `userdata` (tables `placements`, `opening_overrides`, `history`, `issued_ids`, `notes`, `home_settings`, `imports`, `schema_migrations`); must be kept and backed up |
+| Schema to keep | `access` (tables `clients`, `grants`, `tokens`, `pending`, `events`, `schema_migrations`): the access an environment has issued to AI clients; kept and backed up    |
 | Expected size  | about 1 MB per photo; plan for 2,000 photos: **2 GiB of data, at least 5 GiB volume** per database                                                                   |
-| Backup         | daily `pg_dump` in custom format that includes the `media` and `userdata` schemas, 14 days kept                                                                      |
-| Restore        | restoring one schema must be possible: `pg_restore --schema=media`, `pg_restore --schema=userdata`                                                                   |
-| Database role  | may create the `media` and `userdata` schemas (`CREATE` on the database), as it recreates `public` on staging                                                        |
+| Backup         | daily `pg_dump` in custom format that includes the `media`, `userdata` and `access` schemas, 14 days kept                                                            |
+| Restore        | restoring one schema must be possible: `pg_restore --schema=media`, `pg_restore --schema=userdata`, `pg_restore --schema=access`                                     |
+| Database role  | may create the `media`, `userdata` and `access` schemas (`CREATE` on the database), as it recreates `public` on staging                                              |
 | Request size   | the ingress in front of the web container accepts request bodies of at least 32 MB (photo uploads)                                                                   |
 
 `userdata` is small (one row per placement, per overridden opening and per change; a few MB at most). Production's
 full dump already includes it; adding it to the staging dump is an infrastructure follow-up in
 the infrastructure repository, and until then staging's `userdata` is test data that a database loss would take with it.
+
+`access` is small too (one row per connection or key, and per token of one). It holds only hashes of tokens, never
+a token. Each environment has its own: nothing is copied between them, and a deploy never resets it. A staging
+dump should include it for the same reason as `userdata`; a lost `access` schema means every AI client connects
+again.
 
 A staging backup may leave out `public` and `drizzle`: they are recreated by every deploy. Production's `public`
 holds only what git restores on every deploy (the homes). The api's memory limit

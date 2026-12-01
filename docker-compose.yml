@@ -25,6 +25,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MIGRATE_ON_START: 'true'
       SEED_ON_START: 'true'
+      MCP_ENABLED: 'true'
+      PUBLIC_ORIGIN: http://localhost:${WEB_PORT:-8080}
     depends_on:
       postgres:
         condition: service_healthy

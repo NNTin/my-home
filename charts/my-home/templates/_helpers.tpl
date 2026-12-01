@@ -35,6 +35,14 @@ capabilities:
   value: "false"
 - name: AGENT_USERNAMES
   value: {{ .Values.api.agentUsernames | quote }}
+{{- with .Values.environment }}
+- name: ENVIRONMENT_NAME
+  value: {{ . | quote }}
+- name: PUBLIC_ORIGIN
+  value: {{ index $.Values.api.publicOrigin . | quote }}
+- name: MCP_ENABLED
+  value: {{ index $.Values.api.mcp.enabled . | quote }}
+{{- end }}
 - name: DATABASE_URL
   valueFrom:
     secretKeyRef:

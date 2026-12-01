@@ -1,8 +1,9 @@
 import { pino } from 'pino';
 import sharp from 'sharp';
-import { buildApp } from '../src/app';
+import { buildApp, type AppDeps } from '../src/app';
 import { loadConfig } from '../src/core/config';
 import { createDatabase } from '../src/db/client';
+import { clients, events, grants, pending, tokens } from '../src/db/access-schema';
 import {
   generatedImages,
   imageGenerationAttempts,
@@ -21,7 +22,7 @@ import {
   placements,
 } from '../src/db/userdata-schema';
 
-export async function createTestApp(env: NodeJS.ProcessEnv = {}) {
+export async function createTestApp(env: NodeJS.ProcessEnv = {}, deps: AppDeps = {}) {
   const config = loadConfig({
     ...process.env,
     ...env,
@@ -33,7 +34,7 @@ export async function createTestApp(env: NodeJS.ProcessEnv = {}) {
   const database = createDatabase(config, logger);
   await database.migrate();
   await database.db.delete(homes);
-  const app = await buildApp(config, database, logger);
+  const app = await buildApp(config, database, logger, deps);
   app.addHook('onClose', () => database.close());
   await app.ready();
   return { app, database, logger };
@@ -57,6 +58,17 @@ export async function clearUserdata({ database }: Pick<TestApp, 'database'>) {
   await database.db.delete(notes);
   await database.db.delete(homeSettings);
   await database.db.delete(imports);
+}
+
+export async function clearAccess(
+  { database }: Pick<TestApp, 'database'>,
+  { keepClients = false }: { keepClients?: boolean } = {},
+) {
+  await database.db.delete(tokens);
+  await database.db.delete(grants);
+  await database.db.delete(pending);
+  await database.db.delete(events);
+  if (!keepClients) await database.db.delete(clients);
 }
 
 export function injector({ app }: Pick<TestApp, 'app'>) {

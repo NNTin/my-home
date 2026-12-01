@@ -33,6 +33,7 @@ COPY apps/api/package.json ./apps/api/
 COPY apps/api/drizzle ./apps/api/drizzle
 COPY apps/api/media-migrations ./apps/api/media-migrations
 COPY apps/api/userdata-migrations ./apps/api/userdata-migrations
+COPY apps/api/access-migrations ./apps/api/access-migrations
 COPY data/homes ./data/homes
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 WORKDIR /app/apps/api

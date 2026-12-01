@@ -6,6 +6,7 @@ images:
     repository: ghcr.io/nntin/my-home-web
     digest: ''
 imagePullSecrets: []
+environment: ''
 database:
   secretName: my-home-db
   resetOnDeploy: false
@@ -23,6 +24,13 @@ api:
   replicas: 1
   logLevel: info
   agentUsernames: nntin-bot
+  publicOrigin:
+    staging: https://home-staging.nntin.xyz
+    production: https://home.nntin.xyz
+  mcp:
+    enabled:
+      staging: true
+      production: false
   resources:
     requests: { cpu: 25m, memory: 96Mi }
     limits: { cpu: 500m, memory: 512Mi }

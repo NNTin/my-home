@@ -24,6 +24,7 @@
       "properties": { "api": { "$ref": "#/$defs/image" }, "web": { "$ref": "#/$defs/image" } }
     },
     "imagePullSecrets": { "type": "array", "items": { "type": "object", "required": ["name"] } },
+    "environment": { "enum": ["", "staging", "production"] },
     "database": {
       "type": "object",
       "additionalProperties": false,
@@ -69,6 +70,31 @@
         "replicas": { "$ref": "#/$defs/replicas" },
         "logLevel": { "enum": ["fatal", "error", "warn", "info", "debug", "trace", "silent"] },
         "agentUsernames": { "type": "string", "minLength": 1 },
+        "publicOrigin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["staging", "production"],
+          "properties": {
+            "staging": { "type": "string", "pattern": "^https://[a-z0-9.-]+$" },
+            "production": { "type": "string", "pattern": "^https://[a-z0-9.-]+$" }
+          }
+        },
+        "mcp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": {
+            "enabled": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["staging", "production"],
+              "properties": {
+                "staging": { "type": "boolean" },
+                "production": { "type": "boolean" }
+              }
+            }
+          }
+        },
         "resources": { "$ref": "#/$defs/resources" }
       }
     },

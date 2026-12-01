@@ -51,9 +51,13 @@ api (environment variables, validated at start-up):
 | `PHOTO_TRASH_RETENTION_DAYS`    | `30`                 | days a deleted photo stays in the trash before it is purged                                 |
 | `USERDATA_TRASH_RETENTION_DAYS` | `30`                 | days a removed furniture placement stays in the trash (purged with its history)             |
 | `AGENT_USERNAMES`               | `nntin-bot`          | SSO usernames (comma-separated) recorded as `agent` (chart: `api.agentUsernames`)           |
+| `MCP_ENABLED`                   | `false` in the image | the OAuth, access and discovery routes exist (chart: `api.mcp.enabled.<environment>`)       |
+| `PUBLIC_ORIGIN`                 | unset                | the environment's origin: OAuth issuer and MCP resource; required with `MCP_ENABLED`        |
+| `ENVIRONMENT_NAME`              | `development`        | `staging` or `production`, as the chart was stamped (`environment`)                         |
 
-`docker-compose.yml` sets `SEED_ON_START=true` so the demo stack shows data. That is for demo and
-smoke-test use only; leave it unset for real deployments.
+`docker-compose.yml` sets `SEED_ON_START=true` so the demo stack shows data, and `MCP_ENABLED=true` with
+`PUBLIC_ORIGIN=http://localhost:8080` so the smoke test reaches the authorization server through nginx. That is
+for demo and smoke-test use only; leave them unset for real deployments.
 
 Migrations can also run as a separate step, for example as a Kubernetes init container or job. The chart's
 pre-deploy hook runs `node dist/release.js` instead, which also syncs `data/homes` ([deployment.md](deployment.md)):

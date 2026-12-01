@@ -35,6 +35,12 @@ const EnvSchema = z.object({
     z.coerce.number().positive().default(30),
   ),
   AGENT_USERNAMES: z.preprocess(emptyToUndefined, z.string().default('nntin-bot')),
+  MCP_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().optional()),
+  PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
+  ENVIRONMENT_NAME: z.preprocess(
+    emptyToUndefined,
+    z.enum(['development', 'staging', 'production']).default('development'),
+  ),
 });
 
 export type Config = {
@@ -57,7 +63,26 @@ export type Config = {
   photoTrashRetentionDays: number;
   userdataTrashRetentionDays: number;
   agentUsernames: string[];
+  mcpEnabled: boolean;
+  publicOrigin: string;
+  environmentName: 'development' | 'staging' | 'production';
 };
+
+const LOCAL_ORIGIN = 'http://localhost:5173';
+
+function publicOrigin(value: string | undefined, mcpEnabled: boolean, production: boolean): string {
+  if (value === undefined) {
+    if (mcpEnabled && production) {
+      throw new Error('Invalid environment:\nPUBLIC_ORIGIN is required when MCP_ENABLED is true');
+    }
+    return LOCAL_ORIGIN;
+  }
+  const url = new URL(value);
+  if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+    throw new Error('Invalid environment:\nPUBLIC_ORIGIN must be https, or http on localhost');
+  }
+  return url.origin;
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = EnvSchema.safeParse(env);
@@ -65,6 +90,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
   }
   const e = result.data;
+  const mcpEnabled = e.MCP_ENABLED ?? e.NODE_ENV !== 'production';
   return {
     env: e.NODE_ENV,
     host: e.HOST,
@@ -92,5 +118,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     agentUsernames: e.AGENT_USERNAMES.split(',')
       .map((name) => name.trim())
       .filter((name) => name !== ''),
+    mcpEnabled,
+    publicOrigin: publicOrigin(e.PUBLIC_ORIGIN, mcpEnabled, e.NODE_ENV === 'production'),
+    environmentName: e.ENVIRONMENT_NAME,
   };
 }
+
+export const mcpResource = (config: Pick<Config, 'publicOrigin'>) =>
+  `${config.publicOrigin}/api/mcp`;

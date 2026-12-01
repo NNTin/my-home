@@ -25,6 +25,16 @@ grep -A1 'name: MIGRATE_ON_START' <<<"$rendered" | grep -q '"false"' || fail 'ap
 grep -A1 'name: AGENT_USERNAMES' <<<"$rendered" | grep -q '"nntin-bot"' || fail 'agent usernames not rendered'
 grep -A1 'livenessProbe:' <<<"$rendered" | grep -q '/api/health/live' || fail 'api liveness must use /api/health/live'
 grep -A1 'readinessProbe:' <<<"$rendered" | grep -q 'path: /api/health,' || fail 'api readiness must use /api/health'
+! grep -qE 'name: (MCP_ENABLED|PUBLIC_ORIGIN|ENVIRONMENT_NAME)' <<<"$rendered" || fail 'a chart without an environment sets MCP'
+for environment in staging production; do
+  stamped=$(render --set "environment=$environment")
+  [[ $environment == staging ]] && origin=https://home-staging.nntin.xyz enabled=true
+  [[ $environment == production ]] && origin=https://home.nntin.xyz enabled=false
+  [[ $(grep -A1 'name: ENVIRONMENT_NAME' <<<"$stamped" | grep -c "value: \"$environment\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: every api pod must state its environment"
+  [[ $(grep -A1 'name: PUBLIC_ORIGIN' <<<"$stamped" | grep -c "value: \"$origin\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: public origin is not $origin"
+  [[ $(grep -A1 'name: MCP_ENABLED' <<<"$stamped" | grep -c "value: \"$enabled\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: MCP_ENABLED is not $enabled"
+done
+! render --set environment=development > /dev/null 2>&1 || fail 'an unknown environment rendered'
 chart_version=$(awk '$1 == "version:" { gsub(/"/, "", $2); print $2 }' "$chart/Chart.yaml")
 [[ $(grep -A1 'name: APP_RELEASE' <<<"$rendered" | grep -c "value: \"$chart_version\"") -eq $(grep -c 'name: APP_COMMIT' <<<"$rendered") ]] || fail 'every pod that states the commit must state the chart version as APP_RELEASE'
 
