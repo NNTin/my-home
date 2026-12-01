@@ -177,9 +177,23 @@ Clients:
   - Redirect URIs must be `https`, or `http://localhost` / `http://127.0.0.1` with any port (Claude Code and
     other local clients).
   - Registration is rate-limited per IP. A client never used within 30 days is purged.
-- **Client ID Metadata Documents:** a `client_id` that is an `https` URL is fetched when it is used. The
-  document must name the same URL as its `client_id` and list the redirect URI. The result is cached for one
-  hour.
+- **Client ID Metadata Documents:** a `client_id` that is an `https` URL names a document that describes the
+  client. The document must name the same URL as its `client_id` and list the redirect URI. Because the api
+  fetches a URL the caller chose, the rules are fixed here:
+  - **Fetched only in `GET /api/oauth/authorize`**, which is behind Authentik, so only a signed-in person can
+    cause a fetch. The public paths never fetch:
+    - the token endpoint only compares `client_id` with the one bound to the code or the grant;
+    - registration takes no URL to fetch.
+  - **Only `https` on port 443.** A host name that resolves to a loopback, private, link-local, unique-local,
+    carrier-grade NAT or otherwise non-public address (IPv4 and IPv6, IPv4-mapped included) is refused. So is
+    an IP literal. The address checked is the address connected to: the lookup is pinned for the request, so
+    DNS rebinding cannot switch it.
+  - **No redirects** are followed; a 3xx is an invalid client.
+  - **Caps:** 5 s in total, 5 KB of body, `application/json` only, no cookies or credentials sent. At most one
+    fetch of the same URL at a time.
+  - **Cache:** a valid document for one hour, a failed fetch for five minutes, both in memory.
+  - A refused or failed fetch is the consent page's error "The client's description cannot be reached at the
+    given address. Nothing was granted."
 
 The flow:
 
@@ -226,8 +240,9 @@ sequenceDiagram
    - it answers with the redirect to the client, carrying `code` and `state`;
    - **Deny** redirects with `error=access_denied`.
 4. **`POST /api/oauth/token`**:
-   - `grant_type=authorization_code`: checks the code, the verifier, the redirect URI and the client. It
-     returns an access token (1 hour) and a refresh token. A code used twice revokes the grant.
+   - `grant_type=authorization_code`: checks the code, the verifier and the redirect URI, and that `client_id`
+     equals the one bound to the code. It fetches nothing. It returns an access token (1 hour) and a refresh
+     token. A code used twice revokes the grant.
    - `grant_type=refresh_token`: **rotates**, returning a new pair and invalidating the old refresh token.
      Reuse of an old refresh token revokes the grant.
    - No token outlives its grant.
@@ -235,7 +250,7 @@ sequenceDiagram
 
 **Scope step-up:** a call that needs a scope the token lacks gets 403 with
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="<needed>"`. In version 1 every tool needs
-`home:read`, so this only matters once more scopes exist.
+`home:read`, except `whoami`, which needs no scope (§ 8). So step-up only matters once more scopes exist.
 
 ## 8. Scopes
 
@@ -251,11 +266,17 @@ Each scope is defined once in `@my-home/shared/access` with its name, title, one
 
 Rules:
 
-- **One tool needs exactly one scope.** A tool's answer never depends on which other scopes the token has.
-- `tools/list` lists only the tools the token's scopes allow. `tools/call` checks the scope again in the one
-  place every call passes, the registry.
+- **One tool needs exactly one scope**, with **one exception: `whoami` needs none.** It is declared with
+  `scope: null`, and no other tool may be (§ 13). It answers only about the caller's own token, so every valid
+  token lists and calls it, and "Is my-home connected?" works whatever was granted.
+- A tool's answer never depends on which other scopes the token has. `whoami` reports them, which is its
+  purpose.
+- `tools/list` lists `whoami` and the tools the token's scopes allow. `tools/call` checks the scope again in the
+  one place every call passes, the registry.
 - The granted scopes are exactly what the person ticked. Read scopes are ticked by default; write scopes are
   not, and are marked as writing.
+- **Granting needs at least one scope.** Allow on the consent page and creating an access key are refused with
+  none ticked, so no token without a scope exists. An authorize request that names no scope means `home:read`.
 - Anyone who reaches the environment may grant any scope that exists. Agents are treated like people.
 
 ## 9. Access: grants, tokens, keys
@@ -323,7 +344,7 @@ Conventions for every tool, now and later:
 
 | Tool                 | Scope       | Input                                                                  | Answer                                                                                                                                                                                                                                                      |
 | -------------------- | ----------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `whoami`             | any token   | none                                                                   | username, `owner` or `agent`, granted scopes, environment (`staging`, `production`), deployed commit, the grant's expiry                                                                                                                                    |
+| `whoami`             | none (§ 8)  | none                                                                   | username, `owner` or `agent`, granted scopes, environment (`staging`, `production`), deployed commit, the grant's expiry                                                                                                                                    |
 | `get_home`           | `home:read` | `homeId?`                                                              | name, description; levels (id, name, elevation, height); apartments (id, name, levels); numbers of rooms, openings and furniture; floor area per level and per apartment                                                                                    |
 | `list_rooms`         | `home:read` | `levelId?`, `apartmentId?`, `limit?`, `cursor?`                        | per room: id, name, level, apartment, floor area, perimeter, width × depth of its bounds, ceiling height (lowest, highest), floor, wall and ceiling finish names                                                                                            |
 | `get_room`           | `home:read` | `roomId`                                                               | as in `list_rooms`, plus its walls (id, length, thickness, the room on the other side or `outside`), its openings (id, kind, width, height, sill, the room on the other side), its furniture (id, name, type, footprint), notes on the room and on its uses |
@@ -464,7 +485,7 @@ The list of every grant in the environment (§ 9). The person's own grants are m
 
 **Create access key:**
 
-- the form asks for a name, the scopes, and the expiry (never, 1, 7, 30, 90 days, or a date);
+- the form asks for a name, the scopes (at least one), and the expiry (never, 1, 7, 30, 90 days, or a date);
 - the key is shown **once**, with Copy and "Store it now: it will not be shown again".
 
 ### 11.4 The consent page
@@ -474,7 +495,7 @@ The list of every grant in the environment (§ 9). The person's own grants are m
 - the title "Grant access to my-home (staging)" or "(production)";
 - the client's name, "Stated by the program, not verified", and its redirect host. An unknown host gets
   moddl's warning, in our words;
-- the scopes as checkboxes, with descriptions; read scopes ticked;
+- the scopes as checkboxes, with descriptions; read scopes ticked. **Allow** is disabled while none is ticked;
 - the lifetime: until revoked, 7, 30 (default) or 90 days, or a date;
 - the line "Answers from the home go to the AI provider you use.";
 - **Deny** and **Allow**.
@@ -527,15 +548,21 @@ export const getRoom = defineTool({
   scope: 'home:read',
   input: z.strictObject({ homeId: HomeIdInput, roomId: Id }),
   output: RoomDetail,
-  run: (reader, { homeId, roomId }) => reader.room(homeId, roomId),
+  run: ({ reader }, { homeId, roomId }) => reader.room(homeId, roomId),
 });
 ```
+
+- `scope` is **required** in `defineTool`. Its type is a scope name or `null`, and `null` is allowed for
+  `whoami` alone. A test of the registry fails when any other tool has `scope: null`.
+- `run` receives the call's context: `reader` (the `HomeReader` of this call's snapshot) and `caller` (the
+  principal, the grant and its scopes). `whoami` reads only `caller`.
 
 Why this shape:
 
 - **The MCP layer is thin.** Tools contain no SQL and no geometry. A future REST endpoint, MCP resource or
   prompt that needs the same answer calls the same `HomeReader` method.
-- **Scope is data on the tool**, checked once, in the registry.
+- **Scope is data on the tool**, checked once, in the registry. The one exception, `whoami`, is visible in its
+  declaration.
 - **Writes later** go through `write` and the existing stores with the grant's principal as the actor and
   `actorName` `mcp:<client name>`, so history and undo work as for the app. A write tool is a new file and a
   scope. Version 1 changes nothing for it.
@@ -559,15 +586,26 @@ package.
 - **Authorization server:**
   - both metadata documents;
   - registration, valid and invalid (a redirect URI that is not https and not loopback);
-  - a metadata-document client, using a local fixture server;
+  - a metadata-document client, using a local fixture server and a stubbed resolver. Refused, with nothing
+    fetched or nothing more fetched:
+    - a `client_id` whose host resolves to a loopback, private, link-local or IPv4-mapped address, or is an IP
+      literal;
+    - a non-443 port;
+    - a 3xx answer;
+    - a body over 5 KB;
+    - an answer slower than 5 s;
+    - a document naming another `client_id`;
+    - a rebinding resolver whose second answer is private;
+  - the token endpoint and registration never fetch, even with a URL `client_id`: they are counted on the stub;
   - authorize without an Authentik identity → refused; with invalid parameters → the error page, never a
     redirect;
   - consent → code → token with PKCE: wrong verifier, reused code (the grant is revoked), wrong redirect URI,
     expired code;
   - refresh rotation, and reuse of an old refresh token (the grant is revoked);
-  - consent from another origin → refused.
+  - consent from another origin → refused;
+  - consent with no scope ticked → refused, nothing granted.
 - **Access:**
-  - create a key (shown once, stored as a hash), permanent and expiring;
+  - create a key (shown once, stored as a hash), permanent and expiring; with no scope → refused;
   - an expired key → 401;
   - revoke → the next call is 401; delete only revoked or expired grants;
   - the purge after the retention period;
@@ -578,7 +616,8 @@ package.
     - `GET` and `DELETE /api/mcp` with a valid token → 405 with `Allow`; without one → 401;
     - `OPTIONS` → the CORS preflight answer;
     - any other method → 405;
-  - `tools/list` per scope set against the golden;
+  - `tools/list` per scope set against the golden, `whoami` listed and callable for every scope set;
+  - the registry test: `whoami` is the only tool with `scope: null`;
   - `insufficient_scope`, using a test-only tool with an unknown scope;
   - a forged `X-Authentik-Username` on `/api/mcp` is ignored;
   - a token for another resource is refused;
