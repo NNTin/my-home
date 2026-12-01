@@ -16,12 +16,14 @@ import {
   cylinder,
   dimension,
   extrude,
+  inFrontOf,
   numberParam,
   plank,
   rod,
   shade,
   slab,
   strip,
+  under,
 } from '../../parts';
 import type { Part } from '../../types';
 import type { ParamValues } from '@my-home/shared';
@@ -29,11 +31,12 @@ import { definePiece } from '../../types';
 import { sizeOf } from '../../furniture/size';
 
 const OVERHANG = 0.02;
+const INSET = 0.06;
 const PLINTH_SETBACK = 0.05;
 const DRAWER = 0.15;
 const SINK = { width: 0.78, depth: 0.5, bowl: 0.4 };
 const HOB = { induction: 0.6, downdraft: 0.8, depth: 0.52 };
-const OVEN = { width: 0.596, height: 0.595, panel: 0.1 };
+const OVEN = { width: 0.596, height: 0.595, panel: 0.1, proud: BOARD + 0.002 };
 const STEEL = '#b7b9bb';
 const KNOB = '#9a9da0';
 
@@ -62,6 +65,13 @@ export default definePiece({
     const metal = colorParam(values, 'handleColor');
     const top = h - worktop;
     const face = d / 2 - OVERHANG;
+    const carcass = box(
+      [0, (plinth + top) / 2, (face - BOARD - d / 2) / 2],
+      [w, top - plinth, face - BOARD + d / 2],
+      colorParam(values, 'carcassColor'),
+      'body',
+      LACQUER,
+    );
     const parts: Part[] = [
       box(
         [0, plinth / 2, -PLINTH_SETBACK / 2],
@@ -70,13 +80,7 @@ export default definePiece({
         'body',
         LACQUER,
       ),
-      box(
-        [0, (plinth + top) / 2, (face - BOARD - d / 2) / 2],
-        [w, top - plinth, face - BOARD + d / 2],
-        colorParam(values, 'carcassColor'),
-        'body',
-        LACQUER,
-      ),
+      carcass,
     ];
     const addFront = (cx: number, width: number, bottom: number, height: number, bar = true) => {
       parts.push(
@@ -109,18 +113,14 @@ export default definePiece({
       }
     }
     if (ox !== undefined) {
-      const bottom = top - 0.005 - OVEN.height;
-      const oy = bottom + OVEN.height / 2;
+      const bottom = top - OVEN.height;
       const panel = bottom + OVEN.height - OVEN.panel / 2;
       const oven = colorParam(values, 'ovenColor');
       addFront(ox, OVEN.width, plinth, bottom - plinth, false);
       parts.push(
-        box(
-          [ox, oy, face - BOARD / 2 + 0.002],
-          [OVEN.width, OVEN.height, BOARD],
-          oven,
-          'body',
-          LACQUER,
+        inFrontOf(
+          carcass,
+          under(top, box([ox, 0, 0], [OVEN.width, OVEN.height, OVEN.proud], oven, 'body', LACQUER)),
         ),
         box([ox, panel, face + 0.004], [OVEN.width, OVEN.panel, 0.004], STEEL, 'detail', LACQUER),
         box([ox, panel, face + 0.0065], [0.1, 0.035, 0.001], shade(oven, -0.6), 'detail', GLASS),
@@ -155,12 +155,13 @@ export default definePiece({
       const sink = colorParam(values, 'sinkColor');
       const bowl = Math.min(SINK.bowl, sw * 0.55);
       const bx = sx - sw / 2 + bowl / 2 + 0.03;
-      const back = -SINK.depth / 2 + 0.045;
+      const deep = Math.min(SINK.depth, d - INSET);
+      const back = -deep / 2 + 0.045;
       parts.push(
-        slab([sx, h + 0.003, 0.01], [sw, 0.006, SINK.depth], 0.03, sink, 'detail', LACQUER),
+        slab([sx, h + 0.003, 0.01], [sw, 0.006, deep], 0.03, sink, 'detail', LACQUER),
         slab(
           [bx, h + 0.0065, 0.03],
-          [bowl, 0.001, SINK.depth - 0.12],
+          [bowl, 0.001, deep - 0.12],
           0.05,
           shade(sink, -0.55),
           'detail',
@@ -173,7 +174,7 @@ export default definePiece({
         parts.push(
           box(
             [bx + bowl / 2 + 0.06 + 0.045 * i, h + 0.0065, 0.03],
-            [0.012, 0.001, SINK.depth - 0.16],
+            [0.012, 0.001, deep - 0.16],
             shade(sink, -0.4),
             'detail',
             LACQUER,
@@ -191,14 +192,13 @@ export default definePiece({
       const hw = Math.min(hob === 'downdraft' ? HOB.downdraft : HOB.induction, w - 0.04);
       const hx = alongRun(numberParam(values, 'hobAt'), hw, w);
       const glass = colorParam(values, 'hobColor');
-      parts.push(
-        slab([hx, h + 0.003, 0.01], [hw, 0.006, HOB.depth], 0.008, glass, 'detail', GLASS),
-      );
+      const deep = Math.min(HOB.depth, d - INSET);
+      parts.push(slab([hx, h + 0.003, 0.01], [hw, 0.006, deep], 0.008, glass, 'detail', GLASS));
       if (hob === 'downdraft') {
         parts.push(
           slab(
             [hx, h + 0.0065, 0.01],
-            [0.1, 0.001, HOB.depth - 0.1],
+            [0.1, 0.001, deep - 0.1],
             0.01,
             shade(glass, 0.3),
             'detail',

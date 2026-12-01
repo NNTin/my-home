@@ -959,7 +959,12 @@ export function buildOutbuilding(
         typeId: o.typeId,
         name: o.name,
         values,
-        parts: piece.parts(values, { width: o.width.value, height: o.height.value, wallDepth: t }),
+        parts: piece.parts(values, {
+          width: o.width.value,
+          height: o.height.value,
+          wallDepth: t,
+          sill: o.sill.value,
+        }),
         center: at(
           t / 2 + o.offset.value + o.width.value / 2,
           floor + o.sill.value + o.height.value / 2,

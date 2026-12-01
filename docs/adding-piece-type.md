@@ -154,6 +154,15 @@ export default definePiece({
     board whose grain runs along it (below). For `extrude`: `strip(path, gauge)` is the outline of a bent bar or
     a tube seen from its side (a handle, a hook, a tap: `kitchen.base-cabinet`), `arc(center, radius, from, to)`
     the points of a bend, `roundedRect(width, height, radius)` a rectangle with rounded corners.
+  - **Joins** (the same file): place a part from the part it meets, so that a gap cannot be written.
+    `onTopOf(base, part)`, `under(above, part)`, `inFrontOf(back, part)` and `behind(ahead, part)` move a part
+    along one axis until it meets the other part's face, or a height or depth given as a number; `topOf`,
+    `bottomOf`, `frontOf` and `backOf` read a face. They take parts that are neither turned nor tilted, and
+    throw for any other (the oven of `kitchen.base-cabinet` stands under the worktop, in front of the carcass).
+    `leaningBack(part, lean, top, back)` tilts a board back and places it so that its highest point is `top` and
+    its rearmost `back` (the back of `garden.bench`).
+    `endUnder(top, from, rake, gauge)` is where the centre line of a leaning bar ends for its highest point to be
+    `top` (the back posts of `furniture.chair`): never a constant that fits the default size only.
   - **A plan outline standing up:** `upright(outline, bottom, top, …)` takes `[x, z]` points in the piece's frame
     and stands them from `bottom` to `top`: a tub's rim round its front, a bowl (`bath.corner-tub`, `bath.toilet`).
     With `strip` it is a bent wall. Its `size` is `[x, z, height]`, the box before the tilt.
@@ -237,9 +246,10 @@ over its whole parameter range**. It reads `catalog.types`, so a new type is cov
   | `inside`     | every part, as it is drawn (turned and tilted), is inside the type's size: `furnitureSize` of its values from the floor up, or the hole. In a wall opening, a part that reaches into the room also stays over the floor and under the ceiling, where the sill and the headroom are known |
   | `attached`   | nothing floats: from every part a chain of touching parts (within 0.1 mm, measured as drawn) leads to what the piece is mounted on: the floor, the wall of a wall piece (and of a piece that snaps its back to a wall), the ceiling, the hole and the wall of an opening                 |
   | `slits`      | no part is more than 6 mm and less than 20 mm over another with nothing between them. Up to 6 mm is a reveal, as round a front. Side by side, parts may stand apart (cushions, bins)                                                                                                     |
-  | `dimensions` | each line's `value` is its length, and each end is on a face of a drawn part, within 0.5 mm (half the last digit of the label), or in a reveal of at most 6 mm between two parts, or on the floor (a sill height)                                                                        |
+  | `dimensions` | each line's `value` is its length, and each end is on a face of a drawn part, within 0.5 mm (half the last digit of the label), or in a reveal of at most 6 mm between two parts, or on the centre line of a round bar (a `cylinder`), or on the floor (a sill height)                   |
   | `emitters`   | each light is inside the size, with an intensity and a range above 0                                                                                                                                                                                                                     |
   | `sections`   | each shape of the piece's own section is inside the size                                                                                                                                                                                                                                 |
+  | `monotone`   | a larger width, depth, length, height or diameter, and a larger hole, never gives a smaller box round the parts: each from its least to its greatest value in 8 steps, from the defaults and from 4 seeded cases                                                                         |
 
 - **A failure names** the part or line, by how much, the case, and the values that are not the defaults. The piece
   is wrong, or it reaches out on purpose.
@@ -267,9 +277,6 @@ allowance: { front: 0.03, why: 'The door handles.' },
 
 Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
 way to pass: no type can be left out of the test.
-
-`test/pieces/unfixed.ts` lists the types that broke a property when the test was added and are not corrected yet.
-The test fails when a listed type keeps the property, so the list only gets shorter; add nothing to it.
 
 ## Golden draw lists
 

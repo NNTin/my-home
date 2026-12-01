@@ -43,6 +43,9 @@ export default definePiece({
       rod([0, RAIL.bottom + 0.1, wall], 0.045, 0.28, metal, 'detail', 'x', LACQUER),
       rod([0, RAIL.top - 0.011, wall + 0.15], 0.022, 0.3, metal, 'detail', 'z', LACQUER),
       slab([0, RAIL.top - 0.03, wall + 0.3], [0.22, 0.016, 0.22], 0.03, metal, 'detail', LACQUER),
+      ...[RAIL.bottom + 0.03, RAIL.top - 0.08].map((y) =>
+        rod([0, y, -d / 2 + RAIL.off / 2], 0.018, RAIL.off, metal, 'detail', 'z', LACQUER),
+      ),
       chrome([-gx, h / 2, gz], [PROFILE, h, PROFILE]),
       chrome([gx, h / 2, gz], [PROFILE, h, PROFILE]),
       chrome([gx, h / 2, -gz], [PROFILE, h, PROFILE]),

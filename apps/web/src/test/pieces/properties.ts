@@ -8,7 +8,7 @@ import type {
 } from '../../catalog/types';
 import type { Vec3 } from '../../geom/types';
 import type { PieceCase } from './cases';
-import { boxesApart, gapBetween, gapToMount, measured, touching } from './contact';
+import { boxesApart, gapBetween, gapToMount, measured, ownAxes, touching } from './contact';
 import { AXES, AXIS_NAMES, boundsOf, reach, type Bounds, type Span } from './extent';
 
 export const PROPERTIES = [
@@ -19,6 +19,7 @@ export const PROPERTIES = [
   'dimensions',
   'emitters',
   'sections',
+  'monotone',
 ] as const;
 export type Property = (typeof PROPERTIES)[number];
 
@@ -271,6 +272,11 @@ function dimensions(
     if (!(length > TOLERANCE)) continue;
     const along: Vec3 = [span[0] / length, span[1] / length, span[2] / length];
     const faces = parts.flatMap((part) => reach(part, along));
+    for (const part of parts) {
+      if (part.shape !== 'cylinder') continue;
+      const axis = ownAxes(part)[1] ?? AXES[1]!;
+      if (Math.abs(dot(axis, along)) <= TOLERANCE) faces.push(dot(part.center, along));
+    }
     if (floor !== undefined && Math.abs(along[1]) > 1 - TOLERANCE) faces.push(floor * along[1]);
     const loose = Math.max(LABEL, (type.allowance?.nominal ?? 0) * line.value);
     for (const [end, point] of [

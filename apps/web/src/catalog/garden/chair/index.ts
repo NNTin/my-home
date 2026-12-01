@@ -18,7 +18,7 @@ export default definePiece({
     const mesh = shade(color, 0.12);
     const back = h - seat;
     const lean = Math.sin(LEAN) * back;
-    const [front, rear] = [d / 2 - TUBE / 2, -d / 2 + TUBE];
+    const [front, rear] = [d / 2 - TUBE / 2, -d / 2 + TUBE / 2 + lean];
     const tubes: Vec2[][] = [
       [
         [front, 0],

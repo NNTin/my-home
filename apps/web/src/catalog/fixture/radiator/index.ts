@@ -1,3 +1,4 @@
+import type { ParamValues } from '@my-home/shared';
 import { LACQUER } from '../../cabinet';
 import { box, colorParam, cylinder, dimension, lathe, numberParam, rod, shade } from '../../parts';
 import type { Part } from '../../types';
@@ -7,6 +8,7 @@ import { furnitureDimensions, sizeOf } from '../../furniture/size';
 const PANEL = 0.02;
 const PIPE_DROP = 0.08;
 const RIB = 0.033;
+const HEAD_RADIUS = 0.025;
 
 const HEAD: [number, number][] = [
   [0, 0],
@@ -18,16 +20,29 @@ const HEAD: [number, number][] = [
   [0, 0.09],
 ];
 
+function layout(values: ParamValues) {
+  const { depth: d } = sizeOf(values);
+  const gap = Math.min(numberParam(values, 'wallGap'), d - PANEL);
+  const body = d - gap;
+  const panels = body <= 0.07 ? 1 : body <= 0.12 ? 2 : 3;
+  const back = -d / 2 + gap;
+  const zc = back + body / 2;
+  return {
+    body,
+    panels,
+    back,
+    zc,
+    reach: panels > 1 ? gap : d - PANEL,
+    valveAt: panels > 1 ? zc : d / 2 - HEAD_RADIUS,
+  };
+}
+
 export default definePiece({
   id: 'fixture.radiator',
   parts: (values) => {
     const { width: w, depth: d, height: h } = sizeOf(values);
     const color = colorParam(values, 'color');
-    const gap = Math.min(numberParam(values, 'wallGap'), d - PANEL);
-    const body = d - gap;
-    const panels = body <= 0.07 ? 1 : body <= 0.12 ? 2 : 3;
-    const back = -d / 2 + gap;
-    const zc = back + body / 2;
+    const { body, panels, back, zc, reach, valveAt } = layout(values);
     const parts: Part[] = [];
     const enamel = (center: Part['center'], size: Part['size'], tone = color) =>
       parts.push(box(center, size, tone, 'body', LACQUER));
@@ -49,7 +64,6 @@ export default definePiece({
           [0.003, h - 0.008, body - 2 * PANEL + 0.004],
         );
     }
-    const reach = panels > 1 ? gap : d - PANEL;
     for (const side of [-1, 1])
       enamel(
         [side * (w / 3), h * 0.75, -d / 2 + reach / 2],
@@ -61,10 +75,10 @@ export default definePiece({
     const pipe = shade(valve, -0.08);
     const vx = side * (w / 2 + 0.03);
     parts.push(
-      lathe([vx, h - 0.105, zc], HEAD, valve, 'handle', LACQUER),
+      lathe([vx, h - 0.105, valveAt], HEAD, valve, 'handle', LACQUER),
       {
         ...cylinder(
-          [vx, (h - 0.105 - PIPE_DROP) / 2, zc],
+          [vx, (h - 0.105 - PIPE_DROP) / 2, valveAt],
           0.016,
           h - 0.105 + PIPE_DROP,
           pipe,
@@ -73,17 +87,17 @@ export default definePiece({
         material: LACQUER,
       },
       ...[h - 0.115, 0.05].map((y) =>
-        rod([side * (w / 2 + 0.015), y, zc], 0.022, 0.03, pipe, 'detail', 'x', LACQUER),
+        rod([side * (w / 2 + 0.015), y, valveAt], 0.022, 0.03, pipe, 'detail', 'x', LACQUER),
       ),
     );
     return parts;
   },
   dimensions: (values) => {
     const { width: w, depth: d } = sizeOf(values);
-    const gap = Math.min(numberParam(values, 'wallGap'), d - PANEL);
+    const { reach } = layout(values);
     return [
       ...furnitureDimensions(values),
-      dimension([-w / 2, 0, -d / 2], [-w / 2, 0, -d / 2 + gap], gap, 'Gap to the wall'),
+      dimension([-w / 2, 0, -d / 2], [-w / 2, 0, -d / 2 + reach], reach, 'Gap to the wall'),
     ];
   },
 });

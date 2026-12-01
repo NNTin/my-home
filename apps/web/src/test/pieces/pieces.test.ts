@@ -1,9 +1,19 @@
 import { defineType, type Allowance, type CatalogType } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
-import { box, cylinder, dimension, extrude, lathe, roundedBox, tilted } from '../../catalog/parts';
+import {
+  box,
+  cylinder,
+  dimension,
+  extrude,
+  lathe,
+  rod,
+  roundedBox,
+  tilted,
+} from '../../catalog/parts';
 import { definePiece, type PieceContext, type PieceModule } from '../../catalog/types';
 import type { PieceCase } from './cases';
 import { boundsOf } from './extent';
+import { shrinkingOf } from './monotone';
 import { findingsOf } from './properties';
 
 const close = (bounds: number[][], expected: number[][]) =>
@@ -226,6 +236,21 @@ describe('the properties of a piece', () => {
     ]);
   });
 
+  it('dimensions: the centre line of a round bar counts, the middle of a board does not', () => {
+    const drop = (rail: ReturnType<typeof box>) =>
+      said(
+        cube({ below: 0.2, why: 'A rail.' }),
+        piece({
+          parts: () => [solid, box([0, -0.047, 0], [0.02, 0.094, 0.02], '#000000', 'detail'), rail],
+          dimensions: () => [dimension([0, -0.1, 0], [0, 0, 0], 0.1, 'Rail below')],
+        }),
+      );
+    expect(drop(rod([0, -0.1, 0], 0.012, 0.6, '#000000', 'detail'))).toEqual([]);
+    expect(drop(box([0, -0.1, 0], [0.6, 0.012, 0.012], '#000000', 'detail'))).toEqual([
+      'dimensions: "Rail below" starts 6.0 mm from the nearest face of a part',
+    ]);
+  });
+
   it('dimensions: a grown shape may fall short of its measure by its nominal fraction', () => {
     const bush = piece({ parts: () => [box([0, 0.48, 0], [1, 0.96, 1], '#000000', 'body')] });
     expect(said(cube(), bush)).toHaveLength(1);
@@ -309,6 +334,70 @@ describe('the properties of a piece', () => {
     expect(said(cube(), cut)).toEqual([
       'sections: section shape 0 (body) is 100.0 mm outside the declared size along z',
     ]);
+  });
+});
+
+describe('a size that grows', () => {
+  const sized: CatalogType = {
+    ...cube(),
+    params: {
+      width: {
+        type: 'length',
+        tier: 'basic',
+        label: 'Width',
+        default: 1,
+        min: 0.5,
+        max: 2,
+        step: 0.001,
+      },
+      height: {
+        type: 'length',
+        tier: 'basic',
+        label: 'Height',
+        default: 1,
+        min: 1,
+        max: 1,
+        step: 0.001,
+      },
+      depth: {
+        type: 'length',
+        tier: 'basic',
+        label: 'Depth',
+        default: 1,
+        min: 1,
+        max: 1,
+        step: 0.001,
+      },
+    },
+  };
+  const wide = (width: (asked: number) => number) =>
+    definePiece({
+      id: 'furniture.cube',
+      parts: (values) => [box([0, 0.5, 0], [width(Number(values.width)), 1, 1], '#000000', 'body')],
+      dimensions: () => [],
+    });
+
+  it('never makes the piece smaller', () => {
+    expect(
+      shrinkingOf(
+        sized,
+        wide((asked) => asked),
+      ),
+    ).toEqual([]);
+    expect(
+      shrinkingOf(
+        sized,
+        wide((asked) => Math.min(asked, 1.2)),
+      ),
+    ).toEqual([]);
+    const folded = shrinkingOf(
+      sized,
+      wide((asked) => (asked > 1.4 ? asked - 0.5 : asked)),
+    );
+    expect(folded.map((f) => f.property)).toContain('monotone');
+    expect(folded[0]!.what).toMatch(
+      /^width 1\.\d+ to 1\.\d+ makes the piece \d+\.\d mm smaller along x \(default\)$/,
+    );
   });
 });
 

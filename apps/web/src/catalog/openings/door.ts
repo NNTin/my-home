@@ -7,6 +7,9 @@ import { frameOf, frameParts, frameSize } from './frame';
 
 const JAMB_GAP = 0.004;
 const FLOOR_GAP = 0.009;
+const PULL_BAR = 0.36;
+const KNUCKLE = 0.016;
+const FLAP = 0.03;
 
 function glazedLeaf(width: number, height: number, depth: number, color: string): Part[] {
   const stile = width * 0.22;
@@ -52,11 +55,13 @@ function lever(x: number, y: number, face: number, towardHinge: number, color: s
   ];
 }
 
-function pullBar(x: number, y: number, face: number, color: string): Part[] {
+function pullBar(x: number, y: number, face: number, tall: number, color: string): Part[] {
   const sign = Math.sign(face);
+  const length = Math.min(PULL_BAR, tall * 0.8);
+  const stand = length / 2 - 0.04;
   return [
-    box([x, y, face + sign * 0.04], [0.022, 0.36, 0.022], color, 'handle', METAL),
-    ...[-0.14, 0.14].map((offset) =>
+    box([x, y, face + sign * 0.04], [0.022, length, 0.022], color, 'handle', METAL),
+    ...[-stand, stand].map((offset) =>
       box([x, y + offset, face + sign * 0.02], [0.019, 0.02, 0.04], color, 'handle', METAL),
     ),
   ];
@@ -91,7 +96,7 @@ export function hingedDoorParts(values: ParamValues, ctx: PieceContext, swing: 1
   const insideFace = (swing * depth) / 2;
   const insideHandle = lever(handleX, handleY, insideFace, hinge, handleColor);
   const outsideHandle = glazed
-    ? pullBar(handleX, handleY, -insideFace, handleColor)
+    ? pullBar(handleX, handleY, -insideFace, height, handleColor)
     : lever(handleX, handleY, -insideFace, hinge, handleColor);
 
   for (const part of [...leaf, ...insideHandle, ...outsideHandle]) {
@@ -105,11 +110,22 @@ export function hingedDoorParts(values: ParamValues, ctx: PieceContext, swing: 1
       rotationY: part.rotationY + rotationY,
     });
   }
+  const frameFace = swing * (jamb.depth / 2 - 0.001);
   for (const at of [-0.38, 0.38]) {
-    parts.push({
-      ...cylinder([pivotX, centerY + at * height, pivotZ], 0.016, 0.072, handleColor, 'detail'),
-      material: METAL,
-    });
+    const y = centerY + at * height;
+    parts.push(
+      {
+        ...cylinder([pivotX, y, pivotZ], KNUCKLE, 0.072, handleColor, 'detail'),
+        material: METAL,
+      },
+      box(
+        [pivotX + (hinge * FLAP) / 2, y, (frameFace + pivotZ) / 2],
+        [FLAP, 0.072, Math.abs(pivotZ - frameFace)],
+        handleColor,
+        'detail',
+        METAL,
+      ),
+    );
   }
   return parts;
 }
