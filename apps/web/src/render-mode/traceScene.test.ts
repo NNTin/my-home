@@ -129,7 +129,7 @@ describe('the scene render mode traces', () => {
     for (const lamp of lamps as PointLight[]) {
       expect(lamp.decay).toBe(2);
       expect(lamp.distance).toBeGreaterThan(0);
-      expect([65, 180]).toContain(Math.round(lamp.intensity / traced.rig.lamps.intensity));
+      expect(lamp.intensity).toBeCloseTo(65 * traced.rig.lamps.intensity, 6);
     }
     expect(built.scene.environment).toBeDefined();
     expect(built.scene.environmentIntensity).toBe(traced.rig.environment);

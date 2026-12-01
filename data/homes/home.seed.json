@@ -131,58 +131,6 @@
       "params": {}
     },
     {
-      "id": "souterrain-ceiling-light-1",
-      "typeId": "fixture.ceiling-light",
-      "name": "Bath room · ceiling light (placeholder)",
-      "levelId": "souterrain",
-      "position": {
-        "x": 7.95,
-        "z": -8.87
-      },
-      "rotationY": 0,
-      "mounting": "ceiling",
-      "params": {}
-    },
-    {
-      "id": "souterrain-ceiling-light-2",
-      "typeId": "fixture.ceiling-light",
-      "name": "Boiler room · ceiling light (placeholder)",
-      "levelId": "souterrain",
-      "position": {
-        "x": 7.49,
-        "z": -3.8
-      },
-      "rotationY": 0,
-      "mounting": "ceiling",
-      "params": {}
-    },
-    {
-      "id": "souterrain-ceiling-light-3",
-      "typeId": "fixture.ceiling-light",
-      "name": "Stair hall · ceiling light (placeholder)",
-      "levelId": "souterrain",
-      "position": {
-        "x": 1.6,
-        "z": -6.7
-      },
-      "rotationY": 0,
-      "mounting": "ceiling",
-      "params": {}
-    },
-    {
-      "id": "souterrain-ceiling-light-4",
-      "typeId": "fixture.ceiling-light",
-      "name": "Work room · ceiling light (placeholder)",
-      "levelId": "souterrain",
-      "position": {
-        "x": 4.58,
-        "z": -8.87
-      },
-      "rotationY": 0,
-      "mounting": "ceiling",
-      "params": {}
-    },
-    {
       "id": "souterrain-chair-1",
       "typeId": "garden.chair",
       "name": "Patio · chair 1",
@@ -464,6 +412,58 @@
       "position": {
         "x": 11.94,
         "z": -2.74
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {}
+    },
+    {
+      "id": "souterrain-downlight-21",
+      "typeId": "fixture.downlight",
+      "name": "Bath room · downlight (placeholder)",
+      "levelId": "souterrain",
+      "position": {
+        "x": 7.95,
+        "z": -8.87
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {}
+    },
+    {
+      "id": "souterrain-downlight-22",
+      "typeId": "fixture.downlight",
+      "name": "Boiler room · downlight (placeholder)",
+      "levelId": "souterrain",
+      "position": {
+        "x": 7.49,
+        "z": -3.8
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {}
+    },
+    {
+      "id": "souterrain-downlight-23",
+      "typeId": "fixture.downlight",
+      "name": "Stair hall · downlight (placeholder)",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.6,
+        "z": -6.7
+      },
+      "rotationY": 0,
+      "mounting": "ceiling",
+      "params": {}
+    },
+    {
+      "id": "souterrain-downlight-24",
+      "typeId": "fixture.downlight",
+      "name": "Work room · downlight (placeholder)",
+      "levelId": "souterrain",
+      "position": {
+        "x": 4.58,
+        "z": -8.87
       },
       "rotationY": 0,
       "mounting": "ceiling",

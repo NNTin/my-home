@@ -273,7 +273,6 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 | `furniture.shoe-cabinet`   | floor                        | 60 × 90 × 35 cm, white, open shelf at 15 cm                           | doors (1–3)                                                                                                                          |
 | `furniture.storage-shelf`  | floor                        | 99 × 94 × 44 cm, pine frame                                           | columns (1–4), rows (1–5) of bins                                                                                                    |
 | `fixture.downlight`        | ceiling                      | 8.5 cm round, white trim, 7 cm housing                                | light colour (2700 K, 4000 K, 6500 K)                                                                                                |
-| `fixture.ceiling-light`    | ceiling                      | 35 cm round, 9 cm under the ceiling, opal shade on a flat base        | light colour (2700 K, 4000 K, 6500 K)                                                                                                |
 | `fixture.radiator`         | wall, bottom at 10 cm        | 75 × 60 cm, 14 cm from the wall (4 cm brackets: two panels)           | valve side                                                                                                                           |
 
 The kitchen types and the kitchen's appliances are kind `furniture` (category "Kitchen"; the washing machine is
@@ -283,9 +282,9 @@ in "Bath room", below); the fixtures are kind `fixtures`
 
 **Every room that is modelled inside has a light fixture** (`lighting/lamps.test.ts` reads the home and the seed):
 nothing else lights a room but daylight. Where photos show recessed lights, the room has downlights (the living
-room: `4fb097dc`, `f8876a17`; the bed room: `e9a72127`). A room whose own light no photo shows has one
-`fixture.ceiling-light` at the middle of its ceiling. A placement whose count or position is not measured says
-"(placeholder)" or "(placeholder position)" in its name, to be refined from a photo.
+room: `4fb097dc`, `f8876a17`; the bed room: `e9a72127`). A room whose own light no photo shows has one downlight
+at the middle of its ceiling, as a stand-in of unknown type. A placement whose type, count or position is not
+established says "(placeholder)" or "(placeholder position)" in its name, to be refined from a photo.
 
 ## Bath room types
 

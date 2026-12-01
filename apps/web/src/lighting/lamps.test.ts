@@ -140,9 +140,7 @@ describe('the lamps of "Our home"', () => {
 
   it('every light fixture emits, below its ceiling and no farther than its room', () => {
     const emitting = new Set(views.filter((v) => (v.emitters ?? []).length > 0).map((v) => v.id));
-    const lights = items.filter((i) =>
-      ['fixture.downlight', 'fixture.ceiling-light'].includes(i.typeId),
-    );
+    const lights = items.filter((i) => i.typeId === 'fixture.downlight');
     expect(lights.length).toBeGreaterThan(0);
     expect([...emitting].sort()).toEqual(lights.map((l) => l.id).sort());
     expect(emitters.map((e) => e.id).sort()).toEqual(lights.map((l) => l.id).sort());
@@ -151,7 +149,7 @@ describe('the lamps of "Our home"', () => {
       expect(e.position[1]).toBeLessThan(view.position[1]);
       expect(e.roomId).toMatch(/^souterrain-/);
       expect(e.range).toBeGreaterThan(2);
-      expect(e.range).toBeLessThanOrEqual(7);
+      expect(e.range).toBeLessThanOrEqual(6);
       if (e.roomId === 'souterrain-kitchen') expect(e.range).toBeLessThan(5);
     }
   });
