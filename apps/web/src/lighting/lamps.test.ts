@@ -138,18 +138,32 @@ describe('the lamps of "Our home"', () => {
   const views = furnitureViews(ctx, items, scene, defaultVisibility(scene));
   const emitters = sceneEmitters(views, lampRooms(scene));
 
-  it('every downlight emits, below its ceiling', () => {
-    const downlights = items.filter((i) => i.typeId === 'fixture.downlight');
-    expect(downlights.length).toBeGreaterThan(0);
-    expect(emitters.map((e) => e.id).sort()).toEqual(downlights.map((d) => d.id).sort());
+  it('every light fixture emits, below its ceiling and no farther than its room', () => {
+    const emitting = new Set(views.filter((v) => (v.emitters ?? []).length > 0).map((v) => v.id));
+    const lights = items.filter((i) => i.typeId === 'fixture.downlight');
+    expect(lights.length).toBeGreaterThan(0);
+    expect([...emitting].sort()).toEqual(lights.map((l) => l.id).sort());
+    expect(emitters.map((e) => e.id).sort()).toEqual(lights.map((l) => l.id).sort());
     for (const e of emitters) {
       const view = views.find((v) => v.id === e.id)!;
       expect(e.position[1]).toBeLessThan(view.position[1]);
-      expect(e.roomId).toMatch(/^souterrain-(kitchen|corridor)$/);
+      expect(e.roomId).toMatch(/^souterrain-/);
       expect(e.range).toBeGreaterThan(2);
       expect(e.range).toBeLessThanOrEqual(6);
       if (e.roomId === 'souterrain-kitchen') expect(e.range).toBeLessThan(5);
     }
+  });
+
+  it('every room that is modelled inside has a placed fixture that lights it', () => {
+    const lowest = [...model.levels].sort((a, b) => a.elevation.value - b.elevation.value)[0]!;
+    const inside = model.rooms.filter((r) => r.levelId === lowest.id);
+    expect(inside.length).toBeGreaterThan(0);
+    const lit = new Set(emitters.map((e) => e.roomId));
+    expect(inside.filter((r) => !lit.has(r.id)).map((r) => r.id)).toEqual([]);
+    const upstairs = model.rooms.filter((r) => r.levelId !== lowest.id).map((r) => r.id);
+    expect(emitters.filter((e) => e.roomId !== undefined && upstairs.includes(e.roomId))).toEqual(
+      [],
+    );
   });
 
   it('a phone lights at most 6 of them', () => {

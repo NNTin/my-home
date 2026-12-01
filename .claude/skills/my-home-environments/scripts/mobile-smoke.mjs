@@ -283,6 +283,13 @@ async function copyReadout(page, { device, where, draws, perf }) {
     return;
   }
   await settledIn(page);
+  await until(
+    page,
+    'the readout to count no frame in its last 3 s',
+    () => window.__myHomePerf?.().recentFrames === 0,
+    undefined,
+    { timeout: TIMEOUT.REACTS },
+  ).catch((error) => console.log(`      (${error.message})`));
   const before = { draws: await draws(), frames: (await perf()).frames };
   await (device === 'phone' ? copy.tap() : copy.click());
   await page

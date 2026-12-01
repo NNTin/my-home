@@ -280,6 +280,12 @@ in "Bath room", below); the fixtures are kind `fixtures`
 (categories "Lighting" and "Heating"), placed like furniture, each with its own stable placement id
 ([userdata.md](userdata.md#ids-and-names-of-new-furniture-and-fixtures)).
 
+**Every room that is modelled inside has a light fixture** (`lighting/lamps.test.ts` reads the home and the seed):
+nothing else lights a room but daylight. Where photos show recessed lights, the room has downlights (the living
+room: `4fb097dc`, `f8876a17`; the bed room: `e9a72127`). A room whose own light no photo shows has one downlight
+at the middle of its ceiling, as a stand-in of unknown type. A placement whose type, count or position is not
+established says "(placeholder)" or "(placeholder position)" in its name, to be refined from a photo.
+
 ## Bath room types
 
 From the owner's photos of the souterrain bath room (`2505beb2`, `5726165a`, `c3d258bf`). All are kind
