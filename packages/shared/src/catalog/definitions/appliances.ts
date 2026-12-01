@@ -21,6 +21,7 @@ export const fridgeFreezer = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { front: 0.03, why: 'The door handles.' },
 });
 
 export const microwave = defineType({
@@ -44,6 +45,7 @@ export const microwave = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { front: 0.018, why: 'The window, the keys and the dial are on the door.' },
 });
 
 export const washingMachine = defineType({
@@ -66,6 +68,7 @@ export const washingMachine = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { front: 0.004, why: 'The dial stands out of the control panel.' },
 });
 
 export const satelliteDish = defineType({

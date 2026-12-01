@@ -11,7 +11,7 @@ import { partFinishProblem } from '../finishes/library';
 import { TypeId } from './ids';
 import { HexColor } from '../finishes/color';
 import type { ParamSpec } from './params';
-import { isPlacedKind, type CatalogType } from './types';
+import { ALLOWANCE_LENGTHS, isPlacedKind, type Allowance, type CatalogType } from './types';
 
 export interface Catalog {
   types: readonly CatalogType[];
@@ -50,6 +50,25 @@ function specProblem(spec: ParamSpec): string | undefined {
   }
 }
 
+function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | undefined {
+  if (allowance.why.trim() === '') return 'an allowance says why';
+  const reaches = ALLOWANCE_LENGTHS.filter((side) => allowance[side] !== undefined);
+  if (
+    reaches.length === 0 &&
+    !allowance.toFloor &&
+    !allowance.swing &&
+    allowance.nominal === undefined
+  )
+    return 'an allowance allows something: a side, the floor, a swing, an emitter, a clearance or a nominal size';
+  const bad = reaches.find((side) => !(Number.isFinite(allowance[side]) && allowance[side]! > 0));
+  if (bad) return `allowance "${bad}" must be a positive length in metres`;
+  if (allowance.nominal !== undefined && !(allowance.nominal > 0 && allowance.nominal < 1))
+    return 'allowance "nominal" is a fraction of the measure, above 0 and below 1';
+  if (allowance.toFloor && !wallOpening) return 'only a piece in a wall opening reaches the floor';
+  if (allowance.swing && !wallOpening) return 'only a piece in a wall opening swings out of it';
+  return undefined;
+}
+
 export function createCatalog(types: readonly CatalogType[]): Catalog {
   const byId = new Map<string, CatalogType>();
   for (const type of types) {
@@ -78,6 +97,8 @@ export function createCatalog(types: readonly CatalogType[]): Catalog {
       const problem = specProblem(spec);
       if (problem) fail(`parameter "${key}": ${problem}`);
     }
+    const unfit = type.allowance && allowanceProblem(type.allowance, type.placement === 'wall');
+    if (unfit) fail(unfit);
     byId.set(type.id, type);
   }
   return { types: [...byId.values()], get: (id) => byId.get(id) };

@@ -21,6 +21,7 @@ export const bed = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { above: 0.4, why: 'The headboard and the pillows are above the mattress.' },
 });
 
 export const sofa = defineType({
@@ -100,6 +101,7 @@ export const wardrobe = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { front: 0.026, why: 'The door handles.' },
 });
 
 export const desk = defineType({
@@ -143,6 +145,7 @@ export const shoeCabinet = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: { front: 0.02, why: 'The door knobs.' },
 });
 
 export const storageShelf = defineType({
@@ -166,6 +169,10 @@ export const storageShelf = defineType({
   },
   snapping: { wall: 'back' },
   footprint: 'rectangle',
+  allowance: {
+    clearance: 0.0125,
+    why: 'A bin hangs on its runners, clear of the board over it.',
+  },
 });
 
 export const diningTable = defineType({

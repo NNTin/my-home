@@ -32,6 +32,16 @@ const wallWindowParams = {
   curtainRodReach: fixedLength('Curtain rod beyond the opening', 0.25),
 };
 
+const wallWindowAllowance = {
+  sides: 0.25,
+  above: 0.2,
+  below: 0.15,
+  front: 0.125,
+  back: 0.18,
+  toFloor: true,
+  why: 'The curtain and its rod on the room side, down to the floor; the shutter box above and outside; the window board and the outside sill.',
+} as const;
+
 const wallWindowPreview = { width: 1.2, height: 1.2, sill: 0.9, wallDepth: 0.36 };
 
 export const casementWindow = defineType({
@@ -45,6 +55,7 @@ export const casementWindow = defineType({
   openingTypes: ['window'],
   preview: wallWindowPreview,
   params: wallWindowParams,
+  allowance: wallWindowAllowance,
 });
 
 export const tiltTurnWindow = defineType({
@@ -58,6 +69,7 @@ export const tiltTurnWindow = defineType({
   openingTypes: ['window'],
   preview: wallWindowPreview,
   params: wallWindowParams,
+  allowance: wallWindowAllowance,
 });
 
 export const roofWindow = defineType({
@@ -75,6 +87,7 @@ export const roofWindow = defineType({
     metalness: number('Metalness', 0.3),
     roughness: number('Roughness', 0.2),
   },
+  allowance: { above: 0.01, why: 'The cladding frame stands proud of the roof.' },
 });
 
 export const windows = [casementWindow, tiltTurnWindow, roofWindow];

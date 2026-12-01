@@ -17,6 +17,30 @@ export type CatalogFamily =
   | 'fixture'
   | 'garden';
 
+export interface Allowance {
+  sides?: number;
+  above?: number;
+  below?: number;
+  front?: number;
+  back?: number;
+  toFloor?: true;
+  swing?: true;
+  emitter?: number;
+  nominal?: number;
+  clearance?: number;
+  why: string;
+}
+
+export const ALLOWANCE_LENGTHS = [
+  'sides',
+  'above',
+  'below',
+  'front',
+  'back',
+  'emitter',
+  'clearance',
+] as const;
+
 export interface CatalogType {
   id: TypeId;
   kind: CatalogKind;
@@ -33,6 +57,7 @@ export interface CatalogType {
   params: Readonly<Record<string, ParamSpec>>;
   snapping?: { wall: 'back' | 'any' | 'none' };
   footprint?: 'rectangle' | 'ellipse' | 'none';
+  allowance?: Allowance;
 }
 
 export const isPlacedKind = (type: Pick<CatalogType, 'kind'>): boolean =>

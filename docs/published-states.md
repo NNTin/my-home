@@ -24,7 +24,8 @@ What each one means:
 
 - **`view` settled:** no frame is pending, no source moves the view (orbit, a view's flight, the walk, a drag,
   a section cut, the measuring HUD) and every texture asked for has arrived or failed. The camera moves only by
-  drawing frames, so a settled view is also a camera at rest.
+  drawing frames, so a settled view is also a camera at rest. A step down to "Fast" after a slow refined frame
+  draws one more frame: the view settles after that frame, never between the two.
 - **`view` settled on a piece page:** the inspector's canvas drew a frame and the next animation frame passed
   without another one asked for (orbit damping asks for one each frame). A texture that arrives later draws again.
 - **`figure` still:** the figure did not change in the last frame, and the walk HUD's `data-x`, `data-z`,

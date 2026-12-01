@@ -18,6 +18,13 @@ export const swingGate = defineType({
     panelDepth: fixedLength('Panel thickness', 0.04),
     bay: fixedLength('Largest bay', 2.5),
   },
+  allowance: {
+    sides: 0.06,
+    above: 0.12,
+    front: 0.01,
+    back: 0.01,
+    why: 'The posts stand beside and above the leaf, under caps wider than they are.',
+  },
 });
 
 export const gates = [swingGate];
