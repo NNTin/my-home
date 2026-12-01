@@ -101,8 +101,8 @@ export function sceneEmitters(
   );
 }
 
-export const ROOM_BIAS = 3;
-export const FADE = 2;
+export const ROOM_BIAS = 2;
+export const FADE = 3;
 export const STEEPEST = (1.5 * 2 * (1 + ROOM_BIAS)) / FADE;
 
 function toSegment([ax, az]: Vec2, [bx, bz]: Vec2, x: number, z: number): number {

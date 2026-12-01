@@ -205,13 +205,16 @@ With `S=.claude/skills/my-home-environments/scripts`:
   ("nothing was written": no smoke writes on a deployed environment). `screenshot.sh --path '/catalog'`
   shoots the catalogue too: off `/` it waits for the page's heading instead of the canvas (the thumbnails
   are waited for).
-- `light-smoke.sh <env>`: the light while walking, in first person at the fast tier, at 390x844 (touch) and
-  1440x900. It reads the home, finds an inner door and the apartment's door to the outside (`brightness.mjs`),
-  starts the figure in front of each through a walk session in the browser's storage, and pushes the pad gently
-  through the door and back. At every stop it waits for the settled view, shoots the scene's canvas alone and
-  takes the mean brightness of its pixels (0 to 1). No stop may be more than 0.25 m from the one before, and
-  between two stops the brightness may change by at most 0.05; the sun, the environment and the exposure of
-  `?perf=1` must be the same at every stop, with no light at the eye. Read-only.
+- `light-smoke.sh <env>`: the light while walking, in first person at the fast tier. It reads the home, finds
+  an inner door and the apartment's door to the outside (`brightness.mjs`) and starts the figure through a walk
+  session in the browser's storage: at 390x844 (touch) 0.9 m in front of each door, pushed gently through it and
+  back; at 1280x720 only through the door itself, 0.1 m to either side (a desktop redraws its lamp shadows at
+  every stop). Near the door the strides are as short as a frame allows. At every stop it waits for the settled
+  view, shoots the scene's canvas alone and takes the mean brightness of its pixels (0 to 1). No stop may be
+  more than 0.25 m from the one before, and between two stops the brightness may change by at most 0.02 plus 2
+  a metre: walking toward a door changes the picture by how far one walked, a light that switches does not
+  shrink with the step. The sun, the environment and the exposure of `?perf=1` must be the same at every stop,
+  with no light at the eye. It prints every stop. Read-only.
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / Manual) at 390x844 with
   **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). Manual mode
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north

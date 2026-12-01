@@ -764,15 +764,17 @@ drawn.
   (§10.1). Its refined `auto` frame and "Always beautiful" add ambient occlusion, anti-aliasing and the wider
   sun-shadow filter, and nothing that casts a shadow.
 - **A lamp fades by position, never by time (D118).** Each emitter has a priority that is continuous in the
-  focus: its distance, plus `ROOM_BIAS` (3) times the distance from the focus to the emitter's room on the plan
+  focus: its distance, plus `ROOM_BIAS` (2) times the distance from the focus to the emitter's room on the plan
   (0 inside it), so a room's own lamps come before a nearer lamp behind a wall, without a jump at the doorway.
   The pool lights the emitters that come first. With more emitters than lights, an emitter's share of its
-  intensity is a smooth step of how far its priority is ahead of the first emitter left out, over `FADE` (2 m):
+  intensity is a smooth step of how far its priority is ahead of the first emitter left out, over `FADE` (3 m):
   1 when it is that far ahead, 0 when they are level. A light therefore changes its emitter only while both
-  are dark, and a step of a metre changes no share by more than `STEEPEST` (6: at most 0.15 in a frame of
-  walking at 60 frames a second). With a light for every emitter, every share is 1. The share is a function of the focus alone:
-  the same in both tiers, the same after a step out and back, and nothing to animate once the view rests. A
-  light keeps its emitter while that emitter is lit, so the four that cast shadows stay with theirs.
+  are dark, and a step of a metre changes no share by more than `STEEPEST` (3: at most 0.075 in a frame of
+  walking at 60 frames a second). With a light for every emitter, every share is 1. The share is a function
+  of the focus alone: the same in both tiers, the same after a step out and back, and nothing to animate once
+  the view rests. A light keeps its emitter while that emitter is lit, so the four that cast shadows stay with
+  theirs. The bias and the fade are a trade: a stronger bias or a shorter fade keeps more of a room's own
+  lamps at full light, and makes the lamps of the next room come up faster on the way to its door.
 - **Little leaking:** an emitter's range ends at the bounds of its room, so an unshadowed lamp does not light
   far beyond a wall. The range is the distance to the room's farthest corner, or the type's own range when
   that is shorter: a lamp lights its whole room and nothing beyond that distance. A range is a sphere and a

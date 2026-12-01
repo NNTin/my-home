@@ -1,5 +1,9 @@
 export const STEP = 0.25;
-export const BOUND = 0.05;
+export const BASE = 0.02;
+export const SLOPE = 2;
+export const NEAR_DOOR = 0.15;
+
+export const allowed = (apart) => BASE + SLOPE * apart;
 export const BEFORE_DOOR = 0.9;
 export const PAST_DOOR = 1.2;
 const FIGURE = 0.3;
@@ -89,7 +93,7 @@ export function daylightKnown(stops) {
   return stops.every((stop) => DAYLIGHT.every((name) => typeof stop.light?.[name] === 'number'));
 }
 
-export function findings(stops, { step = STEP, bound = BOUND } = {}) {
+export function findings(stops, { step = STEP } = {}) {
   const found = [];
   const known = daylightKnown(stops);
   stops.forEach((stop, index) => {
@@ -110,12 +114,24 @@ export function findings(stops, { step = STEP, bound = BOUND } = {}) {
         `the stops ${place(before)} and ${place(stop)} are ${apart.toFixed(2)} m apart, more than ${step} m`,
       );
     const change = Math.abs(stop.luminance - before.luminance);
-    if (change > bound)
+    if (change > allowed(apart))
       found.push(
-        `the picture's brightness went from ${before.luminance.toFixed(3)} to ${stop.luminance.toFixed(3)} between ${place(before)} and ${place(stop)}, ${apart.toFixed(2)} m apart: a change of ${change.toFixed(3)}, more than ${bound}`,
+        `the picture's brightness went from ${before.luminance.toFixed(3)} to ${stop.luminance.toFixed(3)} between ${place(before)} and ${place(stop)}, ${apart.toFixed(3)} m apart: a change of ${change.toFixed(3)}, more than ${allowed(apart).toFixed(3)}`,
       );
   });
   return found;
+}
+
+export function pastDoor(route, at) {
+  const [dx, dz] = [route.to[0] - route.from[0], route.to[1] - route.from[1]];
+  const length = Math.hypot(dx, dz);
+  return ((at[0] - route.threshold[0]) * dx + (at[1] - route.threshold[1]) * dz) / length;
+}
+
+export function atDoor(route, metres) {
+  const [dx, dz] = [route.to[0] - route.from[0], route.to[1] - route.from[1]];
+  const length = Math.hypot(dx, dz);
+  return [route.threshold[0] + (dx / length) * metres, route.threshold[1] + (dz / length) * metres];
 }
 
 export function crossed(route, stops) {

@@ -129,12 +129,18 @@ describe('the lamp pool', () => {
     const emitters = [roomless('a1', 1), roomless('a2', 3), roomless('b1', 5), roomless('b2', 7)];
     const at = (x: number) =>
       new Map(litEmitters(emitters, [x, 2.25, 2], 2).map((l) => [l.emitter.id, l.share]));
-    expect(at(2).get('a1')).toBe(1);
-    expect(at(2.5).get('a1')).toBeCloseTo(0.5, 9);
+    const step = (lead: number) => {
+      const t = Math.min(1, Math.max(0, lead / FADE));
+      return t * t * (3 - 2 * t);
+    };
+    expect(at(1).get('a1')).toBe(1);
+    expect(at(2).get('a1')).toBeCloseTo(step(2), 9);
+    expect(at(2.5).get('a1')).toBeCloseTo(step(1), 9);
+    expect(at(2.5).get('a1')).toBeLessThan(0.5);
     expect(at(2.999).get('a1')).toBeLessThan(0.001);
     expect([...at(3.001).keys()].sort()).toEqual(['a2', 'b1']);
     expect(at(3.001).get('b1')).toBeLessThan(0.001);
-    expect(at(3.5).get('b1')).toBeCloseTo(0.5, 9);
+    expect(at(3.5).get('b1')).toBeCloseTo(step(1), 9);
   });
 
   it('changes no emitter by more than its steepest slope over a step, on either pool, with more emitters than lights', () => {
@@ -169,7 +175,7 @@ describe('the lamp pool', () => {
         expect(worst).toBeLessThanOrEqual(1e-9);
       }
     }
-    expect(STEEPEST * FADE).toBe(12);
+    expect(STEEPEST).toBe(3);
   });
 
   it('ends a range at the bounds of the room: its farthest corner', () => {

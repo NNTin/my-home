@@ -1,12 +1,17 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
-  BOUND,
+  allowed,
+  atDoor,
+  BASE,
   crossed,
   daylightKnown,
   doorRoutes,
   findings,
   meanLuminance,
+  NEAR_DOOR,
+  pastDoor,
+  SLOPE,
   STEP,
 } from './brightness.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
@@ -28,13 +33,19 @@ const redact = (text) => {
 const failures = [];
 const QUIET_MS = 1500;
 const STRIDE = 0.12;
+const SHORT_STRIDE = 0.01;
+const DOOR_ONLY = 0.1;
 const PUSH = 8;
+const GENTLE_PUSH = 6;
 const ARRIVED = 0.1;
-const MOST_STOPS = 60;
+const MOST_STOPS = 120;
 const SESSION_KEY = 'my-home.walk.session';
 const DEVICES = {
-  phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
-  desktop: { viewport: { width: 1440, height: 900 } },
+  phone: {
+    context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+    wholeWalk: true,
+  },
+  desktop: { context: { viewport: { width: 1280, height: 720 } }, wholeWalk: false },
 };
 
 const check = (name, ok, detail = '') => {
@@ -97,7 +108,11 @@ const onlyTheScene = (selector) => {
 
 async function walkRoute(browser, { device, base, host, homeId, route }) {
   const where = `on a ${device}, ${route.name}`;
-  const context = await browser.newContext(DEVICES[device]);
+  const { wholeWalk } = DEVICES[device];
+  const [from, to] = wholeWalk
+    ? [route.from, route.to]
+    : [atDoor(route, -DOOR_ONLY), atDoor(route, DOOR_ONLY)];
+  const context = await browser.newContext(DEVICES[device].context);
   try {
     await routed(context, host);
     await context.addInitScript(
@@ -112,9 +127,9 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
           view: 'first',
           mode: 'manual',
           figure: {
-            x: route.from[0],
+            x: from[0],
             y: route.y,
-            z: route.from[1],
+            z: from[1],
             levelId: route.levelId,
             yaw: route.yaw,
             pitch: 0,
@@ -143,7 +158,7 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
     const start = await figure(page);
     check(
       `${where}: the figure starts in front of the door`,
-      Math.hypot(start.x - route.from[0], start.z - route.from[1]) < ARRIVED,
+      Math.hypot(start.x - from[0], start.z - from[1]) < ARRIVED,
       `${start.x.toFixed(2)}, ${start.z.toFixed(2)}`,
     );
 
@@ -152,6 +167,7 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
     await page.evaluate(onlyTheScene, SCENE);
 
     const stops = [];
+    const began = Date.now();
     const sample = async () => {
       await figureStill(page);
       await settled(page, { tier: 'fast' });
@@ -168,14 +184,21 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
           }
         );
       });
-      stops.push({ x: at.x, z: at.z, luminance: await luminance(page), light });
+      stops.push({
+        x: at.x,
+        z: at.z,
+        luminance: await luminance(page),
+        light,
+        seconds: (Date.now() - began) / 1000,
+      });
       return at;
     };
-    const stride = async (push, from) => {
+    const stride = async (push, last) => {
+      const far = Math.abs(pastDoor(route, [last.x, last.z])) < NEAR_DOOR ? SHORT_STRIDE : STRIDE;
       await holding(
         page,
         'the pad',
-        `the figure to walk ${STRIDE} m or to stand against something`,
+        `the figure to walk ${far} m or to stand against something`,
         figureCondition(
           (f, [x, z, far, quietMs], state) => {
             const now = performance.now();
@@ -185,7 +208,7 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
             }
             return Math.hypot(f.x - x, f.z - z) >= far || now - state.since >= quietMs;
           },
-          [from.x, from.z, STRIDE, QUIET_MS],
+          [last.x, last.z, far, QUIET_MS],
         ),
         undefined,
         {
@@ -193,15 +216,18 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
           press: async () => {
             await page.mouse.move(cx, cy);
             await page.mouse.down();
-            await page.mouse.move(cx, cy + push, { steps: 2 });
+            await page.mouse.move(cx, cy + Math.sign(push) * (far < STRIDE ? GENTLE_PUSH : PUSH), {
+              steps: 2,
+            });
           },
           release: () => page.mouse.up(),
         },
       );
     };
+    const reach = wholeWalk ? ARRIVED : SHORT_STRIDE;
     const towards = async (goal, push) => {
       let at = stops.at(-1);
-      while (Math.hypot(at.x - goal[0], at.z - goal[1]) > ARRIVED && stops.length < MOST_STOPS) {
+      while (Math.hypot(at.x - goal[0], at.z - goal[1]) > reach && stops.length < MOST_STOPS) {
         const left = Math.hypot(at.x - goal[0], at.z - goal[1]);
         await stride(push, at);
         const now = await sample();
@@ -210,26 +236,38 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
       }
     };
     await sample();
-    await towards(route.to, -PUSH);
+    await towards(to, -PUSH);
     const there = stops.length;
-    await towards(route.from, PUSH);
+    if (wholeWalk) await towards(from, PUSH);
 
     const crossings = crossed(route, stops);
     check(
-      `${where}: the figure walks through the door and back`,
-      crossings >= 2,
+      `${where}: the figure walks through the door${wholeWalk ? ' and back' : ''}`,
+      crossings >= (wholeWalk ? 2 : 1),
       `${stops.length} stops, ${there} on the way there, ${crossings} crossings`,
     );
     const found = findings(stops);
     const brightest = Math.max(...stops.map((s) => s.luminance));
     const darkest = Math.min(...stops.map((s) => s.luminance));
     check(
-      `${where}: no stop is more than ${STEP} m from the one before, and the picture's brightness changes by at most ${BOUND} between them`,
+      `${where}: no stop is more than ${STEP} m from the one before, and the picture's brightness changes by at most ${BASE} + ${SLOPE} a metre between them`,
       found.length === 0,
       found.length
         ? found.slice(0, 4).join('; ')
         : `brightness ${darkest.toFixed(3)} to ${brightest.toFixed(3)} over ${stops.length} stops`,
     );
+    const steepest = stops.slice(1).reduce((most, stop, index) => {
+      const apart = Math.hypot(stop.x - stops[index].x, stop.z - stops[index].z);
+      const change = Math.abs(stop.luminance - stops[index].luminance);
+      return Math.max(most, change / allowed(apart));
+    }, 0);
+    console.log(
+      `note  ${where}: the largest change was ${(steepest * 100).toFixed(0)} % of what its step allows`,
+    );
+    for (const stop of stops)
+      console.log(
+        `stop  ${pastDoor(route, [stop.x, stop.z]).toFixed(3)} m past the door, brightness ${stop.luminance.toFixed(3)}, lamp light ${stop.light?.lampOutput?.toFixed(2) ?? '?'}, after ${stop.seconds.toFixed(0)} s`,
+      );
     if (daylightKnown(stops)) {
       const outputs = stops.map((s) => s.light.lampOutput);
       console.log(

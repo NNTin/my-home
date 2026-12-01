@@ -137,7 +137,10 @@ case "$check" in
   walk) "$checks_dir/walk-smoke.sh" staging --out "$out/walk.png" >"$log" 2>&1 || status=$? ;;
   camera) "$checks_dir/camera-smoke.sh" staging --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
   compass) "$checks_dir/compass-smoke.sh" staging --out "$out/compass.png" >"$log" 2>&1 || status=$? ;;
-  light) "$checks_dir/light-smoke.sh" staging >"$log" 2>&1 || status=$? ;;
+  light)
+    SITE_TOKEN_MIN_TTL=${SITE_TOKEN_MIN_TTL:-2700} \
+      "$checks_dir/light-smoke.sh" staging >"$log" 2>&1 || status=$?
+    ;;
   mobile) "$checks_dir/mobile-smoke.sh" staging --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   catalog)
     SITE_TOKEN_MIN_TTL=${SITE_TOKEN_MIN_TTL:-2700} \

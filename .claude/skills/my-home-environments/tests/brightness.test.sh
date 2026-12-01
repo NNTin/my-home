@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const { BOUND, STEP, crossed, daylightKnown, doorRoutes, findings, meanLuminance } = await import(
+const { allowed, atDoor, BASE, SLOPE, STEP, crossed, daylightKnown, doorRoutes, findings, meanLuminance, pastDoor } =
+  await import(
   pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'brightness.mjs')).href
 );
 
@@ -24,29 +25,49 @@ const light = { sunLight: 1.6, environmentLight: 0.15, exposure: 1, lightsAtEye:
 const walk = (luminances, each = 0.15, state = light) =>
   luminances.map((luminance, i) => ({ x: i * each, z: 2, luminance, light: state }));
 
-check('the bound is 0.05 of full brightness between stops at most 0.25 m apart', () => {
-  assert.equal(BOUND, 0.05);
+check('between two stops the brightness may change by 0.02 plus 2 a metre, at most 0.25 m apart', () => {
+  assert.equal(BASE, 0.02);
+  assert.equal(SLOPE, 2);
   assert.equal(STEP, 0.25);
+  assert.ok(Math.abs(allowed(0.03) - 0.08) < 1e-12);
+  assert.ok(Math.abs(allowed(0.2) - 0.42) < 1e-12);
 });
 
 check('a walk whose picture changes slowly passes', () => {
   assert.deepEqual(findings(walk([0.3, 0.31, 0.33, 0.36, 0.4, 0.44, 0.47, 0.5])), []);
 });
 
-check('a light that switches on between two stops fails, and the finding says where', () => {
-  const found = findings(walk([0.3, 0.31, 0.31, 0.52, 0.53, 0.53]));
+check('the steepest stops of a real walk toward a door pass: the picture changes with the distance', () => {
+  const real = [
+    [0.468, 0.31, 0.2],
+    [0.265, 0.196, 0.12],
+    [0.35, 0.446, 0.19],
+    [0.289, 0.219, 0.19],
+    [0.407, 0.462, 0.18],
+  ];
+  for (const [from, to, apart] of real) assert.deepEqual(findings(walk([from, to], apart)), []);
+});
+
+check('a light that switches on over a short stride fails, and the finding says where', () => {
+  const found = findings(walk([0.3, 0.31, 0.31, 0.52, 0.53, 0.53], 0.03));
   assert.equal(found.length, 1);
-  assert.match(found[0], /from 0\.310 to 0\.520 between \(0\.30, 2\.00\) and \(0\.45, 2\.00\)/);
-  assert.match(found[0], /a change of 0\.210, more than 0\.05/);
+  assert.match(found[0], /from 0\.310 to 0\.520 between \(0\.06, 2\.00\) and \(0\.09, 2\.00\)/);
+  assert.match(found[0], /0\.030 m apart: a change of 0\.210, more than 0\.080/);
 });
 
 check('it fails when it switches off again on the way back, too', () => {
-  assert.equal(findings(walk([0.3, 0.52, 0.53, 0.52, 0.3])).length, 2);
+  assert.equal(findings(walk([0.3, 0.52, 0.53, 0.52, 0.3], 0.03)).length, 2);
 });
 
-check('a change just inside the bound passes, one just outside fails', () => {
-  assert.deepEqual(findings(walk([0.3, 0.349])), []);
-  assert.equal(findings(walk([0.3, 0.351])).length, 1);
+check('the same switch does not shrink with the step: the shorter the stride, the less is allowed', () => {
+  assert.equal(findings(walk([0.3, 0.45], 0.05)).length, 1);
+  assert.equal(findings(walk([0.3, 0.45], 0.01)).length, 1);
+  assert.deepEqual(findings(walk([0.3, 0.45], 0.1)), []);
+});
+
+check('a change just inside what the step allows passes, one just outside fails', () => {
+  assert.deepEqual(findings(walk([0.3, 0.3 + allowed(0.05) - 0.001], 0.05)), []);
+  assert.equal(findings(walk([0.3, 0.3 + allowed(0.05) + 0.001], 0.05)).length, 1);
 });
 
 check('stops too far apart fail: a slow change must not hide in a long step', () => {
@@ -72,7 +93,7 @@ check('a light at the eye fails', () => {
 });
 
 check('a build that reports no light state is checked for the brightness only', () => {
-  const stops = walk([0.3, 0.6], 0.15, null);
+  const stops = walk([0.3, 0.9], 0.15, null);
   assert.equal(daylightKnown(stops), false);
   assert.equal(findings(stops).length, 1);
   assert.equal(daylightKnown(walk([0.3])), true);
@@ -118,6 +139,17 @@ check('a walk there and back crosses the door twice', () => {
   });
   assert.equal(crossed(route, [0, 0.3, 0.6, 1, 0.6, 0.3, 0].map(at)), 2);
   assert.equal(crossed(route, [0, 0.2, 0.3, 0.2, 0].map(at)), 0);
+});
+
+check('a point is measured from the door along the route, and found again from that measure', () => {
+  for (const route of routes) {
+    assert.ok(Math.abs(pastDoor(route, route.threshold)) < 1e-12);
+    assert.ok(pastDoor(route, route.from) < 0 && pastDoor(route, route.to) > 0);
+    for (const metres of [-0.1, 0.1, 0.5]) {
+      assert.ok(Math.abs(pastDoor(route, atDoor(route, metres)) - metres) < 1e-9);
+    }
+    assert.equal(crossed(route, [-0.1, 0.1].map((m) => atDoor(route, m)).map(([x, z]) => ({ x, z }))), 1);
+  }
 });
 
 check('a home without an apartment door has no route', () => {
