@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PURE_GLOBALS } from './pure.mjs';
 import { linting } from './testing.mjs';
 
 const lint = linting('pure');
@@ -57,6 +58,38 @@ describe('pieces/pure', () => {
     assert.match(messages.join('\n'), /Math\.random\(\).*jitter\(seed\).*garden\/random\.ts/s);
     assert.match(messages.join('\n'), /Date in a piece module.*a value of the type/s);
     assert.match(messages.join('\n'), /window in a piece module/);
+  });
+
+  it('fails each global of the page, of storage, of the network and of time, by its name', () => {
+    assert.deepEqual(PURE_GLOBALS, [
+      'Date',
+      'window',
+      'document',
+      'navigator',
+      'globalThis',
+      'performance',
+      'localStorage',
+      'sessionStorage',
+      'indexedDB',
+      'caches',
+      'fetch',
+      'XMLHttpRequest',
+      'crypto',
+      'setTimeout',
+      'setInterval',
+      'clearTimeout',
+      'clearInterval',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+    ]);
+    for (const name of PURE_GLOBALS) {
+      const messages = lint(`export const read = () => ${name};`, MODULE);
+      assert.equal(messages.length, 1, name);
+      assert.match(messages[0], new RegExp(`^${name} in a piece module: .* Use `), name);
+    }
   });
 
   it('passes a piece that is drawn from its values with the catalogue, geom and the shared package', () => {

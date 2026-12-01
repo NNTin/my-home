@@ -1,17 +1,35 @@
 import path from 'node:path';
 
+const GIVEN = 'the values and the context the module is given';
+const STORED = 'a parameter of the type in packages/shared/src/catalog/definitions';
+const TIMELESS = 'nothing: a piece is the same at any time';
+
 const GLOBALS = {
   Date: 'a value of the type, or a value the caller passes in the context',
-  window: 'the values and the context the module is given',
-  document: 'the values and the context the module is given',
-  navigator: 'the values and the context the module is given',
-  performance: 'nothing: a piece is the same at any time',
-  localStorage: 'a parameter of the type in packages/shared/src/catalog/definitions',
-  fetch: 'a parameter of the type in packages/shared/src/catalog/definitions',
+  window: GIVEN,
+  document: GIVEN,
+  navigator: GIVEN,
+  globalThis: GIVEN,
+  performance: TIMELESS,
+  localStorage: STORED,
+  sessionStorage: STORED,
+  indexedDB: STORED,
+  caches: STORED,
+  fetch: STORED,
+  XMLHttpRequest: STORED,
   crypto: 'jitter(seed) of apps/web/src/catalog/garden/random.ts',
-  setTimeout: 'nothing: a piece is the same at any time',
-  requestAnimationFrame: 'nothing: a piece is the same at any time',
+  setTimeout: TIMELESS,
+  setInterval: TIMELESS,
+  clearTimeout: TIMELESS,
+  clearInterval: TIMELESS,
+  queueMicrotask: TIMELESS,
+  requestAnimationFrame: TIMELESS,
+  cancelAnimationFrame: TIMELESS,
+  requestIdleCallback: TIMELESS,
+  cancelIdleCallback: TIMELESS,
 };
+
+export const PURE_GLOBALS = Object.keys(GLOBALS);
 
 const INSIDE = ['apps/web/src/catalog/', 'apps/web/src/geom/'];
 const PACKAGES = new Set(['@my-home/shared']);
