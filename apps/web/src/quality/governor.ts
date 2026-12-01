@@ -27,6 +27,11 @@ export interface FrameReport {
   shadowLights: number;
   litLamps: number;
   lampChanges: number;
+  lampOutput: number;
+  lightsAtEye: number;
+  sunLight: number;
+  environmentLight: number;
+  exposure: number;
 }
 
 export interface PerfData extends FrameReport {
@@ -99,6 +104,11 @@ export class FrameGovernor {
     shadowLights: 0,
     litLamps: 0,
     lampChanges: 0,
+    lampOutput: 0,
+    lightsAtEye: 0,
+    sunLight: 0,
+    environmentLight: 0,
+    exposure: 0,
   };
   private loop: GovernorLoop | undefined;
   private readonly clock: GovernorClock;

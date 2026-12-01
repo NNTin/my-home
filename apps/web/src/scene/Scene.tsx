@@ -335,7 +335,6 @@ export function Scene({
           phone={touch}
           rig={rig}
           emitters={emitters}
-          rooms={rooms}
           eye={eye}
           beautiful={quality !== 'fast'}
           onNotice={onNotice}

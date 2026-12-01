@@ -27,6 +27,12 @@ server {
         try_files $uri =404;
     }
 
+    location = /commit.txt {
+        default_type text/plain;
+        add_header Cache-Control "no-store";
+        return 200 "${APP_COMMIT}\n";
+    }
+
     # The web app manifest (apps/web/public); revalidated like index.html.
     location = /manifest.webmanifest {
         types { }

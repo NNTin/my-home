@@ -143,8 +143,10 @@ changed (the home, what is shown, a furniture item, the walking figure in the ov
 The scene is lit by a **light rig** (`apps/web/src/lighting/`, `docs/design/realistic-render.md` §6): a studio
 sun, a neutral studio environment drawn once in the browser, and the **lamps**. Fixtures that emit light (the
 downlights) are lit by a **fixed pool of point lights**, created once: **6 on a phone, 12 on a desktop**. A
-frame moves the pool to the emitters nearest the view's focus; it never adds or removes a light, so moving
-between rooms compiles no shader. A light changes its lamp only while that lamp's room is out of sight. On a
+frame moves the pool to the emitters that come first for the view's focus (the nearest, a room's own lamps
+before the next room's); it never adds or removes a light, so moving between rooms compiles no shader. With
+more emitters than lights, a lamp dims to nothing before it loses its light and the one that takes it starts
+dark, so a light changes its lamp only while both are dark. No light is at the viewer. On a
 desktop the 4 nearest lamps cast shadows; **a phone never draws a lamp shadow**: the sun's is its only shadow
 map. A lamp's light ends at the bounds of its room. `?backdrop=sky|studio-light|studio-dark` sets what is
 behind the scene for one visit.

@@ -30,11 +30,11 @@ The scripts below do all of this. Dependencies: `bash`, `curl`, `jq`, `gh`. Run 
 
 **A pull request's browser checks run in CI.** After the deploy to staging, the job `staging-checks` runs
 `walk-smoke.sh`, `mobile-smoke.sh`, `catalog-smoke.sh` and `visual-diff.sh` (shot twice) through `staging-checks.sh`
-(`docs/deployment.md` § Checks on staging). `mobile`, `catalog` and `visual-diff` run in shards, one job each
+(`docs/deployment.md` § Checks on staging). `light`, `mobile`, `catalog` and `visual-diff` run in shards, one job each
 (`staging-checks (mobile 2/4)`); `staging-checks-result` is the one result. Do not run these four from your own
 machine to verify a pull request: read the job instead.
 
-- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (compass), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
+- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (compass), (light 1/2), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
 - `gh run view <run-id> --repo NNTin/my-home`: the summary: failed checks, the comparison table
 - `gh run view <run-id> --repo NNTin/my-home --log --job <job-id> | grep -E '^.*(FAIL|skip) '`: one job's output
 - `gh run download <run-id> --repo NNTin/my-home -n visual-diff-<full commit sha> --dir /tmp/vd`: the canvas shots, a folder per shard
@@ -83,6 +83,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/screenshot.sh staging --viewport 390x844 --touch --path '/catalog'`: the catalogue on a phone
 - `$S/compass-smoke.sh staging`: Sensors / Manual camera modes, mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, uploads checked
+- `$S/light-smoke.sh staging`: the light while walking through an inner door and out of the apartment
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -204,6 +205,17 @@ With `S=.claude/skills/my-home-environments/scripts`:
   ("nothing was written": no smoke writes on a deployed environment). `screenshot.sh --path '/catalog'`
   shoots the catalogue too: off `/` it waits for the page's heading instead of the canvas (the thumbnails
   are waited for).
+- `light-smoke.sh <env> [--shard I/N]`: the light while walking, in first person at the fast tier. It reads the
+  home, finds an inner door and the apartment's door to the outside (`brightness.mjs`) and starts the figure
+  through a walk session in the browser's storage. At 390x844 (touch) it starts 0.35 m in front of each door, is
+  pushed gently to 0.3 m past it and back through it, in strides of 4 cm within 0.1 m of the door and 12 cm
+  elsewhere (so a walk has at most 21 stops); at
+  1280x720 it takes one stride through the door (a desktop stop takes 20 to 90 s in CI, a phone stop 3 to 18 s). At every stop it waits for the settled view, shoots the scene's canvas alone and takes
+  the mean brightness of its pixels (0 to 1). No stop may be more than 0.25 m from the one before, and between
+  two stops the brightness may change by at most 0.02 plus 1 a metre: walking toward a door changes the picture
+  by how far one walked, a light that switches does not shrink with the step. The sun, the environment and the
+  exposure of `?perf=1` must be the same at every stop, with no light at the eye. It prints every stop. Its
+  four parts (a device and a door each) run in two shards in CI. Read-only.
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / Manual) at 390x844 with
   **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). Manual mode
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north
@@ -224,7 +236,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   walk control folded or open, and its Copy answers a tap; nothing may log an error. Read-only. Playwright (pinned) is installed outside the repository in
   `${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright`, Chromium in `~/.cache/ms-playwright`;
   `screenshot.sh --check` installs them if missing and verifies a headless launch.
-- `staging-checks.sh <walk|camera|compass|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
+- `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
   job runs. One check, or one shard of it (`--shard`; the scripts take it too: `parts.mjs` splits the parts, balanced
   by their measured seconds in `shard-weights.json`, every part in exactly one shard), counted only if staging ran `<commit>` (full sha) before and after it (exit 6 otherwise). `visual-diff`
   shoots every view twice and fails if any but `orbit-180` differs; it is not counted either when the seed

@@ -141,12 +141,19 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 | `walk`        | `walk-smoke.sh staging`                              | the smoke passes                                                                                                          |
 | `camera`      | `camera-smoke.sh staging`                            | the smoke passes: a photo with a fake camera in walk mode, the camera app's fallback, a reload; nothing is stored         |
 | `compass`     | `compass-smoke.sh staging`                           | the smoke passes: Sensors and Manual with mocked sensor events, the iOS permission path, a reload; nothing is stored      |
+| `light`       | `light-smoke.sh staging`                             | the smoke passes: walking through an inner door and out of the apartment, the picture's brightness and the light state    |
 | `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card |
 | `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                 |
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                        |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
-- **Shards:** `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
+- **A check counts only when the api and the page both run the commit.** The api states its commit in
+  `/api/health/live`, the web image in `/commit.txt` (both from the chart's `appVersion`). The two deployments
+  roll one after the other, so for a while after `deploy` has seen the api's commit the page of the build
+  before is still served, and requests through the restarting web pod fail. Before a check the script waits
+  until both state the commit, at most 60 tries 5 s apart (`STAGING_SETTLE_TRIES`, `STAGING_SETTLE_SLEEP`);
+  after the check it reads both once more.
+- **Shards:** `light` (2), `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
   tables); every part is in exactly one shard, and a `visual-diff` shard shoots its views twice on the same

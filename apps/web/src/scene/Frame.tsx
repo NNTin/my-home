@@ -5,7 +5,7 @@ import { Box3, type Light, type Vector3, type WebGLRenderer } from 'three';
 import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
 import { studioEnvironment } from '../lighting/environment';
-import { roomAt, type Emitter, type LampRoom } from '../lighting/lamps';
+import type { Emitter } from '../lighting/lamps';
 import { backdropColors, environmentIntensity, type LightRig } from '../lighting/rig';
 import { SceneLights } from '../lighting/sceneLights';
 import type { FrameGovernor, Tier } from '../quality/governor';
@@ -27,6 +27,7 @@ export { useFrameControl, type FrameControl } from './frameControl';
 export const DPR: [number, number] = [1, 2];
 export const PHONE_DPR: [number, number] = [1, 1.5];
 export const NEAR = 0.1;
+const AT_EYE = 0.05;
 const COMPILE_TIMEOUT_MS = 5000;
 
 const BEAUTIFUL_TIMEOUT_MS = 60_000;
@@ -66,7 +67,6 @@ export function FrameLoop({
   phone,
   rig,
   emitters,
-  rooms,
   eye,
   beautiful,
   onNotice,
@@ -76,7 +76,6 @@ export function FrameLoop({
   phone: boolean;
   rig: LightRig;
   emitters: readonly Emitter[];
-  rooms: readonly LampRoom[];
   eye: boolean;
   beautiful: boolean;
   onNotice?: ((message: string) => void) | undefined;
@@ -252,7 +251,7 @@ export function FrameLoop({
     lights.regather();
     invalidate();
   }, [lights, eye, invalidate]);
-  useEffect(() => invalidate(), [emitters, rooms, invalidate]);
+  useEffect(() => invalidate(), [emitters, invalidate]);
 
   const bounds = useMemo(() => new Box3(), []);
   const lampChanges = useRef(0);
@@ -264,7 +263,6 @@ export function FrameLoop({
     const lamps = lights.update({
       emitters,
       focus: eye || !target ? at : vec3(target),
-      ...(eye && { eye: { position: at, roomId: roomAt(rooms, at)?.id } }),
     });
     scene.environmentIntensity = environmentIntensity(rig, eye);
     if (p.shadow) {
@@ -341,8 +339,13 @@ export function FrameLoop({
       compiled = true;
     }
     let shadowLights = 0;
+    let lightsAtEye = 0;
     scene.traverseVisible((o) => {
-      if ((o as Light).isLight && o.castShadow) shadowLights += 1;
+      const light = o as Light;
+      if (!light.isLight) return;
+      if (light.castShadow) shadowLights += 1;
+      if (light.intensity > 0 && light.position.distanceTo(camera.position) < AT_EYE)
+        lightsAtEye += 1;
     });
     governor.frameDrawn({
       drawCalls: gl.info.render.calls,
@@ -356,6 +359,11 @@ export function FrameLoop({
       shadowLights,
       litLamps: lamps.lit,
       lampChanges: lampChanges.current,
+      lampOutput: lamps.output,
+      lightsAtEye,
+      sunLight: lights.sun.intensity,
+      environmentLight: scene.environmentIntensity,
+      exposure: rig.exposure,
     });
     if (!drawn.current) {
       drawn.current = true;

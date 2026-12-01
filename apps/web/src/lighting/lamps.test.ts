@@ -10,13 +10,17 @@ import { createContext, defaultSettings } from '../editor/operations';
 import { furnitureViews } from '../scene/furnitureViews';
 import {
   assignPool,
+  FADE,
   lampRooms,
-  nearest,
+  litEmitters,
+  outsideBy,
   POOL_SIZE,
+  priority,
   roomAt,
   roomRange,
   sceneEmitters,
   SHADOW_LAMPS,
+  STEEPEST,
   type Emitter,
   type LampRoom,
 } from './lamps';
@@ -42,9 +46,22 @@ const emitter = (id: string, x: number, roomId = x < 4 ? 'a' : 'b'): Emitter => 
   intensity: 65,
   range: 6,
   roomId,
+  outline: rooms.find((r) => r.id === roomId)!.outline,
 });
 const empty = (n: number): undefined[] => Array.from({ length: n }, () => undefined);
-const everywhere = () => true;
+const ids = (lit: readonly { emitter: Emitter }[]) => lit.map((l) => l.emitter.id);
+const wanted = (emitters: readonly Emitter[], focus: Vec3, slots: number) =>
+  litEmitters(emitters, focus, slots).map((l) => l.emitter);
+
+function seeded(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 describe('the lamp pool', () => {
   it('has 6 lights on a phone and 12 on a desktop, of which 4 cast shadows there and none on a phone', () => {
@@ -52,36 +69,113 @@ describe('the lamp pool', () => {
     expect(SHADOW_LAMPS).toEqual({ phone: 0, desktop: 4 });
   });
 
-  it('assigns the emitters nearest the focus, the nearest to the first lights', () => {
+  it('lights the emitters nearest the focus, the nearest on the first lights', () => {
     const emitters = [emitter('far', 7), emitter('near', 1), emitter('mid', 3)];
-    expect(nearest(emitters, [0, 0, 2]).map((e) => e.id)).toEqual(['near', 'mid', 'far']);
-    expect(assignPool(empty(2), emitters, [0, 0, 2], everywhere)).toEqual(['near', 'mid']);
+    expect(ids(litEmitters(emitters, [0, 0, 2], 3))).toEqual(['near', 'mid', 'far']);
+    expect(assignPool(empty(2), wanted(emitters, [0, 0, 2], 2))).toEqual(['near', 'mid']);
   });
 
   it('never changes its size, and leaves lights without an emitter unassigned', () => {
-    const emitters = [emitter('one', 1)];
-    expect(assignPool(empty(6), emitters, [0, 0, 0], everywhere)).toEqual(['one', ...empty(5)]);
-    expect(assignPool(empty(6), [], [0, 0, 0], everywhere)).toEqual(empty(6));
+    expect(assignPool(empty(6), wanted([emitter('one', 1)], [0, 0, 0], 6))).toEqual([
+      'one',
+      ...empty(5),
+    ]);
+    expect(assignPool(empty(6), wanted([], [0, 0, 0], 6))).toEqual(empty(6));
   });
 
-  it('keeps a lit lamp that is in sight where it is, however the focus moves', () => {
+  it('keeps a lamp on its light while it is lit, and frees the light of one that is not', () => {
     const emitters = [emitter('a1', 1), emitter('a2', 3), emitter('b1', 5), emitter('b2', 7)];
-    const first = assignPool(empty(2), emitters, [0, 0, 2], everywhere);
+    const first = assignPool(empty(2), wanted(emitters, [0, 0, 2], 2));
     expect(first).toEqual(['a1', 'a2']);
-    expect(assignPool(first, emitters, [8, 0, 2], everywhere)).toEqual(['a1', 'a2']);
+    expect(assignPool(first, wanted(emitters, [2.5, 0, 2], 2))).toEqual(['a1', 'a2']);
+    expect(assignPool(first, wanted(emitters, [3.9, 0, 2], 2))).toEqual(['b1', 'a2']);
+    expect(assignPool(first, wanted(emitters, [8, 0, 2], 2))).toEqual(['b2', 'b1']);
+    expect(assignPool(['gone', 'a1'], wanted(emitters.slice(0, 2), [0, 0, 2], 2))).toEqual([
+      'a2',
+      'a1',
+    ]);
   });
 
-  it('reassigns a light only when the room of its emitter is not seen', () => {
-    const emitters = [emitter('a1', 1), emitter('a2', 3), emitter('b1', 5), emitter('b2', 7)];
-    const first = assignPool(empty(2), emitters, [0, 0, 2], everywhere);
-    const inB = (e: Emitter) => e.roomId === 'b';
-    expect(assignPool(first, emitters, [8, 1.6, 2], inB)).toEqual(['b2', 'b1']);
-    expect(assignPool(['a1', undefined], emitters, [0, 0, 2], everywhere)).toEqual(['a1', 'a2']);
+  it('measures how far outside a room a point is, 0 inside it', () => {
+    const outline = rooms[0]!.outline;
+    expect(outsideBy(outline, 2, 2)).toBe(0);
+    expect(outsideBy(outline, 5.5, 2)).toBeCloseTo(1.5, 9);
+    expect(outsideBy(outline, 7, 8)).toBeCloseTo(5, 9);
   });
 
-  it('frees the light of an emitter that is gone', () => {
-    const emitters = [emitter('a1', 1), emitter('a2', 3)];
-    expect(assignPool(['gone', 'a1'], emitters, [0, 0, 2], everywhere)).toEqual(['a2', 'a1']);
+  it('puts the lamps of the room the focus is in before a nearer lamp of the next room', () => {
+    const own = emitter('own', 0.5);
+    const next = emitter('next', 4.5);
+    const focus: Vec3 = [3, 2.25, 2];
+    expect(Math.hypot(4.5 - 3)).toBeLessThan(Math.hypot(0.5 - 3));
+    expect(priority(own, focus)).toBeLessThan(priority(next, focus));
+    expect(ids(litEmitters([next, own], focus, 1))).toEqual(['own']);
+  });
+
+  it('lights every emitter fully while the pool has a light for each', () => {
+    const emitters = [emitter('a1', 1), emitter('a2', 3), emitter('b1', 5)];
+    expect(litEmitters(emitters, [0, 0, 2], 3).map((l) => l.share)).toEqual([1, 1, 1]);
+    expect(litEmitters(emitters, [40, 0, 2], 6).map((l) => l.share)).toEqual([1, 1, 1]);
+  });
+
+  it('dims an emitter to nothing as it comes level with the first emitter left out', () => {
+    const roomless = (id: string, x: number): Emitter => ({
+      id,
+      position: [x, 2.25, 2],
+      color: '#ffffff',
+      intensity: 65,
+      range: 6,
+    });
+    const emitters = [roomless('a1', 1), roomless('a2', 3), roomless('b1', 5), roomless('b2', 7)];
+    const at = (x: number) =>
+      new Map(litEmitters(emitters, [x, 2.25, 2], 2).map((l) => [l.emitter.id, l.share]));
+    const step = (lead: number) => {
+      const t = Math.min(1, Math.max(0, lead / FADE));
+      return t * t * (3 - 2 * t);
+    };
+    expect(at(1).get('a1')).toBe(1);
+    expect(at(2).get('a1')).toBeCloseTo(step(2), 9);
+    expect(at(2.5).get('a1')).toBeCloseTo(step(1), 9);
+    expect(at(2.5).get('a1')).toBeLessThan(0.5);
+    expect(at(2.999).get('a1')).toBeLessThan(0.001);
+    expect([...at(3.001).keys()].sort()).toEqual(['a2', 'b1']);
+    expect(at(3.001).get('b1')).toBeLessThan(0.001);
+    expect(at(3.5).get('b1')).toBeCloseTo(step(1), 9);
+  });
+
+  it('changes no emitter by more than its steepest slope over a step, on either pool, with more emitters than lights', () => {
+    const random = seeded(313);
+    const emitters = Array.from({ length: 23 }, (_, i) =>
+      emitter(`e${String(i).padStart(2, '0')}`, random() * 8),
+    ).map((e) => ({ ...e, position: [e.position[0], 2.25, random() * 4] as Vec3 }));
+    for (const slots of [POOL_SIZE.phone, POOL_SIZE.desktop]) {
+      for (const step of [0.005, 0.025, 0.1]) {
+        let at: Vec3 = [random() * 8, 1.6, random() * 4];
+        let shares = new Map<string, number>();
+        let worst = 0;
+        for (let i = 0; i < 2000; i++) {
+          const turn = random() * 2 * Math.PI;
+          const next: Vec3 = [
+            Math.min(11, Math.max(-3, at[0] + Math.cos(turn) * step)),
+            1.6,
+            Math.min(7, Math.max(-3, at[2] + Math.sin(turn) * step)),
+          ];
+          const moved = Math.hypot(next[0] - at[0], next[2] - at[2]);
+          const now = new Map(
+            litEmitters(emitters, next, slots).map((l) => [l.emitter.id, l.share]),
+          );
+          if (i > 0)
+            for (const e of emitters)
+              worst = Math.max(
+                worst,
+                Math.abs((now.get(e.id) ?? 0) - (shares.get(e.id) ?? 0)) - STEEPEST * moved,
+              );
+          [at, shares] = [next, now];
+        }
+        expect(worst).toBeLessThanOrEqual(1e-9);
+      }
+    }
+    expect(STEEPEST).toBe(3);
   });
 
   it('ends a range at the bounds of the room: its farthest corner', () => {
@@ -136,7 +230,8 @@ describe('the lamps of "Our home"', () => {
     params: { ...p.params },
   }));
   const views = furnitureViews(ctx, items, scene, defaultVisibility(scene));
-  const emitters = sceneEmitters(views, lampRooms(scene));
+  const homeRooms = lampRooms(scene);
+  const emitters = sceneEmitters(views, homeRooms);
 
   it('every light fixture emits, below its ceiling and no farther than its room', () => {
     const emitting = new Set(views.filter((v) => (v.emitters ?? []).length > 0).map((v) => v.id));
@@ -151,6 +246,15 @@ describe('the lamps of "Our home"', () => {
       expect(e.range).toBeGreaterThan(2);
       expect(e.range).toBeLessThanOrEqual(6);
       if (e.roomId === 'souterrain-kitchen') expect(e.range).toBeLessThan(5);
+      const own = homeRooms.find((r) => r.id === e.roomId)!;
+      const farthest = Math.max(
+        ...own.outline.flatMap(([x, z]) =>
+          [own.floor, own.ceiling].map((y) =>
+            Math.hypot(x - e.position[0], y - e.position[1], z - e.position[2]),
+          ),
+        ),
+      );
+      expect(e.range).toBeLessThanOrEqual(farthest + 1e-9);
     }
   });
 
@@ -167,9 +271,17 @@ describe('the lamps of "Our home"', () => {
   });
 
   it('a phone lights at most 6 of them', () => {
-    const lit = assignPool(empty(POOL_SIZE.phone), emitters, [10, -2.6, -8], everywhere);
-    expect(lit.filter((id) => id !== undefined).length).toBe(
-      Math.min(POOL_SIZE.phone, emitters.length),
-    );
+    const lit = litEmitters(emitters, [10, -2.6, -8], POOL_SIZE.phone);
+    expect(lit.length).toBe(Math.min(POOL_SIZE.phone, emitters.length));
+    expect(
+      assignPool(
+        empty(POOL_SIZE.phone),
+        ids(lit).map((id) => emitters.find((e) => e.id === id)!),
+      ).filter((id) => id !== undefined),
+    ).toHaveLength(lit.length);
+  });
+
+  it('knows the room of every lamp, to rank it from outside', () => {
+    for (const e of emitters) expect(e.outline?.length).toBeGreaterThanOrEqual(4);
   });
 });

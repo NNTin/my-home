@@ -256,9 +256,12 @@ reads the figure from a ref every frame.
 
 **Light.** In first person the rooms are lit by their own lamps: the lamp pool (`docs/mobile.md` § Battery and
 heat) gathers around the figure's eyes, and the daylight of the studio environment is lowered to 0.3 under the
-ceiling. A room without a lamp is lit by the **head lamp**, a soft light at the figure's eyes that is off
-wherever the room has a lamp of its own. Through the windows the backdrop is a vertical gradient. Walking from
-room to room moves pool lights only from lamps of rooms the figure is not in, and compiles no shader.
+ceiling. **No light follows the figure:** a room is lit by the daylight that reaches it and by its placed
+fixtures, and a room without a fixture stays as dark as that leaves it. Through the windows the backdrop is a
+vertical gradient. The sun, the environment and the exposure are the same wherever the figure stands. Walking
+from room to room dims the lamps that fall out of the pool and brightens the ones that come in, by where the
+figure is and never by a timer, so nothing switches at a doorway or on the way out of the house, and no shader
+is compiled (`docs/design/realistic-render.md` §6.4).
 
 **Tiers.** Walking moves the view, so in "Automatic" (a phone's default) its frames are fast ones; when the
 figure stops, one beautiful frame refines the view (`docs/mobile.md` § Battery and heat). `walk-smoke.sh` checks
@@ -271,5 +274,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/walk-smoke.sh staging`: the movement pad, the minimap and the stair
 - `$S/compass-smoke.sh staging`: Sensors and Manual with mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, and a reload
+- `$S/light-smoke.sh staging`: the light through an inner door and out of the apartment: the picture's
+  brightness between stops, no light at the eye
 - `$S/mobile-smoke.sh staging`: the phone layout around it (docs/mobile.md)
 - `$S/screenshot.sh staging --viewport 390x844 --path '/?walk=first' --pad 0,-44,3m`

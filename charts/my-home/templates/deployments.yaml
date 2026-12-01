@@ -87,6 +87,8 @@ spec:
           env:
             - name: API_UPSTREAM
               value: "http://{{ .Release.Name }}-api:3000"
+            - name: APP_COMMIT
+              value: {{ .Chart.AppVersion | quote }}
           securityContext: {{ include "my-home.security" . | nindent 12 }}
           resources: {{ toYaml .Values.web.resources | nindent 12 }}
           readinessProbe:

@@ -33,6 +33,11 @@ const data: PerfData = {
   shadowLights: 1,
   litLamps: 6,
   lampChanges: 2,
+  lampOutput: 0,
+  lightsAtEye: 0,
+  sunLight: 1.6,
+  environmentLight: 0.15,
+  exposure: 1,
 };
 
 const PIXEL =

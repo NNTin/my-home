@@ -749,7 +749,9 @@ drawn.
   a desktop**. They are never added or removed. Each frame's pool is assigned to the emitters nearest the
   orbit target by **moving** the lights and setting their colour, intensity and range; a pool light with no
   emitter has intensity 0. The number of lights the shaders see therefore never changes (§4.5). In a view
-  from inside a room (eye level, walking in first person) the pool gathers around the eye instead.
+  from inside a room (eye level, walking in first person) the pool gathers around the eye instead. The pool
+  is the only artificial light: every lit pool light is at a placed fixture's emitter, and none is at the
+  viewer.
 - **The same lamps in both tiers.** Fast and beautiful frames light the same emitters at the same intensity,
   so a view does not change brightness when it settles into a refined frame.
 - **Lamp shadows depend on the device, not the tier.** On a desktop, 4 pool lights cast shadows, in fast and
@@ -761,18 +763,30 @@ drawn.
 - **A phone never draws a lamp shadow,** in any tier and any setting. The sun's is its only shadow map
   (§10.1). Its refined `auto` frame and "Always beautiful" add ambient occlusion, anti-aliasing and the wider
   sun-shadow filter, and nothing that casts a shadow.
-- **Reassignment is hidden.** When the nearest emitters change (orbiting to another room, walking), lights are
-  reassigned only while their intensity is 0 or their room is not visible, so no lamp visibly jumps. In an
-  orbit view every room that is drawn counts as visible; in a view from inside, only the room the eye is in.
-  A pool that is full of lamps in view therefore stays as it is.
-- **No leaking:** an emitter's range ends at the bounds of its room, so an unshadowed lamp does not light the
-  far side of a wall. The range is the distance to the room's farthest corner, or the type's own range when
+- **A lamp fades by position, never by time (D118).** Each emitter has a priority that is continuous in the
+  focus: its distance, plus `ROOM_BIAS` (2) times the distance from the focus to the emitter's room on the plan
+  (0 inside it), so a room's own lamps come before a nearer lamp behind a wall, without a jump at the doorway.
+  The pool lights the emitters that come first. With more emitters than lights, an emitter's share of its
+  intensity is a smooth step of how far its priority is ahead of the first emitter left out, over `FADE` (3 m):
+  1 when it is that far ahead, 0 when they are level. A light therefore changes its emitter only while both
+  are dark, and a step of a metre changes no share by more than `STEEPEST` (3: at most 0.075 in a frame of
+  walking at 60 frames a second). With a light for every emitter, every share is 1. The share is a function
+  of the focus alone: the same in both tiers, the same after a step out and back, and nothing to animate once
+  the view rests. A light keeps its emitter while that emitter is lit, so the four that cast shadows stay with
+  theirs. The bias and the fade are a trade: a stronger bias or a shorter fade keeps more of a room's own
+  lamps at full light, and makes the lamps of the next room come up faster on the way to its door.
+- **Little leaking:** an emitter's range ends at the bounds of its room, so an unshadowed lamp does not light
+  far beyond a wall. The range is the distance to the room's farthest corner, or the type's own range when
   that is shorter: a lamp lights its whole room and nothing beyond that distance. A range is a sphere and a
   room is not, so behind a wall nearer than that corner an unshadowed lamp still lights a strip of the next
-  room, fading to nothing at the range (D29).
-- **Walk mode's head lamp goes** once the room the figure stands in has an emitter; it stays as the fallback in
-  rooms without one, as one more fixed pool light at intensity 0 elsewhere. "View from here" is lit the same
-  way, at the photo's pose.
+  room, fading to nothing at the range (D29). On a phone, where no lamp casts a shadow, that strip is the
+  only light of a fixture that reaches a neighbouring room through a wall; containing it would take a shadow
+  or a shader of its own, which the budgets of §10.1 exclude.
+- **No light at the viewer (D118).** Walk mode once had a head lamp, a light at the figure's eyes in a room
+  without an emitter; it also came on outdoors, and it switched at every such boundary. It is gone, with
+  nothing in its place: a room is lit by the daylight that reaches it and by its fixtures, so every room that
+  is modelled inside has a placed fixture (`data/homes`). "View from here" is lit the same way, at the
+  photo's pose. The sun, the environment and the exposure of a view do not depend on where the viewer is.
 
 ### 6.5 The seam for time of day
 
@@ -1115,7 +1129,9 @@ and while walking it stands clear of the walk controls.
 - Quality: the setting resolves in the order of §3.2; the governor's states follow §3.5 with a fake clock.
 - Lamps: the pool of §6.4 for each device: a fixed size, unassigned lights at intensity 0, the nearest
   emitters assigned by moving lights, the same assignment in fast and beautiful, shadow casters fixed (none on
-  a phone, 4 on a desktop), and a range that ends at the emitter's room.
+  a phone, 4 on a desktop), and a range that ends at the emitter's room. No light but the sun and the pool,
+  none at the eye in a lit room, a room without a lamp or outdoors; a step changes no lamp by more than its
+  slope, and a light changes hands only while dark, with more emitters than lights on either pool.
 - Textures: the loader requests one size per device and never the other; a failed file leaves the tint.
 - The governor ignores a frame that compiled when it judges frame times.
 - Web tests never load a texture and never need WebGL, as today.
@@ -1498,6 +1514,7 @@ All seven proposed defaults were accepted.
 | D115 | If the denoised eye view is not clean within 60 s on the owner's desktop, the gate's eye view moves to a room with a lamp of its own (corridor or kitchen)                                 | Decided with D114, before the next run: the stair hall has no lamp, and its light comes through a doorway after two bounces, a path tracer's worst case. The stair hall is then documented as slower; nothing is prepared for it                                                                                                                                       |
 | D116 | `oidn-webgpu` 0.6.1, pinned; the weights are files in git (`render-mode/weights/`, Apache-2.0); `render-denoise` may be 781 kB, its code gzipped and the small weights as sent             | Measured 678.8 kB: 37.3 kB of code and 641.5 kB of weights, plus 15 % room (the owner's approval). The server does not gzip the weights (they gain 7 %): they are counted as downloaded. The default weights (1.84 MB) are the measuring page's `&weights=default` only. Upstream `RenderKit/oidn-weights` at `28883d1`                                                |
 | D117 | Denoising at a checkpoint moves the library's sample target from one checkpoint to the next; the tracer waits while a pass runs                                                            | The library denoises only once every pixel has its target, and keeps the samples when the target is raised. Each checkpoint then has exactly its samples, and the gate's times include the passes, as the still's do. The raw image for the measuring page is the tracer's with its denoiser set aside for one presentation                                            |
+| D118 | No light at the viewer; a pool lamp's intensity is a smooth function of the focus's position, 0 where it loses its light                                                                   | The head lamp lit every room without an emitter and the outdoors, and switched at each boundary. Swapping the nearest lamps at full intensity pops likewise with more emitters than lights. A fade over time keeps drawing after the view rests and differs by frame rate; a function of position has no state and is tested exactly                                   |
 
 ## 14. Open questions
 

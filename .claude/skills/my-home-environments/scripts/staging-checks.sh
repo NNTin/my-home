@@ -6,21 +6,26 @@ source "$script_dir/lib.sh"
 
 usage_text() {
   cat <<'USAGE'
-staging-checks.sh <walk|camera|compass|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]
+staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]
 
 One of the browser checks of a pull request on staging, as CI runs them after the deploy (the `staging-checks`
 job of .github/workflows/ci.yml). Read-only. Staging is shared and the latest deploy wins, so the check only
-counts when staging ran <commit> (the full sha) before and after it:
+counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
+the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page
+is served beside the new api. Before the check the script waits for both, at most STAGING_SETTLE_TRIES (60)
+times STAGING_SETTLE_SLEEP (5) seconds:
   walk         walk-smoke.sh
   camera       camera-smoke.sh (taking a photo in walk mode on a phone, with a fake camera; nothing is stored)
   compass      compass-smoke.sh (Sensors and Manual with mocked sensor events; nothing is stored)
+  light        light-smoke.sh (walking through an inner door and out of the apartment, on a phone and a desktop
+               screen: the picture's brightness and the light state at every stop)
   mobile       mobile-smoke.sh (phone layout, frame loop and budgets, named views, section, "Save image")
   catalog      catalog-smoke.sh (the catalogue, every piece page in 3D with its dimensions, sections, thumbnails,
                the playground; its screenshots can show photos and stay on the runner)
   visual-diff  visual-diff.sh shoot, twice, and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
---shard I/N runs one shard of mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
+--shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
 The canvas shots and the smoke's screenshot go to DIR (default: a new temp directory), and the result and name
 of every check to DIR/<check>.names; with GITHUB_STEP_SUMMARY set, the result is appended to it as Markdown.
@@ -53,7 +58,7 @@ while [[ $# -gt 0 ]]; do
   shift 2
 done
 case "$check" in
-  walk | camera | compass | mobile | catalog | visual-diff) ;;
+  walk | camera | compass | light | mobile | catalog | visual-diff) ;;
   *) usage ;;
 esac
 if [[ -n $shard ]]; then
@@ -82,13 +87,25 @@ deployed() {
   "$site_curl" staging /api/health/live | jq -r '.commit // empty'
 }
 
+page_commit() {
+  "$site_curl" staging /commit.txt | tr -d '[:space:]' | cut -c1-64
+}
+
+settle_tries=${STAGING_SETTLE_TRIES:-60}
+settle_sleep=${STAGING_SETTLE_SLEEP:-5}
+
 same_commit() {
-  local now
-  now=$(deployed) || now=
-  [[ $now == "$commit" ]] && return 0
-  printf '### %s on staging: not counted\n\nStaging ran %s %s the check, not %s: another deploy came first. Run the job again once this commit is deployed.\n' \
-    "$name" "${now:-an unknown commit}" "$1" "$commit" | summary
-  warn "staging runs ${now:-unknown} $1 the check, not $commit: another deploy came first, run it again"
+  local now page tries=1 try
+  [[ $1 != before ]] || tries=$settle_tries
+  for ((try = 1; try <= tries; try++)); do
+    now=$(deployed) || now=
+    page=$(page_commit) || page=
+    [[ $now == "$commit" && $page == "$commit" ]] && return 0
+    ((try == tries)) || sleep "$settle_sleep"
+  done
+  printf '### %s on staging: not counted\n\nStaging ran %s (its page: %s) %s the check, not %s: another deploy came first. Run the job again once this commit is deployed.\n' \
+    "$name" "${now:-an unknown commit}" "${page:-unknown}" "$1" "$commit" | summary
+  warn "staging runs ${now:-unknown} (its page: ${page:-unknown}) $1 the check, not $commit: another deploy came first, run it again"
   exit 6
 }
 
@@ -120,6 +137,7 @@ case "$check" in
   walk) "$checks_dir/walk-smoke.sh" staging --out "$out/walk.png" >"$log" 2>&1 || status=$? ;;
   camera) "$checks_dir/camera-smoke.sh" staging --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
   compass) "$checks_dir/compass-smoke.sh" staging --out "$out/compass.png" >"$log" 2>&1 || status=$? ;;
+  light) "$checks_dir/light-smoke.sh" staging "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   mobile) "$checks_dir/mobile-smoke.sh" staging --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   catalog)
     SITE_TOKEN_MIN_TTL=${SITE_TOKEN_MIN_TTL:-2700} \

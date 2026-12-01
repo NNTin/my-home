@@ -33,7 +33,7 @@ export function lampRooms(scene: Pick<HomeScene, 'roomFloors' | 'levels'>): Lamp
   });
 }
 
-function inside(outline: Vec2[], x: number, z: number): boolean {
+function inside(outline: readonly Vec2[], x: number, z: number): boolean {
   let within = false;
   for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
     const [xi, zi] = outline[i]!;
@@ -53,6 +53,7 @@ export interface Emitter {
   intensity: number;
   range: number;
   roomId?: string;
+  outline?: readonly Vec2[];
 }
 
 export function roomRange(position: Vec3, range: number, room: LampRoom | undefined): number {
@@ -94,35 +95,64 @@ export function sceneEmitters(
         color: e.color,
         intensity: e.intensity,
         range: roomRange(position, e.range, room),
-        ...(room && { roomId: room.id }),
+        ...(room && { roomId: room.id, outline: room.outline }),
       };
     }),
   );
 }
 
-const distance2 = (a: Vec3, b: Vec3) =>
-  (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+export const ROOM_BIAS = 2;
+export const FADE = 3;
+export const STEEPEST = (1.5 * 2 * (1 + ROOM_BIAS)) / FADE;
 
-export function nearest(emitters: readonly Emitter[], focus: Vec3): Emitter[] {
-  return [...emitters].sort(
-    (a, b) => distance2(a.position, focus) - distance2(b.position, focus) || (a.id < b.id ? -1 : 1),
+function toSegment([ax, az]: Vec2, [bx, bz]: Vec2, x: number, z: number): number {
+  const [dx, dz] = [bx - ax, bz - az];
+  const along = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1);
+  const t = Math.min(1, Math.max(0, along));
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+}
+
+export function outsideBy(outline: readonly Vec2[], x: number, z: number): number {
+  if (outline.length < 3 || inside(outline, x, z)) return 0;
+  return outline.reduce(
+    (least, corner, i) =>
+      Math.min(least, toSegment(corner, outline[(i + 1) % outline.length]!, x, z)),
+    Infinity,
   );
+}
+
+export function priority(emitter: Emitter, [x, y, z]: Vec3): number {
+  const [ex, ey, ez] = emitter.position;
+  const away = emitter.outline ? outsideBy(emitter.outline, x, z) : 0;
+  return Math.hypot(ex - x, ey - y, ez - z) + ROOM_BIAS * away;
+}
+
+const smooth = (t: number) => {
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
+};
+
+export interface Lit {
+  emitter: Emitter;
+  share: number;
+}
+
+export function litEmitters(emitters: readonly Emitter[], focus: Vec3, slots: number): Lit[] {
+  const ranked = emitters
+    .map((emitter) => ({ emitter, key: priority(emitter, focus) }))
+    .sort((a, b) => a.key - b.key || (a.emitter.id < b.emitter.id ? -1 : 1));
+  const cut = ranked[slots]?.key ?? Infinity;
+  return ranked
+    .slice(0, slots)
+    .map(({ emitter, key }) => ({ emitter, share: smooth((cut - key) / FADE) }));
 }
 
 export function assignPool(
   previous: readonly (string | undefined)[],
-  emitters: readonly Emitter[],
-  focus: Vec3,
-  inSight: (emitter: Emitter) => boolean,
+  wanted: readonly Emitter[],
 ): (string | undefined)[] {
-  const byId = new Map(emitters.map((e) => [e.id, e]));
-  const wanted = nearest(emitters, focus).slice(0, previous.length);
   const wantedIds = new Set(wanted.map((e) => e.id));
-  const next = previous.map((id) => {
-    const emitter = id === undefined ? undefined : byId.get(id);
-    if (!emitter) return undefined;
-    return wantedIds.has(emitter.id) || inSight(emitter) ? emitter.id : undefined;
-  });
+  const next = previous.map((id) => (id !== undefined && wantedIds.has(id) ? id : undefined));
   const held = new Set(next);
   for (const emitter of wanted) {
     if (held.has(emitter.id)) continue;
