@@ -25,6 +25,8 @@ capabilities:
   value: production
 - name: APP_COMMIT
   value: {{ .Chart.AppVersion | quote }}
+- name: APP_RELEASE
+  value: {{ .Chart.Version | quote }}
 - name: LOG_LEVEL
   value: {{ .Values.api.logLevel | quote }}
 - name: MIGRATE_ON_START

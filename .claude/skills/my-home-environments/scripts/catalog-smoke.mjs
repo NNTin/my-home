@@ -5,7 +5,7 @@ import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { reacted, settled, until } from './waits.mjs';
+import { chunkLoaded, reacted, settled, until } from './waits.mjs';
 
 const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
 const { chromium } = require('playwright');
@@ -86,6 +86,29 @@ async function laidOut(page, { width }) {
 const restedForShot = (page) =>
   settled(page).catch((error) => console.log(`warning: ${redact(error.message)}`));
 
+async function whatThePageShows(page, errors, failed) {
+  const shown = await page
+    .evaluate(
+      (scene) => ({
+        text: document.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 160),
+        canvases: document.querySelectorAll(scene).length,
+        views: document.querySelectorAll('.piece-views').length,
+        states: Object.fromEntries(
+          [...document.documentElement.attributes]
+            .filter(({ name }) => name.startsWith('data-app-'))
+            .map(({ name, value }) => [name.slice('data-app-'.length), value]),
+        ),
+      }),
+      SCENE,
+    )
+    .then(
+      (read) => JSON.stringify(read),
+      (error) => `unreadable (${error.message.split('\n')[0]})`,
+    );
+  const list = (items) => items.slice(0, 5).map(redact).join(' | ') || 'none';
+  return `the page shows ${shown}; errors: ${list(errors)}; failed requests: ${list(failed)}`;
+}
+
 const viewSwitch = (p, name) =>
   p
     .getByRole('radio', { name, exact: true })
@@ -148,11 +171,17 @@ async function smoke(out, homeId) {
           }
         });
         const errors = [];
+        const failed = [];
+        page.on('requestfailed', (request) => {
+          const url = new URL(request.url());
+          if (url.host === host && request.method() === 'GET')
+            failed.push(`${url.pathname} ${request.failure()?.errorText ?? 'failed'}`);
+        });
         page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
         page.on('console', (message) => {
           if (message.type() === 'error') errors.push(`console: ${message.text()}`);
         });
-        return { context, page, errors };
+        return { context, page, errors, failed };
       };
       const press = (locator) => (device.hasTouch ? locator.tap() : locator.click());
       const path = (page) => new URL(page.url()).pathname;
@@ -623,13 +652,31 @@ async function smoke(out, homeId) {
       const shot = (name) =>
         out.replace(/\.png$/, `-${name}${device.hasTouch ? '-phone' : ''}.png`);
       for (const { id, href } of types.filter((t) => runs(`${label}/piece/${t.id}`))) {
+        const seen = { errors: pages.errors.length, failed: pages.failed.length };
+        const unseen = () =>
+          whatThePageShows(p, pages.errors.slice(seen.errors), pages.failed.slice(seen.failed));
         await p.goto(at(href), { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
         await p.locator('h1').waitFor({ timeout: TIMEOUT.APPEARS });
-        const canvas = await p
-          .locator('.piece-viewport canvas')
-          .waitFor({ timeout: TIMEOUT.APPEARS })
-          .then(() => true)
-          .catch(() => false);
+        const unloaded = await chunkLoaded(p, 'piece-page').then(
+          () => undefined,
+          (error) => redact(error.message),
+        );
+        const canvas =
+          unloaded === undefined &&
+          (await p
+            .locator('.piece-viewport canvas')
+            .waitFor({ timeout: TIMEOUT.APPEARS })
+            .then(() => true)
+            .catch(() => false));
+        if (!canvas) {
+          check(
+            `${label}: ${id} draws in 3D with dimensions in cm`,
+            false,
+            `no canvas; ${[unloaded, await unseen()].filter(Boolean).join('; ')}`,
+          );
+          lap(`${label}/piece/${id}`);
+          continue;
+        }
         const labels = await p
           .locator('.dimension-label')
           .first()
@@ -644,7 +691,7 @@ async function smoke(out, homeId) {
             labels.every((t) => cm.test(t.trim())) &&
             listed.length >= labels.length &&
             listed.every((t) => cm.test(t.trim())),
-          `${canvas ? SCENE : 'no canvas'}; ${labels.join(', ')}`,
+          `${SCENE}; ${labels.join(', ')}`,
         );
         if (id.startsWith('garden.')) {
           const text = (
@@ -719,9 +766,28 @@ async function smoke(out, homeId) {
         if (id.startsWith('window.') || id.startsWith('door.') || id.startsWith('gate.')) {
           if (!device.hasTouch && id === 'window.casement')
             await p.screenshot({ path: shot('window') });
-          await press(viewSwitch(p, 'Section'));
+          const section = viewSwitch(p, 'Section');
+          const switchShown = await section
+            .waitFor({ timeout: TIMEOUT.REACTS })
+            .then(() => true)
+            .catch(() => false);
+          if (!switchShown) {
+            check(
+              `${label}: ${id} has its section`,
+              false,
+              `no Section control; ${await unseen()}`,
+            );
+            lap(`${label}/piece/${id}`);
+            continue;
+          }
+          await press(section);
           const svg = p.locator('svg.section');
-          await svg.waitFor({ timeout: TIMEOUT.REACTS }).catch(() => {});
+          const drawnAfter = Date.now();
+          const svgShown = await svg
+            .waitFor({ timeout: TIMEOUT.REACTS })
+            .then(() => true)
+            .catch(() => false);
+          const svgWaited = Date.now() - drawnAfter;
           const roles = await svg
             .locator('rect[data-role]')
             .evaluateAll((rects) => rects.map((r) => r.dataset.role));
@@ -738,7 +804,7 @@ async function smoke(out, homeId) {
             ok &&
               (!wall || roles.includes('wall')) &&
               sectionLabels.every((t) => cm.test(t.trim())),
-            `${[...new Set(roles)].join(', ')}; ${sectionLabels.join(', ')}`,
+            `${[...new Set(roles)].join(', ')}; ${sectionLabels.join(', ')}${svgShown ? '' : `; the section drawing was not visible after ${svgWaited} ms`}`,
           );
           if (!device.hasTouch && id === 'window.casement')
             await p.screenshot({ path: shot('window-section') });

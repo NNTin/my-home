@@ -72,6 +72,16 @@
   min-height: 11rem;
 }
 
+.piece-viewport-failed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+}
+
 .inspector-canvas {
   position: absolute !important;
   inset: 0;
