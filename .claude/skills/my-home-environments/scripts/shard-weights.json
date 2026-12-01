@@ -132,9 +132,9 @@
     "eye-beautiful": 47.8
   },
   "light": {
-    "phone/inside": 180,
-    "phone/outside": 110,
-    "desktop/inside": 290,
-    "desktop/outside": 290
+    "phone/inside": 225.8,
+    "phone/outside": 84.1,
+    "desktop/inside": 109.2,
+    "desktop/outside": 37.2
   }
 }

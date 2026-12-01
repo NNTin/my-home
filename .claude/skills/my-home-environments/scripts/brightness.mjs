@@ -1,7 +1,15 @@
 export const STEP = 0.25;
 export const BASE = 0.02;
-export const SLOPE = 2;
-export const NEAR_DOOR = 0.15;
+export const SLOPE = 1;
+export const NEAR_DOOR = 0.1;
+export const SHORT_STRIDE = 0.04;
+export const STRIDE = 0.12;
+
+export function mostStops(from, to) {
+  const [low, high] = [Math.min(from, to), Math.max(from, to)];
+  const near = Math.max(0, Math.min(high, NEAR_DOOR) - Math.max(low, -NEAR_DOOR));
+  return Math.ceil(near / SHORT_STRIDE) + Math.ceil((high - low - near) / STRIDE) + 2;
+}
 
 export const allowed = (apart) => BASE + SLOPE * apart;
 export const BEFORE_DOOR = 0.9;

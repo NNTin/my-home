@@ -9,10 +9,13 @@ import {
   doorRoutes,
   findings,
   meanLuminance,
+  mostStops,
   NEAR_DOOR,
   pastDoor,
+  SHORT_STRIDE,
   SLOPE,
   STEP,
+  STRIDE,
 } from './brightness.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
@@ -33,12 +36,9 @@ const redact = (text) => {
 
 const failures = [];
 const QUIET_MS = 1500;
-const STRIDE = 0.12;
-const SHORT_STRIDE = 0.01;
 const PUSH = 8;
 const GENTLE_PUSH = 6;
 const ARRIVED = 0.1;
-const MOST_STOPS = 40;
 const SESSION_KEY = 'my-home.walk.session';
 const DEVICES = {
   phone: {
@@ -224,7 +224,8 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
       const way = Math.sign(-push);
       const left = (at) => (metres - pastDoor(route, [at.x, at.z])) * way;
       let at = stops.at(-1);
-      while (left(at) > SHORT_STRIDE && stops.length < MOST_STOPS) {
+      const most = stops.length + mostStops(pastDoor(route, [at.x, at.z]), metres);
+      while (left(at) > SHORT_STRIDE / 2 && stops.length < most) {
         await stride(push, at);
         const now = await sample();
         if (left(now) >= left(at)) break;

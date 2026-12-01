@@ -9,7 +9,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const { allowed, atDoor, BASE, SLOPE, STEP, crossed, daylightKnown, doorRoutes, findings, meanLuminance, pastDoor } =
+const {
+  allowed, atDoor, BASE, SLOPE, STEP, crossed, daylightKnown, doorRoutes, findings, meanLuminance, mostStops,
+  NEAR_DOOR, pastDoor, SHORT_STRIDE, STRIDE,
+} =
   await import(
   pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'brightness.mjs')).href
 );
@@ -25,12 +28,12 @@ const light = { sunLight: 1.6, environmentLight: 0.15, exposure: 1, lightsAtEye:
 const walk = (luminances, each = 0.15, state = light) =>
   luminances.map((luminance, i) => ({ x: i * each, z: 2, luminance, light: state }));
 
-check('between two stops the brightness may change by 0.02 plus 2 a metre, at most 0.25 m apart', () => {
+check('between two stops the brightness may change by 0.02 plus 1 a metre, at most 0.25 m apart', () => {
   assert.equal(BASE, 0.02);
-  assert.equal(SLOPE, 2);
+  assert.equal(SLOPE, 1);
   assert.equal(STEP, 0.25);
-  assert.ok(Math.abs(allowed(0.03) - 0.08) < 1e-12);
-  assert.ok(Math.abs(allowed(0.2) - 0.42) < 1e-12);
+  assert.ok(Math.abs(allowed(0.04) - 0.06) < 1e-12);
+  assert.ok(Math.abs(allowed(0.2) - 0.22) < 1e-12);
 });
 
 check('a walk whose picture changes slowly passes', () => {
@@ -44,6 +47,10 @@ check('the steepest stops of a real walk toward a door pass: the picture changes
     [0.35, 0.446, 0.19],
     [0.289, 0.219, 0.19],
     [0.407, 0.462, 0.18],
+    [0.234, 0.273, 0.12],
+    [0.354, 0.379, 0.12],
+    [0.303, 0.308, 0.03],
+    [0.313, 0.317, 0.02],
   ];
   for (const [from, to, apart] of real) assert.deepEqual(findings(walk([from, to], apart)), []);
 });
@@ -52,7 +59,7 @@ check('a light that switches on over a short stride fails, and the finding says 
   const found = findings(walk([0.3, 0.31, 0.31, 0.52, 0.53, 0.53], 0.03));
   assert.equal(found.length, 1);
   assert.match(found[0], /from 0\.310 to 0\.520 between \(0\.06, 2\.00\) and \(0\.09, 2\.00\)/);
-  assert.match(found[0], /0\.030 m apart: a change of 0\.210, more than 0\.080/);
+  assert.match(found[0], /0\.030 m apart: a change of 0\.210, more than 0\.050/);
 });
 
 check('it fails when it switches off again on the way back, too', () => {
@@ -60,9 +67,10 @@ check('it fails when it switches off again on the way back, too', () => {
 });
 
 check('the same switch does not shrink with the step: the shorter the stride, the less is allowed', () => {
-  assert.equal(findings(walk([0.3, 0.45], 0.05)).length, 1);
+  assert.equal(findings(walk([0.3, 0.45], 0.1)).length, 1);
+  assert.equal(findings(walk([0.3, 0.45], 0.04)).length, 1);
   assert.equal(findings(walk([0.3, 0.45], 0.01)).length, 1);
-  assert.deepEqual(findings(walk([0.3, 0.45], 0.1)), []);
+  assert.deepEqual(findings(walk([0.3, 0.45], 0.2)), []);
 });
 
 check('a change just inside what the step allows passes, one just outside fails', () => {
@@ -150,6 +158,28 @@ check('a point is measured from the door along the route, and found again from t
     }
     assert.equal(crossed(route, [-0.1, 0.1].map((m) => atDoor(route, m)).map(([x, z]) => ({ x, z }))), 1);
   }
+});
+
+check('a leg has a cap of stops that its strides cannot exceed, and a walk stays short', () => {
+  assert.equal(SHORT_STRIDE, 0.04);
+  assert.equal(STRIDE, 0.12);
+  assert.equal(NEAR_DOOR, 0.1);
+  const strides = (from, to) => {
+    let [at, count] = [from, 0];
+    const way = Math.sign(to - from);
+    while ((to - at) * way > SHORT_STRIDE / 2) {
+      at += way * (Math.abs(at) < NEAR_DOOR ? SHORT_STRIDE : STRIDE);
+      count += 1;
+    }
+    return count;
+  };
+  for (const [from, to] of [[-0.35, 0.3], [0.3, -0.1], [-0.06, 0.06], [-0.9, 1.2], [0.05, 0.06]]) {
+    assert.ok(strides(from, to) <= mostStops(from, to), `${from} to ${to}`);
+    assert.equal(mostStops(from, to), mostStops(to, from));
+  }
+  assert.equal(mostStops(-0.35, 0.3), 11);
+  assert.equal(mostStops(0.3, -0.1), 9);
+  assert.ok(1 + mostStops(-0.35, 0.3) + mostStops(0.3, -0.1) <= 21);
 });
 
 check('a home without an apartment door has no route', () => {
