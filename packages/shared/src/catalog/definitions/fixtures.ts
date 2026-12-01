@@ -31,6 +31,36 @@ export const downlight = defineType({
   },
 });
 
+export const ceilingLight = defineType({
+  id: 'fixture.ceiling-light',
+  kind: 'fixtures',
+  family: 'fixture',
+  name: 'Ceiling light',
+  description: 'Round ceiling light on the surface: a flat base and an opal shade under it.',
+  icon: '💡',
+  category: 'Lighting',
+  placement: 'floor',
+  mounting: 'ceiling',
+  params: {
+    shadeColor: color('Shade colour', '#f7f4ec'),
+    diameter: length('Diameter', 0.35, 0.2, 0.6),
+    light: choice('Light colour', {
+      warm: 'Warm white (2700 K)',
+      neutral: 'Neutral white (4000 K)',
+      daylight: 'Daylight (6500 K)',
+    }),
+    height: fixedLength('Height', 0.09),
+    baseColor: color('Base colour', '#f4f4f1', 'design'),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'ellipse',
+  allowance: {
+    below: 0.09,
+    emitter: 0.3,
+    why: 'The whole light hangs under the ceiling, and its light lower still, to light the ceiling around it softly.',
+  },
+});
+
 export const radiator = defineType({
   id: 'fixture.radiator',
   kind: 'fixtures',
@@ -61,4 +91,4 @@ export const radiator = defineType({
   },
 });
 
-export const fixtures = [downlight, radiator];
+export const fixtures = [downlight, ceilingLight, radiator];

@@ -166,6 +166,7 @@ describe('furniture types', () => {
       'kitchen.tall-cabinet',
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
+      'fixture.ceiling-light',
       'fixture.downlight',
       'furniture.rug',
       'furniture.sofa',

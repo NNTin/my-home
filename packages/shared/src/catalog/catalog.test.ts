@@ -63,6 +63,7 @@ describe('catalog', () => {
       'bath.vanity',
       'bath.ledge',
       'fixture.downlight',
+      'fixture.ceiling-light',
       'fixture.radiator',
       'garden.pergola',
       'garden.table',
@@ -220,6 +221,7 @@ describe('catalog', () => {
       'bath.vanity': ['color', 'width', 'depth', 'height', 'drawers'],
       'bath.ledge': ['color', 'topColor', 'width', 'depth', 'height'],
       'fixture.downlight': ['trimColor', 'diameter', 'light'],
+      'fixture.ceiling-light': ['shadeColor', 'diameter', 'light'],
       'fixture.radiator': ['color', 'width', 'height', 'depth', 'valveSide'],
       'garden.pergola': [
         'woodColor',
@@ -272,6 +274,7 @@ describe('catalog', () => {
       'bath.vanity': ['wall', 0.3],
       'appliance.satellite-dish': ['wall', 2.4],
       'fixture.downlight': ['ceiling', undefined],
+      'fixture.ceiling-light': ['ceiling', undefined],
       'fixture.radiator': ['wall', 0.1],
     });
     expect(mountingsFor(type('furniture.shoe-cabinet'))).toEqual(['floor', 'wall']);

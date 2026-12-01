@@ -70,7 +70,7 @@ describe('catalogSections', () => {
     ]);
     expect(sections[2]!.groups.map((g) => [g.name, g.types.map((t) => t.id)])).toEqual([
       ['Heating', ['fixture.radiator']],
-      ['Lighting', ['fixture.downlight']],
+      ['Lighting', ['fixture.ceiling-light', 'fixture.downlight']],
     ]);
     expect(sections[3]!.groups.map((g) => [g.name, g.types.map((t) => t.name)])).toEqual([
       ['Garden', ['Bird house', 'Wheelie bin']],

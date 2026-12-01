@@ -40,6 +40,7 @@ const MOUNTED_TYPES = {
     mounting: /^Stands on the floor\.$/,
   },
   'fixture.downlight': { kind: 'fixtures', mounting: /^Fixed to the ceiling\.$/ },
+  'fixture.ceiling-light': { kind: 'fixtures', mounting: /^Fixed to the ceiling\.$/ },
   'fixture.radiator': { kind: 'fixtures', mounting: /^Hangs on a wall, its bottom 10\.0 cm/ },
 };
 
