@@ -1,5 +1,4 @@
-const TYPE_ID =
-  /^(window|door|gate|furniture|kitchen|appliance|bath|fixture|garden)\.[a-z][a-z-]*$/;
+export const TYPE_ID = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 const CONDITIONS = new Set(['skipIf', 'runIf', 'skip', 'only', 'todo', 'fails']);
 const NARROWED = /\.(filter|slice|splice|find|at)\(/;
 const ALLOWANCE =

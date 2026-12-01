@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { TYPE_ID } from './every-type.mjs';
 import { linting } from './testing.mjs';
 
 const lint = linting('every-type');
@@ -56,6 +57,34 @@ describe('pieces/every-type', () => {
   it('fails a test over a part of the catalogue', () => {
     const messages = lint(A_TEST_OVER_PART_OF_THE_CATALOGUE, TEST);
     assert.equal(messages.filter((m) => /not over a part of it/.test(m)).length, 2);
+  });
+
+  it('reads a type id as the catalogue does: any family, digits in the name', () => {
+    const ids = fileURLToPath(
+      new URL('../../../packages/shared/src/catalog/ids.ts', import.meta.url),
+    );
+    assert.ok(readFileSync(ids, 'utf8').includes(`.regex(${TYPE_ID}`), 'the grammar of TypeId');
+    const support = `${web}/test/pieces/cases.ts`;
+    for (const id of ['furniture.shelf-2', 'bath.wc2', 'lamp.floor', 'k2.so-4']) {
+      const messages = lint(`const only = '${id}';`, support);
+      assert.equal(messages.length, 1, id);
+      assert.ok(messages[0].startsWith(`"${id}" is named in the property test`), id);
+    }
+    assert.ok(lint('const only = `lamp.floor`;', support)[0].startsWith('"lamp.floor" is named'));
+    for (const text of [
+      'default',
+      'Furniture.bed',
+      'furniture',
+      'a.b.c',
+      '.bed',
+      'corner seed 3',
+      '1.5',
+    ])
+      assert.deepEqual(
+        lint(`describe.each(catalog.types)('%s', () => {}); const text = '${text}';`, TEST),
+        [],
+        text,
+      );
   });
 
   it('passes the property test and its support as they are', () => {
