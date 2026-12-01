@@ -25,7 +25,7 @@ times STAGING_SETTLE_SLEEP (5) seconds:
   visual-diff  visual-diff.sh shoot, twice, and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
---shard I/N runs one shard of mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
+--shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
 The canvas shots and the smoke's screenshot go to DIR (default: a new temp directory), and the result and name
 of every check to DIR/<check>.names; with GITHUB_STEP_SUMMARY set, the result is appended to it as Markdown.
@@ -62,7 +62,7 @@ case "$check" in
   *) usage ;;
 esac
 if [[ -n $shard ]]; then
-  [[ $check != walk && $check != camera && $check != compass && $check != light ]] || die "$check is not sharded"
+  [[ $check != walk && $check != camera && $check != compass ]] || die "$check is not sharded"
   if ! [[ $shard =~ ^([0-9]+)/([0-9]+)$ ]] || ((BASH_REMATCH[1] < 1 || BASH_REMATCH[1] > BASH_REMATCH[2])); then
     die "--shard must be I/N with 1 <= I <= N, e.g. 2/4"
   fi
@@ -137,10 +137,7 @@ case "$check" in
   walk) "$checks_dir/walk-smoke.sh" staging --out "$out/walk.png" >"$log" 2>&1 || status=$? ;;
   camera) "$checks_dir/camera-smoke.sh" staging --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
   compass) "$checks_dir/compass-smoke.sh" staging --out "$out/compass.png" >"$log" 2>&1 || status=$? ;;
-  light)
-    SITE_TOKEN_MIN_TTL=${SITE_TOKEN_MIN_TTL:-2700} \
-      "$checks_dir/light-smoke.sh" staging >"$log" 2>&1 || status=$?
-    ;;
+  light) "$checks_dir/light-smoke.sh" staging "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   mobile) "$checks_dir/mobile-smoke.sh" staging --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   catalog)
     SITE_TOKEN_MIN_TTL=${SITE_TOKEN_MIN_TTL:-2700} \

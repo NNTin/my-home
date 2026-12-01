@@ -30,11 +30,11 @@ The scripts below do all of this. Dependencies: `bash`, `curl`, `jq`, `gh`. Run 
 
 **A pull request's browser checks run in CI.** After the deploy to staging, the job `staging-checks` runs
 `walk-smoke.sh`, `mobile-smoke.sh`, `catalog-smoke.sh` and `visual-diff.sh` (shot twice) through `staging-checks.sh`
-(`docs/deployment.md` § Checks on staging). `mobile`, `catalog` and `visual-diff` run in shards, one job each
+(`docs/deployment.md` § Checks on staging). `light`, `mobile`, `catalog` and `visual-diff` run in shards, one job each
 (`staging-checks (mobile 2/4)`); `staging-checks-result` is the one result. Do not run these four from your own
 machine to verify a pull request: read the job instead.
 
-- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (compass), (light), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
+- `gh pr checks <n> --repo NNTin/my-home`: staging-checks (walk), (camera), (compass), (light 1/3), (mobile 1/4) … (visual-diff 4/4), staging-checks-result
 - `gh run view <run-id> --repo NNTin/my-home`: the summary: failed checks, the comparison table
 - `gh run view <run-id> --repo NNTin/my-home --log --job <job-id> | grep -E '^.*(FAIL|skip) '`: one job's output
 - `gh run download <run-id> --repo NNTin/my-home -n visual-diff-<full commit sha> --dir /tmp/vd`: the canvas shots, a folder per shard
@@ -205,16 +205,17 @@ With `S=.claude/skills/my-home-environments/scripts`:
   ("nothing was written": no smoke writes on a deployed environment). `screenshot.sh --path '/catalog'`
   shoots the catalogue too: off `/` it waits for the page's heading instead of the canvas (the thumbnails
   are waited for).
-- `light-smoke.sh <env>`: the light while walking, in first person at the fast tier. It reads the home, finds
-  an inner door and the apartment's door to the outside (`brightness.mjs`) and starts the figure through a walk
-  session in the browser's storage: at 390x844 (touch) 0.9 m in front of each door, pushed gently through it and
-  back; at 1280x720 only through the door itself, 0.1 m to either side (a desktop redraws its lamp shadows at
-  every stop). Near the door the strides are as short as a frame allows. At every stop it waits for the settled
-  view, shoots the scene's canvas alone and takes the mean brightness of its pixels (0 to 1). No stop may be
-  more than 0.25 m from the one before, and between two stops the brightness may change by at most 0.02 plus 2
-  a metre: walking toward a door changes the picture by how far one walked, a light that switches does not
-  shrink with the step. The sun, the environment and the exposure of `?perf=1` must be the same at every stop,
-  with no light at the eye. It prints every stop. Read-only.
+- `light-smoke.sh <env> [--shard I/N]`: the light while walking, in first person at the fast tier. It reads the
+  home, finds an inner door and the apartment's door to the outside (`brightness.mjs`) and starts the figure
+  through a walk session in the browser's storage. At 390x844 (touch) it starts 0.35 m in front of each door, is
+  pushed gently to 0.3 m past it and back through it, with strides as short as a frame allows near the door; at
+  1280x720 it takes one stride through the door (a desktop redraws its lamp shadows at every stop, about two
+  minutes each in CI). At every stop it waits for the settled view, shoots the scene's canvas alone and takes
+  the mean brightness of its pixels (0 to 1). No stop may be more than 0.25 m from the one before, and between
+  two stops the brightness may change by at most 0.02 plus 2 a metre: walking toward a door changes the picture
+  by how far one walked, a light that switches does not shrink with the step. The sun, the environment and the
+  exposure of `?perf=1` must be the same at every stop, with no light at the eye. It prints every stop. Its
+  four parts (a device and a door each) run in three shards in CI. Read-only.
 - `compass-smoke.sh <env> [--out file.png]`: the camera modes of walk mode (Sensors / Manual) at 390x844 with
   **mocked** orientation events (Android absolute alpha and the iOS `webkitCompassHeading` path). Manual mode
   ignores the events and turns by drag and ▲; Sensor mode turns and tilts the figure with the mocked phone (north

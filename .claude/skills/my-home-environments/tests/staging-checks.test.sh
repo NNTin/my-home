@@ -178,8 +178,10 @@ check 'the compass check runs compass-smoke and passes on the commit' test "$cod
 check 'its summary names it' grep -q 'compass on staging at abc: passed' "$work/summary"
 check 'its screenshot is named for the compass' grep -q -- '--out .*/compass.png' "$work/args"
 code=0
-"$scripts/staging-checks.sh" light abc --shard 1/2 >/dev/null 2>&1 || code=$?
-check 'light is not sharded' test "$code" -eq 1
+run 'abc abc' light abc --shard 2/3
+check 'a shard of the light check is handed on to light-smoke' test "$code" -eq 0
+check 'with the environment before it' grep -qx 'staging --shard 2/3' "$work/args"
+check 'its summary names the shard' grep -q 'light 2/3 on staging at abc: passed' "$work/summary"
 run 'abc abc' light abc
 check 'the light check runs light-smoke and passes on the commit' test "$code" -eq 0
 check 'its summary names it' grep -q 'light on staging at abc: passed' "$work/summary"

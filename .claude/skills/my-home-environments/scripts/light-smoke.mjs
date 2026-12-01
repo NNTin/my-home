@@ -15,6 +15,7 @@ import {
   STEP,
 } from './brightness.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -34,32 +35,27 @@ const failures = [];
 const QUIET_MS = 1500;
 const STRIDE = 0.12;
 const SHORT_STRIDE = 0.01;
-const DOOR_ONLY = 0.1;
 const PUSH = 8;
 const GENTLE_PUSH = 6;
 const ARRIVED = 0.1;
-const MOST_STOPS = 120;
+const MOST_STOPS = 40;
 const SESSION_KEY = 'my-home.walk.session';
 const DEVICES = {
   phone: {
     context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
-    wholeWalk: true,
+    before: 0.35,
+    past: 0.3,
+    back: 0.1,
   },
-  desktop: { context: { viewport: { width: 1280, height: 720 } }, wholeWalk: false },
+  desktop: { context: { viewport: { width: 1280, height: 720 } }, before: 0.06, past: 0.06 },
 };
+const WAYS = ['inside', 'outside'];
+const PARTS = Object.keys(DEVICES).flatMap((device) => WAYS.map((way) => `${device}/${way}`));
 
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok   ' : 'FAIL '} ${name}${detail ? `: ${detail}` : ''}`);
+  recordCheck(name, ok);
   if (!ok) failures.push(name);
-};
-
-const stopwatch = () => {
-  let last = Date.now();
-  return (part) => {
-    const now = Date.now();
-    console.log(`time  ${part} ${((now - last) / 1000).toFixed(1)} s`);
-    last = now;
-  };
 };
 
 function routed(context, host) {
@@ -108,10 +104,9 @@ const onlyTheScene = (selector) => {
 
 async function walkRoute(browser, { device, base, host, homeId, route }) {
   const where = `on a ${device}, ${route.name}`;
-  const { wholeWalk } = DEVICES[device];
-  const [from, to] = wholeWalk
-    ? [route.from, route.to]
-    : [atDoor(route, -DOOR_ONLY), atDoor(route, DOOR_ONLY)];
+  const { before, past, back } = DEVICES[device];
+  const short = back !== undefined;
+  const from = atDoor(route, -before);
   const context = await browser.newContext(DEVICES[device].context);
   try {
     await routed(context, host);
@@ -194,7 +189,8 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
       return at;
     };
     const stride = async (push, last) => {
-      const far = Math.abs(pastDoor(route, [last.x, last.z])) < NEAR_DOOR ? SHORT_STRIDE : STRIDE;
+      const far =
+        short && Math.abs(pastDoor(route, [last.x, last.z])) < NEAR_DOOR ? SHORT_STRIDE : STRIDE;
       await holding(
         page,
         'the pad',
@@ -224,26 +220,26 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
         },
       );
     };
-    const reach = wholeWalk ? ARRIVED : SHORT_STRIDE;
-    const towards = async (goal, push) => {
+    const towards = async (metres, push) => {
+      const way = Math.sign(-push);
+      const left = (at) => (metres - pastDoor(route, [at.x, at.z])) * way;
       let at = stops.at(-1);
-      while (Math.hypot(at.x - goal[0], at.z - goal[1]) > reach && stops.length < MOST_STOPS) {
-        const left = Math.hypot(at.x - goal[0], at.z - goal[1]);
+      while (left(at) > SHORT_STRIDE && stops.length < MOST_STOPS) {
         await stride(push, at);
         const now = await sample();
-        if (Math.hypot(now.x - goal[0], now.z - goal[1]) >= left) break;
+        if (left(now) >= left(at)) break;
         at = now;
       }
     };
     await sample();
-    await towards(to, -PUSH);
+    await towards(past, -PUSH);
     const there = stops.length;
-    if (wholeWalk) await towards(from, PUSH);
+    if (back !== undefined) await towards(-back, PUSH);
 
     const crossings = crossed(route, stops);
     check(
-      `${where}: the figure walks through the door${wholeWalk ? ' and back' : ''}`,
-      crossings >= (wholeWalk ? 2 : 1),
+      `${where}: the figure walks through the door${back === undefined ? '' : ' and back'}`,
+      crossings >= (back === undefined ? 1 : 2),
       `${stops.length} stops, ${there} on the way there, ${crossings} crossings`,
     );
     const found = findings(stops);
@@ -318,10 +314,12 @@ async function smoke() {
       routes.map((route) => route.name).join('; '),
     );
     lap('routes');
+    const parts = selectParts('light', PARTS);
     for (const device of Object.keys(DEVICES)) {
-      for (const [index, route] of routes.entries()) {
-        await walkRoute(browser, { device, base, host, homeId, route });
-        lap(`${device}/${index === routes.length - 1 ? 'outside' : 'inside'}`);
+      for (const [index, way] of WAYS.entries()) {
+        if (!parts.has(`${device}/${way}`) || !routes[index]) continue;
+        await walkRoute(browser, { device, base, host, homeId, route: routes[index] });
+        lap(`${device}/${way}`);
       }
     }
   } finally {

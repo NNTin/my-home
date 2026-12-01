@@ -60,7 +60,7 @@ for (const [name, parts] of Object.entries(lists)) {
   });
 }
 
-for (const c of ['mobile', 'catalog', 'visual-diff']) {
+for (const c of ['light', 'mobile', 'catalog', 'visual-diff']) {
   const weight = weights(c);
   const parts = Object.keys(table[c]);
   check(`${c}: with its weights, every part once and no shard empty, for 1 to 8 shards`, () => {

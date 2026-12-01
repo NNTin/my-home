@@ -130,5 +130,11 @@
     "section-beautiful": 73.8,
     "eye-fast": 67.5,
     "eye-beautiful": 47.8
+  },
+  "light": {
+    "phone/inside": 180,
+    "phone/outside": 110,
+    "desktop/inside": 290,
+    "desktop/outside": 290
   }
 }

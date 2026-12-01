@@ -153,7 +153,7 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
   before is still served, and requests through the restarting web pod fail. Before a check the script waits
   until both state the commit, at most 60 tries 5 s apart (`STAGING_SETTLE_TRIES`, `STAGING_SETTLE_SLEEP`);
   after the check it reads both once more.
-- **Shards:** `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
+- **Shards:** `light` (3), `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
   tables); every part is in exactly one shard, and a `visual-diff` shard shoots its views twice on the same
