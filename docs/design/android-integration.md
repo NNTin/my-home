@@ -944,7 +944,7 @@ sequenceDiagram
   end
   Web->>Device: Acknowledge validated matching receipt
   Device->>Device: Persist uploaded state
-  Device-->>Web: Uploaded; local file eligible for cleanup
+  Device-->>Web: Uploaded, local file eligible for cleanup
 ```
 
 Before acknowledgement, match environment, principal, capture UUID and both submitted hashes. A

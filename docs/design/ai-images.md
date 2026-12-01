@@ -198,7 +198,7 @@ sequenceDiagram
     else under the cap
       S->>S: take the NUC lock (one Codex call at a time)
       S->>A: download sources (photos, renders)
-      Note over S,A: before every Codex call (each view of a perspective run):<br/>GET limit and the 24-hour attempt count again, inside the lock;<br/>blocked or capped → exit 75 with the images made so far
+      Note over S,A: before every Codex call (each view of a perspective run):<br/>GET limit and the 24-hour attempt count again, inside the lock.<br/>Blocked or capped → exit 75 with the images made so far
       S->>C: codex exec --ephemeral --json -i … <template>
       alt rate limit reported
         C-->>S: error with reset time (or none)
