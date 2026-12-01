@@ -75,6 +75,14 @@ case ${1-} in
         echo '{"type":"error","message":"You have hit your usage limit."}'
         exit 1
         ;;
+      limit-code)
+        echo '{"type":"error","error":{"type":"usage_limit_reached"}}'
+        exit 1
+        ;;
+      limit-http)
+        echo 'error: 429 Too Many Requests' >&2
+        exit 1
+        ;;
       refused)
         echo '{"type":"thread.started","thread_id":"thread-3"}'
         echo 'REFUSED: not this one' >"$last"
@@ -213,6 +221,17 @@ check "a usage limit without a reset time exits 75" test "$code" -eq 75
 blocked=$(jq -r '.blockedUntil' "$MY_HOME_AI_IMAGES_STATE/limit.json")
 check "it blocks for an hour" between "$blocked" $((before + 3600)) $((before + 3700))
 check "and marks the time as estimated" test "$(jq -r '.estimated' "$MY_HOME_AI_IMAGES_STATE/limit.json")" = true
+
+for mode in limit-code limit-http; do
+  fresh "$mode"
+  FAKE_MODE=$mode run staging cleanup "$photo"
+  check "a limit worded as $mode exits 75" test "$code" -eq 75
+  check "$mode records a block" test "$(jq -r '.estimated' "$MY_HOME_AI_IMAGES_STATE/limit.json")" = true
+  check "$mode records the attempt as rate_limited" has "$(cat "$MY_HOME_AI_IMAGES_STATE/attempts.tsv")" $'cleanup\trate_limited'
+  : >"$CODEX_LOG"
+  run staging cleanup "$photo"
+  check "after $mode the next request is not sent" test ! -s "$CODEX_LOG"
+done
 
 fresh account
 FAKE_ACCOUNT=reached run staging cleanup "$photo"

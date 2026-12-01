@@ -58,5 +58,5 @@ codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read
   … try again at 5:47 PM." The script takes the reset time from that sentence, else from the account's `resetsAt`,
   else blocks for one hour and marks the time as estimated.
 - **Not verified:** no limit was hit in the experiments, so how `codex exec --json` words a limit on the image
-  tool alone is unknown. The script treats any failed call that mentions a usage or rate limit as one. Correct
+  tool alone is unknown. The script treats any failed call that mentions a usage limit, a rate limit or "too many requests" as one. Correct
   this section and the script's test when the first real limit shows its shape.

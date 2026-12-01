@@ -14,6 +14,7 @@ call_timeout=${MY_HOME_AI_IMAGES_TIMEOUT:-420}
 probe_timeout=${MY_HOME_AI_IMAGES_PROBE_TIMEOUT:-15}
 lock_wait=${MY_HOME_AI_IMAGES_LOCK_WAIT:-900}
 exit_blocked=75 exit_refused=3 exit_rejected=4
+limit_words='usage[_ ]limit|rate[_ ]limit|too many requests'
 
 say() { printf '%s: %s\n' "${0##*/}" "$*" >&2; }
 die() {
@@ -148,7 +149,7 @@ reset_from_message() {
 }
 block_after_limit() {
   local output=$1 message reset limits
-  message=$(grep -oiE "[^\"]*(usage limit|rate limit)[^\"]*" <<<"$output" | head -n1 | cut -c1-300)
+  message=$(grep -oiE "[^\"]*($limit_words)[^\"]*" <<<"$output" | head -n1 | cut -c1-300) || true
   if reset=$(reset_from_message "$output"); then
     record_block "$reset" false "${message:-usage limit}"
   elif limits=$(account_limits) && reset=$(account_reset "$limits") && [[ -n $reset ]] &&
@@ -322,7 +323,7 @@ drop_codex_copy() {
   [[ -z $made ]] || rm -rf "${codex_home:?}/generated_images/$thread"
 }
 
-if [[ -z $made ]] && grep -qiE 'usage_limit|usage limit|rate_limit|rate limit|too many requests' <<<"$output"; then
+if [[ -z $made ]] && grep -qiE "$limit_words" <<<"$output"; then
   block_after_limit "$output"
   record_attempt "$kind" rate_limited "$template"
   stop_if_blocked
