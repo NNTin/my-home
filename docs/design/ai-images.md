@@ -197,8 +197,8 @@ sequenceDiagram
       S-->>W: exit 75, "daily cap reached"
     else under the cap
       S->>S: take the NUC lock (one Codex call at a time)
-      S->>A: GET limit again (inside the lock)
       S->>A: download sources (photos, renders)
+      Note over S,A: before every Codex call (each view of a perspective run):<br/>GET limit and the 24-hour attempt count again, inside the lock;<br/>blocked or capped → exit 75 with the images made so far
       S->>C: codex exec --ephemeral --json -i … <template>
       alt rate limit reported
         C-->>S: error with reset time (or none)
@@ -216,8 +216,10 @@ sequenceDiagram
   end
 ```
 
-- **No request while blocked:** the limit is read before the lock and again inside it, so a worker that waited
-  for the lock does not call Codex after another worker recorded a limit.
+- **No request while blocked or capped:** the limit and the daily cap are read before the lock, and again
+  inside it **before every Codex call**, so a worker that waited for the lock does not call Codex after another
+  worker recorded a limit or used up the cap. A run that makes several images (a perspective set) checks before
+  each view and stops at the first block, keeping the images it uploaded already.
 - **Reset time:** taken from the rate-limit event in Codex's `--json` output. When Codex gives none, the script
   stores **now + 1 hour** with `estimated: true` (default). Phase 0 confirms the event's shape.
 - **Exit codes:** `0` with the id on stdout; `75` blocked or capped (the worker carries on without the image and
@@ -385,6 +387,10 @@ flowchart LR
 - **Phase 0** generates a handful of test images on the NUC from photos the owner picks, records the findings in
   this document and deletes the images.
 - Each later phase is one pull request. Phase 1 must be merged before any image is uploaded.
+- **Phase 1 ships every enum value** of § 2 at once: `kind` (including `texture` and `model-render`), `status`,
+  `generator`, `role`, `source_kind` and the attempt `outcome`, even those only later phases write. A stored value
+  that code checks against a fixed list cannot get new values later without breaking older branches' reads on the
+  shared staging database (`docs/photos.md` § Migrations).
 
 ## 12. Open points with defaults
 
