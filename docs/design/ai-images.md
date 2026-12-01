@@ -135,17 +135,24 @@ stateDiagram-v2
   pending --> rejected: owner rejects
   approved --> rejected: owner rejects
   rejected --> approved: owner approves
-  rejected --> Trash: owner deletes
-  approved --> Trash: owner deletes
-  pending --> Trash: owner deletes
-  Trash --> pending: restore
+```
+
+The trash is independent of the status (`deleted_at` next to `status`), as for photos:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Listed: uploaded
+  Listed --> Trash: owner deletes (deleted_at set, status kept)
+  Trash --> Listed: restore (unchanged, same status)
   Trash --> [*]: purge / 30 days
 ```
 
 - Workers may **look at** `pending` images. A value recorded in `home.json` or the seed, and a texture used by the
   app, may only cite an `approved` one.
 - Approving, rejecting, deleting and purging are the owner's actions; the api answers an agent with 403, as for
-  photos. Deleted generated images appear in the existing trash.
+  photos. Deleted generated images appear in the existing trash; restoring one brings it back unchanged, so an
+  approved texture is approved again and the app uses it at once. An image in the trash counts as not approved
+  for § 6 while it is there.
 
 ## 3. API
 
