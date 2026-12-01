@@ -182,8 +182,7 @@ The viewer **steps down** by itself for the rest of a visit: from "Always beauti
 median of 30 consecutive moving frames is above 40 ms, and from "Automatic" to "Fast" when a refined frame
 takes longer than a second. It says so once ("Showing a faster view on this device"); choosing a value in the
 control clears it. `?stepdown=off` turns this off, for captures under software rendering. `?perf=1` shows what a frame costs on the
-device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, the lamps' light and
-the lights at the eye (none), the daylight (sun, environment, exposure), lights with shadows,
+device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, lights with shadows,
 shader programs, frame times and the refined frame's time. Its **Copy** button puts the readout on the
 clipboard as a markdown table, with the commit, the mode, the viewport and this device's budgets, to paste into
 an issue; **Perf** folds it to the two buttons (it starts folded on a phone held sideways, and stands clear of

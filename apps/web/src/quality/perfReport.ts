@@ -58,16 +58,6 @@ export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
       budget: `≤ ${BUDGETS.litLamps[device]}`,
     },
     {
-      name: 'Lamp light',
-      value: `${data.lampOutput.toFixed(2)}, ${data.lightsAtEye} at the eye`,
-      budget: 'none at the eye',
-    },
-    {
-      name: 'Daylight',
-      value: `sun ${data.sunLight}, environment ${data.environmentLight}, exposure ${data.exposure}`,
-      budget: 'the same wherever the view is',
-    },
-    {
       name: 'Lights with shadows',
       value: String(data.shadowLights),
       budget: `≤ ${BUDGETS.shadowLights[device]}`,

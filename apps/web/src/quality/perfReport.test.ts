@@ -141,17 +141,7 @@ describe('perfReport', () => {
 
   it('carries every row of the readout, with its budget', () => {
     const rows = perfRows(data, true);
-    expect(rows).toHaveLength(18);
-    expect(rows).toContainEqual({
-      name: 'Lamp light',
-      value: '0.00, 0 at the eye',
-      budget: 'none at the eye',
-    });
-    expect(rows).toContainEqual({
-      name: 'Daylight',
-      value: 'sun 1.6, environment 0.15, exposure 1',
-      budget: 'the same wherever the view is',
-    });
+    expect(rows).toHaveLength(16);
     expect(rows).toContainEqual({ name: 'Texture files', value: '0' });
     expect(perfRows({ ...data, textureFiles: 9, textureFailures: 2 }, true)).toContainEqual({
       name: 'Texture files',
