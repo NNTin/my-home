@@ -452,13 +452,14 @@ jobs:
         run: |
           set -euo pipefail
           version="0.1.0-$CHANNEL.$GITHUB_RUN_NUMBER"
-          [ "$GITHUB_RUN_ATTEMPT" -le 1 ] || version="$version.$GITHUB_RUN_ATTEMPT"
-          echo "release=$version" >> "$GITHUB_OUTPUT"
           python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST"
+          printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
           printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           helm package charts/my-home --version "$version" --app-version "$REVISION" --destination release
-          helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts
-          echo "### Published my-home $version" >> "$GITHUB_STEP_SUMMARY"
+          helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
+          release=$(.claude/skills/my-home-environments/scripts/chart-release.sh "$version" < release/push.txt)
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "### Published my-home $version (release $release)" >> "$GITHUB_STEP_SUMMARY"
           echo "Commit \`$REVISION\` → $CHANNEL (https://$HOST)" >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until the environment runs this commit as this release
         env:

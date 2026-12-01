@@ -119,19 +119,16 @@ check 'the summary says another deploy came first' grep -q 'another deploy came 
 run 'abc new' mobile abc
 check 'a deploy during the check: not counted (exit 6)' test "$code" -eq 6
 
-STAGING_RELEASE=0.1.0-staging.9.2 STUB_API_RELEASES='0.1.0-staging.9' STUB_PAGE_RELEASES='0.1.0-staging.9' run 'abc abc' walk abc
-check 'a redeploy of the commit staging runs, not rolled out yet: not counted (exit 6)' test "$code" -eq 6
-check 'the summary names the release it waits for and the one it saw' grep -q 'release 0.1.0-staging.9 (its page: 0.1.0-staging.9) before the check, not abc (release 0.1.0-staging.9.2)' "$work/summary"
+STAGING_RELEASE=0.1.0-staging.9+51c71a2e5d00 STUB_API_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa' STUB_PAGE_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa' run 'abc abc' walk abc
+check 'a redeploy of the commit staging runs, the same chart version with another digest, not rolled out yet: not counted (exit 6)' test "$code" -eq 6
+check 'the summary names the release it waits for and the one it saw' grep -q 'release 0.1.0-staging.9+aaaaaaaaaaaa (its page: 0.1.0-staging.9+aaaaaaaaaaaa) before the check, not abc (release 0.1.0-staging.9+51c71a2e5d00)' "$work/summary"
 check 'the smoke did not run' test "$(grep -c 'the view is on screen' "$work/out")" -eq 0
 
-STAGING_RELEASE=0.1.0-staging.9.2 STUB_API_RELEASES='0.1.0-staging.9 0.1.0-staging.9.2' STUB_PAGE_RELEASES='0.1.0-staging.9 0.1.0-staging.9 0.1.0-staging.9.2' STAGING_SETTLE_TRIES=6 run 'abc abc' walk abc
+STAGING_RELEASE=0.1.0-staging.9+51c71a2e5d00 STUB_API_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa 0.1.0-staging.9+51c71a2e5d00' STUB_PAGE_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa 0.1.0-staging.9+aaaaaaaaaaaa 0.1.0-staging.9+51c71a2e5d00' STAGING_SETTLE_TRIES=6 run 'abc abc' walk abc
 check 'the check waits for the api and the page to roll out the release' test "$code" -eq 0
 
-STAGING_RELEASE=0.1.0-staging.9.2 STUB_API_RELEASES='0.1.0-staging.9.2' STUB_PAGE_RELEASES='0.1.0-staging.9.2 0.1.0-staging.9.3' run 'abc abc' walk abc
+STAGING_RELEASE=0.1.0-staging.9+51c71a2e5d00 STUB_API_RELEASES='0.1.0-staging.9+51c71a2e5d00' STUB_PAGE_RELEASES='0.1.0-staging.9+51c71a2e5d00 0.1.0-staging.9+dddddddddddd' run 'abc abc' walk abc
 check 'a newer release during the check: not counted (exit 6)' test "$code" -eq 6
-
-STAGING_RELEASE=0.1.0-staging.9.2 STUB_API_RELEASES='0.1.0-staging.9.2+51c71a2e5d00' STUB_PAGE_RELEASES='0.1.0-staging.9.2+51c71a2e5d00' run 'abc abc' walk abc
-check 'the build metadata Flux adds to the chart version is not compared' test "$code" -eq 0
 
 STUB_API_RELEASES='0.1.0-staging.1' STUB_PAGE_RELEASES='0.1.0-staging.1' run 'abc abc' walk abc
 check 'without STAGING_RELEASE the release is not looked at' test "$code" -eq 0

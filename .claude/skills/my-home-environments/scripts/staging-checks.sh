@@ -13,7 +13,7 @@ job of .github/workflows/ci.yml). Read-only. Staging is shared and the latest de
 counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
 the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page
 is served beside the new api. With STAGING_RELEASE set (the chart version the deploy published), "ran" also
-means that release (without the build metadata Flux adds after a +), in the api's /api/health/live and the page's /release.txt: a deploy of a commit staging
+means that release (the chart version and its digest), in the api's /api/health/live and the page's /release.txt: a deploy of a commit staging
 already ran is a rollout of its own. Before the check the script waits for all of it, at most
 STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   walk         walk-smoke.sh
@@ -108,8 +108,6 @@ same_commit() {
     if [[ -n $release ]]; then
       api_release=$(jq -r '.release // empty' <<<"$json" 2>/dev/null) || api_release=
       page_release=$(page_text /release.txt) || page_release=
-      api_release=${api_release%%+*}
-      page_release=${page_release%%+*}
     fi
     if [[ $now == "$commit" && $page == "$commit" ]]; then
       [[ -z $release || ($api_release == "$release" && $page_release == "$release") ]] && return 0

@@ -35,35 +35,31 @@ check() {
 run() {
   rm -f "$work/reads"
   code=0
-  STUB_ANSWERS=$1 "$scripts/wait-for-release.sh" env.example abc 0.1.0-staging.9.2 >"$work/out" 2>&1 || code=$?
+  STUB_ANSWERS=$1 "$scripts/wait-for-release.sh" env.example abc 0.1.0-staging.9+51c71a2e5d00 >"$work/out" 2>&1 || code=$?
 }
 reads() { [[ $(cat "$work/reads") -eq $1 ]]; }
 
-run 'abc/0.1.0-staging.9.2+51c71a2e5d00'
-check 'the build metadata Flux adds to the chart version is not compared' test "$code" -eq 0
-check 'and the output names the release as it runs' grep -q 'as release 0.1.0-staging.9.2$' "$work/out"
-
-run 'abc/0.1.0-staging.9.2'
+run 'abc/0.1.0-staging.9+51c71a2e5d00'
 check 'a rollout that is there passes at once' test "$code" -eq 0
 check 'after one read' reads 1
-check 'and says what runs' grep -q 'https://env.example runs abc as release 0.1.0-staging.9.2' "$work/out"
+check 'and says what runs' grep -q 'https://env.example runs abc as release 0.1.0-staging.9+51c71a2e5d00' "$work/out"
 
-run 'abc/0.1.0-staging.9 abc/0.1.0-staging.9 abc/0.1.0-staging.9.2'
-check 'the commit it already runs is not enough, the release is waited for' test "$code" -eq 0
+run 'abc/0.1.0-staging.9+aaaaaaaaaaaa abc/0.1.0-staging.9+aaaaaaaaaaaa abc/0.1.0-staging.9+51c71a2e5d00'
+check 'the commit it already runs is not enough, nor the same chart version with another digest: the release is waited for' test "$code" -eq 0
 check 'it read until the release came' reads 3
 
-run 'old/0.1.0-staging.8 down abc/0.1.0-staging.9.2'
+run 'old/0.1.0-staging.8+bbbbbbbbbbbb down abc/0.1.0-staging.9+51c71a2e5d00'
 check 'another commit and an answer that fails are waited for' test "$code" -eq 0
 
 run 'abc'
 check 'an api that states no release (an older chart) is not a rollout' test "$code" -eq 1
-check 'it names the release it waited for' grep -q 'did not roll out release 0.1.0-staging.9.2 of abc' "$work/out"
+check 'it names the release it waited for' grep -q 'did not roll out release 0.1.0-staging.9+51c71a2e5d00 of abc' "$work/out"
 check 'after every try' reads 5
 
-run 'abc/0.1.0-staging.9.2 abc/0.1.0-staging.10'
+run 'abc/0.1.0-staging.9+51c71a2e5d00 abc/0.1.0-staging.10+cccccccccccc'
 check 'a first read that is right passes, whatever comes after' test "$code" -eq 0
 
-run 'other/0.1.0-staging.9.2'
+run 'other/0.1.0-staging.9+51c71a2e5d00'
 check 'the release of another commit is not this commit' test "$code" -eq 1
 
 check 'two arguments are a usage error' test "$("$scripts/wait-for-release.sh" a b >/dev/null 2>&1 || echo $?)" -eq 2
