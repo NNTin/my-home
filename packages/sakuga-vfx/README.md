@@ -9,7 +9,7 @@
 > with `--sk-fx-scale`, `SakugaFX.calm` can be set by the page, `slash()` can sweep either way (`turn`), a press never
 > shrinks a hit area (`--sk-unsquash`); the button has
 > `size="compact"`, `href` and `pressed`, the toast `kind="warn"`; the toggle compact with lazy frames drawn over the page; compact checkbox, slider
-> and input; and elements of our own: the icon button, the badge, segmented, field, panel, fold, card, sheet, compass, map, pad and shutter (below the twelve).
+> and input; and elements of our own: the icon button, the badge, segmented, field, panel, fold, card, sheet, compass, map, pad, shutter and stepper (below the twelve).
 > Everything below this note is upstream's README as it was at that commit.
 
 Ordinary UI controls that react like anime. At rest they are plain. Use one and it squashes and overshoots on springs, and throws drawn effects around itself: smoke puffs, impact bursts, crystal chips, slashes, splashes and smoke rings, with manga sound-effect lettering (ドン!, カチッ, ズザッ). No characters, just the way a key animator would sell a hit.
@@ -48,6 +48,7 @@ Made here for my-home (not from upstream):
 | [Map](map/) | `<sakuga-map>` | The frame of a map: small in a corner, large over the view; it springs between the two with シュッ and lands with two puffs; ポン where something is put on the map. |
 | [Pad](pad/) | `<sakuga-pad>` | The look of a movement pad: the knob follows on a stiff spring, stretches with its speed, throws dust at the rim and springs back with one overshoot. |
 | [Shutter](shutter/) | `<sakuga-shutter>` | A camera's round shutter inside your label or button: a deep squash, the ink impact, a burst and カチッ. |
+| [Stepper](stepper/) | `<sakuga-stepper>` | "Step 2 of 4" and a row of dots: the piece slides to the next dot, lands with wedges and a puff, and with a ring on the last step. |
 
 ## The look
 

@@ -34,7 +34,7 @@ const check = (name, ok, got) => { if (!ok) fails++; console.log(`${ok ? 'ok  ' 
 
 check('all eleven elements are defined', (await ev(`['button','toggle','slider','checkbox','radio','input','tabs','progress','rating','toast','tooltip'].every((n) => customElements.get('sakuga-' + n))`)));
 check('one shared core', (await ev('window.SakugaFX.version')) === 1);
-check('the twelve made here are defined', await ev(`['icon-button','badge','segmented','field','panel','fold','card','sheet','compass','map','pad','shutter'].every((n) => customElements.get('sakuga-' + n))`));
+check('the thirteen made here are defined', await ev(`['icon-button','badge','segmented','field','panel','fold','card','sheet','compass','map','pad','shutter','stepper'].every((n) => customElements.get('sakuga-' + n))`));
 { await tap('sakuga-button[data-demo=primary] >>> .btn'); await sleep(1200); check('button: tap fires click and done() lands the check', +(await ev(`${find('sakuga-button[data-demo=primary] >>> .btn')}.style.getPropertyValue('--ok')`)) > 0.5); }
 { await tap('sakuga-toggle >>> .tog'); await sleep(500); check('toggle: tap turns it on', await ev(`document.querySelector('sakuga-toggle').checked`));
   check('toggle: aria-checked follows', (await ev(`${find('sakuga-toggle >>> .tog')}.getAttribute('aria-checked')`)) === 'true'); }
@@ -109,6 +109,14 @@ check('the twelve made here are defined', await ev(`['icon-button','badge','segm
 { const s = find('sakuga-shutter >>> .s'), said = `document.querySelector('[data-demo=shutter]').closest('section').querySelector('.said').textContent`;
   await tap('[data-demo=shutter]'); await sleep(60); const inv = await ev(`${s}.classList.contains('inv')`);
   await sleep(500); check("shutter: a press clicks the page's button, flashes ink and settles", inv && !(await ev(`${s}.classList.contains('inv')`)) && (await ev(said)) === 'Clicked: Take photo', String(inv)); }
+// Made here (my-home, the Connect AI page): the stepper.
+{ const st = `document.querySelector('sakuga-stepper')`, txt = find('sakuga-stepper >>> .txt'), mk = find('sakuga-stepper >>> .mk'), done = `${st}.shadowRoot.querySelectorAll('.dot.done').length`;
+  await ev(`${st}.scrollIntoView({ block: 'center' })`);
+  check('stepper: a status with its words, and no dot behind it yet', (await ev(`${txt}.getAttribute('role')`)) === 'status' && (await ev(`${txt}.textContent`)) === 'Step 1 of 4' && (await ev(done)) === 0);
+  const x0 = await ev(`${mk}.getBoundingClientRect().left`); await tap('[data-demo=step-next] >>> .btn'); await sleep(40); const words = await ev(`${txt}.textContent`); await sleep(1200);
+  const x1 = await ev(`${mk}.getBoundingClientRect().left`); check('stepper: Next, the words change at once and the piece comes to rest on the next dot', words === 'Step 2 of 4' && (await ev(done)) === 1 && x1 - x0 > 15 && /scale\(1(\.000)?, 1(\.000)?\)/.test(await ev(`${mk}.style.transform`)), `${x0} -> ${x1}, ${await ev(`${mk}.style.transform`)}`);
+  await tap('[data-demo=step-back] >>> .btn'); await sleep(1200); check('stepper: Back, the first step again', (await ev(`${txt}.textContent`)) === 'Step 1 of 4' && (await ev(done)) === 0 && Math.abs((await ev(`${mk}.getBoundingClientRect().left`)) - x0) < 1);
+  await ev(`${st}.setAttribute('step', '9')`); check('stepper: a step past the end is the last', (await ev(`${txt}.textContent`)) === 'Step 4 of 4' && (await ev(`${st}.step`)) === 4); await ev(`${st}.setAttribute('step', '1')`); await sleep(900); }
 { const sh = `document.querySelector('sakuga-sheet')`;
   await tap('[data-demo=sheet-full] >>> .btn'); await sleep(250); const mid = await ev(`${sh}.style.height`);
   await sleep(1200); check('sheet: a new snap springs, then rests at the page\'s size', mid !== '' && (await ev(`${sh}.style.height`)) === '' && (await ev(`Math.round(${sh}.getBoundingClientRect().height)`)) === 240, mid);

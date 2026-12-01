@@ -212,6 +212,12 @@ Made here with the workflow above, in `NAMES`, each with a README and an `index.
   a property). `shutter`: inside the page's `<label>` around a file input or its `<button>`; press: a deep squash;
   release: ink for 0.19 s, a burst on its back layer, a ring, four wedges, カチッ; `busy` dims the icon.
 
+- `stepper` (`docs/design/mcp.md` § 11.1): "Step n of total" (`label` for other words, a `role="status"`) and a row of dots;
+  it shows a state and takes no input. A `step` set after the page is built slides the raised piece to its dot,
+  stretched by its speed; forward it lands with a squash, three wedges above and a puff below its tail, and with a
+  ring on the last step; back it only lands. No word: the pressed button has said one. Its direction is `way`, not
+  `dir`: `dir` is every element's own property and keeps only `ltr`, `rtl` and `auto`.
+
 ## Upstream changes come in by hand
 
 Upstream is not followed automatically, and never as a submodule or a package dependency.
