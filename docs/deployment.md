@@ -147,6 +147,12 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                        |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
+- **A check counts only when the api and the page both run the commit.** The api states its commit in
+  `/api/health/live`, the web image in `/commit.txt` (both from the chart's `appVersion`). The two deployments
+  roll one after the other, so for a while after `deploy` has seen the api's commit the page of the build
+  before is still served, and requests through the restarting web pod fail. Before a check the script waits
+  until both state the commit, at most 60 tries 5 s apart (`STAGING_SETTLE_TRIES`, `STAGING_SETTLE_SLEEP`);
+  after the check it reads both once more.
 - **Shards:** `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"

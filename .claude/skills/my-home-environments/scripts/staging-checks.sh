@@ -10,7 +10,10 @@ staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff> <commit
 
 One of the browser checks of a pull request on staging, as CI runs them after the deploy (the `staging-checks`
 job of .github/workflows/ci.yml). Read-only. Staging is shared and the latest deploy wins, so the check only
-counts when staging ran <commit> (the full sha) before and after it:
+counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
+the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page
+is served beside the new api. Before the check the script waits for both, at most STAGING_SETTLE_TRIES (60)
+times STAGING_SETTLE_SLEEP (5) seconds:
   walk         walk-smoke.sh
   camera       camera-smoke.sh (taking a photo in walk mode on a phone, with a fake camera; nothing is stored)
   compass      compass-smoke.sh (Sensors and Manual with mocked sensor events; nothing is stored)
@@ -84,13 +87,25 @@ deployed() {
   "$site_curl" staging /api/health/live | jq -r '.commit // empty'
 }
 
+page_commit() {
+  "$site_curl" staging /commit.txt | tr -d '[:space:]' | cut -c1-64
+}
+
+settle_tries=${STAGING_SETTLE_TRIES:-60}
+settle_sleep=${STAGING_SETTLE_SLEEP:-5}
+
 same_commit() {
-  local now
-  now=$(deployed) || now=
-  [[ $now == "$commit" ]] && return 0
-  printf '### %s on staging: not counted\n\nStaging ran %s %s the check, not %s: another deploy came first. Run the job again once this commit is deployed.\n' \
-    "$name" "${now:-an unknown commit}" "$1" "$commit" | summary
-  warn "staging runs ${now:-unknown} $1 the check, not $commit: another deploy came first, run it again"
+  local now page tries=1 try
+  [[ $1 != before ]] || tries=$settle_tries
+  for ((try = 1; try <= tries; try++)); do
+    now=$(deployed) || now=
+    page=$(page_commit) || page=
+    [[ $now == "$commit" && $page == "$commit" ]] && return 0
+    ((try == tries)) || sleep "$settle_sleep"
+  done
+  printf '### %s on staging: not counted\n\nStaging ran %s (its page: %s) %s the check, not %s: another deploy came first. Run the job again once this commit is deployed.\n' \
+    "$name" "${now:-an unknown commit}" "${page:-unknown}" "$1" "$commit" | summary
+  warn "staging runs ${now:-unknown} (its page: ${page:-unknown}) $1 the check, not $commit: another deploy came first, run it again"
   exit 6
 }
 

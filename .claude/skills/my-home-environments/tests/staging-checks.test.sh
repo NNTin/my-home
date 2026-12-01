@@ -8,11 +8,18 @@ trap 'rm -rf "$work"' EXIT
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
-calls=$(cat "$STUB_DIR/calls" 2>/dev/null || echo 0)
-echo $((calls + 1)) >"$STUB_DIR/calls"
-read -r -a commits <<<"$STUB_COMMITS"
+count=calls list=$STUB_COMMITS
+[[ $2 != /commit.txt ]] || count=page-calls list=${STUB_PAGES:-$STUB_COMMITS}
+calls=$(cat "$STUB_DIR/$count" 2>/dev/null || echo 0)
+echo $((calls + 1)) >"$STUB_DIR/$count"
+read -r -a commits <<<"$list"
 at=$((calls < ${#commits[@]} ? calls : ${#commits[@]} - 1))
-printf '{"commit":"%s"}\n' "${commits[$at]}"
+if [[ $2 == /commit.txt ]]; then
+  [[ ${commits[$at]} != down ]] || exit 22
+  printf '%s\n' "${commits[$at]}"
+else
+  printf '{"commit":"%s"}\n' "${commits[$at]}"
+fi
 STUB
 cat >"$work/smoke" <<'STUB'
 #!/usr/bin/env bash
@@ -52,6 +59,7 @@ cp "$work/smoke" "$work/mobile-smoke.sh"
 cp "$work/smoke" "$work/catalog-smoke.sh"
 chmod +x "$work"/site-curl "$work"/*.sh
 export SITE_CURL="$work/site-curl" STAGING_CHECKS_SCRIPTS="$work" STUB_DIR="$work" STUB_TABLE="$work/table.md"
+export STAGING_SETTLE_TRIES=3 STAGING_SETTLE_SLEEP=0
 
 pass=0 fail=0
 check() {
@@ -69,7 +77,7 @@ check() {
 run() {
   local commits=$1
   shift
-  rm -f "$work/calls" "$work/seed-calls" "$work/summary" "$work/args" "$work/shoots"
+  rm -f "$work/calls" "$work/page-calls" "$work/seed-calls" "$work/summary" "$work/args" "$work/shoots"
   code=0
   STUB_COMMITS=$commits GITHUB_STEP_SUMMARY="$work/summary" \
     "$scripts/staging-checks.sh" "$@" --out "$work/shots" >"$work/out" 2>&1 || code=$?
@@ -180,6 +188,25 @@ STUB_SMOKE_EXIT=1 run 'abc abc' light abc
 check 'a light smoke that fails fails the check' test "$code" -eq 1
 run 'abc def' light abc
 check 'a light check on another commit is not counted' test "$code" -eq 6
+
+STUB_PAGES='old old abc abc' run 'abc abc' walk abc
+check 'a page that still runs the commit before is waited for, and the check then counts' test "$code" -eq 0
+check 'the smoke ran only once the page had caught up' test "$(cat "$work/page-calls")" -eq 4
+check 'and the api was read each time with it' test "$(cat "$work/calls")" -eq 4
+STUB_PAGES='down abc abc' run 'abc abc' walk abc
+check 'a page that does not answer yet is waited for' test "$code" -eq 0
+run 'old abc abc' walk abc
+check 'an api that still runs the commit before is waited for' test "$code" -eq 0
+STUB_PAGES='old old old old' run 'abc abc' walk abc
+check 'a page that never runs the commit is not counted' test "$code" -eq 6
+check 'the smoke did not run against it' test ! -e "$work/args"
+check 'the wait is bounded by STAGING_SETTLE_TRIES' test "$(cat "$work/page-calls")" -eq 3
+check 'the summary names the page it found' grep -q 'its page: old) before the check, not abc' "$work/summary"
+STUB_PAGES='abc old' run 'abc abc' walk abc
+check 'a page that changes during the check is not counted' test "$code" -eq 6
+check 'and is not waited for afterwards' test "$(cat "$work/page-calls")" -eq 2
+STUB_PAGES='<!doctypehtml><html> abc' STAGING_SETTLE_TRIES=1 run 'abc abc' walk abc
+check 'a build whose page states no commit is not counted' test "$code" -eq 6
 
 code=0
 "$scripts/staging-checks.sh" gallery abc >/dev/null 2>&1 || code=$?

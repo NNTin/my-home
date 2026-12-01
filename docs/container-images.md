@@ -62,7 +62,9 @@ docker run --rm -e DATABASE_URL=... -e MIGRATE_ON_START=false ghcr.io/nntin/my-h
 docker run --rm -e DATABASE_URL=... -e HOME_FILES=home.json ghcr.io/nntin/my-home-api:main node dist/release.js
 ```
 
-web: `API_UPSTREAM` (default `http://api:3000`) is the address nginx proxies `/api/` to.
+web: `API_UPSTREAM` (default `http://api:3000`) is the address nginx proxies `/api/` to. `APP_COMMIT` (default
+empty; the chart sets it, as for the api) is what `GET /commit.txt` answers: the commit the page was deployed
+for (`docs/deployment.md` § Checks on staging).
 
 Both images define a `HEALTHCHECK` (`GET /api/health` for the api, `GET /` for web).
 
