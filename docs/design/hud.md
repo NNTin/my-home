@@ -423,7 +423,9 @@ stateDiagram-v2
   full --> half: tap ⤡ / drag down
   half --> collapsed: tap the open tab / the arrow / drag down
   full --> collapsed: drag down far
-  note right of half: each landing: spring overshoot, two puffs
+  note right of half
+    each landing: spring overshoot, two puffs
+  end note
 ```
 
 ### 5.6 `sakuga-fold`
@@ -597,7 +599,7 @@ sequenceDiagram
   P-->>H: window.SakugaFX, the loading bar drawn from the first paint
   H->>U: a deferred script, after P, before the module entry
   H->>M: the module entry (deferred too)
-  Note over U,M: both download in parallel; deferred scripts run in document order,<br/>so every element is defined before React mounts
+  Note over U,M: both download in parallel, and deferred scripts run in document order,<br/>so every element is defined before React mounts
   U-->>H: customElements.define for every HUD element
   M-->>H: React renders the HUD with the elements already defined
 ```

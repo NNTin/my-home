@@ -25,6 +25,8 @@ grep -A1 'name: MIGRATE_ON_START' <<<"$rendered" | grep -q '"false"' || fail 'ap
 grep -A1 'name: AGENT_USERNAMES' <<<"$rendered" | grep -q '"nntin-bot"' || fail 'agent usernames not rendered'
 grep -A1 'livenessProbe:' <<<"$rendered" | grep -q '/api/health/live' || fail 'api liveness must use /api/health/live'
 grep -A1 'readinessProbe:' <<<"$rendered" | grep -q 'path: /api/health,' || fail 'api readiness must use /api/health'
+chart_version=$(awk '$1 == "version:" { gsub(/"/, "", $2); print $2 }' "$chart/Chart.yaml")
+[[ $(grep -A1 'name: APP_RELEASE' <<<"$rendered" | grep -c "value: \"$chart_version\"") -eq $(grep -c 'name: APP_COMMIT' <<<"$rendered") ]] || fail 'every pod that states the commit must state the chart version as APP_RELEASE'
 
 staging=$(render --set database.resetOnDeploy=true)
 grep -q 'command: \[node, dist/release.js\]' <<<"$staging" || fail 'staging hook must run the release job'

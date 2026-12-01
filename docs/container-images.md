@@ -42,6 +42,7 @@ api (environment variables, validated at start-up):
 | `LOG_LEVEL`                     | `info`               | pino level                                                                                  |
 | `MIGRATE_ON_START`              | `true`               | apply Drizzle migrations before listening                                                   |
 | `APP_COMMIT`                    | unset                | release commit, reported by `GET /api/health/live`                                          |
+| `APP_RELEASE`                   | unset                | chart version, reported as `release` by `GET /api/health/live`                              |
 | `SEED_ON_START`                 | `false` in the image | insert sample data when the table is empty                                                  |
 | `ALLOW_DATABASE_RESET`          | `false`              | lets `node dist/reset.js` drop the homes, never photos or userdata (staging only)           |
 | `RESET_PUBLIC`                  | `false`              | `node dist/release.js` drops `public` first; needs `ALLOW_DATABASE_RESET` (staging only)    |
@@ -64,16 +65,17 @@ docker run --rm -e DATABASE_URL=... -e HOME_FILES=home.json ghcr.io/nntin/my-hom
 
 web: `API_UPSTREAM` (default `http://api:3000`) is the address nginx proxies `/api/` to. `APP_COMMIT` (default
 empty; the chart sets it, as for the api) is what `GET /commit.txt` answers: the commit the page was deployed
-for (`docs/deployment.md` § Checks on staging).
+for (`docs/deployment.md` § Checks on staging). `APP_RELEASE` (default empty) is what `GET /release.txt` answers: the chart
+version.
 
 Both images define a `HEALTHCHECK` (`GET /api/health` for the api, `GET /` for web).
 
 api health endpoints:
 
-| Endpoint               | Checks database  | Use                                       |
-| ---------------------- | ---------------- | ----------------------------------------- |
-| `GET /api/health`      | yes (503 if not) | readiness: take the pod out of rotation   |
-| `GET /api/health/live` | no               | liveness; reports `commit` of the release |
+| Endpoint               | Checks database  | Use                                      |
+| ---------------------- | ---------------- | ---------------------------------------- |
+| `GET /api/health`      | yes (503 if not) | readiness: take the pod out of rotation  |
+| `GET /api/health/live` | no               | liveness; reports `commit` and `release` |
 
 ## Running with Compose
 
