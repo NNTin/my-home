@@ -8,11 +8,14 @@ import type { Logger, LoggerOptions } from 'pino';
 import type { Config } from './core/config';
 import type { Database } from './db/client';
 import { errorHandler } from './core/errors';
+import { accessRoutes } from './routes/access';
 import { catalogRoutes } from './routes/catalog';
+import { clientDocuments, type ClientDocuments } from './routes/client-document';
 import { generatedImageRoutes } from './routes/generated-images';
 import { healthRoutes } from './routes/health';
 import { homeRoutes } from './routes/homes';
 import { noteRoutes } from './routes/notes';
+import { oauthRoutes, wellKnownRoutes } from './routes/oauth';
 import { openingOverrideRoutes } from './routes/opening-overrides';
 import { photoRoutes } from './routes/photos';
 import { placementRoutes } from './routes/placements';
@@ -29,7 +32,17 @@ export function loggerOptions(config: Config): LoggerOptions {
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 
-export async function buildApp(config: Config, database: Database, logger: Logger) {
+export interface AppDeps {
+  documents?: ClientDocuments;
+  now?: () => Date;
+}
+
+export async function buildApp(
+  config: Config,
+  database: Database,
+  logger: Logger,
+  deps: AppDeps = {},
+) {
   const app = Fastify({
     loggerInstance: logger,
     bodyLimit: MAX_BODY_BYTES,
@@ -50,9 +63,20 @@ export async function buildApp(config: Config, database: Database, logger: Logge
       await api.register(openingOverrideRoutes(database.db, config));
       await api.register(noteRoutes(database.db, config));
       await api.register(seedRoutes(database.db, config));
+      if (config.mcpEnabled) {
+        await api.register(accessRoutes(database.db, config, deps.now));
+        await api.register(
+          oauthRoutes(database.db, config, {
+            documents: deps.documents ?? clientDocuments(),
+            ...(deps.now ? { now: deps.now } : {}),
+          }),
+        );
+      }
     },
     { prefix: '/api' },
   );
+
+  if (config.mcpEnabled) await app.register(wellKnownRoutes(config));
 
   return app;
 }

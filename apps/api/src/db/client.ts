@@ -8,6 +8,7 @@ import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import pg from 'pg';
 import type { Config } from '../core/config';
 import { migrationsFolder } from '../paths';
+import { migrateAccess } from './access-migrate';
 import { migrateMedia } from './media-migrate';
 import { migrateUserdata } from './userdata-migrate';
 import * as schema from './schema';
@@ -42,6 +43,7 @@ export function createDatabase(
         await migratePg(db, { migrationsFolder });
         await migrateMedia(db as unknown as Db);
         await migrateUserdata(db as unknown as Db);
+        await migrateAccess(db as unknown as Db);
       },
       ping: async () => void (await db.execute(sql`select 1`)),
       close: () => pool.end(),
@@ -59,6 +61,7 @@ export function createDatabase(
       await migratePglite(db, { migrationsFolder });
       await migrateMedia(db as unknown as Db);
       await migrateUserdata(db as unknown as Db);
+      await migrateAccess(db as unknown as Db);
     },
     ping: async () => void (await db.execute(sql`select 1`)),
     close: () => client.close(),

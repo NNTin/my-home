@@ -8,6 +8,10 @@ export const userdataMigrationsFolder = fileURLToPath(
   new URL('../userdata-migrations', import.meta.url),
 );
 
+export const accessMigrationsFolder = fileURLToPath(
+  new URL('../access-migrations', import.meta.url),
+);
+
 export const homesFolder = fileURLToPath(new URL('../../../data/homes', import.meta.url));
 
 const homeFile = (name: string) =>

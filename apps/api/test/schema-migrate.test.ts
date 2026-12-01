@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
+import { migrateAccess } from '../src/db/access-migrate';
 import { createDatabase, type Database } from '../src/db/client';
 import { migrateMedia } from '../src/db/media-migrate';
 import { schemaMigration } from '../src/db/schema-migrate';
@@ -9,6 +10,7 @@ import { migrateUserdata } from '../src/db/userdata-migrate';
 describe.each([
   { schema: 'media', migrate: migrateMedia },
   { schema: 'userdata', migrate: migrateUserdata },
+  { schema: 'access', migrate: migrateAccess },
 ])('$schema migration checksums', ({ schema, migrate }) => {
   let database: Database;
   const originalSql = `create table if not exists ${schema}.test_checksum (id text primary key);`;
