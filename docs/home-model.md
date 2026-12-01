@@ -187,7 +187,7 @@ stairwell opening in the floor of `toLevelId` over every step that is less than 
   thick that stand out 2 cm over the riser below; the first flight as a solid standing on the floor, every
   later flight and every landing as a slab 0.2 m thick, open below; and on the inside of the turn a railing:
   a post beside the second riser, one at each turn and one at the top, a handrail 0.9 m above the nosings, a
-  board under it along each flight, and round bars at most 12.5 cm apart. A straight stair has no railing.
+  board under it along each flight, and round bars at most 12.5 cm apart. A straight stair has no railing, nor has one that turns both ways: its inside changes sides.
 - **Finishes:** `finish` (treads and landings), `risers` (risers, sides and underside) and `railing`
   (posts, handrail and board); the bars are `metal.brushed`. See § Finishes.
 

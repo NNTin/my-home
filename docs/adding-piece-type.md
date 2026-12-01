@@ -278,6 +278,21 @@ allowance: { front: 0.03, why: 'The door handles.' },
 Give the smallest number that holds over the whole range: the test's message has it. An allowance is the only
 way to pass: no type can be left out of the test.
 
+### The lint rules
+
+`tools/eslint/pieces` holds the test and the modules to it, as errors in `pnpm lint`, with no options and no
+list of exceptions (one file and one test file a rule; their tests run first in `pnpm test`):
+
+| Rule                | Where                                                                 | Fails                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pieces/every-type` | `catalog/properties.test.ts`, `test/pieces/*.ts` (not their own test) | a type id written in the test or its support; a `describe.each` that is not over `catalog.types` itself, or over a part of it; `.skipIf`, `.runIf`, `.skip`, `.only`, `.fails`                                                                                                                                                                                                                                                                 |
+| `pieces/pure`       | `catalog/<family>/<variant>/index.ts`                                 | `Math.random`; `Date`, `performance`; the page (`window`, `document`, `navigator`, `globalThis`); storage (`localStorage`, `sessionStorage`, `indexedDB`, `caches`); the network (`fetch`, `XMLHttpRequest`); `crypto`; timers and frames (`setTimeout`, `setInterval`, `queueMicrotask`, `requestAnimationFrame`, `requestIdleCallback` and what cancels them); an import that is not the catalogue, `geom` or `@my-home/shared` (no `three`) |
+| `pieces/no-disable` | both                                                                  | an `eslint-disable` of one of these                                                                                                                                                                                                                                                                                                                                                                                                            |
+
+So no type can be left out of the test, and the only way to pass is the piece or an allowance. A test of one
+family states a fact of that family (a sofa has two meshes, a tub's rim is 7 cm): it does not state again what
+the property test holds for every type.
+
 ## Golden draw lists
 
 [`catalog/golden.test.ts`](../apps/web/src/catalog/golden.test.ts) builds the **draw list** of both homes and of
