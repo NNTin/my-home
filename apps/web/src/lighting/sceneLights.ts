@@ -1,7 +1,7 @@
 import { DirectionalLight, Group, PointLight, type Box3 } from 'three';
 import { fitShadowCamera } from './sunShadow';
 import type { Vec3 } from '../geom/types';
-import { assignPool, poolSize, shadowLamps, type Emitter } from './lamps';
+import { assignPool, litEmitters, poolSize, shadowLamps, type Emitter } from './lamps';
 import type { LightRig } from './rig';
 
 const SUN_SHADOW_MAP = 2048;
@@ -11,17 +11,16 @@ const SUN_SHADOW_RADIUS_BEAUTIFUL = 3;
 const LAMP_SHADOW_MAP = 512;
 const SUN_DISTANCE = 39;
 const LAMP_SHADOW_NEAR = 0.1;
-const HEAD_LAMP_INTENSITY = 0.9;
 
 export interface LampFrame {
   emitters: readonly Emitter[];
   focus: Vec3;
-  eye?: { position: Vec3; roomId: string | undefined };
 }
 
 export interface LampState {
   lit: number;
   reassigned: number;
+  output: number;
   shadowsMoved: boolean;
 }
 
@@ -29,7 +28,6 @@ export class SceneLights {
   readonly group = new Group();
   readonly sun = new DirectionalLight();
   readonly lamps: PointLight[];
-  readonly head = new PointLight('#ffffff', 0, 0, 0);
   private slots: (string | undefined)[];
   private lampIntensity = 0;
   private readonly drawnFor: string[];
@@ -58,7 +56,7 @@ export class SceneLights {
     });
     this.slots = this.lamps.map(() => undefined);
     this.drawnFor = this.lamps.map(() => '');
-    this.group.add(...this.lamps, this.head);
+    this.group.add(...this.lamps);
   }
 
   get assignment(): readonly (string | undefined)[] {
@@ -83,30 +81,33 @@ export class SceneLights {
   }
 
   update(frame: LampFrame): LampState {
-    const { eye } = frame;
     const emitters = this.lampIntensity > 0 ? frame.emitters : [];
-    const inSight = eye
-      ? (e: Emitter) => e.roomId !== undefined && e.roomId === eye.roomId
-      : () => true;
+    const wanted = litEmitters(emitters, frame.focus, this.lamps.length);
     const before = this.slots;
-    this.slots = assignPool(before, emitters, frame.focus, inSight);
+    this.slots = assignPool(
+      before,
+      wanted.map((w) => w.emitter),
+    );
     const reassigned = this.slots.filter((id, index) => id !== before[index]).length;
-    const byId = new Map(emitters.map((e) => [e.id, e]));
+    const byId = new Map(wanted.map((w) => [w.emitter.id, w]));
     let lit = 0;
+    let output = 0;
     let shadowsMoved = false;
     this.lamps.forEach((lamp, index) => {
       const id = this.slots[index];
-      const emitter = id === undefined ? undefined : byId.get(id);
-      if (!emitter) {
+      const held = id === undefined ? undefined : byId.get(id);
+      if (!held) {
         lamp.intensity = 0;
         this.drawnFor[index] = '';
         return;
       }
-      lit += 1;
+      const { emitter, share } = held;
       lamp.position.set(...emitter.position);
       lamp.color.set(emitter.color);
-      lamp.intensity = emitter.intensity * this.lampIntensity;
+      lamp.intensity = emitter.intensity * this.lampIntensity * share;
       lamp.distance = emitter.range;
+      if (share > 0) lit += 1;
+      output += lamp.intensity;
       if (!lamp.castShadow) return;
       const key = `${emitter.position.join(',')}/${emitter.range}`;
       if (key === this.drawnFor[index]) return;
@@ -116,11 +117,7 @@ export class SceneLights {
       lamp.shadow.needsUpdate = true;
       shadowsMoved = true;
     });
-
-    const dark = eye && !emitters.some((e) => e.roomId !== undefined && e.roomId === eye.roomId);
-    this.head.intensity = dark ? HEAD_LAMP_INTENSITY : 0;
-    if (eye) this.head.position.set(...eye.position);
-    return { lit, reassigned, shadowsMoved };
+    return { lit, reassigned, output, shadowsMoved };
   }
 
   fitSunShadow(bounds: Box3) {
@@ -140,7 +137,6 @@ export class SceneLights {
 
   dispose() {
     this.sun.dispose();
-    this.head.dispose();
     for (const lamp of this.lamps) lamp.dispose();
   }
 }

@@ -47,6 +47,7 @@ STUB
 cp "$work/smoke" "$work/walk-smoke.sh"
 cp "$work/smoke" "$work/camera-smoke.sh"
 cp "$work/smoke" "$work/compass-smoke.sh"
+cp "$work/smoke" "$work/light-smoke.sh"
 cp "$work/smoke" "$work/mobile-smoke.sh"
 cp "$work/smoke" "$work/catalog-smoke.sh"
 chmod +x "$work"/site-curl "$work"/*.sh
@@ -168,6 +169,17 @@ run 'abc abc' compass abc
 check 'the compass check runs compass-smoke and passes on the commit' test "$code" -eq 0
 check 'its summary names it' grep -q 'compass on staging at abc: passed' "$work/summary"
 check 'its screenshot is named for the compass' grep -q -- '--out .*/compass.png' "$work/args"
+code=0
+"$scripts/staging-checks.sh" light abc --shard 1/2 >/dev/null 2>&1 || code=$?
+check 'light is not sharded' test "$code" -eq 1
+run 'abc abc' light abc
+check 'the light check runs light-smoke and passes on the commit' test "$code" -eq 0
+check 'its summary names it' grep -q 'light on staging at abc: passed' "$work/summary"
+check 'it is given the environment and nothing else' grep -qx 'staging' "$work/args"
+STUB_SMOKE_EXIT=1 run 'abc abc' light abc
+check 'a light smoke that fails fails the check' test "$code" -eq 1
+run 'abc def' light abc
+check 'a light check on another commit is not counted' test "$code" -eq 6
 
 code=0
 "$scripts/staging-checks.sh" gallery abc >/dev/null 2>&1 || code=$?

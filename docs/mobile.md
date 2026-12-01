@@ -143,8 +143,10 @@ changed (the home, what is shown, a furniture item, the walking figure in the ov
 The scene is lit by a **light rig** (`apps/web/src/lighting/`, `docs/design/realistic-render.md` §6): a studio
 sun, a neutral studio environment drawn once in the browser, and the **lamps**. Fixtures that emit light (the
 downlights) are lit by a **fixed pool of point lights**, created once: **6 on a phone, 12 on a desktop**. A
-frame moves the pool to the emitters nearest the view's focus; it never adds or removes a light, so moving
-between rooms compiles no shader. A light changes its lamp only while that lamp's room is out of sight. On a
+frame moves the pool to the emitters that come first for the view's focus (the nearest, a room's own lamps
+before the next room's); it never adds or removes a light, so moving between rooms compiles no shader. With
+more emitters than lights, a lamp dims to nothing before it loses its light and the one that takes it starts
+dark, so a light changes its lamp only while both are dark. No light is at the viewer. On a
 desktop the 4 nearest lamps cast shadows; **a phone never draws a lamp shadow**: the sun's is its only shadow
 map. A lamp's light ends at the bounds of its room. `?backdrop=sky|studio-light|studio-dark` sets what is
 behind the scene for one visit.
@@ -180,7 +182,8 @@ The viewer **steps down** by itself for the rest of a visit: from "Always beauti
 median of 30 consecutive moving frames is above 40 ms, and from "Automatic" to "Fast" when a refined frame
 takes longer than a second. It says so once ("Showing a faster view on this device"); choosing a value in the
 control clears it. `?stepdown=off` turns this off, for captures under software rendering. `?perf=1` shows what a frame costs on the
-device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, lights with shadows,
+device: the tier and whether the viewer stepped down, draw calls, triangles, lit lamps, the lamps' light and
+the lights at the eye (none), the daylight (sun, environment, exposure), lights with shadows,
 shader programs, frame times and the refined frame's time. Its **Copy** button puts the readout on the
 clipboard as a markdown table, with the commit, the mode, the viewport and this device's budgets, to paste into
 an issue; **Perf** folds it to the two buttons (it starts folded on a phone held sideways, and stands clear of

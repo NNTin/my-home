@@ -49,6 +49,11 @@ const report = (patch: Partial<FrameReport> = {}): FrameReport => ({
   shadowLights: 1,
   litLamps: 0,
   lampChanges: 0,
+  lampOutput: 0,
+  lightsAtEye: 0,
+  sunLight: 1.6,
+  environmentLight: 0.15,
+  exposure: 1,
   ...patch,
 });
 

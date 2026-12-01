@@ -476,6 +476,7 @@ jobs:
           - check: walk
           - check: camera
           - check: compass
+          - check: light
           - { check: mobile, shard: 1/4 }
           - { check: mobile, shard: 2/4 }
           - { check: mobile, shard: 3/4 }
