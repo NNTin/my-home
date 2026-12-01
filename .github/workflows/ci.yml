@@ -421,6 +421,8 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      release: ${{ steps.chart.outputs.release }}
     permissions:
       contents: read
       packages: write
@@ -442,6 +444,7 @@ jobs:
         with:
           version: v4.2.4
       - name: Publish chart
+        id: chart
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           API_DIGEST: ${{ needs.publish.outputs.api-digest }}
@@ -450,25 +453,18 @@ jobs:
           set -euo pipefail
           version="0.1.0-$CHANNEL.$GITHUB_RUN_NUMBER"
           python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST"
+          printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
           printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           helm package charts/my-home --version "$version" --app-version "$REVISION" --destination release
-          helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts
-          echo "### Published my-home $version" >> "$GITHUB_STEP_SUMMARY"
+          helm push "release/my-home-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
+          release=$(.claude/skills/my-home-environments/scripts/chart-release.sh "$version" < release/push.txt)
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "### Published my-home $version (release $release)" >> "$GITHUB_STEP_SUMMARY"
           echo "Commit \`$REVISION\` → $CHANNEL (https://$HOST)" >> "$GITHUB_STEP_SUMMARY"
-      - name: Wait until the environment runs this commit
-        run: |
-          set -uo pipefail
-          for attempt in $(seq 1 90); do
-            commit=$(curl -fsS --max-time 10 -A 'Mozilla/5.0 (my-home CI)' "https://$HOST/api/health/live" | jq -r '.commit // empty' || true)
-            if [ "$commit" = "$REVISION" ]; then
-              echo "https://$HOST runs $REVISION"
-              exit 0
-            fi
-            echo "attempt $attempt: https://$HOST runs ${commit:-unknown}, waiting for $REVISION"
-            sleep 10
-          done
-          echo "::error::https://$HOST did not switch to $REVISION within 15 minutes"
-          exit 1
+      - name: Wait until the environment runs this commit as this release
+        env:
+          RELEASE: ${{ steps.chart.outputs.release }}
+        run: .claude/skills/my-home-environments/scripts/wait-for-release.sh "$HOST" "$REVISION" "$RELEASE"
 
   staging-checks:
     name: staging-checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
@@ -534,6 +530,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
           SHARD: ${{ matrix.shard }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release }}
         run: '"$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}'
       - name: Upload the visual diff's canvas shots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -561,13 +558,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .claude/skills/my-home-environments/scripts
-      - name: Merge the visual diff's shards
+      - name: Are there visual-diff shards to merge?
+        id: shards
         if: >-
           needs.publish.outputs.channel == 'staging' && needs.staging-checks.result != 'skipped'
           && needs.staging-checks.result != 'cancelled' && env.TOKEN_SET == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          REVISION: ${{ needs.publish.outputs.revision }}
+        run: .claude/skills/my-home-environments/scripts/visual-diff-shards.sh
+      - name: Merge the visual diff's shards
+        if: steps.shards.outputs.merge == 'true'
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visual-diff-${{ needs.publish.outputs.revision }}
+          name: ${{ steps.shards.outputs.name }}
           pattern: visual-diff-${{ needs.publish.outputs.revision }}-shard-*-of-*
           separate-directories: true
           delete-merged: true

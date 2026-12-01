@@ -8,6 +8,13 @@ trap 'rm -rf "$work"' EXIT
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ $2 == /release.txt ]]; then
+  read -r -a pages <<<"${STUB_PAGE_RELEASES:-}"
+  reads=$(cat "$STUB_DIR/release-reads" 2>/dev/null || echo 0)
+  echo $((reads + 1)) >"$STUB_DIR/release-reads"
+  [[ ${#pages[@]} -eq 0 ]] || printf '%s\n' "${pages[$((reads < ${#pages[@]} ? reads : ${#pages[@]} - 1))]}"
+  exit 0
+fi
 count=calls list=$STUB_COMMITS
 [[ $2 != /commit.txt ]] || count=page-calls list=${STUB_PAGES:-$STUB_COMMITS}
 calls=$(cat "$STUB_DIR/$count" 2>/dev/null || echo 0)
@@ -18,7 +25,10 @@ if [[ $2 == /commit.txt ]]; then
   [[ ${commits[$at]} != down ]] || exit 22
   printf '%s\n' "${commits[$at]}"
 else
-  printf '{"commit":"%s"}\n' "${commits[$at]}"
+  read -r -a apis <<<"${STUB_API_RELEASES:-}"
+  release=''
+  [[ ${#apis[@]} -eq 0 ]] || release=${apis[$((calls < ${#apis[@]} ? calls : ${#apis[@]} - 1))]}
+  printf '{"commit":"%s"%s}\n' "${commits[$at]}" "${release:+,\"release\":\"$release\"}"
 fi
 STUB
 cat >"$work/smoke" <<'STUB'
@@ -77,7 +87,7 @@ check() {
 run() {
   local commits=$1
   shift
-  rm -f "$work/calls" "$work/page-calls" "$work/seed-calls" "$work/summary" "$work/args" "$work/shoots"
+  rm -f "$work/calls" "$work/page-calls" "$work/release-reads" "$work/seed-calls" "$work/summary" "$work/args" "$work/shoots"
   code=0
   STUB_COMMITS=$commits GITHUB_STEP_SUMMARY="$work/summary" \
     "$scripts/staging-checks.sh" "$@" --out "$work/shots" >"$work/out" 2>&1 || code=$?
@@ -108,6 +118,20 @@ check 'the summary says another deploy came first' grep -q 'another deploy came 
 
 run 'abc new' mobile abc
 check 'a deploy during the check: not counted (exit 6)' test "$code" -eq 6
+
+STAGING_RELEASE=0.1.0-staging.9+51c71a2e5d00 STUB_API_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa' STUB_PAGE_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa' run 'abc abc' walk abc
+check 'a redeploy of the commit staging runs, the same chart version with another digest, not rolled out yet: not counted (exit 6)' test "$code" -eq 6
+check 'the summary names the release it waits for and the one it saw' grep -q 'release 0.1.0-staging.9+aaaaaaaaaaaa (its page: 0.1.0-staging.9+aaaaaaaaaaaa) before the check, not abc (release 0.1.0-staging.9+51c71a2e5d00)' "$work/summary"
+check 'the smoke did not run' test "$(grep -c 'the view is on screen' "$work/out")" -eq 0
+
+STAGING_RELEASE=0.1.0-staging.9+51c71a2e5d00 STUB_API_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa 0.1.0-staging.9+51c71a2e5d00' STUB_PAGE_RELEASES='0.1.0-staging.9+aaaaaaaaaaaa 0.1.0-staging.9+aaaaaaaaaaaa 0.1.0-staging.9+51c71a2e5d00' STAGING_SETTLE_TRIES=6 run 'abc abc' walk abc
+check 'the check waits for the api and the page to roll out the release' test "$code" -eq 0
+
+STAGING_RELEASE=0.1.0-staging.9+51c71a2e5d00 STUB_API_RELEASES='0.1.0-staging.9+51c71a2e5d00' STUB_PAGE_RELEASES='0.1.0-staging.9+51c71a2e5d00 0.1.0-staging.9+dddddddddddd' run 'abc abc' walk abc
+check 'a newer release during the check: not counted (exit 6)' test "$code" -eq 6
+
+STUB_API_RELEASES='0.1.0-staging.1' STUB_PAGE_RELEASES='0.1.0-staging.1' run 'abc abc' walk abc
+check 'without STAGING_RELEASE the release is not looked at' test "$code" -eq 0
 
 printf '| View | Result | Detail |\n| --- | --- | --- |\n| default | identical | sha256 1 |\n| orbit-180 | DIFFERS | 9 pixels |\n' >"$work/table.md"
 run 'abc abc' visual-diff abc

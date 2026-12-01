@@ -33,6 +33,12 @@ server {
         return 200 "${APP_COMMIT}\n";
     }
 
+    location = /release.txt {
+        default_type text/plain;
+        add_header Cache-Control "no-store";
+        return 200 "${APP_RELEASE}\n";
+    }
+
     # The web app manifest (apps/web/public); revalidated like index.html.
     location = /manifest.webmanifest {
         types { }

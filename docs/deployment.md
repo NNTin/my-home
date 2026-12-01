@@ -50,11 +50,21 @@ flowchart LR
    ([photos.md](photos.md#persistence), [userdata.md](userdata.md#persistence)); placements, overrides and notes
    are what the deployed commit's seed says.
 
-4. `deploy` waits until `https://<host>/api/health/live` reports the commit. Then GitHub marks the deployment
-   successful and the previous deployment of that environment inactive.
+4. `deploy` waits until `https://<host>/api/health/live` reports the commit **and** the release of the chart it
+   pushed (`wait-for-release.sh`). The commit alone would pass at once for a commit the environment already
+   runs, with Flux not yet having rolled anything out. Then GitHub marks the deployment successful and the previous
+   deployment of that environment inactive.
 
 Production always runs the immutable images of one commit. The chart pins them by digest, and the api reports the
 commit as `commit` in `/api/health/live`.
+
+The chart version is `0.1.0-<channel>.<run>`: Flux only follows tags of that shape, so a rerun of a whole run pushes
+the same version again and, as the newest chart, only takes over while no later run has published one. Every deploy
+stamps `deploy: <run id>.<attempt>` into the chart's annotations, so every push has its own chart digest, and Flux
+reports the release as the version plus the first 12 hex digits of that digest (`0.1.0-staging.595+51c71a2e5d00`).
+The chart gives it to the api and the web pod as `APP_RELEASE` (`release` in `/api/health/live`, the page
+`/release.txt`); `chart-release.sh` reads the digest from `helm push`, so `deploy` and the checks know the release to
+wait for.
 
 ## Homes come from git
 
@@ -150,9 +160,12 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 - **A check counts only when the api and the page both run the commit.** The api states its commit in
   `/api/health/live`, the web image in `/commit.txt` (both from the chart's `appVersion`). The two deployments
   roll one after the other, so for a while after `deploy` has seen the api's commit the page of the build
-  before is still served, and requests through the restarting web pod fail. Before a check the script waits
-  until both state the commit, at most 60 tries 5 s apart (`STAGING_SETTLE_TRIES`, `STAGING_SETTLE_SLEEP`);
-  after the check it reads both once more.
+  before is still served, and requests through the restarting web pod fail. The job also gets the release of the chart
+  `deploy` pushed (`STAGING_RELEASE`), and "runs" then means that release too, in the api's `release` and the
+  page's `/release.txt`: a deploy of a commit staging already runs (a rerun of the whole run, a pull request
+  closed and opened again) is a rollout of its own. Before a check the script waits until both state the commit
+  and the release, at most 60 tries 5 s apart (`STAGING_SETTLE_TRIES`, `STAGING_SETTLE_SLEEP`); after the
+  check it reads both once more.
 - **Shards:** `light` (2), `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
@@ -166,7 +179,9 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
   table, the shard's parts and the time of each part); the full output is the job's log. `visual-diff` uploads
   its two sets of canvas shots and the table as the artifact `visual-diff-<commit>` (kept 14 days), one folder
   per shard (`visual-diff-<commit>-shard-2-of-4/first`, `/second`, `/compare.md`): renders of the model only, no
-  UI and no photo. The screenshots of the smokes are not uploaded: a piece page can show a photo.
+  UI and no photo. `staging-checks-result` merges the shards' artifacts and deletes them; after a rerun of the
+  failed jobs it merges only the shards that ran again, as `visual-diff-<commit>-attempt-<n>`, and nothing when
+  none did (`visual-diff-shards.sh`), so the rerun works. The screenshots of the smokes are not uploaded: a piece page can show a photo.
 - **Staging is shared and the latest deploy wins.** A check counts only if staging ran the commit before and
   after it. If another deploy came first, the job fails and says so: run it again once the commit is deployed
   (`gh run rerun <run-id> --failed`, or push again).

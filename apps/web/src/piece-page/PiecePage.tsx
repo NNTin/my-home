@@ -24,6 +24,7 @@ import { DesignParams, Playground } from './Playground';
 import { mountingStage, mountingText } from './mounting';
 import { floorOf, sectionLabels, sectionOf, wallStub } from './section';
 import { SectionView } from './SectionView';
+import { ViewportBoundary } from './ViewportBoundary';
 import { savableOverrides } from './UseEditor';
 import { Uses, type OpenUse } from './Uses';
 import { contextOfUse, hashedUseId, hashOfUse, photosOfType, rowId, type HomeData } from './uses';
@@ -267,16 +268,18 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
                   floor={stub === 'wall' ? floorOf(scene.ctx) : undefined}
                 />
               ) : (
-                <Inspector
-                  parts={scene.parts}
-                  context={scene.context}
-                  lines={scene.lines}
-                  showDimensions={showDimensions}
-                  ground={ground}
-                  from={scene.mounted?.from}
-                  touch={isTouch()}
-                  resetRef={resetRef}
-                />
+                <ViewportBoundary>
+                  <Inspector
+                    parts={scene.parts}
+                    context={scene.context}
+                    lines={scene.lines}
+                    showDimensions={showDimensions}
+                    ground={ground}
+                    from={scene.mounted?.from}
+                    touch={isTouch()}
+                    resetRef={resetRef}
+                  />
+                </ViewportBoundary>
               )}
             </div>
             {view === '3d' && (
