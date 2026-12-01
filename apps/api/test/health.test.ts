@@ -73,13 +73,29 @@ describe('GET /api/health', () => {
       }
     });
 
+    it('reports the chart release it was deployed with', async () => {
+      const { app } = await createTestApp({
+        APP_COMMIT: 'abc1234',
+        APP_RELEASE: '0.1.0-staging.7',
+      });
+      try {
+        const res = await app.inject({ method: 'GET', url: '/api/health/live' });
+        expect(LiveResponse.parse(res.json())).toMatchObject({
+          commit: 'abc1234',
+          release: '0.1.0-staging.7',
+        });
+      } finally {
+        await app.close();
+      }
+    });
+
     it('stays 200 while the database is unreachable', async () => {
       const { app, database } = await createTestApp();
       database.ping = () => Promise.reject(new Error('connection refused'));
       try {
         const res = await app.inject({ method: 'GET', url: '/api/health/live' });
         expect(res.statusCode).toBe(200);
-        expect(res.json()).toMatchObject({ status: 'ok', commit: null });
+        expect(res.json()).toMatchObject({ status: 'ok', commit: null, release: null });
         const ready = await app.inject({ method: 'GET', url: '/api/health' });
         expect(ready.statusCode).toBe(503);
       } finally {

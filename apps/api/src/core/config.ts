@@ -13,6 +13,7 @@ const EnvSchema = z.object({
   SEED_ON_START: z.preprocess(emptyToUndefined, z.stringbool().optional()),
   SEED_FILE: z.preprocess(emptyToUndefined, z.string().optional()),
   APP_COMMIT: z.preprocess(emptyToUndefined, z.string().optional()),
+  APP_RELEASE: z.preprocess(emptyToUndefined, z.string().optional()),
   ALLOW_DATABASE_RESET: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   RESET_PUBLIC: z.preprocess(emptyToUndefined, z.stringbool().default(false)),
   HOME_FILES: z.preprocess(emptyToUndefined, z.string().optional()),
@@ -47,6 +48,7 @@ export type Config = {
   seedOnStart: boolean;
   seedFile: string | undefined;
   commit: string | null;
+  release: string | null;
   allowDatabaseReset: boolean;
   resetPublic: boolean;
   homeFiles: string[] | undefined;
@@ -74,6 +76,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     seedOnStart: e.SEED_ON_START ?? e.NODE_ENV === 'development',
     seedFile: e.SEED_FILE,
     commit: e.APP_COMMIT ?? null,
+    release: e.APP_RELEASE ?? null,
     allowDatabaseReset: e.ALLOW_DATABASE_RESET,
     resetPublic: e.RESET_PUBLIC,
     homeFiles: e.HOME_FILES?.split(',')

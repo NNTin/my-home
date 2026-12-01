@@ -19,5 +19,6 @@ export const LiveResponse = z.object({
   status: z.literal('ok'),
   uptime: z.number().nonnegative(),
   commit: z.string().nullable(),
+  release: z.string().nullable().optional(),
 });
 export type LiveResponse = z.infer<typeof LiveResponse>;

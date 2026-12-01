@@ -19,7 +19,7 @@ COPY apps/web apps/web
 RUN pnpm --filter @my-home/web build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
-ENV API_UPSTREAM=http://api:3000 APP_COMMIT=""
+ENV API_UPSTREAM=http://api:3000 APP_COMMIT="" APP_RELEASE=""
 COPY apps/web/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 8080

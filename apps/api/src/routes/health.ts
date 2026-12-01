@@ -4,12 +4,13 @@ import type { Config } from '../core/config';
 import type { Database } from '../db/client';
 
 export const healthRoutes =
-  (database: Database, config: Pick<Config, 'commit'>): FastifyPluginAsyncZod =>
+  (database: Database, config: Pick<Config, 'commit' | 'release'>): FastifyPluginAsyncZod =>
   async (app) => {
     app.get('/health/live', { schema: { response: { 200: LiveResponse } } }, async () => ({
       status: 'ok' as const,
       uptime: process.uptime(),
       commit: config.commit,
+      release: config.release,
     }));
 
     app.get(
