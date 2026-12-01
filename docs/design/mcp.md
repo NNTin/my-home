@@ -102,7 +102,15 @@ flowchart LR
 ## 5. The MCP endpoint
 
 - **`POST /api/mcp`**, Streamable HTTP, **stateless**: no MCP session id, JSON responses only, no
-  server-sent event stream. `GET` and `DELETE` answer 405. The protocol version is the newest the SDK offers.
+  server-sent event stream. The api answers every method itself (the edge lets them all through, § 6):
+  - `GET` (the optional stream a client may open after `initialize`) and `DELETE` (a client ending its
+    session) answer **405** with `Allow: POST, OPTIONS`. The official TypeScript SDK client reads 405 as "no
+    stream".
+  - `OPTIONS` answers the CORS preflight.
+  - Any method without a valid token answers 401 first.
+
+  The protocol version is the newest the SDK offers.
+
 - **Library:** the official `@modelcontextprotocol/sdk` (`McpServer`, `StreamableHTTPServerTransport` with
   `sessionIdGenerator: undefined`). A new server is built per request from the tool registry, filtered by the
   token's scopes, and fed Fastify's raw request and response. Before adopting the SDK, check that its version
@@ -117,16 +125,22 @@ flowchart LR
 ## 6. The edge
 
 Requested in the infrastructure repository for both hosts. These paths, and only these, skip forward
-authentication:
+authentication **for every method**. The exception is by path, never by method: a method the api does not serve
+must reach the api and get its 405 or 401, not the edge's 302 to an HTML login page, which no MCP client
+understands.
 
-| Method | Path                                            | Why public                                      |
-| ------ | ----------------------------------------------- | ----------------------------------------------- |
-| POST   | `/api/mcp`                                      | the client calls it with its bearer token       |
-| POST   | `/api/oauth/token`                              | code and refresh exchange, called by the client |
-| POST   | `/api/oauth/register`                           | Dynamic Client Registration                     |
-| GET    | `/.well-known/oauth-protected-resource`         | discovery                                       |
-| GET    | `/.well-known/oauth-protected-resource/api/mcp` | discovery, path form                            |
-| GET    | `/.well-known/oauth-authorization-server`       | discovery                                       |
+| Path                                            | The api serves    | Every other method                  | Why public                                      |
+| ----------------------------------------------- | ----------------- | ----------------------------------- | ----------------------------------------------- |
+| `/api/mcp`                                      | `POST`, `OPTIONS` | 405 (`GET`, `DELETE` included, § 5) | the client calls it with its bearer token       |
+| `/api/oauth/token`                              | `POST`, `OPTIONS` | 405                                 | code and refresh exchange, called by the client |
+| `/api/oauth/register`                           | `POST`, `OPTIONS` | 405                                 | Dynamic Client Registration                     |
+| `/.well-known/oauth-protected-resource`         | `GET`, `OPTIONS`  | 405                                 | discovery                                       |
+| `/.well-known/oauth-protected-resource/api/mcp` | `GET`, `OPTIONS`  | 405                                 | discovery, path form                            |
+| `/.well-known/oauth-authorization-server`       | `GET`, `OPTIONS`  | 405                                 | discovery                                       |
+
+- `OPTIONS` is the CORS preflight for browser-based MCP clients. It allows any origin, the headers
+  `Authorization`, `Content-Type`, `Mcp-Protocol-Version` and `Mcp-Session-Id`, and no credentials (no
+  cookies).
 
 - `/api/oauth/authorize`, the consent page and `/api/access/*` stay **behind** Authentik: granting needs a person
   who has signed in.
@@ -560,6 +574,10 @@ package.
   - `last access` written at most once a minute.
 - **MCP:**
   - 401 with `resource_metadata`;
+  - every method on every path of § 6:
+    - `GET` and `DELETE /api/mcp` with a valid token → 405 with `Allow`; without one → 401;
+    - `OPTIONS` → the CORS preflight answer;
+    - any other method → 405;
   - `tools/list` per scope set against the golden;
   - `insufficient_scope`, using a test-only tool with an unknown scope;
   - a forged `X-Authentik-Username` on `/api/mcp` is ignored;
@@ -578,6 +596,8 @@ package.
 - **Staging check `mcp`** (`staging-checks.sh`, seconds long):
   - `mcp.sh staging` mints a key of one hour with `NNTIN_BOT_TOKEN`;
   - it runs `initialize`, `tools/list` (against the golden of the commit) and `get_home`;
+  - it checks the edge exception: `GET` and `DELETE /api/mcp` answer the api's 405 or 401, never a 302, and
+    `OPTIONS` answers the preflight;
   - it revokes the key.
 
 ## 16. Agents
@@ -598,7 +618,8 @@ package.
 | `MCP_ENABLED`                      | `api.mcp.enabled`  | `true`                           | `false` until the owner switches it on by pull request |
 | `PUBLIC_ORIGIN` (issuer, resource) | `api.publicOrigin` | `https://home-staging.nntin.xyz` | `https://home.nntin.xyz`                               |
 
-- The edge exception (§ 6) is requested for both hosts at once. On production it is inert while MCP is off.
+- The edge exception (§ 6) is requested for both hosts at once, by path and for every method. On production it
+  is inert while MCP is off.
 - The `access` schema is migrated on both environments from the first release (additive). Production's daily
   dump includes it. Staging's dump should include it too: that is an infrastructure follow-up, like `userdata`.
 - `docs/deployment.md` gets the schema in its database requirements, and `docs/mcp.md` (new) is the
