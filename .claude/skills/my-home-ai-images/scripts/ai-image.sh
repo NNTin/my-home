@@ -236,6 +236,7 @@ for id in "${ids[@]}"; do
 done
 [[ $kind == perspectives || ${#ids[@]} -eq 1 ]] || die "$kind takes one photo"
 [[ ${#ids[@]} -le 4 ]] || die "at most 4 photos"
+[[ -z $crop || $kind == texture ]] || die "--crop is for texture only: $kind sends the whole photo"
 params='{}' role=base
 prompt=$(template_body "$kind")
 [[ -n $prompt ]] || die "no prompt template for $kind"

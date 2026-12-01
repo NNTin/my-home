@@ -79,6 +79,10 @@ case ${1-} in
         echo '{"type":"error","error":{"type":"usage_limit_reached"}}'
         exit 1
         ;;
+      limit-rate)
+        echo '{"type":"turn.failed","error":{"message":"rate_limit_exceeded"}}'
+        exit 1
+        ;;
       limit-http)
         echo 'error: 429 Too Many Requests' >&2
         exit 1
@@ -222,7 +226,7 @@ blocked=$(jq -r '.blockedUntil' "$MY_HOME_AI_IMAGES_STATE/limit.json")
 check "it blocks for an hour" between "$blocked" $((before + 3600)) $((before + 3700))
 check "and marks the time as estimated" test "$(jq -r '.estimated' "$MY_HOME_AI_IMAGES_STATE/limit.json")" = true
 
-for mode in limit-code limit-http; do
+for mode in limit-code limit-rate limit-http; do
   fresh "$mode"
   FAKE_MODE=$mode run staging cleanup "$photo"
   check "a limit worded as $mode exits 75" test "$code" -eq 75
@@ -257,6 +261,9 @@ check "the rejected image is deleted" empty_dir "$work/shape"
 check "the rejection is recorded" has "$(cat "$MY_HOME_AI_IMAGES_STATE/attempts.tsv")" $'cleanup\trejected-by-check'
 
 fresh texture
+run staging cleanup "$photo" --crop 600x600+900+1200
+check "a crop is refused for another kind than texture" test "$code" -eq 1
+check "nothing is sent for it" test ! -s "$CODEX_LOG"
 run staging texture "$photo" --material "oak planks"
 check "texture needs a crop" test "$code" -eq 1
 run staging texture "$photo" --crop 600x600+900+1200
