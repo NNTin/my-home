@@ -1,7 +1,8 @@
 # AI-generated images: design
 
-This is a design for work that has not been implemented. The owner's decisions in § 1 are settled; everything
-marked **default** is a proposal the implementation may refine. Date: 2026-12-01.
+This is a design for work that is being implemented in phases (§ 11): Phase 0 and the worker skill exist, the
+store, the upload and the app do not. The owner's decisions in § 1 are settled; everything marked **default** is a
+proposal the implementation may refine. Date: 2026-12-01.
 
 ## 1. Goal and decisions
 
@@ -116,8 +117,8 @@ erDiagram
 - **`model-render`:** a render of the model used as an input (geometry skill) is stored as a row of its own with
   `generator: my-home`, the pose and the deployed commit in `params`. Every input of a composite is then citable by
   id, and a check can be repeated.
-- **Composites:** `generated_image_sources` lists every source in order with its role. A perspective set is one
-  row per view, each with the same sources and the view in `params`.
+- **Composites:** `generated_image_sources` lists every source in order with its role. A perspective sheet is one
+  row, with its views in `params`.
 - **Versioning:** a row is never edited apart from `status`, `note`, `tags`, subjects and `deleted_at`. A retry is
   a new row with `supersedes_id`; the old one stays until the owner deletes it.
 - **Subjects:** like photos (`docs/photos.md` § Subjects), so "perspectives of this type" is one query.
@@ -220,17 +221,19 @@ sequenceDiagram
   inside it **before every Codex call**, so a worker that waited for the lock does not call Codex after another
   worker recorded a limit or used up the cap. A run that makes several images (a perspective set) checks before
   each view and stops at the first block, keeping the images it uploaded already.
-- **Reset time:** taken from the rate-limit event in Codex's `--json` output. When Codex gives none, the script
-  stores **now + 1 hour** with `estimated: true` (default). Phase 0 confirms the event's shape.
+- **Reset time:** taken from Codex's usage-limit message ("try again at …"), else from the account's limits
+  (`account/rateLimits/read` of `codex app-server`, which the script also reads before a call). When Codex gives
+  none, the script stores **now + 1 hour** with `estimated: true` (default). Phase 0 hit no limit, so the wording
+  of a limit in `codex exec --json` is still unconfirmed (§ 13).
 - **Exit codes:** `0` with the id on stdout; `75` blocked or capped (the worker carries on without the image and
   says so in its report, never waits or retries in a loop); `3` refused by Codex or by the template's rules; `1`
   any other error.
 - **Caps (default):** 4 images per invocation, 20 Codex calls per 24 hours, counted from the attempts table.
-- **Codex call (default):** `codex exec --ephemeral --skip-git-repo-check --sandbox workspace-write -C <temp dir>
--i <source>… --json -o <last message>` with the skill's template; Codex's configured model and its image tool.
-  The model name and the Codex version are stored on the row.
-- **Files:** everything in a `mktemp -d` outside the repository, removed on exit; images Codex keeps under its own
-  home are removed by the script as well (Phase 0 finds where).
+- **Codex call:** `codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read-only
+-C <temp dir> -i <source>… --json -o <last message>` with the skill's template; Codex's default model and its
+  image tool. The model name and the Codex version are stored on the row.
+- **Files:** everything in a `mktemp -d` outside the repository, removed on exit; the image Codex writes under
+  its own home (`generated_images/<thread id>/`) is moved out and that directory removed by the script.
 - **Not in CI:** CI has no Codex credentials. It runs the script's tests offline with a fake `codex` (blocked,
   capped, rate limit with and without a reset time, success, refusal), plus the api tests of the new endpoints.
 - **Load:** a Codex call is network-bound, so it runs outside `ao-heavy`; its own lock keeps it to one at a time.
@@ -272,8 +275,10 @@ flowchart TD
 
 - **Input:** one or more photos of the object (`reference`), the object named in the prompt and as a subject
   (`type:<id>` or `use:<id>`).
-- **Output:** one image per requested view (`front`, `side`, `top`, `back`; `params.view`), the object alone on a
-  neutral background, orthographic-looking, without inventing parts the photos do not suggest.
+- **Output:** one sheet with a panel per requested view (`front`, `right`, `left`, `back`, `top`;
+  `params.views`), the object alone on a neutral background, orthographic-looking, without inventing parts the
+  photos do not suggest. Phase 0 changed this from one image per view: a sheet is one Codex call instead of
+  four, and its views agree with each other.
 - **Use:** identify the object's parts, proportions and construction for a catalogue type. Dimensions come from
   real photos with a scale reference ([measuring.md](../../.claude/skills/my-home-photo-modelling/references/measuring.md)).
 
@@ -367,7 +372,7 @@ A=.claude/skills/my-home-ai-images/scripts
 $A/ai-image.sh staging status
 $A/ai-image.sh staging cleanup <photo-id>
 $A/ai-image.sh staging geometry <photo-id> [--no-render]
-$A/ai-image.sh staging perspectives <photo-id>... --subject type:<id> --views front,side,top,back
+$A/ai-image.sh staging perspectives <photo-id>... --object TEXT --subject type:<id> --views front,right,back,top
 $A/ai-image.sh staging texture <photo-id> --crop 600x600+900+1200 --metres 0.6 --material oak
 $A/ai-image.sh staging list [--source photo:<id>] [--kind K] [--status S]
 $A/ai-image.sh staging download [--dir DIR] <ai-id>...
@@ -384,8 +389,9 @@ flowchart LR
   P2 --> P5[Phase 5<br/>copy tool]
 ```
 
-- **Phase 0** generates a handful of test images on the NUC from photos the owner picks, records the findings in
-  this document and deletes the images.
+- **Phase 0** generates a handful of test images on the NUC, records the findings (§ 13) and deletes the images.
+  Done, together with the worker skill, the prompt templates and a first `ai-image.sh` that generates into a temp
+  directory and keeps the block and the call count on the NUC until Phase 1 and 2 move them to staging.
 - Each later phase is one pull request. Phase 1 must be merged before any image is uploaded.
 - **Phase 1 ships every enum value** of § 2 at once: `kind` (including `texture` and `model-render`), `status`,
   `generator`, `role`, `source_kind` and the attempt `outcome`, even those only later phases write. A stored value
@@ -401,3 +407,16 @@ flowchart LR
 | Texture tile size                  | 1024 px, WebP at high quality          |
 | Cleanup structure threshold        | tuned in Phase 2 on the Phase 0 images |
 | Field name for a texture reference | `textureImageId`, settled in Phase 4   |
+
+## 13. Phase 0 findings
+
+Five images, one per skill and a second cleanup, on 2026-12-01 with Codex CLI 0.172.0; the full record is the skill's
+[codex.md](../../.claude/skills/my-home-ai-images/references/codex.md).
+
+- Every first attempt was usable. A call takes about a minute.
+- A result keeps the source's aspect ratio at about 1.5 megapixels, so the checks compare the shape, not the
+  size, and the structure check of § 5.3 must scale the source first.
+- Every image is redrawn as a whole: edges land near the photo's, not on them. § 7's rule against measuring stands.
+- Codex writes the image under its own home, not into the working directory, and cannot run a shell here.
+- The plan's limits can be read without a model call, but their percentages do not say how many images are left.
+- Not seen: a usage limit, and so the exact error of `codex exec --json` for one.

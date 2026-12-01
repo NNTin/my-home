@@ -36,6 +36,8 @@ With `P=.claude/skills/my-home-photo-modelling/scripts`:
 1. **Collect:** `photos.sh staging list` (filters: `--room`, `--level`, `--near X,Z,R`, `--subject`) and read the
    poses. Check the owner's newer photos too: photos taken for another issue often show your room.
 2. **Look:** `fetch.sh` (WebP → JPEG; the image reader cannot open WebP) into a temp dir **outside the repo**.
+   When mess hides the room, or its edges are hard to read, [my-home-ai-images](../my-home-ai-images/SKILL.md)
+   asks Codex for a cleaned-up or a geometry image: an aid for looking, never for measuring.
 3. **Compare:** run `overlay-shots.sh` for each photo and list every mismatch (a missing opening, a wall in the
    wrong place). The stored poses are hand-set and often off, so a bad overlay is not proof that the model is wrong.
    When a calibration shows the pose is off, correct it with `pose.sh` (yaw, pitch, fovH; recorded as an agent
@@ -57,7 +59,8 @@ With `P=.claude/skills/my-home-photo-modelling/scripts`:
    them there.
 7. **New kinds of objects** (a room's furniture, the patio and garden): identify them in the photos, reuse a type or
    add one in its own PR, then place them through the seed:
-   [catalogue-from-photos.md](references/catalogue-from-photos.md).
+   [catalogue-from-photos.md](references/catalogue-from-photos.md). For an object that is hard to make out,
+   [my-home-ai-images](../my-home-ai-images/SKILL.md) gives a sheet of it alone from several sides.
 8. **Clean up:** `rm -rf` every temp dir (photos, grids, overlays). Never delete photos or requests in the store.
 
 ## Finishes from photos
@@ -70,7 +73,8 @@ geometry rules are untouched. Upper floors take no finishes.
 1. **Collect** the photos of the room or surface, as for any refinement (`fetch.sh … -- --room <id>`, and
    `--near` for photos taken from next door). Outside, only photos taken from the owner's garden, patio or the street.
 2. **Choose** the library finish that matches the **material and pattern**, not the lighting: a floor in lamp light
-   and in daylight is the same floor. Zoom in (`grid.sh --crop`) before calling a wall plain or grained. One finish
+   and in daylight is the same floor. A generated texture ([my-home-ai-images](../my-home-ai-images/SKILL.md))
+   shows the pattern flat and evenly lit, as a reference for this choice only. Zoom in (`grid.sh --crop`) before calling a wall plain or grained. One finish
    covers all walls of a room: take the one that covers most of them and say in the `note` what differs (a tiled
    strip, one coloured wall).
 3. **Tint,** only where the finish is `tintable`: measure a **lit, unshadowed** patch of the surface in **two**
