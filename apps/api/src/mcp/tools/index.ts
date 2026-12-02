@@ -1,5 +1,11 @@
 import type { Tool } from '../registry';
 import { captureTopDown } from './capture-top-down';
+import {
+  captureCurrentView,
+  captureMultipleAngles,
+  captureSelectedObject,
+  captureTopDownOrRender,
+} from './capture-views';
 import { getCatalogType } from './get-catalog-type';
 import { getHome } from './get-home';
 import { getRoom } from './get-room';
@@ -27,3 +33,10 @@ export const TOOLS: readonly Tool[] = [
 export const APP_TOOLS: readonly Tool[] = [showHome, getViewerScene];
 
 export const CAPTURE_TOOLS: readonly Tool[] = [captureTopDown];
+
+export const RENDER_TOOLS: readonly Tool[] = [
+  captureTopDownOrRender,
+  captureCurrentView,
+  captureMultipleAngles,
+  captureSelectedObject,
+];

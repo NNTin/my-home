@@ -294,23 +294,51 @@ const PlanRectangle = z.strictObject({
   maxZ: Metres,
 });
 
+const Triple = z.tuple([Metres, Metres, Metres]);
+
+export const TakenFrom = z.strictObject({
+  kind: z.literal('camera'),
+  camera: z.strictObject({ position: Triple, target: Triple, fov: Degrees }),
+});
+
+const pictured = <M extends z.ZodType, T extends z.ZodType>(mimeType: M, taken: T) =>
+  z.strictObject({
+    index: z.number().int().nonnegative(),
+    label: z.string(),
+    mimeType,
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    taken,
+  });
+
+const PlanImage = pictured(
+  z.literal('image/png'),
+  z.strictObject({
+    kind: z.literal('plan'),
+    metresPerPixel: z.number().positive(),
+    rectangle: PlanRectangle,
+    labels: z.boolean(),
+  }),
+);
+const ViewImage = pictured(z.literal('image/jpeg'), TakenFrom);
+
 export const CapturedPlan = z.strictObject({
   level: Named,
   room: Named.nullable(),
-  images: z.array(
-    z.strictObject({
-      index: z.number().int().nonnegative(),
-      label: z.string(),
-      mimeType: z.literal('image/png'),
-      width: z.number().int().positive(),
-      height: z.number().int().positive(),
-      taken: z.strictObject({
-        kind: z.literal('plan'),
-        metresPerPixel: z.number().positive(),
-        rectangle: PlanRectangle,
-        labels: z.boolean(),
-      }),
-    }),
-  ),
+  images: z.array(PlanImage),
 });
 export type CapturedPlan = z.infer<typeof CapturedPlan>;
+
+export const CapturedPlanOrView = z.strictObject({
+  level: Named,
+  room: Named.nullable(),
+  images: z.array(z.union([PlanImage, ViewImage])),
+});
+
+export const CapturedViews = z.strictObject({
+  level: Named,
+  room: Named.nullable(),
+  piece: Named.nullable(),
+  images: z.array(ViewImage),
+});
+export type CapturedViews = z.infer<typeof CapturedViews>;
