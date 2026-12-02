@@ -894,6 +894,36 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   }
 }
 
+const NOT_PASSED_ON = new Set([
+  'set-cookie',
+  'content-encoding',
+  'content-length',
+  'transfer-encoding',
+  'connection',
+]);
+
+async function answerWithoutCookies(route, headers) {
+  const request = route.request();
+  try {
+    const answer = await fetch(request.url(), {
+      method: request.method(),
+      headers,
+      redirect: 'manual',
+    });
+    const kept = {};
+    answer.headers.forEach((value, name) => {
+      if (!NOT_PASSED_ON.has(name)) kept[name] = value;
+    });
+    await route.fulfill({
+      status: answer.status,
+      headers: kept,
+      body: Buffer.from(await answer.arrayBuffer()),
+    });
+  } catch {
+    await route.abort();
+  }
+}
+
 async function signedOutChecks(browser, { device, base, host, homeId }) {
   const phone = device === 'phone';
   const where = `on a ${device}`;
@@ -931,7 +961,7 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     const headers = { ...request.headers() };
     delete headers.authorization;
     if (signed) headers.authorization = `Bearer ${token}`;
-    return route.continue({ headers });
+    return answerWithoutCookies(route, headers);
   });
   const page = await context.newPage();
   const errors = [];
@@ -1020,6 +1050,12 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
       `${where}: shown again after the sign-in expired, the page says it is signed out`,
       (await session('signed-out')) && (await notice.isVisible()),
       `without a sign-in the page was answered: ${answers.join(', ') || 'nothing yet'}`,
+    );
+    const signedInAnyway = answers.filter((answer) => / 2\d\d$/.test(answer));
+    check(
+      `${where}: no request without a sign-in was answered as signed in (the edge's cookie plays no part)`,
+      signedInAnyway.length === 0 && (await context.cookies()).length === 0,
+      signedInAnyway.join(', '),
     );
     check(`${where}: and the browser finds no manifest to fetch`, (await manifestUrl()) === '');
     const signedOutFor = () =>

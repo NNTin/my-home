@@ -179,6 +179,12 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
   closed and opened again) is a rollout of its own. Before a check the script waits until both state the commit
   and the release, at most 60 tries 5 s apart (`STAGING_SETTLE_TRIES`, `STAGING_SETTLE_SLEEP`); after the
   check it reads both once more.
+- **Signed out means no token and no cookie.** The sign-on in front of the site answers a request without a
+  sign-in with a redirect and a cookie of its own, and now and then it takes that cookie for a sign-in once a
+  request with the token has carried it. The smoke's signed-out part therefore sends every request to staging
+  from a client that keeps no cookie and hands the browser the answer without `set-cookie`
+  (`answerWithoutCookies` in `mobile-smoke.mjs`); it checks that no request without a sign-in was answered as
+  signed in.
 - **Shards:** `light` (2), `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
