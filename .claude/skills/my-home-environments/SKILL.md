@@ -359,7 +359,8 @@ changes nothing. Photos and their links survive, as ids are stable.
   branch's seed. Rebase first, so the export does not undo another merged PR's seed (review the diff).
   It then checks the geometry of what it exported against `data/homes/<home>.json` (`docs/furniture.md` § The
   geometry check) and prints each finding on stderr: exit 6 when a placement cannot stand where it is (in a wall, in
-  another piece, on no wall). Move it on staging and export again; never edit the JSON around the check.
+  another piece, on no wall) or when the check cannot run. Move it on staging and export again; never edit the
+  JSON around the check. `--unchecked` is for a reader that only compares the text (`staging-checks.sh`).
 - `seed.sh <env> diff [--file PATH]`: a unified diff from git's seed (`-`) to the environment (`+`); exit 0 none,
   5 drift. After a deploy it is empty; anything else is an unexported edit (or a deploy of another branch).
 - `seed.sh <env> --allow-write import [--file PATH]`: applies a seed now, as a deploy would (`PUT

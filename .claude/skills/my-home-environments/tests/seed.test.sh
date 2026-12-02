@@ -59,7 +59,16 @@ out=$(STUB_REFUSED='souterrain-chair-1 (furniture.chair), wall: The chair stands
 check "export: a refused placement exits 6" test "$code" = 6
 check "export still prints the seed when a placement is refused" test "$out" = "$(cat "$work/env.json")"
 check "export prints the finding on stderr" grep -qF 'souterrain-chair-1 (furniture.chair), wall:' "$work/err"
-check "export says what to do" grep -qF 'move the placements there and export again' "$work/err"
+check "export says what to do" grep -qF 'did not pass the geometry check' "$work/err"
+
+reset
+out=$(STUB_REFUSED=refused "$s" staging export --unchecked)
+check "export --unchecked prints the seed and runs no check" test "$out" = "$(cat "$work/env.json")"
+check "export --unchecked runs no check" fails logged 'check --seed'
+code=0
+out=$(SEED_CHECK='' PATH=/usr/bin:/bin "$s" staging export 2>"$work/err") || code=$?
+check "export without pnpm exits 6: unchecked is not passed" test "$code" = 6
+check "export without pnpm says so" grep -qF 'pnpm is not installed here' "$work/err"
 
 reset
 "$s" staging export --home elsewhere >/dev/null 2>"$work/err"

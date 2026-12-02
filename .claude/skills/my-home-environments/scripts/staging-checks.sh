@@ -127,7 +127,7 @@ same_commit() {
 }
 
 data_mark() {
-  "$checks_dir/seed.sh" staging export | sha256sum | cut -d' ' -f1
+  "$checks_dir/seed.sh" staging export --unchecked | sha256sum | cut -d' ' -f1
 }
 
 same_data() {

@@ -15,7 +15,9 @@ draft until it is exported into a pull request.
   export                  the environment's state as a seed file, on stdout:
                           seed.sh staging export > data/homes/home.seed.json
                           then checks its geometry against data/homes/<home>.json (docs/furniture.md § The
-                          geometry check) and prints the issues on stderr; exit 6 when a placement is refused
+                          geometry check) and prints the issues on stderr; exit 6 when a placement is refused,
+                          or when the check cannot run (pnpm and the installed workspace). --unchecked
+                          leaves the check out, for a reader that only compares the text (staging-checks.sh)
   diff [--file PATH]      the drift between git (default data/homes/<home>.seed.json) and the environment, as a
                           unified diff ("-" git, "+" environment); exit 0 none, 5 drift
   import [--file PATH]    applies a seed to the environment now (history by "seed"), as the next deploy would;
@@ -41,10 +43,11 @@ shift
 resolve_env "$env"
 require_tools curl jq diff
 
-allow_write='' home='' file='' args=()
+allow_write='' home='' file='' unchecked='' args=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --allow-write) allow_write=1 && shift ;;
+    --unchecked) unchecked=1 && shift ;;
     --home) home=${2:?} && shift 2 ;;
     --file) file=${2:?} && shift 2 ;;
     -*) die "unknown option $1" ;;
@@ -68,8 +71,11 @@ exported() {
 seed_check() {
   if [[ -n ${SEED_CHECK-} ]]; then
     "$SEED_CHECK" "$@"
-  else
+  elif command -v pnpm >/dev/null; then
     pnpm --silent check:seed "$@"
+  else
+    printf 'geometry not checked: pnpm is not installed here\n' >&2
+    return 1
   fi
 }
 
@@ -80,7 +86,7 @@ check_exported() {
     return 0
   fi
   if ! seed_check --seed "$1" --home "$PWD/$model" >&2; then
-    printf 'the seed of %s fails the geometry check: move the placements there and export again\n' "$env" >&2
+    printf 'the seed of %s did not pass the geometry check: move the placements there and export again\n' "$env" >&2
     exit 6
   fi
 }
@@ -91,7 +97,7 @@ case "$command" in
     trap 'rm -f "$current"' EXIT
     exported >"$current" || die "cannot export the seed of $env"
     cat "$current"
-    check_exported "$current"
+    [[ -n $unchecked ]] || check_exported "$current"
     ;;
   diff)
     [[ -f $file ]] || die "no seed file $file (run from the repository root, or pass --file)"
