@@ -23,47 +23,137 @@ function run(script, args, bin, env = {}) {
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
 }
 
-const jobs = (...statuses) =>
-  JSON.stringify(`${statuses.length} ${statuses.filter((s) => s !== 'completed').length}`).slice(
-    1,
-    -1,
-  );
+const SINCE = '2026-12-02T10:00:00Z';
+const job = (name, status, conclusion = null, startedAt = '2026-12-02T10:01:00Z') => ({
+  name,
+  status,
+  conclusion,
+  started_at: startedAt,
+});
+const check = (n, status, conclusion) => job(`staging-checks (mobile ${n}/4)`, status, conclusion);
+const before = (n, conclusion = 'success') =>
+  job(`staging-checks (mobile ${n}/4)`, 'completed', conclusion, '2026-12-02T09:30:00Z');
+const gate = (status, conclusion, startedAt) => job('preview-ready', status, conclusion, startedAt);
+const listed = (...list) =>
+  JSON.stringify({ jobs: [job('check', 'completed', 'success'), ...list] });
 
 describe('preview-hold.sh', () => {
   const hold = (answers, env = {}) => {
     const bin = stubbed(
       'gh',
-      `n=$(cat "$STUB_DIR/n" 2>/dev/null || echo 0); echo $((n + 1)) >"$STUB_DIR/n"
-IFS='|' read -r -a answers <<<"$STUB_ANSWERS"
-echo "$*" >>"$STUB_DIR/args"
-echo "\${answers[$((n < \${#answers[@]} ? n : \${#answers[@]} - 1))]}"`,
+      `echo "$*" >>"$STUB_DIR/args"
+if [[ $2 != */jobs* ]]; then echo "$STUB_SINCE"; exit 0; fi
+n=$(cat "$STUB_DIR/n" 2>/dev/null || echo 0); echo $((n + 1)) >"$STUB_DIR/n"
+[[ $3 == --jq && $# -eq 4 ]] || { echo "gh api takes --jq and one filter, got: $*" >&2; exit 2; }
+jq -r "$4" "$STUB_DIR/answer-$((n < STUB_COUNT ? n : STUB_COUNT - 1)).json"`,
     );
+    answers.forEach((answer, n) => writeFileSync(path.join(bin, `answer-${n}.json`), answer));
     const result = run('preview-hold.sh', [], bin, {
       GITHUB_REPOSITORY: 'o/r',
       RUN_ID: '7',
       RUN_ATTEMPT: '2',
       PREVIEW_HOLD_SLEEP: '0',
-      STUB_ANSWERS: answers.join('|'),
+      PREVIEW_HOLD_SECONDS: '20',
+      STUB_SINCE: SINCE,
+      STUB_COUNT: String(answers.length),
       ...env,
     });
-    return { ...result, asked: readFileSync(path.join(bin, 'args'), 'utf8') };
+    const asked = readFileSync(path.join(bin, 'args'), 'utf8').trim().split('\n');
+    return { ...result, asked, polls: asked.filter((line) => line.includes('/jobs')).length };
   };
 
-  it('returns once every check of this run attempt has finished', () => {
+  it('waits for the gate, then for every check of this run attempt, and returns when all passed', () => {
     const held = hold([
-      jobs(),
-      jobs('queued', 'queued'),
-      jobs('completed', 'in_progress'),
-      jobs('completed', 'completed'),
+      listed(gate('in_progress')),
+      listed(gate('completed', 'success')),
+      listed(gate('completed', 'success'), check(1, 'queued'), check(2, 'queued')),
+      listed(
+        gate('completed', 'success'),
+        check(1, 'completed', 'success'),
+        check(2, 'in_progress'),
+      ),
+      listed(
+        gate('completed', 'success'),
+        check(1, 'completed', 'success'),
+        check(2, 'completed', 'success'),
+      ),
     ]);
-    assert.equal(held.code, 0);
-    assert.match(held.out, /all 2 checks have finished/);
-    assert.equal(held.asked.trim().split('\n').length, 4);
-    assert.match(held.asked, /repos\/o\/r\/actions\/runs\/7\/attempts\/2\/jobs/);
+    assert.equal(held.code, 0, held.out);
+    assert.match(held.out, /the 2 checks of this attempt have finished/);
+    assert.equal(held.polls, 5);
+    assert.match(
+      held.asked[0],
+      /repos\/o\/r\/actions\/runs\/7\/attempts\/2 --jq \.run_started_at$/,
+    );
+    assert.match(held.asked[1], /repos\/o\/r\/actions\/runs\/7\/attempts\/2\/jobs/);
+  });
+
+  it('fails with a check that failed, so that re-running the failed jobs builds the preview again', () => {
+    const held = hold([
+      listed(
+        gate('completed', 'success'),
+        check(1, 'completed', 'success'),
+        check(2, 'completed', 'failure'),
+      ),
+    ]);
+    assert.equal(held.code, 3);
+    assert.match(held.out, /1 of the 2 checks did not pass/);
+    assert.match(held.out, /Re-run failed jobs/);
+  });
+
+  it('after a re-run of the failed jobs, does not take the checks of the attempt before for its own', () => {
+    const earlierGate = gate('completed', 'success', '2026-12-02T09:20:00Z');
+    const held = hold([
+      listed(earlierGate, before(1), before(2), before(3, 'failure'), check(4, 'queued')),
+      listed(earlierGate, before(1), before(2), before(3, 'failure'), check(4, 'in_progress')),
+      listed(
+        earlierGate,
+        before(1),
+        before(2),
+        before(3, 'failure'),
+        check(4, 'completed', 'success'),
+      ),
+    ]);
+    assert.equal(held.code, 0, held.out);
+    assert.equal(held.polls, 3);
+    assert.match(held.out, /the 1 checks of this attempt have finished/);
+  });
+
+  it('releases at once when this attempt only built the preview again, and when the gate failed', () => {
+    const alone = hold([
+      listed(gate('completed', 'success', '2026-12-02T09:20:00Z'), before(1), before(2)),
+    ]);
+    assert.equal(alone.code, 0, alone.out);
+    assert.equal(alone.polls, 1);
+    const skipped = job('staging-checks (${{ matrix.check }})', 'completed', 'skipped');
+    const failedGate = hold([
+      listed(gate('in_progress')),
+      listed(gate('completed', 'failure'), skipped),
+    ]);
+    assert.equal(failedGate.code, 3);
+    assert.equal(failedGate.polls, 2);
+  });
+
+  it('keeps holding while the jobs cannot be listed', () => {
+    const held = hold([
+      'not json',
+      listed(gate('completed', 'success'), check(1, 'completed', 'success')),
+    ]);
+    assert.equal(held.code, 0, held.out);
+    assert.equal(held.polls, 2);
   });
 
   it('gives up at its limit and says to make the checks faster, never the limit longer', () => {
-    const held = hold([jobs('in_progress', 'completed')], { PREVIEW_HOLD_SECONDS: '0' });
+    const held = hold(
+      [
+        listed(
+          gate('completed', 'success'),
+          check(1, 'in_progress'),
+          check(2, 'completed', 'success'),
+        ),
+      ],
+      { PREVIEW_HOLD_SECONDS: '0' },
+    );
     assert.equal(held.code, 1);
     assert.match(held.out, /1 of 2 checks were still running after 0 s/);
     assert.match(held.out, /split it into more shards/);
