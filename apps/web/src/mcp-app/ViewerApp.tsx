@@ -4,6 +4,7 @@ import type { WebGLRenderer } from 'three';
 import { SkButton } from '../hud/SkButton';
 import { RoomChip } from '../overlay/RoomChip';
 import type { FrameGovernor } from '../quality/governor';
+import { useFrameControl } from '../scene/Frame';
 import type { FurnitureHandlers } from '../scene/FurnitureLayer';
 import { RoomOutline } from '../scene/RoomOutline';
 import { FrameView, SceneCanvas, SceneOrbit, useFrameGovernor } from '../scene/SceneCanvas';
@@ -13,11 +14,12 @@ import { roomFloorAt } from '../placements/rooms';
 import { viewRig } from '../views/named';
 import { Stage } from '../views/Stage';
 import { aboutMarkdown, type Drawing } from './about';
+import { cameraOf, captureView } from './capture';
 import type { Viewer, ViewerState } from './controller';
 import type { LoadedScene } from './load';
 
 const NO_FURNITURE: never[] = [];
-const INSPECT: FurnitureHandlers = {
+const IDLE: FurnitureHandlers = {
   onSelect: () => {},
   onMoveStart: () => {},
   onMove: () => {},
@@ -27,29 +29,45 @@ const INSPECT: FurnitureHandlers = {
 };
 
 function Watch({
+  viewer,
+  target,
   onRenderer,
-  onSettled,
   onLost,
 }: {
+  viewer: Viewer;
+  target: readonly [number, number, number];
   onRenderer(gl: WebGLRenderer | undefined): void;
-  onSettled(): void;
   onLost(): void;
 }) {
   const gl = useThree((s) => s.gl);
+  const get = useThree((s) => s.get);
+  const frame = useFrameControl();
+  const framed = useRef(target);
+  useEffect(() => {
+    framed.current = target;
+  });
   useEffect(
     () =>
       inScope((scope) => {
         const canvas = gl.domElement;
+        const shown = () => cameraOf(get(), framed.current);
         onRenderer(gl);
         scope.onEnd(() => onRenderer(undefined));
         scope.listen(canvas, 'webglcontextlost', () => onLost());
-        const settled = () => canvas.getAttribute('data-frame') === 'settled' && onSettled();
+        const settled = () =>
+          canvas.getAttribute('data-frame') === 'settled' && viewer.drawn(shown());
         const observer = new MutationObserver(settled);
         observer.observe(canvas, { attributes: true, attributeFilter: ['data-frame'] });
         scope.onEnd(() => observer.disconnect());
+        if (frame) {
+          viewer.onCapture((request) =>
+            Promise.resolve(captureView(get(), frame, request, shown())),
+          );
+          scope.onEnd(() => viewer.onCapture(undefined));
+        }
         settled();
       }),
-    [gl, onRenderer, onSettled, onLost],
+    [gl, get, frame, viewer, onRenderer, onLost],
   );
   return null;
 }
@@ -75,21 +93,33 @@ function Picture({
 }) {
   const backdrop = state.context.theme === 'dark' ? 'studio-dark' : 'studio-light';
   const selected = scene.rooms.find((r) => r.id === state.selected);
+  const picked = state.piece?.useId;
   const pieces = useMemo(
     (): PieceHandlers => ({
-      onSelectPiece: () => {},
+      onSelectPiece: (id) => viewer.selectPiece(id),
+      highlightId: picked,
       onSelectRoom: (point) =>
         viewer.selectRoom(roomFloorAt(scene.base, scene.visibility, point)?.roomId),
     }),
-    [viewer, scene],
+    [viewer, scene, picked],
   );
-  const onSettled = useMemo(() => () => viewer.drawn(), [viewer]);
+  const handlers = useMemo(
+    (): FurnitureHandlers => ({ ...IDLE, onSelect: (id) => viewer.selectPiece(id) }),
+    [viewer],
+  );
+  const furniture = useMemo(
+    () =>
+      picked === undefined
+        ? scene.furniture
+        : scene.furniture.map((item) => (item.id === picked ? { ...item, selected: true } : item)),
+    [scene, picked],
+  );
   return (
     <SceneCanvas
       scene={scene.shown}
       visibility={scene.visibility}
-      furniture={scene.furniture}
-      handlers={INSPECT}
+      furniture={furniture}
+      handlers={handlers}
       governor={governor}
       rigView={viewRig(scene.view)}
       backdrop={backdrop}
@@ -109,7 +139,12 @@ function Picture({
         visibility={scene.visibility}
         furniture={NO_FURNITURE}
       />
-      <Watch onRenderer={onRenderer} onSettled={onSettled} onLost={onLost} />
+      <Watch
+        viewer={viewer}
+        target={state.frame?.center ?? [0, 0, 0]}
+        onRenderer={onRenderer}
+        onLost={onLost}
+      />
     </SceneCanvas>
   );
 }
@@ -225,6 +260,13 @@ export function ViewerApp({ viewer }: { viewer: Viewer }) {
           <p className="mcp-status" role="status">
             {state.message}
           </p>
+        )}
+        {state.piece && (
+          <div className="mcp-chip" aria-label="Selected piece">
+            <p>
+              <strong>{state.piece.name}</strong>
+            </p>
+          </div>
         )}
         {selected && (
           <div className="mcp-chip">

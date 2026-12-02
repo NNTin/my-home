@@ -162,6 +162,12 @@ conversation. A client without the extension ignores it and gets the tools' text
   are unknown methods. **Without the viewer's file,** `capture_top_down` is offered alone.
 - **A client's hints are not read.** A tool call's `_meta` (a user agent, a locale, a coarse location of the
   user) is not used, logged or stored; a test sends such a call and looks for it.
+- **The view tells the model what it shows** (`ui/update-model-context`): one line and the same as structure,
+  with the focused room, the selected piece (its name and use id) and the camera (`position`, `target`, `fov`,
+  in the plan's metres rounded to 0.01). Once a second at most, and only when it changed. A press on a piece
+  selects it; a press on a floor selects the room. It sends no message by itself.
+- **The view can capture itself** for a host that asks with `my-home/capture`: a JPEG of the model at the
+  asked size, from the camera shown or a given one. It is for the host page, not for an AI client.
 - **The view holds no token and loads nothing.** Its data comes over the host's bridge. What it never gets:
   the site, the other levels, the north bearing, a photo, a texture made from one, a username
   ([design/mcp-app-viewer.md](design/mcp-app-viewer.md) § 12).

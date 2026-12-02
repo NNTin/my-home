@@ -573,6 +573,13 @@ once hosts have the draft's app tools, changes nothing for the model.
   and only when something changed), it sends one `ui/update-model-context`. It replaces the line of § 5 and
   holds: the focused room, the selected piece (its name and use id), and the camera
   (`position`, `target`, `fov`), in the plan's metres rounded to 0.01.
+- **As built:** the update is one line of text and the same as `structuredContent`
+  (`ViewerUpdate` of `@my-home/shared/viewer`: `roomId`, `selected`, `camera`), for example "The viewer shows
+  the Kitchen (souterrain-kitchen). Selected piece: Kitchen · fridge-freezer (souterrain-fridge-freezer-1).
+  Camera: position [16.85, 15.18, -1.15], target [11.19, -1.39, -8.87], fov 20." A press on a piece (furniture,
+  a fixture, a window or a door) selects it, shows its name and highlights it; a press on a floor selects the
+  room instead. A selection is told at once, with the camera last seen: it does not move the picture, so
+  nothing settles again. The camera is told only once the picture has settled where it now stands.
 - **The model passes them on:** `camera` to `capture_current_view`, `useId` to `capture_selected_object`.
 - **The api stays stateless.** The alternative, the view saving its state on the server, is a write, state per
   grant, and the question which of a conversation's views is "the" view.
@@ -649,8 +656,13 @@ its crashes stay away from the api.
 - **Never a picture of a view that failed.** If the view reports anything but a drawn scene (out of date, no
   scene, a lost context), the service answers an error and the tool `unavailable`: an empty image is never
   returned as a capture.
-- **The view's capture** is a function of the view beside the web app's image export
-  (`apps/web/src/views/exportImage.ts`), which it follows: set the size, draw once, read the canvas.
+- **The view's capture** is a function of the view (`apps/web/src/mcp-app/capture.ts`) that follows the web
+  app's image export (`apps/web/src/views/exportImage.ts`): set the size and a pixel ratio of 1, draw once in
+  the fast tier without markers, read the canvas as JPEG, and put the size, the ratio and the camera back. A
+  host asks for it with a request of our own over the bridge, `my-home/capture` (`width`, `height`, an
+  optional `camera`), and gets the image with the camera it was taken from. No AI client sends that request:
+  it is for the host page, which the render service plays. The view makes no request for it and stores
+  nothing.
 - **What it may reach:** nothing. It is called by the api only, inside the cluster; it has no route at the
   edge, no credential, no database, and no way out (a network policy). It keeps nothing after a call.
 - **One capture at a time,** three more may wait, and a call ends after 20 seconds.
@@ -853,7 +865,7 @@ One worker, sequential pull requests, each green in CI on its own:
    limits per grant, the font in the api image, the check's captures part. It needs neither the viewer nor the render service, so it may
    also come right after 1.
 7. **The viewer's state for the model:** the update with the selected piece and the camera, and the view's
-   capture function.
+   capture function, with the staging check's part for both.
 8. **The render service:** its image (a browser, no viewer) and deployment, the chart and the network policy,
    the api sending its viewer with each call, the three 3D tools and
    the plan's `render` style, the measured times.

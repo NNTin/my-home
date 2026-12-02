@@ -16,8 +16,9 @@ named "mcp-app-smoke.sh" (home:read), reads the tool list and the viewer's HTML 
 of a resource that declares nothing, with the input and the result of a real show_home for the kitchen, and
 the view's tool calls passed on to the environment with the key. At a desktop's and at a phone's size with
 touch it passes when the picture settles on the kitchen and its pixels vary, the buttons fit, a press on
-another room focuses it and tells the model, the view asked the host for the scene only, teardown lets the
-picture go, the frame made no request, and nothing logged an error (a blocked request is one).
+another room focuses it and tells the model (with the camera, only where it stands once it looks there), the
+view captures itself at the asked size, it asked the host for the scene only, teardown lets the picture go,
+the frame made no request, and nothing logged an error (a blocked request is one).
 Captures: capture_top_down answers a PNG of the stated size under its cap and within its time, its pixels
 vary, the same call draws the same bytes, the labels are written in (a font is there), and a room's picture
 covers that room's rectangle.

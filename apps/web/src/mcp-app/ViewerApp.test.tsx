@@ -132,6 +132,33 @@ describe("the MCP App's view", () => {
     expect(screen.queryByLabelText('Selected room')).toBeNull();
   });
 
+  it('selects a piece on a press: its chip and its highlight, and a room press clears it', async () => {
+    const { viewer } = await shown();
+    const fridge = 'souterrain-fridge-freezer-1';
+    act(() => canvas!.handlers.onSelect(fridge));
+    expect(screen.getByLabelText('Selected piece')).toHaveTextContent(
+      viewer.getState().scene!.names.get(fridge)!,
+    );
+    expect(canvas!.furniture.filter((f) => f.selected).map((f) => f.id)).toEqual([fridge]);
+    const door = viewer.getState().scene!.base.openings[0]!;
+    act(() => canvas!.pieces!.onSelectPiece(door.id));
+    expect(canvas!.pieces!.highlightId).toBe(door.id);
+    expect(canvas!.furniture.filter((f) => f.selected)).toEqual([]);
+    expect(screen.getByLabelText('Selected piece')).toHaveTextContent(door.name);
+    const kitchen = viewer.getState().scene!.rooms.find((r) => r.id === 'souterrain-kitchen')!;
+    act(() =>
+      canvas!.pieces!.onSelectRoom!([
+        kitchen.floor.labelAt[0],
+        kitchen.floor.y,
+        kitchen.floor.labelAt[2],
+      ]),
+    );
+    expect(screen.queryByLabelText('Selected piece')).toBeNull();
+    expect(canvas!.pieces!.highlightId).toBeUndefined();
+    act(() => canvas!.handlers.onSelect(undefined));
+    expect(screen.queryByLabelText('Selected piece')).toBeNull();
+  });
+
   it('does not turn on one finger inline on a phone, and does in fullscreen', async () => {
     const { host } = await shown({
       displayMode: 'inline',

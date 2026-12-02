@@ -88,6 +88,36 @@ describe('the host page plays a host for the view', () => {
     expect(host.unknown).toEqual([]);
   });
 
+  it("asks the view for a capture, and reads the view's last state for the model", async () => {
+    const { host, port } = connected({ callTool: () => Promise.resolve({}) });
+    const captured = {
+      mimeType: 'image/jpeg' as const,
+      data: 'QUJD',
+      width: 640,
+      height: 480,
+      camera: {
+        position: [1, 2, 3] as [number, number, number],
+        target: [0, 0, 0] as [number, number, number],
+        fov: 20,
+      },
+    };
+    const bridge = createBridge(port, { capture: () => Promise.resolve(captured) });
+    await bridge.connect({ name: 'view', version: '1' });
+    expect(host.viewerState).toBeUndefined();
+    await bridge.updateModelContext('The viewer shows the Kitchen.', {
+      roomId: 'souterrain-kitchen',
+      selected: null,
+      camera: captured.camera,
+    });
+    expect(host.viewerState).toEqual({
+      roomId: 'souterrain-kitchen',
+      selected: null,
+      camera: captured.camera,
+    });
+    expect(await host.capture({ width: 640, height: 480 })).toEqual(captured);
+    await expect(host.capture({ width: 5000, height: 480 })).rejects.toThrow('Invalid capture');
+  });
+
   it('drives the whole view: the scene is asked for through it', async () => {
     const callTool = vi.fn<HostOptions['callTool']>().mockResolvedValue({
       content: [{ type: 'text', text: '{"code":"not-found","message":"Home x not found"}' }],

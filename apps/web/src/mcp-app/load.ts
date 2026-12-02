@@ -32,6 +32,7 @@ export interface LoadedScene {
   visibility: Visibility;
   furniture: FurnitureView[];
   rooms: ViewerRoom[];
+  names: ReadonlyMap<string, string>;
   notShown: number;
 }
 
@@ -98,6 +99,10 @@ export function loadScene(answer: unknown): Loaded {
             floor.apartmentId === undefined ? undefined : apartments.get(floor.apartmentId),
           floor,
         })),
+      names: new Map([
+        ...openings.map((o) => [o.id, o.name] as const),
+        ...placed.map((p) => [p.id, p.name] as const),
+      ]),
       notShown,
     },
   };

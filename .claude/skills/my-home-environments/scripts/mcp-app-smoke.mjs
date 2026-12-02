@@ -70,7 +70,7 @@ const browser = await launch();
 
 const MAX_IMAGE_BYTES = 300_000;
 const CAPTURE_MS = 5000;
-const measure = async (page, data) => {
+const measure = async (page, data, mimeType = 'image/png') => {
   const read = async (url, spreadOf) => {
     const image = new Image();
     await new Promise((resolve, reject) => {
@@ -89,7 +89,9 @@ const measure = async (page, data) => {
       if (pixels[i] + pixels[i + 1] + pixels[i + 2] < 150) dark += 1;
     return { width: canvas.width, height: canvas.height, spread: spreadOf(pixels), dark };
   };
-  return page.evaluate(`(${read})(${JSON.stringify(`data:image/png;base64,${data}`)}, ${spread})`);
+  return page.evaluate(
+    `(${read})(${JSON.stringify(`data:${mimeType};base64,${data}`)}, ${spread})`,
+  );
 };
 {
   const page = await (await browser.newContext()).newPage();
@@ -236,6 +238,10 @@ for (const device of DEVICES) {
     );
     check(on(`the model is told the viewer shows the ${ROOM}`), true, (await told()).at(-1));
 
+    await page.waitForFunction(() => window.myHome.host.viewerState?.camera, null, {
+      timeout: TIMEOUT.REACTS,
+    });
+    const before = await page.evaluate(() => window.myHome.host.viewerState.camera);
     await frame.getByRole('button', { name: other.name, exact: true }).click();
     await frame.locator(`.mcp-view[data-focus="${other.id}"]`).waitFor({ timeout: TIMEOUT.REACTS });
     await page.waitForFunction(
@@ -261,6 +267,37 @@ for (const device of DEVICES) {
       unknown.length === 0,
       unknown.join(', '),
     );
+
+    const states = await page.evaluate(
+      (id) =>
+        window.myHome.host.modelContext
+          .map((m) => m.structuredContent)
+          .filter((state) => state?.roomId === id),
+      other.id,
+    );
+    const moved = (camera) =>
+      camera &&
+      camera.position.some((value, axis) => Math.abs(value - before.position[axis]) > 0.05);
+    check(
+      on(`the model is told the camera, and only where it stands once it looks at ${other.name}`),
+      states.length > 0 && states.every((state) => moved(state.camera)),
+      `before ${JSON.stringify(before.position)}, then ${states.map((state) => JSON.stringify(state.camera?.position)).join(' ')}`,
+    );
+    if (device.name === 'desktop') {
+      const captured = await page.evaluate(() =>
+        window.myHome.host.capture({ width: 640, height: 480 }),
+      );
+      const picture = await measure(page, captured.data, captured.mimeType);
+      check(
+        on('the view captures itself at the asked size, and the picture is not empty'),
+        captured.mimeType === 'image/jpeg' &&
+          picture.width === 640 &&
+          picture.height === 480 &&
+          picture.spread > 0.2,
+        `${picture.width} x ${picture.height}, spread ${picture.spread.toFixed(2)}`,
+      );
+      await frame.locator(`${PICTURE}[data-frame="settled"]`).waitFor({ timeout: TIMEOUT.SETTLE });
+    }
 
     await page.evaluate(() => window.myHome.host.teardown());
     await frame.locator('.mcp-view[data-phase="ended"]').waitFor({ timeout: TIMEOUT.REACTS });
