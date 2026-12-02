@@ -20,6 +20,7 @@ describe('the lazy chunks', () => {
       'catalog-page/CatalogPage': 'catalog-page',
       'piece-page/PiecePage': 'piece-page',
       'connect-page/ConnectPage': 'connect-page',
+      'mcp-app/main': 'mcp-app',
     };
     const chunks = entries.map((entry) => names[entry] ?? entry.split('/')[1]!);
     expect([...chunks].sort()).toEqual([...LAZY_CHUNKS].sort());
