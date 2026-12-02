@@ -16,7 +16,10 @@ import {
   WhoAmIResponse,
   meaningOfStatus,
   EmptyTrashResponse,
+  GeneratedImage,
   HomeSettings,
+  ImageGenerationLimit,
+  ListGeneratedImagesResponse,
   ListPhotoRequestsResponse,
   ListPhotosResponse,
   Photo,
@@ -26,6 +29,7 @@ import {
   TrashResponse,
   UndoPhotoPoseResponse,
   type CreateNoteBody,
+  type GeneratedImageStatus,
   type CreatePhotoMeta,
   type PutOpeningOverrideBody,
   type RefusedReason,
@@ -316,3 +320,32 @@ export const photosApi = {
     request('POST', `${homeUrl(homeId)}/trash/empty`, EmptyTrashResponse),
 };
 export type PhotosApi = typeof photosApi;
+
+const generatedUrl = (id: string) => `/api/generated-images/${encodeURIComponent(id)}`;
+
+export const generatedImagesApi = {
+  async list(homeId: string, signal?: AbortSignal): Promise<GeneratedImage[]> {
+    const items: GeneratedImage[] = [];
+    for (;;) {
+      const url = `${homeUrl(homeId)}/generated-images?limit=${PHOTO_PAGE_SIZE}&offset=${items.length}`;
+      const page = await request('GET', url, ListGeneratedImagesResponse, { signal });
+      items.push(...page.items);
+      if (items.length >= page.total || page.items.length === 0) return items;
+    }
+  },
+  setStatus: (id: string, status: GeneratedImageStatus) =>
+    request('PATCH', generatedUrl(id), GeneratedImage, { body: { status } }),
+  remove: (id: string) => request('DELETE', generatedUrl(id), GeneratedImage),
+  restore: (id: string) => request('POST', `${generatedUrl(id)}/restore`, GeneratedImage),
+  purge: (id: string) => request('POST', `${generatedUrl(id)}/purge`, undefined),
+  imageUrl: (id: string) => `${generatedUrl(id)}/image`,
+  thumbnailUrl: (id: string) => `${generatedUrl(id)}/thumbnail`,
+};
+export type GeneratedImagesApi = typeof generatedImagesApi;
+
+export const imageGenerationApi = {
+  get: (signal?: AbortSignal) =>
+    request('GET', '/api/image-generation/limit', ImageGenerationLimit, { signal }),
+  clear: () => request('DELETE', '/api/image-generation/limit', ImageGenerationLimit),
+};
+export type ImageGenerationApi = typeof imageGenerationApi;

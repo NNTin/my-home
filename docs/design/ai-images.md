@@ -1,7 +1,8 @@
 # AI-generated images: design
 
 This is a design for work that is being implemented in phases (§ 11): Phase 0, the worker skill, the store with
-its api (Phase 1) and the script that uploads to it (Phase 2) exist; the library in the app does not. The owner's decisions in § 1 are settled; everything marked **default** is a
+its api (Phase 1), the script that uploads to it (Phase 2) and the library in the app (Phase 3) exist; textures at
+runtime and the copy tool do not. The owner's decisions in § 1 are settled; everything marked **default** is a
 proposal the implementation may refine. Date: 2026-12-01.
 
 ## 1. Goal and decisions
@@ -401,6 +402,10 @@ flowchart LR
   differs from § 4 in three points: the render and the structure check are small enough to run outside
   `ao-heavy` except for the render's browser; a generation whose upload fails is kept on the NUC and sent
   later with `upload`; a model render names no source, its photo is in `params.photoId`.
+- **Phase 3** is done: the library is described in [photos.md](../photos.md#in-the-app). Against § 9, generated
+  images have a list of their own under the photos instead of being mixed into them, and laying a geometry image
+  over its photo's view is left out: its lines sit near the photo's edges, not on them (§ 13), so the photo itself
+  stays the overlay.
 - **Phase 1 ships every enum value** of § 2 at once: `kind` (including `texture` and `model-render`), `status`,
   `generator`, `role`, `source_kind` and the attempt `outcome`, even those only later phases write. A stored value
   that code checks against a fixed list cannot get new values later without breaking older branches' reads on the

@@ -107,6 +107,7 @@ import { usePlacements, useVisibleAgain } from './placements/usePlacements';
 import { aspectOf, fovHOf, frustumCorners } from './photos/frustum';
 import { PhotosPanel, type OverlaySettings, type PhotosTab } from './photos/PhotosPanel';
 import { openRequests } from './photos/requests';
+import { useGeneratedImages } from './photos/useGeneratedImages';
 import { usePhotos } from './photos/usePhotos';
 import type { FurnitureHandlers } from './scene/FurnitureLayer';
 import { furnitureViews } from './scene/furnitureViews';
@@ -236,6 +237,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   );
   const [cameraOpen, setCameraOpen] = useState(false);
   const photos = usePhotos(model.id);
+  const generated = useGeneratedImages(model.id, photos.reload);
   const layout = useLayoutMode();
   const mobile = layout !== 'desktop';
   useBindings();
@@ -1084,6 +1086,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       touch={mobile}
       helpAsked={helpAsked}
       onMeasure={measureApplies ? startMeasure : undefined}
+      generationLimit={generated.limit}
+      onClearGenerationLimit={() => void generated.clearLimit()}
       onFurniture={openFurniture}
       onViewPanel={mobile ? () => openPhonePanel('view') : undefined}
       onRequests={mobile ? () => openPhonePanel('requests') : undefined}
@@ -1108,6 +1112,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const photosPanel = (
     <PhotosPanel
       photos={photos}
+      generated={generated}
       levels={scene.levels}
       tab={photosTab}
       onTab={setPhotosTab}
