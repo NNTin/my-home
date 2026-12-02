@@ -317,6 +317,36 @@ describe('the authorization server', () => {
       expect(OAuthError.parse(response.json()).error).toBe('invalid_client_metadata');
     });
 
+    it.each([
+      { client_uri: 'javascript:alert(1)' },
+      { client_uri: 'http://client.test' },
+      { logo_uri: 'data:image/png;base64,AAAA' },
+      { client_uri: 'not an address' },
+      { client_uri: '', logo_uri: 42 },
+    ])('registers, but keeps no link that is not https: %j', async (body) => {
+      const response = await register(body);
+      expect(response.statusCode).toBe(201);
+      const answered = RegisterClientResponse.parse(response.json());
+      expect(answered.client_uri).toBeUndefined();
+      expect(answered.logo_uri).toBeUndefined();
+      expect(await ctx.database.db.select().from(clients)).toMatchObject([
+        { uri: null, logoUri: null },
+      ]);
+    });
+
+    it('answers a body it cannot parse with the CORS header, so a browser sees the error', async () => {
+      for (const url of ['/api/oauth/register', '/api/oauth/token']) {
+        const response = await ctx.app.inject({
+          method: 'POST',
+          url,
+          headers: { 'content-type': 'application/json', origin: 'https://inspector.test' },
+          payload: '{ not json',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.headers['access-control-allow-origin']).toBe('*');
+      }
+    });
+
     it('is limited per address', async () => {
       const from = { 'x-forwarded-for': '203.0.113.77, 10.0.0.1' };
       const send = () =>
@@ -775,6 +805,20 @@ describe('the authorization server', () => {
       expect(old!.replacedBy).toBe(hashToken(second.refresh_token));
       const third = await refresh(client, second.refresh_token);
       expect(third.statusCode).toBe(200);
+    });
+
+    it('forgets a spent refresh token after the retention period, and still knows a newer one', async () => {
+      const { client, tokens: first } = await connected({ expiresIn: 'never' });
+      const second = TokenResponse.parse((await refresh(client, first.refresh_token)).json());
+      clock = new Date(clock.getTime() + 31 * DAY_MS);
+      const third = TokenResponse.parse((await refresh(client, second.refresh_token)).json());
+      await store().purge();
+      const left = (await ctx.database.db.select().from(tokens)).map((t) => t.hash);
+      expect(left).not.toContain(hashToken(first.refresh_token));
+      expect(left).toContain(hashToken(second.refresh_token));
+      expect(left).toContain(hashToken(third.refresh_token));
+      expect(invalidGrant(await refresh(client, first.refresh_token))).toContain('not known');
+      expect((await onlyGrant()).revokedAt).toBeNull();
     });
 
     it('revokes the grant when an old refresh token is used again', async () => {

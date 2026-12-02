@@ -68,6 +68,14 @@ interface Loaded {
 }
 
 const EXCERPT = 80;
+const MATCH_EXCERPT = 160;
+
+function excerpt(text: string, around: number, length: number): string {
+  if (text.length <= length) return text;
+  const from = Math.max(0, Math.min(around - Math.floor(length / 4), text.length - length));
+  const cut = text.slice(from, from + length - (from > 0 ? 2 : 1));
+  return `${from > 0 ? '…' : ''}${cut}${from + cut.length < text.length ? '…' : ''}`;
+}
 
 const tokensOf = (query: string) =>
   query
@@ -205,6 +213,11 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
       id,
     );
 
+  const typeField = (typeId: string): Field => ({
+    field: 'type',
+    text: `${typeRef(typeId).name} (${typeId})`,
+  });
+
   const roomOfUse = (home: Loaded, useId: string): string | null => {
     const use = home.byUse.get(useId);
     return use?.roomIds[0] ?? null;
@@ -339,7 +352,7 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
               matchOf(tokens, [
                 { field: 'name', text: p.name },
                 { field: 'id', text: p.id },
-                { field: 'type', text: `${typeRef(p.typeId).name} ${p.typeId}` },
+                typeField(p.typeId),
               ]) !== undefined),
         ),
         filter,
@@ -423,7 +436,7 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
           add(
             'opening',
             { id: o.id, name: o.name, roomId: home.plan.roomsOfOpening(o)[0] ?? null },
-            [...named(o.name, o.id), { field: 'type', text: typeRef(o.typeId).name }],
+            [...named(o.name, o.id), typeField(o.typeId)],
           );
         }
       }
@@ -431,7 +444,7 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
         for (const p of home.placements) {
           add('furniture', { id: p.id, name: p.name, roomId: p.roomId }, [
             ...named(p.name, p.id),
-            { field: 'type', text: typeRef(p.typeId).name },
+            typeField(p.typeId),
           ]);
         }
       }
@@ -442,9 +455,19 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
       }
       if (wanted('note')) {
         for (const n of home.notes) {
-          const name = n.body.length > EXCERPT ? `${n.body.slice(0, EXCERPT - 1)}…` : n.body;
-          const roomId = n.subject.kind === 'use' ? roomOfUse(home, n.subject.id) : null;
-          add('note', { id: n.id, name, roomId }, [{ field: 'body', text: n.body }]);
+          if (n.subject.kind === 'use' && !home.byUse.has(n.subject.id)) continue;
+          const matched = matchOf(tokens, [{ field: 'body', text: n.body }]);
+          if (!matched) continue;
+          matches.push({
+            kind: 'note',
+            id: n.id,
+            name: excerpt(n.body, 0, EXCERPT),
+            roomId: n.subject.kind === 'use' ? roomOfUse(home, n.subject.id) : null,
+            matched: {
+              field: 'body',
+              text: excerpt(n.body, n.body.toLowerCase().indexOf(tokens[0]!), MATCH_EXCERPT),
+            },
+          });
         }
       }
       return pageOf(matches, input);

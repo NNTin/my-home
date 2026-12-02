@@ -10,8 +10,19 @@ export const DEFAULT_PAGE = 50;
 export const MAX_PAGE = 200;
 
 export const PageInput = z.strictObject({
-  limit: z.number().int().min(1).max(MAX_PAGE).optional(),
-  cursor: z.string().min(1).max(200).optional(),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_PAGE)
+    .optional()
+    .describe(`How many items to answer: ${DEFAULT_PAGE} when left out, ${MAX_PAGE} at most.`),
+  cursor: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe('The nextCursor of the answer before, to continue the list.'),
 });
 export type PageInput = z.infer<typeof PageInput>;
 
@@ -66,8 +77,12 @@ export const RoomSummary = z.strictObject({
   apartmentId: Ref.nullable(),
   floorArea: SquareMetres,
   perimeter: Metres,
-  bounds: z.strictObject({ width: Metres, depth: Metres }),
-  ceilingHeight: z.strictObject({ lowest: Metres, highest: Metres }),
+  bounds: z
+    .strictObject({ width: Metres, depth: Metres })
+    .describe('The extent of the room along x (width) and z (depth).'),
+  ceilingHeight: z
+    .strictObject({ lowest: Metres, highest: Metres })
+    .describe('The clear height: the same twice unless part of the ceiling is lowered.'),
   finishes: z.strictObject({
     floor: z.string().nullable(),
     walls: z.string().nullable(),
@@ -76,10 +91,9 @@ export const RoomSummary = z.strictObject({
 });
 export type RoomSummary = z.infer<typeof RoomSummary>;
 
-export const OtherSide = z.strictObject({
-  outside: z.boolean(),
-  roomIds: z.array(Ref),
-});
+export const OtherSide = z
+  .strictObject({ outside: z.boolean(), roomIds: z.array(Ref) })
+  .describe('What is beyond: the outside (an exterior wall), or the rooms with these ids.');
 export type OtherSide = z.infer<typeof OtherSide>;
 
 export const OpeningKind = z.enum(['window', 'door']);
@@ -102,8 +116,8 @@ export const RoomDetail = RoomSummary.extend({
     z.strictObject({
       id: Ref,
       kind: z.enum(['exterior', 'interior']),
-      length: Metres,
-      fullLength: Metres,
+      length: Metres.describe('The stretch of the wall along this room.'),
+      fullLength: Metres.describe('The whole wall, which may run along several rooms.'),
       thickness: Metres,
       otherSide: OtherSide,
     }),
@@ -161,10 +175,12 @@ export const FurnitureAnswer = z.strictObject({
   roomId: Ref.nullable(),
   levelId: Ref,
   size: z.strictObject({ width: Metres, depth: Metres, height: Metres }),
-  position: z.strictObject({ x: Metres, z: Metres }),
-  rotation: Degrees,
+  position: z
+    .strictObject({ x: Metres, z: Metres })
+    .describe('The centre of the piece in the plan of the house.'),
+  rotation: Degrees.describe('About the vertical axis, in degrees.'),
   mounting: z.enum(['floor', 'wall', 'ceiling']),
-  elevation: Metres,
+  elevation: Metres.describe('The height of its underside above the floor.'),
   status: UseStatus,
   problems: z.array(z.string()),
 });
@@ -225,36 +241,36 @@ export const CatalogTypeList = page(CatalogTypeAnswer);
 export const SearchResults = page(SearchMatch);
 
 export const RoomFilter = PageInput.extend({
-  levelId: Ref.optional(),
-  apartmentId: Ref.optional(),
+  levelId: Ref.optional().describe('Only the rooms of this level (an id of get_home).'),
+  apartmentId: Ref.optional().describe('Only the rooms of this apartment (an id of get_home).'),
 });
 export type RoomFilter = z.infer<typeof RoomFilter>;
 
 export const OpeningFilter = PageInput.extend({
-  roomId: Ref.optional(),
-  levelId: Ref.optional(),
-  kind: OpeningKind.optional(),
+  roomId: Ref.optional().describe('Only the windows and doors of this room.'),
+  levelId: Ref.optional().describe('Only those of this level.'),
+  kind: OpeningKind.optional().describe('Only windows, or only doors (French doors included).'),
 });
 export type OpeningFilter = z.infer<typeof OpeningFilter>;
 
 const Query = z.string().trim().min(1).max(200);
 
 export const FurnitureFilter = PageInput.extend({
-  roomId: Ref.optional(),
-  levelId: Ref.optional(),
-  typeId: Ref.optional(),
-  query: Query.optional(),
+  roomId: Ref.optional().describe('Only what stands in this room.'),
+  levelId: Ref.optional().describe('Only what stands on this level.'),
+  typeId: Ref.optional().describe('Only pieces of this catalogue type, such as furniture.bed.'),
+  query: Query.optional().describe('Words that the name, the id or the type must contain.'),
 });
 export type FurnitureFilter = z.infer<typeof FurnitureFilter>;
 
 export const CatalogTypeFilter = PageInput.extend({
-  kind: CatalogKind.optional(),
-  query: Query.optional(),
+  kind: CatalogKind.optional().describe('Only types of this kind.'),
+  query: Query.optional().describe('Words that the name or the id must contain.'),
 });
 export type CatalogTypeFilter = z.infer<typeof CatalogTypeFilter>;
 
 export const SearchInput = PageInput.extend({
-  query: Query,
-  kinds: z.array(SearchKind).min(1).optional(),
+  query: Query.describe('One or more words; every word must be found.'),
+  kinds: z.array(SearchKind).min(1).optional().describe('Search only these kinds.'),
 });
 export type SearchInput = z.infer<typeof SearchInput>;

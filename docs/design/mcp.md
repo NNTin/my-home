@@ -1,6 +1,7 @@
 # MCP server: design
 
-This is a design for work that has not been implemented. The owner's decisions in § 1 are settled; everything
+This is the design the MCP server is built from, in the order of § 18. What is built is documented in
+[../mcp.md](../mcp.md), which holds where the two differ. The owner's decisions in § 1 are settled; everything
 marked **default** is a proposal the implementation may refine. Date: 2026-12-01.
 
 ## 1. Goal and decisions

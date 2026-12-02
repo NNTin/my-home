@@ -44,7 +44,8 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 1     | `photos`, `write`  | image handling; the one way to write a row (`docs/userdata.md`) |
 | 2     | `db`               | the database                                                    |
 | 3     | `routes`, `read`   | the HTTP routes; the read model of a home (`HomeReader`)        |
-| 4     | `(root)`           | `app.ts` and the programs (`server`, `migrate`, `seed`, more)   |
+| 4     | `mcp`              | the MCP endpoint: the tools, their registry, the route          |
+| 5     | `(root)`           | `app.ts` and the programs (`server`, `migrate`, `seed`, more)   |
 
 `paths.ts` is a file of `src` with a layer of its own. It finds the migrations and the homes from its own place
 (`import.meta.url`), and the bundle in `dist/` is at the same depth as `src/`: it cannot move into a folder.

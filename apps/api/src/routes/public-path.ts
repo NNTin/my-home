@@ -10,20 +10,25 @@ export interface PublicPath {
   url: string;
   handlers: Partial<Record<'GET' | 'POST', Handler>>;
   guard?: Handler;
+  bodyLimit?: number;
 }
 
 export const allowAnyOrigin = (reply: FastifyReply) =>
   reply.header('access-control-allow-origin', '*').header('vary', 'Origin');
 
-export function publicPath(app: FastifyInstance, { url, handlers, guard }: PublicPath) {
+export function publicPath(app: FastifyInstance, { url, handlers, guard, bodyLimit }: PublicPath) {
   const served = [...(Object.keys(handlers) as ('GET' | 'POST')[]), 'OPTIONS'];
   const allow = served.join(', ');
   app.route({
     method: METHODS,
     url,
     exposeHeadRoute: false,
-    handler: async (request, reply) => {
+    onRequest: (_request, reply, done) => {
       allowAnyOrigin(reply);
+      done();
+    },
+    ...(bodyLimit === undefined ? {} : { bodyLimit }),
+    handler: async (request, reply) => {
       if (request.method === 'OPTIONS') {
         return reply
           .code(204)

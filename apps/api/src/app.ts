@@ -7,6 +7,8 @@ import {
 import type { Logger, LoggerOptions } from 'pino';
 import type { Config } from './core/config';
 import type { Database } from './db/client';
+import { mcpRoutes } from './mcp/route';
+import type { Tool } from './mcp/registry';
 import { errorHandler } from './core/errors';
 import { accessRoutes } from './routes/access';
 import { catalogRoutes } from './routes/catalog';
@@ -35,6 +37,8 @@ const MAX_BODY_BYTES = 10 * 1024 * 1024;
 export interface AppDeps {
   documents?: ClientDocuments;
   now?: () => Date;
+  tools?: readonly Tool[];
+  toolFailed?: (tool: string, error: unknown) => void;
 }
 
 export async function buildApp(
@@ -68,6 +72,13 @@ export async function buildApp(
         await api.register(
           oauthRoutes(database.db, config, {
             documents: deps.documents ?? clientDocuments(),
+            ...(deps.now ? { now: deps.now } : {}),
+          }),
+        );
+        await api.register(
+          mcpRoutes(database.db, config, {
+            ...(deps.tools ? { tools: deps.tools } : {}),
+            ...(deps.toolFailed ? { toolFailed: deps.toolFailed } : {}),
             ...(deps.now ? { now: deps.now } : {}),
           }),
         );

@@ -30,7 +30,7 @@ export const ExpiresIn = z.enum(['never', '1h', '1d', '7d', '30d', '90d']);
 export type ExpiresIn = z.infer<typeof ExpiresIn>;
 
 export const CONNECTION_LIFETIMES = ['never', '7d', '30d', '90d'] as const satisfies ExpiresIn[];
-export const DEFAULT_CONNECTION_LIFETIME: ExpiresIn = '30d';
+export const DEFAULT_CONNECTION_LIFETIME = '30d' satisfies (typeof CONNECTION_LIFETIMES)[number];
 export const KEY_LIFETIMES = ['never', '1d', '7d', '30d', '90d'] as const satisfies ExpiresIn[];
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -109,15 +109,6 @@ export type CreateKeyBody = z.infer<typeof CreateKeyBody>;
 export const CreateKeyResponse = z.strictObject({ grant: Grant, key: z.string() });
 export type CreateKeyResponse = z.infer<typeof CreateKeyResponse>;
 
-export const IDLE_AFTER_MS = 10 * 60 * 1000;
-
-export const AccessStatus = z.strictObject({
-  connections: z.number().int().nonnegative(),
-  lastAccessAt: Timestamp.nullable(),
-  recent: z.boolean(),
-});
-export type AccessStatus = z.infer<typeof AccessStatus>;
-
 export const PendingRequestParams = z.object({ id: z.string().min(1).max(100) });
 
 export const PendingRequest = z.strictObject({
@@ -195,7 +186,18 @@ export type ProtectedResourceMetadata = z.infer<typeof ProtectedResourceMetadata
 
 const ClientName = z.string().trim().min(1).max(100);
 const RedirectUris = z.array(z.string().min(1).max(2000)).min(1).max(10);
-const OptionalUri = z.string().max(2000).optional();
+const isHttps = (value: string) => {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+const OptionalUri = z.preprocess(
+  (value) =>
+    typeof value === 'string' && value.length <= 2000 && isHttps(value) ? value : undefined,
+  z.string().optional(),
+);
 
 export const RegisterClientBody = z.object({
   client_name: ClientName,

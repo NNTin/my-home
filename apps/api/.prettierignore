@@ -1,0 +1,2 @@
+# The MCP contract golden: written by vitest, compared byte for byte
+test/__golden__/

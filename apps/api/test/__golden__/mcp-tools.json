@@ -1,0 +1,1694 @@
+[
+  {
+    "name": "whoami",
+    "title": "Who am I",
+    "description": "Who granted this access to my-home, what it may do, which environment answers and until when. Use it to check that my-home is connected.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actor": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "agent"
+          ]
+        },
+        "access": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "connection",
+                "key"
+              ]
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "development",
+            "staging",
+            "production"
+          ]
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expiresAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "username",
+        "actor",
+        "access",
+        "scopes",
+        "environment",
+        "commit",
+        "expiresAt"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Who am I",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": null
+  },
+  {
+    "name": "get_home",
+    "title": "Home",
+    "description": "The home with its levels and apartments, their floor areas, and how many rooms, windows and doors, and pieces of furniture it has. Start here for sizes of the whole home or an apartment.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "elevation": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              },
+              "floorArea": {
+                "type": "number"
+              },
+              "rooms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "elevation",
+              "height",
+              "floorArea",
+              "rooms"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "apartments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "levelIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "floorArea": {
+                "type": "number"
+              },
+              "rooms": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "levelIds",
+              "floorArea",
+              "rooms"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "rooms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "openings": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "furniture": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "rooms",
+            "openings",
+            "furniture"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "levels",
+        "apartments",
+        "counts"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Home",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  },
+  {
+    "name": "list_rooms",
+    "title": "Rooms",
+    "description": "The rooms with floor area, perimeter, width and depth, ceiling height and finishes, optionally of one level or apartment. Use it to compare rooms or to find a room id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "limit": {
+          "description": "How many items to answer: 50 when left out, 200 at most.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the answer before, to continue the list.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "levelId": {
+          "description": "Only the rooms of this level (an id of get_home).",
+          "type": "string"
+        },
+        "apartmentId": {
+          "description": "Only the rooms of this apartment (an id of get_home).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "levelId": {
+                "type": "string"
+              },
+              "apartmentId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "floorArea": {
+                "type": "number"
+              },
+              "perimeter": {
+                "type": "number"
+              },
+              "bounds": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "number"
+                  },
+                  "depth": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "width",
+                  "depth"
+                ],
+                "additionalProperties": false,
+                "description": "The extent of the room along x (width) and z (depth)."
+              },
+              "ceilingHeight": {
+                "type": "object",
+                "properties": {
+                  "lowest": {
+                    "type": "number"
+                  },
+                  "highest": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "lowest",
+                  "highest"
+                ],
+                "additionalProperties": false,
+                "description": "The clear height: the same twice unless part of the ceiling is lowered."
+              },
+              "finishes": {
+                "type": "object",
+                "properties": {
+                  "floor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "walls": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "ceiling": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "floor",
+                  "walls",
+                  "ceiling"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "levelId",
+              "apartmentId",
+              "floorArea",
+              "perimeter",
+              "bounds",
+              "ceilingHeight",
+              "finishes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Rooms",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  },
+  {
+    "name": "get_room",
+    "title": "Room",
+    "description": "A room with its walls, windows, doors, furniture and notes. Use list_rooms or search to find its id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "An id that another tool answered."
+        }
+      },
+      "required": [
+        "roomId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "levelId": {
+          "type": "string"
+        },
+        "apartmentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "floorArea": {
+          "type": "number"
+        },
+        "perimeter": {
+          "type": "number"
+        },
+        "bounds": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number"
+            },
+            "depth": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "width",
+            "depth"
+          ],
+          "additionalProperties": false,
+          "description": "The extent of the room along x (width) and z (depth)."
+        },
+        "ceilingHeight": {
+          "type": "object",
+          "properties": {
+            "lowest": {
+              "type": "number"
+            },
+            "highest": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "lowest",
+            "highest"
+          ],
+          "additionalProperties": false,
+          "description": "The clear height: the same twice unless part of the ceiling is lowered."
+        },
+        "finishes": {
+          "type": "object",
+          "properties": {
+            "floor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "walls": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ceiling": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "floor",
+            "walls",
+            "ceiling"
+          ],
+          "additionalProperties": false
+        },
+        "walls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "exterior",
+                  "interior"
+                ]
+              },
+              "length": {
+                "type": "number",
+                "description": "The stretch of the wall along this room."
+              },
+              "fullLength": {
+                "type": "number",
+                "description": "The whole wall, which may run along several rooms."
+              },
+              "thickness": {
+                "type": "number"
+              },
+              "otherSide": {
+                "type": "object",
+                "properties": {
+                  "outside": {
+                    "type": "boolean"
+                  },
+                  "roomIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "outside",
+                  "roomIds"
+                ],
+                "additionalProperties": false,
+                "description": "What is beyond: the outside (an exterior wall), or the rooms with these ids."
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "length",
+              "fullLength",
+              "thickness",
+              "otherSide"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "door"
+                ]
+              },
+              "openingType": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              },
+              "sill": {
+                "type": "number"
+              },
+              "wallId": {
+                "type": "string"
+              },
+              "otherSide": {
+                "type": "object",
+                "properties": {
+                  "outside": {
+                    "type": "boolean"
+                  },
+                  "roomIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "outside",
+                  "roomIds"
+                ],
+                "additionalProperties": false,
+                "description": "What is beyond: the outside (an exterior wall), or the rooms with these ids."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "openingType",
+              "width",
+              "height",
+              "sill",
+              "wallId",
+              "otherSide"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "furniture": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "footprint": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "number"
+                  },
+                  "depth": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "width",
+                  "depth"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "type",
+              "footprint"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "type",
+                      "use"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "body": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "subject",
+              "body",
+              "updatedAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "levelId",
+        "apartmentId",
+        "floorArea",
+        "perimeter",
+        "bounds",
+        "ceilingHeight",
+        "finishes",
+        "walls",
+        "openings",
+        "furniture",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Room",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  },
+  {
+    "name": "list_openings",
+    "title": "Windows and doors",
+    "description": "The windows and doors in the walls with width, height, sill height, the rooms on both sides and their parameters, optionally of one room, level or kind. Use it for the size of a window or a door.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "limit": {
+          "description": "How many items to answer: 50 when left out, 200 at most.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the answer before, to continue the list.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "roomId": {
+          "description": "Only the windows and doors of this room.",
+          "type": "string"
+        },
+        "levelId": {
+          "description": "Only those of this level.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Only windows, or only doors (French doors included).",
+          "type": "string",
+          "enum": [
+            "window",
+            "door"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "window",
+                  "door"
+                ]
+              },
+              "openingType": {
+                "type": "string"
+              },
+              "type": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              },
+              "sill": {
+                "type": "number"
+              },
+              "wallId": {
+                "type": "string"
+              },
+              "levelId": {
+                "type": "string"
+              },
+              "roomIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "outside": {
+                "type": "boolean"
+              },
+              "parameters": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                }
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "needs-attention"
+                ]
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "openingType",
+              "type",
+              "width",
+              "height",
+              "sill",
+              "wallId",
+              "levelId",
+              "roomIds",
+              "outside",
+              "parameters",
+              "status",
+              "problems"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Windows and doors",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  },
+  {
+    "name": "list_furniture",
+    "title": "Furniture",
+    "description": "The furniture and fixtures placed in the home with type, room, size, position and rotation, optionally of one room, level or type, or matching a word. Use it for what is in a room or where a piece stands.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "limit": {
+          "description": "How many items to answer: 50 when left out, 200 at most.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the answer before, to continue the list.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "roomId": {
+          "description": "Only what stands in this room.",
+          "type": "string"
+        },
+        "levelId": {
+          "description": "Only what stands on this level.",
+          "type": "string"
+        },
+        "typeId": {
+          "description": "Only pieces of this catalogue type, such as furniture.bed.",
+          "type": "string"
+        },
+        "query": {
+          "description": "Words that the name, the id or the type must contain.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "roomId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "levelId": {
+                "type": "string"
+              },
+              "size": {
+                "type": "object",
+                "properties": {
+                  "width": {
+                    "type": "number"
+                  },
+                  "depth": {
+                    "type": "number"
+                  },
+                  "height": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "width",
+                  "depth",
+                  "height"
+                ],
+                "additionalProperties": false
+              },
+              "position": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "z"
+                ],
+                "additionalProperties": false,
+                "description": "The centre of the piece in the plan of the house."
+              },
+              "rotation": {
+                "type": "number",
+                "description": "About the vertical axis, in degrees."
+              },
+              "mounting": {
+                "type": "string",
+                "enum": [
+                  "floor",
+                  "wall",
+                  "ceiling"
+                ]
+              },
+              "elevation": {
+                "type": "number",
+                "description": "The height of its underside above the floor."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "needs-attention"
+                ]
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "type",
+              "roomId",
+              "levelId",
+              "size",
+              "position",
+              "rotation",
+              "mounting",
+              "elevation",
+              "status",
+              "problems"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Furniture",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  },
+  {
+    "name": "list_catalog_types",
+    "title": "Catalogue types",
+    "description": "The types of the catalogue (windows, doors, furniture, fixtures, outdoor pieces) with their default size and how often the home uses each. Use it to find a type id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "limit": {
+          "description": "How many items to answer: 50 when left out, 200 at most.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the answer before, to continue the list.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "description": "Only types of this kind.",
+          "type": "string",
+          "enum": [
+            "openings",
+            "furniture",
+            "fixtures",
+            "outdoor"
+          ]
+        },
+        "query": {
+          "description": "Words that the name or the id must contain.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "openings",
+                  "furniture",
+                  "fixtures",
+                  "outdoor"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "defaultSize": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "number"
+                      },
+                      "depth": {
+                        "type": "number"
+                      },
+                      "height": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "width",
+                      "depth",
+                      "height"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "uses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "defaultSize",
+              "uses"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Catalogue types",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  },
+  {
+    "name": "get_catalog_type",
+    "title": "Catalogue type",
+    "description": "A catalogue type with its parameters, their defaults and ranges, where the home uses it and the notes on it. Use it for the sizes a piece can have.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "typeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "An id that another tool answered."
+        }
+      },
+      "required": [
+        "typeId"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "openings",
+            "furniture",
+            "fixtures",
+            "outdoor"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "mounting": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "floor",
+                "wall",
+                "ceiling"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "defaultSize": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "number"
+                },
+                "depth": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "width",
+                "depth",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "color",
+                  "length",
+                  "count",
+                  "fraction",
+                  "choice"
+                ]
+              },
+              "default": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "step": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "options": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "type",
+              "default",
+              "min",
+              "max",
+              "step",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roomIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "roomIds"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "type",
+                      "use"
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "body": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "subject",
+              "body",
+              "updatedAt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "description",
+        "mounting",
+        "defaultSize",
+        "parameters",
+        "uses",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Catalogue type",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  },
+  {
+    "name": "search",
+    "title": "Search",
+    "description": "Finds rooms, windows and doors, furniture, catalogue types and notes by name, id or text. Use it when you know a word but not an id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "limit": {
+          "description": "How many items to answer: 50 when left out, 200 at most.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "description": "The nextCursor of the answer before, to continue the list.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "One or more words; every word must be found."
+        },
+        "kinds": {
+          "description": "Search only these kinds.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "room",
+              "opening",
+              "furniture",
+              "catalog-type",
+              "note"
+            ]
+          }
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "room",
+                  "opening",
+                  "furniture",
+                  "catalog-type",
+                  "note"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roomId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "matched": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "enum": [
+                      "name",
+                      "id",
+                      "type",
+                      "body"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "field",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "kind",
+              "id",
+              "name",
+              "roomId",
+              "matched"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "total",
+        "nextCursor"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Search",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
+  }
+]
