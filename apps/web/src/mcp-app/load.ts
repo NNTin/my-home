@@ -10,6 +10,7 @@ import type { FrameRequest } from '../placements/focus';
 import { focusOnRoom } from '../placements/rooms';
 import type { FurnitureView } from '../scene/FurnitureLayer';
 import { furnitureViews } from '../scene/furnitureViews';
+import type { Vec2 } from '../geom/types';
 import { apartmentFocus } from '../views/focus';
 import { cutawayView, viewFrame, viewVisibility, type Cutaway } from '../views/named';
 
@@ -34,6 +35,14 @@ export interface LoadedScene {
   rooms: ViewerRoom[];
   names: ReadonlyMap<string, string>;
   notShown: number;
+  cutFor(side: Cut): Drawn;
+}
+
+export type Cut = Vec2 | 'none';
+
+export interface Drawn {
+  shown: HomeScene;
+  furniture: FurnitureView[];
 }
 
 export type Loaded =
@@ -76,6 +85,21 @@ export function loadScene(answer: unknown): Loaded {
   }));
   const context = createContext(model, furniture);
   const apartments = new Map(home.apartments.map((a) => [a.id, a.name]));
+  const pieces = furnitureViews(context, items, base, visibility);
+  const cuts = new Map<string, Drawn>();
+  const cutFor = (side: Cut): Drawn => {
+    const key = side === 'none' ? side : side.map((value) => value.toFixed(4)).join(' ');
+    let drawn = cuts.get(key);
+    if (!drawn) {
+      if (side === 'none') drawn = { shown: base, furniture: pieces };
+      else {
+        const cut = apartmentFocus(model, overrides, base, levelId, side);
+        drawn = { shown: cut.scene, furniture: pieces.filter(cut.shows) };
+      }
+      cuts.set(key, drawn);
+    }
+    return drawn;
+  };
 
   return {
     kind: 'ready',
@@ -88,7 +112,7 @@ export function loadScene(answer: unknown): Loaded {
       shown: focus.scene,
       view,
       visibility,
-      furniture: furnitureViews(context, items, base, visibility).filter(focus.shows),
+      furniture: pieces.filter(focus.shows),
       rooms: base.roomFloors
         .filter((floor) => floor.levelId === levelId)
         .map((floor) => ({
@@ -104,6 +128,7 @@ export function loadScene(answer: unknown): Loaded {
         ...placed.map((p) => [p.id, p.name] as const),
       ]),
       notShown,
+      cutFor,
     },
   };
 }

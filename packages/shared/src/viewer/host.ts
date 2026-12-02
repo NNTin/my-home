@@ -81,10 +81,29 @@ export const CAPTURE_SIZE = { min: 64, max: 1024 } as const;
 
 const CaptureSide = z.number().int().min(CAPTURE_SIZE.min).max(CAPTURE_SIZE.max);
 
+const RoomId = z.string().min(1).max(64);
+
+export const ANGLES = { min: 2, max: 4 } as const;
+
+export const CaptureView = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('apartment') }),
+  z.strictObject({ kind: z.literal('room'), roomId: RoomId }),
+  z.strictObject({ kind: z.literal('piece'), useId: RoomId }),
+  z.strictObject({
+    kind: z.literal('angle'),
+    index: z.number().int().min(0),
+    count: z.number().int().min(ANGLES.min).max(ANGLES.max),
+    roomId: RoomId.optional(),
+  }),
+  z.strictObject({ kind: z.literal('top'), roomId: RoomId.optional() }),
+]);
+export type CaptureView = z.infer<typeof CaptureView>;
+
 export const CaptureRequest = z.strictObject({
   width: CaptureSide,
   height: CaptureSide,
   camera: ViewerCamera.optional(),
+  view: CaptureView.optional(),
 });
 export type CaptureRequest = z.infer<typeof CaptureRequest>;
 
