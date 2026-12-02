@@ -219,8 +219,6 @@ the page shows "Your sign-in has expired" with **Sign in again** (which opens th
 this page is lost), and drops its manifest link. When the page is shown or focused again, it asks `/api/whoami`
 once; an answer means it is signed in again, and the drafts are saved. A photo upload (an `XMLHttpRequest`, which
 cannot refuse a redirect) asks `/api/whoami` first. The finish textures load the same way.
-Answers are believed in the order their requests were sent, not the order they arrive: a slow answer to a
-request from before the sign-in expired does not sign the page in again (`sessionAsked`).
 
 The page decides what a failed request means in one place, `failureOf` in `apps/web/src/api/index.ts`. It reads
 `kind` from the body, and falls back to the status for a body without one: an api of the version before, a
