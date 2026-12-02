@@ -14,12 +14,39 @@ photo() { jq -nc --arg id "$1" --arg note "$2" '{id: $id, levelId: "souterrain",
   pose: {position: {x: 1, y: -1, z: 2}, yaw: 0.5, pitch: 0}, note: $note, tags: ["wall"], requestId: null,
   subjects: (if $id == "ccc" then [{kind: "use", id: "w1", name: "Window", status: "current"}] else [] end),
   capturedRoomId: "souterrain-kitchen", capturedRoomName: "Kitchen", room: null, deletedAt: null}'; }
+generated() { jq -nc --arg id "ai-$1" --arg kind "$2" --arg status "$3" --argjson sources "$4" \
+  --arg supersedes "${5-}" '{id: $id, kind: $kind, status: $status, sources: ($sources | map(. + {status: "current"})),
+    generator: (if $kind == "model-render" then "my-home" else "codex" end), prompt: "p", params: {n: 1}, note: "",
+    tags: ["t"], template: (if $kind == "model-render" then null else "\($kind)@1" end), model: null,
+    generatorVersion: null, supersedesId: (if $supersedes == "" then null else "ai-\($supersedes)" end),
+    subjects: [{kind: "type", id: "bed", name: "Bed", status: "current"}], createdAt: "2026-02-0\($id[-1:])T00:00:00.000Z"}'; }
+from_photo() { jq -nc --arg id "$1" '[{kind: "photo", id: $id, role: "base"}]'; }
 case "$env $path" in
   *" /api/homes") echo '{"items":[{"id":"home"},{"id":"home"}]}' ;;
+  "staging /api/homes/home/generated-images?"*)
+    jq -nc --argjson geometry "$(generated 6 geometry approved '[{"kind":"photo","id":"ccc","role":"base"},{"kind":"generated","id":"ai-2","role":"geometry"}]')" \
+      --argjson newer "$(generated 5 cleanup pending "$(from_photo aaa)" 4)" \
+      --argjson rejected "$(generated 4 cleanup rejected "$(from_photo aaa)")" \
+      --argjson orphan "$(generated 3 texture pending "$(from_photo zzz)")" \
+      --argjson render "$(generated 2 model-render pending '[]')" \
+      --argjson there "$(generated 1 cleanup approved "$(from_photo aaa)")" \
+      --argjson binned "$(generated 0 cleanup approved "$(from_photo aaa)")" \
+      '{items: [$geometry, $newer, $rejected, $orphan, $render, $there, $binned], total: 7}'
+    ;;
+  "production /api/homes/home/generated-images?"*)
+    jq -nc --argjson there "$(generated 1 cleanup approved "$(from_photo aaa)")" '{items: [$there], total: 1}'
+    ;;
+  "production /api/homes/home/generated-images")
+    for arg in "$@"; do [[ $arg != meta=\<* ]] || jq -c . "${arg#meta=<}" >>"$STUB_GENERATED"; done
+    echo '{}'
+    ;;
   "staging /api/homes/home/photos?"*) jq -nc --argjson a "$(photo aaa first)" --argjson b "$(photo bbb second)" \
     --argjson c "$(photo ccc third)" '{items: [$c, $b, $a], total: 3}' ;;
   "production /api/homes/home/photos?"*) jq -nc --argjson a "$(photo aaa first)" '{items: [$a], total: 1}' ;;
-  "production /api/homes/home/trash") jq -nc --argjson b "$(photo bbb second)" '{photos: [$b], requests: []}' ;;
+  "production /api/homes/home/trash")
+    jq -nc --argjson b "$(photo bbb second)" --argjson binned "$(generated 0 cleanup approved "$(from_photo aaa)")" \
+      '{photos: [$b], requests: [], generatedImages: [$binned]}'
+    ;;
   "production /api/homes/home/photos")
     for arg in "$@"; do [[ $arg != meta=\<* ]] || cp "${arg#meta=<}" "$STUB_META"; done
     echo '{}'
@@ -32,6 +59,7 @@ esac
 STUB
 chmod +x "$work/site-curl"
 export SITE_CURL="$work/site-curl" STUB_LOG="$work/log" STUB_META="$work/meta.copy" TMPDIR="$work"
+export STUB_GENERATED="$work/generated.copy"
 
 pass=0 fail=0
 check() {
@@ -119,8 +147,16 @@ check "close --photo fulfils" logged 'staging /api/photo-requests/r1/fulfil -X P
 reset
 out=$("$scripts/photos-copy.sh" staging production --dry-run 2>"$work/err")
 check "dry run lists only photos missing on the destination (not in its trash either)" \
-  test "$(cut -f1 <<<"$out")" = ccc
+  test "$(grep -v '^ai-' <<<"$out" | cut -f1)" = ccc
 check "dry run reports the counts" grep -q '1 of 3 photo(s) to copy, 2 already there' "$work/err"
+check "dry run lists the generated images to copy, a source before the image made from it" \
+  test "$(grep '^ai-' <<<"$out" | cut -f1,3,4 | tr '\t\n' ' ;')" = "ai-2 model-render pending;ai-5 cleanup pending;ai-6 geometry approved;"
+check "dry run counts them" grep -q '3 of 7 generated image(s) to copy, 1 skipped for a missing source' "$work/err"
+check "dry run names the source that is missing on the destination" \
+  grep -q 'skipped ai-3 (texture): not on the destination: photo:zzz' "$work/err"
+out=$("$scripts/photos-copy.sh" staging production --dry-run --no-generated 2>"$work/err")
+check "--no-generated lists photos only" test "$(cut -f1 <<<"$out")" = ccc
+check "--no-generated does not ask for generated images" fails grep -q 'generated image' "$work/err"
 check "dry run uploads nothing" not_logged "-X POST"
 check "dry run downloads nothing" not_logged "/image"
 
@@ -131,7 +167,21 @@ check "copy passes --since to the source" \
 check "copy downloads the missing photo" logged "staging /api/photos/ccc/image"
 check "copy uploads it to the destination" logged "production /api/homes/home/photos -X POST -F meta=<"
 check "copy sends the photo's subjects along" grep -q '"subjects":\[{"kind":"use","id":"w1"}\]' "$work/meta.copy"
-check "copy uploads exactly one photo" test "$(grep -c -- '-X POST' "$STUB_LOG")" = 1
+check "copy uploads exactly one photo" test "$(grep -c -- 'photos -X POST' "$STUB_LOG")" = 1
+check "copy passes --since to the source's generated images too" \
+  logged "staging /api/homes/home/generated-images?limit=500&offset=0&since=2026-01-01T00%3A00%3A00Z"
+check "copy downloads each generated image" logged "staging /api/generated-images/ai-6/image"
+check "copy uploads the generated images after the photos, sources first" \
+  test "$(jq -r .id "$STUB_GENERATED" | tr '\n' ' ')" = "ai-2 ai-5 ai-6 "
+check "a copied image keeps its kind, sources, template, parameters, tags and subjects" \
+  test "$(sed -n 3p "$STUB_GENERATED")" = '{"id":"ai-6","kind":"geometry","generator":"codex","sources":[{"kind":"photo","id":"ccc","role":"base"},{"kind":"generated","id":"ai-2","role":"geometry"}],"prompt":"p","params":{"n":1},"note":"","tags":["t"],"template":"geometry@1","subjects":[{"kind":"type","id":"bed"}]}'
+check "a model render is copied as one, without a template" \
+  test "$(sed -n 1p "$STUB_GENERATED" | jq -c '[.kind, .generator, .sources, has("template")]')" = '["model-render","my-home",[],false]'
+check "an image that supersedes one that is not copied is copied without that link" \
+  test "$(sed -n 2p "$STUB_GENERATED" | jq -c 'has("supersedesId")')" = false
+check "the status is not sent: a copy arrives as pending" fails grep -q '"status"' "$STUB_GENERATED"
+check "an image that is on the destination, in its trash, rejected, or without its source is not copied" \
+  fails grep -qE '"id":"ai-(0|1|3|4)"' "$STUB_GENERATED"
 check "copy never writes to the source" fails grep -E '^staging .* -X ' "$STUB_LOG"
 check "copy refuses to copy an environment onto itself" fails "$scripts/photos-copy.sh" staging stg --dry-run
 

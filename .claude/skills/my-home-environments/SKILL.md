@@ -274,9 +274,12 @@ To measure from photos (calibrating the camera, scale references, overlay screen
   room. The photo that answers it is linked to the subject.
 - `photo-requests.sh <env> list [--status open|fulfilled|cancelled|all]`, `get <id>`,
   `close <id> [--photo PHOTO_ID]` (fulfilled by that photo; without `--photo`, cancelled).
-- `photos-copy.sh <from-env> <to-env> [--since TIME] [--dry-run]`: copies photos between the environments'
-  separate stores, for example `staging production`. Only when the owner asks; run `--dry-run` first. It skips
-  photos the destination already has and never changes the source.
+- `photos-copy.sh <from-env> <to-env> [--since TIME] [--no-generated] [--dry-run]`: copies photos, and the
+  images generated from them, between the environments' separate stores, for example `staging production`. Only
+  when the owner asks; run `--dry-run` first. It skips what the destination already has (also in its trash) and
+  never changes the source. A generated image is copied after its sources, keeps its id, and arrives as pending:
+  the owner approves it again there. One whose source is not on the destination is listed as skipped; a rejected
+  one is not copied; the usage-limit block and the recorded calls never are.
 
 **Never delete or purge photos or photo requests.** There is no script for it on purpose: deleting is the
 owner's action in the app. The only exception is test data you uploaded yourself in the same task. Photos
