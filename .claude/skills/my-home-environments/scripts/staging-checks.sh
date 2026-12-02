@@ -6,11 +6,11 @@ source "$script_dir/lib.sh"
 
 usage_text() {
   cat <<'USAGE'
-staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp> <commit> [--out DIR] [--shard I/N]
+staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app> <commit> [--out DIR] [--shard I/N]
 
 One of the checks of a pull request on staging, as CI runs them after the deploy (the `staging-checks`
 job of .github/workflows/ci.yml). All but mcp are browser checks and read-only; mcp uses no browser, and
-creates an access key and revokes it. Staging is shared and the latest deploy wins, so the check only
+creates an access key and revokes it, as mcp-app does for its browser. Staging is shared and the latest deploy wins, so the check only
 counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
 the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page
 is served beside the new api. With STAGING_RELEASE set (the chart version the deploy published), "ran" also
@@ -28,6 +28,9 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   mcp          mcp.sh check (no browser, seconds: the edge lets /api/mcp through, initialize, tools/list against
                the contract golden of the commit, get_home, and the access key it made for that is revoked; skipped with a
                warning while the edge still asks for a login there, failed for that with MCP_EDGE=required)
+  mcp-app      mcp-app-smoke.sh (the MCP App's viewer in a sandboxed frame that plays the AI client's host, at a
+               desktop's and a phone's size: it settles on the kitchen, a room button moves it and tells the
+               model, the frame makes no request; it makes an access key and revokes it)
   visual-diff  visual-diff.sh shoot, twice, and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
@@ -66,11 +69,11 @@ while [[ $# -gt 0 ]]; do
   shift 2
 done
 case "$check" in
-  walk | camera | compass | light | mobile | catalog | visual-diff | mcp) ;;
+  walk | camera | compass | light | mobile | catalog | visual-diff | mcp | mcp-app) ;;
   *) usage ;;
 esac
 if [[ -n $shard ]]; then
-  [[ $check != walk && $check != camera && $check != compass && $check != mcp ]] || die "$check is not sharded"
+  [[ $check != walk && $check != camera && $check != compass && $check != mcp && $check != mcp-app ]] || die "$check is not sharded"
   if ! [[ $shard =~ ^([0-9]+)/([0-9]+)$ ]] || ((BASH_REMATCH[1] < 1 || BASH_REMATCH[1] > BASH_REMATCH[2])); then
     die "--shard must be I/N with 1 <= I <= N, e.g. 2/4"
   fi
@@ -159,6 +162,7 @@ case "$check" in
   camera) "$checks_dir/camera-smoke.sh" "$where" --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
   compass) "$checks_dir/compass-smoke.sh" "$where" --out "$out/compass.png" >"$log" 2>&1 || status=$? ;;
   mcp) "$checks_dir/mcp.sh" "$where" check >"$log" 2>&1 || status=$? ;;
+  mcp-app) "$checks_dir/mcp-app-smoke.sh" "$where" --out "$out/mcp-app.png" >"$log" 2>&1 || status=$? ;;
   light) "$checks_dir/light-smoke.sh" "$where" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   mobile) "$checks_dir/mobile-smoke.sh" "$where" --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   catalog)

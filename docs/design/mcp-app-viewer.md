@@ -789,9 +789,11 @@ package.
 - **Build** (`tools/check-bundle.mjs`, with tests): the view's HTML is one file within its budget and the scan
   of § 12 finds nothing. The build itself fails when it makes a second file (a chunk, a texture).
 
-**The staging check `mcp-app`** (`staging-checks.sh mcp-app <commit>`, read-only, about a minute, one runner):
+**The staging check `mcp-app`** (`staging-checks.sh mcp-app <commit>`, read-only, about a minute, one runner;
+`mcp-app-smoke.sh`):
 
-1. `mcp.sh staging` makes its key of one hour, as the check `mcp` does.
+1. It makes a key of one hour under its own name, as the check `mcp` does (a key of its own, so the two
+   checks and a person's `mcp.sh` never revoke each other's).
 2. It reads the tool list and the resource from staging.
 3. Chromium, started through the skill's `scripts/browser.mjs` (any console error, page error or failed
    request fails the check), opens an empty page that **plays the host**: it puts the HTML into a sandboxed
@@ -804,7 +806,10 @@ package.
    - a press on another room's button settles again and sends `ui/update-model-context` with that room;
    - teardown releases the WebGL context;
    - **the frame made no request**: a blocked one is a CSP violation, which is a console error;
-   - the same holds in a phone's viewport with touch.
+   - the room buttons fit inside the card, and the view asked the host for the scene and nothing else;
+   - the same holds in a phone's viewport with touch, where in addition nothing on the picture holds the
+     touch (`touch-action`), so a finger scrolls the conversation. Written first, this part found that the
+     orbit controls held it even when switched off (§ 11).
 5. The key is revoked, also when a step fails.
 
 **The host page is part of the view's code,** not of a skill: one file without dependencies,
@@ -814,7 +819,9 @@ the bridge and the controller it talks to. `mountHost` puts the HTML into a fram
 host: the handshake, the input and the result, the view's tool calls passed to a function of the caller, the
 model's context and the sizes recorded, the display mode, the teardown. It has three users: this check, the render
 service (§ 13.6, sent by the api, which copies it into its image with `viewer.html`), and a script for people,
-`mcp-app-host.sh <env>`, to look at the view in a desktop browser without an AI client. The skill's scripts
+`mcp-app-host.sh <env>`, to look at the view in a desktop browser without an AI client: it writes one HTML
+file with the host page, the viewer and the answers read at that moment, so the page needs no key and no
+server. The skill's scripts
 read it from the checkout of the commit and hold no copy. It is not a page of the deployed app.
 
 The capture tools' tests and their part of this check are in § 13.9.

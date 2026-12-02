@@ -85,6 +85,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/compass-smoke.sh staging`: Sensors / Manual camera modes, mocked sensor events
 - `$S/camera-smoke.sh staging`: taking a photo with a fake camera, uploads checked
 - `$S/light-smoke.sh staging`: the light while walking through an inner door and out of the apartment
+- `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
+- `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -232,6 +234,21 @@ With `S=.claude/skills/my-home-environments/scripts`:
   with the pad; a refusal or silence falls back to Manual, the mode survives a reload, and a captured photo
   carries the sensor snapshot. Read-only: the upload is intercepted in the browser and nothing is stored. A real
   phone is still needed for the checklist in `docs/walking.md`.
+- `mcp-app-smoke.sh <env> [--out file.png]`: the MCP App, the viewer of the apartment an AI client shows in its
+  chat (`docs/mcp.md` § The app), without an AI client. It reads the tool list and the viewer's HTML from the
+  environment and plays the host with the host page of the checkout (`apps/web/src/mcp-app/host/host.js`): the
+  HTML in a sandboxed frame on an origin of its own, under the policy of a resource that declares nothing, with
+  the input and result of a real `show_home` for the kitchen, and the view's tool calls passed on with the key.
+  At 1000x800 and at 390x844 with touch it passes when the picture settles on the kitchen and its pixels vary,
+  the buttons fit, a finger on the phone's inline picture scrolls (nothing holds the touch) while a mouse turns
+  it, a press on another room focuses it and tells the model, the view asked the host for the scene only,
+  teardown lets the picture go, and **the frame made no request**; a blocked request is a console error and
+  fails it like any other. Read-only: it makes an access key of one hour named `mcp-app-smoke.sh` and revokes
+  it, also when a step fails.
+- `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
+  HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
+  the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes
+  to the temp directory (readable by its owner only) and is refused inside the repository.
 - `camera-smoke.sh <env> [--out file.png]`: taking a photo in walk mode at 390x844 with touch and Chromium's
   **fake** camera: the camera inside the page (viewfinder, shutter, sheet, save), the fallback to the camera app
   and the gallery when the camera is refused, and walk mode coming back at the same pose with a "take it again"
@@ -405,7 +422,8 @@ over the Model Context Protocol at `POST /api/mcp` (`docs/mcp.md`). Two ways in:
 The tools only read. A key is a write to the environment's `access` schema, not to the home: it is not test data,
 and the check that makes one (`mcp.sh staging check`, the staging check `mcp`) revokes it again, also when it
 fails. It deletes nothing: the revoked row stays in AI access until the api purges it. In CI it runs with
-`MCP_EDGE: required`: a login on `/api/mcp` fails it (`docs/mcp.md` § For agents).
+`MCP_EDGE: required`: a login on `/api/mcp` fails it (`docs/mcp.md` § For agents). The staging check `mcp-app` and
+`mcp-app-host.sh` make a key of their own name in the same way and revoke it.
 
 ## Playwright
 

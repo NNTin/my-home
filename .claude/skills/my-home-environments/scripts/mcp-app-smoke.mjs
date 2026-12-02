@@ -1,0 +1,199 @@
+import { hostSource, mcpClient, readApp, VIEWER_TYPE } from './mcp-app.mjs';
+import { launch } from './browser.mjs';
+import { recordCheck } from './parts.mjs';
+import { siteBase } from './site-base.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+
+const base = siteBase();
+const { MCP_KEY: key = '' } = process.env;
+const [out] = process.argv.slice(2);
+const ROOM = 'Kitchen';
+const PICTURE = 'canvas[data-frame]';
+
+let failed = 0;
+const check = (name, ok, detail = '') => {
+  console.log(`${ok ? 'ok   ' : 'FAIL '} ${name}${detail === '' ? '' : `: ${detail}`}`);
+  recordCheck(name, ok);
+  if (!ok) failed += 1;
+};
+
+const spread = (data) => {
+  let [low, high] = [255, 0];
+  for (let i = 0; i < data.length; i += 4) {
+    const light = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+    if (light < low) low = light;
+    if (light > high) high = light;
+  }
+  return (high - low) / 255;
+};
+
+async function pixelSpread(page, shot) {
+  const decode = async (url, measure) => {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('cannot decode the shot of the picture'));
+      image.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const drawing = canvas.getContext('2d');
+    drawing.drawImage(image, 0, 0);
+    return measure(drawing.getImageData(0, 0, canvas.width, canvas.height).data);
+  };
+  const url = `data:image/png;base64,${shot.toString('base64')}`;
+  return page.evaluate(`(${decode})(${JSON.stringify(url)}, ${spread})`);
+}
+
+const client = mcpClient(base, key);
+const app = await readApp(client, ROOM);
+check(
+  'show_home is the one tool with a UI resource, and the scene is for the app only',
+  app.tool === 'show_home' && app.appOnly.join() === 'get_viewer_scene',
+  `${app.tool} names ${app.uri}; for the app only: ${app.appOnly.join(', ') || 'none'}`,
+);
+check(
+  'resources/read answers the viewer as one HTML that declares nothing',
+  app.resource.mimeType === VIEWER_TYPE &&
+    typeof app.resource.text === 'string' &&
+    JSON.stringify(app.resource._meta?.ui?.csp) === '{}',
+  `${app.resource.mimeType}, ${Math.round((app.resource.text?.length ?? 0) / 1000)} kB`,
+);
+check(
+  `show_home answers the ${ROOM}`,
+  app.result.isError !== true && app.result.structuredContent?.focus?.id === app.room.id,
+);
+
+const other = app.rooms.find((room) => room.id !== app.room.id);
+const browser = await launch();
+const DEVICES = [
+  { name: 'desktop', viewport: { width: 1000, height: 800 }, touch: false, platform: 'web' },
+  { name: 'phone', viewport: { width: 390, height: 844 }, touch: true, platform: 'mobile' },
+];
+
+for (const device of DEVICES) {
+  const on = (name) => `${device.name}: ${name}`;
+  const context = await browser.newContext({ viewport: device.viewport, hasTouch: device.touch });
+  const page = await context.newPage();
+  const requests = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await page.setContent(
+    '<!doctype html><html><body style="margin:0"><div id="view"></div></body></html>',
+  );
+  await page.exposeFunction('myHomeCallTool', (call) => client.callTool(call));
+  await page.addScriptTag({
+    type: 'module',
+    content: `${hostSource()}\nwindow.myHomeMount = mountHost;`,
+  });
+  await page.waitForFunction(() => typeof window.myHomeMount === 'function');
+  requests.length = 0;
+  await page.evaluate(
+    ({ html, input, result, device }) => {
+      window.myHome = window.myHomeMount(document.getElementById('view'), {
+        html,
+        input,
+        result,
+        context: {
+          theme: 'light',
+          displayMode: 'inline',
+          availableDisplayModes: ['inline', 'fullscreen'],
+          platform: device.platform,
+          deviceCapabilities: { touch: device.touch },
+          containerDimensions: { maxHeight: 700 },
+        },
+        callTool: (call) => window.myHomeCallTool(call),
+      });
+    },
+    { html: app.resource.text, input: app.input, result: app.result, device },
+  );
+  const told = () =>
+    page.evaluate(() => window.myHome.host.modelContext.map((m) => m.content?.[0]?.text ?? ''));
+  const frame = page.frameLocator('iframe');
+  const view = frame.locator('.mcp-view');
+  try {
+    await frame
+      .locator(`.mcp-view[data-focus="${app.room.id}"]`)
+      .waitFor({ timeout: TIMEOUT.PAGE });
+    await frame.locator(`${PICTURE}[data-frame="settled"]`).waitFor({ timeout: TIMEOUT.SETTLE });
+    check(on(`the picture settles, focused on the ${ROOM}`), true);
+
+    const shot = await frame.locator(PICTURE).screenshot({ timeout: TIMEOUT.SHOT });
+    const varies = await pixelSpread(page, shot);
+    check(on('the picture is not empty: its pixels vary'), varies > 0.2, varies.toFixed(2));
+    if (device.name === 'desktop' && out) await page.screenshot({ path: out });
+
+    const fits = await view.evaluate((element) => {
+      const tools = element.querySelector('.mcp-tools').getBoundingClientRect();
+      return tools.bottom <= element.getBoundingClientRect().bottom + 1;
+    });
+    check(on('the room buttons fit under the picture, inside the card'), fits);
+
+    const held = await frame.locator(PICTURE).evaluate((canvas) => {
+      const actions = [];
+      for (let e = canvas; e && !e.classList.contains('mcp-view'); e = e.parentElement)
+        actions.push(getComputedStyle(e).touchAction);
+      return actions;
+    });
+    check(
+      on(
+        device.touch
+          ? 'a finger on the picture scrolls the conversation: nothing holds the touch'
+          : 'the picture takes the drag, to turn the view',
+      ),
+      held.includes('none') === !device.touch,
+      `touch-action from the canvas up: ${held.join(', ')}`,
+    );
+
+    await page.waitForFunction(
+      (id) => window.myHome.host.modelContext.some((m) => m.content?.[0]?.text?.includes(id)),
+      app.room.id,
+      { timeout: TIMEOUT.REACTS },
+    );
+    check(on(`the model is told the viewer shows the ${ROOM}`), true, (await told()).at(-1));
+
+    await frame.getByRole('button', { name: other.name, exact: true }).click();
+    await frame.locator(`.mcp-view[data-focus="${other.id}"]`).waitFor({ timeout: TIMEOUT.REACTS });
+    await page.waitForFunction(
+      (id) => window.myHome.host.modelContext.at(-1)?.content?.[0]?.text?.includes(id),
+      other.id,
+      { timeout: TIMEOUT.SETTLE },
+    );
+    check(
+      on(`a press on ${other.name} focuses it and tells the model`),
+      true,
+      (await told()).at(-1),
+    );
+
+    const calls = await page.evaluate(() => window.myHome.host.calls.map((call) => call.name));
+    check(
+      on('the view asked the host for the scene, once, and for nothing else'),
+      calls.join() === 'get_viewer_scene',
+      calls.join(', '),
+    );
+    const unknown = await page.evaluate(() => window.myHome.host.unknown);
+    check(
+      on('the view asked the host nothing it does not know'),
+      unknown.length === 0,
+      unknown.join(', '),
+    );
+
+    await page.evaluate(() => window.myHome.host.teardown());
+    await frame.locator('.mcp-view[data-phase="ended"]').waitFor({ timeout: TIMEOUT.REACTS });
+    await frame.locator(PICTURE).waitFor({ state: 'detached', timeout: TIMEOUT.REACTS });
+    check(on('teardown lets the picture and its WebGL context go'), true);
+  } catch (error) {
+    check(on('the view shows the home'), false, String(error.message).split('\n')[0]);
+    const text = await frame
+      .locator('body')
+      .innerText()
+      .catch(() => '');
+    console.log(`      the view says: ${text.replaceAll('\n', ' | ').slice(0, 300)}`);
+  }
+  const made = requests.filter((url) => !/^(about|data):/.test(url));
+  check(on('the frame made no request'), made.length === 0, made.slice(0, 3).join(', '));
+  await context.close();
+}
+
+await browser.close();
+if (failed > 0) process.exitCode = 1;
