@@ -367,7 +367,8 @@ camera marker, answers no request and is not in the photo lists. The design is
   from the photos it keeps.
 - **Details** open in that list, above its tiles: the image, who made it, its kind and status, its sources (each opens that photo or image; a source
   in the trash or purged is named as such), its id, template, model and prompt, and for a texture a three-by-three
-  tiling. A photo's details list the images generated from it.
+  tiling. A photo's details list the images generated from it, unless the filter
+  is "only photos".
 - **Approve, Reject, Delete** are the owner's: the api refuses an agent and the panel shows why. A deleted image
   is in the Trash tab with Restore and Delete for good, and Empty trash takes it too.
 - **Tools:** while Codex is blocked by its usage limit, the tools say until when (and whether that time is

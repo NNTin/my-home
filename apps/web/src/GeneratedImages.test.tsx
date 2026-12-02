@@ -176,6 +176,17 @@ describe('generated images in the photo library', () => {
     expect(details(panel).getByText(GEOMETRY)).toBeInTheDocument();
   });
 
+  it('"only photos" also hides the images generated from a photo in its details', async () => {
+    const { panel } = await openGallery();
+    fireEvent.click(panel.getByRole('img', { name: /^Kitchen,/ }));
+    const photo = within(panel.getByRole('group', { name: 'Photo details' }));
+    expect(photo.getByRole('group', { name: 'Generated from this photo' })).toBeInTheDocument();
+
+    fireEvent.change(panel.getByLabelText('AI generated'), { target: { value: 'none' } });
+    expect(photo.queryByRole('group', { name: 'Generated from this photo' })).toBeNull();
+    expect(panel.getByRole('group', { name: 'Photo details' })).toBeInTheDocument();
+  });
+
   it('says when a source is no longer stored, and tiles a texture', async () => {
     const { panel } = await openGallery({ generated: [texture] });
     fireEvent.click(generatedTiles(panel)[0]!);

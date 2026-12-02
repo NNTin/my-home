@@ -524,7 +524,7 @@ export function PhotosPanel({
                 onViewFromHere(false);
                 onSelect(undefined);
               }}
-              generated={generatedFrom(generated.images, selected.id)}
+              generated={filters.ai === 'none' ? [] : generatedFrom(generated.images, selected.id)}
               onSelect={select}
             />
           )}
