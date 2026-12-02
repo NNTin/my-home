@@ -27,8 +27,8 @@
 ## View from here and the overlay
 
 - There is no URL parameter for it. `overlay-shots.sh` drives the gallery: `/?home=…&panel=photos&hints=off`,
-  the thumbnail `button.thumbnail:has(img[src*="<id>"])`, **View from here**, then **Lay the photo over the 3D
-  view** at an opacity of 0.5.
+  the thumbnail `.thumbnails .thumbnail:has(img[src*="<id>"])`, **View from here**, then **Lay the photo over the
+  3D view** at an opacity of 0.5. Both shots show the 3D view alone: the whole interface is hidden.
 - Use a desktop viewport (1440×1080, the default). Below about 900 px wide, the phone sheet covers half the view.
   SwiftShader needs long screenshot timeouts, which the script sets.
 - On the agents' machine `overlay-shots.sh` takes about 6 minutes a photo and holds the heavy slot all along: a

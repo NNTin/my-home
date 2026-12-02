@@ -1,7 +1,7 @@
 # AI-generated images: design
 
-This is a design for work that is being implemented in phases (§ 11): Phase 0, the worker skill and the store with
-its api (Phase 1) exist; the upload from the script and the app do not. The owner's decisions in § 1 are settled; everything marked **default** is a
+This is a design for work that is being implemented in phases (§ 11): Phase 0, the worker skill, the store with
+its api (Phase 1) and the script that uploads to it (Phase 2) exist; the library in the app does not. The owner's decisions in § 1 are settled; everything marked **default** is a
 proposal the implementation may refine. Date: 2026-12-01.
 
 ## 1. Goal and decisions
@@ -287,8 +287,9 @@ flowchart TD
 - **Input:** a photo (`base`), optionally a mask image (`mask`).
 - **Output:** the same framing and size, loose items, clutter, people, documents, screens and anything legible
   removed; walls, floor, ceiling, openings and furniture kept where and as large as they are.
-- **Check:** the script compares edge maps of source and result outside the removed areas and rejects a result
-  whose structure moved (`rejected-by-check` attempt, no upload). Default threshold tuned in Phase 2.
+- **Check:** the script compares edge maps of source and result and rejects a result whose structure moved
+  (`rejected-by-check` attempt, no upload): the share of the result's edges that lie next to an edge of the
+  photo, above chance, must reach 0.6. Removed things lower nothing, so no mask of the removed areas is needed.
 - **Use:** see the room's surfaces and furniture; choose finishes and identify pieces.
 
 ### 5.4 Texture
@@ -376,6 +377,7 @@ $A/ai-image.sh staging perspectives <photo-id>... --object TEXT --subject type:<
 $A/ai-image.sh staging texture <photo-id> --crop 600x600+900+1200 --metres 0.6 --material oak
 $A/ai-image.sh staging list [--source photo:<id>] [--kind K] [--status S]
 $A/ai-image.sh staging download [--dir DIR] <ai-id>...
+$A/ai-image.sh staging upload <file.png>
 ```
 
 ## 11. Phases
@@ -394,6 +396,11 @@ flowchart LR
   directory and keeps the block and the call count on the NUC until Phase 1 and 2 move them to staging.
 - Each later phase is one pull request. Phase 1 must be merged before any image is uploaded. Done: the tables,
   the shared schemas and the api are described in [photos.md](../photos.md#generated-images).
+- **Phase 2** is done: `ai-image.sh` keeps the block and the calls on staging, uploads and prints the id, lists
+  and downloads, checks a cleanup's structure and sends a geometry request with a stored model render. It
+  differs from § 4 in three points: the render and the structure check are small enough to run outside
+  `ao-heavy` except for the render's browser; a generation whose upload fails is kept on the NUC and sent
+  later with `upload`; a model render names no source, its photo is in `params.photoId`.
 - **Phase 1 ships every enum value** of § 2 at once: `kind` (including `texture` and `model-render`), `status`,
   `generator`, `role`, `source_kind` and the attempt `outcome`, even those only later phases write. A stored value
   that code checks against a fixed list cannot get new values later without breaking older branches' reads on the
@@ -401,13 +408,13 @@ flowchart LR
 
 ## 12. Open points with defaults
 
-| Point                              | Default                                |
-| ---------------------------------- | -------------------------------------- |
-| Reset time when Codex gives none   | now + 1 hour, `estimated`              |
-| Caps                               | 4 per invocation, 20 per 24 hours      |
-| Texture tile size                  | 1024 px, WebP at high quality          |
-| Cleanup structure threshold        | tuned in Phase 2 on the Phase 0 images |
-| Field name for a texture reference | `textureImageId`, settled in Phase 4   |
+| Point                              | Default                              |
+| ---------------------------------- | ------------------------------------ |
+| Reset time when Codex gives none   | now + 1 hour, `estimated`            |
+| Caps                               | 4 per invocation, 20 per 24 hours    |
+| Texture tile size                  | 1024 px, WebP at high quality        |
+| Cleanup structure threshold        | 0.6, from one real pair (Phase 2)    |
+| Field name for a texture reference | `textureImageId`, settled in Phase 4 |
 
 ## 13. Phase 0 findings
 

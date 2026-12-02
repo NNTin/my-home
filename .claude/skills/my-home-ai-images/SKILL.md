@@ -13,7 +13,8 @@ description: >-
 # my-home AI images
 
 Claude workers model; **Codex generates**. A worker never generates an image itself and never calls `codex` by
-hand: `ai-image.sh` is the only way, because it holds the lock, the usage-limit block and the daily cap. The
+hand: `ai-image.sh` is the only way, because it holds the lock, checks the usage-limit block and the daily cap,
+and uploads the result to staging's image store. The
 design is [ai-images.md](../../../docs/design/ai-images.md). Builds on
 [my-home-photo-modelling](../my-home-photo-modelling/SKILL.md) (finding photos, measuring) and
 [my-home-environments](../my-home-environments/SKILL.md) (`photos.sh`).
@@ -22,14 +23,24 @@ With `A=.claude/skills/my-home-ai-images/scripts`:
 
 - `$A/ai-image.sh staging status`: the recorded block, the Codex calls of the last 24 hours, Codex's own limits
 - `$A/ai-image.sh staging cleanup <photo-id> [--keep "the bedding on the bed"]`
-- `$A/ai-image.sh staging geometry <photo-id>`
+- `$A/ai-image.sh staging geometry <photo-id> [--no-render]`
 - `$A/ai-image.sh staging perspectives <photo-id>... --object "the white cabinet with two doors, without the machine on it" [--views front,right,back,top]`
-- `$A/ai-image.sh staging texture <photo-id> --crop 600x450+300+2050 --material "wood-look floor planks"`
+- `$A/ai-image.sh staging texture <photo-id> --crop 600x450+300+2050 --material "wood-look floor planks" [--metres 0.6]`
+- `$A/ai-image.sh staging list [--source photo:<id>] [--kind cleanup] [--status approved] [--subject type:<id>]`
+- `$A/ai-image.sh staging download [--dir DIR] [--thumbnail] <ai-id>...`
 
-Each call makes **one image** in about a minute and prints its path: `<kind>-<time>.png` in a new temp directory
-(or `--dir`, never inside the repository), with `<kind>-<time>.json` next to it (kind, template, prompt, source
-photo ids, size). Convert it to look at it (`convert x.png -resize 1600x1600 x.jpg`), and delete the directory
-when done.
+Each of the four kinds makes **one image** in about a minute, uploads it to staging and prints its id,
+`ai-<uuid>`. Nothing stays on this machine. To look at it, `download` saves `<ai-id>.webp` and `<ai-id>.json`
+into a new temp directory (or `--dir`, never inside the repository): convert it
+(`convert x.webp -resize 1600x1600 x.jpg`), and delete the directory when done.
+
+- `--subject type:<typeId>` or `use:<useId>` (repeatable) says what the image shows, as for photos: give it
+  whenever the image is of one catalogue type or one use, so `list --subject` finds it.
+- `--supersedes <ai-id>` marks the image as the replacement of an earlier one. An image is never edited or
+  deleted by a worker: the owner rejects and deletes in the app.
+- `list --source photo:<id>` before asking: an image of that photo may exist already.
+- **The upload failed** (exit 1, "kept in …"): the image is still on this machine. Run the `upload <file.png>`
+  the message names when staging answers again; that costs no Codex call. Never generate it a second time.
 
 ## Which kind
 
@@ -59,10 +70,11 @@ better", no batch over a room's photos.
 - **A texture is a reference only**, for choosing and tinting a library finish. It is never committed and no
   finish is made from it: AGENTS.md forbids a texture made from a photo. Approved generated textures loaded by the
   app at runtime are a later phase with its own rule change.
-- **Not yet stored, not yet approved.** Until the image store exists (the design's phases 1 and 2) an image is a
-  local aid without an id: it cannot be cited, so no value in `home.json` or the seed names it as its source. Name
-  the real photo ids. Once uploaded, images are cited by their `ai-` id only, and a recorded value may cite only
-  one the owner approved.
+- **Pending until the owner approves.** An uploaded image is `pending`; the owner approves or rejects it in the
+  app. You may look at a pending image and let it guide where you look in the photos. A value recorded in
+  `home.json` or the seed names the real photo ids as its source, and may name an `ai-` id as an aid only when
+  that image is `approved` (`list --status approved`).
+- **Cite by id only**: `ai-<uuid>` in a note, an issue, a pull request or a report, never the image.
 
 ## Getting a good result
 
@@ -79,7 +91,16 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
   (`grid.sh --crop` to find the pixels); stray objects in the patch were ignored, a skirting board or a shadow may
   not be. `--material` says what it is ("wood-look floor planks", "white wall tiles 15 cm"). Only the crop is sent.
 - **Geometry** works on a photo as it is, mess included. It is strongest on room edges, the ceiling's steps and
-  the outlines of large furniture.
+  the outlines of large furniture. By default the script first shoots the model from the photo's pose
+  (`overlay-shots.sh`, in the photo's shape, through `ao-heavy`), stores that shot as a `model-render` image of
+  its own and sends it along; the prompt lets the photo win wherever the two disagree. The geometry image then
+  names the photo and the render as its sources: download both and compare them to see where the model or the
+  pose is off. `--no-render` sends the photo alone, for a photo whose pose is unknown or far off. When the page
+  is slow to load on a busy machine the shot times out before Codex is asked: run it again with `MY_HOME_SLOW=4`.
+- **Cleanup is checked**: the script compares the edges of the result with the photo's
+  (`structure-check.sh`) and deletes a result whose room moved (exit 4). The score is stored with the image
+  (`params.structure`; 1 is a perfect match, the minimum is 0.6). It catches a room that was reframed, zoomed
+  or redrawn elsewhere, not a wall that moved a few centimetres.
 - The result has the photo's shape, not its size: about 1.5 megapixels (1086x1448 from a 1920x2560 photo). Zoom
   into the photo, not into the generated image, for detail.
 
@@ -88,24 +109,24 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
 Codex image generation runs on the owner's ChatGPT plan and its usage limit is harsh.
 
 - **One call at a time** on this machine (a lock; a call is network-bound, so it runs outside `ao-heavy`).
-- **At most 20 Codex calls in 24 hours**, counted across all workers; plan for 4 or fewer in one task.
-- **Blocked:** when Codex reports its usage limit, the script records when it resets and sends **no request**
-  until then. `status` shows it. An estimated time (Codex gave none) is one hour.
+- **At most 20 Codex calls in 24 hours**, counted across all workers in staging's database; plan for 4 or fewer
+  in one task.
+- **Blocked:** when Codex reports its usage limit, the script records in staging's database when it resets, and
+  no worker sends a request until then. `status` shows it. An estimated time (Codex gave none) is one hour. When
+  staging cannot be asked, no request is sent either (exit 1).
 - **Exit 75** (blocked or capped): carry on without the image and say so in your report. Never wait, loop, retry
   or work around it, and never delete the recorded block.
 - **Exit 3:** refused, by the script (a request about people or the location) or by Codex. Do not rephrase to get
-  past it. **Exit 4:** the result had another shape than asked for and was deleted; one more try is allowed.
-  **Exit 1:** an error; read the message before anything else.
-
-Until the store exists, the block and the count live on this machine (`~/.local/state/my-home-ai-images/`); the
-design moves them into staging's database.
+  past it. **Exit 4:** the result had another shape than asked for, or a cleanup moved the room, and was
+  deleted; one more try is allowed. **Exit 1:** an error; read the message before anything else.
 
 ## Rules
 
 - **Images never go into git, an issue, a pull request or a report**: no file, thumbnail, base64 or link, real or
-  generated. Keep them in the temp directory the script made and delete it (`rm -rf`) when done. The script
-  removes Codex's own copy itself.
-- **Staging only.** The source photos are sent to OpenAI for the generation; the owner accepted that. Nothing
+  generated. Download them into a temp directory and delete it (`rm -rf`) when done. The script removes its own
+  files and Codex's copy itself.
+- **Staging only**: generation, the store, the block and the calls. Production gets images through the copy
+  tool, when the owner asks. The source photos are sent to OpenAI for the generation; the owner accepted that. Nothing
   else is sent: no address, no place name, no description of where the home is, in `--object`, `--material` or
   `--keep` either.
 - **No people, no location:** never ask for an image that shows, adds or identifies a person, or that shows the
