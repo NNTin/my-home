@@ -45,8 +45,8 @@ grants. A program without OAuth uses an access key. Both are **grants**, kept in
 | `DELETE /api/access/grants/:id`                 | deletes a revoked or expired grant                                            |
 | `GET /api/access/status`                        | the caller's active grants and the last access, for the Tools badge           |
 
-The first six paths with `/api/mcp` are the public ones: they are meant to skip the edge's forward
-authentication, for every method. `authorize`, `requests`, `consent` and `/api/access/*` stay behind it: they
+The first six paths with `/api/mcp` are the public ones: they skip the edge's forward authentication, for
+every method, on staging and on production. `authorize`, `requests`, `consent` and `/api/access/*` stay behind it: they
 need a person who has signed in, and refuse a request without an Authentik identity.
 
 What holds, each with a test:
@@ -158,10 +158,9 @@ then refused. The key is revoked also when a step fails or the check ends early.
 anything on an environment: the revoked row stays in AI access until the api purges it
 (`USERDATA_TRASH_RETENTION_DAYS`).
 
-**While the edge still asks for a login on `/api/mcp`, the check is skipped with a warning and passes.** Once the
-edge exception is live, set `MCP_EDGE: required` in the `env` of the `staging-checks` job in
-`.github/workflows/ci.yml`: from then on a login there fails the check, so losing the exception is caught.
-Until that line is there, a green `mcp` check may be a skipped one: read its warning.
+**The edge exception is live on both hosts, and the `staging-checks` job sets `MCP_EDGE: required`**
+(`.github/workflows/ci.yml`): a login on `/api/mcp` fails the check, so losing the exception is caught. Run by
+hand without that variable, `mcp.sh staging check` prints a skip instead.
 
 ## Never exposed
 
@@ -201,7 +200,7 @@ A tool is a declaration and one call (`defineTool`): its name, title, descriptio
 
 | Setting            | Staging                          | Production               |
 | ------------------ | -------------------------------- | ------------------------ |
-| `MCP_ENABLED`      | `true`                           | `false`                  |
+| `MCP_ENABLED`      | `true`                           | `true`                   |
 | `PUBLIC_ORIGIN`    | `https://home-staging.nntin.xyz` | `https://home.nntin.xyz` |
 | `ENVIRONMENT_NAME` | `staging`                        | `production`             |
 

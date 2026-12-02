@@ -548,6 +548,7 @@ jobs:
     env:
       REVISION: ${{ needs.publish.outputs.revision }}
       SCRIPTS: .claude/skills/my-home-environments/scripts
+      MCP_EDGE: required
     steps:
       - name: Is the token for staging there?
         id: token

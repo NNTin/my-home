@@ -29,7 +29,7 @@ grep -A1 'readinessProbe:' <<<"$rendered" | grep -q 'path: /api/health,' || fail
 for environment in staging production; do
   stamped=$(render --set "environment=$environment")
   [[ $environment == staging ]] && origin=https://home-staging.nntin.xyz enabled=true
-  [[ $environment == production ]] && origin=https://home.nntin.xyz enabled=false
+  [[ $environment == production ]] && origin=https://home.nntin.xyz enabled=true
   [[ $(grep -A1 'name: ENVIRONMENT_NAME' <<<"$stamped" | grep -c "value: \"$environment\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: every api pod must state its environment"
   [[ $(grep -A1 'name: PUBLIC_ORIGIN' <<<"$stamped" | grep -c "value: \"$origin\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: public origin is not $origin"
   [[ $(grep -A1 'name: MCP_ENABLED' <<<"$stamped" | grep -c "value: \"$enabled\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: MCP_ENABLED is not $enabled"
