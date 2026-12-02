@@ -205,7 +205,7 @@ const measure = async (page, data, mimeType = 'image/png') => {
       );
       const scene = (await client.callTool({ name: 'get_viewer_scene', arguments: {} }))
         .structuredContent;
-      const piece = scene.placements[0];
+      const piece = scene.placements[0] ?? scene.home.openings[0];
       const close = await taken('capture_selected_object', { useId: piece.id });
       check(
         'capture_selected_object answers a close-up of one piece',

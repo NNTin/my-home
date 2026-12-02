@@ -679,9 +679,10 @@ its crashes stay away from the api.
   in the api's pods and lets nothing out. It is the chart's one policy; the namespace's own rules stay
   where they are, outside this repository.
 - **One capture at a time,** three more may wait, and a call ends after 20 seconds.
-- **Cost, not measured:** an image of about 1 GB, a limit of about 2 processors and 1.5 GiB of memory, and
-  several seconds per call. Its pull request measures a call on staging. The aim is one image within 8
-  seconds and four within 15. If that is missed by much, the fallback is option A for the three 3D tools.
+- **Cost:** an image with a headless browser, a limit of 2 processors and 1.5 GiB of memory. The aim is one
+  image within 8 seconds and four within 15. First measured in CI's image smoke, on a GitHub runner with
+  software rendering: the first picture after a start 6.7 s, one more 1.2 s, four angles 3.7 s, each picture
+  20 to 28 kB. If staging misses the aims by much, the fallback is option A for the three 3D tools.
 - **Settings:** `RENDER_URL` in the api (chart: `render.enabled`, per environment). Without it the three 3D
   tools and the plan's `render` style are not listed, and the drawing still works.
 - **Where the times are measured:** CI's image smoke calls each 3D tool through the real render image and

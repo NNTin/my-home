@@ -283,8 +283,11 @@ jobs:
           shot capture_multiple_angles '{}' angles
           jq -e '.result | ([.content[] | select(.type == "image")] | length == 4 and (map(.data) | unique | length == 4))
               and (.structuredContent.images | length == 4)' angles.json
-          shot capture_selected_object '{"useId":"souterrain-fridge-freezer-1"}' piece
-          jq -e '.result.structuredContent.piece.id == "souterrain-fridge-freezer-1"' piece.json
+          piece=$(curl -fsS -H "authorization: Bearer $key" -H 'content-type: application/json' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_viewer_scene","arguments":{}}}' \
+            "$base/api/mcp" | jq -r '.result.structuredContent.home.openings[0].id')
+          shot capture_selected_object "{\"useId\":\"$piece\"}" piece
+          jq -e --arg piece "$piece" '.result.structuredContent.piece.id == $piece' piece.json
           shot capture_top_down '{"style":"render"}' above
           jq -e '.result.structuredContent.images[0].taken.kind == "camera"' above.json
           cat times.md >> "$GITHUB_STEP_SUMMARY"
