@@ -91,8 +91,9 @@ export function loadScene(answer: unknown): Loaded {
     const key = side === 'none' ? side : side.map((value) => value.toFixed(4)).join(' ');
     let drawn = cuts.get(key);
     if (!drawn) {
-      if (side === 'none') drawn = { shown: base, furniture: pieces };
-      else {
+      if (side === 'none') {
+        drawn = { shown: base, furniture: pieces.filter((piece) => piece.mounting !== 'ceiling') };
+      } else {
         const cut = apartmentFocus(model, overrides, base, levelId, side);
         drawn = { shown: cut.scene, furniture: pieces.filter(cut.shows) };
       }

@@ -93,6 +93,7 @@ describe('where the camera stands for a capture', () => {
     expect(scene.cutFor(angleSide(2, 4))).toBe(back);
     expect(scene.cutFor('none').shown).toBe(scene.base);
     expect(scene.cutFor('none').furniture.length).toBeGreaterThanOrEqual(scene.furniture.length);
+    expect(scene.cutFor('none').furniture.filter((f) => f.mounting === 'ceiling')).toEqual([]);
   });
 
   it('from above: over the middle, looking straight down, the whole floor in the picture', () => {

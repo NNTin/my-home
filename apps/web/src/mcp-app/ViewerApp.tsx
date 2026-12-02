@@ -12,9 +12,10 @@ import type { PieceHandlers } from '../scene/ShellMeshes';
 import { inScope } from '../scope/scope';
 import { roomFloorAt } from '../placements/rooms';
 import { viewRig } from '../views/named';
-import { Stage } from '../views/Stage';
+import { groundPlace, nearFor, Stage } from '../views/Stage';
 import { aboutMarkdown, type Drawing } from './about';
 import { cameraOf, captureView } from './capture';
+import { shotFor } from './shots';
 import type { Viewer, ViewerState } from './controller';
 import type { LoadedScene } from './load';
 
@@ -28,13 +29,17 @@ const IDLE: FurnitureHandlers = {
   onDragEnd: () => {},
 };
 
+const REDRAW_MS = 3000;
+
 function Watch({
   viewer,
+  scene,
   target,
   onRenderer,
   onLost,
 }: {
   viewer: Viewer;
+  scene: LoadedScene;
   target: readonly [number, number, number];
   onRenderer(gl: WebGLRenderer | undefined): void;
   onLost(): void;
@@ -60,14 +65,68 @@ function Watch({
         observer.observe(canvas, { attributes: true, attributeFilter: ['data-frame'] });
         scope.onEnd(() => observer.disconnect());
         if (frame) {
-          viewer.onCapture((request) =>
-            Promise.resolve(captureView(get(), frame, request, shown())),
-          );
+          const redrawn = () =>
+            new Promise<void>((resolve) => {
+              const wait = scope.child();
+              const done = () => {
+                wait.end();
+                resolve();
+              };
+              let moved = false;
+              const watching = new MutationObserver(() => {
+                const state = canvas.getAttribute('data-frame');
+                if (state !== 'settled') moved = true;
+                else if (moved) done();
+              });
+              watching.observe(canvas, { attributes: true, attributeFilter: ['data-frame'] });
+              wait.onEnd(() => watching.disconnect());
+              wait.after(REDRAW_MS, done);
+              wait.frame(() => wait.frame(() => !moved && done()));
+            });
+          const place = groundPlace(scene.base);
+          const reach = Math.hypot(place.radius, scene.base.bounds.max[1] - place.center[1]);
+          const nearOf = ([px, py, pz]: readonly [number, number, number]) =>
+            nearFor(
+              Math.hypot(px - place.center[0], py - place.center[1], pz - place.center[2]),
+              reach,
+            );
+          const settledNow = () =>
+            canvas.getAttribute('data-frame') === 'settled' ? Promise.resolve() : redrawn();
+          viewer.onCapture(async (request) => {
+            const shot =
+              request.view && shotFor(scene, request.view, request.width / request.height);
+            if (request.view && !shot) throw new Error('The view has nothing to show for that');
+            const cut = shot?.cut;
+            await settledNow();
+            if (cut !== undefined) {
+              viewer.setCut(cut);
+              await redrawn();
+            }
+            try {
+              return captureView(
+                get(),
+                frame,
+                {
+                  ...request,
+                  ...((request.camera ?? shot?.camera)
+                    ? { camera: request.camera ?? shot!.camera }
+                    : {}),
+                },
+                shown(),
+                nearOf,
+              );
+            } finally {
+              if (cut !== undefined) {
+                viewer.setCut(undefined);
+                await redrawn();
+              }
+            }
+          });
           scope.onEnd(() => viewer.onCapture(undefined));
         }
         settled();
       }),
-    [gl, get, frame, viewer, onRenderer, onLost],
+    [gl, get, frame, viewer, scene, onRenderer, onLost],
   );
   return null;
 }
@@ -107,16 +166,20 @@ function Picture({
     (): FurnitureHandlers => ({ ...IDLE, onSelect: (id) => viewer.selectPiece(id) }),
     [viewer],
   );
+  const drawn = useMemo(
+    () => (state.cut === undefined ? scene : scene.cutFor(state.cut)),
+    [scene, state.cut],
+  );
   const furniture = useMemo(
     () =>
-      picked === undefined
-        ? scene.furniture
-        : scene.furniture.map((item) => (item.id === picked ? { ...item, selected: true } : item)),
-    [scene, picked],
+      picked === undefined || state.cut !== undefined
+        ? drawn.furniture
+        : drawn.furniture.map((item) => (item.id === picked ? { ...item, selected: true } : item)),
+    [drawn, picked, state.cut],
   );
   return (
     <SceneCanvas
-      scene={scene.shown}
+      scene={drawn.shown}
       visibility={scene.visibility}
       furniture={furniture}
       handlers={handlers}
@@ -141,6 +204,7 @@ function Picture({
       />
       <Watch
         viewer={viewer}
+        scene={scene}
         target={state.frame?.center ?? [0, 0, 0]}
         onRenderer={onRenderer}
         onLost={onLost}

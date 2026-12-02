@@ -1,5 +1,5 @@
 import type { RootState } from '@react-three/fiber';
-import { Object3D, PerspectiveCamera, Scene } from 'three';
+import { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { FrameControl } from '../scene/Frame';
 import { cameraOf, captureView } from './capture';
@@ -106,6 +106,40 @@ describe("the view's capture", () => {
     expect(p.drawn[0]).toMatchObject({ at: [1, 2, 3], fov: 45 });
     expect(p.drawn[1]).toMatchObject({ at: [10, 8, 6], fov: 20 });
     expect(p.camera.aspect).toBe(1.5);
+  });
+
+  it("sets the near plane for the camera it draws from, and puts the view's own back", () => {
+    const p = picture();
+    p.camera.near = 12;
+    const nears: number[] = [];
+    const frame = {
+      ...p.frame,
+      drawNow: () => void nears.push(p.camera.near),
+    } as typeof p.frame;
+    captureView(p.state, frame, { width: 640, height: 480 }, SHOWN, ([x]) => x / 10);
+    expect(nears).toEqual([1, 12]);
+    expect(p.camera.near).toBe(12);
+  });
+
+  it('turns the orbit controls to the camera it draws from, so they do not turn it back, and returns them', () => {
+    const p = picture();
+    const target = new Vector3(2, 0, -3);
+    const aims: number[][] = [];
+    const state = { ...p.state, controls: { target } } as unknown as RootState;
+    const frame = {
+      ...p.frame,
+      drawNow: () => void aims.push(target.toArray()),
+    } as typeof p.frame;
+    const asked = {
+      position: [1, 2, 3] as [number, number, number],
+      target: [0, 1, 0] as [number, number, number],
+      fov: 45,
+    };
+    captureView(state, frame, { width: 640, height: 480, camera: asked }, SHOWN);
+    expect(aims).toEqual([
+      [0, 1, 0],
+      [2, 0, -3],
+    ]);
   });
 
   it('puts the view back and says so when the canvas gives no picture', () => {

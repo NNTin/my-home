@@ -10,7 +10,7 @@ import {
 import type { FrameRequest } from '../placements/focus';
 import { createScope, latestWins } from '../scope/scope';
 import type { Bridge, BridgeHandlers, Host, ToolResult } from './bridge';
-import { frameOf, loadScene, type LoadedScene } from './load';
+import { frameOf, loadScene, type Cut, type LoadedScene } from './load';
 
 export const APP = { name: 'my-home viewer', version: '1' };
 export const UPDATE_EVERY_MS = 1000;
@@ -41,6 +41,7 @@ export interface ViewerState {
   focus: string | null;
   selected: string | undefined;
   piece: { useId: string; name: string } | undefined;
+  cut: Cut | undefined;
   frame: (FrameRequest & { key: number }) | undefined;
   timings: Timings;
 }
@@ -52,6 +53,7 @@ export interface Viewer {
   focusRoom(roomId: string | null): void;
   selectRoom(roomId: string | undefined): void;
   selectPiece(useId: string | undefined): void;
+  setCut(cut: Cut | undefined): void;
   drawn(camera?: ViewerCamera): void;
   onCapture(run: ((request: CaptureRequest) => Promise<Captured>) | undefined): void;
   toggleFullscreen(): Promise<void>;
@@ -149,6 +151,7 @@ export function createViewer(
     focus: null,
     selected: undefined,
     piece: undefined,
+    cut: undefined,
     frame: undefined,
     timings: {},
   };
@@ -165,6 +168,7 @@ export function createViewer(
       frame: undefined,
       selected: undefined,
       piece: undefined,
+      cut: undefined,
     });
 
   const show = (roomId: string | null) => {
@@ -297,8 +301,11 @@ export function createViewer(
       });
       announce();
     },
+    setCut(cut) {
+      set({ cut });
+    },
     drawn(camera) {
-      if (!state.scene || life.ended) return;
+      if (!state.scene || life.ended || state.cut !== undefined) return;
       if (state.timings.firstFrame === undefined && loadedAt !== undefined)
         set({ timings: { ...state.timings, firstFrame: now() - loadedAt } });
       seen = camera ?? seen;
