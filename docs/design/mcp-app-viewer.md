@@ -29,7 +29,7 @@ The open questions, each with the recommended default and where it is argued:
 | How does the iframe authenticate?          | **It does not.** It holds no token and calls nothing by itself. Its data comes over the host's bridge, which calls our tools with the connection's own token.                                                                                                                 | 7     |
 | Content Security Policy and origins        | The strictest: **no** connect, resource or frame domain declared. The viewer runs on the host's sandbox origin and makes no network request.                                                                                                                                  | 8     |
 | Which viewer code is reused?               | The builder, the catalogue's piece modules, the finishes, the light rig, the scene's meshes, the cutaway's camera and the Apartment focus cut. Not `Viewer.tsx`, the HUD, the editor, photos or walking.                                                                      | 9     |
-| How large is the bundle?                   | Not measured yet. At most today's main chunk (483.1 kB gzipped), expected 300 to 400 kB. The first build sets the budget.                                                                                                                                                     | 10    |
+| How large is the bundle?                   | 449.3 kB gzipped (1,565.8 kB as text), measured: the libraries are nearly all of it. The budget is that plus 10 %.                                                                                                                                                            | 10    |
 | What data may the viewer load?             | One strict answer: the apartment's level, its furniture and the effective opening parameters, in plan metres. Never the site, the north bearing, a photo, a texture made from a photo, or a username.                                                                         | 6, 12 |
 | Mobile ChatGPT                             | The same HTML. Inline card with the room buttons, **Expand** to fullscreen for turning the view, the phone's rendering limits. A real phone is an owner check.                                                                                                                | 11    |
 | Pictures for the assistant                 | Four capture tools return images of the model, never photos. The plan is drawn by the api; the three 3D pictures are rendered by a small render service that runs the same viewer. The current view and the selected piece reach the server as arguments the model passes on. | 13    |
@@ -163,11 +163,13 @@ extension keeps working: `show_home` answers its text.
   extras that are likely.
 - **The view-side library.** `@modelcontextprotocol/ext-apps` 2.0.4 offers the class `App`. Its build with
   dependencies is 541.8 kB (128.8 kB gzipped); the one without is 33.9 kB (9.6 kB gzipped) but needs the SDK's
-  2.x packages, and the api is on `@modelcontextprotocol/sdk` 1.x. **Default: the view's bridge is our own
-  file**, about 200 lines for the eight messages we use, its messages parsed with zod (already in the bundle).
-  An offline test runs it against the package's `app-bridge` (the host side), as a development dependency, so
-  the bridge is proven against the official host and not only against our reading of the specification. If
-  that test cannot be set up, the fallback is `App` and its size.
+  2.x packages, and the api is on `@modelcontextprotocol/sdk` 1.x. **The view's bridge is our own file**
+  (`apps/web/src/mcp-app/bridge.ts`, about 200 lines for the messages we use). Its message shapes are zod
+  schemas of `@my-home/shared/viewer` (`host.ts`): the web app takes its schemas from the shared package, and
+  the staging check's host page can read the same ones. A test runs the bridge against the package's
+  `app-bridge` (the official host side, a development dependency with the SDK's 2.x `client` and `core`): the
+  handshake, input and result, a tool call, the model's context, the display mode, the size and the teardown.
+  So the bridge is proven against the official host and not only against our reading of the specification.
 - **The server side needs no new library:** two keys in `_meta` and two resource methods (§ 14).
 
 ## 4. Architecture
@@ -399,8 +401,11 @@ What is reused, and how:
 | The room chip                                          | `apps/web/src/overlay/RoomChip.tsx`                       | a component of its own, used by the furniture panel and by the view                                                                                          |
 | Buttons                                                | `packages/sakuga-vfx`                                     | the elements the view uses, as a classic script inlined in the HTML, with the core once                                                                      |
 
-Not reused: `Viewer.tsx`, the HUD's panels, `editor`, `editMode`, `save`, `photos`, `walk`, `measure`,
-`compass`, `routing`, the api client, render mode and the beautiful tier.
+Not reused: `Viewer.tsx`, the HUD's panels, `editMode`, `save`, `photos`, `walk`, `measure`, `compass`, the
+api client, render mode and the beautiful tier. Of `editor` only what reads comes along: the function that
+resolves a placement's piece and its mount height, which `scene/furnitureViews.ts` draws the furniture from.
+The colour tokens of the HUD moved from the web's root stylesheet into `apps/web/src/hud/tokens.css`, which
+both import: the view is a page of its own and may not import the root.
 
 - **Why a refactoring and not a second scene.** `Scene.tsx` imports walking, measuring, the compass and the
   furniture toolbar. Using it whole puts them into the view's bundle; writing a second, smaller scene makes two
@@ -409,9 +414,13 @@ Not reused: `Viewer.tsx`, the HUD's panels, `editor`, `editMode`, `save`, `photo
   passes what it adds (labels, the compass, walking, photos, measuring) as children, in the order they had,
   so the order of the scene's objects and of their per-frame work is unchanged too.
 - **Where the code lives:** a new folder `apps/web/src/mcp-app`, an entry of its own (`mcp-app.html`), in the
-  layer of the lazy pages. It imports `views/named.ts` and `views/focus.ts`, not the lazy entry
-  `views/render-views`. If the layer rules refuse that import, the cutaway's camera and the focus cut move to
-  a folder below `scene`: the lint decides where a file belongs, and no rule gets an exception.
+  layer of the lazy pages. It imports `views/named.ts`, `views/focus.ts` and `views/Stage.tsx`, not the lazy
+  entry `views/render-views`. `views` is a lazy folder, and only a lazy folder may import its values: so
+  `mcp-app/main` is declared a lazy entry ([../architecture.md](../architecture.md#lazy-entries)), which it is
+  by nature. The same declaration forbids the main chunk to import the view. Nothing had to move.
+- **Its parts:** `bridge.ts` (the messages), `load.ts` (the scene answer to what is drawn), `controller.ts`
+  (the view's state, without React), `ViewerApp.tsx` (the picture, the buttons, the chip), `about.ts` (the
+  report) and `host/host.js` (the host page, § 15).
 - **It cannot be a package of its own:** the apps never import each other, and the view is made of the web
   app's code.
 
@@ -424,21 +433,27 @@ Textures:
 | Textures from our origin (`resourceDomains`)                                         | Only with option B of § 4.                                                                                                   |
 | Textures from the image store (generated from the owner's photos, loaded at runtime) | **Never in the app.** They are made from photos; the MCP server gives out no image.                                          |
 
-The implementation confirms that a finish without its files draws its tint without an error in the console.
+How the build has no texture: two modules of `finishes` are swapped for the view's build
+(`mcp-app-plugin.ts`): the list of texture files (`urls.ts`) for an empty one, and the loaders that fetch
+(`load.ts`, with the api client they import) for loaders that load nothing. The frame loop also takes
+`textured={false}` and then asks for no texture at all, so no load is counted as failed and no notice is
+shown. A material without its files draws its tint over a white placeholder, as it does in the web app until
+its files arrive.
 
 ## 10. Bundle size and performance
 
-- **Not measured.** A measurement needs a build, and builds run in CI. What is known: the view is a subset of
-  the main chunk (483.1 kB gzipped, 1,692.6 kB raw), without the HUD's panels, the editor, photos, walking and
-  the pages, and with three.js, React, react-three-fiber, the catalogue and the builder, which are most of
-  it. **Expected: 300 to 400 kB gzipped, 1.0 to 1.4 MB as text.**
-- **The first pull request that builds it prints its size** (`tools/check-bundle.mjs`) and sets its budget in
-  `apps/web/bundle-budget.json` at the measured size plus 10 %. Until then the budget is the upper bound,
-  480 kB gzipped.
+- **Measured: 449.3 kB gzipped, 1,565.8 kB as text** (the first build, `tools/check-bundle.mjs`). That is more
+  than the 300 to 400 kB expected, and close to the web's main chunk (483.1 kB), because the libraries are
+  nearly all of it: three.js, react-dom, react-three-fiber and zod make about nine tenths of the code before
+  minification, and three.js's renderer does not shrink when less of the app uses it. The view's own code, the
+  catalogue and the builder are the rest. Of the HTML, the Sakuga button with its core is 55 kB as text.
+- **The budget is 493 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`): the measured size plus 10 %.
 - **One file, no lazy chunk.** An `import()` has no address to load from. So the view draws the **fast** tier
-  only: no beautiful frame at rest, no Render, no Save image.
-- **The main chunk does not grow.** The view is a second entry of the web build; the check fails if the main
-  chunk imports it. The two refactorings of § 9 move code and add none.
+  only: no beautiful frame at rest, no Render, no Save image. The frame loop gets the loader of the beautiful
+  tier from `Scene.tsx` as a property; the view passes none, so that chunk is not in its file.
+- **The main chunk does not grow.** The view is a build of its own (`vite.mcp-app.config.ts`, written to
+  `apps/web/mcp-app/dist/viewer.html`, outside the `dist` nginx serves); the import rules fail if the main
+  chunk imports it. The refactorings of § 9 move code and add none.
 - **Loading.** The host reads the HTML once and may cache it. Then one tool call for the scene, the build of
   one level, and the first frame. Each step is timed by the view and shown in its report (§ 11).
 - **At rest nothing is drawn,** as in the web app. A view that is scrolled away or hidden draws nothing.
@@ -451,7 +466,9 @@ The implementation confirms that a finish without its files draws its tint witho
   container's size, the safe area and the display modes it has.
 - **Inline, the picture is not turned by one finger.** An inline card sits in a scrolling conversation; a
   canvas that takes the drag traps the scroll. So in inline mode on a touch device a drag scrolls the
-  conversation, and the room buttons move the camera. **Expand** opens fullscreen, where one finger turns and
+  conversation, and the room buttons move the camera. The view then mounts no orbit controls at all: mounted
+  but switched off they still set `touch-action: none` on the picture, and the scroll would stop there. The
+  camera's framing looks at its target itself when there are no controls. **Expand** opens fullscreen, where one finger turns and
   two fingers zoom and pan, as in the web app. On a desktop the mouse turns the view inline too.
 - **Size.** Inline, the view states its own height: the picture at about 3:2 of its width, at most the host's
   maximum height, and the buttons below, wrapping. No scrolling inside the card. In fullscreen it fills the
@@ -499,8 +516,20 @@ Enforced by construction and by tests:
 - The forbidden-key test runs on the scene and on both new tools, with more keys: `photos`, `northBearing`,
   `terrain`, `outdoorAreas`, `outbuildings`, `fences`, `source`, `note`, `textureImageId`. The scene's test
   also fails on the id or name of anything of the site or of another level.
-- The built HTML is scanned: no `http:` or `https:` address but the XML namespaces, no `fetch(`, `XMLHttpRequest`,
-  `WebSocket`, `EventSource` or `sendBeacon` call outside the bridge's own file, no storage call.
+- The built HTML is scanned (`tools/check-bundle.mjs`), and the check fails on:
+  - an element that loads (`src`, `href`, a link, an image, a frame), an imported stylesheet, a file in the
+    styles that is not inlined;
+  - `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, any storage, a worker, `eval`, a dynamic
+    `import()`;
+  - a third call of `fetch`. Two are in the file and cannot leave it: three.js keeps its `FileLoader` and
+    `ImageBitmapLoader`, which the view never constructs. The first build also held the web's api client (it
+    came with the texture loaders); it is out since those are swapped (§ 9), and a call of our own would be
+    the third;
+  - an address of any host but the XML namespaces and the documentation links in the libraries' messages
+    (React, react-three-fiber, zod's JSON Schema names).
+
+  The bridge itself only posts messages to its parent window. What forbids a request at run time is the
+  host's policy; the scan keeps the view from depending on one.
 
 ## 13. The capture tools: pictures of the model for the assistant
 
@@ -751,8 +780,8 @@ package.
   - the drawing component in the test renderer: the Apartment focus scene from the reduced model has the
     lowered walls and no site;
   - the refactorings of § 9: the existing tests and goldens pass unchanged.
-- **Build** (`tools/check-bundle.mjs`, with tests): the view's HTML is one file within its budget, the main
-  chunk does not import it, and the scan of § 12 finds nothing.
+- **Build** (`tools/check-bundle.mjs`, with tests): the view's HTML is one file within its budget and the scan
+  of § 12 finds nothing. The build itself fails when it makes a second file (a chunk, a texture).
 
 **The staging check `mcp-app`** (`staging-checks.sh mcp-app <commit>`, read-only, about a minute, one runner):
 
@@ -772,8 +801,12 @@ package.
    - the same holds in a phone's viewport with touch.
 5. The key is revoked, also when a step fails.
 
-**The host page is part of the view's code,** not of a skill: one file without dependencies in
-`apps/web/src/mcp-app/host`, tested with the bridge it talks to. It has three users: this check, the render
+**The host page is part of the view's code,** not of a skill: one file without dependencies,
+`apps/web/src/mcp-app/host/host.js` (plain JavaScript, so a script can load it without a build), tested with
+the bridge and the controller it talks to. `mountHost` puts the HTML into a frame with `sandbox="allow-scripts"`
+(an origin of its own) and the policy of a resource that declares nothing as its first `meta`, and plays the
+host: the handshake, the input and the result, the view's tool calls passed to a function of the caller, the
+model's context and the sizes recorded, the display mode, the teardown. It has three users: this check, the render
 service (§ 13.6, sent by the api, which copies it into its image with `viewer.html`), and a script for people,
 `mcp-app-host.sh <env>`, to look at the view in a desktop browser without an AI client. The skill's scripts
 read it from the checkout of the commit and hold no copy. It is not a page of the deployed app.
@@ -792,9 +825,8 @@ One worker, sequential pull requests, each green in CI on its own:
    into `placements`, the room chip as a component, and the cutaway's files moved if the layer rules ask for
    it. Proof: the goldens and `visual-diff`.
 3. **The view:** `apps/web/src/mcp-app` (the bridge, the view, the room buttons, About this view, the host
-   page), its entry
-   and one-file build, the budget and the build's scan, its tests. It is built and checked, and served by
-   nothing.
+   page), its entry and one-file build, the budget and the build's scan, its tests. It is built and checked,
+   and served by nothing.
 4. **The server:** `ui` in the registry, `show_home`, `get_viewer_scene`, the resource methods, the api
    image's build stage, `MCP_APP_ENABLED` and the chart value, the goldens, [../mcp.md](../mcp.md). From here
    staging has the app.

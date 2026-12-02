@@ -75,3 +75,21 @@ describe('resetOrbit', () => {
     expect(controls.enableDamping).toBe(true);
   });
 });
+
+describe('the camera reset without controls', () => {
+  it('puts the camera in place and turns it to the target itself', () => {
+    const placed: number[][] = [];
+    const looked: number[][] = [];
+    resetOrbit(
+      null,
+      {
+        position: { set: (...at) => void placed.push(at) },
+        lookAt: (...at) => void looked.push(at),
+      },
+      [11, 17, 15],
+      [0, 1, 0],
+    );
+    expect(placed).toEqual([[11, 17, 15]]);
+    expect(looked).toEqual([[0, 1, 0]]);
+  });
+});

@@ -16,25 +16,25 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `apps/web`
 
-| Layer | Folders                                                             | What is there                                                                                                                                                |
-| ----- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0     | `scope`, `published`                                                | the one owner of "is this still wanted": scopes, timers, latest wins (`docs/scope.md`); the states the app publishes for a test (`docs/published-states.md`) |
-| 1     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `storage` | leaves: vectors and plan maths, the api client, the addresses, a write to the browser's storage that may fail                                                |
-| 2     | `save`                                                              | the one way to save from the page: the queue, the retry, what a failure means (`docs/userdata.md`)                                                           |
-| 3     | `hud`                                                               | the Sakuga wrappers                                                                                                                                          |
-| 4     | `catalog`                                                           | the piece modules                                                                                                                                            |
-| 5     | `builder`                                                           | home model to draw list                                                                                                                                      |
-| 6     | `editor`                                                            | the furniture editor's maths                                                                                                                                 |
-| 7     | `finishes`, `lighting`                                              | materials and textures; lamps and the light rig                                                                                                              |
-| 8     | `placements`, `editMode`, `quality`, `compass`, `measure`           |                                                                                                                                                              |
-| 9     | `photos`                                                            |                                                                                                                                                              |
-| 10    | `walk`                                                              |                                                                                                                                                              |
-| 11    | `overlay`                                                           | the viewer's HUD                                                                                                                                             |
-| 12    | `scene`                                                             | composes the 3D view                                                                                                                                         |
-| 13    | `views`                                                             | the named views (lazy)                                                                                                                                       |
-| 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`        | lazy pages and render mode                                                                                                                                   |
-| 15    | `piece-page`                                                        | lazy                                                                                                                                                         |
-| 16    | `(root)`                                                            | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                                                                          |
+| Layer | Folders                                                                 | What is there                                                                                                                                                |
+| ----- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | `scope`, `published`                                                    | the one owner of "is this still wanted": scopes, timers, latest wins (`docs/scope.md`); the states the app publishes for a test (`docs/published-states.md`) |
+| 1     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `storage`     | leaves: vectors and plan maths, the api client, the addresses, a write to the browser's storage that may fail                                                |
+| 2     | `save`                                                                  | the one way to save from the page: the queue, the retry, what a failure means (`docs/userdata.md`)                                                           |
+| 3     | `hud`                                                                   | the Sakuga wrappers                                                                                                                                          |
+| 4     | `catalog`                                                               | the piece modules                                                                                                                                            |
+| 5     | `builder`                                                               | home model to draw list                                                                                                                                      |
+| 6     | `editor`                                                                | the furniture editor's maths                                                                                                                                 |
+| 7     | `finishes`, `lighting`                                                  | materials and textures; lamps and the light rig                                                                                                              |
+| 8     | `placements`, `editMode`, `quality`, `compass`, `measure`               |                                                                                                                                                              |
+| 9     | `photos`                                                                |                                                                                                                                                              |
+| 10    | `walk`                                                                  |                                                                                                                                                              |
+| 11    | `overlay`                                                               | the viewer's HUD                                                                                                                                             |
+| 12    | `scene`                                                                 | composes the 3D view                                                                                                                                         |
+| 13    | `views`                                                                 | the named views (lazy)                                                                                                                                       |
+| 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`, `mcp-app` | lazy pages and render mode; the MCP App's viewer, a page of its own                                                                                          |
+| 15    | `piece-page`                                                            | lazy                                                                                                                                                         |
+| 16    | `(root)`                                                                | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                                                                          |
 
 ### `apps/api`
 
@@ -77,9 +77,14 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `hud-measure/hud-measure`    | `scene/Scene.tsx`       |
 | `piece-page/PiecePage`       | `App.tsx`               |
 | `connect-page/ConnectPage`   | `App.tsx`               |
+| `mcp-app/main`               | `mcp-app.html`          |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.
+
+`mcp-app/main` is loaded by no `import()`: it is the entry of a build of its own, the one-file viewer of the
+MCP App (`apps/web/mcp-app.html`, [design/mcp-app-viewer.md](design/mcp-app-viewer.md)). It is declared here so
+that the same rules hold for it: nothing of the main chunk imports it, and it may import the lazy `views`.
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own

@@ -75,6 +75,8 @@ export {
   type OrbitReset,
 } from './SceneCanvas';
 
+const beautifulChunk = () => import('../beautiful/render-beautiful');
+
 const HudMeasureRig = lazy(async () => ({
   default: (await import('../hud-measure/hud-measure')).MeasureRig,
 }));
@@ -146,6 +148,7 @@ export function Scene({
         quality={quality}
         onNotice={onNotice}
         planColours={planColours}
+        beautifulChunk={beautifulChunk}
       >
         {roomOutline && <RoomOutline outline={roomOutline.outline} y={roomOutline.y} />}
         <CompassMarkers markers={markers} hidden={lettersHidden} />

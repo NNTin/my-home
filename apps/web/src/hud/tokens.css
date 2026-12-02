@@ -1,0 +1,29 @@
+:root {
+  --sk-card: #fff;
+  --sk-ink: #1d1a4a;
+  --sk-dim: #8580b0;
+  --sk-soft: #b8b3ff;
+  --sk-pri: #8f8df7;
+  --sk-acc: #ff5fa8;
+  --sk-r: 15px;
+  --sk-bw: 3.2px;
+  --sk-sh: 6px 7px 0 var(--sk-soft);
+  --hud-r-compact: 11px;
+  --hud-bw-compact: 2.5px;
+  --hud-sh-compact: 3px 4px 0 var(--sk-soft);
+  --hud-line: var(--sk-bw) solid var(--sk-ink);
+  --hud-line-compact: var(--hud-bw-compact) solid var(--sk-ink);
+  --hud-rule: 1.5px solid var(--sk-soft);
+  --hud-focus: 2.5px solid var(--sk-acc);
+  --hud-page: #fff;
+  --hud-tint: #ecebff;
+  --hud-backdrop: #1d2129;
+  --hud-camera: #000;
+  --hud-piece-backdrop: #cfdde8;
+  --hud-dimension: #1f4e8c;
+  --hud-section-line: #2c2f36;
+  --hud-section-floor: #5d5a54;
+  --hud-gate-page: #f4f5f6;
+  --hud-gate-ink: #1d2125;
+  --hud-gate-rule: #c9ced3;
+}

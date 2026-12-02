@@ -1,0 +1,121 @@
+html,
+body,
+#root {
+  margin: 0;
+}
+
+html:has(.mcp-view[data-fills]),
+html:has(.mcp-view[data-fills]) body,
+html:has(.mcp-view[data-fills]) #root {
+  height: 100%;
+}
+
+body {
+  background: transparent;
+  font-family: system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.mcp-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  width: 100%;
+  padding: 0.5rem;
+  background: var(--hud-page);
+  color: var(--sk-ink);
+  font-size: 0.875rem;
+}
+
+.mcp-view[data-theme='dark'] {
+  background: var(--hud-backdrop);
+  color: var(--sk-card);
+}
+
+.mcp-view[data-fills] {
+  height: 100%;
+  padding-bottom: calc(0.5rem + var(--mcp-safe-bottom, 0px));
+}
+
+.mcp-picture {
+  position: relative;
+  flex: 0 1 auto;
+  overflow: hidden;
+  width: 100%;
+  min-height: 8rem;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--hud-r-compact);
+  background: var(--hud-tint);
+}
+
+.mcp-view[data-theme='dark'] .mcp-picture {
+  background: var(--hud-backdrop);
+}
+
+.mcp-view[data-fills] .mcp-picture {
+  flex: 1 1 0;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.mcp-status,
+.mcp-again {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.mcp-view[data-phase='ready'] .mcp-status {
+  inset: auto 0 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.mcp-again > * {
+  pointer-events: auto;
+}
+
+.mcp-chip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  max-width: calc(100% - 1rem);
+  padding: 0.4rem 0.75rem;
+  border: var(--hud-line-compact);
+  border-radius: var(--hud-r-compact);
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  box-shadow: var(--hud-sh-compact);
+}
+
+.mcp-chip p {
+  margin: 0 0 0.4rem;
+}
+
+.mcp-rooms,
+.mcp-tools {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.mcp-about {
+  box-sizing: border-box;
+  width: 100%;
+  border: var(--hud-line-compact);
+  border-radius: var(--hud-r-compact);
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  font:
+    0.75rem ui-monospace,
+    monospace;
+}

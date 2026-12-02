@@ -125,3 +125,121 @@ describe('check-bundle: --help', () => {
     expect(result.stdout).toMatch(/^Run after `pnpm build`: {2}node tools\/check-bundle\.mjs/m);
   });
 });
+
+function buildWithViewer(viewer: string | undefined, { beside = false, maxGzipBytes = 5000 } = {}) {
+  dir = mkdtempSync(path.join(tmpdir(), 'check-bundle-'));
+  mkdirSync(path.join(dir, 'assets'));
+  mkdirSync(path.join(dir, 'viewer'));
+  writeFileSync(
+    path.join(dir, 'index.html'),
+    '<html><head><title>t</title><script type="module" crossorigin src="/assets/index-a.js"></script></head></html>',
+  );
+  writeFileSync(path.join(dir, 'assets/index-a.js'), 'export{};');
+  if (viewer !== undefined) writeFileSync(path.join(dir, 'viewer/viewer.html'), viewer);
+  if (beside) writeFileSync(path.join(dir, 'viewer/chunk-a.js'), 'export{};');
+  writeFileSync(
+    path.join(dir, 'budget.json'),
+    JSON.stringify({
+      main: { baseline: 'test', baselineGzipBytes: 1_000_000, maxGrowthGzipBytes: 0 },
+      viewer: { file: 'viewer.html', maxGzipBytes },
+    }),
+  );
+  return spawnSync(
+    process.execPath,
+    [
+      tool,
+      '--dist',
+      dir,
+      '--budget',
+      path.join(dir, 'budget.json'),
+      '--viewer',
+      path.join(dir, 'viewer'),
+    ],
+    { encoding: 'utf8' },
+  );
+}
+
+const viewerHtml = (code: string, head = '', css = 'a{color:var(--sk-ink)}') =>
+  `<!doctype html><html><head><meta charset="UTF-8" />${head}<script>window.SakugaFX={}</script>` +
+  `<title>v</title><style>${css}</style></head><body><div id="root"></div>` +
+  `<script type="module">${code}</script></body></html>`;
+
+const LIBRARIES =
+  'class FileLoader{load(a){fetch(a).then(t=>t)}}class ImageBitmapLoader{load(e,o){' +
+  'if(typeof fetch>`u`)warn(`ImageBitmapLoader: fetch() not supported.`);let s=fetch(e,o)}}' +
+  'class Textures{fetch(e){return this.load(e)}arrive(e){return this.fetch(e)}}' +
+  'const ns=`http://www.w3.org/2000/svg`,help=`https://react.dev/errors/418`;';
+
+describe("check-bundle: the MCP App's viewer", () => {
+  it('passes as one file that loads nothing, and prints its size', () => {
+    const result = buildWithViewer(viewerHtml(LIBRARIES));
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toMatch(
+      /viewer +\d+\.\d kB gzipped, \d+\.\d kB as text \(viewer\.html\), budget 5\.0 kB/,
+    );
+  });
+
+  it('fails when it is missing, over its budget, or not alone', () => {
+    const missing = buildWithViewer(undefined);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toMatch(/the viewer .*viewer\.html is missing/);
+
+    const large = buildWithViewer(viewerHtml(LIBRARIES + noise(20_000)));
+    expect(large.status).toBe(1);
+    expect(large.stderr).toMatch(/the viewer is \d+\.\d kB, more than 5\.0 kB/);
+
+    const split = buildWithViewer(viewerHtml(LIBRARIES), { beside: true });
+    expect(split.status).toBe(1);
+    expect(split.stderr).toMatch(/the viewer is not one file: chunk-a\.js beside viewer\.html/);
+  });
+
+  it.each([
+    [
+      'a script from a server',
+      viewerHtml('', '<script src="/assets/a.js"></script>'),
+      /elements that load/,
+    ],
+    [
+      'a stylesheet link',
+      viewerHtml('', '<link rel="stylesheet" href="/a.css">'),
+      /elements that load/,
+    ],
+    [
+      'an image',
+      viewerHtml('').replace('<div id="root">', '<img alt=""><div id="root">'),
+      /elements that load/,
+    ],
+    [
+      'a font file',
+      viewerHtml('', '', '@font-face{src:url(/font.woff2)}'),
+      /a file that is not inlined/,
+    ],
+    ['an imported stylesheet', viewerHtml('', '', '@import "theme.css";'), /import a stylesheet/],
+    [
+      'a third fetch',
+      viewerHtml(LIBRARIES + 'const scene=await fetch(`scene`);'),
+      /calls fetch 3 times/,
+    ],
+    ['storage', viewerHtml('localStorage.setItem(`a`,`b`)'), /its code has localStorage/],
+    ['a worker', viewerHtml('new Worker(`w.js`)'), /its code has new Worker/],
+    ['a lazy chunk', viewerHtml('const m=await import(`./chunk.js`)'), /its code has import\(/],
+    ['eval', viewerHtml('eval(`1`)'), /its code has eval\(/],
+    ['a socket', viewerHtml('new WebSocket(`wss://a`)'), /its code has WebSocket/],
+    [
+      'an address of its own',
+      viewerHtml('const at=`https://example.org/api/mcp`'),
+      /names the address example\.org/,
+    ],
+  ])('fails on %s', (_what, html, message) => {
+    const result = buildWithViewer(html, { maxGzipBytes: 50_000 });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(message);
+  });
+
+  it('takes an inlined image in the styles', () => {
+    const result = buildWithViewer(
+      viewerHtml(LIBRARIES, '', 'a{background:url(data:image/png;base64,AAAA)}'),
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+  });
+});

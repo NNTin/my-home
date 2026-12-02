@@ -20,6 +20,7 @@ export const LAZY_CHUNKS = [
   'hud-measure',
   'piece-page',
   'connect-page',
+  'mcp-app',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

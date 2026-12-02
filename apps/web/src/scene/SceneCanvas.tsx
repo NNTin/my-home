@@ -13,7 +13,7 @@ import { FrameGovernor } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import { inScope, type Scope } from '../scope/scope';
 import { onCanvas } from './canvasEvent';
-import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl } from './Frame';
+import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl, type BeautifulChunk } from './Frame';
 import { FurnitureLayer, type FurnitureHandlers, type FurnitureView } from './FurnitureLayer';
 import { ShellMeshes, type PieceHandlers } from './ShellMeshes';
 
@@ -55,7 +55,10 @@ export interface OrbitReset {
 
 export function resetOrbit(
   controls: OrbitReset | null,
-  camera: { position: { set(x: number, y: number, z: number): void } },
+  camera: {
+    position: { set(x: number, y: number, z: number): void };
+    lookAt?(x: number, y: number, z: number): void;
+  },
   position: Vec3,
   target: Vec3,
 ) {
@@ -66,6 +69,7 @@ export function resetOrbit(
     controls.enableDamping = damping;
   }
   camera.position.set(...position);
+  if (!controls) camera.lookAt?.(...target);
   controls?.target.set(...target);
   controls?.update();
 }
@@ -240,6 +244,9 @@ export interface SceneCanvasProps {
   quality?: Quality;
   onNotice?(message: string): void;
   planColours?: boolean;
+  beautifulChunk?: BeautifulChunk | undefined;
+  textured?: boolean;
+  touchAction?: 'none' | 'pan-y';
   children?: ReactNode;
 }
 
@@ -260,6 +267,9 @@ export function SceneCanvas({
   quality = 'fast',
   onNotice,
   planColours = false,
+  beautifulChunk,
+  textured = true,
+  touchAction = 'none',
   children,
 }: SceneCanvasProps) {
   const look = rigView?.kind === 'section' ? rigView.look : undefined;
@@ -302,7 +312,7 @@ export function SceneCanvas({
         gl.info.autoReset = false;
       }}
       onPointerMissed={(e) => onCanvas(e) && handlers.onSelect(undefined)}
-      style={{ touchAction: 'none' }}
+      style={{ touchAction }}
     >
       <PauseFrames paused={paused} />
       <FrameLoop
@@ -312,6 +322,8 @@ export function SceneCanvas({
         emitters={emitters}
         eye={eye}
         beautiful={quality !== 'fast'}
+        beautifulChunk={beautifulChunk}
+        textured={textured}
         onNotice={onNotice}
       >
         <ShellMeshes

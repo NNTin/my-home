@@ -15,7 +15,11 @@ const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/de
 - each script that loads first (a classic <script src> in index.html, ahead of the main chunk: the loading
   bar, docs/loading.md) is within its budget. It also prints what the first load fetches in all: index.html,
   those scripts, the main chunk and its CSS.
-Run after \`pnpm build\`:  node tools/check-bundle.mjs [--dist DIR] [--budget FILE]
+- the MCP App's viewer (docs/design/mcp-app-viewer.md) is one self-contained HTML file within its budget that
+  loads nothing: no element with an address, no storage, worker, eval or dynamic import, no network call but
+  the two loaders three.js keeps and the view never constructs, and no address but XML namespaces and the
+  links in the libraries' messages.
+Run after \`pnpm build\`:  node tools/check-bundle.mjs [--dist DIR] [--budget FILE] [--viewer DIR]
 Exit 0 within budget, 1 over budget or on an error.`;
 
 const args = process.argv.slice(2);
@@ -29,6 +33,7 @@ const option = (name, fallback) => {
 };
 const dist = option('--dist', 'apps/web/dist');
 const budgetFile = option('--budget', 'apps/web/bundle-budget.json');
+const viewerDir = option('--viewer', 'apps/web/mcp-app/dist');
 
 const kB = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
 const gzipped = (file) => gzipSync(readFileSync(path.join(dist, file)), { level: 9 }).length;
@@ -67,6 +72,94 @@ function firstStyles() {
   return [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="\/([^"]+\.css)"/g)].map(
     (m) => m[1],
   );
+}
+
+const NEVER_IN_THE_VIEWER = [
+  'XMLHttpRequest',
+  'WebSocket',
+  'EventSource',
+  'sendBeacon',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'document.cookie',
+  'new Worker',
+  'SharedWorker',
+  'importScripts',
+  'serviceWorker',
+  'createObjectURL',
+  'import(',
+  'eval(',
+  'new Function',
+];
+const LIBRARY_FETCHES = 2;
+const KNOWN_HOSTS = {
+  'www.w3.org': 'XML namespaces',
+  'react.dev': "React's error messages",
+  'docs.pmnd.rs': "react-three-fiber's error messages",
+  'github.com': "react-three-fiber's package description",
+  'opencollective.com': "react-three-fiber's package description",
+  'json-schema.org': "zod's JSON Schema names",
+};
+
+function viewerFindings(html) {
+  const found = [];
+  const scripts = [];
+  const styles = [];
+  const skeleton = html
+    .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/g, (tag, code) => {
+      scripts.push(code);
+      return tag.slice(0, tag.indexOf('>') + 1) + '</script>';
+    })
+    .replace(/<style\b[^>]*>([\s\S]*?)<\/style>/g, (_tag, css) => {
+      styles.push(css);
+      return '<style></style>';
+    });
+  const loading = skeleton.match(
+    /\b(?:src|href|srcset|action|data)\s*=|<(?:link|img|iframe|object|embed|base)\b/gi,
+  );
+  if (loading) found.push(`its HTML has elements that load: ${[...new Set(loading)].join(', ')}`);
+  for (const css of styles) {
+    if (/@import\b/.test(css)) found.push('its styles import a stylesheet');
+    if (/url\(\s*(?!["']?data:)/.test(css))
+      found.push('its styles name a file that is not inlined');
+  }
+  const code = scripts.join('\n');
+  for (const name of NEVER_IN_THE_VIEWER) {
+    const at = code.indexOf(name);
+    const before = at > 0 ? code[at - 1] : ' ';
+    if (at >= 0 && !/[\w$]/.test(before)) found.push(`its code has ${name}`);
+  }
+  const fetches = code.match(/(?<![.\w$])fetch\((?!\)|[^()]*\)\s*\{)/g)?.length ?? 0;
+  if (fetches > LIBRARY_FETCHES)
+    found.push(
+      `its code calls fetch ${fetches} times: three.js keeps ${LIBRARY_FETCHES} loaders, any more is the view's own`,
+    );
+  const hosts = new Set([...html.matchAll(/https?:\/\/([\w.-]+)/g)].map((m) => m[1]));
+  for (const host of hosts)
+    if (!Object.hasOwn(KNOWN_HOSTS, host)) found.push(`it names the address ${host}`);
+  return found;
+}
+
+function checkViewer(budget, failures) {
+  if (!budget) return;
+  const file = path.join(viewerDir, budget.file);
+  if (!existsSync(file)) {
+    failures.push(`the viewer ${file} is missing: run pnpm build`);
+    return;
+  }
+  const beside = readdirSync(viewerDir).filter((name) => name !== budget.file);
+  if (beside.length > 0)
+    failures.push(`the viewer is not one file: ${beside.join(', ')} beside ${budget.file}`);
+  const html = readFileSync(file);
+  const size = gzipSync(html, { level: 9 }).length;
+  console.log(
+    `viewer        ${kB(size)} gzipped, ${kB(html.length)} as text (${budget.file}), budget ${kB(budget.maxGzipBytes)}`,
+  );
+  if (size > budget.maxGzipBytes)
+    failures.push(`the viewer is ${kB(size)}, more than ${kB(budget.maxGzipBytes)}`);
+  for (const finding of viewerFindings(html.toString('utf8')))
+    failures.push(`the viewer loads or stores: ${finding}`);
 }
 
 function main() {
@@ -165,6 +258,8 @@ function main() {
         .map(([file, bytes]) => `${file} ${kB(bytes)}`)
         .join(', '),
   );
+
+  checkViewer(budget.viewer, failures);
 
   for (const failure of failures) console.error(`FAILED: ${failure}`);
   if (failures.length === 0) console.log('bundle within budget');
