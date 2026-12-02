@@ -20,6 +20,7 @@ help_names_itself camera-smoke.sh
 help_names_itself catalog-smoke.sh
 help_names_itself compass-smoke.sh
 help_names_itself light-smoke.sh
+help_names_itself mcp.sh
 help_names_itself docs-only.sh
 help_names_itself env-status.sh
 help_names_itself mobile-smoke.sh

@@ -148,15 +148,16 @@ seed). A rollback deploys the older commit's seed too (§ Roll back production).
 After a pull request (or a tag, or a dispatch) is deployed to staging, the CI job **`staging-checks`** runs the
 browser checks against it, in headless Chromium, the long ones in shards on several runners (below):
 
-| Check         | Runs                                                 | Passes when                                                                                                               |
-| ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `walk`        | `walk-smoke.sh staging`                              | the smoke passes                                                                                                          |
-| `camera`      | `camera-smoke.sh staging`                            | the smoke passes: a photo with a fake camera in walk mode, the camera app's fallback, a reload; nothing is stored         |
-| `compass`     | `compass-smoke.sh staging`                           | the smoke passes: Sensors and Manual with mocked sensor events, the iOS permission path, a reload; nothing is stored      |
-| `light`       | `light-smoke.sh staging`                             | the smoke passes: walking through an inner door and out of the apartment, the picture's brightness and the light state    |
-| `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card |
-| `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                 |
-| `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                        |
+| Check         | Runs                                                 | Passes when                                                                                                                                                                                    |
+| ------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `walk`        | `walk-smoke.sh staging`                              | the smoke passes                                                                                                                                                                               |
+| `camera`      | `camera-smoke.sh staging`                            | the smoke passes: a photo with a fake camera in walk mode, the camera app's fallback, a reload; nothing is stored                                                                              |
+| `compass`     | `compass-smoke.sh staging`                           | the smoke passes: Sensors and Manual with mocked sensor events, the iOS permission path, a reload; nothing is stored                                                                           |
+| `light`       | `light-smoke.sh staging`                             | the smoke passes: walking through an inner door and out of the apartment, the picture's brightness and the light state                                                                         |
+| `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card                                                                      |
+| `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                                                                                      |
+| `mcp`         | `mcp.sh staging check`                               | the edge lets `/api/mcp` through for every method, the tool list is the commit's contract golden, `get_home` answers; skipped with a warning until `MCP_EDGE: required` is set (`docs/mcp.md`) |
+| `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                                                                                             |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
 - **A check counts only when the api and the page both run the commit.** The api states its commit in

@@ -495,6 +495,7 @@ export function accessStore(db: Db, options: AccessOptions) {
       const active = rows.filter((r) => stateOf(r, at) === 'active');
       const last = Math.max(0, ...active.map((r) => r.lastAccessAt?.getTime() ?? 0));
       return {
+        enabled: true,
         connections: active.length,
         lastAccessAt: last === 0 ? null : new Date(last).toISOString(),
         recent: last !== 0 && at.getTime() - last <= IDLE_AFTER_MS,

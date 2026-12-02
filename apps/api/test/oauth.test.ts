@@ -866,7 +866,7 @@ describe('the authorization server', () => {
 });
 
 describe('with MCP switched off', () => {
-  it('has no OAuth, metadata or access route', async () => {
+  it('has no OAuth, metadata or access route, and says so where the app asks', async () => {
     const ctx = await createTestApp({ MCP_ENABLED: 'false' });
     try {
       for (const [method, url] of [
@@ -879,13 +879,20 @@ describe('with MCP switched off', () => {
         ['POST', '/api/oauth/consent'],
         ['GET', '/api/oauth/requests/abc'],
         ['GET', '/api/access/grants'],
-        ['GET', '/api/access/status'],
         ['POST', '/api/access/keys'],
         ['OPTIONS', '/api/oauth/token'],
       ] as const) {
         const response = await ctx.app.inject({ method, url });
         expect(response.statusCode, `${method} ${url}`).toBe(404);
       }
+      const status = await ctx.app.inject({ method: 'GET', url: '/api/access/status' });
+      expect(status.statusCode).toBe(200);
+      expect(status.json()).toEqual({
+        enabled: false,
+        connections: 0,
+        lastAccessAt: null,
+        recent: false,
+      });
     } finally {
       await ctx.app.close();
     }

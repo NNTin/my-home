@@ -15,7 +15,7 @@ import { consentApi, type ConsentApi } from '../api/access';
 import { attempt } from '../save';
 import { expiryOf, LifetimeField, type Lifetime } from './lifetime';
 import { redirectKind, type Environment } from './providers';
-import { ScopeChoice } from './Scopes';
+import { readScopes, ScopeChoice } from './Scopes';
 
 type Asked =
   | { status: 'loading' }
@@ -70,7 +70,7 @@ export function Consent({
       try {
         const request = await api.get(id, scope.signal);
         if (scope.ended) return;
-        setScopes(request.scopes);
+        setScopes(readScopes().filter((name) => request.scopes.includes(name)));
         setAsked({ status: 'ready', request });
       } catch (err) {
         if (scope.ended) return;
@@ -117,7 +117,11 @@ export function Consent({
     );
     if (outcome.failure) {
       setBusy(false);
-      return setError(`${outcome.failure.message} ${NOTHING_GRANTED}`);
+      return setError(
+        outcome.failure.kind === 'offline'
+          ? 'The answer did not arrive. Look under AI access whether the connection exists before you try again.'
+          : `${outcome.failure.message} ${NOTHING_GRANTED}`,
+      );
     }
     leave(outcome.saved.redirectTo);
   };

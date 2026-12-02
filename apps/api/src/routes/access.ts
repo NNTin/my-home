@@ -1,4 +1,5 @@
 import {
+  ACCESS_OFF,
   AccessStatus,
   CreateKeyBody,
   CreateKeyResponse,
@@ -25,6 +26,10 @@ export const accessOptions = (config: AccessConfig, now?: () => Date): AccessOpt
   retentionDays: config.userdataTrashRetentionDays,
   ...(now ? { now } : {}),
 });
+
+export const accessOffRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get('/access/status', { schema: { response: { 200: AccessStatus } } }, () => ACCESS_OFF);
+};
 
 export const accessRoutes =
   (db: Db, config: AccessConfig, now?: () => Date): FastifyPluginAsyncZod =>

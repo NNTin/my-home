@@ -265,20 +265,50 @@ describe('access: keys and grants', () => {
   it("says for the badge how many of the caller's grants are active, and whether one was used lately", async () => {
     const status = async (headers = OWNER) =>
       AccessStatus.parse((await call('GET', '/api/access/status', undefined, headers)).json());
-    expect(await status()).toEqual({ connections: 0, lastAccessAt: null, recent: false });
+    expect(await status()).toEqual({
+      enabled: true,
+      connections: 0,
+      lastAccessAt: null,
+      recent: false,
+    });
     const one = await createKey({ name: 'One' });
     const two = await createKey({ name: 'Two', expiresIn: '1d' });
     await createKey({ name: 'Of the bot' }, BOT);
-    expect(await status()).toEqual({ connections: 2, lastAccessAt: null, recent: false });
+    expect(await status()).toEqual({
+      enabled: true,
+      connections: 2,
+      lastAccessAt: null,
+      recent: false,
+    });
     await store().touch(one.grant.id, 'whoami');
     const used = clock.toISOString();
     advance(10 * MINUTE_MS);
-    expect(await status()).toEqual({ connections: 2, lastAccessAt: used, recent: true });
+    expect(await status()).toEqual({
+      enabled: true,
+      connections: 2,
+      lastAccessAt: used,
+      recent: true,
+    });
     advance(1);
-    expect(await status()).toEqual({ connections: 2, lastAccessAt: used, recent: false });
-    expect(await status(BOT)).toEqual({ connections: 1, lastAccessAt: null, recent: false });
+    expect(await status()).toEqual({
+      enabled: true,
+      connections: 2,
+      lastAccessAt: used,
+      recent: false,
+    });
+    expect(await status(BOT)).toEqual({
+      enabled: true,
+      connections: 1,
+      lastAccessAt: null,
+      recent: false,
+    });
     await call('POST', `/api/access/grants/${one.grant.id}/revoke`);
-    expect(await status()).toEqual({ connections: 1, lastAccessAt: null, recent: false });
+    expect(await status()).toEqual({
+      enabled: true,
+      connections: 1,
+      lastAccessAt: null,
+      recent: false,
+    });
     advance(DAY_MS);
     expect((await status()).connections).toBe(0);
     expect(two.grant.state).toBe('active');

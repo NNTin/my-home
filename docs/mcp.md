@@ -8,14 +8,14 @@ reads. The design, with what comes later, is [design/mcp.md](design/mcp.md); thi
 
 `POST /api/mcp`, Streamable HTTP, **stateless**: no session id, a JSON answer per request, no event stream.
 
-| Request                                 | Answer                                                              |
-| --------------------------------------- | ------------------------------------------------------------------- |
-| `POST` with a valid bearer token        | the JSON-RPC answer (`initialize`, the tool list, a tool call)      |
-| any method but `OPTIONS` without one    | 401, `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-…` |
-| `GET`, `DELETE`, `PUT`, `PATCH`, `HEAD` | 405, `Allow: POST, OPTIONS` (a client reads it as "no stream")      |
-| `OPTIONS`                               | the CORS preflight: any origin, no credentials                      |
-| a tool whose scope the token lacks      | 403, `WWW-Authenticate: Bearer error="insufficient_scope", scope=…` |
-| with `MCP_ENABLED=false`                | 404: the endpoint, the OAuth routes and the access routes are gone  |
+| Request                                 | Answer                                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST` with a valid bearer token        | the JSON-RPC answer (`initialize`, the tool list, a tool call)                                                                       |
+| any method but `OPTIONS` without one    | 401, `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-…`                                                                  |
+| `GET`, `DELETE`, `PUT`, `PATCH`, `HEAD` | 405, `Allow: POST, OPTIONS` (a client reads it as "no stream")                                                                       |
+| `OPTIONS`                               | the CORS preflight: any origin, no credentials                                                                                       |
+| a tool whose scope the token lacks      | 403, `WWW-Authenticate: Bearer error="insufficient_scope", scope=…`                                                                  |
+| with `MCP_ENABLED=false`                | 404: the endpoint, the OAuth routes and the access routes are gone; only `GET /api/access/status` stays and answers `enabled: false` |
 
 - The server is `my-home`, its version the deployed commit, and its `instructions` one paragraph on units, ids
   and where to start.
@@ -120,7 +120,8 @@ Conventions:
 
 The Tools panel has **Connect AI** (`apps/web/src/overlay/ConnectAi.tsx`). It reads `GET /api/access/status`: its
 badge is the number of the caller's active connections, grey when none was used for over 10 minutes. Where MCP is
-off the status answers 404 and the button is not there.
+off the status answers `enabled: false` (an answer, not an error: nothing shows in the console) and the
+button is not there.
 
 It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `ConnectPage`):
 
@@ -136,9 +137,31 @@ It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `Conne
   the program, not verified"), where it returns to, a warning when that host is not a known one, the scopes as
   checkboxes, the lifetime, **Deny** and **Allow**. A rejected request (`?error=<reason>`) shows its reason and
   "Nothing was granted."
+  The page is never shown inside another site's frame: nginx answers `/connect` with
+  `frame-ancestors 'none'`. A scope that writes starts unticked, whatever the program asked for.
 
 The labels of the providers' own screens are the design's, read from another guide on 2026-12-01; the clients
 change them, so a step that no longer matches is a fix to `apps/web/src/connect-page/providers.ts`.
+
+## For agents
+
+The skill `my-home-environments` has `mcp.sh <env> tools | call <tool> [json] | key | revoke | check`. It signs in
+at the edge with the site token, creates a key of one hour named `mcp.sh` (`POST /api/access/keys`), caches it
+like the site token and uses it on `/api/mcp`. No secret is stored in the repository or in CI: the keys appear
+in AI access as granted by nntin-bot and expire by themselves. An agent can also connect the OAuth way, like a
+person.
+
+The staging check `mcp` ([deployment.md](deployment.md#checks-on-staging)) is `mcp.sh staging check`: every
+method on `/api/mcp` answers the api's 401 or 405 and never the login's 302, the preflight answers,
+`initialize`, the tool list against the golden of the commit, `get_home`, and the key it made is revoked and
+then refused. The key is revoked also when a step fails or the check ends early. No skill script deletes
+anything on an environment: the revoked row stays in AI access until the api purges it
+(`USERDATA_TRASH_RETENTION_DAYS`).
+
+**While the edge still asks for a login on `/api/mcp`, the check is skipped with a warning and passes.** Once the
+edge exception is live, set `MCP_EDGE: required` in the `env` of the `staging-checks` job in
+`.github/workflows/ci.yml`: from then on a login there fails the check, so losing the exception is caught.
+Until that line is there, a green `mcp` check may be a skipped one: read its warning.
 
 ## Never exposed
 
