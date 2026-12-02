@@ -84,7 +84,7 @@ check "a pull request's checks on its preview pass when every shard passed" test
 check 'and the first line names the preview' first_line '### Browser checks on the preview: passed'
 run WHERE=preview CLOUDFLARE_SET=false
 check 'without the Cloudflare token the preview has no address: fails' test "$code" -eq 1
-check 'saying what is not set' first_line '### Browser checks on the preview: FAILED, the Cloudflare token or its variables are not set'
+check 'saying what is not set' first_line '### Browser checks on the preview: FAILED, the secret CLOUDFLARE_API_TOKEN is not set'
 check 'and where to read how' says '§ The preview of a pull request'
 run WHERE=preview CLOUDFLARE_SET=false TOKEN_SET=false DEPENDABOT=true
 check "Dependabot's pull request is skipped on the preview too" test "$code" -eq 0

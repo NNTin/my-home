@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { close, cloudflare, open, sweep } from './preview-tunnel.mjs';
+import { close, cloudflare, open, sweep, whereOf } from './preview-tunnel.mjs';
 
 const where = { account: 'acct', zone: 'zone' };
 
@@ -158,5 +158,44 @@ describe('the preview’s Cloudflare tunnel', () => {
       failures: [],
     });
     assert.equal(calls.length, 1);
+  });
+
+  it('finds the zone and the account of the host from the token, the longest zone that fits', async () => {
+    const { calls, call } = fake({
+      'GET /zones?per_page=50': {
+        result: [
+          { id: 'z-other', name: 'example.com', account: { id: 'a-other' } },
+          { id: 'z-org', name: 'example.org', account: { id: 'a-1' } },
+          { id: 'z-ci', name: 'ci.example.org', account: { id: 'a-1' } },
+        ],
+      },
+    });
+    assert.deepEqual(await whereOf(call, 'home-pr-7-1.example.org'), {
+      account: 'a-1',
+      zone: 'z-org',
+    });
+    assert.deepEqual(await whereOf(call, 'pr-7-1.ci.example.org'), {
+      account: 'a-1',
+      zone: 'z-ci',
+    });
+    assert.equal(calls.length, 2);
+    const given = await whereOf(call, 'x.example.org', {
+      CLOUDFLARE_ACCOUNT_ID: 'a-given',
+      CLOUDFLARE_ZONE_ID: 'z-given',
+    });
+    assert.deepEqual(given, { account: 'a-given', zone: 'z-given' });
+    assert.equal(calls.length, 2);
+  });
+
+  it('says which permission is missing when the token sees no zone for the host', async () => {
+    const { call } = fake({
+      'GET /zones?per_page=50': {
+        result: [{ id: 'z', name: 'example.com', account: { id: 'a' } }],
+      },
+    });
+    await assert.rejects(
+      whereOf(call, 'home-pr-7-1.example.org'),
+      /sees no zone for home-pr-7-1\.example\.org \(it sees: example\.com\): give it Zone → Zone → Read/,
+    );
   });
 });

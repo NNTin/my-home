@@ -286,7 +286,7 @@ the job **`preview`**, so two pull requests never meet on staging and a pull req
 the home cluster being reachable.
 
 1. `tools/ci/preview-tunnel.mjs open` creates a Cloudflare tunnel and a proxied DNS record for the run's host,
-   `pr-<run id>-<attempt><PREVIEW_HOST_SUFFIX>`, before anything else: the shards wait for that record.
+   `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record.
 2. `tools/ci/preview-up.sh` creates a [kind](https://kind.sigs.k8s.io/) cluster, a Postgres in it, and installs
    `charts/my-home` with the images the run published, stamped as `deploy` stamps it for staging (environment
    `staging`, its public origin the run's host, the release `0.1.0-preview.<run>.<attempt>`). The chart's own
@@ -310,15 +310,15 @@ the home cluster being reachable.
   real one after the merge); the database is new and holds no photo, no generated image and no history; the
   cluster is one kind node. The api runs as environment `staging`.
 - **Data:** only what git has. Nothing comes from staging or production.
-- **What it needs** (the owner, once): the repository secret `CLOUDFLARE_API_TOKEN` (an API token with
-  Account → Cloudflare Tunnel → Edit and Zone → DNS → Edit on the zone) and the variables
-  `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID` and `PREVIEW_HOST_SUFFIX`. The suffix is what follows
-  `pr-<run id>-<attempt>` in the host: with `-ci.<domain>` the host is one level under the domain, which
-  Cloudflare's universal certificate covers; `.ci.<domain>` needs an advanced certificate for `*.ci.<domain>`.
-  Without them the `preview` job still builds the cluster and asks it through the stand-in, but opens no tunnel; the
-  shards pass with a warning and check nothing, and
-  `staging-checks-result` fails ("the Cloudflare token or its variables are not set"); Dependabot's pull
-  requests, which get no secrets, pass as "skipped".
+- **What it needs** (the owner, once): the repository secret `CLOUDFLARE_API_TOKEN`, an API token with
+  Account → Cloudflare Tunnel → Edit and, on the host's zone, Zone → Zone → Read and Zone → DNS → Edit. The
+  script asks the token for the zone and the account of the host (the variables `CLOUDFLARE_ACCOUNT_ID` and
+  `CLOUDFLARE_ZONE_ID`, both set, name them instead). The host is `home-pr-<run id>-<attempt>.nntin.xyz`: one
+  level under the domain, which Cloudflare's universal certificate covers. The variable `PREVIEW_HOST_SUFFIX`
+  replaces `.nntin.xyz`; a suffix with a further level (`.ci.<domain>`) needs an advanced certificate.
+  Without the secret the `preview` job still builds the cluster and asks it through the stand-in, but opens no
+  tunnel; the shards pass with a warning and check nothing, and `staging-checks-result` fails ("the secret
+  CLOUDFLARE_API_TOKEN is not set"); Dependabot's pull requests, which get no secrets, pass as "skipped".
 - **Left behind:** a run that is killed before its last step leaves its tunnel and record. The next run's
   `preview-tunnel.mjs sweep` deletes every preview tunnel older than an hour with its record.
 - **By hand:** `PREVIEW_HOST=<host> site-curl.sh preview /api/homes` and the smokes take `preview` as their

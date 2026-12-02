@@ -544,7 +544,7 @@ jobs:
       actions: read
     env:
       REVISION: ${{ needs.publish.outputs.revision }}
-      PREVIEW_HOST: pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX }}
+      PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
       PREVIEW_RELEASE: 0.1.0-preview.${{ github.run_number }}.${{ github.run_attempt }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
@@ -556,14 +556,10 @@ jobs:
         env:
           NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          SUFFIX: ${{ vars.PREVIEW_HOST_SUFFIX }}
         run: |
           missing=()
           [ -n "$NNTIN_BOT_TOKEN" ] || missing+=("the secret NNTIN_BOT_TOKEN")
           [ -n "$CLOUDFLARE_API_TOKEN" ] || missing+=("the secret CLOUDFLARE_API_TOKEN")
-          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing+=("the variable CLOUDFLARE_ACCOUNT_ID")
-          [ -n "$CLOUDFLARE_ZONE_ID" ] || missing+=("the variable CLOUDFLARE_ZONE_ID")
-          [ -n "$SUFFIX" ] || missing+=("the variable PREVIEW_HOST_SUFFIX")
           [ -z "$NNTIN_BOT_TOKEN" ] || echo "cluster=true" >> "$GITHUB_OUTPUT"
           if [ ${#missing[@]} -eq 0 ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -691,20 +687,20 @@ jobs:
       SCRIPTS: .claude/skills/my-home-environments/scripts
       MCP_EDGE: required
       CHECK_ENV: ${{ needs.publish.outputs.target == 'preview' && 'preview' || 'staging' }}
-      PREVIEW_HOST: pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX }}
+      PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
       STAGING_SETTLE_TRIES: ${{ needs.publish.outputs.target == 'preview' && '120' || '60' }}
     steps:
       - name: Are the tokens there?
         id: token
         env:
           NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
-          PREVIEW_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.CLOUDFLARE_ZONE_ID != '' && vars.PREVIEW_HOST_SUFFIX != '' }}
+          PREVIEW_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
           SHARD: ${{ matrix.shard }}
         run: |
           echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
           if [ -n "$NNTIN_BOT_TOKEN" ] && [ "$CHECK_ENV" = preview ] && [ "$PREVIEW_SET" != true ]; then
-            echo "::warning::The Cloudflare token or its variables are not set: the preview was not built and nothing was checked (docs/deployment.md § The preview of a pull request)."
-            echo "### ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on the preview: skipped, the Cloudflare token or its variables are not set" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of a pull request)."
+            echo "### ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on the preview: skipped, the secret CLOUDFLARE_API_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
           elif [ -n "$NNTIN_BOT_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
@@ -820,7 +816,7 @@ jobs:
           PUBLISH: ${{ needs.publish.result }}
           DEPLOY: ${{ needs.publish.outputs.target == 'preview' && needs.preview.result || needs.deploy.result }}
           WHERE: ${{ needs.publish.outputs.target == 'preview' && 'preview' || 'staging' }}
-          CLOUDFLARE_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.CLOUDFLARE_ZONE_ID != '' && vars.PREVIEW_HOST_SUFFIX != '' }}
+          CLOUDFLARE_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
           CHECKS: ${{ needs.staging-checks.result }}
           FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}

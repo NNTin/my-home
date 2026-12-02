@@ -13,8 +13,8 @@ The one result of a CI run's browser checks on staging (the job `staging-checks-
   DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
   RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
   WHERE     preview for a pull request, whose checks run on its own cluster (DEPLOY is then the result of the
-            job that owns it); staging otherwise. CLOUDFLARE_SET true when the preview's tunnel can be opened
-            (the secret CLOUDFLARE_API_TOKEN and the variables beside it)
+            job that owns it); staging otherwise. CLOUDFLARE_SET true when the secret CLOUDFLARE_API_TOKEN, which opens the
+            preview's tunnel, is set
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
 GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed, or when there was nothing to check
 (a push to main, a fork's or Dependabot's pull request, documentation only: said so, never as "passed"); 1 when a shard
@@ -86,8 +86,8 @@ if [[ ${TOKEN_SET:-} != true ]]; then
     'Nothing was checked. Set the secret (docs/deployment.md § The secret NNTIN_BOT_TOKEN), then re-run the failed jobs.'
 fi
 if [[ ${WHERE:-} == preview && ${CLOUDFLARE_SET:-} != true ]]; then
-  verdict 1 'FAILED, the Cloudflare token or its variables are not set' \
-    'Nothing was checked: the preview has no public address. Set them (docs/deployment.md § The preview of a pull request), then re-run the failed jobs.'
+  verdict 1 'FAILED, the secret CLOUDFLARE_API_TOKEN is not set' \
+    'Nothing was checked: the preview has no public address. Set it (docs/deployment.md § The preview of a pull request), then re-run the failed jobs.'
 fi
 listed=0
 shards || listed=1

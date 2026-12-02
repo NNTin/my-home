@@ -12,8 +12,9 @@ tunnel and one DNS record per run, on the host PREVIEW_HOST.
   close  deletes the DNS record and the tunnel named in PREVIEW_STATE. Run it always, also after a failure.
   sweep  deletes every preview tunnel older than PREVIEW_MAX_AGE_MINUTES (60) and its DNS records: what a
          cancelled run left behind. A run lives 30 minutes at most.
-Environment: CLOUDFLARE_API_TOKEN (Account: Cloudflare Tunnel edit; Zone: DNS edit), CLOUDFLARE_ACCOUNT_ID,
-CLOUDFLARE_ZONE_ID. Exit 0 done, 1 Cloudflare refused or a value is missing, 2 usage.`;
+Environment: CLOUDFLARE_API_TOKEN (Account: Cloudflare Tunnel edit; Zone: Zone read and DNS edit) and
+PREVIEW_HOST, whose zone and account the token is asked for; CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_ZONE_ID
+together name them instead. Exit 0 done, 1 Cloudflare refused or a value is missing, 2 usage.`;
 
 export const TUNNEL_PREFIX = 'my-home-preview-';
 export const RECORD_COMMENT = 'my-home preview';
@@ -118,6 +119,22 @@ export async function sweep(call, { account, zone, maxAgeMinutes, now = Date.now
   return { removed, failures };
 }
 
+export async function whereOf(call, host, env = {}) {
+  if (env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_ZONE_ID) {
+    return { account: env.CLOUDFLARE_ACCOUNT_ID, zone: env.CLOUDFLARE_ZONE_ID };
+  }
+  const zones = (await call('GET', '/zones?per_page=50')) ?? [];
+  const zone = zones
+    .filter((candidate) => host === candidate.name || host.endsWith(`.${candidate.name}`))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+  if (!zone) {
+    throw new Error(
+      `the token sees no zone for ${host} (it sees: ${zones.map((z) => z.name).join(', ') || 'none'}): give it Zone → Zone → Read and Zone → DNS → Edit on the host's zone`,
+    );
+  }
+  return { account: zone.account.id, zone: zone.id };
+}
+
 function need(env, name) {
   const value = env[name];
   if (!value) throw new Error(`${name} is not set`);
@@ -126,13 +143,10 @@ function need(env, name) {
 
 async function main(command, env) {
   const call = cloudflare({ token: need(env, 'CLOUDFLARE_API_TOKEN') });
-  const where = {
-    account: need(env, 'CLOUDFLARE_ACCOUNT_ID'),
-    zone: need(env, 'CLOUDFLARE_ZONE_ID'),
-  };
+  const host = need(env, 'PREVIEW_HOST');
+  const where = await whereOf(call, host, env);
   const stateFile = env.PREVIEW_STATE ?? 'preview-tunnel.json';
   if (command === 'open') {
-    const host = need(env, 'PREVIEW_HOST');
     const { state, token } = await open(call, {
       ...where,
       host,
