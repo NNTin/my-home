@@ -10,6 +10,9 @@ import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkCard } from '../hud/SkCard';
+import { RoomChip, type RoomInfo } from './RoomChip';
+
+export type { RoomInfo };
 
 export interface SelectedInfo {
   name: string;
@@ -28,13 +31,6 @@ export interface PieceInfo {
   typeName: string;
   href: string;
   between?: string[];
-}
-
-export interface RoomInfo {
-  name: string;
-  levelName: string;
-  apartmentName?: string | undefined;
-  onFocus(): void;
 }
 
 export interface FlaggedItem {
@@ -245,17 +241,7 @@ export function FurniturePanel(props: Props) {
       </div>
     </div>
   ) : props.room ? (
-    <div className="selection room-chip" aria-label="Selected room">
-      <p>
-        <strong>{props.room.name}</strong> ({props.room.levelName}
-        {props.room.apartmentName ? ` · ${props.room.apartmentName}` : ''})
-      </p>
-      <div className="buttons">
-        <SkButton size="compact" variant="secondary" onClick={props.room.onFocus}>
-          Focus room
-        </SkButton>
-      </div>
-    </div>
+    <RoomChip room={props.room} />
   ) : (
     <p className="note">
       {props.editing

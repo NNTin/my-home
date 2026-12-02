@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildHome } from '../builder/buildHome';
 import { defaultVisibility } from '../builder/visibility';
 import { mockHome } from '../test/fixtures';
-import { openingSides, roomFloorAt, roomFocus } from './rooms';
+import { focusVisibility, frameFor } from './focus';
+import { focusOnRoom, openingSides, roomFloorAt, roomFocus } from './rooms';
 
 const scene = buildHome(mockHome);
 
@@ -22,6 +23,27 @@ describe('rooms in the viewer', () => {
     const focus = roomFocus(room);
     expect(focus.center[1]).toBeGreaterThan(room.y);
     expect(focus.radius).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it('focuses a room: its level and apartment shown, the camera on its floor', () => {
+    const room = scene.roomFloors.find((r) => r.levelId === 'souterrain')!;
+    const hidden = {
+      ...defaultVisibility(scene),
+      hiddenLevels: ['souterrain'],
+      hiddenApartments: room.apartmentId ? [room.apartmentId, 'another'] : ['another'],
+    };
+    const focused = focusOnRoom(scene, room);
+    expect(focused.frame).toEqual(frameFor(scene, { ...roomFocus(room), exterior: false }));
+    expect(focused.frame.center).toEqual(roomFocus(room).center);
+    const shown = focused.show(hidden);
+    expect(shown).toEqual(
+      focusVisibility(scene, hidden, {
+        levelId: room.levelId,
+        ...(room.apartmentId && { apartmentId: room.apartmentId }),
+      }),
+    );
+    expect(shown.hiddenLevels).not.toContain('souterrain');
+    expect(shown.hiddenApartments).toEqual(['another']);
   });
 
   it('names the spaces an opening links', () => {

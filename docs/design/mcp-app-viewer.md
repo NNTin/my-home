@@ -386,18 +386,18 @@ What it shows:
 
 What is reused, and how:
 
-| Part                                                   | From                                                      | How                                                                                                                                       |
-| ------------------------------------------------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Home model to draw list, the wall cuts                 | `apps/web/src/builder`                                    | as it is                                                                                                                                  |
-| Piece modules, the catalogue                           | `apps/web/src/catalog`, `@my-home/shared`                 | as it is                                                                                                                                  |
-| Materials                                              | `apps/web/src/finishes`                                   | as it is; without texture files a finish draws its tint (below)                                                                           |
-| Lights                                                 | `apps/web/src/lighting`                                   | as it is, the cutaway's rig                                                                                                               |
-| The cutaway's camera, what is shown, the backdrop      | `apps/web/src/views/named.ts`, `views/Stage.tsx`          | as it is                                                                                                                                  |
-| Apartment focus                                        | `apps/web/src/views/focus.ts`                             | as it is                                                                                                                                  |
-| Focus room's frame                                     | `apps/web/src/placements/focus.ts`, `placements/rooms.ts` | as it is; the ten lines in `Viewer.tsx` that combine them move into `placements` as one function both call                                |
-| The canvas, shell and furniture meshes, the frame loop | `apps/web/src/scene`                                      | **after a refactoring:** the part of `Scene.tsx` that draws (canvas, rig, shell, furniture, frame control) becomes a component of its own |
-| The room chip                                          | `apps/web/src/overlay/FurniturePanel.tsx`                 | the chip becomes a component of its own, used by the panel and by the view                                                                |
-| Buttons                                                | `packages/sakuga-vfx`                                     | the elements the view uses, as a classic script inlined in the HTML, with the core once                                                   |
+| Part                                                   | From                                                      | How                                                                                                                                                          |
+| ------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home model to draw list, the wall cuts                 | `apps/web/src/builder`                                    | as it is                                                                                                                                                     |
+| Piece modules, the catalogue                           | `apps/web/src/catalog`, `@my-home/shared`                 | as it is                                                                                                                                                     |
+| Materials                                              | `apps/web/src/finishes`                                   | as it is; without texture files a finish draws its tint (below)                                                                                              |
+| Lights                                                 | `apps/web/src/lighting`                                   | as it is, the cutaway's rig                                                                                                                                  |
+| The cutaway's camera, what is shown, the backdrop      | `apps/web/src/views/named.ts`, `views/Stage.tsx`          | as it is                                                                                                                                                     |
+| Apartment focus                                        | `apps/web/src/views/focus.ts`                             | as it is                                                                                                                                                     |
+| Focus room's frame                                     | `apps/web/src/placements/focus.ts`, `placements/rooms.ts` | as it is; what `Viewer.tsx` combined of them is `focusOnRoom` in `placements/rooms.ts`, which both call                                                      |
+| The canvas, shell and furniture meshes, the frame loop | `apps/web/src/scene`                                      | **refactored:** `scene/SceneCanvas.tsx` draws (canvas, rig, lamps, shell, furniture, frame control, the camera's framing); `Scene.tsx` adds what a visit has |
+| The room chip                                          | `apps/web/src/overlay/RoomChip.tsx`                       | a component of its own, used by the furniture panel and by the view                                                                                          |
+| Buttons                                                | `packages/sakuga-vfx`                                     | the elements the view uses, as a classic script inlined in the HTML, with the core once                                                                      |
 
 Not reused: `Viewer.tsx`, the HUD's panels, `editor`, `editMode`, `save`, `photos`, `walk`, `measure`,
 `compass`, `routing`, the api client, render mode and the beautiful tier.
@@ -405,7 +405,9 @@ Not reused: `Viewer.tsx`, the HUD's panels, `editor`, `editMode`, `save`, `photo
 - **Why a refactoring and not a second scene.** `Scene.tsx` imports walking, measuring, the compass and the
   furniture toolbar. Using it whole puts them into the view's bundle; writing a second, smaller scene makes two
   pictures that drift apart. One drawing component used by both keeps the picture the same by construction.
-  The refactoring changes no pixel: the goldens and the staging check `visual-diff` prove it.
+  The refactoring changes no pixel: the goldens and the staging check `visual-diff` prove it. `Scene.tsx`
+  passes what it adds (labels, the compass, walking, photos, measuring) as children, in the order they had,
+  so the order of the scene's objects and of their per-frame work is unchanged too.
 - **Where the code lives:** a new folder `apps/web/src/mcp-app`, an entry of its own (`mcp-app.html`), in the
   layer of the lazy pages. It imports `views/named.ts` and `views/focus.ts`, not the lazy entry
   `views/render-views`. If the layer rules refuse that import, the cutaway's camera and the focus cut move to

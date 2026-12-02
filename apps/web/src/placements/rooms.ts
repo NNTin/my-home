@@ -2,6 +2,7 @@ import type { HomeScene, OpeningDescriptor, RoomFloorDescriptor } from '../build
 import type { Vec3 } from '../geom/types';
 import { visibleScene, type Visibility } from '../builder/visibility';
 import { pointInPolygon } from '@my-home/shared';
+import { focusVisibility, frameFor, type FrameRequest } from './focus';
 
 const FLOOR_SLACK = 0.25;
 const SIDE_PROBE = 0.35;
@@ -25,6 +26,20 @@ export function roomFocus(room: RoomFloorDescriptor): { center: Vec3; radius: nu
   return {
     center: [room.labelAt[0], room.y + 1.2, room.labelAt[2]],
     radius: Math.max(radius, 1.5),
+  };
+}
+
+export function focusOnRoom(
+  scene: Pick<HomeScene, 'levels' | 'bounds'>,
+  room: RoomFloorDescriptor,
+): { show(v: Visibility): Visibility; frame: FrameRequest } {
+  return {
+    show: (v) =>
+      focusVisibility(scene, v, {
+        levelId: room.levelId,
+        ...(room.apartmentId && { apartmentId: room.apartmentId }),
+      }),
+    frame: frameFor(scene, { ...roomFocus(room), exterior: false }),
   };
 }
 

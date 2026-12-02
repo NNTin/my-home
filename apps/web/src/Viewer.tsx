@@ -73,7 +73,7 @@ import { HudCorners, type Surface } from './overlay/HudCorners';
 import { SelectionLabel } from './overlay/SelectionLabel';
 import { SkIconButton } from './hud/SkIconButton';
 import { Minimap } from './walk/Minimap';
-import { openingSides, roomFloorAt, roomFocus } from './placements/rooms';
+import { focusOnRoom, openingSides, roomFloorAt } from './placements/rooms';
 import {
   AddFurniturePanel,
   FurniturePanel,
@@ -795,16 +795,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     selectedRoom !== undefined &&
     visibleScene(scene, visibility).roomFloors.some((r) => r.id === selectedRoom.id);
   const focusRoom = (room: RoomFloorDescriptor) => {
-    setVisibility((v) =>
-      focusVisibility(scene, v, {
-        levelId: room.levelId,
-        ...(room.apartmentId && { apartmentId: room.apartmentId }),
-      }),
-    );
-    setFrame({
-      ...frameFor(scene, { ...roomFocus(room), exterior: false }),
-      key: (frame?.key ?? 0) + 1,
-    });
+    const focused = focusOnRoom(scene, room);
+    setVisibility(focused.show);
+    setFrame({ ...focused.frame, key: (frame?.key ?? 0) + 1 });
   };
   const roomInfo: RoomInfo | undefined = selectedRoom && {
     name: selectedRoom.name,
