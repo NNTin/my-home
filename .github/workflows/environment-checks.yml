@@ -27,8 +27,39 @@ on:
         type: string
 
 jobs:
-  preview:
+  preview-head:
     if: inputs.publish-result == 'success' && inputs.target == 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      current: ${{ steps.head.outputs.current }}
+    steps:
+      - name: Check the current pull request head
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/pull/$PR_NUMBER/head" --jq .object.sha)
+          if [[ ! $head =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::GitHub did not return a commit for pull request #$PR_NUMBER"
+            exit 1
+          fi
+          if [[ $REVISION == "$head" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Preview skipped for $REVISION. Pull request #$PR_NUMBER is now at $head."
+            printf 'Preview skipped. Pull request #%s is now at `%s`.\n' "$PR_NUMBER" "$head" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  preview:
+    needs: preview-head
+    if: needs.preview-head.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -161,7 +192,8 @@ jobs:
           exit "$status"
 
   preview-ready:
-    if: inputs.publish-result == 'success' && inputs.target == 'preview'
+    needs: preview-head
+    if: needs.preview-head.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -275,8 +307,8 @@ jobs:
           retention-days: 14
 
   staging-checks-result:
-    needs: [preview, staging-checks]
-    if: always()
+    needs: [preview-head, preview, staging-checks]
+    if: always() && needs.preview-head.outputs.current != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
