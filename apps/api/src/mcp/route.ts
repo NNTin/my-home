@@ -10,12 +10,14 @@ import { accessOptions, type AccessConfig } from '../routes/access';
 import { publicPath } from '../routes/public-path';
 import { createRegistry, type Tool } from './registry';
 import { mcpServer } from './server';
-import { TOOLS } from './tools';
+import { APP_TOOLS, TOOLS } from './tools';
+import { readViewer } from './viewer';
 
-export type McpConfig = AccessConfig & Pick<Config, 'environmentName' | 'commit'>;
+export type McpConfig = AccessConfig & Pick<Config, 'environmentName' | 'commit' | 'mcpAppEnabled'>;
 
 export interface McpDeps {
   tools?: readonly Tool[];
+  viewer?: () => string | undefined;
   now?: () => Date;
   toolFailed?: (tool: string, error: unknown) => void;
 }
@@ -38,7 +40,13 @@ const isCall = (message: unknown): message is CallMessage => {
 export const mcpRoutes =
   (db: Db, config: McpConfig, deps: McpDeps = {}): FastifyPluginAsync =>
   async (app) => {
-    const registry = createRegistry(deps.tools ?? TOOLS);
+    const viewer = config.mcpAppEnabled ? (deps.viewer ?? readViewer)() : undefined;
+    if (config.mcpAppEnabled && viewer === undefined) {
+      app.log.warn('The MCP App is on but its viewer is not built: show_home is not offered');
+    }
+    const registry = createRegistry(
+      viewer === undefined ? (deps.tools ?? TOOLS) : [...(deps.tools ?? TOOLS), ...APP_TOOLS],
+    );
     const store = accessStore(db, accessOptions(config, deps.now));
     const resource = mcpResource(config);
     const metadata = `${config.publicOrigin}${OAUTH_PATHS.protectedResource}`;
@@ -95,6 +103,7 @@ export const mcpRoutes =
         registry,
         caller,
         config,
+        viewer,
         call: (name, args) =>
           readHome(db, { retentionDays: config.userdataTrashRetentionDays }, (reader) =>
             registry.call(name, args, { reader, caller, environment: config }),

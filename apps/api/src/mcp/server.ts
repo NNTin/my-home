@@ -2,12 +2,16 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
   CallToolRequestSchema,
   ErrorCode,
+  ListResourcesRequestSchema,
+  ListResourceTemplatesRequestSchema,
   ListToolsRequestSchema,
   McpError,
+  ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import type { Config } from '../core/config';
 import type { Principal } from '../core/principal';
 import { ScopeRequired, UnknownTool, type Registry, type ToolResult } from './registry';
+import { isViewerUri, UI_EXTENSION, VIEWER_MIME_TYPE, VIEWER_RESOURCE, VIEWER_UI } from './viewer';
 
 export const SERVER_NAME = 'my-home';
 
@@ -19,23 +23,60 @@ export const INSTRUCTIONS =
   'take limit and cursor and answer nextCursor. Start with get_home, or with search when you know ' +
   'a word but not an id.';
 
+export const APP_INSTRUCTIONS =
+  ' show_home shows the apartment in an interactive 3D viewer, optionally focused on one room.';
+
+const RESOURCE_NOT_FOUND = -32002;
+
 export interface McpServerInput {
   registry: Registry;
   caller: Principal;
   config: Pick<Config, 'environmentName' | 'commit'>;
   call: (name: string, args: unknown) => Promise<ToolResult>;
   failed: (tool: string, error: unknown) => void;
+  viewer?: string | undefined;
 }
 
-export function mcpServer({ registry, caller, config, call, failed }: McpServerInput): Server {
+export function mcpServer({
+  registry,
+  caller,
+  config,
+  call,
+  failed,
+  viewer,
+}: McpServerInput): Server {
   const server = new Server(
     {
       name: SERVER_NAME,
       title: config.environmentName === 'production' ? 'my-home' : 'my-home (staging)',
       version: config.commit ?? 'development',
     },
-    { capabilities: { tools: { listChanged: false } }, instructions: INSTRUCTIONS },
+    {
+      capabilities: {
+        tools: { listChanged: false },
+        ...(viewer !== undefined && {
+          resources: { listChanged: false },
+          extensions: { [UI_EXTENSION]: {} },
+        }),
+      },
+      instructions: viewer === undefined ? INSTRUCTIONS : INSTRUCTIONS + APP_INSTRUCTIONS,
+    },
   );
+  if (viewer !== undefined) {
+    server.setRequestHandler(ListResourcesRequestSchema, () => ({ resources: [VIEWER_RESOURCE] }));
+    server.setRequestHandler(ListResourceTemplatesRequestSchema, () => ({
+      resourceTemplates: [],
+    }));
+    server.setRequestHandler(ReadResourceRequestSchema, (request) => {
+      const { uri } = request.params;
+      if (!isViewerUri(uri)) {
+        throw new McpError(RESOURCE_NOT_FOUND, 'Resource not found', { uri });
+      }
+      return {
+        contents: [{ uri, mimeType: VIEWER_MIME_TYPE, text: viewer, _meta: { ui: VIEWER_UI } }],
+      };
+    });
+  }
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: registry.list(caller) }));
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     try {

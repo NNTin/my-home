@@ -274,3 +274,15 @@ export const SearchInput = PageInput.extend({
   kinds: z.array(SearchKind).min(1).optional().describe('Search only these kinds.'),
 });
 export type SearchInput = z.infer<typeof SearchInput>;
+
+const Named = z.strictObject({ id: Ref, name: z.string() });
+
+export const ShownHome = z.strictObject({
+  home: Named,
+  level: Named,
+  apartment: Named.nullable(),
+  focus: Named.nullable(),
+  rooms: z.array(z.strictObject({ id: Ref, name: z.string(), floorArea: SquareMetres })),
+  message: z.string(),
+});
+export type ShownHome = z.infer<typeof ShownHome>;

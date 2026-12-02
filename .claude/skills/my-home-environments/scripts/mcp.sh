@@ -24,7 +24,9 @@ home:read (POST /api/access/keys), caches it beside the site token (0600) and se
   check    the staging check: the edge lets /api/mcp through for every method (401 or 405, never the
            login's 302), the preflight answers, initialize, tools/list equals the contract golden
            (apps/api/test/__golden__/mcp-tools.json of this checkout, or FILE), get_home answers, and the
-           key is revoked and then refused. The key is revoked also when a step fails or the check
+           key is revoked and then refused. Where the MCP App is on, tools/list equals that golden and
+           mcp-app-tools.json beside it, and resources/read, show_home and get_viewer_scene answer; with
+           MCP_APP=required a tool list without the app fails. The key is revoked also when a step fails or the check
            ends early; its revoked row stays in the AI access list until the api purges it. Prints one line per check (ok, FAIL, skip). While the edge
            still asks for a login on /api/mcp it prints skip and exits 0; with MCP_EDGE=required that fails.
 Exit 0 done, 1 a check failed or an error, 2 usage, 7 the edge asks for a login on /api/mcp, 22 a tool error.
@@ -201,10 +203,41 @@ check() {
   else
     said FAIL 'initialize answers as my-home'
   fi
-  if listed=$(rpc tools/list | jq -S '.tools') && [[ $listed == "$(jq -S 'map(del(.scope))' "$golden")" ]]; then
-    said ok "tools/list is the contract of this commit ($(jq length <<<"$listed") tools)"
+  local app_golden with_app='' has_app=0
+  app_golden="$(dirname "$golden")/mcp-app-tools.json"
+  [[ ! -f $app_golden ]] || with_app=$(jq -S -s 'add | map(del(.scope))' "$golden" "$app_golden")
+  listed=$(rpc tools/list | jq -S '.tools') || listed=''
+  if [[ -n $with_app && $listed == "$with_app" ]]; then
+    has_app=1
+    said ok "tools/list is the contract of this commit with the MCP App ($(jq length <<<"$listed") tools)"
+  elif [[ -n $listed && $listed == "$(jq -S 'map(del(.scope))' "$golden")" ]]; then
+    if [[ ${MCP_APP:-} == required ]]; then
+      said FAIL 'tools/list has the MCP App (it is the contract without show_home: is MCP_APP_ENABLED set, and the viewer in the api image?)'
+    else
+      said ok "tools/list is the contract of this commit ($(jq length <<<"$listed") tools)"
+    fi
   else
     said FAIL 'tools/list is the contract of this commit (it failed, or differs from the golden)'
+  fi
+  if ((has_app)); then
+    if rpc resources/read '{"uri":"ui://my-home/viewer/v1.html"}' |
+      jq -e '.contents[0] | .mimeType == "text/html;profile=mcp-app" and (.text | test("<title>my-home viewer</title>")) and ._meta.ui.csp == {}' >/dev/null; then
+      said ok 'resources/read answers the viewer, with a policy that declares nothing'
+    else
+      said FAIL 'resources/read answers the viewer, with a policy that declares nothing'
+    fi
+    if rpc tools/call '{"name":"show_home","arguments":{}}' |
+      jq -e '.isError != true and (.structuredContent.rooms | length > 0) and .structuredContent.focus == null' >/dev/null; then
+      said ok 'show_home answers the apartment and its rooms'
+    else
+      said FAIL 'show_home answers the apartment and its rooms'
+    fi
+    if rpc tools/call '{"name":"get_viewer_scene","arguments":{}}' |
+      jq -e '.isError != true and .structuredContent.contract == 1 and (.structuredContent.home.rooms | length > 0)' >/dev/null; then
+      said ok 'get_viewer_scene answers the scene of contract 1'
+    else
+      said FAIL 'get_viewer_scene answers the scene of contract 1'
+    fi
   fi
   if rpc tools/call '{"name":"get_home","arguments":{}}' |
     jq -e '.isError != true and (.structuredContent.id | type == "string") and .structuredContent.counts.rooms > 0' >/dev/null; then

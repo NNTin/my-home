@@ -22,15 +22,20 @@ import {
   placements,
 } from '../src/db/userdata-schema';
 
-export async function createTestApp(env: NodeJS.ProcessEnv = {}, deps: AppDeps = {}) {
+export async function createTestApp(
+  env: NodeJS.ProcessEnv = {},
+  deps: AppDeps = {},
+  log?: { write(line: string): void },
+) {
   const config = loadConfig({
+    MCP_APP_ENABLED: 'false',
     ...process.env,
     ...env,
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     PGLITE_DIR: 'memory://',
   });
-  const logger = pino({ level: 'silent' });
+  const logger = log ? pino({ level: 'trace' }, log) : pino({ level: 'silent' });
   const database = createDatabase(config, logger);
   await database.migrate();
   await database.db.delete(homes);

@@ -227,9 +227,17 @@ jobs:
           rpc() { curl -fsS "${auth[@]}" -H 'content-type: application/json' -d "$1" "$base/api/mcp"; }
           rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
             | jq -e '.result.serverInfo.name == "my-home"'
-          rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | jq -e '.result.tools | length == 9'
+          rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | jq -e '.result.tools | length == 11 and (map(select(._meta.ui.resourceUri != null) | .name) == ["show_home"])'
           rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_home","arguments":{}}}' \
             | jq -e '.result.structuredContent | .id == "home" and .counts.rooms == 10'
+          rpc '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"ui://my-home/viewer/v1.html"}}' \
+            | jq -e '.result.contents[0] | .mimeType == "text/html;profile=mcp-app" and ._meta.ui.csp == {}
+                and (.text | length > 500000) and (.text | test("<title>my-home viewer</title>"))'
+          rpc '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"show_home","arguments":{"roomId":"souterrain-kitchen"}}}' \
+            | jq -e '.result.structuredContent | .focus.name == "Kitchen" and (.rooms | length == 8)'
+          rpc '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_viewer_scene","arguments":{}}}' \
+            | jq -e '.result.structuredContent | .contract == 1 and .home.level.id == "souterrain"'
       - name: Smoke test placements
         run: |
           set -euo pipefail
@@ -726,6 +734,7 @@ jobs:
       REVISION: ${{ needs.publish.outputs.revision }}
       SCRIPTS: .claude/skills/my-home-environments/scripts
       MCP_EDGE: required
+      MCP_APP: required
       CHECK_ENV: ${{ needs.publish.outputs.target == 'preview' && 'preview' || 'staging' }}
       PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
     steps:
@@ -792,6 +801,7 @@ jobs:
       REVISION: ${{ needs.publish.outputs.revision }}
       SCRIPTS: .claude/skills/my-home-environments/scripts
       MCP_EDGE: required
+      MCP_APP: required
       TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

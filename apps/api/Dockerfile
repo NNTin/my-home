@@ -19,6 +19,15 @@ COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @my-home/api build
 
+FROM base AS viewer
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+    pnpm install --frozen-lockfile --store-dir /pnpm-store --filter "@my-home/web..."
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY packages/sakuga-vfx packages/sakuga-vfx
+COPY apps/web apps/web
+RUN pnpm --filter @my-home/web build:mcp-app
+
 FROM base AS prod-deps
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     pnpm install --frozen-lockfile --prod --ignore-scripts --store-dir /pnpm-store \
@@ -36,6 +45,7 @@ COPY apps/api/userdata-migrations ./apps/api/userdata-migrations
 COPY apps/api/access-migrations ./apps/api/access-migrations
 COPY data/homes ./data/homes
 COPY --from=build /app/apps/api/dist ./apps/api/dist
+COPY --from=viewer /app/apps/web/mcp-app/dist/viewer.html ./apps/api/mcp-app/viewer.html
 WORKDIR /app/apps/api
 RUN mkdir .data && chown node:node .data
 USER node

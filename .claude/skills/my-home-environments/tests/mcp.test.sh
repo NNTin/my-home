@@ -62,10 +62,15 @@ id=$(jq '.id' <<<"$data")
 [[ $(jq -r '.method' <<<"$data") != "${STUB_BROKEN:-none}" ]] || answer 500 'content-type: application/json' '{}'
 case "$(jq -r '.method' <<<"$data")" in
   initialize) result='{"serverInfo":{"name":"my-home"}}' ;;
-  tools/list) result=$(jq -c '{tools: .}' "$STUB_DIR/tools.json") ;;
+  tools/list) result=$(jq -c '{tools: .}' "${STUB_TOOLS:-$STUB_DIR/tools.json}") ;;
+  resources/read) result="{\"contents\":[{\"mimeType\":\"text/html;profile=mcp-app\",\"text\":\"<html><head><title>${STUB_VIEWER:-my-home viewer}</title></head></html>\",\"_meta\":{\"ui\":{\"csp\":{}}}}]}" ;;
   tools/call)
     if [[ $(jq -r '.params.name' <<<"$data") == get_home ]]; then
       result='{"content":[{"type":"text","text":"{}"}],"structuredContent":{"id":"home","counts":{"rooms":10}}}'
+    elif [[ $(jq -r '.params.name' <<<"$data") == show_home ]]; then
+      result='{"content":[{"type":"text","text":"{}"}],"structuredContent":{"focus":null,"rooms":[{"id":"kitchen"}]}}'
+    elif [[ $(jq -r '.params.name' <<<"$data") == get_viewer_scene ]]; then
+      result='{"content":[{"type":"text","text":"{}"}],"structuredContent":{"contract":1,"home":{"rooms":[{"id":"kitchen"}]}}}'
     elif [[ $(jq -r '.params.name' <<<"$data") == get_room ]]; then
       result='{"content":[{"type":"text","text":"{\"code\":\"not-found\",\"message\":\"Room \\\"x\\\" not found\"}"}],"isError":true}'
     else
@@ -193,6 +198,35 @@ run staging key
 STUB_REVOKE=off run staging revoke
 check 'revoke fails when the api does not confirm' test "$code" -ne 0
 check 'and keeps the key for another try' test -e "$cache"
+
+mkdir "$work/app"
+cp "$work/golden.json" "$work/app/golden.json"
+echo '[{"name":"show_home","title":"Show the home","scope":"home:read","_meta":{"ui":{"resourceUri":"ui://my-home/viewer/v1.html"}}}]' >"$work/app/mcp-app-tools.json"
+jq -s 'add | map(del(.scope))' "$work/app/golden.json" "$work/app/mcp-app-tools.json" >"$work/app/tools.json"
+
+fresh
+STUB_TOOLS="$work/app/tools.json" MCP_APP=required run staging check --golden "$work/app/golden.json"
+check 'with the MCP App listed, the check passes against both goldens' test "$code" -eq 0
+check 'and says the contract has the app' grep -q '^ok    tools/list is the contract of this commit with the MCP App (3 tools)' "$work/out"
+check 'it reads the viewer' grep -q '^ok    resources/read answers the viewer, with a policy that declares nothing' "$work/out"
+check 'calls show_home' grep -q '^ok    show_home answers the apartment and its rooms' "$work/out"
+check 'and the scene' grep -q '^ok    get_viewer_scene answers the scene of contract 1' "$work/out"
+check 'nothing fails or is skipped with the app' test "$(grep -cE '^(FAIL|skip)' "$work/out")" -eq 0
+
+fresh
+STUB_TOOLS="$work/app/tools.json" STUB_VIEWER='another page' run staging check --golden "$work/app/golden.json"
+check 'a resource that is not the viewer fails the check' grep -q '^FAIL  resources/read answers the viewer' "$work/out"
+
+fresh
+run staging check --golden "$work/app/golden.json"
+check 'without the app listed, the check passes where the app is not required' test "$code" -eq 0
+check 'and does not ask for the viewer' test "$(grep -c 'resources/read' "$work/out")" -eq 0
+
+fresh
+MCP_APP=required run staging check --golden "$work/app/golden.json"
+check 'where the app is required, a tool list without it fails' test "$code" -eq 1
+check 'and says what to look at' grep -q '^FAIL  tools/list has the MCP App (it is the contract without show_home' "$work/out"
+check 'the key is revoked after that too' test "$(cat "$work/revoked")" = mhk_key1
 
 fresh
 STUB_EDGE=login run staging check --golden "$work/golden.json"
