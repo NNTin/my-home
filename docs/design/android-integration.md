@@ -6,6 +6,11 @@ This is a design for work that has not been implemented. The owner's decisions b
 the device checks are release gates, not evidence that the proposed integration already works.
 Research date: 2026-11-30. Initial reference device: Samsung Galaxy S23, Android 15.
 
+Extended on 2026-12-02 by two owner decisions: the apps also run Google ML Kit on the phone
+(§ 9a), and the implementation creates the release signing keys and stores them as secrets of the
+existing `staging` and `production` GitHub environments (§ 12). The feasibility flavour and the
+owner-held keys of the first version of this document are gone with the second decision.
+
 ### Product contract
 
 - Ship two independently installed, release-signed APKs, downloaded from the corresponding Tools panel.
@@ -18,12 +23,15 @@ Research date: 2026-11-30. Initial reference device: Samsung Galaxy S23, Android
 - AR photography must preserve alignment and record the pose associated with the captured camera
   frame. A pose-synchronized AR frame is sufficient; full-resolution native stills are used outside AR.
 - Furniture placed in AR can be written to existing placements only through an explicit Save action.
+- Label images and detect and track objects with Google ML Kit, on the phone only. Camera frames and
+  results stay on the phone; a result reaches the server only as a tag or a subject the user accepted
+  on a photo they save.
 - Preserve the current browser viewer, Authentik authorization, GitHub sign-in and photo privacy rules.
 
 ### Selected architecture
 
 Use a **Chrome-backed Trusted Web Activity (TWA), a small Kotlin Android companion, CameraX outside AR,
-and WebXR inside AR**. Reuse the existing Three.js/R3F scene and Sakuga controls. No native AR renderer,
+WebXR inside AR, and ML Kit's bundled on-device models in the companion**. Reuse the existing Three.js/R3F scene and Sakuga controls. No native AR renderer,
 glTF conversion pipeline, native GitHub OAuth client or general web-bundle updater is needed.
 
 The native camera activity uses a small Sakuga web control surface over its CameraX preview. That
@@ -42,6 +50,10 @@ flowchart LR
   TWA -->|user-activated intent| CAM[CameraX activity and Sakuga control surface]
   CAM --> APK
   XR -->|photo bytes and matched pose| APK
+  CAM -->|analysis frames, in memory| ML[ML Kit: labels, objects, tracking]
+  APK -->|stored stills| ML
+  ML -->|results, never frames| CAM
+  ML -->|results over the channel| TWA
 ```
 
 This choice keeps authentication in Chrome and avoids competing camera owners during AR. A hosted
@@ -57,30 +69,33 @@ devices and older browser releases remain unverified, with capability-based fall
 
 ### Environments and release boundary
 
-| Property         | Production                       | Staging                          |
-| ---------------- | -------------------------------- | -------------------------------- |
-| Fixed origin     | `https://home.nntin.xyz`         | `https://home-staging.nntin.xyz` |
-| Application ID   | `xyz.nntin.myhome`               | `xyz.nntin.myhome.staging`       |
-| Launcher name    | my-home                          | my-home Staging                  |
-| Intent scheme    | `myhome`                         | `myhome-staging`                 |
-| Signing identity | Dedicated production release key | Separate staging release key     |
-| Download entry   | `/downloads/android/latest.apk`  | `/downloads/android/latest.apk`  |
+| Property         | Production                      | Staging                          |
+| ---------------- | ------------------------------- | -------------------------------- |
+| Fixed origin     | `https://home.nntin.xyz`        | `https://home-staging.nntin.xyz` |
+| Application ID   | `xyz.nntin.myhome`              | `xyz.nntin.myhome.staging`       |
+| Launcher name    | my-home                         | my-home Staging                  |
+| Intent scheme    | `myhome`                        | `myhome-staging`                 |
+| Signing identity | Production release key          | Separate staging release key     |
+| Key secrets of   | GitHub environment `production` | GitHub environment `staging`     |
+| Release tag      | `android-production-v*`         | `android-staging-v*`             |
+| Download entry   | `/downloads/android/latest.apk` | `/downloads/android/latest.apk`  |
 
-The feasibility slice (§ 15) uses a third flavour that only the owner installs: application ID
-`xyz.nntin.myhome.feasibility`, launcher name "my-home Feasibility", intent scheme
-`myhome-feasibility`, the staging origin, and an owner-held feasibility key with its own statement
-entry. A different signing key under the staging application ID could never update in place to the
-release-signed staging app, so the two never share an ID; both install side by side.
+There is no third flavour. The feasibility slice (§ 15) is the first release of the staging app,
+signed with the staging release key from its first build, so every later staging APK updates it in
+place. A build signed with any other key under the same application ID could never be updated, so
+no such build is ever handed out: pull request CI builds are not installable releases (§ 12).
 
 Use separate icons, storage, channel metadata and verification statements. A build cannot switch its
 origin at runtime. No staging certificate or package is authorized for production. Native releases are
-explicit releases; a PR push continues to update only the shared staging website.
+explicit releases; a pull request still changes only its own preview, and a merge only the websites.
 
 | Change                                                                           | Delivery                                 |
 | -------------------------------------------------------------------------------- | ---------------------------------------- |
 | Web UI, AR logic, catalogue geometry, finishes, control-surface HTML/JS          | Normal web deployment                    |
 | Existing home data or seed                                                       | Existing data PR and deployment workflow |
 | Bridge additions, native camera behavior, permissions, SDK/plugin/security fixes | New APK                                  |
+| ML Kit library or model version                                                  | New APK                                  |
+| Vision suggestions: label allow-list, thresholds, outlines                       | Normal web deployment                    |
 
 New web code discovers native capabilities, supports older APKs, and offers an APK update for missing
 features. New launches and safe reloads fetch the deployed web release. Do not reload during capture,
@@ -98,7 +113,8 @@ Google lists the [Galaxy S23 as supporting ARCore and Depth](https://developers.
 This establishes eligibility, not measured accuracy, throughput or camera-frame resolution. The S23
 checks below must establish those. Automatic room recognition, persistent/cloud anchors, geographic
 location, native stills during AR, background authenticated uploads, notifications, BLE/NFC and biometric
-locking are follow-ups. These exclusions do not remove either required AR experience.
+locking are follow-ups. So are a custom-trained model, live object tracking during AR and any other
+ML Kit feature than the three of § 9a. These exclusions do not remove either required AR experience.
 
 ## Data Model
 
@@ -110,12 +126,13 @@ for native result recovery. Never put image bytes into intents, saved instance s
 
 | Record              | Required content                                                                                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DevicePreferences` | Orientation `system/portrait/landscape`, haptics enabled, export preference                                                                                                    |
+| `DevicePreferences` | Orientation `system/portrait/landscape`, haptics enabled, export preference, live object detection `off/on`                                                                    |
 | `NativeOperation`   | UUID, principal, environment, kind, bounded return route, viewer checkpoint, state, creation time, expiry for unlaunched operations                                            |
 | `CaptureDraft`      | UUID/photo ID, operation ID, home/level/subjects/request, note/tags, captured pose, provenance, model revision, private file handles, byte counts/digests, state, last failure |
 | `FrozenUpload`      | Capture UUID, immutable prepared JPEG and SHA-256, canonical metadata and hash, attempt state, confirmed server receipt                                                        |
 | `WebControlBundle`  | Web release/hash, surface protocol, manifest, verified file hashes, complete/partial state                                                                                     |
 | `ArEditDraft`       | Existing placement ID/version or new type/params, model-space transform, home revision; never a resumable XR anchor                                                            |
+| `CaptureAnalysis`   | Capture UUID, analysed file digest, analyser identifiers, the `VisionResult` (§ 9a); never a frame, crop or thumbnail                                                          |
 
 Ledger states are explicit: `prepared`, `cancelled`, `capturing`, `persisting`, `ready`, `uploading`,
 `auth-required`, `retryable`, `refused`, `conflicted`, `uploaded`, `discarded`, `failed`. A cancelled
@@ -234,8 +251,8 @@ XR coordinates, anchors and alignment are never restored as valid after a new XR
 | [Photo routes](../../apps/api/src/routes/photos.ts), [photo store](../../apps/api/src/db/photos.ts) | Idempotent ingest and additive pose/provenance storage                                                     |
 | Existing scene, catalogue, editor and save queue                                                    | Lazy AR view, reusable geometry/materials, placement validation and existing conflict handling             |
 
-Implement Android code as a separate app component in the monorepo, `apps/android` (Gradle, Kotlin, three
-product flavours: production, staging and feasibility), without a `package.json`, so pnpm, Vite and the web bundle never see it.
+Implement Android code as a separate app component in the monorepo, `apps/android` (Gradle, Kotlin, two
+product flavours: production and staging), without a `package.json`, so pnpm, Vite and the web bundle never see it.
 
 ### 1a. Fit with the current architecture
 
@@ -344,7 +361,7 @@ The signing key has a lifecycle of its own:
 
 - The API reads it from a secret, with its `keyId`; the owner creates one for staging and one for
   production in the infrastructure repository. Each flavour builds in a set of accepted public keys
-  by `keyId`, from an owner-reviewed file of the repository (§ 12).
+  by `keyId`, from a file of the repository (§ 12).
 - Without a configured key, the context answers 200 without `keyId` and signature and without the
   `signedContext` capability. Native code then refuses to bind (`unsupported`) and the page offers
   the normal website features only; the endpoint never answers 500 for a missing key.
@@ -392,16 +409,15 @@ JSON content type. This is a narrow infrastructure exception, not a public API o
 only that environment's release package and signing fingerprint, with both
 `delegate_permission/common.handle_all_urls` and `delegate_permission/common.use_as_origin`.
 [Android verification requirements](https://developer.android.com/training/app-links/configure-assetlinks)
-apply independently to both APKs. The file is not part of the web chart: every same-repo branch
-deploys its own chart to the shared staging, so a branch could drop the file, restore an old
-fingerprint or add one of its own, and Chrome's verification of the staging app would fail in the
-middle of a device run. The independently pinned distribution service of § 12 serves it instead,
+apply independently to both APKs. The file is not part of the web chart: staging runs whichever
+branch or tag was dispatched last, so an older one could drop the file or restore an old
+fingerprint, and Chrome's verification of the staging app would fail in the middle of a device run. The independently pinned distribution service of § 12 serves it instead,
 and the edge routes exactly `/.well-known/assetlinks.json` to that service without forward
-authentication. Its statements come from an owner-reviewed file per environment (package and public
-certificate fingerprints, neither a secret). Production's statements stay empty, and the path answers
-404, until the owner's production release adds the production fingerprint. Staging's statements
-also hold a separate entry for the feasibility flavour's package and key, removed only after the
-owner has uninstalled the feasibility app (§ 15).
+authentication. Its statements come from a file of this repository per environment (package and public
+certificate fingerprints, neither a secret). Both keys exist from the start (§ 12), so both files
+name their package and fingerprint from the first distribution release; a statement authorizes an
+app to open its origin, it publishes no APK. Production serves its file once the owner has routed
+the path there, with the first authorized production release.
 
 Native code validates the exact environment origin before opening a messaging channel. Fix source and
 target origin; verify the channel's initial web message. The page accepts a port only from a top-level
@@ -552,13 +568,15 @@ values, sizes, principal ownership and operation state before use.
 | `haptics.perform`                                                            | Named selection/impact/success/error patterns; respect system and app preferences                  |
 | `files.export`, `files.share`                                                | User-activated Android document picker/MediaStore/ShareSheet for an owned file                     |
 | `device.thermal`                                                             | Current thermal status and capability; no invented headroom when unsupported                       |
+| `vision.capabilities`, `vision.analyze`                                      | On-device labels and objects of an owned capture; results only, never pixels (§ 9a)                |
 
 The `edits.put`, `edits.list`, `edits.get`, `edits.acknowledge` and `edits.discard` methods own durable
 AR edit drafts and their Save command/receipt state. They use the same principal/environment checks;
 updating a preview draft never writes to the server or feeds the existing autosave queue.
 
 Native-only camera-surface methods are `camera.capabilities`, `camera.capture`, `camera.focusAt`,
-`camera.zoom`, `camera.torch`, `camera.exposure`, `camera.close`. Scope them to the active operation.
+`camera.zoom`, `camera.torch`, `camera.exposure`, `camera.close`, and `vision.stream.start` and
+`vision.stream.stop` with their `vision.frame` event (§ 9a). Scope them to the active operation.
 They are not general camera access for arbitrary browser frames.
 
 Messages are asynchronous. Retry a request with the same ID only if its method is idempotent; native
@@ -626,8 +644,8 @@ and avoids depending on a background activity-launch exemption.
 
 ### 6. Native still capture and recovery
 
-Declare only the permissions used by this release: camera and vibration, plus normal network access
-where required by the Android libraries. Use Photo Picker/document APIs without broad media/storage
+Declare only the permissions used by this release: camera and vibration. The app has no network
+permission (§ 9a): Chrome does the viewer's networking. Use Photo Picker/document APIs without broad media/storage
 permission. Do not request microphone, location, notifications, background camera or APK-install
 permission. The APK's native-camera grant and Chrome's per-origin XR/camera grants are independent;
 explain each at its own entry point and never claim one automatically grants the other.
@@ -917,6 +935,235 @@ presence. The [Three.js camera-access example](https://threejs.org/examples/webx
 is a useful independent baseline. The reference S23 must pass AR photography before release. Other
 uncertified configurations may expose placement with photography disabled when camera access is absent.
 
+### 9a. On-device vision with ML Kit
+
+The apps label images, detect objects and track them across camera frames with
+[Google ML Kit](https://developers.google.com/ml-kit), and every inference runs on the phone. The
+three are two ML Kit APIs: [image labeling](https://developers.google.com/ml-kit/vision/image-labeling/android)
+and [object detection and tracking](https://developers.google.com/ml-kit/vision/object-detection/android),
+whose stream mode gives a detected object the same tracking ID from frame to frame. No ML Kit cloud
+API, Firebase ML or other inference service is part of the app.
+
+#### Where inference runs
+
+Inference runs in the Android companion, never in the page: ML Kit is an Android library, and its
+input is a camera frame or a file the companion already owns. The page and the control surface only
+ask for results and draw them.
+
+| Input                                     | Runs in                                         | ML Kit use                                                              | Results go to                                   |
+| ----------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| Live preview of the native camera         | The camera activity, on CameraX analysis frames | Detection in stream mode: several objects, coarse classes, tracking IDs | The control surface, as `vision.frame` events   |
+| A native still or an imported photo       | The companion, from the draft's private file    | Labeling and single-image detection                                     | The TWA page, as the answer to `vision.analyze` |
+| An AR photo (the WebXR camera frame, § 9) | The companion, after the frame's durable commit | The same as a still                                                     | The TWA page, shown in the DOM overlay's review |
+| The live AR view                          | Nowhere                                         | None                                                                    | None                                            |
+
+The live AR view is not analysed. The WebXR session owns the camera while it runs, so CameraX
+cannot deliver analysis frames beside it, and frames sent through the MessagePort in 96 KiB chunks
+cannot hold a frame rate. Tracking therefore exists in the native camera only, and AR offers the
+analysis of a photo taken in it. Live detection during AR is a follow-up that needs its own proof.
+
+The page never sends pixels to be analysed. `vision.analyze` names a capture the principal owns;
+native code reads that file itself. A browser-only photo (taken without the APK) is not analysed.
+
+#### Models: bundled
+
+| API                           | Artifact                              | Model delivery                                            |
+| ----------------------------- | ------------------------------------- | --------------------------------------------------------- |
+| Image labeling, base model    | `com.google.mlkit:image-labeling`     | In the APK                                                |
+| Object detection and tracking | `com.google.mlkit:object-detection`   | In the APK; ML Kit offers this API in no other form       |
+| CameraX to ML Kit             | `androidx.camera:camera-mlkit-vision` | No model; frame hand-over and view-referenced coordinates |
+
+Image labeling also exists as `play-services-mlkit-image-labeling`, whose model Google Play
+services downloads and updates. The bundled form is chosen for both APIs:
+
+- it works at first launch and without a connection, with no download state to explain;
+- the model changes only with the APK, so a result names one analyser version and a web rollback or
+  a Play services update never changes what the phone detects;
+- nothing in the feature then depends on a Play services module being present, or on the network.
+
+The price is APK size, several megabytes per model by ML Kit's own figures. `release.json` already
+records the APK's size, and this document claims no number. A new ML Kit or model version is a new
+APK. A custom-trained model (ML Kit's custom variants of both APIs) is a follow-up: the base
+labeler knows general things such as furniture, not this home's catalogue.
+
+The base detector classifies an object only coarsely (five classes, one of them home goods). The
+finer name of a thing comes from the labeler, run on the still.
+
+#### Results through the bridge
+
+`app.info` advertises `vision` among the method capabilities, with what the installed APK can do:
+`{ labels: 1, objects: 1, stream: 1 }` and the analyser identifiers. Web code offers a vision
+feature only when its capability is present, like every other native feature (§ 13).
+
+| Method or event                             | Channel              | Contract                                                                                                                            |
+| ------------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `vision.capabilities`                       | Both                 | The analysers and their versions, the analysis size, whether the camera can bind a stream                                           |
+| `vision.analyze`                            | TWA page             | Labels and objects of one owned capture; stored as its `CaptureAnalysis`; the same file and analyser answer the stored result again |
+| `vision.stream.start`, `vision.stream.stop` | Control surface only | Bind or unbind the analysis use case of the active camera operation; scoped to that operation like `camera.*`                       |
+| `vision.frame` (event)                      | Control surface only | The complete set of objects of the newest analysed frame; a hint that may be dropped, never a delta                                 |
+
+```ts
+interface VisionAnalyser {
+  library: 'mlkit';
+  labeler: string; // artifact version, e.g. image-labeling 17.x
+  detector: string; // artifact version
+}
+
+interface VisionLabel {
+  index: number; // position in the model's label map: the stable key
+  text: string; // the model's English name, for display
+  confidence: number; // 0..1, as the model reports it
+}
+
+interface VisionObject {
+  trackingId: number | null; // stream mode only; null for a still
+  box: [number, number, number, number]; // left, top, right, bottom
+  labels: VisionLabel[];
+  selected?: true; // the object the user tapped before the shutter
+}
+
+interface VisionResult {
+  captureId: string;
+  analyser: VisionAnalyser;
+  inputSha256: string; // the analysed file
+  imageWidthPx: number;
+  imageHeightPx: number;
+  labels: VisionLabel[]; // of the whole image
+  objects: VisionObject[]; // boxes in pixels of the normalized, upright image
+  elapsedMs: number;
+}
+
+interface VisionFrameEvent {
+  operationId: string;
+  sequence: number;
+  analysedAtMs: number; // elapsedRealtime of the frame's analysis
+  objects: VisionObject[]; // boxes as fractions 0..1 of the preview as the surface shows it
+}
+```
+
+Native code converts a stream box into the preview's own coordinates (rotation, crop and scaling
+of `PreviewView`, the same conversion `camera.focusAt` uses backwards), so the surface draws without
+knowing the sensor. The surface draws only the newest event and nothing older than half a second.
+No frame, crop or thumbnail crosses either channel, in either direction. The schemas live behind
+`@my-home/shared/android` with the other bridge shapes, and bound every list (at most five objects,
+as ML Kit returns, and a fixed number of labels) and every number.
+
+No error code is added: an APK without the feature answers `unsupported`, a second analysis while
+one runs `busy`, a capture of another principal `not-authorized`.
+
+#### What the app does with labels and objects
+
+1. **Live, in the native camera.** The control surface has an **Objects** toggle, off by default
+   and remembered in `DevicePreferences`. When on, each tracked object has a Sakuga outline with
+   its coarse class. The tracking ID keeps an outline, and a selection, on the same object while
+   the phone moves. Tapping an outline focuses and meters on it (`camera.focusAt` at its centre)
+   and selects it as what the photo is of. At the shutter, the selected box is stored with the
+   draft, converted to the still's pixels.
+2. **After a capture** (a native still, an imported photo or an AR photo). Once the draft is
+   `ready`, the page asks for its analysis; "Saved on this phone" never waits for it. The review
+   sheet shows **Suggestions**:
+   - tags, from labels above a confidence threshold;
+   - a catalogue type, where a label maps to one;
+   - subjects: the placements of that type on the photo's level. For an AR photo, whose pose is
+     matched, they are ranked by the ray through the object's box in home coordinates; for a
+     native still, whose position is manual, the list is unranked.
+3. **In AR, Place furniture.** A suggested catalogue type on an AR photo offers to place that type.
+   The catalogue's dimensions stay authoritative: a box sets no size, scale or position.
+
+A suggestion is applied only by the user's tap, and nothing is preselected. An accepted tag is an
+ordinary entry of the photo's `tags`, an accepted subject an ordinary entry of its `subjects`:
+the upload's `meta` has no analysis field, no box and no confidence, so the server contract of
+§ Server additions is unchanged and an older API takes such a photo as it is. Dismissed suggestions
+are draft metadata (`captures.update`) and stay on the phone.
+
+Suggestions come from an allow-list in web code that maps label indices to tags and catalogue
+types; a label outside it is not shown. The list and the thresholds (initially confidence 0.6 and
+at most five tags, design defaults and not measurements) follow web deployments, and a test fails
+when the list names a catalogue type that no longer exists. The list holds furnishings, fixtures
+and rooms only: no label about a person is ever shown, and the app includes no face, pose, text or
+barcode API.
+
+Vision never places, moves or saves anything, never fills a photo request, and never changes the
+house, the seed or the catalogue.
+
+The mapping and the ranking are a module of `outbox`; the outlines are part of the camera-control
+surface, which publishes `data-app-vision` (`off`, `starting`, `running`, `paused`, `unavailable`)
+for its tests.
+
+#### Performance and battery on the S23
+
+Nothing here is measured yet. These are the rules of the implementation; the measure page's
+numbers (§ 14) set the final values.
+
+- The analysis use case is bound only while **Objects** is on. With it off, the camera costs what
+  it costs without ML Kit.
+- Analysis frames are 640 × 480 `YUV_420_888`, handed to ML Kit without a bitmap copy. ML Kit's
+  guidance for a stream is at least 480 × 360, and more pixels cost latency.
+- One frame is in flight at a time, with CameraX's keep-only-latest strategy, and analysis is
+  capped at 10 frames a second by dropping frames. The labeler never runs on the stream.
+- The camera binds preview, still capture and analysis together only if it reports that
+  combination as supported; otherwise `stream` is absent from the capabilities and the still
+  analysis remains.
+- The shutter has priority: the stream pauses from the shutter until the draft is `ready`.
+- Thermal status `moderate` halves the cap; `severe` or above stops the stream and says so
+  (§ 11). In Android's battery saver the toggle starts off for that camera session.
+- The stream stops when the activity stops, and its detector is closed with the activity. A still
+  is analysed from a decode bounded to 1600 px on the long edge, one at a time, off the main
+  thread. There is no service, no background analysis and no wake lock beyond § 7.
+
+No frame rate, latency or battery figure is claimed. If the S23 cannot hold a usable preview with
+the stream on, the cap goes down and the default stays off, and the record says so.
+
+#### Privacy
+
+- **Inference is local.** CI fails on a dependency outside the allowed ML Kit artifacts above: no
+  `play-services-mlkit-*`, Firebase ML or cloud vision client.
+- **The app has no network permission.** ML Kit's library ordinarily reports usage and performance
+  metrics to Google (never images or results). The APK declares no `INTERNET` permission: the
+  viewer's network is Chrome's, and the control surface loads from the app's own asset loader. The
+  build removes the permissions library manifests merge in, and CI reads the merged manifest of
+  each release variant and fails on `INTERNET` or `ACCESS_NETWORK_STATE`. So no code in the app's
+  process can send a frame, a result or a metric. This replaces § 6's "normal network access where
+  required by the Android libraries". The feasibility slice proves on the S23 that the TWA, the
+  channel, the control surface and ML Kit work without the permission. If one of them needs it,
+  this section is revised first: the permission returns, and the transport components of ML Kit's
+  logging are removed from the merged manifest instead, under the same CI check.
+- **Frames** exist in memory for one analysis. They are never written, logged or sent to the page
+  or the surface.
+- **Stream results** live in the control surface's memory and end with the camera. They never
+  enter the ledger.
+- **Still results** are the draft's `CaptureAnalysis`: scoped to the environment and principal,
+  locked on logout, deleted with the draft, and excluded from backup and device transfer like the
+  rest of the ledger.
+- **The server** receives only what the user accepted, as tags and subjects of a photo they save.
+- **Logs and the measure page** carry identifiers, codes, counts and timings, never a label's text
+  or a box.
+
+#### Tests
+
+Offline, in CI:
+
+- Shared fixtures for `VisionResult`, `vision.frame` and the requests, read by TypeScript and
+  Kotlin; a non-finite confidence, a box outside its image, too many objects or labels and an
+  oversized envelope are rejected.
+- Kotlin unit tests against a fake behind the one `Analyser` interface: the mapping from ML Kit's
+  types, the box conversion for all four rotations and a cropped preview, one frame in flight and
+  the cap, the thermal and battery-saver rules, the pause at the shutter, closing with the
+  activity, another principal's capture refused, the stored result answered again.
+- One instrumented test on CI's emulator with the real bundled labeler and detector, on images
+  drawn by the test: both answer a valid result, twice the same for the same input, with the
+  emulator's network off. It asserts no accuracy.
+- The dependency and merged-manifest checks above.
+- Web tests: the allow-list against the catalogue, the ranking with synthetic poses and boxes,
+  accept and dismiss in the review sheet down to the exact frozen `meta`, no vision entry with an
+  APK that lacks the capability, the outlines from `vision.frame` fixtures with a stale event
+  dropped.
+
+On the S23 (owner, § 14): outlines follow at least two pieces of furniture while the phone pans
+and keep their identity; tap to focus; a photo with the stream on; both landscapes and portrait;
+suggestions on a native still and on an AR photo, accepted ones saved and found on the server,
+dismissed ones not; all of it again in flight mode; and the timed run of the measure page.
+
 ### 10. Upload, deduplication and durable acknowledgement
 
 The browser page reads native file chunks and runs the current approved preparation rules: bounded
@@ -1028,18 +1275,21 @@ Use a **dedicated static APK distribution service per environment**, exposed at 
 into a separate OCI image built only during a native release; publish it to the existing GHCR
 infrastructure. Pin its digest in an independent GitOps deployment, outside the frontend/API chart's
 ordinary digest-stamping path. The image's sources and a small chart for it live in this repository,
-code-owned (§ Signing, secrets and CI); routing `/downloads/android/` to it, and the unauthenticated
+(§ Signing, secrets and CI); routing `/downloads/android/` to it, and the unauthenticated
 exception for `/.well-known/assetlinks.json`, are changes to the edge routes and Flux sources of the
 infrastructure repository, which the owner authorizes and applies.
 
-The pin is the owner's. The digest of each environment's distribution image lives in that
-environment's Flux release in the infrastructure repository, and only the owner changes it; nothing
-in this repository and no workflow writes it. Pull request CI can push packages, so the image name
-alone proves nothing: the release workflow attaches a build-provenance attestation to the image, and
-before pinning a digest the owner verifies that its attestation names the release workflow of this
-repository at an `android-v*` tag (`gh attestation verify` with the signer workflow). "Promoting" a
-release means that owner change of the pin; Flux then serves the new image atomically. This avoids a new object-store dependency and prevents a web deployment
-from overwriting or removing the latest signed APK.
+Each environment's Flux release of the distribution service lives in the infrastructure
+repository, and nothing in this repository writes there. Staging follows the newest staging
+distribution release by itself, as the staging website follows its chart, so a staging APK needs no
+step of the owner after the one-time setup. Production is pinned by digest, and only the owner
+changes the pin. Pull request CI can push packages, so an image name alone proves nothing: the
+release workflow attaches a build-provenance attestation to the image, and before pinning a digest
+the owner verifies that its attestation names the release workflow of this repository at an
+`android-production-v*` tag (`gh attestation verify` with the signer workflow). "Promoting" a
+production release means that change of the pin; Flux then serves the new image atomically. This
+avoids a new object-store dependency and prevents a web deployment from overwriting or removing the
+latest signed APK.
 
 The image contains the current and two previous signed APKs plus `release.json`. Versioned filenames
 are immutable while retained. `latest.apk` responds with a same-origin redirect to the exact current
@@ -1063,40 +1313,60 @@ release secrets, never in git, and preserve them for [in-place Android updates](
 
 #### Signing, secrets and CI
 
-The repository is public, and pull request CI runs code from the branch. So:
+The owner decided on 2026-12-02 that the implementation creates the release keys and that the
+release CI reads them from the two existing GitHub environments. So:
 
-- The owner creates both release keys off the repository, keeps their offline backup (a lost key ends
-  in-place updates), and stores each as a secret of its own GitHub environment, `android-staging` and
-  `android-production`, each with the owner as required reviewer. No other job and no repository-wide
-  secret holds a key.
-- An approval gates that a job runs, not what it runs, and branches and tags are pushed by a bot
-  account. So both environments allow deployments only from `android-v*` tags, never from `main` or
-  any branch, and the release workflow has no manual dispatch. A tag ruleset lets only the owner
-  create, move or delete an `android-v*` tag. A tag ruleset cannot require the tagged commit to be on
-  `main`, so the signing job first checks that it is an ancestor of `origin/main` and stops otherwise.
-- Build and signing are separate jobs. The build job has no secret and produces an unsigned APK, since
-  Gradle runs plugin and dependency code. The signing job checks out no build code: it downloads the
-  unsigned artifact, installs one fixed Android build-tools version and verifies its archive's SHA-256
-  before running `apksigner`, verifies the output certificate's fingerprint against the one recorded
-  for that environment, and only then publishes the APK, `release.json` and the distribution image.
-- Every job's steps are code, any workflow on `main` could name an environment, and pull requests
-  reach `main` through the bot. So the owner owns in `CODEOWNERS`, and a `main` ruleset requires a
-  code-owner review for: all of `.github/workflows/**` and `.github/actions/**`; all of `apps/android/**`
-  (the Kotlin that verifies `keyId`, signatures, nonces, origins and file handles, the Gradle build
-  scripts, the version catalogue, the Gradle wrapper with a pinned `distributionSha256Sum`, and Gradle
-  dependency verification metadata); the asset-link statement files and accepted context public keys;
-  the distribution image's sources and chart; and `.github/CODEOWNERS` itself. The bot cannot approve
-  its own change, so every native or workflow pull request waits for the owner's review. Every action
-  the release workflow uses is pinned by full commit SHA. Setting the ruleset is an owner step.
-- Before approving each release, the owner reviews the diff of all those owner-reviewed paths since
-  the last `android-v*` tag.
-- Pull request CI builds and tests every flavour unsigned, or with a throwaway key generated in the
+- Each app has its own key: RSA 4096, a self-signed certificate valid for 30 years whose name
+  holds no place, in one PKCS#12 keystore with its own password. Both were created off the
+  repository, on the machine the implementation runs on, in a directory only its user can read.
+  That copy is the backup: a lost key ends in-place updates, so the owner copies it somewhere
+  offline as well.
+- Each keystore and its password are the secrets `ANDROID_KEYSTORE_BASE64` and
+  `ANDROID_KEYSTORE_PASSWORD` of that app's environment: `staging` for the staging app,
+  `production` for the production app. No repository-wide secret holds a key, and neither
+  environment holds the other's. The certificate fingerprints are public: they are in the
+  statement files (§ 3) and in `release.json`.
+- **What that protects.** These are the environments the website's `deploy` job runs in, unattended,
+  from `main`; they have no required reviewer and no branch rule. A workflow run that names an
+  environment gets its secrets, and a pull request from a branch of this repository runs the
+  workflow files of that branch. The keys are therefore as protected as the right to push to this
+  repository, which the owner and the bot account have; a fork's pull request and Dependabot get no
+  secret. The owner accepted this with the decision. A signing key lets its holder sign an update
+  that a phone with the app would accept if its user installed that file; it holds no credential
+  of the site, since the APK has none (§ 2).
+- **Releases are tags.** `android-staging-v<versionName>` releases the staging app in the `staging`
+  environment, `android-production-v<versionName>` the production app in `production`. The release
+  workflow has no manual dispatch and no other trigger. Its first job stops unless the tagged
+  commit is an ancestor of `origin/main`. The implementation pushes a staging tag after the merge
+  that needs a new APK. Nobody pushes a production tag before the owner has authorized that
+  release.
+- Build and signing are separate jobs. The build job has no secret and no environment, and
+  produces an unsigned APK, since Gradle runs plugin and dependency code. The signing job checks
+  out no build code: it downloads the unsigned artifact, installs one fixed Android build-tools
+  version and verifies its archive's SHA-256 before running `apksigner`, verifies the output
+  certificate's fingerprint against the one recorded for that environment, and only then publishes
+  the APK, `release.json` and the distribution image. The keystore is written to the runner's
+  temporary directory and removed in a step that always runs; no step prints or uploads it.
+- Every action the release workflow uses is pinned by full commit SHA. The Gradle wrapper has a
+  pinned `distributionSha256Sum`, and Gradle's dependency verification metadata is committed.
+- Pull request CI builds and tests both flavours unsigned, or with a throwaway key generated in the
   job; such an APK is never published, offered in Tools or listed in `assetlinks.json`.
 - CI fails on a keystore or key property file in the tree (`*.jks`, `*.keystore`, `*.p12`, signing
   property files), and on a built APK whose resources or build configuration carry anything beyond the
   fixed origin, package, version and protocol: no token, cookie, client secret or agent credential.
-- The production key, the production download image, the production asset-link statements and the
-  production context public keys change only in the owner's authorized production release.
+- The production download image, the production statement file's route and the production context
+  public keys change only in the owner's authorized production release.
+
+Hardening the owner can add at any time; the work needs none of it and waits for none of it:
+
+- a tag ruleset under which only the owner creates, moves or deletes an `android-production-v*`
+  tag, which makes the tag itself the authorization;
+- deployment branch and tag rules on both environments (`main`, the `v*` tags and the Android
+  release tags), so a pull request's branch can no longer name them; a branch dispatched to
+  staging by hand would then need its rule;
+- a `main` ruleset with code-owner review for `.github/workflows/**`, `apps/android/**`, the
+  statement files, the accepted context keys and the distribution image's sources. Every such pull
+  request then waits for the owner.
 
 Tools behavior:
 
@@ -1152,7 +1422,8 @@ no camera frame, photo or screen recording of the home goes into git or GitHub.
 | Authentication         | Staging root redirects anonymously; real S23 GitHub/Authentik login succeeds in Chrome; expired login preserves drafts; account switch hides them, including browser-storage records written on companion loss; a context with a reused or foreign nonce, unknown `keyId` or bad signature is refused; a wrong phone clock does not break binding |
 | Asset links            | Deploying an older or foreign branch to staging leaves `/.well-known/assetlinks.json` unchanged and the staging app verified                                                                                                                                                                                                                      |
 | Download               | Tools uses document navigation; correct MIME/hash/signature/version; no SPA fallback; both apps install together and update in place                                                                                                                                                                                                              |
-| Release integrity      | A job naming an Android environment from `main`, a branch or a tag off `main` gets no key; the pinned distribution digest carries the release workflow's attestation                                                                                                                                                                              |
+| Release integrity      | The release stops for a tag whose commit is not on `main` and for an APK whose certificate is not the environment's recorded fingerprint; the tree holds no keystore; the distribution image carries the release workflow's attestation                                                                                                           |
+| On-device vision       | Fixtures and the fake-analyser tests of § 9a; the real models on CI's emulator with its network off; no network permission in the merged manifest; on the S23, tracking, suggestions and the timed run, also in flight mode                                                                                                                       |
 | Native camera          | Rear camera, supported controls, refusal/revocation, camera already busy, rotation, cancellation and return after Chrome/process reclamation                                                                                                                                                                                                      |
 | AR features            | Both experiences work on S23; required features fail clearly; optional depth/camera access are reported honestly                                                                                                                                                                                                                                  |
 | AR photo               | Saved clean camera image includes real camera pixels, matched view pose/projection and roll; shutter/review leave session/alignment intact                                                                                                                                                                                                        |
@@ -1172,7 +1443,11 @@ do not silently replace it with embedded GitHub login, untracked native-photo po
 Add a lazy `/?android=measure` page producing paste-ready Markdown. It must report actual app/Android/
 Chrome/AR service versions, environment, web commit, protocol/capabilities, permission results, real
 camera-frame and saved-image dimensions, capture/transfer/persist timings, channel reconnect outcomes,
-thermal status and measured moving-frame times. Never print a session token, photo, precise device
+thermal status and measured moving-frame times. For vision it reports the analyser versions, the
+analysis size, the median and 95th-percentile inference time over at least 300 frames, analysed and
+dropped frames, the preview's frame rate with the stream on and off, a still's analysis time, and
+thermal status and battery level at both ends of a five-minute run with the stream on and one with
+it off; it prints counts, never a label or a box. Never print a session token, photo, precise device
 identifier or private file path. Physical alignment checks require user-selected check points and
 report measured residuals with their method; empty observations stay “not measured”.
 
@@ -1184,52 +1459,60 @@ numbers have been measured as part of this document.
 
 ### 15. Implementation order and completion definition
 
-The work lands as five large pull requests. Steps marked **owner** are done by the owner only and are
-never faked, simulated or worked around; a pull request that needs one waits for it.
+The work lands as the pull requests below, one at a time: each is opened from a fresh `main`, has
+its checks green and is merged before the next starts. Steps marked **owner** need the owner's
+phone, the infrastructure repository or a decision. They are never faked, simulated or worked
+around. They are also never waited for: each goes to the owner as a checklist item, and the work
+continues with everything that does not depend on it.
 
-1. **Feasibility slice.** `apps/android` with its three flavours, the TWA launcher and MessagePort channel,
-   the nonce-launched CameraX activity with a minimal ledger, the `native` bridge client, the
-   `android-measure` page with WebXR camera-frame readback under a Sakuga DOM overlay, the Android CI
-   job and the Kotlin comment/format checks. Also the first distribution service: its image and chart
-   serving only the asset-link statements, the owner-reviewed statement files, `CODEOWNERS` for the
-   owner-reviewed paths, and the release workflow that publishes and attests that image from an
-   `android-v*` tag. CI produces the feasibility flavour unsigned. **Owner:** sets the `main`
-   code-owner ruleset, the `android-v*` tag ruleset and the tag-only environment rules; creates a
-   feasibility key off the repository and reviews the statement entry for the feasibility package;
-   tags and approves the first distribution release, verifies its attestation and pins its digest in
-   the infrastructure repository; routes `/.well-known/assetlinks.json` (and later
-   `/downloads/android/`) to the service; signs the unsigned feasibility APK locally with
-   `apksigner`, installs it on the S23 and pastes the measure page's results, including the reconnect
-   after a companion process kill and the edge's answer to an expired API request.
-   The device run follows the merge, on staging. A failing capability revises this specification
-   before step 2.
-2. **Server and web contracts.** `@my-home/shared/android`, the principal in the actor resolver, the
+1. **Android packages and the release pipeline.** `apps/android` with its two flavours, each a TWA
+   launcher fixed to its origin; the Gradle wrapper, version catalogue and dependency
+   verification; the Android CI job (build, lint, unit tests, unsigned); the comment, reference and
+   format checks for Kotlin and Android XML; the check for keystores in the tree and for network
+   permissions in the merged manifest; the release workflow with its separate build and signing
+   jobs; the distribution service's image and chart, serving the statement files with both
+   fingerprints. After the merge, the first staging tag publishes the first signed staging APK as a
+   workflow artifact and the first attested distribution image. **Owner:** deploys the staging
+   distribution service from the infrastructure repository and routes
+   `/.well-known/assetlinks.json` (and `/downloads/android/`) to it; copies the keys offline.
+2. **Feasibility slice.** The MessagePort channel and the `native` bridge client, the
+   nonce-launched CameraX activity with a minimal ledger, a minimal ML Kit stream on its analysis
+   frames, and the `android-measure` page with WebXR camera-frame readback under a Sakuga DOM
+   overlay. A staging tag follows the merge. **Owner:** installs the staging APK on the S23 and
+   pastes the measure page's results: the channel and its app origin, the camera launch and return,
+   the reconnect after a companion process kill, the edge's answer to an expired API request, the
+   XR readback, the app working without a network permission, and ML Kit's timings. A failing
+   capability revises this specification before the pull requests that depend on it.
+3. **Server and web contracts.** `@my-home/shared/android`, the principal in the actor resolver, the
    signed context endpoint, photo ingest and placement command receipts in the write module, roll/projection/
    provenance migrations, `signed-out` in `failureOf`, reconcile-before-retry in the save path, the new
    published states, the neutral sign-in probe, and the document/download link mode. Testable in CI
-   without a device. **Owner:** creates the staging context-signing key secret and reviews the
-   staging accepted-keys file; until then the endpoint answers unsigned and native features stay off.
-3. **Distribution and Tools.** APKs and `release.json` in the distribution image, the separate build
-   and signing jobs, and the Tools download, version and update entries.
-   **Owner:** the staging release key and environment secret; the `/downloads/android/` route;
-   approving the first staging APK release and pinning its attested distribution digest. The
-   release-signed staging app installs beside the feasibility app. Later, the owner exports any
-   feasibility captures they want, uninstalls the feasibility app, and only then removes its
-   statement entry.
-4. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
+   without a device. **Owner:** creates the staging context-signing key secret in the
+   infrastructure repository; its public key goes into the staging accepted-keys file. Until then
+   the endpoint answers unsigned and native features stay off.
+4. **Distribution and Tools.** APKs and `release.json` in the distribution image, and the Tools
+   download, version and update entries. From here a staging tag also updates what Tools offers.
+5. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
    CameraX controls, orientation, review/export/share, haptics, thermal state and every recovery row
    of § 6, with account isolation.
-5. **AR.** The lazy `ar` view, alignment, tracking/reset handling, both experiences, AR photography and
-   AR Save through receipts, with web/API/APK rollback tests.
+6. **On-device vision.** The `vision` methods and schemas, the stream with its outlines and
+   selection in the control surface, the analysis of stills and imported photos, the allow-list and
+   the suggestions in the review sheet, and the tests of § 9a.
+7. **AR.** The lazy `ar` view, alignment, tracking/reset handling, both experiences, AR photography,
+   the analysis and placement suggestion of an AR photo, and AR Save through receipts, with
+   web/API/APK rollback tests.
 
-Then **owner** runs the S23 acceptance matrix on staging and records it, and **owner** creates the
-production APK release key and environment secret, creates the production context-signing key secret
-and puts its public key in the production accepted-keys file, and approves the production release,
-the production asset-link statements and the production distribution image. No pull request changes production on its
+Pull requests 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
+build on what it proves.
+
+Then **owner** runs the S23 acceptance matrix on staging and records it. A production release
+follows only on the owner's authorization: the production context-signing key secret and its
+public key in the production accepted-keys file, the production routes and the pinned production
+distribution image, and the `android-production-v*` tag. No pull request changes production on its
 own, and no store release is part of this work.
 
 The implementation is complete when both APKs are independently installable, Tools serves the matching
 signed artifact, GitHub login works through Authentik, web-only changes—including the native camera's
 web controls—work without a new APK, native photos survive the documented interruptions, AR photographs
 preserve their session and matched pose, and aligned furniture Save uses existing placement/history
-semantics. All release gates need evidence; the specification itself is not that evidence.
+semantics, and labels, objects and tracking work on the phone without a network permission. All release gates need evidence; the specification itself is not that evidence.
