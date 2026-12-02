@@ -5,16 +5,15 @@ import { VIEWER_CONTRACT, ViewerScene } from '@my-home/shared/viewer';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
-import { runRelease } from '../src/db/release';
 import { createRegistry, type ToolDescriptor } from '../src/mcp/registry';
 import { APP_INSTRUCTIONS, INSTRUCTIONS } from '../src/mcp/server';
 import { APP_TOOLS, CAPTURE_TOOLS, TOOLS } from '../src/mcp/tools';
 import { isViewerUri, readViewer, VIEWER_MIME_TYPE, VIEWER_URI } from '../src/mcp/viewer';
 import { CapturedPlan, ShownHome } from '../src/read/shapes';
 import { createTestApp } from './helpers';
+import { keyOf, OWNER, release, speaker, type TestApp } from './mcp-speaker';
 
 const ORIGIN = 'https://home.test';
-const OWNER = { 'x-authentik-username': 'the-owner' };
 const KITCHEN = 'souterrain-kitchen';
 const VIEWER =
   '<!doctype html><html><head><title>my-home viewer</title></head><body></body></html>';
@@ -49,70 +48,6 @@ function keysOf(value: unknown, into = new Set<string>()): Set<string> {
     }
   }
   return into;
-}
-
-interface CallResult {
-  content: { type: string; text: string; data?: string; mimeType?: string }[];
-  structuredContent?: Record<string, unknown>;
-  isError?: boolean;
-}
-
-type TestApp = Awaited<ReturnType<typeof createTestApp>>;
-
-const release = (ctx: TestApp) =>
-  runRelease(
-    ctx.database,
-    {
-      resetPublic: false,
-      allowDatabaseReset: false,
-      homeFiles: undefined,
-      purgeHomes: [],
-      userdataTrashRetentionDays: 30,
-    },
-    { info: () => {}, warn: () => {} },
-  );
-
-async function keyOf(ctx: TestApp) {
-  const response = await ctx.app.inject({
-    method: 'POST',
-    url: '/api/access/keys',
-    headers: OWNER,
-    payload: { name: 'mcp app test', scopes: ['home:read'], expiresIn: 'never' },
-  });
-  expect(response.statusCode, response.body).toBe(201);
-  return (response.json() as { key: string }).key;
-}
-
-function speaker(ctx: () => TestApp, key: () => string) {
-  let id = 0;
-  const post = (body: unknown, token: string | null = key()) =>
-    ctx().app.inject({
-      method: 'POST',
-      url: '/api/mcp',
-      headers: {
-        ...(token === null ? {} : { authorization: `Bearer ${token}` }),
-        'content-type': 'application/json',
-      },
-      payload: body as object,
-    });
-  const rpc = async (method: string, params: unknown = {}) => {
-    const response = await post({ jsonrpc: '2.0', id: ++id, method, params });
-    expect(response.statusCode, response.body).toBe(200);
-    return response.json() as {
-      result?: unknown;
-      error?: { code: number; message: string; data?: unknown };
-    };
-  };
-  const call = async (name: string, args: Record<string, unknown> = {}, meta?: unknown) => {
-    const message = await rpc('tools/call', {
-      name,
-      arguments: args,
-      ...(meta === undefined ? {} : { _meta: meta }),
-    });
-    expect(message.error, JSON.stringify(message.error)).toBeUndefined();
-    return message.result as CallResult;
-  };
-  return { post, rpc, call };
 }
 
 describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
