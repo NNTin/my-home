@@ -415,5 +415,145 @@ for (const device of DEVICES) {
   await context.close();
 }
 
+{
+  const { tools } = await client.rpc('tools/list');
+  const captures = tools.filter((tool) => tool.name.startsWith('capture_'));
+  const named = [...new Set(captures.map((tool) => tool._meta?.ui?.resourceUri))];
+  const [uri] = named;
+  check(
+    'every capture tool names the picture view, which is not the viewer',
+    captures.length > 0 && named.length === 1 && typeof uri === 'string' && uri !== app.uri,
+    `${captures.map((tool) => tool.name).join(', ')} name ${named.join(', ')}`,
+  );
+  const context = await browser.newContext({ viewport: { width: 700, height: 800 } });
+  const page = await context.newPage();
+  const requests = [];
+  const wrong = [];
+  page.on('request', (request) => requests.push(request.url()));
+  page.on('pageerror', (error) => wrong.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') wrong.push(message.text());
+  });
+  try {
+    const read = await client.rpc('resources/read', { uri });
+    const resource = read.contents?.[0] ?? {};
+    check(
+      'resources/read answers the picture view: the same kind of HTML, marked to show pictures',
+      resource.mimeType === VIEWER_TYPE &&
+        /<html\b[^>]*\bdata-view="pictures"/.test(resource.text ?? '') &&
+        JSON.stringify(resource._meta?.ui?.csp) === '{}',
+    );
+    const result = await client.callTool({
+      name: 'capture_top_down',
+      arguments: { roomId: app.room.id, width: 512 },
+    });
+    const [image, text] = result.content ?? [];
+    const stated = result.structuredContent?.images?.[0] ?? {};
+    check(
+      'a capture answers in the shape a client shows: image content with data and a type, then text',
+      result.isError !== true &&
+        result.content?.length === 2 &&
+        image?.type === 'image' &&
+        typeof image.data === 'string' &&
+        image.data.length > 1000 &&
+        image.mimeType === stated.mimeType &&
+        text?.type === 'text' &&
+        result._meta?.['my-home/pictures']?.[0]?.data === image.data &&
+        !JSON.stringify(result.structuredContent).includes(image.data.slice(0, 60)),
+      `${(result.content ?? []).map((c) => `${c.type}${c.mimeType ? ` ${c.mimeType}` : ''}`).join(', ')}`,
+    );
+    await page.setContent(
+      '<!doctype html><html><body style="margin:0"><div id="view"></div></body></html>',
+    );
+    await page.addScriptTag({
+      type: 'module',
+      content: `${hostSource()}\nwindow.myHomeMount = mountHost;`,
+    });
+    await page.waitForFunction(() => typeof window.myHomeMount === 'function');
+    requests.length = 0;
+    await page.evaluate(
+      ({ html, input, result }) => {
+        window.myHome = window.myHomeMount(document.getElementById('view'), {
+          html,
+          input,
+          result,
+          context: {
+            theme: 'light',
+            displayMode: 'inline',
+            availableDisplayModes: ['inline'],
+            platform: 'web',
+            containerDimensions: { maxHeight: 700 },
+          },
+          callTool: () => Promise.reject(new Error('the picture view calls no tool')),
+        });
+      },
+      { html: resource.text, input: { roomId: app.room.id, width: 512 }, result },
+    );
+    const frame = page.frameLocator('iframe');
+    await frame
+      .locator('.mcp-view[data-view="pictures"][data-phase="shown"]')
+      .waitFor({ timeout: TIMEOUT.PAGE });
+    const shot = frame.locator('[data-shot="drawn"]');
+    await shot.waitFor({ timeout: TIMEOUT.REACTS });
+    const drawn = await shot.evaluate((canvas) => {
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let [low, high] = [255, 0];
+      for (let i = 0; i < pixels.length; i += 4) {
+        const light = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+        if (light < low) low = light;
+        if (light > high) high = light;
+      }
+      return {
+        width: canvas.width,
+        height: canvas.height,
+        shown: canvas.getBoundingClientRect().width,
+        spread: (high - low) / 255,
+        label: canvas.getAttribute('aria-label'),
+      };
+    });
+    check(
+      'the picture view shows the picture of the answer: its size, its label, pixels that vary',
+      drawn.width === stated.width &&
+        drawn.height === stated.height &&
+        drawn.shown > 100 &&
+        drawn.spread > 0.5 &&
+        drawn.label === stated.label,
+      `${drawn.width} x ${drawn.height}, shown ${Math.round(drawn.shown)} px wide, "${drawn.label}"`,
+    );
+    check(
+      'it loads no scene and draws no 3D view',
+      (await frame.locator(PICTURE).count()) === 0 &&
+        (await page.evaluate(() => window.myHome.host.modelContext.length)) === 0,
+    );
+    const failing = await client.callTool({
+      name: 'capture_top_down',
+      arguments: { roomId: 'no-such-room' },
+    });
+    await page.evaluate((result) => window.myHome.host.sendResult(result), failing);
+    await frame.locator('.mcp-view[data-phase="problem"]').waitFor({ timeout: TIMEOUT.REACTS });
+    check(
+      "for an answer that is an error it says the tool's sentence, and shows no picture",
+      (await frame.locator('[data-shot]').count()) === 0 &&
+        (await frame.locator('.mcp-status').innerText()).includes('not found'),
+    );
+    await page.evaluate(
+      (answer) =>
+        window.myHome.host.sendResult({
+          ...answer,
+          content: answer.content.filter((block) => block.type !== 'image'),
+        }),
+      result,
+    );
+    await frame.locator('[data-shot="drawn"]').waitFor({ timeout: TIMEOUT.REACTS });
+    check('where a host passes on no image content, it shows the picture of the metadata', true);
+  } catch (error) {
+    check('the picture view shows a capture', false, String(error.message).split('\n')[0]);
+  }
+  const made = requests.filter((url) => !/^(about|data):/.test(url));
+  check('the picture view made no request', made.length === 0, made.slice(0, 3).join(', '));
+  check('the picture view logged no error', wrong.length === 0, wrong.slice(0, 2).join(' | '));
+  await context.close();
+}
+
 await browser.close();
 if (failed > 0) process.exitCode = 1;

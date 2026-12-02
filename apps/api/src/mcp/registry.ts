@@ -1,5 +1,10 @@
 import type { ScopeName } from '@my-home/shared/access';
-import type { Captured, CaptureRequest, ViewerScene } from '@my-home/shared/viewer';
+import {
+  PICTURES_META,
+  type Captured,
+  type CaptureRequest,
+  type ViewerScene,
+} from '@my-home/shared/viewer';
 import { z } from 'zod';
 import type { Config } from '../core/config';
 import { HttpProblem } from '../core/errors';
@@ -88,6 +93,7 @@ export type ToolContent =
 export interface ToolResult {
   content: ToolContent[];
   structuredContent?: Record<string, unknown>;
+  _meta?: Record<string, unknown>;
   isError?: true;
 }
 
@@ -222,16 +228,18 @@ export function createRegistry(tools: readonly Tool[]) {
           'The picture is too large to answer: ask for a smaller one',
         );
       }
+      const pictures = images.map((image) => ({
+        mimeType: image.mimeType,
+        data: image.data.toString('base64'),
+      }));
       return {
         content: [
-          ...images.map((image): ToolContent => ({
-            type: 'image',
-            data: image.data.toString('base64'),
-            mimeType: image.mimeType,
-          })),
+          ...pictures.map((picture): ToolContent => ({ type: 'image', ...picture })),
           { type: 'text', text: JSON.stringify(structured) },
         ],
         structuredContent: structured,
+        ...(tool.ui?.resourceUri !== undefined &&
+          pictures.length > 0 && { _meta: { [PICTURES_META]: pictures } }),
       };
     },
   };

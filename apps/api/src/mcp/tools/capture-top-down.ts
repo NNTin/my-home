@@ -3,6 +3,7 @@ import { rasterize } from '../../photos/draw';
 import { DEFAULT_PLAN_WIDTH, PLAN_WIDTHS, planSvg } from '../../read/plan-drawing';
 import { CapturedPlan } from '../../read/shapes';
 import { defineTool, Pictured } from '../registry';
+import { PICTURE_UI } from '../viewer';
 import { HomeIdInput } from './inputs';
 
 export const DRAWING_LIMIT = { group: 'drawing', perMinute: 30 } as const;
@@ -31,6 +32,7 @@ export const captureTopDown = defineTool({
       .describe(`The long side of the picture in pixels: ${DEFAULT_PLAN_WIDTH} when left out.`),
   }),
   output: CapturedPlan,
+  ui: PICTURE_UI,
   limit: DRAWING_LIMIT,
   async run({ reader }, { homeId, roomId, labels, width }) {
     const drawing = await reader.planDrawing(homeId, { roomId, labels, width });

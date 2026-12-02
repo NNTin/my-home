@@ -7,8 +7,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { createRegistry, type ToolDescriptor } from '../src/mcp/registry';
 import { APP_INSTRUCTIONS, INSTRUCTIONS } from '../src/mcp/server';
-import { APP_TOOLS, CAPTURE_TOOLS, TOOLS } from '../src/mcp/tools';
-import { isViewerUri, readViewer, VIEWER_MIME_TYPE, VIEWER_URI } from '../src/mcp/viewer';
+import { APP_TOOLS, CAPTURE_TOOLS, RENDER_TOOLS, TOOLS } from '../src/mcp/tools';
+import {
+  isPictureUri,
+  isViewerUri,
+  PICTURE_URI,
+  pictureHtml,
+  readViewer,
+  VIEWER_MIME_TYPE,
+  VIEWER_URI,
+} from '../src/mcp/viewer';
 import { CapturedPlan, ShownHome } from '../src/read/shapes';
 import { createTestApp } from './helpers';
 import { keyOf, OWNER, release, speaker, type TestApp } from './mcp-speaker';
@@ -126,17 +134,22 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
         2,
       )}\n`,
     ).toMatchFileSnapshot('./__golden__/mcp-app-tools.json');
-    expect(app[2]!._meta).toBeUndefined();
+    expect(app[2]!._meta).toEqual({ ui: { resourceUri: PICTURE_URI } });
     expect(app[0]!._meta).toEqual({ ui: { resourceUri: VIEWER_URI } });
     expect(app[1]!._meta).toEqual({ ui: { visibility: ['app'] } });
     for (const tool of tools.slice(0, TOOLS.length)) expect(tool._meta).toBeUndefined();
   });
 
-  it('lets only show_home name a resource, and only get_viewer_scene be for the app alone', () => {
+  it('lets show_home name the viewer and a capture tool the picture view, and only get_viewer_scene be for the app alone', () => {
     const all = [...TOOLS, ...APP_TOOLS, ...CAPTURE_TOOLS];
     expect(all.filter((t) => t.ui?.resourceUri !== undefined).map((t) => t.name)).toEqual([
       'show_home',
+      'capture_top_down',
     ]);
+    expect(APP_TOOLS[0]!.ui).toEqual({ resourceUri: VIEWER_URI });
+    for (const tool of [...CAPTURE_TOOLS, ...RENDER_TOOLS]) {
+      expect(tool.ui, tool.name).toEqual({ resourceUri: PICTURE_URI });
+    }
     expect(all.filter((t) => t.ui?.visibility !== undefined).map((t) => t.name)).toEqual([
       'get_viewer_scene',
     ]);
@@ -173,6 +186,63 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect(later.result).toMatchObject({
       contents: [{ uri: 'ui://my-home/viewer/v2.html', text: VIEWER }],
     });
+  });
+
+  it('reads the picture view: the same HTML, marked to show the pictures of an answer', async () => {
+    const { result } = await rpc('resources/read', { uri: PICTURE_URI });
+    const marked = VIEWER.replace('<html>', '<html data-view="pictures">');
+    expect(marked).not.toBe(VIEWER);
+    expect(pictureHtml(VIEWER)).toBe(marked);
+    expect(result).toEqual({
+      contents: [
+        {
+          uri: PICTURE_URI,
+          mimeType: VIEWER_MIME_TYPE,
+          text: marked,
+          _meta: { ui: { csp: {}, prefersBorder: true } },
+        },
+      ],
+    });
+    expect(pictureHtml('<!DOCTYPE html>\n<html lang="en"><body></body></html>')).toBe(
+      '<!DOCTYPE html>\n<html data-view="pictures" lang="en"><body></body></html>',
+    );
+    expect(() => pictureHtml('<body></body>')).toThrow(/no <html>/);
+    expect(isPictureUri('ui://my-home/picture/v2.html')).toBe(true);
+    expect(isPictureUri(VIEWER_URI)).toBe(false);
+    expect(isViewerUri(PICTURE_URI)).toBe(false);
+  });
+
+  it('answers a capture in the shape a client shows: the picture as image content, then the JSON, and the picture view named', async () => {
+    const { tools } = (await rpc('tools/list')).result as { tools: ToolDescriptor[] };
+    expect(tools.find((t) => t.name === 'capture_top_down')!._meta).toEqual({
+      ui: { resourceUri: PICTURE_URI },
+    });
+    const result = (await call('capture_top_down', { width: 512 })) as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(Object.keys(result).sort()).toEqual(['_meta', 'content', 'structuredContent']);
+    expect(result._meta).toEqual({
+      'my-home/pictures': [
+        {
+          mimeType: 'image/png',
+          data: (result.content as { data?: string }[])[0]!.data,
+        },
+      ],
+    });
+    const plain = (await call('get_home')) as unknown as Record<string, unknown>;
+    expect(Object.keys(plain).sort()).toEqual(['content', 'structuredContent']);
+    const content = result.content as Record<string, unknown>[];
+    expect(content.map((block) => Object.keys(block).sort())).toEqual([
+      ['data', 'mimeType', 'type'],
+      ['text', 'type'],
+    ]);
+    expect(content[0]).toMatchObject({ type: 'image', mimeType: 'image/png' });
+    expect(Buffer.from(content[0]!.data as string, 'base64').toString('base64')).toBe(
+      content[0]!.data,
+    );
+    expect(JSON.stringify(result.structuredContent)).not.toContain('base64');
+    expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2000);
   });
 
   it('answers "resource not found" for another address, and 401 without a token', async () => {
@@ -433,7 +503,10 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
       const show = tools.find((t) => t.name === 'show_home')!;
       expect(show._meta).toEqual({ ui: { resourceUri: VIEWER_URI } });
       const { resources } = await client.listResources();
-      expect(resources.map((r) => [r.uri, r.mimeType])).toEqual([[VIEWER_URI, VIEWER_MIME_TYPE]]);
+      expect(resources.map((r) => [r.uri, r.mimeType])).toEqual([
+        [VIEWER_URI, VIEWER_MIME_TYPE],
+        [PICTURE_URI, VIEWER_MIME_TYPE],
+      ]);
       const named = (show._meta as { ui: { resourceUri: string } }).ui.resourceUri;
       const read = await client.readResource({ uri: named });
       expect(read.contents[0]).toMatchObject({ mimeType: VIEWER_MIME_TYPE, text: VIEWER });
@@ -465,6 +538,7 @@ describe('the MCP App switched off, or without its viewer', () => {
       );
       const { tools } = (await rpc('tools/list')).result as { tools: ToolDescriptor[] };
       expect(tools.map((t) => t.name)).toEqual([...TOOLS.map((t) => t.name), ...more]);
+      for (const tool of tools) expect(tool._meta, tool.name).toBeUndefined();
       const initialized = (await rpc('initialize', {
         protocolVersion: '2025-06-18',
         capabilities: {},

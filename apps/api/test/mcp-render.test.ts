@@ -5,6 +5,7 @@ import { loadConfig } from '../src/core/config';
 import { MAX_IMAGE_BYTES, Unavailable, type ToolDescriptor } from '../src/mcp/registry';
 import { createRenderer } from '../src/mcp/render';
 import { RENDER_TOOLS, TOOLS } from '../src/mcp/tools';
+import { PICTURE_URI } from '../src/mcp/viewer';
 import { CapturedPlan, CapturedViews } from '../src/read/shapes';
 import { createTestApp } from './helpers';
 import { keyOf, release, speaker, type TestApp } from './mcp-speaker';
@@ -122,7 +123,7 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
         2,
       )}\n`,
     ).toMatchFileSnapshot('./__golden__/mcp-render-tools.json');
-    for (const tool of listed) expect(tool._meta).toBeUndefined();
+    for (const tool of listed) expect(tool._meta).toEqual({ ui: { resourceUri: PICTURE_URI } });
     expect(RENDER_TOOLS.map((t) => t.scope)).toEqual(Array(4).fill('home:read'));
   });
 

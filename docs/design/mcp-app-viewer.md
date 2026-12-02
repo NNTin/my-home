@@ -656,6 +656,21 @@ All four need `home:read`, are visible to the model, carry no UI resource, and c
   lower quality), one answer at most 1 MB of image bytes. `capture_multiple_angles` has at most 4 images.
 - **Nothing but pixels:** no EXIF, no time, no commit, no host name, no watermark.
 - Whether ChatGPT takes an answer of that size is a question of § 17; the caps go down if it does not.
+- **The person sees a picture in a view, not in the answer's content** (found in the owner's trial). The
+  image content reaches the model. ChatGPT shows the person nothing of it: asked to capture the view and show
+  it, it answered that it had the picture's details and could not display the picture. A host displays only
+  what a UI resource draws. So the capture tools name a UI resource of their own, **the picture view**
+  (`ui://my-home/picture/v1.html`): the same one-file viewer, served with a marker on its `<html>`, which
+  then starts in a pictures mode: no scene, no 3D view, no tool call. It draws the pictures of the tool
+  result it is given, each on a canvas with its label, and says the tool's sentence for an error.
+  - This sets aside "no UI on the data tools" (§ 5) for the capture tools only: showing the picture is what
+    they are called for. `show_home` stays the one tool that opens the 3D viewer.
+  - The pictures travel twice in an answer of a tool with a view: as `image` content, and in the result's
+    `_meta` (`my-home/pictures`), which a host hands to the view and hides from the model. The view takes
+    the content's pictures and the metadata's otherwise. OpenAI's documentation names `_meta` as the part a
+    view gets and says nothing of image content, and no test here can ask ChatGPT; a few tens of kilobytes
+    more per answer buy that certainty.
+  - The server's instructions tell the model that the person sees the picture in that view.
 
 ### 13.6 The render service
 

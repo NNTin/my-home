@@ -143,16 +143,25 @@ pictures of the 3D model:
 | `capture_multiple_angles` | `homeId?`, `roomId?`, `angles?` (2 to 4)     | one picture per corner, 640 × 480, the walls towards each camera lowered       |
 | `capture_selected_object` | `homeId?`, `useId`, `width?`                 | a close-up of one piece: furniture, a fixture, a window or a door              |
 
-- **`show_home` is the one tool with a UI:** its descriptor carries `_meta.ui.resourceUri`,
+- **`show_home` is the one tool that opens the viewer:** its descriptor carries `_meta.ui.resourceUri`,
   `ui://my-home/viewer/v1.html`. `roomId` is an id; an unknown one is `not-found`, a room of a level that is
   not modelled inside is `invalid`.
 - **`get_viewer_scene` is for the viewer** (`_meta.ui.visibility: ["app"]`): the host hides it from the model
   and calls it for the view, with the connection's own token. Both tools need `home:read`.
-- **The viewer is a resource.** The server states the capability `resources` and the extension, lists the one
-  resource and answers `resources/read` with the HTML (`text/html;profile=mcp-app`) and
-  `_meta.ui: { csp: {}, prefersBorder: true }`: nothing is declared, so a host gives the view no network at
-  all. Reading it needs a valid token and no scope. Another address is the protocol's "resource not found"
-  (`-32002`); a later `v<n>` of the viewer's address answers the current HTML.
+- **The viewer is a resource, and so is the picture view.** The server states the capability `resources`
+  and the extension, lists the two resources and answers `resources/read` with the HTML
+  (`text/html;profile=mcp-app`) and `_meta.ui: { csp: {}, prefersBorder: true }`: nothing is declared, so a
+  host gives a view no network at all. Reading one needs a valid token and no scope. Another address is the
+  protocol's "resource not found" (`-32002`); a later `v<n>` of an address answers the current HTML.
+- **The person sees a captured picture in the picture view.** A host gives a tool answer's image content to
+  the model and shows the person nothing of it (ChatGPT said it could not display the picture). So every
+  capture tool names `ui://my-home/picture/v1.html`: the same HTML as the viewer with
+  `data-view="pictures"` on its `<html>`, which then loads no scene and draws no 3D view. It draws each
+  picture of the tool result on a canvas with its label, and for an error says the tool's sentence. An
+  answer of a tool with a view carries its pictures twice: as `image` content, and in the result's `_meta`
+  under `my-home/pictures`, which a host hands to the view and hides from the model; the view takes the
+  content's and otherwise the metadata's. The server's instructions tell the model that the person sees the
+  picture there.
 - **The HTML is one self-contained file** built from the web app's code (`apps/web/src/mcp-app`, the web
   package's script `build:mcp-app`). The api image's build has a stage that builds it and copies it beside the api's
   `dist`, as `mcp-app/viewer.html`; the api reads it once at start. A checkout reads
