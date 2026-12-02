@@ -54,12 +54,12 @@ require_tools jq node
 
 site_curl=${SITE_CURL:-$script_dir/site-curl.sh}
 grant=''
-revoke() {
-  [[ -n $grant ]] || return 0
-  "$site_curl" "$SITE_ENV" "/api/access/grants/$grant/revoke" -X POST >/dev/null ||
-    warn "could not revoke the key of this script on $SITE_HOST: it expires within the hour"
-}
-trap revoke EXIT
+trap '
+  if [[ -n $grant ]]; then
+    "$site_curl" "$SITE_ENV" "/api/access/grants/$grant/revoke" -X POST >/dev/null ||
+      warn "could not revoke the key of this script on $SITE_HOST: it expires within the hour"
+  fi
+' EXIT
 
 made=$("$site_curl" "$SITE_ENV" /api/access/keys -X POST -H 'content-type: application/json' \
   -d '{"name":"mcp-app-host.sh","scopes":["home:read"],"expiresIn":"1h"}') ||

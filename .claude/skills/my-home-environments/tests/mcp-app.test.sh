@@ -133,7 +133,7 @@ cat >"$work/program.mjs" <<'STUB'
 import { appendFileSync, writeFileSync } from 'node:fs';
 const [out, room] = process.argv.slice(2);
 appendFileSync(`${process.env.STUB_DIR}/program`, `${process.env.MCP_KEY} ${process.env.SITE_BASE} [${room}]\n`);
-if (process.env.STUB_PROGRAM === 'fails') process.exit(1);
+if (process.env.STUB_PROGRAM === 'fails') process.exit(7);
 writeFileSync(out, '<html></html>');
 console.log(out);
 STUB
@@ -170,7 +170,7 @@ check 'without --out the page goes to the temp directory' grep -qE "^$work/my-ho
 check 'and without --room the whole apartment is shown' grep -q '\[\]$' "$work/program"
 
 STUB_PROGRAM=fails run staging --out "$work/view.html"
-check 'a failure of the program fails the script' test "$code" -eq 1
+check 'the script preserves the exit status of the program' test "$code" -eq 7
 check 'and the key is revoked all the same' grep -q -- '/api/access/grants/grant-1/revoke -X POST' "$work/site-calls"
 
 repo=$(cd "$scripts/../../../.." && pwd)

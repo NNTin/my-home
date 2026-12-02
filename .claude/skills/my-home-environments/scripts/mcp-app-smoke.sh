@@ -52,12 +52,12 @@ site_curl=${SITE_CURL:-$script_dir/site-curl.sh}
 export MY_HOME_PLAYWRIGHT_DIR=${MY_HOME_PLAYWRIGHT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright}
 
 grant=''
-revoke() {
-  [[ -n $grant ]] || return 0
-  "$site_curl" "$SITE_ENV" "/api/access/grants/$grant/revoke" -X POST >/dev/null ||
-    warn "could not revoke the key of this check on $SITE_HOST: it expires within the hour"
-}
-trap revoke EXIT
+trap '
+  if [[ -n $grant ]]; then
+    "$site_curl" "$SITE_ENV" "/api/access/grants/$grant/revoke" -X POST >/dev/null ||
+      warn "could not revoke the key of this check on $SITE_HOST: it expires within the hour"
+  fi
+' EXIT
 
 made=$("$site_curl" "$SITE_ENV" /api/access/keys -X POST -H 'content-type: application/json' \
   -d '{"name":"mcp-app-smoke.sh","scopes":["home:read"],"expiresIn":"1h"}') ||
