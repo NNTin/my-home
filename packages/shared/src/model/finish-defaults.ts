@@ -8,12 +8,14 @@ import type {
   Room,
   Stair,
 } from './home-model';
+import { customTextureOf, type CustomTexture } from '../finishes/custom-texture';
 import { finishes } from '../finishes/library';
 
 export interface ResolvedFinish {
   finish: string;
   tint: string;
   rotation: 0 | 90;
+  texture?: CustomTexture;
 }
 
 interface Fallback {
@@ -60,10 +62,12 @@ const tintOf = (finish: string) => finishes.get(finish)?.tint ?? '#ffffff';
 
 export function resolveFinish(use: FinishUse | undefined, fallback: Fallback): ResolvedFinish {
   if (use && finishes.get(use.finish)) {
+    const texture = customTextureOf(use);
     return {
       finish: use.finish,
       tint: use.tint ?? tintOf(use.finish),
       rotation: use.rotation ?? 0,
+      ...(texture && { texture }),
     };
   }
   return {

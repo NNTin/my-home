@@ -373,6 +373,8 @@ A **finish use** is:
   "finish": "wood.oak-laminate",
   "tint": "#d9c2a0",
   "rotation": 90,
+  "textureImageId": "ai-<uuid>",
+  "textureMetres": 0.6,
   "source": "estimated-from-photo",
   "photos": ["<photo id>"],
   "note": "Planks run along the long side of the room"
@@ -387,6 +389,9 @@ A **finish use** is:
 | `source`   | Required. `mock` for a placeholder, `estimated-from-photo`, or `measured` when the owner named a product |
 | `photos`   | Ids of photos in the photo store the choice was made from. Never a file name, never an upload            |
 | `note`     | Free text                                                                                                |
+
+`textureImageId` and `textureMetres` are optional and go together: an approved generated texture of the image
+store and the metres one tile of it covers ([below](#a-texture-from-the-image-store)).
 
 | Where           | Field                                                  | Kind of surface            | Default when missing                                                                                                                                    |
 | --------------- | ------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -419,8 +424,33 @@ its source, licence and SHA-256 in [`apps/web/src/finishes/ASSETS.md`](../apps/w
 **Adding a finish** is its own pull request: the definition and its entry in the group's `.about.ts`, then `pnpm finishes:fetch <finish id>` (downloads
 from the CC0 library, checks the provider's checksum, writes the WebP files and the manifest; needs ImageMagick
 with WebP and `unzip`), and a note of which photo ids called for it. `pnpm test` checks the files against the
-manifest and the texture budgets. **No texture is ever made from a photo:** a texture cut from one of the
-owner's photos would put the photo into git.
+manifest and the texture budgets. **No texture made from a photo is ever committed:** a texture cut from one of
+the owner's photos would put the photo into git.
+
+### A texture from the image store
+
+A surface or a piece may show a texture that Codex generated from the owner's photo
+([photos.md](photos.md#generated-images), kind `texture`). The image stays in the environment's image store; git
+holds only its id, and the viewer loads it at runtime.
+
+- **On a surface:** `textureImageId` (`ai-<uuid>`) and `textureMetres` (0.05 to 20: the metres one tile covers,
+  measured on the real photo) on a finish use, wherever a finish use is allowed. `finish` and `tint` stay: they
+  are what is drawn without the texture.
+- **On a piece:** the same two names in the parameters of a placement in the seed, for a type that takes a
+  texture ([catalog.md](catalog.md#a-texture-from-the-image-store)).
+- **Only an approved texture is shown.** The viewer asks `GET /api/generated-images/:id/texture`, which serves
+  the image only while it is of kind `texture`, approved by the owner and not in the trash. Cite only an approved
+  one; name the real photos in `photos` as for every finish.
+- **The fallback is the finish.** While the texture loads, where the environment does not have the image
+  (production before a copy, a local database, the goldens and CI), where it is pending, rejected or in the
+  trash, and offline, the surface shows its `finish` and `tint`. An image the store does not serve is not a
+  failure; one that cannot be fetched is reported like a finish's file.
+- **The texture is drawn as it is:** the tint does not multiply it, it has no relief of its own (the surface is
+  flat) and it takes the roughness and metalness of the `finish`, so choose the finish of the same material.
+  Planks and rows run along the texture's width, as in a library finish; `rotation` turns it on a room's floor.
+- **Size:** a phone draws it at 512 px, a desktop at 1024 px, scaled in the browser.
+- **Other environments** get the image through the copy tool, where it arrives pending until the owner approves
+  it there ([photos.md](photos.md#stores-per-environment-and-the-copy-tool)).
 
 ### Validation beyond the shape
 

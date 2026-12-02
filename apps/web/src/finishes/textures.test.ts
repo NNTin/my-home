@@ -112,7 +112,7 @@ describe('the texture loader', () => {
       expect(texture.repeat.y).toBeCloseTo(-1 / 1.7, 12);
     }
     expect(textures.maps('wood.oak-laminate')).toEqual({ color, normal });
-    expect(events.map((e) => e.map)).toEqual(['color', 'normal']);
+    expect(events.map((e) => 'map' in e && e.map)).toEqual(['color', 'normal']);
     expect(textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 1 });
   });
 

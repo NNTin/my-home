@@ -1159,6 +1159,44 @@ describe('finishes', () => {
     expect(issuesOf(home).map((i) => i.path)).toEqual([`rooms[${index}].finishes.floor.rotation`]);
   });
 
+  it('names a texture of the image store by its ai- id, with the metres one tile covers', () => {
+    const textureImageId = 'ai-11111111-1111-4111-8111-111111111111';
+    const home = realHome();
+    const index = home.rooms.indexOf(souterrainRoom(home));
+    const floor = `rooms[${index}].finishes.floor`;
+    souterrainRoom(home).finishes = {
+      floor: use('wood.oak-laminate', { textureImageId, textureMetres: 0.6 }),
+      walls: use('paint.plain', { textureImageId, textureMetres: 1.2 }),
+    };
+    home.outdoorAreas[0]!.finish = use('paving.concrete-slab', {
+      textureImageId,
+      textureMetres: 2,
+    });
+    expect(HomeModel.safeParse(home).success).toBe(true);
+
+    souterrainRoom(home).finishes = { floor: use('wood.oak-laminate', { textureImageId }) };
+    delete home.outdoorAreas[0]!.finish;
+    expect(issuesOf(home)).toEqual([
+      {
+        path: `${floor}.textureMetres`,
+        message:
+          '"textureImageId" and "textureMetres" go together: the image and the metres one tile covers',
+      },
+    ]);
+    souterrainRoom(home).finishes = { floor: use('wood.oak-laminate', { textureMetres: 0.6 }) };
+    expect(issuesOf(home).map((i) => i.path)).toEqual([`${floor}.textureImageId`]);
+
+    for (const bad of [
+      { textureImageId: 'a85baa60-830f-437c-b403-fd1986a8bb48', textureMetres: 0.6 },
+      { textureImageId: 'floor.webp', textureMetres: 0.6 },
+      { textureImageId, textureMetres: 0 },
+      { textureImageId, textureMetres: 50 },
+    ]) {
+      souterrainRoom(home).finishes = { floor: use('wood.oak-laminate', bad) };
+      expect(issuesOf(home), JSON.stringify(bad)).toHaveLength(1);
+    }
+  });
+
   it('rejects finishes on rooms of the ground floor and the attic', () => {
     const home = realHome();
     for (const id of ['ground-floor-interior', 'first-floor-interior']) {

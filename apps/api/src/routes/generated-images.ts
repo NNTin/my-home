@@ -20,7 +20,7 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
-import { conflict, fails, found, notFound, refused } from '../core/errors';
+import { conflict, fails, found, gone, notFound, refused } from '../core/errors';
 import type { Db } from '../db/types';
 import { generatedImageStore } from '../db/generated-images';
 import { PHOTO_QUALITY, processImage, TEXTURE_QUALITY } from '../photos/image';
@@ -165,6 +165,23 @@ export const generatedImageRoutes =
         },
       );
     }
+
+    app.get(
+      '/generated-images/:id/texture',
+      { schema: { params: GeneratedImageParams } },
+      async (request, reply) => {
+        const texture = await store.texture(request.params.id);
+        if (!texture) {
+          throw gone(
+            `"${request.params.id}" is not an approved texture here: the viewer keeps the surface's finish`,
+          );
+        }
+        const etag = `"${texture.sha256}-texture"`;
+        reply.header('cache-control', 'private, no-cache').header('etag', etag);
+        if (request.headers['if-none-match'] === etag) return reply.code(304).send();
+        return reply.type(texture.contentType).send(texture.data);
+      },
+    );
 
     app.patch(
       '/generated-images/:id',

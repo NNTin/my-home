@@ -7,6 +7,7 @@ import { garden } from './definitions/garden';
 import { gates } from './definitions/gates';
 import { kitchen } from './definitions/kitchen';
 import { windows } from './definitions/windows';
+import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-texture';
 import { partFinishProblem } from '../finishes/library';
 import { TypeId } from './ids';
 import { HexColor } from '../finishes/color';
@@ -96,6 +97,11 @@ export function createCatalog(types: readonly CatalogType[]): Catalog {
     for (const [key, spec] of Object.entries(type.params)) {
       const problem = specProblem(spec);
       if (problem) fail(`parameter "${key}": ${problem}`);
+    }
+    if (type.texture !== undefined) {
+      if (type.texture.trim() === '') fail('"texture" says which surface a custom texture covers');
+      const taken = [TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY].find((key) => key in type.params);
+      if (taken) fail(`parameter "${taken}" is the name of the custom texture's override`);
     }
     const unfit = type.allowance && allowanceProblem(type.allowance, type.placement === 'wall');
     if (unfit) fail(unfit);

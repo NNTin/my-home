@@ -1,10 +1,10 @@
 # AI-generated images: design
 
-This is a design for work that is being implemented in phases (§ 11): Phase 0, the worker skill, the store with
-its api (Phase 1), the script that uploads to it (Phase 2), the library in the app (Phase 3) and the copy tool
-(Phase 5) exist; textures at runtime (Phase 4) do not: they wait for the owner's approval of the rule change in
-§ 6. The owner's decisions in § 1 are settled; everything marked **default** is a
-proposal the implementation may refine. Date: 2026-12-01.
+This is a design for work that was implemented in phases (§ 11), all of which exist: Phase 0, the worker skill,
+the store with its api (Phase 1), the script that uploads to it (Phase 2), the library in the app (Phase 3),
+textures at runtime (Phase 4, after the owner approved the rule change of § 6 on 2026-12-02) and the copy tool
+(Phase 5). The owner's decisions in § 1 are settled; everything marked **default** was a proposal, and § 11 says
+where the implementation differs. Date: 2026-12-01.
 
 ## 1. Goal and decisions
 
@@ -168,6 +168,7 @@ validated on both sides. The image endpoints follow the photo endpoints.
 | `GET /homes/:homeId/generated-images`             | list; filters `kind`, `status`, `source=photo:<id>`, `subject=…`, `since`, `limit`, `offset`  | all          |
 | `GET /generated-images/:id`                       | metadata with resolved sources                                                                | all          |
 | `GET /generated-images/:id/image`, `…/thumbnail`  | the WebP bytes                                                                                | all          |
+| `GET /generated-images/:id/texture`               | the WebP bytes of an approved texture that is not in the trash, else 404 (Phase 4)            | all          |
 | `PATCH /generated-images/:id`                     | note, tags, subjects; `status` only for the owner                                             | agent, owner |
 | `DELETE …`, `POST …/restore`, `POST …/purge`      | the trash, as for photos                                                                      | owner        |
 | `GET /image-generation/limit`                     | `{ provider, blocked, blockedUntil, estimated, message }`                                     | all          |
@@ -305,8 +306,8 @@ flowchart TD
 ## 6. Textures at runtime
 
 A generated texture comes from a photo, and images never go into git. So it stays in the database and the app
-loads it at runtime. That changes the current rule that no texture is made from a photo and that every texture is
-a CC0 file in `apps/web/src/finishes/textures/`.
+loads it at runtime. That changed the rule that no texture is made from a photo and that every texture is
+a CC0 file in `apps/web/src/finishes/textures/`: the owner approved it on 2026-12-02.
 
 ```mermaid
 flowchart LR
@@ -318,7 +319,7 @@ flowchart LR
     T[generated_images<br/>kind texture, approved]
   end
   H --> APP[viewer]
-  APP -->|GET /generated-images/:id/image| T
+  APP -->|GET /generated-images/:id/texture| T
   T -->|200, approved| TEX[custom texture]
   T -->|missing, not approved,<br/>offline, goldens| F
 ```
@@ -329,10 +330,10 @@ flowchart LR
 - The viewer loads it lazily and falls back to the use's normal finish or colour while it loads, when it is
   missing or not approved, offline and in goldens and CI, so renders stay deterministic.
 - Production shows a custom texture only after it was copied there (§ 8).
-- **Rule changes to propose** in the implementation's pull request (the owner decides): in `AGENTS.md`, "Never
-  make a texture from a photo" becomes "Never commit a texture made from a photo: an approved generated texture
-  lives in the image store and is loaded at runtime"; the same correction in `docs/home-model.md` § Finishes and
-  in `my-home-photo-modelling`.
+- **Rule changes**, approved by the owner and made with Phase 4: in `AGENTS.md`, "Never make a texture from a
+  photo" became "Never commit a texture made from a photo: an approved generated texture lives in the image
+  store and is loaded at runtime"; the same correction in `docs/home-model.md` § Finishes and in
+  `my-home-photo-modelling`.
 
 ## 7. Privacy and fidelity
 
@@ -407,9 +408,13 @@ flowchart LR
   images have a list of their own under the photos instead of being mixed into them, and laying a geometry image
   over its photo's view is left out: its lines sit near the photo's edges, not on them (§ 13), so the photo itself
   stays the overlay.
-- **Phase 4** is not built. § 6 changes the rule that no texture is made from a photo (`AGENTS.md`,
-  `docs/home-model.md`), and the owner's decisions record that this change still needs the owner's approval.
-  Until then a generated texture is a reference for choosing and tinting a library finish, as the skill says.
+- **Phase 4** is done: a texture in the viewer is described in
+  [home-model.md](../home-model.md#a-texture-from-the-image-store). It settles § 6 in these points: the names are
+  `textureImageId` and `textureMetres`, on a finish use and in a placement's parameters; a placement takes them
+  only for a type that says which surface the texture covers (the sofa and the rug so far); the viewer does not
+  read the status itself but asks `GET /generated-images/:id/texture`, which serves only an approved texture
+  that is not in the trash, so the rule is the server's; the texture is drawn untinted over the finish, which
+  stays the fallback.
 - **Phase 5** is done: the copy is described in [photos.md](../photos.md#stores-per-environment-and-the-copy-tool).
   Against § 8, a copy does not keep its status: it arrives as pending, because approving is the owner's on every
   environment and the copy runs as an agent. A rejected image is not copied.
@@ -420,13 +425,13 @@ flowchart LR
 
 ## 12. Open points with defaults
 
-| Point                              | Default                              |
-| ---------------------------------- | ------------------------------------ |
-| Reset time when Codex gives none   | now + 1 hour, `estimated`            |
-| Caps                               | 4 per invocation, 20 per 24 hours    |
-| Texture tile size                  | 1024 px, WebP at high quality        |
-| Cleanup structure threshold        | 0.6, from one real pair (Phase 2)    |
-| Field name for a texture reference | `textureImageId`, settled in Phase 4 |
+| Point                              | Default                                |
+| ---------------------------------- | -------------------------------------- |
+| Reset time when Codex gives none   | now + 1 hour, `estimated`              |
+| Caps                               | 4 per invocation, 20 per 24 hours      |
+| Texture tile size                  | 1024 px, WebP at high quality          |
+| Cleanup structure threshold        | 0.6, from one real pair (Phase 2)      |
+| Field name for a texture reference | `textureImageId`, with `textureMetres` |
 
 ## 13. Phase 0 findings
 

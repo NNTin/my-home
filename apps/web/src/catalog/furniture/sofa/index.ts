@@ -1,5 +1,5 @@
 import { FABRIC, LACQUER } from '../../cabinet';
-import { box, colorParam, roundedBox, shade, tilted } from '../../parts';
+import { box, colorParam, roundedBox, shade, textured, tilted } from '../../parts';
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
@@ -20,15 +20,16 @@ export default definePiece({
     const inner = w - 2 * ARM;
     const seats = Math.max(1, Math.round(inner / 0.7));
     const each = inner / seats;
+    const fabric = textured(FABRIC, values);
     const cushion = (center: Part['center'], size: Part['size'], tone = 0) =>
-      roundedBox(center, size, SOFT, shade(color, tone), 'body', FABRIC);
+      roundedBox(center, size, SOFT, shade(color, tone), 'body', fabric);
     const parts: Part[] = [
       box(
         [0, (FOOT + seat - 0.12) / 2, 0],
         [w - 0.04, seat - 0.12 - FOOT, d - 0.04],
         shade(color, -0.2),
         'body',
-        FABRIC,
+        fabric,
       ),
       cushion([0, (FOOT + h) / 2, -d / 2 + BACK / 2], [w, h - FOOT, BACK], -0.15),
     ];

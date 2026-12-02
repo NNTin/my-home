@@ -44,13 +44,13 @@ into a new temp directory (or `--dir`, never inside the repository): convert it
 
 ## Which kind
 
-| You need                                                  | Kind           | What comes back                                                                                                     |
-| --------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| the room, its surfaces and furniture, hidden by mess      | `cleanup`      | the same framing without loose items, people and anything legible                                                   |
-| an object's parts and construction, for a catalogue type  | `perspectives` | one sheet, the object alone, an orthographic view per panel                                                         |
-| a surface's material and pattern, to choose a finish      | `texture`      | a square texture that tiles, evenly lit                                                                             |
-| where the walls, floor, edges and objects are in a photo  | `geometry`     | the photo with planes coloured, edges and corners in white, openings outlined red, furniture orange                 |
-| **a size, a position, or anything a photo does not show** | none           | ask for a photo (`photo-requests.sh`, [workflow](../my-home-photo-modelling/references/workflow.md#photo-requests)) |
+| You need                                                              | Kind           | What comes back                                                                                                     |
+| --------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| the room, its surfaces and furniture, hidden by mess                  | `cleanup`      | the same framing without loose items, people and anything legible                                                   |
+| an object's parts and construction, for a catalogue type              | `perspectives` | one sheet, the object alone, an orthographic view per panel                                                         |
+| a surface's material and pattern, to choose a finish or to show on it | `texture`      | a square texture that tiles, evenly lit                                                                             |
+| where the walls, floor, edges and objects are in a photo              | `geometry`     | the photo with planes coloured, edges and corners in white, openings outlined red, furniture orange                 |
+| **a size, a position, or anything a photo does not show**             | none           | ask for a photo (`photo-requests.sh`, [workflow](../my-home-photo-modelling/references/workflow.md#photo-requests)) |
 
 Ask for an image only when you have looked at the photos and can say what it will settle. A photo that already
 shows the thing clearly needs no image. One image per question: no variants, no second try "to see if it gets
@@ -67,14 +67,34 @@ better", no batch over a room's photos.
   you can confirm in a photo; treat the rest as unknown.
 - **Colour drifts.** A texture came back more saturated than the floor. Tints are measured on the real photo
   (photo-modelling § Finishes from photos).
-- **A texture is a reference only**, for choosing and tinting a library finish. It is never committed and no
-  finish is made from it: AGENTS.md forbids a texture made from a photo. Approved generated textures loaded by the
-  app at runtime are a later phase with its own rule change.
+- **A texture is never committed** and no library finish is made from it: it stays in the image store. It is
+  a reference for choosing a library finish, and once the owner **approved** it, a surface or a piece may show
+  it: see [Using a texture](#using-a-texture).
 - **Pending until the owner approves.** An uploaded image is `pending`; the owner approves or rejects it in the
   app. You may look at a pending image and let it guide where you look in the photos. A value recorded in
   `home.json` or the seed names the real photo ids as its source, and may name an `ai-` id as an aid only when
   that image is `approved` (`list --status approved`).
 - **Cite by id only**: `ai-<uuid>` in a note, an issue, a pull request or a report, never the image.
+
+## Using a texture
+
+The viewer loads an approved texture from the image store at runtime and draws it over the finish
+([home-model.md](../../../docs/home-model.md#a-texture-from-the-image-store)). Git holds only the id.
+
+- **On a surface** (`data/homes/home.json`, by a pull request): add `"textureImageId": "ai-<uuid>"` and
+  `"textureMetres": <metres>` to the finish use. Keep `finish` and `tint` as the best library match: they are
+  what every environment without the image shows, and the texture takes that finish's roughness.
+- **On a piece** (`furniture.sofa`, `furniture.rug`): `PATCH /api/homes/:homeId/placements/:id` on staging with both names in
+  `params`, then export the seed as for every placement.
+- **`textureMetres`** is the real width one tile covers. Measure it on the **real photo**
+  ([measuring.md](../my-home-photo-modelling/references/measuring.md)): the width of the cropped patch, or of the
+  rows the texture shows (a texture of five planks of 19 cm covers 0.95 m). `--metres` stores it with the image;
+  never read a size off the generated image.
+- **Only an approved texture**, `list --kind texture --status approved`. Pending, rejected or in the trash, the
+  viewer shows the finish; so does production until the image was copied there and approved.
+- **Check on staging** after the pull request's deploy that the surface shows the texture. The goldens and CI
+  draw the finish: their database has no image. Rows run along the texture's width; `rotation: 90` turns a
+  room's floor.
 
 ## Getting a good result
 

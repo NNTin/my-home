@@ -3,6 +3,7 @@ import { catalog } from '../catalog/catalog';
 import { TypeId } from '../catalog/ids';
 import { OpeningType } from '../catalog/opening-type';
 import type { CatalogType } from '../catalog/types';
+import { GeneratedImageId, TEXTURE_PAIR_MESSAGE, TextureMetres } from '../finishes/custom-texture';
 import { finishes } from '../finishes/library';
 import { FinishId, type FinishSurface } from '../finishes/types';
 
@@ -82,11 +83,17 @@ export const FinishUse = z
       .regex(/^#[0-9a-f]{6}$/, 'Colours are written as #rrggbb, lower case')
       .optional(),
     rotation: z.union([z.literal(0), z.literal(90)]).optional(),
+    textureImageId: GeneratedImageId.optional(),
+    textureMetres: TextureMetres.optional(),
     source: DimensionSource,
     photos: z.array(Id).max(50).optional(),
     note: z.string().max(500).optional(),
   })
-  .meta({ id: 'FinishUse', description: 'A finish of the library chosen for a surface.' });
+  .meta({
+    id: 'FinishUse',
+    description:
+      'A finish of the library chosen for a surface. "textureImageId" names an approved generated texture of the image store that the viewer loads over it, "textureMetres" the metres one tile covers.',
+  });
 export type FinishUse = z.infer<typeof FinishUse>;
 
 export const FlatRoof = z.strictObject({ type: z.literal('flat') }).meta({ id: 'FlatRoof' });
@@ -829,6 +836,12 @@ function checkFinishes(
     }
     if (use.tint !== undefined && !finish.tintable) {
       issue([...path, 'tint'], `Finish "${finish.id}" cannot be tinted`);
+    }
+    if ((use.textureImageId === undefined) !== (use.textureMetres === undefined)) {
+      issue(
+        [...path, use.textureImageId === undefined ? 'textureImageId' : 'textureMetres'],
+        TEXTURE_PAIR_MESSAGE,
+      );
     }
     if (use.rotation !== undefined && !turns) {
       issue([...path, 'rotation'], 'Only the finish of a room floor can be turned');

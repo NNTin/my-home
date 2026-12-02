@@ -47,7 +47,7 @@ This document is a plan, not a description of the code: nothing in it exists yet
 | An offline Blender pipeline                                 | Dropped (owner's answer 11)                                           |
 | A geographic sun (latitude, date)                           | Never: it is location data. The sun here is a studio light (§6.2)     |
 | Real photos on GitHub or in git                             | Never. Photos stay in the photo store, referenced by id               |
-| Textures made from the owner's photos                       | Never: a texture cut from a photo is photo data in git (§5.6)         |
+| Textures made from the owner's photos                       | Never in git: a texture cut from a photo is photo data (§5.6)         |
 | Baked lightmaps, light probes                               | Not now: every model or seed change would invalidate the bake         |
 | WebGPU for the main viewer                                  | Not now. Only render mode uses WebGPU, in its own canvas (§9)         |
 | Gaussian splats, AI restyling of renders                    | No                                                                    |
@@ -680,8 +680,10 @@ This becomes a section of the `my-home-photo-modelling` skill when step 3 of the
 6. **Unsure:** ask for a photo (`photo-requests.sh`) instead of guessing. Until it arrives the surface keeps its default,
    by leaving the field out or as the default finish with `source: mock` and a note that names the request (D50).
 
-Two rules hold throughout. **Photos are referenced by id and never uploaded or committed.** And **no texture is
-ever made from a photo:** a texture cut from the owner's photo would put the photo into git.
+Two rules hold throughout. **Photos are referenced by id and never uploaded or committed.** And **no texture
+made from a photo is ever committed:** a texture cut from the owner's photo would put the photo into git. Since
+2026-12-02 an approved generated texture may be loaded from the image store at runtime
+([ai-images.md](ai-images.md) § 6).
 
 ### 5.7 Finishes on catalogue pieces
 
@@ -1273,7 +1275,7 @@ where the library lacks one; photo requests where photos do not show a surface.
 - Every souterrain room has floor, walls and ceiling finishes that cite photo ids, or an open photo request
   that says what is missing.
 - The exterior finishes cite photos taken from the garden, patio or street.
-- No photo is uploaded or committed, and no texture comes from a photo.
+- No photo is uploaded or committed, and no committed texture comes from a photo.
 
 ### Step 4. Presentation (M)
 
@@ -1412,7 +1414,7 @@ All seven proposed defaults were accepted.
 | D13  | Stencil caps for sections                                                                                                                                                                  | Independent of overlapping solids, which broke the cheaper trick in the investigation                                                                                                                                                                                                                                                                                  |
 | D14  | Render mode is WebGPU in its own canvas, behind a measured gate                                                                                                                            | The library's WebGL tracer is deprecated; no GPU was available to measure in the investigation                                                                                                                                                                                                                                                                         |
 | D15  | The mesh part for CC0 models is built with the furnishing follow-up                                                                                                                        | No type in this epic needs it                                                                                                                                                                                                                                                                                                                                          |
-| D16  | No texture is ever made from an owner's photo                                                                                                                                              | It would put photo data into git                                                                                                                                                                                                                                                                                                                                       |
+| D16  | No texture from an owner's photo goes to git                                                                                                                                               | It would put photo data into git                                                                                                                                                                                                                                                                                                                                       |
 | D17  | Renders for PRs go to an `assets/render-shots` branch and are linked by commit                                                                                                             | The CLI cannot attach images; the repo already uses this pattern for the references                                                                                                                                                                                                                                                                                    |
 | D18  | Fast and beautiful share one scene: nothing that is part of a shader program differs between tiers                                                                                         | A tier switch or a refined frame must never compile shaders                                                                                                                                                                                                                                                                                                            |
 | D19  | A fixed lamp pool per device (6 on a phone, 12 on a desktop); lamp shadows on desktops only, in both tiers                                                                                 | Stable light counts; a phone's budget of one shadow map                                                                                                                                                                                                                                                                                                                |

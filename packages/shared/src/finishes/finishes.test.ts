@@ -326,6 +326,33 @@ describe('default finishes', () => {
     ).toEqual({ finish: 'tile.light-60', tint: '#ffffff', rotation: 0 });
   });
 
+  it('carries the texture of the image store a use names, and none for half of one', () => {
+    const textureImageId = 'ai-11111111-1111-4111-8111-111111111111';
+    expect(
+      resolveFinish(
+        { finish: 'wood.oak-laminate', textureImageId, textureMetres: 0.6, source: 'measured' },
+        { finish: 'floor.neutral' },
+      ),
+    ).toEqual({
+      finish: 'wood.oak-laminate',
+      tint: finishes.get('wood.oak-laminate')!.tint,
+      rotation: 0,
+      texture: { imageId: textureImageId, metres: 0.6 },
+    });
+    expect(
+      resolveFinish(
+        { finish: 'wood.oak-laminate', textureImageId, source: 'measured' },
+        { finish: 'floor.neutral' },
+      ).texture,
+    ).toBeUndefined();
+    expect(
+      resolveFinish(
+        { finish: 'wood.gone', textureImageId, textureMetres: 0.6, source: 'measured' },
+        { finish: 'floor.neutral' },
+      ).texture,
+    ).toBeUndefined();
+  });
+
   it('falls back to the default for a finish the library does not have', () => {
     expect(
       resolveFinish({ finish: 'wood.gone', source: 'mock' }, { finish: 'floor.neutral' }).finish,

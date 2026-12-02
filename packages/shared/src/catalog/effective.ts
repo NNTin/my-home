@@ -1,5 +1,13 @@
 import { z } from 'zod';
 import { HexColor } from '../finishes/color';
+import {
+  customTextureOf,
+  GeneratedImageId,
+  TEXTURE_IMAGE_ID_KEY,
+  TEXTURE_METRES_KEY,
+  TEXTURE_PAIR_MESSAGE,
+  TextureMetres,
+} from '../finishes/custom-texture';
 import type { ParamSpec, ParamValues } from './params';
 import type { CatalogType } from './types';
 
@@ -27,11 +35,25 @@ export function defaultParams(type: CatalogType): ParamValues {
   return Object.fromEntries(Object.entries(type.params).map(([key, spec]) => [key, spec.default]));
 }
 
+const TEXTURE_KEYS = [TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY] as const;
+
 export function basicOverridesSchema(type: CatalogType): z.ZodType<ParamValues> {
   const shape = Object.fromEntries(
     basicEntries(type).map(([key, spec]) => [key, valueSchema(spec).optional()]),
   );
-  return z.strictObject(shape) as unknown as z.ZodType<ParamValues>;
+  if (type.texture === undefined) return z.strictObject(shape) as unknown as z.ZodType<ParamValues>;
+  return z
+    .strictObject({
+      ...shape,
+      [TEXTURE_IMAGE_ID_KEY]: GeneratedImageId.optional(),
+      [TEXTURE_METRES_KEY]: TextureMetres.optional(),
+    })
+    .superRefine((values: Record<string, unknown>, ctx) => {
+      const missing = TEXTURE_KEYS.filter((key) => values[key] === undefined);
+      if (missing.length === 1) {
+        ctx.addIssue({ code: 'custom', path: [missing[0]!], message: TEXTURE_PAIR_MESSAGE });
+      }
+    }) as unknown as z.ZodType<ParamValues>;
 }
 
 export function effectiveParams(
@@ -43,7 +65,13 @@ export function effectiveParams(
   if (overrides === null || typeof overrides !== 'object' || Array.isArray(overrides)) {
     return { values, ignored };
   }
+  const texture = type.texture === undefined ? undefined : customTextureOf(overrides);
+  if (texture) {
+    values[TEXTURE_IMAGE_ID_KEY] = texture.imageId;
+    values[TEXTURE_METRES_KEY] = texture.metres;
+  }
   for (const [key, value] of Object.entries(overrides)) {
+    if (texture && (key === TEXTURE_IMAGE_ID_KEY || key === TEXTURE_METRES_KEY)) continue;
     const spec = Object.hasOwn(type.params, key) ? type.params[key] : undefined;
     const parsed = spec?.tier === 'basic' ? valueSchema(spec).safeParse(value) : undefined;
     if (parsed?.success) values[key] = parsed.data;

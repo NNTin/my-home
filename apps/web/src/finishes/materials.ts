@@ -1,4 +1,10 @@
-import { deviceHasMap, finishes, type DeviceClass } from '@my-home/shared';
+import {
+  customTextureKey,
+  deviceHasMap,
+  finishes,
+  type CustomTexture,
+  type DeviceClass,
+} from '@my-home/shared';
 import {
   DataTexture,
   DoubleSide,
@@ -9,7 +15,7 @@ import {
   type ColorSpace,
   type Texture,
 } from 'three';
-import type { DrawMaterial } from '../builder/drawList';
+import { materialKey, type DrawMaterial } from '../builder/drawList';
 import type { Glow } from './glow';
 import { SECTION_PLANES } from './planes';
 import { FinishTextures, type TextureEvent } from './textures';
@@ -27,18 +33,13 @@ export const PLACEHOLDERS = {
   roughness: pixel([255, 255, 255, 255], NoColorSpace),
 } as const;
 
-const drawKey = (m: DrawMaterial | undefined) =>
-  [
-    m?.transparent ? 't' : 'o',
-    m?.depthWrite === false ? 'n' : 'w',
-    m?.doubleSided ? '2' : '1',
-  ].join('/');
-
 const SLOT = { color: 'map', normal: 'normalMap', roughness: 'roughnessMap' } as const;
 
 export class FinishMaterials {
   private readonly materials = new Map<string, MeshStandardMaterial[]>();
   private readonly byKey = new Map<string, MeshStandardMaterial>();
+  private readonly customs = new Map<string, MeshStandardMaterial[]>();
+  private readonly covered = new Set<MeshStandardMaterial>();
 
   constructor(readonly textures: FinishTextures) {
     textures.subscribe((event) => this.arrived(event));
@@ -48,13 +49,36 @@ export class FinishMaterials {
     return this.textures.device;
   }
 
-  private arrived({ finish, map, texture }: TextureEvent) {
+  private arrived(event: TextureEvent) {
+    const { texture } = event;
     if (!texture) return;
-    for (const material of this.materials.get(finish) ?? []) material[SLOT[map]] = texture;
+    if ('custom' in event) {
+      for (const material of this.customs.get(event.custom) ?? []) this.cover(material, texture);
+      return;
+    }
+    for (const material of this.materials.get(event.finish) ?? []) {
+      if (!this.covered.has(material)) material[SLOT[event.map]] = texture;
+    }
   }
 
-  material(finishId: string, m?: DrawMaterial, glow?: Glow): MeshStandardMaterial {
-    const key = `${finishId}|${drawKey(m)}|${glow ? `${glow.color}/${glow.intensity}` : ''}`;
+  private cover(material: MeshStandardMaterial, texture: Texture) {
+    this.covered.add(material);
+    material.map = texture;
+    if (material.normalMap) material.normalMap = PLACEHOLDERS.normal;
+    if (material.roughnessMap) material.roughnessMap = PLACEHOLDERS.roughness;
+    if (material.transparent) return;
+    material.vertexColors = false;
+    material.needsUpdate = true;
+  }
+
+  material(
+    finishId: string,
+    m?: DrawMaterial,
+    glow?: Glow,
+    custom?: CustomTexture,
+  ): MeshStandardMaterial {
+    const customKey = custom && customTextureKey(custom);
+    const key = `${finishId}|${materialKey(m)}|${glow ? `${glow.color}/${glow.intensity}` : ''}|${customKey ?? ''}`;
     const found = this.byKey.get(key);
     if (found) return found;
     const finish = finishes.get(finishId);
@@ -64,13 +88,13 @@ export class FinishMaterials {
       transparent: m?.transparent ?? false,
       depthWrite: m?.depthWrite ?? true,
       side: m?.doubleSided ? DoubleSide : FrontSide,
-      roughness: finish?.roughness ?? 1,
-      metalness: finish?.metalness ?? 0,
+      roughness: finish?.roughness ?? m?.roughness ?? 1,
+      metalness: finish?.metalness ?? m?.metalness ?? 0,
       ...(glow && { emissive: glow.color, emissiveIntensity: glow.intensity }),
       clippingPlanes: SECTION_PLANES,
       clipShadows: true,
+      ...((finish?.texture || custom) && { map: maps.color ?? PLACEHOLDERS.color }),
       ...(finish?.texture && {
-        map: maps.color ?? PLACEHOLDERS.color,
         normalMap: maps.normal ?? PLACEHOLDERS.normal,
         ...(deviceHasMap(this.device, 'roughness') && {
           roughnessMap: maps.roughness ?? PLACEHOLDERS.roughness,
@@ -80,6 +104,11 @@ export class FinishMaterials {
     material.name = finishId;
     this.byKey.set(key, material);
     this.materials.set(finishId, [...(this.materials.get(finishId) ?? []), material]);
+    if (custom && customKey) {
+      this.customs.set(customKey, [...(this.customs.get(customKey) ?? []), material]);
+      const texture = this.textures.custom(custom);
+      if (texture) this.cover(material, texture);
+    }
     return material;
   }
 
@@ -87,6 +116,8 @@ export class FinishMaterials {
     for (const material of this.byKey.values()) material.dispose();
     this.byKey.clear();
     this.materials.clear();
+    this.customs.clear();
+    this.covered.clear();
     this.textures.dispose();
   }
 }

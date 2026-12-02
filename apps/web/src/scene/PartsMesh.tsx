@@ -29,14 +29,17 @@ export function PartsMesh({ parts, state }: { parts: readonly Part[]; state?: Pa
   const invalidate = useThree((s) => s.invalidate);
   const materials = frame?.finishes ?? finishMaterials('phone');
   useEffect(() => {
-    const used = meshes.filter((m) => m.finish !== PART_FINISH).map((m) => m.finish);
+    const used = meshes.filter((m) => m.finish !== PART_FINISH || m.texture);
     if (used.length === 0) return;
     if (frame) {
-      for (const finish of used) frame.finishShown(finish);
+      for (const m of used) frame.finishShown(m.finish, m.texture);
       frame.materialsChanged();
       return;
     }
-    for (const finish of used) materials.textures.request(finish);
+    for (const m of used) {
+      materials.textures.request(m.finish);
+      if (m.texture) materials.textures.requestCustom(m.texture);
+    }
     return materials.textures.subscribe(() => invalidate());
   }, [meshes, frame, materials, invalidate]);
   return (
@@ -46,9 +49,9 @@ export function PartsMesh({ parts, state }: { parts: readonly Part[]; state?: Pa
           key={m.key}
           geometry={m.geometry}
           material={
-            m.finish === PART_FINISH
+            m.finish === PART_FINISH && !m.texture
               ? batchMaterial(m.material, glow)
-              : materials.material(m.finish, m.material, glow)
+              : materials.material(m.finish, m.material, glow, m.texture)
           }
           castShadow={m.castShadow}
           receiveShadow={m.receiveShadow}

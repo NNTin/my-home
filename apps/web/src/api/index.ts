@@ -340,6 +340,7 @@ export const generatedImagesApi = {
   purge: (id: string) => request('POST', `${generatedUrl(id)}/purge`, undefined),
   imageUrl: (id: string) => `${generatedUrl(id)}/image`,
   thumbnailUrl: (id: string) => `${generatedUrl(id)}/thumbnail`,
+  textureUrl: (id: string) => `${generatedUrl(id)}/texture`,
 };
 export type GeneratedImagesApi = typeof generatedImagesApi;
 

@@ -56,7 +56,8 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Model only the souterrain apartment inside.
 - Add furniture and fixtures as catalogue types; put their placements, overrides and notes in the seed.
 - Change the house or the seed only by a pull request to `data/homes`.
-- Never make a texture from a photo.
+- Never commit a texture made from a photo: an approved generated texture lives in the image store and is loaded
+  at runtime.
 - Keep every migration compatible with the previous api.
 
 ## Photos and privacy

@@ -1,5 +1,5 @@
 import { FABRIC } from '../../cabinet';
-import { colorParam, slab } from '../../parts';
+import { colorParam, slab, textured } from '../../parts';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
@@ -25,7 +25,7 @@ export default definePiece({
         0.01,
         colorParam(values, 'color'),
         'body',
-        FABRIC,
+        textured(FABRIC, values),
       ),
     ];
   },

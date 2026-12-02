@@ -1,14 +1,11 @@
 import { z } from 'zod';
+import { GeneratedImageId } from '../finishes/custom-texture';
 import { Id } from './home-model';
 import { MAX_PHOTO_NOTE_LENGTH, PhotoImageInfo, PhotoTag } from './photos';
 import { SubjectQuery, SubjectRef, Subjects } from './subjects';
 import { Actor } from './userdata';
 
 const Timestamp = z.iso.datetime({ offset: true });
-
-export const GENERATED_IMAGE_ID =
-  /^ai-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-export const GeneratedImageId = z.string().regex(GENERATED_IMAGE_ID, 'Use "ai-<uuid>"');
 
 export const GeneratedImageKind = z.enum([
   'geometry',

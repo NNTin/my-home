@@ -14,7 +14,7 @@ import { FrameContext as Context, type FrameControl } from './frameControl';
 import { casterBounds } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
-import type { FinishTextures } from '../finishes/textures';
+import { textureFailed, type FinishTextures } from '../finishes/textures';
 
 function texturesLoading(textures: FinishTextures) {
   const { loaded, failed, pending } = textures.counts();
@@ -129,8 +129,9 @@ export function FrameLoop({
         invalidate();
       },
       finishes: finishSet,
-      finishShown(finish) {
+      finishShown(finish, texture) {
         finishSet.textures.request(finish);
+        if (texture) finishSet.textures.requestCustom(texture);
         governor.setMoving('textures', finishSet.textures.pending > 0);
       },
       cameraJumped() {
@@ -152,7 +153,7 @@ export function FrameLoop({
     const textures = finishSet.textures;
     governor.setMoving('textures', textures.pending > 0);
     const off = textures.subscribe((event) => {
-      if (!event.texture && !textureNoticed.current) {
+      if (textureFailed(event) && !textureNoticed.current) {
         textureNoticed.current = true;
         notice.current?.(TEXTURE_FAILED);
       }

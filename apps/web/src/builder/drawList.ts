@@ -1,8 +1,10 @@
 import {
   CUT_FINISH,
+  customTextureKey,
   finishes,
   resolveFinish,
   TERRAIN_FINISH,
+  type CustomTexture,
   type ResolvedFinish,
 } from '@my-home/shared';
 import type { Part } from '../catalog/types';
@@ -61,6 +63,7 @@ export interface DrawItem {
   matrix: Matrix;
   finish: string;
   tint: string;
+  texture?: CustomTexture;
   uv?: UvFrame;
   material?: DrawMaterial;
   castShadow: boolean;
@@ -160,6 +163,7 @@ const solid = (
   matrix,
   finish: finish.finish,
   tint: finish.tint,
+  ...(finish.texture && { texture: finish.texture }),
   castShadow: true,
   receiveShadow: true,
   closed: true,
@@ -235,6 +239,7 @@ const surfaceItem = (common: Common, s: Surface, finish: ResolvedFinish): DrawIt
   matrix: transform([0, s.y, 0], 0, -Math.PI / 2),
   finish: finish.finish,
   tint: finish.tint,
+  ...(finish.texture && { texture: finish.texture }),
   ...(finish.rotation === 90 && { uv: QUARTER_TURN }),
   material: { doubleSided: true },
   castShadow: false,
@@ -297,7 +302,13 @@ export function partItems(
   matrix: Matrix = IDENTITY,
 ): DrawItem[] {
   return parts.map((part, i): DrawItem => {
-    const { castShadow = true, receiveShadow = true, finish, ...material } = part.material ?? {};
+    const {
+      castShadow = true,
+      receiveShadow = true,
+      finish,
+      texture,
+      ...material
+    } = part.material ?? {};
     const named = finish === undefined ? undefined : finishes.get(finish);
     if (named) {
       delete material.roughness;
@@ -318,6 +329,7 @@ export function partItems(
       matrix: matrix === IDENTITY ? local : multiply(matrix, local),
       finish: named ? named.id : PART_FINISH,
       tint: named && !named.tintable ? named.tint : part.color,
+      ...(texture && { texture }),
       ...(Object.keys(settings).length > 0 && { material: settings }),
       castShadow,
       receiveShadow,
@@ -593,4 +605,5 @@ export const batchKey = (item: DrawItem): string =>
     materialKey(item.material),
     item.castShadow ? 'c' : '-',
     item.receiveShadow ? 'r' : '-',
+    ...(item.texture ? [customTextureKey(item.texture)] : []),
   ].join('|');

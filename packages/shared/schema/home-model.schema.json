@@ -648,6 +648,15 @@
             }
           ]
         },
+        "textureImageId": {
+          "type": "string",
+          "pattern": "^ai-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "textureMetres": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 20
+        },
         "source": {
           "$ref": "#/$defs/DimensionSource"
         },
@@ -665,7 +674,7 @@
       },
       "required": ["finish", "source"],
       "additionalProperties": false,
-      "description": "A finish of the library chosen for a surface."
+      "description": "A finish of the library chosen for a surface. \"textureImageId\" names an approved generated texture of the image store that the viewer loads over it, \"textureMetres\" the metres one tile covers."
     },
     "FinishId": {
       "type": "string",

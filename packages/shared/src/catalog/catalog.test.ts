@@ -436,6 +436,58 @@ describe('catalog', () => {
     expect(basicOverridesSchema(shelf).safeParse({ finish: 'cut.dark' }).success).toBe(false);
   });
 
+  it('lets a placement of a type that takes one name a texture of the image store', () => {
+    const texture = {
+      textureImageId: 'ai-11111111-1111-4111-8111-111111111111',
+      textureMetres: 0.4,
+    };
+    const taking = catalog.types.filter((t) => t.texture !== undefined).map((t) => t.id);
+    expect(taking).toEqual(['furniture.sofa', 'furniture.rug']);
+    const rug = type('furniture.rug');
+    expect(defaultParams(rug)).not.toHaveProperty('textureImageId');
+    expect(basicOverridesSchema(rug).parse({ color: '#aa0000', ...texture })).toEqual({
+      color: '#aa0000',
+      ...texture,
+    });
+    expect(effectiveParams(rug, texture)).toMatchObject({ values: texture, ignored: [] });
+
+    const half = basicOverridesSchema(rug).safeParse({ textureImageId: texture.textureImageId });
+    expect(half.success).toBe(false);
+    expect(formatIssues(half.error!)).toEqual([
+      {
+        path: 'textureMetres',
+        message:
+          '"textureImageId" and "textureMetres" go together: the image and the metres one tile covers',
+      },
+    ]);
+    expect(effectiveParams(rug, { textureImageId: texture.textureImageId })).toMatchObject({
+      ignored: ['textureImageId'],
+    });
+    expect(
+      effectiveParams(rug, { ...texture, textureImageId: 'a-photo' }).values,
+    ).not.toHaveProperty('textureImageId');
+    expect(basicOverridesSchema(rug).safeParse({ ...texture, textureMetres: 0 }).success).toBe(
+      false,
+    );
+
+    const bed = type('furniture.bed');
+    expect(basicOverridesSchema(bed).safeParse(texture).success).toBe(false);
+    expect(effectiveParams(bed, texture)).toMatchObject({
+      ignored: ['textureImageId', 'textureMetres'],
+    });
+    expect(effectiveParams(bed, texture).values).not.toHaveProperty('textureImageId');
+  });
+
+  it('refuses a type whose texture names no surface or whose parameter takes its name', () => {
+    const rug = type('furniture.rug');
+    expect(() => createCatalog([{ ...rug, texture: ' ' }])).toThrow(
+      /"texture" says which surface a custom texture covers/,
+    );
+    expect(() =>
+      createCatalog([{ ...rug, params: { ...rug.params, textureMetres: rug.params.width! } }]),
+    ).toThrow(/parameter "textureMetres" is the name of the custom texture's override/);
+  });
+
   it('gives the wall windows a shutter and a curtain, both off by default', () => {
     for (const id of ['window.casement', 'window.tilt-turn']) {
       const defaults = defaultParams(type(id));

@@ -4,7 +4,7 @@
      in packages/shared/src/finishes/. Do not edit by hand. -->
 
 Every texture file of the finish library (`docs/home-model.md` § Finishes), with where it comes
-from. All of them are CC0 (public domain) textures from CC0 libraries. No texture is ever made
+from. All of them are CC0 (public domain) textures from CC0 libraries. No file here is ever made
 from one of the owner's photos.
 
 | Device  | Fetches                            | Files | Download | Memory on the GPU |
