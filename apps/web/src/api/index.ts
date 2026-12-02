@@ -35,6 +35,7 @@ import {
   type UpdatePhotoBody,
   type UpdatePlacementBody,
 } from '@my-home/shared';
+import { ACCESS_STATUS_PATH, AccessStatus } from '@my-home/shared/access-status';
 
 interface Schema<T> {
   parse(value: unknown): T;
@@ -97,7 +98,7 @@ async function jsonIfItIsOne(res: Response): Promise<unknown> {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   url: string,
   schema: Schema<T> | undefined,
@@ -130,6 +131,11 @@ export const fetchHomes = (signal?: AbortSignal): Promise<ListHomesResponse> =>
 
 export const fetchHome = (id: string, signal?: AbortSignal): Promise<HomeModel> =>
   request('GET', homeUrl(id), HomeModel, { signal });
+
+export const accessStatusApi = {
+  get: (signal?: AbortSignal): Promise<AccessStatus> =>
+    request('GET', ACCESS_STATUS_PATH, AccessStatus, { signal }),
+};
 
 export const catalogApi = {
   usage: (signal?: AbortSignal) =>

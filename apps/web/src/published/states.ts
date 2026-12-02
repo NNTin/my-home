@@ -18,6 +18,7 @@ export const LAZY_CHUNKS = [
   'catalog-page',
   'hud-measure',
   'piece-page',
+  'connect-page',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

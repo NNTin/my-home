@@ -16,7 +16,7 @@ export const packages = [
       ['overlay'],
       ['scene'],
       ['views'],
-      ['render-mode', 'catalog-page', 'hud-measure'],
+      ['render-mode', 'catalog-page', 'hud-measure', 'connect-page'],
       ['piece-page'],
       ['(root)'],
     ],
@@ -28,6 +28,7 @@ export const packages = [
       'catalog-page/CatalogPage',
       'hud-measure/hud-measure',
       'piece-page/PiecePage',
+      'connect-page/ConnectPage',
     ],
   },
   {
@@ -52,6 +53,7 @@ export const packages = [
 export const sharedEntries = [
   '@my-home/shared',
   '@my-home/shared/access',
+  '@my-home/shared/access-status',
   '@my-home/shared/finish-listing',
 ];
 

@@ -542,6 +542,35 @@ class FallbackSheet extends HTMLElement {
   }
 }
 
+class FallbackStepper extends HTMLElement {
+  static observedAttributes = ['step', 'total', 'label'];
+  get total() {
+    return Math.max(1, parseInt(this.getAttribute('total') ?? '', 10) || 1);
+  }
+  set total(v: number) {
+    this.setAttribute('total', String(v));
+  }
+  get step() {
+    return Math.max(1, Math.min(this.total, parseInt(this.getAttribute('step') ?? '', 10) || 1));
+  }
+  set step(v: number) {
+    this.setAttribute('step', String(v));
+  }
+  connectedCallback() {
+    this.dataset.fallback = '';
+    this.setAttribute('role', 'status');
+    this.sync();
+  }
+  attributeChangedCallback() {
+    if (this.isConnected) this.sync();
+  }
+  private sync() {
+    this.textContent = (this.getAttribute('label') ?? 'Step {n} of {total}')
+      .replace('{n}', String(this.step))
+      .replace('{total}', String(this.total));
+  }
+}
+
 export const FALLBACKS: Record<string, CustomElementConstructor> = {
   'sakuga-button': FallbackButton,
   'sakuga-toggle': FallbackToggle,
@@ -561,6 +590,7 @@ export const FALLBACKS: Record<string, CustomElementConstructor> = {
   'sakuga-map': FallbackMap,
   'sakuga-pad': FallbackPad,
   'sakuga-shutter': FallbackShutter,
+  'sakuga-stepper': FallbackStepper,
 };
 
 export function installFallback(registry: CustomElementRegistry = customElements): string[] {

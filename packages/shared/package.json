@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./access": "./src/access/index.ts",
+    "./access-status": "./src/access/status.ts",
     "./finish-listing": "./src/finishes/listing.ts"
   },
   "scripts": {

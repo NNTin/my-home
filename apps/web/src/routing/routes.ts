@@ -4,6 +4,8 @@ export type Route =
   | { page: 'viewer' }
   | { page: 'catalog' }
   | { page: 'piece'; kind: CatalogKind; typeId: TypeId }
+  | { page: 'connect' }
+  | { page: 'connect-allow' }
   | { page: 'not-found' };
 
 const notFound: Route = { page: 'not-found' };
@@ -20,6 +22,10 @@ export function parseRoute(pathname: string): Route {
   if (pathname === '' || pathname === '/') return { page: 'viewer' };
   const path = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   const parts = path.split('/').slice(1);
+  if (parts[0] === 'connect') {
+    if (parts.length === 1) return { page: 'connect' };
+    return parts.length === 2 && parts[1] === 'allow' ? { page: 'connect-allow' } : notFound;
+  }
   if (parts[0] !== 'catalog') return notFound;
   if (parts.length === 1) return { page: 'catalog' };
   if (parts.length !== 3) return notFound;
@@ -39,6 +45,10 @@ export function pathOf(route: Route): string {
       return '/';
     case 'catalog':
       return '/catalog';
+    case 'connect':
+      return '/connect';
+    case 'connect-allow':
+      return '/connect/allow';
     case 'piece':
       return `/catalog/${route.kind}/${encodeURIComponent(route.typeId)}`;
   }
