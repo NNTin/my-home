@@ -125,6 +125,48 @@ describe('the wall heights of the apartment focus', () => {
   });
 });
 
+describe('the wall heights for another camera side', () => {
+  it('lowers the outer walls that face that side, and the opposite side lowers the others', () => {
+    const outer = model.walls.filter((w) => w.levelId === LEVEL && w.kind === 'exterior');
+    const lowered = (side: [number, number]) =>
+      new Set(
+        outer
+          .filter((w) => focusWallTops(model, LEVEL, side).get(w.id)! < w.height.value)
+          .map((w) => w.id),
+      );
+    const front = lowered([Math.SQRT1_2, Math.SQRT1_2]);
+    const back = lowered([-Math.SQRT1_2, -Math.SQRT1_2]);
+    expect(front).toEqual(
+      new Set(
+        outer
+          .filter((w) => focusWallTops(model, LEVEL).get(w.id)! < w.height.value)
+          .map((w) => w.id),
+      ),
+    );
+    expect(front.size).toBeGreaterThan(0);
+    expect(back.size).toBeGreaterThan(0);
+    expect([...front].filter((id) => back.has(id))).toEqual([]);
+    const along = lowered([1, 0]);
+    expect(along.size).toBeGreaterThan(0);
+    expect(along.size).toBeLessThan(front.size + back.size);
+  });
+
+  it("cuts the scene for that side, and the default is the cutaway's own", () => {
+    const own = apartmentFocus(model, undefined, home, LEVEL).scene;
+    const same = apartmentFocus(model, undefined, home, LEVEL, [Math.SQRT1_2, Math.SQRT1_2]).scene;
+    const other = apartmentFocus(model, undefined, home, LEVEL, [
+      -Math.SQRT1_2,
+      -Math.SQRT1_2,
+    ]).scene;
+    const tops = (scene: typeof own) =>
+      scene.walls
+        .filter((w) => w.levelId === LEVEL)
+        .map((w) => `${w.wallId}:${w.size[1].toFixed(2)}`);
+    expect(tops(same)).toEqual(tops(own));
+    expect(tops(other)).not.toEqual(tops(own));
+  });
+});
+
 describe('windows and doors at the cut', () => {
   it('a part ends at the cut: shortened from below, dropped above, whole under it', () => {
     const jamb = box([0, 0, 0], [0.1, 2, 0.1]);

@@ -15,7 +15,11 @@ const WALL_REACH = 0.15;
 
 type Walls = Pick<HomeModel, 'walls' | 'building'>;
 
-export function focusWallTops(model: Walls, levelId: string): Map<string, number> {
+export function focusWallTops(
+  model: Walls,
+  levelId: string,
+  side: Vec2 = CUTAWAY_SIDE,
+): Map<string, number> {
   const plan = toOutline(model.building.footprint);
   const tops = new Map<string, number>();
   for (const wall of model.walls) {
@@ -38,7 +42,7 @@ export function focusWallTops(model: Walls, levelId: string): Map<string, number
     );
     const facing =
       wall.kind === 'exterior' && outside.length === 1
-        ? outside[0]! * (normal[0] * CUTAWAY_SIDE[0] + normal[1] * CUTAWAY_SIDE[1])
+        ? outside[0]! * (normal[0] * side[0] + normal[1] * side[1])
         : undefined;
     tops.set(
       wall.id,
@@ -118,8 +122,9 @@ export function apartmentFocus(
   overrides: PieceOverrides | undefined,
   scene: HomeScene,
   levelId: string,
+  side: Vec2 = CUTAWAY_SIDE,
 ): ApartmentFocus {
-  const tops = focusWallTops(model, levelId);
+  const tops = focusWallTops(model, levelId, side);
   const cut = buildHome(model, overrides, { tops, finish: FOCUS_CUT });
   const base = scene.levels.find((l) => l.id === levelId)?.elevation ?? 0;
   const topOf = (wallId: string) => base + (tops.get(wallId) ?? Infinity);
