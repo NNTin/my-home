@@ -140,6 +140,20 @@ It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `Conne
 The labels of the providers' own screens are the design's, read from another guide on 2026-12-01; the clients
 change them, so a step that no longer matches is a fix to `apps/web/src/connect-page/providers.ts`.
 
+## For agents
+
+The skill `my-home-environments` has `mcp.sh <env> tools | call <tool> [json] | key | revoke | check`. It signs in
+at the edge with the site token, creates a key of one hour named `mcp.sh` (`POST /api/access/keys`), caches it
+like the site token and uses it on `/api/mcp`. No secret is stored in the repository or in CI: the keys appear
+in AI access as granted by nntin-bot and expire by themselves. An agent can also connect the OAuth way, like a
+person.
+
+The staging check `mcp` ([deployment.md](deployment.md#checks-on-staging)) is `mcp.sh staging check`: every
+method on `/api/mcp` answers the api's 401 or 405 and never the login's 302, the preflight answers,
+`initialize`, the tool list against the golden of the commit, `get_home`, and the key it made is revoked,
+refused and deleted. While the edge still asks for a login on `/api/mcp`, it is skipped with a warning; with
+`MCP_EDGE=required` in the job's environment that is a failure.
+
 ## Never exposed
 
 Photos (no bytes, no thumbnails, no links), anything that narrows down where the house is (sensor readings,

@@ -67,6 +67,7 @@ cp "$work/smoke" "$work/compass-smoke.sh"
 cp "$work/smoke" "$work/light-smoke.sh"
 cp "$work/smoke" "$work/mobile-smoke.sh"
 cp "$work/smoke" "$work/catalog-smoke.sh"
+cp "$work/smoke" "$work/mcp.sh"
 chmod +x "$work"/site-curl "$work"/*.sh
 export SITE_CURL="$work/site-curl" STAGING_CHECKS_SCRIPTS="$work" STUB_DIR="$work" STUB_TABLE="$work/table.md"
 export STAGING_SETTLE_TRIES=3 STAGING_SETTLE_SLEEP=0
@@ -104,6 +105,13 @@ check 'and of the whole check' grep -Eq '^\| walk \| [0-9]+\.[0-9] \|' "$work/su
 STUB_SMOKE_EXIT=1 run 'abc abc' mobile abc
 check 'a smoke that fails fails the check' test "$code" -eq 1
 check 'the summary names the failed check' grep -q -- '- FAIL  the sheet opens' "$work/summary"
+
+run 'abc abc' mcp abc
+check 'the mcp check is one of the checks' test "$code" -eq 0
+check 'it runs mcp.sh check on staging' grep -qx 'staging check' "$work/args"
+check 'its summary says what passed' grep -q 'mcp on staging at abc: passed' "$work/summary"
+run 'abc abc' mcp abc --shard 1/2
+check 'the mcp check is not sharded' test "$code" -eq 1
 
 run 'abc abc' catalog abc
 check 'the catalogue smoke is one of the checks' test "$code" -eq 0

@@ -6,7 +6,7 @@ source "$script_dir/lib.sh"
 
 usage_text() {
   cat <<'USAGE'
-staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]
+staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp> <commit> [--out DIR] [--shard I/N]
 
 One of the browser checks of a pull request on staging, as CI runs them after the deploy (the `staging-checks`
 job of .github/workflows/ci.yml). Read-only. Staging is shared and the latest deploy wins, so the check only
@@ -24,6 +24,9 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   mobile       mobile-smoke.sh (phone layout, frame loop and budgets, named views, section, "Save image")
   catalog      catalog-smoke.sh (the catalogue, every piece page in 3D with its dimensions, sections, thumbnails,
                the playground; its screenshots can show photos and stay on the runner)
+  mcp          mcp.sh check (no browser, seconds: the edge lets /api/mcp through, initialize, tools/list against
+               the contract golden of the commit, get_home, and the key it made is revoked and deleted; skipped with a
+               warning while the edge still asks for a login there, failed for that with MCP_EDGE=required)
   visual-diff  visual-diff.sh shoot, twice, and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
@@ -60,11 +63,11 @@ while [[ $# -gt 0 ]]; do
   shift 2
 done
 case "$check" in
-  walk | camera | compass | light | mobile | catalog | visual-diff) ;;
+  walk | camera | compass | light | mobile | catalog | visual-diff | mcp) ;;
   *) usage ;;
 esac
 if [[ -n $shard ]]; then
-  [[ $check != walk && $check != camera && $check != compass ]] || die "$check is not sharded"
+  [[ $check != walk && $check != camera && $check != compass && $check != mcp ]] || die "$check is not sharded"
   if ! [[ $shard =~ ^([0-9]+)/([0-9]+)$ ]] || ((BASH_REMATCH[1] < 1 || BASH_REMATCH[1] > BASH_REMATCH[2])); then
     die "--shard must be I/N with 1 <= I <= N, e.g. 2/4"
   fi
@@ -150,6 +153,7 @@ case "$check" in
   walk) "$checks_dir/walk-smoke.sh" staging --out "$out/walk.png" >"$log" 2>&1 || status=$? ;;
   camera) "$checks_dir/camera-smoke.sh" staging --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
   compass) "$checks_dir/compass-smoke.sh" staging --out "$out/compass.png" >"$log" 2>&1 || status=$? ;;
+  mcp) "$checks_dir/mcp.sh" staging check >"$log" 2>&1 || status=$? ;;
   light) "$checks_dir/light-smoke.sh" staging "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   mobile) "$checks_dir/mobile-smoke.sh" staging --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   catalog)

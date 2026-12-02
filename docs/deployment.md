@@ -156,6 +156,7 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 | `light`       | `light-smoke.sh staging`                             | the smoke passes: walking through an inner door and out of the apartment, the picture's brightness and the light state    |
 | `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card |
 | `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                 |
+| `mcp`         | `mcp.sh staging check`                               | the edge lets `/api/mcp` through for every method, the tool list is the commit's contract golden, `get_home` answers      |
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                        |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.

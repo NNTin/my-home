@@ -523,6 +523,7 @@ jobs:
           - check: walk
           - check: camera
           - check: compass
+          - check: mcp
           - { check: light, shard: 1/2 }
           - { check: light, shard: 2/2 }
           - { check: mobile, shard: 1/4 }
@@ -562,7 +563,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Install Playwright and Chromium (the version the skill pins)
-        if: steps.token.outputs.present == 'true'
+        if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
         run: |
           set -euo pipefail
           if ! "$SCRIPTS/screenshot.sh" --check; then
