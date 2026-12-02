@@ -173,6 +173,12 @@ jobs:
             grep -qi '^cache-control: no-cache' page.headers
           done
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080/api/nope)" = 404
+          for path in /connect /connect/allow; do
+            curl -fsS -D page.headers "http://localhost:8080$path" | grep -q '<div id="root">'
+            grep -qi "^content-security-policy: frame-ancestors 'none'" page.headers
+            grep -qi '^x-frame-options: DENY' page.headers
+            grep -qi '^cache-control: no-cache' page.headers
+          done
           curl -fsS -D manifest.headers -o manifest.json http://localhost:8080/manifest.webmanifest
           grep -qi '^content-type: application/manifest+json' manifest.headers
           jq -e '.display == "standalone" and .start_url == "/"' manifest.json

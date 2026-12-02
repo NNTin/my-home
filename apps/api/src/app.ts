@@ -10,7 +10,7 @@ import type { Database } from './db/client';
 import { mcpRoutes } from './mcp/route';
 import type { Tool } from './mcp/registry';
 import { errorHandler } from './core/errors';
-import { accessRoutes } from './routes/access';
+import { accessOffRoutes, accessRoutes } from './routes/access';
 import { catalogRoutes } from './routes/catalog';
 import { clientDocuments, type ClientDocuments } from './routes/client-document';
 import { generatedImageRoutes } from './routes/generated-images';
@@ -67,6 +67,7 @@ export async function buildApp(
       await api.register(openingOverrideRoutes(database.db, config));
       await api.register(noteRoutes(database.db, config));
       await api.register(seedRoutes(database.db, config));
+      if (!config.mcpEnabled) await api.register(accessOffRoutes);
       if (config.mcpEnabled) {
         await api.register(accessRoutes(database.db, config, deps.now));
         await api.register(

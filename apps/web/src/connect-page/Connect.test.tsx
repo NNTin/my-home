@@ -300,6 +300,26 @@ describe('the consent page', () => {
     });
   });
 
+  it('says to look under AI access when the answer to Allow is lost on the way', async () => {
+    const leave = vi.fn();
+    render(
+      <Consent
+        env={STAGING}
+        search="?request=request-1"
+        api={stubConsent({
+          answer: vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
+        })}
+        leave={leave}
+      />,
+    );
+    await screen.findByText('Fixture client');
+    fireEvent.click(button('Allow'));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/The answer did not arrive\. Look under AI access/);
+    expect(alert).not.toHaveTextContent('Nothing was granted');
+    expect(leave).not.toHaveBeenCalled();
+  });
+
   it('denies, and does not warn about a known host', async () => {
     const api = stubConsent({
       get: vi.fn(async () =>
@@ -520,19 +540,24 @@ describe('the Connect AI button of the Tools panel', () => {
     );
 
   it('names the state: not connected, connected, or idle for over 10 minutes', () => {
-    expect(accessLabel({ connections: 0, lastAccessAt: null, recent: false })).toBe(
+    expect(accessLabel({ enabled: true, connections: 0, lastAccessAt: null, recent: false })).toBe(
       'Connect AI, not connected',
     );
     expect(
-      accessLabel({ connections: 2, lastAccessAt: '2026-12-01T10:00:00Z', recent: true }),
+      accessLabel({
+        enabled: true,
+        connections: 2,
+        lastAccessAt: '2026-12-01T10:00:00Z',
+        recent: true,
+      }),
     ).toBe('Connect AI, 2 connected');
-    expect(accessLabel({ connections: 1, lastAccessAt: null, recent: false })).toBe(
+    expect(accessLabel({ enabled: true, connections: 1, lastAccessAt: null, recent: false })).toBe(
       'Connect AI, 1 connected, no access for over 10 minutes',
     );
   });
 
   it('links to the connect page with the number of active connections', async () => {
-    answering(200, { connections: 2, lastAccessAt: null, recent: false });
+    answering(200, { enabled: true, connections: 2, lastAccessAt: null, recent: false });
     render(<ConnectAiButton />);
     const link = await screen.findByRole('link', {
       name: 'Connect AI, 2 connected, no access for over 10 minutes',
@@ -542,7 +567,14 @@ describe('the Connect AI button of the Tools panel', () => {
     expect(fetch).toHaveBeenCalledWith('/api/access/status', expect.anything());
   });
 
-  it('is not there where MCP is off', async () => {
+  it('is not there where MCP is off, which the api says without an error', async () => {
+    answering(200, { enabled: false, connections: 0, lastAccessAt: null, recent: false });
+    const { container } = render(<ConnectAiButton />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('is not there either when the status cannot be read', async () => {
     answering(404, { statusCode: 404, error: 'Not Found', message: 'Route not found' });
     const { container } = render(<ConnectAiButton />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());

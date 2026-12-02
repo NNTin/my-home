@@ -28,7 +28,7 @@ export function ConnectAiButton() {
       }),
     [],
   );
-  if (!status) return null;
+  if (!status?.enabled) return null;
   const idle = status.connections > 0 && !status.recent;
   return (
     <SkButton

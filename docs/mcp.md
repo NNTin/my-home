@@ -8,14 +8,14 @@ reads. The design, with what comes later, is [design/mcp.md](design/mcp.md); thi
 
 `POST /api/mcp`, Streamable HTTP, **stateless**: no session id, a JSON answer per request, no event stream.
 
-| Request                                 | Answer                                                              |
-| --------------------------------------- | ------------------------------------------------------------------- |
-| `POST` with a valid bearer token        | the JSON-RPC answer (`initialize`, the tool list, a tool call)      |
-| any method but `OPTIONS` without one    | 401, `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-…` |
-| `GET`, `DELETE`, `PUT`, `PATCH`, `HEAD` | 405, `Allow: POST, OPTIONS` (a client reads it as "no stream")      |
-| `OPTIONS`                               | the CORS preflight: any origin, no credentials                      |
-| a tool whose scope the token lacks      | 403, `WWW-Authenticate: Bearer error="insufficient_scope", scope=…` |
-| with `MCP_ENABLED=false`                | 404: the endpoint, the OAuth routes and the access routes are gone  |
+| Request                                 | Answer                                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST` with a valid bearer token        | the JSON-RPC answer (`initialize`, the tool list, a tool call)                                                                       |
+| any method but `OPTIONS` without one    | 401, `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-…`                                                                  |
+| `GET`, `DELETE`, `PUT`, `PATCH`, `HEAD` | 405, `Allow: POST, OPTIONS` (a client reads it as "no stream")                                                                       |
+| `OPTIONS`                               | the CORS preflight: any origin, no credentials                                                                                       |
+| a tool whose scope the token lacks      | 403, `WWW-Authenticate: Bearer error="insufficient_scope", scope=…`                                                                  |
+| with `MCP_ENABLED=false`                | 404: the endpoint, the OAuth routes and the access routes are gone; only `GET /api/access/status` stays and answers `enabled: false` |
 
 - The server is `my-home`, its version the deployed commit, and its `instructions` one paragraph on units, ids
   and where to start.
@@ -120,7 +120,8 @@ Conventions:
 
 The Tools panel has **Connect AI** (`apps/web/src/overlay/ConnectAi.tsx`). It reads `GET /api/access/status`: its
 badge is the number of the caller's active connections, grey when none was used for over 10 minutes. Where MCP is
-off the status answers 404 and the button is not there.
+off the status answers `enabled: false` (an answer, not an error: nothing shows in the console) and the
+button is not there.
 
 It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `ConnectPage`):
 
@@ -136,6 +137,8 @@ It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `Conne
   the program, not verified"), where it returns to, a warning when that host is not a known one, the scopes as
   checkboxes, the lifetime, **Deny** and **Allow**. A rejected request (`?error=<reason>`) shows its reason and
   "Nothing was granted."
+  The page is never shown inside another site's frame: nginx answers `/connect` with
+  `frame-ancestors 'none'`. A scope that writes starts unticked, whatever the program asked for.
 
 The labels of the providers' own screens are the design's, read from another guide on 2026-12-01; the clients
 change them, so a step that no longer matches is a fix to `apps/web/src/connect-page/providers.ts`.
