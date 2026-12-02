@@ -34,7 +34,9 @@ while :; do
   [[ -n $since ]] || since=$(gh api "$run" --jq .run_started_at) || since=''
   state=''
   [[ ! $since =~ ^[0-9TZ:-]+$ ]] || state=$(gh api "$run/jobs?per_page=100" --jq '
-    [.jobs[] | select(.status != "completed" or .started_at >= "'"$since"'")] as $mine
+    [.jobs[]
+     | select(.status != "completed" or .started_at >= "'"$since"'")
+     | .name |= (split(" / ") | last)] as $mine
     | [$mine[] | select(.name | startswith("staging-checks ("))] as $checks
     | [($mine | map(select(.name == "preview-ready" and .status != "completed")) | length),
        ($mine | map(select(.name == "preview-ready")) | length),

@@ -42,6 +42,8 @@ capabilities:
   value: {{ index $.Values.api.publicOrigin . | quote }}
 - name: MCP_ENABLED
   value: {{ index $.Values.api.mcp.enabled . | quote }}
+- name: MCP_APP_ENABLED
+  value: {{ index $.Values.api.mcp.app.enabled . | quote }}
 {{- end }}
 - name: DATABASE_URL
   valueFrom:

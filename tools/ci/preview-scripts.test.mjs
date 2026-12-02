@@ -30,12 +30,53 @@ const job = (name, status, conclusion = null, startedAt = '2026-12-02T10:01:00Z'
   conclusion,
   started_at: startedAt,
 });
-const check = (n, status, conclusion) => job(`staging-checks (mobile ${n}/4)`, status, conclusion);
+const check = (n, status, conclusion) =>
+  job(`environment-checks / staging-checks (mobile ${n}/4)`, status, conclusion);
 const before = (n, conclusion = 'success') =>
-  job(`staging-checks (mobile ${n}/4)`, 'completed', conclusion, '2026-12-02T09:30:00Z');
-const gate = (status, conclusion, startedAt) => job('preview-ready', status, conclusion, startedAt);
+  job(
+    `environment-checks / staging-checks (mobile ${n}/4)`,
+    'completed',
+    conclusion,
+    '2026-12-02T09:30:00Z',
+  );
+const gate = (status, conclusion, startedAt) =>
+  job('environment-checks / preview-ready', status, conclusion, startedAt);
 const listed = (...list) =>
   JSON.stringify({ jobs: [job('check', 'completed', 'success'), ...list] });
+
+describe('the preview workflow', () => {
+  const workflows = new URL('../../.github/workflows/', import.meta.url);
+  const ci = readFileSync(new URL('ci.yml', workflows), 'utf8');
+  const environment = readFileSync(new URL('environment-checks.yml', workflows), 'utf8');
+
+  it('queues the reusable workflow after publishing images and keeps the preview jobs inside it', () => {
+    const caller = ci.split('\n  environment-checks:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
+    assert.match(caller, /^ {4}needs: \[changes, publish, deploy\]$/m);
+    assert.match(caller, /^ {4}uses: \.\/\.github\/workflows\/environment-checks\.yml$/m);
+    assert.match(
+      caller,
+      /\n {4}concurrency:\n {6}group: .*'my-home-pr-preview'.*\n {6}queue: max\n/,
+    );
+    for (const id of ['preview', 'preview-ready', 'staging-checks', 'staging-checks-result']) {
+      const definition = new RegExp(`^ {2}${id}:$`, 'm');
+      assert.match(environment, definition);
+      assert.doesNotMatch(ci, definition);
+    }
+  });
+
+  it('only adds the MCP app shard when the published revision has its smoke test', () => {
+    assert.match(
+      ci,
+      /\[\[ -x \.claude\/skills\/my-home-environments\/scripts\/mcp-app-smoke\.sh \]\]/,
+    );
+    assert.match(ci, /mcp-app-smoke: \$\{\{ needs\.publish\.outputs\.mcp-app-smoke \}\}/);
+    const smokeLists = /inputs\.mcp-app-smoke == 'true' && '(\[[^']+\])' \|\| '(\[[^']+\])'/.exec(
+      environment,
+    );
+    assert.ok(smokeLists);
+    assert.deepEqual(JSON.parse(smokeLists[1]), [...JSON.parse(smokeLists[2]), 'mcp-app']);
+  });
+});
 
 describe('preview-hold.sh', () => {
   const hold = (answers, env = {}) => {
@@ -45,7 +86,7 @@ describe('preview-hold.sh', () => {
 if [[ $2 != */jobs* ]]; then echo "$STUB_SINCE"; exit 0; fi
 n=$(cat "$STUB_DIR/n" 2>/dev/null || echo 0); echo $((n + 1)) >"$STUB_DIR/n"
 [[ $3 == --jq && $# -eq 4 ]] || { echo "gh api takes --jq and one filter, got: $*" >&2; exit 2; }
-jq -r "$4" "$STUB_DIR/answer-$((n < STUB_COUNT ? n : STUB_COUNT - 1)).json"`,
+jq -r "$4" <"$STUB_DIR/answer-$((n < STUB_COUNT ? n : STUB_COUNT - 1)).json"`,
     );
     answers.forEach((answer, n) => writeFileSync(path.join(bin, `answer-${n}.json`), answer));
     const result = run('preview-hold.sh', [], bin, {
@@ -125,7 +166,11 @@ jq -r "$4" "$STUB_DIR/answer-$((n < STUB_COUNT ? n : STUB_COUNT - 1)).json"`,
     ]);
     assert.equal(alone.code, 0, alone.out);
     assert.equal(alone.polls, 1);
-    const skipped = job('staging-checks (${{ matrix.check }})', 'completed', 'skipped');
+    const skipped = job(
+      'environment-checks / staging-checks (${{ matrix.check }})',
+      'completed',
+      'skipped',
+    );
     const failedGate = hold([
       listed(gate('in_progress')),
       listed(gate('completed', 'failure'), skipped),

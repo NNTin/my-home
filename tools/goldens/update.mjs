@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const FILES = ['src/catalog/golden.test.ts', 'src/catalog/shapes.test.ts'];
-export const API_FILES = ['test/mcp.test.ts'];
+export const API_FILES = ['test/mcp.test.ts', 'test/mcp-app.test.ts'];
 
 const refuse = (args) => {
   if (args.length > 0)

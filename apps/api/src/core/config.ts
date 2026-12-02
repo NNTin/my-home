@@ -36,6 +36,7 @@ const EnvSchema = z.object({
   ),
   AGENT_USERNAMES: z.preprocess(emptyToUndefined, z.string().default('nntin-bot')),
   MCP_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().optional()),
+  MCP_APP_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().optional()),
   PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
   ENVIRONMENT_NAME: z.preprocess(
     emptyToUndefined,
@@ -64,6 +65,7 @@ export type Config = {
   userdataTrashRetentionDays: number;
   agentUsernames: string[];
   mcpEnabled: boolean;
+  mcpAppEnabled: boolean;
   publicOrigin: string;
   environmentName: 'development' | 'staging' | 'production';
 };
@@ -119,6 +121,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .map((name) => name.trim())
       .filter((name) => name !== ''),
     mcpEnabled,
+    mcpAppEnabled: mcpEnabled && (e.MCP_APP_ENABLED ?? e.NODE_ENV !== 'production'),
     publicOrigin: publicOrigin(e.PUBLIC_ORIGIN, mcpEnabled, e.NODE_ENV === 'production'),
     environmentName: e.ENVIRONMENT_NAME,
   };

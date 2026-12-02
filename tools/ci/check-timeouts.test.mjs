@@ -110,6 +110,16 @@ describe('the check', () => {
     assert.equal(run({ 'a.yml': 'name: CI\n' }).status, 2);
   });
 
+  it('checks jobs inside a local reusable workflow without requiring a timeout on its call', () => {
+    const result = run({
+      'ci.yml': workflow('  checks:\n    uses: ./.github/workflows/checks.yml'),
+      'checks.yml': workflow(job('actual-runner')),
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.errors, /checks\.yml:7 {2}the job actual-runner has no timeout-minutes/);
+    assert.doesNotMatch(result.errors, /ci\.yml/);
+  });
+
   it("holds for this repository's workflows", () => {
     const errors = [];
     assert.equal(main({ error: (line) => errors.push(line), log: () => {} }), 0, errors.join('\n'));

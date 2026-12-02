@@ -31,6 +31,10 @@ api:
     enabled:
       staging: true
       production: true
+    app:
+      enabled:
+        staging: true
+        production: false
   resources:
     requests: { cpu: 25m, memory: 96Mi }
     limits: { cpu: 500m, memory: 512Mi }

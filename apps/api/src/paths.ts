@@ -20,3 +20,8 @@ const homeFile = (name: string) =>
 export const defaultHomeFile = homeFile('home.json');
 
 export const defaultSeedFiles = [defaultHomeFile];
+
+export const viewerFiles = [
+  fileURLToPath(new URL('../mcp-app/viewer.html', import.meta.url)),
+  fileURLToPath(new URL('../../web/mcp-app/dist/viewer.html', import.meta.url)),
+];

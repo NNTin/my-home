@@ -26,6 +26,7 @@ services:
       MIGRATE_ON_START: 'true'
       SEED_ON_START: 'true'
       MCP_ENABLED: 'true'
+      MCP_APP_ENABLED: 'true'
       PUBLIC_ORIGIN: http://localhost:${WEB_PORT:-8080}
     depends_on:
       postgres:

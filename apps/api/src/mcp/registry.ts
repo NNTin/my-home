@@ -5,6 +5,11 @@ import { HttpProblem } from '../core/errors';
 import { principalAllows, type Principal } from '../core/principal';
 import type { HomeReader } from '../read/home-reader';
 
+export interface ToolUi {
+  resourceUri?: string;
+  visibility?: ('model' | 'app')[];
+}
+
 export interface ToolContext {
   reader: HomeReader;
   caller: Principal;
@@ -18,6 +23,7 @@ export interface Tool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.Z
   scope: ScopeName | null;
   input: I;
   output: O;
+  ui?: ToolUi;
   run(context: ToolContext, input: z.output<I>): Promise<z.input<O>> | z.input<O>;
 }
 
@@ -36,6 +42,7 @@ export interface ToolDescriptor {
     idempotentHint: true;
     openWorldHint: false;
   };
+  _meta?: { ui: ToolUi };
 }
 
 export type ToolErrorCode = 'not-found' | 'invalid';
@@ -108,6 +115,7 @@ export function createRegistry(tools: readonly Tool[]) {
       idempotentHint: true,
       openWorldHint: false,
     },
+    ...(tool.ui && { _meta: { ui: tool.ui } }),
   });
   const descriptors = new Map(tools.map((tool) => [tool.name, describe(tool)]));
 

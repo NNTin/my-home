@@ -732,7 +732,9 @@ from the view's update in the browser part and passes it to `capture_current_vie
   `initialize`: `_meta.ui` is always listed, and a client without the extension ignores it.
 - **The read model.** `HomeReader` gains `viewerScene(homeId)`, in the same snapshot as every call.
 - **The HTML reaches the api at build time (default).** The api image's build gets a stage that builds the
-  web's `mcp-app` entry and copies `viewer.html` beside `dist`; `apps/api/src/paths.ts` finds it. The api and
+  web's `mcp-app` entry and copies `viewer.html` beside `dist` (as `mcp-app/viewer.html` in the image);
+  `apps/api/src/paths.ts` finds it, and in a checkout the file the web build wrote. The `docker` job reads the
+  resource from the built image and fails when it is not the viewer. The api and
   its viewer are then always of one commit. The alternative, the api fetching the file from the web service at
   run time, adds a network path, a setting and a moment during a deploy when the two differ. The cost of the
   default: the api image's build also installs the web's dependencies.
@@ -743,8 +745,12 @@ from the view's update in the browser part and passes it to `capture_current_vie
   comes with a break of the contract between view and scene.
 - **Settings.** `MCP_APP_ENABLED` (chart: `api.mcp.app.enabled`): `true` on staging, `false` on production
   until the owner switches it on by pull request, as MCP itself was. Off, the tool list is the one of today.
-- **The contract.** The golden gains the two tools with their `_meta`, and a second golden holds
-  `resources/list`. The rules of [../mcp.md](../mcp.md#the-contract) apply.
+  Outside production the api's default is on, so a development stack and the compose stack have the app.
+- **The contract.** The two tools with their `_meta` are a golden of their own (`mcp-app-tools.json`), and
+  another holds `resources/list`; the golden of the nine tools stays as it is, since an environment with the
+  app off lists exactly that. The staging check `mcp` compares with one or both, and where the app is
+  required (`MCP_APP: required`, staging and a pull request's preview) fails on a list without it. The rules
+  of [../mcp.md](../mcp.md#the-contract) apply.
 - **The capture tools** (§ 13): four declarations, the drawing in `read` (pure, from the plan the read model
   already has), a client for the render service, the limits per grant, and two more error codes (`limited`,
   `unavailable`). An image is a new kind of content in a tool's answer: `run` may return images beside its
@@ -828,8 +834,8 @@ One worker, sequential pull requests, each green in CI on its own:
    page), its entry and one-file build, the budget and the build's scan, its tests. It is built and checked,
    and served by nothing.
 4. **The server:** `ui` in the registry, `show_home`, `get_viewer_scene`, the resource methods, the api
-   image's build stage, `MCP_APP_ENABLED` and the chart value, the goldens, [../mcp.md](../mcp.md). From here
-   staging has the app.
+   image's build stage, `MCP_APP_ENABLED` and the chart value, the goldens, the `mcp` check's part for the
+   app, [../mcp.md](../mcp.md). From here staging has the app.
 5. **The staging check `mcp-app`,** the host page for people, and the skill's and
    [../deployment.md](../deployment.md)'s rows.
 6. **The plan:** `capture_top_down` as a drawing, images in a tool's answer, the limits per grant, the font

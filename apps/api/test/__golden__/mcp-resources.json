@@ -1,0 +1,11 @@
+{
+  "resources": [
+    {
+      "uri": "ui://my-home/viewer/v1.html",
+      "name": "viewer",
+      "title": "my-home viewer",
+      "description": "The interactive 3D viewer of the apartment that show_home opens.",
+      "mimeType": "text/html;profile=mcp-app"
+    }
+  ]
+}

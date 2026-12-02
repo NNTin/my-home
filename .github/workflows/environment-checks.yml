@@ -1,0 +1,326 @@
+name: Environment checks
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+      revision:
+        type: string
+      channel:
+        type: string
+      api-digest:
+        type: string
+      web-digest:
+        type: string
+      mcp-app-smoke:
+        type: string
+      publish-result:
+        type: string
+      deploy-result:
+        type: string
+      staging-release:
+        type: string
+      docs-only:
+        type: string
+      docs-files:
+        type: string
+
+jobs:
+  preview:
+    if: inputs.publish-result == 'success' && inputs.target == 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.public.outputs.built }}
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    env:
+      REVISION: ${{ inputs.revision }}
+      PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
+      PREVIEW_RELEASE: 0.1.0-preview.${{ github.run_number }}.${{ github.run_attempt }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+      CLOUDFLARED_VERSION: 2026.11.2
+      CLOUDFLARED_SHA256: 56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf
+    steps:
+      - name: Are the tokens for the preview there?
+        id: token
+        env:
+          NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          missing=()
+          [ -n "$NNTIN_BOT_TOKEN" ] || missing+=("the secret NNTIN_BOT_TOKEN")
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing+=("the secret CLOUDFLARE_API_TOKEN")
+          [ -z "$NNTIN_BOT_TOKEN" ] || echo "cluster=true" >> "$GITHUB_OUTPUT"
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            list=$(IFS=,; echo "${missing[*]}" | sed 's/,/, /g')
+            echo "::warning::Not set: $list. The preview has no public address and nothing was checked on it (docs/deployment.md § The preview of a pull request)."
+            echo "### The preview has no public address: $list not set" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.cluster == 'true'
+        with:
+          ref: ${{ inputs.revision }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.token.outputs.cluster == 'true'
+        with:
+          node-version-file: .nvmrc
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        if: steps.token.outputs.cluster == 'true'
+        with:
+          version: v4.2.4
+      - name: Open the tunnel and its DNS record
+        if: steps.token.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          node tools/ci/preview-tunnel.mjs sweep || echo "::warning::stale preview tunnels could not be swept"
+          node tools/ci/preview-tunnel.mjs open
+          echo "### Preview: https://$PREVIEW_HOST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Bring the cluster up with this run's images
+        if: steps.token.outputs.cluster == 'true'
+        env:
+          API_DIGEST: ${{ inputs.api-digest }}
+          WEB_DIGEST: ${{ inputs.web-digest }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: tools/ci/preview-up.sh
+      - name: Put the edge stand-in in front and see that it answers as staging's edge does
+        if: steps.token.outputs.cluster == 'true'
+        env:
+          EDGE_UPSTREAM: http://127.0.0.1:30080
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          nohup node tools/ci/edge-stand-in.mjs > edge.log 2>&1 &
+          local=http://127.0.0.1:8081
+          deadline=$((SECONDS + 60))
+          until live=$(curl -fsS --max-time 5 "$local/api/health/live"); do
+            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::the stand-in did not answer within 60 s"; cat edge.log; exit 1; }
+            sleep 1
+          done
+          [ "$(jq -r .commit <<<"$live")" = "$REVISION" ] || { echo "::error::the cluster runs $(jq -r .commit <<<"$live"), not $REVISION"; exit 1; }
+          [ "$(jq -r .release <<<"$live")" = "$PREVIEW_RELEASE" ] || { echo "::error::the cluster states release $(jq -r .release <<<"$live"), not $PREVIEW_RELEASE"; exit 1; }
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "$local/api/homes")" = 302 ] || { echo "::error::a request without a sign-in was not sent to the sign-on"; exit 1; }
+          site=$(curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" "$local/agent-auth/token" | jq -r .access_token)
+          echo "::add-mask::$site"
+          homes=$(curl -fsS -H "Authorization: Bearer $site" "$local/api/homes" | jq '.items | length')
+          [ "$homes" -ge 1 ] || { echo "::error::the cluster has no home: the chart's hook did not sync it"; exit 1; }
+          [ "$(curl -fsS -H "Authorization: Bearer $site" "$local/commit.txt" | tr -d '[:space:]')" = "$REVISION" ] || { echo "::error::the page does not state $REVISION"; exit 1; }
+          echo "the cluster runs $REVISION as $PREVIEW_RELEASE with $homes home(s), behind the stand-in"
+          date +%s > cluster-ready
+      - name: Connect the tunnel and see the public address answer as this commit
+        id: public
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          PREVIEW_WAIT_SECONDS: 300
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o cloudflared "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/cloudflared-linux-amd64"
+          echo "$CLOUDFLARED_SHA256  cloudflared" | sha256sum --check
+          chmod +x cloudflared
+          TUNNEL_TOKEN_FILE=preview-tunnel.token nohup ./cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 run > cloudflared.log 2>&1 &
+          deadline=$((SECONDS + 60))
+          until ready=$(curl -fsS --max-time 2 http://127.0.0.1:20241/ready); do
+            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::cloudflared did not connect to Cloudflare within 60 s"; tail -n 40 cloudflared.log; exit 1; }
+            sleep 1
+          done
+          echo "cloudflared is connected: $ready"
+          tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$PREVIEW_RELEASE"
+          took=$(($(date +%s) - $(cat cluster-ready)))
+          echo "time  preview/cluster-ready-to-public $took s"
+          echo "The cluster was ready and answered on https://$PREVIEW_HOST $took s later (the tunnel connecting and the address answering as this commit)." >> "$GITHUB_STEP_SUMMARY"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+      - name: Keep the preview while the checks of this run use it
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: tools/ci/preview-hold.sh
+      - name: Destroy the tunnel, its DNS record and the cluster
+        if: always() && steps.token.outputs.cluster == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          status=0
+          [ ! -f preview-tunnel.json ] || node tools/ci/preview-tunnel.mjs close || status=1
+          rm -f preview-tunnel.token
+          for log in edge.log cloudflared.log; do
+            [ ! -f "$log" ] || { echo "::group::$log"; tail -n 80 "$log"; echo "::endgroup::"; }
+          done
+          kind delete cluster --name preview || true
+          exit "$status"
+
+  preview-ready:
+    if: inputs.publish-result == 'success' && inputs.target == 'preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      REVISION: ${{ inputs.revision }}
+      PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
+      PREVIEW_RELEASE: 0.1.0-preview.${{ github.run_number }}.${{ github.run_attempt }}
+      TOKENS_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' && secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.TOKENS_SET == 'true'
+        with:
+          ref: ${{ inputs.revision }}
+          sparse-checkout: |
+            tools/ci
+            .claude/skills/my-home-environments/scripts
+      - name: The checks start once the preview answers on its public address as this commit
+        if: env.TOKENS_SET == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          PREVIEW_WAIT_SECONDS: 900
+        run: tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$PREVIEW_RELEASE"
+
+  staging-checks:
+    name: staging-checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+    needs: preview-ready
+    if: >-
+      !cancelled() && inputs.publish-result == 'success'
+      && ((inputs.target == 'preview' && needs.preview-ready.result == 'success')
+      || (inputs.target == 'staging' && inputs.deploy-result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ inputs.target == 'preview' && 14 || 256 }}
+      matrix:
+        check: ${{ fromJSON(inputs.mcp-app-smoke == 'true' && '["walk","camera","compass","mcp","mcp-app"]' || '["walk","camera","compass","mcp"]') }}
+        include:
+          - { check: light, shard: 1/2 }
+          - { check: light, shard: 2/2 }
+          - { check: mobile, shard: 1/4 }
+          - { check: mobile, shard: 2/4 }
+          - { check: mobile, shard: 3/4 }
+          - { check: mobile, shard: 4/4 }
+          - { check: catalog, shard: 1/3 }
+          - { check: catalog, shard: 2/3 }
+          - { check: catalog, shard: 3/3 }
+          - { check: visual-diff, shard: 1/4 }
+          - { check: visual-diff, shard: 2/4 }
+          - { check: visual-diff, shard: 3/4 }
+          - { check: visual-diff, shard: 4/4 }
+    env:
+      REVISION: ${{ inputs.revision }}
+      SCRIPTS: .claude/skills/my-home-environments/scripts
+      MCP_EDGE: required
+      MCP_APP: required
+      CHECK_ENV: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
+      PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
+    steps:
+      - name: Are the tokens there?
+        id: token
+        env:
+          NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          PREVIEW_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
+          if [ -n "$NNTIN_BOT_TOKEN" ] && [ "$CHECK_ENV" = preview ] && [ "$PREVIEW_SET" != true ]; then
+            echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of a pull request)."
+            echo "### ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on the preview: skipped, the secret CLOUDFLARE_API_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$NNTIN_BOT_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The secret NNTIN_BOT_TOKEN is not set: the browser checks were skipped (docs/deployment.md § The secret NNTIN_BOT_TOKEN)."
+            echo "### ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}: skipped, the secret NNTIN_BOT_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.present == 'true'
+        with:
+          ref: ${{ inputs.revision }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.token.outputs.present == 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Install Playwright and Chromium (the version the skill pins)
+        if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
+        run: |
+          set -euo pipefail
+          if ! "$SCRIPTS/screenshot.sh" --check; then
+            (cd "$HOME/.cache/my-home-environments/playwright" && node_modules/.bin/playwright install-deps chromium)
+            "$SCRIPTS/screenshot.sh" --check
+          fi
+      - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on ${{ inputs.target == 'preview' && 'the preview' || 'staging' }}
+        if: steps.token.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          SHARD: ${{ matrix.shard }}
+          STAGING_RELEASE: ${{ inputs.target == 'preview' && format('0.1.0-preview.{0}.{1}', github.run_number, github.run_attempt) || inputs.staging-release }}
+        run: |
+          [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST"
+          "$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}
+      - name: Upload the visual diff's canvas shots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.token.outputs.present == 'true' && matrix.check == 'visual-diff'
+        with:
+          name: visual-diff-${{ inputs.revision }}-shard-${{ steps.token.outputs.part }}
+          path: |
+            staging-checks/first
+            staging-checks/second
+            staging-checks/compare.md
+          if-no-files-found: ignore
+          retention-days: 14
+
+  staging-checks-result:
+    needs: [preview, staging-checks]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .claude/skills/my-home-environments/scripts
+      - name: Are there visual-diff shards to merge?
+        id: shards
+        if: >-
+          inputs.target != 'main' && needs.staging-checks.result != 'skipped'
+          && needs.staging-checks.result != 'cancelled' && env.TOKEN_SET == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          REVISION: ${{ inputs.revision }}
+        run: .claude/skills/my-home-environments/scripts/visual-diff-shards.sh
+      - name: Merge the visual diff's shards
+        if: steps.shards.outputs.merge == 'true'
+        uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.shards.outputs.name }}
+          pattern: visual-diff-${{ inputs.revision }}-shard-*-of-*
+          separate-directories: true
+          delete-merged: true
+          retention-days: 14
+      - name: The staging checks' result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          CHANNEL: ${{ inputs.channel }}
+          PUBLISH: ${{ inputs.publish-result }}
+          DEPLOY: ${{ inputs.target == 'preview' && (needs.preview.outputs.built == 'true' && 'success' || needs.preview.result) || inputs.deploy-result }}
+          WHERE: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
+          CLOUDFLARE_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          CHECKS: ${{ needs.staging-checks.result }}
+          FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
+          DOCS_ONLY: ${{ inputs.docs-only }}
+          DOCS_FILES: ${{ inputs.docs-files }}
+        run: .claude/skills/my-home-environments/scripts/staging-checks-result.sh

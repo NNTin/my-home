@@ -4,11 +4,9 @@ An AI assistant that speaks the Model Context Protocol connects to a my-home env
 about the home: its levels, apartments, rooms, walls, windows, doors, furniture, catalogue and notes. It only
 reads. The design, with what comes later, is [design/mcp.md](design/mcp.md); this page is what is built.
 
-A viewer of the apartment inside the chat (an MCP App) is designed in
-[design/mcp-app-viewer.md](design/mcp-app-viewer.md). Of it, the scene the viewer loads
-(`@my-home/shared/viewer`, `HomeReader.viewerScene`) and the viewer itself (`apps/web/src/mcp-app`, built as
-the one file `apps/web/mcp-app/dist/viewer.html`) are built; no tool answers the scene and nothing serves the
-file yet, so nothing of it reaches a client.
+The server also offers a viewer of the apartment inside the chat, an **MCP App**
+([the app](#the-app-a-viewer-in-the-chat) below; its design, with what is still to come, is
+[design/mcp-app-viewer.md](design/mcp-app-viewer.md)).
 
 ## The endpoint
 
@@ -122,6 +120,40 @@ Conventions:
 - `list_openings` covers the openings in the house's walls. Roof windows, outbuilding openings and gates are
   not listed, but count as uses of their catalogue type.
 
+## The app: a viewer in the chat
+
+Where `MCP_APP_ENABLED` is on, the server offers an interactive 3D viewer of the apartment by the open **MCP
+Apps** extension (`io.modelcontextprotocol/ui`), which ChatGPT, Claude and other clients show inside the
+conversation. A client without the extension ignores it and gets the tools' text.
+
+| Tool               | Input                | Answers                                                                                                           |
+| ------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `show_home`        | `homeId?`, `roomId?` | small: the home, the level and apartment shown, the focused room or none, the apartment's rooms, one sentence     |
+| `get_viewer_scene` | `homeId?`            | the scene the viewer draws (`ViewerScene` of `@my-home/shared/viewer`): the level modelled inside, in plan metres |
+
+- **`show_home` is the one tool with a UI:** its descriptor carries `_meta.ui.resourceUri`,
+  `ui://my-home/viewer/v1.html`. `roomId` is an id; an unknown one is `not-found`, a room of a level that is
+  not modelled inside is `invalid`.
+- **`get_viewer_scene` is for the viewer** (`_meta.ui.visibility: ["app"]`): the host hides it from the model
+  and calls it for the view, with the connection's own token. Both tools need `home:read`.
+- **The viewer is a resource.** The server states the capability `resources` and the extension, lists the one
+  resource and answers `resources/read` with the HTML (`text/html;profile=mcp-app`) and
+  `_meta.ui: { csp: {}, prefersBorder: true }`: nothing is declared, so a host gives the view no network at
+  all. Reading it needs a valid token and no scope. Another address is the protocol's "resource not found"
+  (`-32002`); a later `v<n>` of the viewer's address answers the current HTML.
+- **The HTML is one self-contained file** built from the web app's code (`apps/web/src/mcp-app`, the web
+  package's script `build:mcp-app`). The api image's build has a stage that builds it and copies it beside the api's
+  `dist`, as `mcp-app/viewer.html`; the api reads it once at start. A checkout reads
+  `apps/web/mcp-app/dist/viewer.html` when it was built. Without the file the app is not offered, and the api
+  says so in its log.
+- **Off, or without the file,** the tool list, the capabilities and the instructions are those without the
+  app, and `resources/*` are unknown methods.
+- **A client's hints are not read.** A tool call's `_meta` (a user agent, a locale, a coarse location of the
+  user) is not used, logged or stored; a test sends such a call and looks for it.
+- **The view holds no token and loads nothing.** Its data comes over the host's bridge. What it never gets:
+  the site, the other levels, the north bearing, a photo, a texture made from one, a username
+  ([design/mcp-app-viewer.md](design/mcp-app-viewer.md) § 12).
+
 ## Connect AI, in the app
 
 The Tools panel has **Connect AI** (`apps/web/src/overlay/ConnectAi.tsx`). It reads `GET /api/access/status`: its
@@ -160,7 +192,9 @@ person.
 The staging check `mcp` ([deployment.md](deployment.md#checks-on-staging)) is `mcp.sh staging check`: every
 method on `/api/mcp` answers the api's 401 or 405 and never the login's 302, the preflight answers,
 `initialize`, the tool list against the golden of the commit, `get_home`, and the key it made is revoked and
-then refused. The key is revoked also when a step fails or the check ends early. No skill script deletes
+then refused. Where the app is on, the tool list is both goldens, and `resources/read`, `show_home` and
+`get_viewer_scene` answer; the `staging-checks` job sets `MCP_APP: required`, so an environment that lost the
+app (the setting, or the viewer in the api image) fails the check. The key is revoked also when a step fails or the check ends early. No skill script deletes
 anything on an environment: the revoked row stays in AI access until the api purges it
 (`USERDATA_TRASH_RETENTION_DAYS`).
 
@@ -182,7 +216,9 @@ write. By construction:
 ## The contract
 
 The tool list (names, titles, descriptions, schemas, annotations, scopes) is the golden file
-`apps/api/test/__golden__/mcp-tools.json`, refreshed by `pnpm goldens:update`. A contract change shows in a
+`apps/api/test/__golden__/mcp-tools.json`, refreshed by `pnpm goldens:update`. The app's two tools, with their
+`_meta`, are `mcp-app-tools.json` beside it, and `resources/list` is `mcp-resources.json`: an environment with
+the app off lists the first golden alone. A contract change shows in a
 pull request's diff. A new optional input, a new output field and a new tool are changes in place; a renamed
 or removed field, a changed meaning and a renamed tool are new tools.
 
@@ -197,6 +233,8 @@ or removed field, a changed meaning and a renamed tool are new tools.
 | `apps/api/src/routes/oauth.ts`  | the authorization server; `client-document.ts` is the guarded fetch     |
 | `apps/api/src/routes/access.ts` | grants, keys, status                                                    |
 | `apps/api/src/mcp`              | `route.ts`, `server.ts`, `registry.ts` and `tools/`, one file per tool  |
+| `apps/api/src/mcp/viewer.ts`    | the viewer's resource: its address, its type, where its file is         |
+| `apps/web/src/mcp-app`          | the viewer itself, a page and a build of its own                        |
 | `apps/web/src/connect-page`     | the Connect tab, the AI access tab, the consent page (lazy)             |
 | `packages/sakuga-vfx/stepper`   | the stepper of the guided setup                                         |
 
@@ -208,11 +246,14 @@ A tool is a declaration and one call (`defineTool`): its name, title, descriptio
 | Setting            | Staging                          | Production               |
 | ------------------ | -------------------------------- | ------------------------ |
 | `MCP_ENABLED`      | `true`                           | `true`                   |
+| `MCP_APP_ENABLED`  | `true`                           | `false`                  |
 | `PUBLIC_ORIGIN`    | `https://home-staging.nntin.xyz` | `https://home.nntin.xyz` |
 | `ENVIRONMENT_NAME` | `staging`                        | `production`             |
 
-They come from the chart's values (`api.mcp.enabled`, `api.publicOrigin`), keyed by the environment the deploy
-job stamps into the chart ([deployment.md](deployment.md#how-a-deploy-happens)).
+They come from the chart's values (`api.mcp.enabled`, `api.mcp.app.enabled`, `api.publicOrigin`), keyed by the
+environment the deploy job stamps into the chart ([deployment.md](deployment.md#how-a-deploy-happens)). The
+app is off on production until the owner switches it on by pull request. Outside production the api's own
+default is on, and `MCP_APP_ENABLED` is ignored while `MCP_ENABLED` is off.
 
 ## Trying it
 

@@ -2,6 +2,7 @@ import {
   catalog,
   defaultParams,
   furnitureSize,
+  interiorLevelId,
   modelUses,
   mountingOf,
   isPlacedKind,
@@ -13,7 +14,7 @@ import {
   type Use,
 } from '@my-home/shared';
 import { viewerScene, type ViewerScene } from '@my-home/shared/viewer';
-import { found, gone } from '../core/errors';
+import { found, gone, refused } from '../core/errors';
 import { homeStore } from '../db/homes';
 import { noteStore } from '../db/notes';
 import { placementStore } from '../db/placements';
@@ -40,6 +41,7 @@ import type {
   SearchInput,
   SearchKind,
   SearchMatch,
+  ShownHome,
 } from './shapes';
 
 export interface ReadOptions {
@@ -58,6 +60,7 @@ export interface HomeReader {
   catalogType(homeId: HomeId, typeId: string): Promise<CatalogTypeDetail>;
   search(homeId: HomeId, input: SearchInput): Promise<Page<SearchMatch>>;
   viewerScene(homeId: HomeId): Promise<ViewerScene>;
+  shownHome(homeId: HomeId, roomId: string | undefined): Promise<ShownHome>;
 }
 
 interface Loaded {
@@ -473,6 +476,37 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
         }
       }
       return pageOf(matches, input);
+    },
+
+    async shownHome(homeId, roomId) {
+      const { model, plan } = await load(homeId);
+      const level = model.levels.find((l) => l.id === interiorLevelId(model))!;
+      const apartment = model.apartments.find((a) => a.levelIds.includes(level.id));
+      const room =
+        roomId === undefined
+          ? undefined
+          : found(
+              model.rooms.find((r) => r.id === roomId),
+              'Room',
+              roomId,
+            );
+      if (room && room.levelId !== level.id) {
+        throw refused(
+          'invalid',
+          `Room "${room.id}" is not modelled inside: the viewer shows the ${level.name} only`,
+        );
+      }
+      const shown = room?.name ?? apartment?.name ?? level.name;
+      return {
+        home: { id: model.id, name: model.name },
+        level: { id: level.id, name: level.name },
+        apartment: apartment ? { id: apartment.id, name: apartment.name } : null,
+        focus: room ? { id: room.id, name: room.name } : null,
+        rooms: model.rooms
+          .filter((r) => r.levelId === level.id)
+          .map((r) => ({ id: r.id, name: r.name, floorArea: plan.floorArea([r]) })),
+        message: `The viewer shows the ${shown}.`,
+      };
     },
 
     async viewerScene(homeId) {

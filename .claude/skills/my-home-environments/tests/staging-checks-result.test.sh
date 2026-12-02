@@ -28,7 +28,7 @@ check() {
 }
 
 job() { printf '{"name":"%s","conclusion":%s}' "$1" "$2"; }
-passed_jobs="{\"jobs\":[$(job 'staging-checks (walk)' '"success"'),$(job 'staging-checks (mobile 1/4)' '"success"'),$(job 'staging-checks-result' null),$(job check '"success"')]}"
+passed_jobs="{\"jobs\":[$(job 'environment-checks / staging-checks (walk)' '"success"'),$(job 'environment-checks / staging-checks (mobile 1/4)' '"success"'),$(job 'environment-checks / staging-checks-result' null),$(job check '"success"')]}"
 
 run() {
   rm -f "$work/summary"

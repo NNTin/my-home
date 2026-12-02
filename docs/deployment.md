@@ -40,7 +40,7 @@ flowchart LR
    the same chart in its own cluster.
    - It stamps the image digests and the environment's name into `charts/my-home` and pushes chart
      `0.1.0-main.<run>` or `0.1.0-staging.<run>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
-     differs between the two (`api.publicOrigin`, `api.mcp.enabled`), keyed by that name: a change to one of
+     differs between the two (`api.publicOrigin`, `api.mcp.enabled`, `api.mcp.app.enabled`), keyed by that name: a change to one of
      them is a pull request here.
    - The environment allows one deploy at a time. If a newer build arrives while one is still waiting, the newer
      one replaces it.
@@ -161,16 +161,16 @@ section); after a tag or a dispatch is deployed to staging, on staging. The chec
 same on both; the table names them as on staging. After a push to `main` one check runs on staging, in the
 job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate.
 
-| Check         | Runs                                                 | Passes when                                                                                                                                                                        |
-| ------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `walk`        | `walk-smoke.sh staging`                              | the smoke passes                                                                                                                                                                   |
-| `camera`      | `camera-smoke.sh staging`                            | the smoke passes: a photo with a fake camera in walk mode, the camera app's fallback, a reload; nothing is stored                                                                  |
-| `compass`     | `compass-smoke.sh staging`                           | the smoke passes: Sensors and Manual with mocked sensor events, the iOS permission path, a reload; nothing is stored                                                               |
-| `light`       | `light-smoke.sh staging`                             | the smoke passes: walking through an inner door and out of the apartment, the picture's brightness and the light state                                                             |
-| `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card, signed out                                              |
-| `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                                                                          |
-| `mcp`         | `mcp.sh staging check`                               | the edge lets `/api/mcp` through for every method, the tool list is the commit's contract golden, `get_home` answers; a login there fails it (`MCP_EDGE: required`, `docs/mcp.md`) |
-| `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                                                                                 |
+| Check         | Runs                                                 | Passes when                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `walk`        | `walk-smoke.sh staging`                              | the smoke passes                                                                                                                                                                                                                                                                                                                                |
+| `camera`      | `camera-smoke.sh staging`                            | the smoke passes: a photo with a fake camera in walk mode, the camera app's fallback, a reload; nothing is stored                                                                                                                                                                                                                               |
+| `compass`     | `compass-smoke.sh staging`                           | the smoke passes: Sensors and Manual with mocked sensor events, the iOS permission path, a reload; nothing is stored                                                                                                                                                                                                                            |
+| `light`       | `light-smoke.sh staging`                             | the smoke passes: walking through an inner door and out of the apartment, the picture's brightness and the light state                                                                                                                                                                                                                          |
+| `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card, signed out                                                                                                                                                                                                           |
+| `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                                                                                                                                                                                                                                       |
+| `mcp`         | `mcp.sh staging check`                               | the edge lets `/api/mcp` through for every method, the tool list is the commit's contract golden, `get_home` answers; a login there fails it (`MCP_EDGE: required`, `docs/mcp.md`); with the MCP App the list is both goldens and the viewer, `show_home` and `get_viewer_scene` answer, and a list without the app fails (`MCP_APP: required`) |
+| `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                                                                                                                                                                                                                                              |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
 - **A deployment shows no browser error.** Every browser check launches Chromium through the skill's
@@ -248,7 +248,7 @@ grows:
 1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.
 2. Refresh `shard-weights.json` from that run's tables. A new part (a new piece type, a new view) weighs the median
    until then; nothing is left out.
-3. More shards: renumber all of a check's rows in the matrix of `ci.yml` to the new `n`. Catalog from 3 to 4
+3. More shards: renumber all of a check's rows in the matrix of `environment-checks.yml` to the new `n`. Catalog from 3 to 4
    shards is `1/4`, `2/4`, `3/4` and `4/4`: every split changes with `n`. Each job pays about a minute of start-up;
    the account runs 20 jobs at once.
 4. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
@@ -281,9 +281,11 @@ available to pull requests from forks or from Dependabot.
 
 ## The preview of a pull request
 
-Every push to a same-repo pull request gets a Kubernetes cluster of its own for its checks, in the runner of
-the job **`preview`**, so two pull requests never meet on staging and a pull request's checks do not depend on
-the home cluster being reachable.
+Every code push to a same-repo pull request gets a Kubernetes cluster of its own for its checks, in the runner of
+the job **`preview`**. After publishing, the reusable workflow `environment-checks.yml` queues the whole preview
+phase across pull requests. A pending phase has no cluster or readiness job. The active phase holds its place
+through teardown and runs up to 14 shards at once. The preview can use up to 15 runners during those checks,
+including the runner hosting kind. Each pull request keeps its own preview and results.
 
 1. `tools/ci/preview-tunnel.mjs open` creates a Cloudflare tunnel and a proxied DNS record for the run's host,
    `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record.
