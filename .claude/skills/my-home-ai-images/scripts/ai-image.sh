@@ -11,6 +11,7 @@ overlay_sh=${MY_HOME_OVERLAY_SHOTS:-$script_dir/../../my-home-photo-modelling/sc
 structure_check=${MY_HOME_STRUCTURE_CHECK:-$script_dir/structure-check.sh}
 convert_bin=${MY_HOME_CONVERT:-convert}
 identify_bin=${MY_HOME_IDENTIFY:-identify}
+uuid_source=${MY_HOME_UUID_SOURCE:-/proc/sys/kernel/random/uuid}
 codex_home=${CODEX_HOME:-$HOME/.codex}
 state_dir=${MY_HOME_AI_IMAGES_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/my-home-ai-images}
 daily_cap=${MY_HOME_AI_IMAGES_DAILY_CAP:-20}
@@ -191,12 +192,20 @@ template_id() {
 }
 
 upload_file() {
-  local reply
-  reply=$(api "$env" "/api/homes/$home_id/generated-images" -X POST -F "meta=<$1" -F "image=@$2;type=image/png") || {
+  local reply id
+  id=$(jq -er '.id' "$1") || return 1
+  reply=$(api "$env" "/api/homes/$home_id/generated-images" -X POST -F "meta=<$1" -F "image=@$2;type=image/png") ||
+    api "$env" "/api/generated-images/$id" >/dev/null 2>&1 || {
     say "the upload to $env failed: $(jq -r '.message // empty' <<<"$reply" 2>/dev/null || true)"
     return 1
   }
-  jq -er '.id' <<<"$reply"
+  printf '%s\n' "$id"
+}
+new_id() {
+  local uuid
+  if [[ -x $uuid_source ]]; then uuid=$("$uuid_source"); else uuid=$(<"$uuid_source"); fi
+  [[ $uuid =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || die "no uuid from $uuid_source"
+  printf 'ai-%s\n' "$uuid"
 }
 upload_saved() {
   local base=$1 render_id
@@ -412,8 +421,8 @@ if [[ $kind == geometry && $render == 1 ]]; then
   [[ -f $work/render/${id:0:8}-model.png ]] ||
     die "the render of the model from photo $id is missing: no request sent to Codex"
   deployed=$(api "$env" /api/health/live | jq -r '.commit // empty') || deployed=''
-  render_meta=$(jq -c --arg id "$id" --arg viewport "$viewport" --arg commit "$deployed" \
-    '{kind: "model-render", generator: "my-home", sources: [],
+  render_meta=$(jq -c --arg id "$id" --arg viewport "$viewport" --arg commit "$deployed" --arg own "$(new_id)" \
+    '{id: $own, kind: "model-render", generator: "my-home", sources: [],
       params: {photoId: $id, pose: .pose, viewport: $viewport, commit: $commit}}' "$work/src/$id.json")
   "$convert_bin" "$work/render/${id:0:8}-model.png" -quality 92 "$work/src/render.jpg"
   sources+=("$work/src/render.jpg")
@@ -499,8 +508,8 @@ as_subjects() { jq -nc '$ARGS.positional | map(capture("^(?<kind>[a-z]+):(?<id>.
 jq -n --arg kind "${kind%s}" --arg template "$(template_id "$kind")" --arg prompt "$prompt" \
   --arg model "${MY_HOME_CODEX_MODEL:-codex default}" --arg version "$("$codex_bin" --version 2>/dev/null | head -n1)" \
   --argjson params "$params" --arg role "$role" --arg supersedes "$supersedes" \
-  --argjson subjects "$(as_subjects "${subjects[@]}")" \
-  '{kind: $kind, generator: "codex", template: $template, model: $model, generatorVersion: $version,
+  --argjson subjects "$(as_subjects "${subjects[@]}")" --arg id "$(new_id)" \
+  '{id: $id, kind: $kind, generator: "codex", template: $template, model: $model, generatorVersion: $version,
     sources: [$ARGS.positional[] | {kind: "photo", id: ., role: $role}], params: $params, prompt: $prompt}
     + (if $supersedes != "" then {supersedesId: $supersedes} else {} end)
     + (if ($subjects | length) > 0 then {subjects: $subjects} else {} end)' \

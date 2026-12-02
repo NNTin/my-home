@@ -126,7 +126,8 @@ Codex image generation runs on the owner's ChatGPT plan and its usage limit is h
   generated. Download them into a temp directory and delete it (`rm -rf`) when done. The script removes its own
   files and Codex's copy itself.
 - **Staging only**: generation, the store, the block and the calls. Production gets images through the copy
-  tool, when the owner asks. The source photos are sent to OpenAI for the generation; the owner accepted that. Nothing
+  tool (`photos-copy.sh` of [my-home-environments](../my-home-environments/SKILL.md)), when the owner asks; a
+  copy keeps its `ai-` id and is pending there until the owner approves it. The source photos are sent to OpenAI for the generation; the owner accepted that. Nothing
   else is sent: no address, no place name, no description of where the home is, in `--object`, `--material` or
   `--keep` either.
 - **No people, no location:** never ask for an image that shows, adds or identifies a person, or that shows the

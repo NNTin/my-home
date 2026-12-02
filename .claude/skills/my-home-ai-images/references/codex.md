@@ -33,8 +33,9 @@ codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read
   and a cleanup must pass `scripts/structure-check.sh`. A result that fails is deleted and recorded as
   `rejected-by-check`.
 - **Upload:** `POST /api/homes/<home>/generated-images` on staging with the kind, the template, the prompt, the
-  sources and the parameters ([photos.md](../../../../docs/photos.md#generated-images)); the id it answers is
-  printed. A geometry image's model render is uploaded first, as a `model-render` without sources (its
+  sources and the parameters ([photos.md](../../../../docs/photos.md#generated-images)). The script chooses the
+  id (`ai-<uuid>`) before the upload and prints it: when the answer is lost on the way, the image is found under
+  that id and no second copy is made. A geometry image's model render is uploaded first, as a `model-render` without sources (its
   `params` hold the photo's id and pose, the viewport and the deployed commit), and then named as the geometry
   image's second source.
 - **Every call is recorded** on staging (`POST /api/image-generation/attempts`) with its outcome, and counted

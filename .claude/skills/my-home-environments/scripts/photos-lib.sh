@@ -29,3 +29,15 @@ list_photos() {
   done
   printf '%s\n' "$all"
 }
+
+list_generated() {
+  local env=$1 home=$2 query=${3:-} offset=0 page total all='[]'
+  while :; do
+    page=$(api "$env" "/api/homes/$home/generated-images?limit=500&offset=$offset${query:+&$query}") || return
+    all=$(jq -c --argjson all "$all" '$all + .items' <<<"$page")
+    total=$(jq -r '.total' <<<"$page")
+    offset=$((offset + 500))
+    ((offset >= total)) && break
+  done
+  printf '%s\n' "$all"
+}

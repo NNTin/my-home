@@ -80,10 +80,14 @@ case "$method $path" in
     ;;
   "POST /api/homes/home/generated-images")
     [[ ${FAKE_API:-ok} != no-upload ]] || fail
-    n=$(find "$API_STATE" -name '*.meta.json' | wc -l)
-    id=$(printf 'ai-00000000-0000-0000-0000-%012d' "$((n + 1))")
+    id=$(jq -r '.id' "$meta")
+    [[ ! -f $API_STATE/$id.meta.json ]] || {
+      echo '{"error":"conflict","message":"already exists"}'
+      exit 22
+    }
     jq -c . "$meta" >"$API_STATE/$id.meta.json"
     cp "$image" "$API_STATE/$id.image"
+    [[ ${FAKE_API:-ok} != lost-answer ]] || fail
     stored "$id"
     ;;
   "GET /api/homes/home/generated-images?"*)
@@ -100,6 +104,13 @@ case "$method $path" in
     ;;
   *) echo "unexpected request: $method $path" >&2 && exit 1 ;;
 esac
+STUB
+cat >"$work/uuid" <<'STUB'
+#!/usr/bin/env bash
+mkdir -p "$API_STATE"
+n=$(($(cat "$API_STATE/uuids" 2>/dev/null || echo 0) + 1))
+echo "$n" >"$API_STATE/uuids"
+printf '00000000-0000-0000-0000-%012d\n' "$n"
 STUB
 cat >"$work/overlay-shots.sh" <<'STUB'
 #!/usr/bin/env bash
@@ -204,7 +215,8 @@ case ${1-} in
 esac
 STUB
 chmod +x "$work/photos.sh" "$work/convert" "$work/identify" "$work/codex" "$work/site-curl" \
-  "$work/overlay-shots.sh" "$work/structure-check.sh"
+  "$work/overlay-shots.sh" "$work/structure-check.sh" "$work/uuid"
+export MY_HOME_UUID_SOURCE="$work/uuid"
 export MY_HOME_PHOTOS_SH="$work/photos.sh" MY_HOME_CONVERT="$work/convert" MY_HOME_IDENTIFY="$work/identify"
 export MY_HOME_CODEX="$work/codex" CODEX_HOME="$work/codex-home" TMPDIR="$work" SITE_CURL="$work/site-curl"
 export MY_HOME_OVERLAY_SHOTS="$work/overlay-shots.sh" MY_HOME_STRUCTURE_CHECK="$work/structure-check.sh"
@@ -261,7 +273,7 @@ check "the upload names the kind and the template" test "$(jq -r '.kind + " " + 
 check "the upload names the source photo as the base" test "$(jq -c '.sources' <<<"$meta")" = "[{\"kind\":\"photo\",\"id\":\"$photo\",\"role\":\"base\"}]"
 check "the upload holds the Codex version and the structure score" test "$(jq -r '"\(.generatorVersion) \(.params.structure)"' <<<"$meta")" = "codex-cli 0.0.0-fake 0.82"
 check "--subject names what the image shows" test "$(jq -c '.subjects' <<<"$meta")" = '[{"kind":"use","id":"souterrain-bed"},{"kind":"type","id":"bed"}]'
-check "the upload carries only fields the api knows" test "$(jq -c 'keys' <<<"$meta")" = '["generator","generatorVersion","kind","model","params","prompt","sources","subjects","template"]'
+check "the upload carries only fields the api knows" test "$(jq -c 'keys' <<<"$meta")" = '["generator","generatorVersion","id","kind","model","params","prompt","sources","subjects","template"]'
 log=$(cat "$CODEX_LOG")
 check "Codex runs without a session file, the user's config or a writable sandbox" has "$log" "exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read-only"
 check "the source is attached as a JPEG" has "$log" "/src/$photo.jpg"
@@ -444,6 +456,13 @@ check "and removes the kept files" test -z "$(find "$(dirname "$saved")" -type f
 run staging upload "$work/nothing.png"
 check "upload needs the kept file" test "$code" -eq 1
 rm -rf "$(dirname "$saved")"
+
+fresh answer-lost
+FAKE_API=lost-answer run staging cleanup "$photo"
+check "an upload whose answer is lost still counts as uploaded" test "$code $out" = "0 $first"
+check "and is stored once" test "$(find "$API_STATE" -name '*.meta.json' | wc -l)" -eq 1
+MY_HOME_UUID_SOURCE=/proc/sys/kernel/random/uuid run staging cleanup "$photo"
+check "without an override the id comes from the kernel" grep -qE '^ai-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' <<<"$out"
 
 fresh render
 run staging geometry "$photo"

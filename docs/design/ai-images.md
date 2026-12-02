@@ -1,8 +1,9 @@
 # AI-generated images: design
 
 This is a design for work that is being implemented in phases (§ 11): Phase 0, the worker skill, the store with
-its api (Phase 1), the script that uploads to it (Phase 2) and the library in the app (Phase 3) exist; textures at
-runtime and the copy tool do not. The owner's decisions in § 1 are settled; everything marked **default** is a
+its api (Phase 1), the script that uploads to it (Phase 2), the library in the app (Phase 3) and the copy tool
+(Phase 5) exist; textures at runtime (Phase 4) do not: they wait for the owner's approval of the rule change in
+§ 6. The owner's decisions in § 1 are settled; everything marked **default** is a
 proposal the implementation may refine. Date: 2026-12-01.
 
 ## 1. Goal and decisions
@@ -406,6 +407,12 @@ flowchart LR
   images have a list of their own under the photos instead of being mixed into them, and laying a geometry image
   over its photo's view is left out: its lines sit near the photo's edges, not on them (§ 13), so the photo itself
   stays the overlay.
+- **Phase 4** is not built. § 6 changes the rule that no texture is made from a photo (`AGENTS.md`,
+  `docs/home-model.md`), and the owner's decisions record that this change still needs the owner's approval.
+  Until then a generated texture is a reference for choosing and tinting a library finish, as the skill says.
+- **Phase 5** is done: the copy is described in [photos.md](../photos.md#stores-per-environment-and-the-copy-tool).
+  Against § 8, a copy does not keep its status: it arrives as pending, because approving is the owner's on every
+  environment and the copy runs as an agent. A rejected image is not copied.
 - **Phase 1 ships every enum value** of § 2 at once: `kind` (including `texture` and `model-render`), `status`,
   `generator`, `role`, `source_kind` and the attempt `outcome`, even those only later phases write. A stored value
   that code checks against a fixed list cannot get new values later without breaking older branches' reads on the
