@@ -459,6 +459,15 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect(logged.join('\n')).not.toContain('HINTED');
   });
 
+  it('says in the access status that the viewer is offered, for the Connect AI page', async () => {
+    const status = await ctx.app.inject({
+      method: 'GET',
+      url: '/api/access/status',
+      headers: OWNER,
+    });
+    expect(status.json()).toMatchObject({ enabled: true, viewer: true });
+  });
+
   it('works with the official client: the tool, its metadata, the resource and a call', async () => {
     const fetchApp: typeof fetch = async (input, init) => {
       const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
@@ -534,6 +543,12 @@ describe('the MCP App switched off, or without its viewer', () => {
       });
       const called = await rpc('tools/call', { name: 'show_home', arguments: {} });
       expect(called.error).toMatchObject({ code: -32602 });
+      const status = await ctx.app.inject({
+        method: 'GET',
+        url: '/api/access/status',
+        headers: OWNER,
+      });
+      expect(status.json()).toMatchObject({ enabled: true, viewer: false });
     } finally {
       await ctx.app.close();
     }

@@ -186,6 +186,12 @@ It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `Conne
   routes each. Every address, command and entry is built from the page's own origin; the server is named
   `my-home` on production and `my-home-staging` on staging, so both can be connected side by side. The last step
   shows a sample conversation and where to say that it does not work.
+- **The viewer in the chat**: where the environment offers the MCP App (`GET /api/access/status` answers
+  `viewer: true`), the last step of Claude's Connector route and of ChatGPT, and the notes for Microsoft 365
+  Copilot and other providers, say that the program can show the apartment in 3D ("Show me the kitchen"), and
+  that a connection made before the viewer existed gets it by refreshing the server in the program. Claude
+  Code (a terminal) and Gemini (not known to have MCP Apps) get no such line. Where the app is off, nothing
+  of it is shown.
 - **AI access**: every grant of the environment (kind, name, who granted, scopes, created, expires, last access
   and tool, state), **Revoke** (asks first) and **Delete**, and **Create access key** (name, scopes, expiry); the
   key is shown once.

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { accessStatusApi } from '../api';
+import { inScope } from '../scope/scope';
 import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
 import { SkSegmented } from '../hud/SkSegmented';
@@ -9,6 +11,7 @@ import {
   ISSUES_URL,
   providers,
   QUESTION,
+  VIEWER_REFRESH,
   type Environment,
   type Provider,
   type SetupRoute,
@@ -32,7 +35,16 @@ function NotWorking() {
   );
 }
 
-function Steps({ route, onDone }: { route: SetupRoute; onDone(): void }) {
+function ViewerNote({ line }: { line: string }) {
+  return (
+    <div className="connect-viewer" role="note" aria-label="The viewer in the chat">
+      <p>{line}</p>
+      <p>{VIEWER_REFRESH}</p>
+    </div>
+  );
+}
+
+function Steps({ route, viewer, onDone }: { route: SetupRoute; viewer: boolean; onDone(): void }) {
   const [at, setAt] = useState(0);
   const step = route.steps[at]!;
   const last = at === route.steps.length - 1;
@@ -52,6 +64,7 @@ function Steps({ route, onDone }: { route: SetupRoute; onDone(): void }) {
         </p>
       )}
       {last && <Conversation />}
+      {last && viewer && route.viewer && <ViewerNote line={route.viewer} />}
       <div className="connect-nav">
         <SkButton
           size="compact"
@@ -76,7 +89,15 @@ function Steps({ route, onDone }: { route: SetupRoute; onDone(): void }) {
   );
 }
 
-function Guide({ provider, onDone }: { provider: Provider; onDone(): void }) {
+function Guide({
+  provider,
+  viewer,
+  onDone,
+}: {
+  provider: Provider;
+  viewer: boolean;
+  onDone(): void;
+}) {
   const [routeId, setRouteId] = useState(provider.routes[0]?.id);
   const route = provider.routes.find((r) => r.id === routeId);
   return (
@@ -90,7 +111,7 @@ function Guide({ provider, onDone }: { provider: Provider; onDone(): void }) {
           onChange={setRouteId}
         />
       )}
-      {route && <Steps key={route.id} route={route} onDone={onDone} />}
+      {route && <Steps key={route.id} route={route} viewer={viewer} onDone={onDone} />}
       {provider.note && (
         <div className="connect-note">
           <p className="connect-lead">{provider.note.lead}</p>
@@ -108,6 +129,7 @@ function Guide({ provider, onDone }: { provider: Provider; onDone(): void }) {
             ))}
           </dl>
           <Conversation />
+          {viewer && provider.note.viewer && <ViewerNote line={provider.note.viewer} />}
           <div className="connect-nav">
             <SkButton size="compact" onClick={onDone}>
               Done
@@ -120,9 +142,28 @@ function Guide({ provider, onDone }: { provider: Provider; onDone(): void }) {
   );
 }
 
-export function Setup({ env }: { env: Environment }) {
+export function Setup({
+  env,
+  status = accessStatusApi,
+}: {
+  env: Environment;
+  status?: Pick<typeof accessStatusApi, 'get'>;
+}) {
   const all = providers(env);
   const [chosen, setChosen] = useState<Provider['id']>();
+  const [viewer, setViewer] = useState(false);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        try {
+          const answered = await status.get(scope.signal);
+          if (!scope.ended) setViewer(answered.viewer === true);
+        } catch {
+          if (!scope.ended) setViewer(false);
+        }
+      }),
+    [status],
+  );
   const provider = all.find((p) => p.id === chosen);
   if (provider) {
     return (
@@ -132,7 +173,12 @@ export function Setup({ env }: { env: Environment }) {
             ← All providers
           </SkButton>
         </p>
-        <Guide key={provider.id} provider={provider} onDone={() => setChosen(undefined)} />
+        <Guide
+          key={provider.id}
+          provider={provider}
+          viewer={viewer}
+          onDone={() => setChosen(undefined)}
+        />
       </>
     );
   }

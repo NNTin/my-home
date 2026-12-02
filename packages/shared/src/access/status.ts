@@ -9,6 +9,7 @@ export const AccessStatus = z.strictObject({
   connections: z.number().int().nonnegative(),
   lastAccessAt: z.iso.datetime({ offset: true }).nullable(),
   recent: z.boolean(),
+  viewer: z.boolean().optional(),
 });
 export type AccessStatus = z.infer<typeof AccessStatus>;
 

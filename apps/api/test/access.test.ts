@@ -270,6 +270,7 @@ describe('access: keys and grants', () => {
       connections: 0,
       lastAccessAt: null,
       recent: false,
+      viewer: false,
     });
     const one = await createKey({ name: 'One' });
     const two = await createKey({ name: 'Two', expiresIn: '1d' });
@@ -279,6 +280,7 @@ describe('access: keys and grants', () => {
       connections: 2,
       lastAccessAt: null,
       recent: false,
+      viewer: false,
     });
     await store().touch(one.grant.id, 'whoami');
     const used = clock.toISOString();
@@ -288,6 +290,7 @@ describe('access: keys and grants', () => {
       connections: 2,
       lastAccessAt: used,
       recent: true,
+      viewer: false,
     });
     advance(1);
     expect(await status()).toEqual({
@@ -295,12 +298,14 @@ describe('access: keys and grants', () => {
       connections: 2,
       lastAccessAt: used,
       recent: false,
+      viewer: false,
     });
     expect(await status(BOT)).toEqual({
       enabled: true,
       connections: 1,
       lastAccessAt: null,
       recent: false,
+      viewer: false,
     });
     await call('POST', `/api/access/grants/${one.grant.id}/revoke`);
     expect(await status()).toEqual({
@@ -308,6 +313,7 @@ describe('access: keys and grants', () => {
       connections: 1,
       lastAccessAt: null,
       recent: false,
+      viewer: false,
     });
     advance(DAY_MS);
     expect((await status()).connections).toBe(0);

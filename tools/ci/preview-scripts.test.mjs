@@ -48,6 +48,7 @@ describe('the preview workflow', () => {
   const workflows = new URL('../../.github/workflows/', import.meta.url);
   const ci = readFileSync(new URL('ci.yml', workflows), 'utf8');
   const environment = readFileSync(new URL('environment-checks.yml', workflows), 'utf8');
+  const environmentJob = (id) => environment.split(`\n  ${id}:\n`)[1]?.split(/\n {2}\S/)[0] ?? '';
 
   it('queues the reusable workflow after publishing images and keeps the preview jobs inside it', () => {
     const caller = ci.split('\n  environment-checks:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
@@ -75,6 +76,63 @@ describe('the preview workflow', () => {
     );
     assert.ok(smokeLists);
     assert.deepEqual(JSON.parse(smokeLists[1]), [...JSON.parse(smokeLists[2]), 'mcp-app']);
+  });
+
+  it('only allows preview jobs for the current PR head', () => {
+    for (const id of ['preview', 'preview-ready']) {
+      const definition = environmentJob(id);
+      assert.match(definition, /^ {4}needs: preview-head$/m);
+      assert.match(definition, /^ {4}if: needs\.preview-head\.outputs\.current == 'true'$/m);
+    }
+    assert.match(
+      environmentJob('staging-checks-result'),
+      /needs\.preview-head\.outputs\.current != 'false'/,
+    );
+  });
+
+  it('checks the live PR ref and distinguishes a superseded revision from a failed lookup', () => {
+    const script = environmentJob('preview-head')
+      .split('        run: |\n')[1]
+      .replace(/^ {10}/gm, '');
+    const bin = stubbed(
+      'gh',
+      `[[ $* == 'api repos/o/r/git/ref/pull/42/head --jq .object.sha' ]] || exit 2
+[[ $STUB_HEAD != unavailable ]] || exit 23
+printf '%s\\n' "$STUB_HEAD"`,
+    );
+    const revision = 'a'.repeat(40);
+    const output = path.join(bin, 'output');
+    const summary = path.join(bin, 'summary');
+    const compareHead = (head) => {
+      writeFileSync(output, '');
+      writeFileSync(summary, '');
+      const result = spawnSync('bash', ['-c', script], {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH}`,
+          GITHUB_REPOSITORY: 'o/r',
+          PR_NUMBER: '42',
+          REVISION: revision,
+          GITHUB_OUTPUT: output,
+          GITHUB_STEP_SUMMARY: summary,
+          STUB_HEAD: head,
+        },
+      });
+      return {
+        code: result.status,
+        output: readFileSync(output, 'utf8').trim(),
+        summary: readFileSync(summary, 'utf8'),
+      };
+    };
+
+    assert.deepEqual(compareHead(revision), { code: 0, output: 'current=true', summary: '' });
+    const outdated = compareHead('b'.repeat(40));
+    assert.equal(outdated.code, 0);
+    assert.equal(outdated.output, 'current=false');
+    assert.match(outdated.summary, /Preview skipped/);
+    assert.deepEqual(compareHead('null'), { code: 1, output: '', summary: '' });
+    assert.deepEqual(compareHead('unavailable'), { code: 23, output: '', summary: '' });
   });
 });
 
