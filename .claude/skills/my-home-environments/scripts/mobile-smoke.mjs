@@ -16,7 +16,7 @@ import {
   sheetAt,
   until,
 } from './waits.mjs';
-import { launch } from './browser.mjs';
+import { addSiteScript, launch } from './browser.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -112,7 +112,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       ? { viewport: PORTRAIT, hasTouch: true, isMobile: true, deviceScaleFactor: 2, ...CLIPBOARD }
       : { viewport: { width: 1440, height: 900 }, ...CLIPBOARD },
   );
-  await context.addInitScript(countDraws);
+  await addSiteScript(context, countDraws);
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
@@ -1111,8 +1111,8 @@ async function smoke(out, homeId) {
       isMobile: true,
       deviceScaleFactor: 2,
     });
-    await context.addInitScript(traceStates);
-    await context.addInitScript(countDraws);
+    await addSiteScript(context, traceStates);
+    await addSiteScript(context, countDraws);
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());

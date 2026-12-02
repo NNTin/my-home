@@ -3,7 +3,7 @@ import { siteBase } from './site-base.mjs';
 import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { settled, until, WALK_HUD, watchDuring } from './waits.mjs';
-import { launch } from './browser.mjs';
+import { addSiteScript, launch } from './browser.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -68,21 +68,25 @@ async function open(browser, initScript) {
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), ...auth } });
   });
-  await context.addInitScript(() => {
+  await addSiteScript(context, () => {
     Object.defineProperty(window.navigator, 'mediaDevices', {
       configurable: true,
       value: undefined,
     });
   });
-  await context.addInitScript((key) => {
-    const init = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
-    if (!init) return;
-    window.__held = window.setInterval(
-      () => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', init)),
-      50,
-    );
-  }, HELD_KEY);
-  await context.addInitScript(initScript);
+  await addSiteScript(
+    context,
+    (key) => {
+      const init = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
+      if (!init) return;
+      window.__held = window.setInterval(
+        () => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', init)),
+        50,
+      );
+    },
+    HELD_KEY,
+  );
+  await addSiteScript(context, initScript);
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {

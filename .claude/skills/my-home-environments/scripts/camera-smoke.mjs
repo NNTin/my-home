@@ -3,7 +3,7 @@ import { siteBase } from './site-base.mjs';
 import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figureStill, holding, settled, WALK_HUD } from './waits.mjs';
-import { launch } from './browser.mjs';
+import { addSiteScript, launch } from './browser.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -133,7 +133,7 @@ async function open(browser, label, { denyCamera = false } = {}) {
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
   if (denyCamera) {
-    await context.addInitScript(() => {
+    await addSiteScript(context, () => {
       navigator.mediaDevices.getUserMedia = () =>
         Promise.reject(new DOMException('refused', 'NotAllowedError'));
     });

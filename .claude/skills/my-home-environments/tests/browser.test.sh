@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 const dir = process.env.SCRIPTS_DIR;
 const lib = pathToFileURL(path.join(dir, 'browser.mjs')).href;
-const { browserErrors, watched, BROWSER_CHECK } = await import(lib);
+const { browserErrors, watched, siteScript, BROWSER_CHECK } = await import(lib);
 let passed = 0;
 const check = async (name, run) => {
   await run();
@@ -37,9 +37,21 @@ await check('every browser check launches Chromium through browser.mjs, and noth
     const text = readFileSync(path.join(dir, file), 'utf8');
     assert.ok(!/require\(['"]playwright/.test(text), `${file} requires Playwright itself`);
     assert.ok(!/chromium\.launch/.test(text), `${file} launches Chromium itself`);
+    assert.ok(!/addInitScript\(/.test(text), `${file}: an init script goes through addSiteScript`);
     if (/\blaunch\(/.test(text))
       assert.match(text, /import \{[^}]*\blaunch\b[^}]*\} from '\.\/browser\.mjs'/, `${file}: launch from browser.mjs`);
   }
+});
+
+await check("a check's init script skips the page's first about:blank, whose origin is opaque", () => {
+  const ran = [];
+  const script = siteScript((args) => ran.push(args), ['key', { view: 'first' }]);
+  new Function('self', 'ran', script)({ origin: 'null' }, ran);
+  assert.deepEqual(ran, []);
+  new Function('self', 'ran', script)({ origin: 'https://site.test' }, ran);
+  assert.deepEqual(ran, [['key', { view: 'first' }]]);
+  new Function('self', 'ran', siteScript(() => ran.push('bare')))({ origin: 'https://site.test' }, ran);
+  assert.equal(ran.at(-1), 'bare');
 });
 
 await check('a console error, a page error and a failed request are errors, with message, source and page', () => {

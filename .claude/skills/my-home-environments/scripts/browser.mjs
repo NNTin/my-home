@@ -139,3 +139,11 @@ export function playwrightVersion() {
   const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
   return require('playwright/package.json').version;
 }
+
+export function siteScript(run, arg) {
+  return `if (self.origin !== 'null') (${run})(${arg === undefined ? '' : JSON.stringify(arg)});`;
+}
+
+export function addSiteScript(context, run, arg) {
+  return context.addInitScript({ content: siteScript(run, arg) });
+}

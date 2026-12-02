@@ -21,7 +21,7 @@ import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureCondition, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
-import { launch } from './browser.mjs';
+import { addSiteScript, launch } from './browser.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -106,7 +106,8 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
   const context = await browser.newContext(DEVICES[device].context);
   try {
     await routed(context, host);
-    await context.addInitScript(
+    await addSiteScript(
+      context,
       ([key, session]) => {
         if (window.sessionStorage.getItem(key) === null)
           window.sessionStorage.setItem(key, JSON.stringify({ ...session, savedAt: Date.now() }));
