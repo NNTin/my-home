@@ -586,11 +586,20 @@ All four need `home:read`, are visible to the model, carry no UI resource, and c
 A third deployment, **`render`**, with an image of its own. Not inside the api's pod: a browser's memory and
 its crashes stay away from the api.
 
-- **What it does:** the api sends it the scene of § 6 and a list of cameras. It starts Chromium with software
-  rendering, loads the **same `viewer.html`** from its own image under the same policy as in a chat (no
-  network), plays the host with the host page of the staging check (§ 15), and asks the view for its capture:
-  a fixed size in pixels, the fast tier, no markers, the studio. It returns the images and closes the browser.
-  At rest it holds no browser.
+- **What it does:** the api sends it the viewer, the scene of § 6 and a list of cameras. It starts Chromium
+  with software rendering, loads that `viewer.html` under the same policy as in a chat (no network), plays the
+  host with the host page (§ 15), and asks the view for its capture: a fixed size in pixels, the fast tier, no
+  markers, the studio. It returns the images and closes the browser. At rest it holds no browser.
+- **The viewer comes with every call, from the api.** The api holds the `viewer.html` and the host page of its
+  own commit (§ 14) and sends both with the scene. The render image carries Chromium and a small server,
+  and no viewer of its own. So the scene and the viewer that draws it are always of one commit, also while
+  a deploy rolls the api and the render pod one after the other, and also after a break of the scene's
+  contract. The cost is about 1 to 1.5 MB more per call inside the cluster, beside seconds of rendering.
+  The alternative, a viewer in the render image and a check of its contract number that answers
+  `unavailable` on a mismatch, keeps the calls small but makes every capture fail during a rollout.
+- **Never a picture of a view that failed.** If the view reports anything but a drawn scene (out of date, no
+  scene, a lost context), the service answers an error and the tool `unavailable`: an empty image is never
+  returned as a capture.
 - **The view's capture** is a function of the view beside the web app's image export
   (`apps/web/src/views/exportImage.ts`), which it follows: set the size, draw once, read the canvas.
 - **What it may reach:** nothing. It is called by the api only, inside the cluster; it has no route at the
@@ -647,7 +656,8 @@ Offline:
 - **The drawing:** its list of shapes for the real home is a golden file (JSON, not an image: no image is
   committed). The PNG decodes at the asked size. With `roomId` the picture is that room's rectangle. The
   metres per pixel and the rectangle in the answer match the picture.
-- **The tools,** with a render service that is a stand-in: the answer's shape, the caps (an image too large is
+- **The tools,** with a render service that is a stand-in: the call holds the api's own `viewer.html` and
+  host page; a stand-in that reports a failed view makes the tool answer `unavailable`; the answer's shape, the caps (an image too large is
   encoded again; an answer never exceeds its cap), `camera` out of range, an unknown `useId`, a room not
   modelled inside, the tools not listed without `RENDER_URL`.
 - **Limits,** with a clock of the test: the seventh call of a minute is `limited`; another grant is not
@@ -694,6 +704,8 @@ from the view's update in the browser part and passes it to `capture_current_vie
   `unavailable`). An image is a new kind of content in a tool's answer: `run` may return images beside its
   structure.
 - **The render service** is a third image and deployment (§ 13.6), with its chart values and network policy.
+  It has no viewer of its own: the api sends the `viewer.html` and the host page it was built with in every
+  call, so what § 14 says of the api and its viewer, one commit, holds for the captures too.
 - **No migration, no new table, no new path at the edge.**
 
 ## 15. Tests and the staging check
@@ -741,8 +753,11 @@ package.
    - the same holds in a phone's viewport with touch.
 5. The key is revoked, also when a step fails.
 
-A test page for people comes with it: the same host page, started by `mcp-app-host.sh <env>`, to look at the
-view in a desktop browser without an AI client. It is a script of the skill, not a page of the deployed app.
+**The host page is part of the view's code,** not of a skill: one file without dependencies in
+`apps/web/src/mcp-app/host`, tested with the bridge it talks to. It has three users: this check, the render
+service (§ 13.6, sent by the api, which copies it into its image with `viewer.html`), and a script for people,
+`mcp-app-host.sh <env>`, to look at the view in a desktop browser without an AI client. The skill's scripts
+read it from the checkout of the commit and hold no copy. It is not a page of the deployed app.
 
 The capture tools' tests and their part of this check are in § 13.9.
 
@@ -757,7 +772,8 @@ One worker, sequential pull requests, each green in CI on its own:
 2. **The refactorings, no pixel changed:** the drawing component out of `Scene.tsx`, Focus room's function
    into `placements`, the room chip as a component, and the cutaway's files moved if the layer rules ask for
    it. Proof: the goldens and `visual-diff`.
-3. **The view:** `apps/web/src/mcp-app` (the bridge, the view, the room buttons, About this view), its entry
+3. **The view:** `apps/web/src/mcp-app` (the bridge, the view, the room buttons, About this view, the host
+   page), its entry
    and one-file build, the budget and the build's scan, its tests. It is built and checked, and served by
    nothing.
 4. **The server:** `ui` in the registry, `show_home`, `get_viewer_scene`, the resource methods, the api
@@ -770,7 +786,8 @@ One worker, sequential pull requests, each green in CI on its own:
    also come right after 1.
 7. **The viewer's state for the model:** the update with the selected piece and the camera, and the view's
    capture function.
-8. **The render service:** its image and deployment, the chart and the network policy, the three 3D tools and
+8. **The render service:** its image (a browser, no viewer) and deployment, the chart and the network policy,
+   the api sending its viewer with each call, the three 3D tools and
    the plan's `render` style, the measured times.
 9. **The Connect AI page:** one line per provider that has MCP Apps, and "Refresh the server to get the
    viewer" for connections made before.
