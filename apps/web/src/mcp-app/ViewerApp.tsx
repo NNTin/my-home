@@ -100,7 +100,7 @@ function Picture({
       touchAction={turning ? 'none' : 'pan-y'}
     >
       {selected && <RoomOutline outline={selected.floor.outline} y={selected.floor.y} />}
-      <SceneOrbit target={state.frame?.center ?? [0, 0, 0]} enabled={turning} governor={governor} />
+      {turning && <SceneOrbit target={state.frame?.center ?? [0, 0, 0]} governor={governor} />}
       <FrameView frame={state.frame} />
       <Stage
         scene={scene.base}

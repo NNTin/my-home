@@ -55,7 +55,10 @@ export interface OrbitReset {
 
 export function resetOrbit(
   controls: OrbitReset | null,
-  camera: { position: { set(x: number, y: number, z: number): void } },
+  camera: {
+    position: { set(x: number, y: number, z: number): void };
+    lookAt?(x: number, y: number, z: number): void;
+  },
   position: Vec3,
   target: Vec3,
 ) {
@@ -66,6 +69,7 @@ export function resetOrbit(
     controls.enableDamping = damping;
   }
   camera.position.set(...position);
+  if (!controls) camera.lookAt?.(...target);
   controls?.target.set(...target);
   controls?.update();
 }

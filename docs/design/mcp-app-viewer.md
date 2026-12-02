@@ -466,7 +466,9 @@ its files arrive.
   container's size, the safe area and the display modes it has.
 - **Inline, the picture is not turned by one finger.** An inline card sits in a scrolling conversation; a
   canvas that takes the drag traps the scroll. So in inline mode on a touch device a drag scrolls the
-  conversation, and the room buttons move the camera. **Expand** opens fullscreen, where one finger turns and
+  conversation, and the room buttons move the camera. The view then mounts no orbit controls at all: mounted
+  but switched off they still set `touch-action: none` on the picture, and the scroll would stop there. The
+  camera's framing looks at its target itself when there are no controls. **Expand** opens fullscreen, where one finger turns and
   two fingers zoom and pan, as in the web app. On a desktop the mouse turns the view inline too.
 - **Size.** Inline, the view states its own height: the picture at about 3:2 of its width, at most the host's
   maximum height, and the buttons below, wrapping. No scrolling inside the card. In fullscreen it fills the
