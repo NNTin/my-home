@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+
+const USAGE = `Stands in for the sign-on in front of my-home, for the temporary cluster of a pull request's checks
+(docs/deployment.md § The preview of a pull request). It keeps the edge's contract, so the checks run as on staging:
+- POST /agent-auth/token with a GitHub token of an agent account answers a site token (GitHub is asked whose it is);
+- a request with that site token goes to the app as that account (x-authentik-username), without the token;
+- the public paths go to the app untouched: /api/health/live, /api/mcp, the OAuth discovery, register and token;
+- every other request without a site token is redirected to the sign-on, and never reaches the app.
+It keeps no cookie: a site token is the only sign-in.
+Environment: EDGE_UPSTREAM (the app, e.g. http://127.0.0.1:30080), EDGE_PORT (8081), EDGE_AGENT_LOGINS
+(nntin-bot; comma separated), EDGE_SIGN_ON (https://auth.nntin.xyz/), EDGE_TOKEN_SECONDS (3600).`;
+
+const PUBLIC = [
+  /^\/api\/health\/live$/,
+  /^\/api\/mcp(\/|$)/,
+  /^\/\.well-known\/oauth-/,
+  /^\/api\/oauth\/(register|token)$/,
+];
+
+const isPublic = (path) => PUBLIC.some((pattern) => pattern.test(path));
+
+const bearerOf = (request) => /^Bearer (.+)$/i.exec(request.headers.authorization ?? '')?.[1];
+
+export async function githubLogin(token, api = 'https://api.github.com') {
+  const answer = await fetch(`${api}/user`, {
+    headers: { authorization: `Bearer ${token}`, 'user-agent': 'my-home edge stand-in' },
+  });
+  if (answer.status === 401) return undefined;
+  if (!answer.ok) throw new Error(`GitHub answered ${answer.status}`);
+  return (await answer.json()).login;
+}
+
+export function createEdge({
+  upstream,
+  logins = ['nntin-bot'],
+  signOn = 'https://auth.nntin.xyz/',
+  tokenSeconds = 3600,
+  loginOf = githubLogin,
+  now = () => Date.now(),
+}) {
+  const target = new URL(upstream);
+  const sessions = new Map();
+
+  const json = (response, status, body) => {
+    response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    response.end(JSON.stringify(body));
+  };
+
+  async function exchange(request, response) {
+    const token = bearerOf(request);
+    if (!token) return json(response, 401, { error: 'missing_token' });
+    let login;
+    try {
+      login = await loginOf(token);
+    } catch {
+      return json(response, 502, { error: 'bad_gateway' });
+    }
+    if (!login || !logins.includes(login)) return json(response, 401, { error: 'invalid_token' });
+    const access = randomBytes(32).toString('base64url');
+    sessions.set(access, { login, expires: now() + tokenSeconds * 1000 });
+    return json(response, 200, {
+      access_token: access,
+      token_type: 'Bearer',
+      expires_in: tokenSeconds,
+      host: request.headers.host ?? '',
+    });
+  }
+
+  function signedInAs(request) {
+    const token = bearerOf(request);
+    const session = token === undefined ? undefined : sessions.get(token);
+    if (!session) return undefined;
+    if (session.expires <= now()) {
+      sessions.delete(token);
+      return undefined;
+    }
+    return session.login;
+  }
+
+  function forward(request, response, login) {
+    const headers = { ...request.headers };
+    for (const name of Object.keys(headers)) {
+      if (name.startsWith('x-authentik-')) delete headers[name];
+    }
+    if (login !== undefined) {
+      delete headers.authorization;
+      headers['x-authentik-username'] = login;
+    }
+    headers['x-forwarded-proto'] = 'https';
+    const onward = http.request(
+      {
+        host: target.hostname,
+        port: target.port || 80,
+        method: request.method,
+        path: request.url,
+        headers,
+      },
+      (answer) => {
+        response.writeHead(answer.statusCode ?? 502, answer.headers);
+        answer.pipe(response);
+      },
+    );
+    onward.on('error', () => {
+      if (response.headersSent) response.destroy();
+      else json(response, 502, { error: 'bad_gateway' });
+    });
+    request.pipe(onward);
+  }
+
+  return http.createServer((request, response) => {
+    const path = new URL(request.url ?? '/', 'http://edge').pathname;
+    if (path === '/agent-auth/token') {
+      if (request.method !== 'POST') return json(response, 405, { error: 'method_not_allowed' });
+      return void exchange(request, response);
+    }
+    if (isPublic(path)) return forward(request, response, undefined);
+    const login = signedInAs(request);
+    if (login !== undefined) return forward(request, response, login);
+    response.writeHead(302, { location: signOn, 'cache-control': 'no-store' });
+    return response.end();
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  if (process.argv[2] === '--help') {
+    console.log(USAGE);
+    process.exit(0);
+  }
+  const env = process.env;
+  if (!env.EDGE_UPSTREAM) {
+    console.error(`edge-stand-in: EDGE_UPSTREAM is not set.\n\n${USAGE}`);
+    process.exit(2);
+  }
+  const port = Number(env.EDGE_PORT ?? 8081);
+  createEdge({
+    upstream: env.EDGE_UPSTREAM,
+    logins: (env.EDGE_AGENT_LOGINS ?? 'nntin-bot').split(',').map((login) => login.trim()),
+    signOn: env.EDGE_SIGN_ON ?? 'https://auth.nntin.xyz/',
+    tokenSeconds: Number(env.EDGE_TOKEN_SECONDS ?? 3600),
+  }).listen(port, '127.0.0.1', () => {
+    console.log(`edge stand-in on http://127.0.0.1:${port} in front of ${env.EDGE_UPSTREAM}`);
+  });
+}

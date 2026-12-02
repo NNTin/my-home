@@ -28,7 +28,8 @@ The magnetic declination is a home setting that deploys keep:
 
 The scripts below do all of this. Dependencies: `bash`, `curl`, `jq`, `gh`. Run them from the repository root.
 
-**A pull request's browser checks run in CI.** After the deploy to staging, the job `staging-checks` runs
+**A pull request's browser checks run in CI,** on a cluster of its own in the runner, not on staging
+(`docs/deployment.md` § The preview of a pull request). The job `staging-checks` runs
 `walk-smoke.sh`, `mobile-smoke.sh`, `catalog-smoke.sh` and `visual-diff.sh` (shot twice) through `staging-checks.sh`
 (`docs/deployment.md` § Checks on staging). `light`, `mobile`, `catalog` and `visual-diff` run in shards, one job each
 (`staging-checks (mobile 2/4)`); `staging-checks-result` is the one result. Do not run these four from your own
@@ -103,7 +104,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   `SITE_TOKEN_EXPIRES_AT` to the command only, with at least 10 min of validity left.
 - `env-status.sh [staging|production|all]`: OK, DEPLOYING, PENDING, CI_FAILED or BROKEN per environment (see
   below). Exit 4 when one is BROKEN, 1 on a script
-  or tool error. The output names the PR or tag staging runs.
+  or tool error. The output names what staging runs: `main`, a tag or a dispatch.
 - `screenshot.sh <env> [--path /?home=...] [--out file.png] [--viewport WxH] [--touch]`: waits for the canvas and the
   settled view (on other pages than `/`, such as `/catalog`, for the heading and every image and thumbnail in view), then runs any `--click <playwright selector>` and `--drag DX,DY` (pixels from
   the canvas centre, orbits the camera) in the given order, and prints the final host, status and console/page errors. It runs in the
@@ -142,7 +143,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   255 in a channel, the largest difference, and `DIR_B/diff-<view>.png` (those larger differences red, the smaller
   ones, which are rounding, amber, over a faded copy of A), decoded in headless Chromium. Exit 0 all identical, 5 some differ, 1 on an error.
   Two shoots of the same commit are byte-identical, so a renderer refactor is checked by shooting `main` and
-  the PR on staging (shared: do both in one go and re-shoot if another deploy lands in between).
+  the PR's branch on staging (dispatch it there, `docs/deployment.md` § Deploy something to staging; shared: do
+  both in one go and re-shoot if another deploy lands in between).
 - `mobile-smoke.sh <env> [--out file.png] [--home ID]`: the phone layout at 390x844 and 844x390 with touch: the
   3D view is clear of the top bar and the sheet, the first-run hints are dismissed, a tap opens and closes each
   panel, a fresh visit is in **view mode** (a drag moves nothing) until **Edit** is pressed, the level switcher cuts the building away, a furniture item is placed and then dragged, rotated,
@@ -298,7 +300,7 @@ A **use** is one piece in a home: an opening, roof window or gate from git (`dat
 **placement** stored in the database (`docs/userdata.md`). Uses keep the basic parameters they change (colours,
 some sizes, within the type's limits), and every change is recorded in the use's history with its actor and can
 be undone. Placements, overrides and notes come from the **seed in git** (§ The seed): an edit on an environment is
-a **draft** until it is exported into a pull request, and the next deploy (of any branch, on staging) overwrites
+a **draft** until it is exported into a pull request, and the next deploy (a merge to `main`, a tag or a dispatch, on staging) overwrites
 it. So agents edit them on **staging** and export; production follows on the merge's deploy (edit production only
 when asked, and export that too).
 

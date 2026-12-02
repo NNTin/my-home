@@ -181,7 +181,7 @@ case "${1:-}" in
     require_tools node
     compare "$@"
     ;;
-  staging | stg | production | prod)
+  staging | stg | production | prod | preview)
     resolve_env "$1"
     [[ ${2:-} == shoot ]] || usage
     shift 2

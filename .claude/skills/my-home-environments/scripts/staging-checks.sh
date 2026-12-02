@@ -33,6 +33,8 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
+CHECK_ENV=preview runs it on a pull request's own cluster (PREVIEW_HOST; docs/deployment.md § The preview of a
+pull request) instead of staging: the same checks, the same counting.
 The canvas shots and the smoke's screenshot go to DIR (default: a new temp directory), and the result and name
 of every check to DIR/<check>.names; with GITHUB_STEP_SUMMARY set, the result is appended to it as Markdown.
 Exit 0 passed, 1 the check failed or a tool is missing, 6 not counted: staging ran another commit before or
@@ -90,13 +92,15 @@ site_curl=${SITE_CURL:-$script_dir/site-curl.sh}
 checks_dir=${STAGING_CHECKS_SCRIPTS:-$script_dir}
 
 release=${STAGING_RELEASE:-}
+where=${CHECK_ENV:-staging}
+case "$where" in staging | preview) ;; *) die "CHECK_ENV must be staging or preview, not '$where'" ;; esac
 
 live() {
-  "$site_curl" staging /api/health/live
+  "$site_curl" "$where" /api/health/live
 }
 
 page_text() {
-  "$site_curl" staging "$1" | tr -d '[:space:]' | cut -c1-64
+  "$site_curl" "$where" "$1" | tr -d '[:space:]' | cut -c1-64
 }
 
 settle_tries=${STAGING_SETTLE_TRIES:-60}
@@ -120,30 +124,30 @@ same_commit() {
   done
   local ran="${now:-an unknown commit} (its page: ${page:-unknown})"
   [[ -z $release ]] || ran="$ran, release ${api_release:-unknown} (its page: ${page_release:-unknown})"
-  printf '### %s on staging: not counted\n\nStaging ran %s %s the check, not %s%s: another deploy came first, or this one has not rolled out yet. Run the job again once this commit is deployed.\n' \
-    "$name" "$ran" "$1" "$commit" "${release:+ (release $release)}" | summary
-  warn "staging runs $ran $1 the check, not $commit${release:+ (release $release)}: another deploy came first, run it again"
+  printf '### %s on %s: not counted\n\nIt ran %s %s the check, not %s%s: another deploy came first, or this one has not rolled out yet. Run the job again once this commit is deployed.\n' \
+    "$name" "$where" "$ran" "$1" "$commit" "${release:+ (release $release)}" | summary
+  warn "$where runs $ran $1 the check, not $commit${release:+ (release $release)}: another deploy came first, run it again"
   exit 6
 }
 
 data_mark() {
-  "$checks_dir/seed.sh" staging export --unchecked | sha256sum | cut -d' ' -f1
+  "$checks_dir/seed.sh" "$where" export --unchecked | sha256sum | cut -d' ' -f1
 }
 
 same_data() {
   local now
   now=$(data_mark) || now=
   [[ -n $now && $now == "$1" ]] && return 0
-  printf '### %s on staging: not counted\n\nThe placements, overrides or notes on staging were changed while the views were shot (someone edited them there), so the two shoots show different data. Run the job again.\n' \
-    "$name" | summary
-  warn "the placements, overrides or notes on staging changed during the check: not counted, run it again"
+  printf '### %s on %s: not counted\n\nThe placements, overrides or notes there were changed while the views were shot (someone edited them there), so the two shoots show different data. Run the job again.\n' \
+    "$name" "$where" | summary
+  warn "the placements, overrides or notes on $where changed during the check: not counted, run it again"
   exit 6
 }
 
 same_commit before
 mark=''
 if [[ $check == visual-diff ]]; then
-  mark=$(data_mark) || die "could not read the seed of staging"
+  mark=$(data_mark) || die "could not read the seed of $where"
 fi
 log="$out/$check.log"
 export CHECK_NAMES="$out/$check.names"
@@ -151,20 +155,20 @@ export CHECK_NAMES="$out/$check.names"
 status=0
 started=$(date +%s.%N)
 case "$check" in
-  walk) "$checks_dir/walk-smoke.sh" staging --out "$out/walk.png" >"$log" 2>&1 || status=$? ;;
-  camera) "$checks_dir/camera-smoke.sh" staging --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
-  compass) "$checks_dir/compass-smoke.sh" staging --out "$out/compass.png" >"$log" 2>&1 || status=$? ;;
-  mcp) "$checks_dir/mcp.sh" staging check >"$log" 2>&1 || status=$? ;;
-  light) "$checks_dir/light-smoke.sh" staging "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
-  mobile) "$checks_dir/mobile-smoke.sh" staging --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
+  walk) "$checks_dir/walk-smoke.sh" "$where" --out "$out/walk.png" >"$log" 2>&1 || status=$? ;;
+  camera) "$checks_dir/camera-smoke.sh" "$where" --out "$out/camera.png" >"$log" 2>&1 || status=$? ;;
+  compass) "$checks_dir/compass-smoke.sh" "$where" --out "$out/compass.png" >"$log" 2>&1 || status=$? ;;
+  mcp) "$checks_dir/mcp.sh" "$where" check >"$log" 2>&1 || status=$? ;;
+  light) "$checks_dir/light-smoke.sh" "$where" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
+  mobile) "$checks_dir/mobile-smoke.sh" "$where" --out "$out/mobile.png" "${shard_args[@]}" >"$log" 2>&1 || status=$? ;;
   catalog)
     SITE_TOKEN_MIN_TTL=${SITE_TOKEN_MIN_TTL:-2700} \
-      "$checks_dir/catalog-smoke.sh" staging --out "$out/catalog.png" "${shard_args[@]}" >"$log" 2>&1 || status=$?
+      "$checks_dir/catalog-smoke.sh" "$where" --out "$out/catalog.png" "${shard_args[@]}" >"$log" 2>&1 || status=$?
     ;;
   visual-diff)
     {
-      "$checks_dir/visual-diff.sh" staging shoot --out "$out/first" "${shard_args[@]}" | sed 's|^time  |time  first/|' &&
-        "$checks_dir/visual-diff.sh" staging shoot --out "$out/second" "${shard_args[@]}" | sed 's|^time  |time  second/|'
+      "$checks_dir/visual-diff.sh" "$where" shoot --out "$out/first" "${shard_args[@]}" | sed 's|^time  |time  first/|' &&
+        "$checks_dir/visual-diff.sh" "$where" shoot --out "$out/second" "${shard_args[@]}" | sed 's|^time  |time  second/|'
     } >"$log" 2>&1 || status=$?
     if [[ $status -eq 0 ]]; then
       "$checks_dir/visual-diff.sh" compare "$out/first" "$out/second" >"$out/compare.md" 2>>"$log" || true
@@ -182,7 +186,7 @@ same_commit after
 verdict=passed
 [[ $status -eq 0 ]] || verdict=FAILED
 {
-  printf '### %s on staging at %s: %s\n\n' "$name" "${commit:0:7}" "$verdict"
+  printf '### %s on %s at %s: %s\n\n' "$name" "$where" "${commit:0:7}" "$verdict"
   grep -m1 '^shard  ' "$log" | sed 's/^shard  /Shard: /; s/$/\n/' || true
   if [[ $check == visual-diff && -s $out/compare.md ]]; then
     printf 'Two shoots of every view, compared (orbit-180 may differ):\n\n'

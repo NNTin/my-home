@@ -209,7 +209,7 @@ on `/` after the login instead, that is a setting of the sign-on (infrastructure
 
 ## Testing on an environment
 
-CI runs `catalog-smoke.sh` on staging after every deploy of a pull request: the job `staging-checks (catalog)`
+CI runs `catalog-smoke.sh` on every pull request's preview: the job `staging-checks (catalog)`
 ([deployment.md](deployment.md#checks-on-staging)). Read the job; run it by hand only for an environment CI does
 not check.
 

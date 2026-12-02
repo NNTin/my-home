@@ -54,7 +54,7 @@ With `P=.claude/skills/my-home-photo-modelling/scripts`:
    the right place ([workflow.md](references/workflow.md#where-results-go)). Placements, overrides and notes:
    **place on staging → export → PR → merge → production follows on its deploy**:
    `uses.sh staging --allow-write place|set|move …`, check the render, then right away
-   `seed.sh staging export > data/homes/home.seed.json` and commit it in your PR (the PR's staging deploy applies it
+   `seed.sh staging export > data/homes/home.seed.json` and commit it in your PR (the merge's deploy applies it
    again: `seed.sh staging diff` stays empty). Never write placements or overrides on production: the merge brings
    them there.
 7. **New kinds of objects** (a room's furniture, the patio and garden): identify them in the photos, reuse a type or

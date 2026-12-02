@@ -27,6 +27,11 @@ resolve_env() {
   case "${1:-}" in
     staging | stg) SITE_ENV=staging SITE_HOST=home-staging.nntin.xyz ;;
     production | prod) SITE_ENV=production SITE_HOST=home.nntin.xyz ;;
+    preview)
+      [[ -n ${PREVIEW_HOST:-} ]] ||
+        die "the preview is a pull request's own cluster in CI: set PREVIEW_HOST to its host (docs/deployment.md)"
+      SITE_ENV=preview SITE_HOST=$PREVIEW_HOST
+      ;;
     *) die "unknown environment '${1:-}' (use staging or production)" ;;
   esac
   SITE_BASE="https://$SITE_HOST"
