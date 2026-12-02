@@ -9,7 +9,7 @@ import {
   rectangle,
   rotate,
   transform,
-} from './geometry';
+} from './plan-maths';
 
 const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i]!));
 

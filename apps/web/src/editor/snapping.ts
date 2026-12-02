@@ -1,6 +1,5 @@
 import type { Vec2 } from '../geom/types';
 import type { WallSnap } from '../catalog/furniture';
-import type { PlanWall } from './floorPlan';
 import {
   angleDiff,
   dot,
@@ -10,7 +9,8 @@ import {
   scale,
   sub,
   transform,
-} from '../geom/geometry';
+  type PlanWall,
+} from '@my-home/shared';
 
 export const DEFAULT_GRID_STEP = 0.1;
 export const WALL_SNAP_DISTANCE = 0.25;

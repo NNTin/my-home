@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { mockHome } from '../test/fixtures';
-import { floorPlan } from './floorPlan';
-import { rectangle, transform, type Vec2 } from '../geom/geometry';
-import { allowedArea, constrainMove, isInside, placementPosition, roomAt } from './placement';
+import {
+  allowedArea,
+  floorPlan,
+  isInside,
+  planRoomAt,
+  rectangle,
+  transform,
+  type Vec2,
+} from '@my-home/shared';
+import { constrainMove, placementPosition } from './placement';
 
 const plan = floorPlan(mockHome, 'souterrain')!;
 const square = (p: Vec2) => transform(rectangle(1, 1), p, 0);
 
 describe('placement', () => {
   it('finds the room at a point', () => {
-    expect(roomAt(plan, [-3, 2.5])?.id).toBe('souterrain-bedroom');
-    expect(roomAt(plan, [0.5, 0])?.id).toBe('souterrain-hallway');
-    expect(roomAt(plan, [20, 0])).toBeUndefined();
+    expect(planRoomAt(plan, [-3, 2.5])?.id).toBe('souterrain-bedroom');
+    expect(planRoomAt(plan, [0.5, 0])?.id).toBe('souterrain-hallway');
+    expect(planRoomAt(plan, [20, 0])).toBeUndefined();
   });
 
   it('allows the whole apartment, or the footprint on a level without rooms', () => {

@@ -14,6 +14,8 @@ draft until it is exported into a pull request.
 
   export                  the environment's state as a seed file, on stdout:
                           seed.sh staging export > data/homes/home.seed.json
+                          then checks its geometry against data/homes/<home>.json (docs/furniture.md § The
+                          geometry check) and prints the issues on stderr; exit 6 when a placement is refused
   diff [--file PATH]      the drift between git (default data/homes/<home>.seed.json) and the environment, as a
                           unified diff ("-" git, "+" environment); exit 0 none, 5 drift
   import [--file PATH]    applies a seed to the environment now (history by "seed"), as the next deploy would;
@@ -63,9 +65,33 @@ exported() {
   api "$env" "/api/homes/$home/seed" -H 'X-My-Home-Actor: agent'
 }
 
+seed_check() {
+  if [[ -n ${SEED_CHECK-} ]]; then
+    "$SEED_CHECK" "$@"
+  else
+    pnpm --silent check:seed "$@"
+  fi
+}
+
+check_exported() {
+  local model="data/homes/$home.json"
+  if [[ ! -f $model ]]; then
+    printf 'geometry not checked: no %s here (run from the repository root)\n' "$model" >&2
+    return 0
+  fi
+  if ! seed_check --seed "$1" --home "$PWD/$model" >&2; then
+    printf 'the seed of %s fails the geometry check: move the placements there and export again\n' "$env" >&2
+    exit 6
+  fi
+}
+
 case "$command" in
   export)
-    exported
+    current=$(mktemp)
+    trap 'rm -f "$current"' EXIT
+    exported >"$current" || die "cannot export the seed of $env"
+    cat "$current"
+    check_exported "$current"
     ;;
   diff)
     [[ -f $file ]] || die "no seed file $file (run from the repository root, or pass --file)"

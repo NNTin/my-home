@@ -60,6 +60,9 @@ from git (`docs/deployment.md` § Homes come from git). `apps/api/test/userdata-
 `release.test.ts` cover the reset and the sync, and the CI docker job runs the real `dist/release.js` with a
 placement and a declination in place (the seed sync trashes the placement, a history entry by `system` named `seed`, and keeps the
 declination); `seed.test.ts` covers the seed sync, its idempotency and the export → import → export round trip.
+A seed whose placement cannot stand where it is (in a wall, in another piece, on no wall) is applied all the same and
+reported: `geometry` in the import's answer, a warning per finding in the release log
+([furniture.md](furniture.md#the-geometry-check)). CI is what refuses it.
 Nothing deletes user data except the trash purge below (the seed sync only trashes and soft-deletes).
 
 ### Migrations: expand-only

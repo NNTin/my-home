@@ -2,10 +2,10 @@ import { distanceToOutline, insideOutline, type Polygon } from './home-model';
 import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import type { CatalogType } from '../catalog/types';
+import { ellipse, rectangle, type Vec2 } from './plan-maths';
 
 const EPS = 1e-6;
 const FIT_TOLERANCE_M = 1e-3;
-const ELLIPSE_SAMPLES = 16;
 
 const numberOf = (values: ParamValues, key: string): number | undefined => {
   const value = values[key];
@@ -45,21 +45,9 @@ export function furnitureSize(values: ParamValues): {
   };
 }
 
-function footprintPoints(type: CatalogType, values: ParamValues): [number, number][] {
+export function footprintOf(type: Pick<CatalogType, 'footprint'>, values: ParamValues): Vec2[] {
   const { width, depth } = furnitureSize(values);
-  const [rx, rz] = [width / 2, depth / 2];
-  if (type.footprint === 'ellipse') {
-    return Array.from({ length: ELLIPSE_SAMPLES }, (_, i) => {
-      const a = (i / ELLIPSE_SAMPLES) * 2 * Math.PI;
-      return [Math.cos(a) * rx, Math.sin(a) * rz];
-    });
-  }
-  return [
-    [-rx, -rz],
-    [rx, -rz],
-    [rx, rz],
-    [-rx, rz],
-  ];
+  return type.footprint === 'ellipse' ? ellipse(width, depth) : rectangle(width, depth);
 }
 
 function strictlyInside(x: number, z: number, polygon: [number, number][]): boolean {
@@ -84,7 +72,7 @@ export function furnitureFitIssues(
 ): string[] {
   if (!room) return [];
   const [c, s] = [Math.cos(at.rotationY), Math.sin(at.rotationY)];
-  const footprint = footprintPoints(type, values).map(([x, z]): [number, number] => [
+  const footprint = footprintOf(type, values).map(([x, z]): [number, number] => [
     at.x + x * c + z * s,
     at.z - x * s + z * c,
   ]);

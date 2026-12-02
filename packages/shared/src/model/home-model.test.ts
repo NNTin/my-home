@@ -189,6 +189,14 @@ describe('HomeModel', () => {
       expect.arrayContaining(['', 'levels[0].height.source', 'openings[0].width.value']),
     );
   });
+
+  it.each(['placements', 'openingOverrides', 'notes'])(
+    'holds no %s: they are the seed’s (data/homes/<home>.seed.json)',
+    (key) => {
+      const issues = issuesOf({ ...mockHome(), [key]: [] });
+      expect(issues).toEqual([{ path: '', message: `Unrecognized key: "${key}"` }]);
+    },
+  );
 });
 
 describe('the real home', () => {

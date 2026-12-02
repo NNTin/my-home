@@ -131,6 +131,8 @@ until it is exported into a pull request; a deploy overwrites unexported edits.*
 **Changing the furniture = a pull request to the seed.** Place, move or set on staging (the app or `uses.sh`), then
 `seed.sh staging export > data/homes/home.seed.json` (skill `my-home-environments`) and open a PR; its staging
 deploy applies the same seed, so `seed.sh staging diff` stays empty. The merge deploys it to production.
+The export checks the geometry of what it wrote ([furniture.md](furniture.md#the-geometry-check)) and exits 6 when a
+placement cannot stand where it is; CI's `check` job and the commit hook run the same check on `data/homes`.
 `GET /api/homes/:homeId/seed` is the export (the file's exact text), `PUT /api/homes/:homeId/seed` an import (as a
 deploy would, history by `system` named `seed import by <who>`, a `Warning` header: the next deploy applies git's
 seed). A rollback deploys the older commit's seed too (§ Roll back production).

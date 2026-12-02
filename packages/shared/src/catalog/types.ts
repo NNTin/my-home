@@ -41,6 +41,11 @@ export const ALLOWANCE_LENGTHS = [
   'clearance',
 ] as const;
 
+export interface SharedSpace {
+  with: TypeId;
+  why: string;
+}
+
 export interface CatalogType {
   id: TypeId;
   kind: CatalogKind;
@@ -59,6 +64,7 @@ export interface CatalogType {
   snapping?: { wall: 'back' | 'any' | 'none' };
   footprint?: 'rectangle' | 'ellipse' | 'none';
   allowance?: Allowance;
+  sharesSpaceWith?: readonly SharedSpace[];
 }
 
 export const isPlacedKind = (type: Pick<CatalogType, 'kind'>): boolean =>

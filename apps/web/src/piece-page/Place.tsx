@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { placementsApi } from '../api';
 import { attempt } from '../save';
 import { furniture } from '../catalog/furniture';
+import { elevationOfItem, mountingOfItem } from '../editor/item';
 import { createContext, createItem } from '../editor/operations';
 import { toEditorItem } from '../placements/sync';
 import { useEditMode } from '../editMode/editMode';
@@ -61,21 +62,29 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
     if (!data || !model) return;
     setBusy(true);
     setError(undefined);
+    const ctx = createContext(model, furniture);
+    const items = data.placements.filter((p) => p.removedAt === null).map(toEditorItem);
+    const placed = createItem(ctx, items, {
+      id: 'new',
+      typeId: type.id,
+      levelId,
+      ...(roomId !== '' && { roomId }),
+      params,
+    });
+    if (!placed.ok) {
+      setError(placed.reason);
+      setBusy(false);
+      return;
+    }
+    const { item } = placed;
     const { failure } = await attempt(async () => {
-      const ctx = createContext(model, furniture);
-      const items = data.placements.filter((p) => p.removedAt === null).map(toEditorItem);
-      const item = createItem(ctx, items, {
-        id: 'new',
-        typeId: type.id,
-        levelId,
-        ...(roomId !== '' && { roomId }),
-        params,
-      });
       const created = await placementsApi.create(homeId, {
         typeId: type.id,
         levelId,
         position: item.position,
         rotationY: item.rotationY,
+        mounting: mountingOfItem(item),
+        elevation: elevationOfItem(item),
         params,
       });
       navigate(href({ page: 'viewer' }, { home: homeId, focus: created.id, panel: 'furniture' }));

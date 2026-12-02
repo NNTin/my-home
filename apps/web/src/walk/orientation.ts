@@ -1,4 +1,4 @@
-import { normalizeAngle } from '../geom/geometry';
+import { normalizeAngle } from '@my-home/shared';
 import { MAX_PITCH, yawFromCompass } from './figure';
 
 const RAD = Math.PI / 180;

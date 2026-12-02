@@ -1,7 +1,3 @@
-import { wallLength, type HomeModel, type Point } from '@my-home/shared';
-import type { HomeScene } from '../builder/buildHome';
-import type { Box, Vec2 } from '../geom/types';
-import { slopeY, solidPoint } from '../builder/buildHome';
 import {
   add,
   distanceToSegment,
@@ -12,7 +8,13 @@ import {
   scale,
   segmentRectangle,
   sub,
-} from '../geom/geometry';
+  wallLength,
+  type HomeModel,
+  type Point,
+} from '@my-home/shared';
+import type { HomeScene } from '../builder/buildHome';
+import type { Box, Vec2 } from '../geom/types';
+import { slopeY, solidPoint } from '../builder/buildHome';
 
 export const FIGURE_RADIUS = 0.22;
 export const FIGURE_HEIGHT = 1.7;

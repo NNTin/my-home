@@ -1,5 +1,4 @@
-import type { ParamValues } from '@my-home/shared';
-import { rotate } from '../../geom/geometry';
+import { rotate, type ParamValues } from '@my-home/shared';
 import { LACQUER, METAL, wood } from '../cabinet';
 import { box, colorParam, cylinder, numberParam } from '../parts';
 import type { Part, PieceContext } from '../types';

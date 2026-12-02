@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HomeModel } from './home-model';
+import { describeGeometryIssue, geometryErrors } from './placement-check';
 import {
   canonicalSeed,
   emptySeed,
@@ -8,6 +9,7 @@ import {
   HomeSeed,
   isSeedChange,
   normalizeSeed,
+  seedGeometryIssues,
   seedIssues,
   type SeedPlacement,
 } from './home-seed';
@@ -40,6 +42,11 @@ describe('the seeds in data/homes', () => {
 
       it('fits its home and the catalogue: types, params, levels, opening ids, notes', () => {
         expect(seedIssues(seed, model)).toEqual([]);
+      });
+
+      it('stands where it can: rooms, walls, other pieces, mounting, ceilings, buildings', () => {
+        const errors = geometryErrors(seedGeometryIssues(seed, model));
+        expect(errors.map(describeGeometryIssue)).toEqual([]);
       });
 
       it('is canonical and normalised (what the export writes)', () => {

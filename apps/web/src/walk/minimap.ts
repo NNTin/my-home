@@ -1,7 +1,6 @@
 import type { HomeScene } from '../builder/buildHome';
 import type { Box, Vec2 } from '../geom/types';
-import type { FloorPlan } from '../editor/floorPlan';
-import { add, rotate } from '../geom/geometry';
+import { add, rotate, type FloorPlan } from '@my-home/shared';
 
 export interface MinimapLevel {
   levelId: string;

@@ -5,6 +5,7 @@ import { openingFitIssues } from './fit';
 import { effectiveParams } from '../catalog/effective';
 import { modelUses } from './uses';
 import { Id, type HomeModel } from './home-model';
+import { createGeometryCheck, type GeometryIssue } from './placement-check';
 import { Subject } from './subjects';
 import { Actor, Elevation, MAX_NOTE_LENGTH, PlacementMounting, PlanPosition } from './userdata';
 
@@ -223,6 +224,19 @@ export function seedIssues(seed: HomeSeed, model: HomeModel): SeedIssue[] {
   return issues;
 }
 
+export function seedGeometryIssues(seed: HomeSeed, model: HomeModel): GeometryIssue[] {
+  return createGeometryCheck(model).issues(seed.placements, { overrides: seed.openingOverrides });
+}
+
+export const SeedGeometryIssue = z.object({
+  pieceId: z.string(),
+  typeId: z.string(),
+  rule: z.string(),
+  severity: z.enum(['error', 'warning']),
+  hits: z.array(z.string()),
+  message: z.string(),
+});
+
 export const SeedParams = z.object({ homeId: Id });
 
 const Ids = z.array(z.string());
@@ -235,6 +249,7 @@ export const SeedChanges = z.object({
   placements: z.object({ created: Ids, updated: Ids, restored: Ids, removed: Ids }),
   openingOverrides: z.object({ set: Ids, cleared: Ids }),
   notes: SeedNoteChanges,
+  geometry: z.array(SeedGeometryIssue).optional(),
 });
 export type SeedChanges = z.infer<typeof SeedChanges>;
 

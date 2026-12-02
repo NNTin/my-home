@@ -1,10 +1,10 @@
-import { HomeModel, HomeSeed, seedIssues } from '@my-home/shared';
+import { HomeModel, HomeSeed, planRoomAt, seedIssues } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
 import { collisions, createContext, createItem } from '../editor/operations';
-import { roomAt } from '../editor/placement';
 import { furniture } from '../catalog/furniture';
+import { accepted } from '../test/fixtures';
 import {
   boxCorners,
   buildFence,
@@ -161,14 +161,16 @@ describe('the souterrain rooms', () => {
     expect(plan.rooms.map((r) => r.name)).toEqual(SOUTERRAIN_ROOMS);
     for (const room of plan.rooms) {
       if (room.id === 'souterrain-corridor') continue;
-      const item = createItem(ctx, [], {
-        id: 'a',
-        typeId: 'furniture.bed',
-        levelId: 'souterrain',
-        roomId: room.id,
-      });
+      const item = accepted(
+        createItem(ctx, [], {
+          id: 'a',
+          typeId: 'furniture.bed',
+          levelId: 'souterrain',
+          roomId: room.id,
+        }),
+      );
       expect(item.roomId).toBe(room.id);
-      expect(roomAt(plan, [item.position.x, item.position.z])?.id).toBe(room.id);
+      expect(planRoomAt(plan, [item.position.x, item.position.z])?.id).toBe(room.id);
       expect(collisions(ctx, [item]).size).toBe(0);
     }
   });

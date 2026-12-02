@@ -1,21 +1,38 @@
 import {
+  allowedArea,
   ceilingHeightAt,
+  CEILING_HANG,
+  createGeometryCheck,
   defaultElevation,
+  formatCm,
+  geometryErrors,
   heightFitIssues,
+  isInside,
+  length,
   MAX_ELEVATION,
+  mountingIssue,
   mountingOf,
   mountingsFor,
+  normalizeAngle,
+  planRoomAt,
+  rectangle,
+  rotate,
+  sub,
+  transform,
   wallBehind,
+  WALL_MOUNT_REACH,
+  type CheckedPiece,
+  type Collision,
+  type FloorPlan,
+  type GeometryCheck,
+  type GeometryIssue,
   type HomeModel,
   type PlacementMounting,
+  type Vec2,
 } from '@my-home/shared';
 import { elevationOfItem, mountingOfItem, withMounting, type EditorItem } from './item';
-import type { Vec2 } from '../geom/types';
 import { UNKNOWN_SIZE, type FurnitureRegistry, type ResolvedFurniture } from '../catalog/furniture';
-import { findCollisions, type Collision } from './collision';
-import { floorPlan, type FloorPlan } from './floorPlan';
-import { length, normalizeAngle, rectangle, rotate, sub, transform } from '../geom/geometry';
-import { constrainMove, isInside, allowedArea, placementPosition, roomAt } from './placement';
+import { constrainMove, placementPosition } from './placement';
 import {
   snapAngle,
   snapToGrid,
@@ -45,16 +62,23 @@ export interface EditorContext {
   plans: Map<string, FloorPlan>;
   settings: EditorSettings;
   model: Pick<HomeModel, 'levels' | 'ceilings' | 'walls' | 'rooms'>;
+  check: GeometryCheck;
 }
+
+export type Operation = { ok: true; item: EditorItem } | { ok: false; reason: string };
+
+const done = (item: EditorItem): Operation => ({ ok: true, item });
+const refused = (reason: string): Operation => ({ ok: false, reason });
 
 export function createContext(
   model: HomeModel,
   furniture: FurnitureRegistry,
   settings: EditorSettings = defaultSettings,
 ): EditorContext {
+  const check = createGeometryCheck(model);
   const plans = new Map<string, FloorPlan>();
-  for (const level of model.levels) plans.set(level.id, floorPlan(model, level.id)!);
-  return { furniture, plans, settings, model };
+  for (const level of model.levels) plans.set(level.id, check.plan(level.id)!);
+  return { furniture, plans, settings, model, check };
 }
 
 export { UNKNOWN_SIZE };
@@ -69,9 +93,6 @@ export const positionOf = (item: EditorItem): Vec2 => [item.position.x, item.pos
 
 export const worldFootprint = (ctx: EditorContext, item: EditorItem, at = positionOf(item)) =>
   transform(localFootprint(ctx, item), at, item.rotationY);
-
-export const WALL_MOUNT_REACH = 1;
-export const CEILING_HANG = 0.05;
 
 const ceilingAt = (ctx: EditorContext, item: EditorItem, [x, z] = positionOf(item)) =>
   ceilingHeightAt(ctx.model, item.levelId, x, z);
@@ -92,11 +113,59 @@ export function heightRange(
 export const mountHeightOf = (ctx: EditorContext, item: EditorItem): number =>
   mountingOfItem(item) === 'ceiling' ? (ceilingAt(ctx, item) ?? 0) : elevationOfItem(item);
 
-const placedFootprint = (ctx: EditorContext, item: EditorItem, at = positionOf(item)) => ({
+const others = (items: EditorItem[], id: string) => items.filter((i) => i.id !== id);
+
+const toPiece = (item: EditorItem): CheckedPiece => ({
   id: item.id,
-  polygon: worldFootprint(ctx, item, at),
-  ...heightRange(ctx, item, at),
+  typeId: item.typeId,
+  levelId: item.levelId,
+  position: item.position,
+  rotationY: item.rotationY,
+  mounting: item.mounting,
+  elevation: item.elevation,
+  params: item.params,
 });
+
+const errorsAmong = (ctx: EditorContext, pieces: CheckedPiece[]): GeometryIssue[] =>
+  geometryErrors(ctx.check.issues(pieces));
+
+export const errorsIn = (ctx: EditorContext, items: EditorItem[]): GeometryIssue[] =>
+  errorsAmong(ctx, items.map(toPiece));
+
+export const errorKeys = (issue: GeometryIssue) =>
+  (issue.hits.length > 0 ? issue.hits : ['']).map((hit) => `${issue.pieceId}:${issue.rule}:${hit}`);
+
+type Judge = (next: EditorItem) => Operation;
+
+function judge(ctx: EditorContext, items: EditorItem[], id: string, before?: EditorItem): Judge {
+  const rest = others(items, id).map(toPiece);
+  let had: Set<string> | undefined;
+  return (next) => {
+    const errors = errorsAmong(ctx, [...rest, toPiece(next)]);
+    if (errors.length === 0) return done(next);
+    had ??= new Set(
+      errorsAmong(ctx, before ? [...rest, toPiece(before)] : rest).flatMap(errorKeys),
+    );
+    const known = had;
+    const added = errors.filter((issue) => errorKeys(issue).some((key) => !known.has(key)));
+    const first = added.find((issue) => issue.pieceId === next.id) ?? added[0];
+    return first ? refused(first.message) : done(next);
+  };
+}
+
+const settle = (ctx: EditorContext, items: EditorItem[], next: EditorItem, before?: EditorItem) =>
+  judge(ctx, items, next.id, before)(next);
+
+function rested(ctx: EditorContext, items: EditorItem[], item: EditorItem): EditorItem {
+  const type = typeOf(ctx, item);
+  if (!type || mountingOfItem(item) !== 'floor') return item;
+  if (elevationOfItem(item) === 0 && (type.type.elevation ?? 0) === 0) return item;
+  const ceiling = ceilingAt(ctx, item) ?? Infinity;
+  const tops = ctx.check
+    .restingHeights(others(items, item.id).map(toPiece), toPiece(item))
+    .filter((top) => top + type.size.height <= ceiling + 1e-6);
+  return withMounting(item, 'floor', tops.length > 0 ? Math.max(...tops) : 0);
+}
 
 function tooHigh(ctx: EditorContext, item: EditorItem, [x, z] = positionOf(item)): boolean {
   const type = typeOf(ctx, item);
@@ -143,7 +212,7 @@ const withPosition = (
   rotationY = item.rotationY,
 ): EditorItem => {
   const plan = ctx.plans.get(item.levelId);
-  const room = plan && roomAt(plan, [x, z]);
+  const room = plan && planRoomAt(plan, [x, z]);
   const rest = { ...item };
   delete rest.roomId;
   return {
@@ -186,44 +255,42 @@ export const hasIssues = (i: ItemIssues) =>
 
 export function collisions(ctx: EditorContext, items: EditorItem[]): Map<string, Collision> {
   const result = new Map<string, Collision>();
-  const byLevel = new Map<string, EditorItem[]>();
-  for (const item of items) byLevel.set(item.levelId, [...(byLevel.get(item.levelId) ?? []), item]);
-  for (const [levelId, levelItems] of byLevel) {
-    const plan = ctx.plans.get(levelId);
-    if (!plan) continue;
-    const found = findCollisions(
-      levelItems.filter((i) => !isOpen(ctx, i)).map((i) => placedFootprint(ctx, i)),
-      plan.walls,
-    );
-    for (const [id, c] of found) result.set(id, c);
+  for (const issue of ctx.check.issues(items.map(toPiece))) {
+    if (issue.rule !== 'overlap' && issue.rule !== 'wall') continue;
+    const entry = result.get(issue.pieceId) ?? { itemIds: [], wallIds: [] };
+    (issue.rule === 'wall' ? entry.wallIds : entry.itemIds).push(...issue.hits);
+    result.set(issue.pieceId, entry);
   }
   return result;
 }
 
-const others = (items: EditorItem[], id: string) => items.filter((i) => i.id !== id);
-
-const isOpen = (ctx: EditorContext, item: EditorItem) => typeOf(ctx, item)?.open ?? false;
 const isOutdoor = (ctx: EditorContext, item: EditorItem) => typeOf(ctx, item)?.outdoor ?? false;
 
-function fitsAt(
+function settled(
   ctx: EditorContext,
   plan: FloorPlan,
   item: EditorItem,
   p: Vec2,
   items: EditorItem[],
-) {
-  const self = placedFootprint(ctx, item, p);
-  if (!isInside(allowedArea(plan, p, isOutdoor(ctx, item)), self.polygon)) return false;
-  if (tooHigh(ctx, item, p)) return false;
-  if (isOpen(ctx, item)) return true;
-  const placed = [
-    self,
-    ...others(items, item.id)
-      .filter((i) => i.levelId === item.levelId && !isOpen(ctx, i))
-      .map((i) => placedFootprint(ctx, i)),
-  ];
-  return !findCollisions(placed, plan.walls).has(item.id);
+  fits: Judge,
+  rotationY = item.rotationY,
+): EditorItem | undefined {
+  if (
+    !isInside(
+      allowedArea(plan, p, isOutdoor(ctx, item)),
+      transform(localFootprint(ctx, item), p, rotationY),
+    )
+  ) {
+    return undefined;
+  }
+  const moved = rested(ctx, items, withPosition(ctx, item, p, rotationY));
+  return fits(moved).ok ? moved : undefined;
 }
+
+const nameOfType = (ctx: EditorContext, item: EditorItem) =>
+  typeOf(ctx, item)?.name.toLowerCase() ?? 'piece';
+
+const noLevel = (levelId: string) => refused(`Level "${levelId}" is not in the home`);
 
 function freeSpot(
   ctx: EditorContext,
@@ -231,23 +298,27 @@ function freeSpot(
   item: EditorItem,
   roomId: string | undefined,
   items: EditorItem[],
-): EditorItem {
-  if (mountingOfItem(item) !== 'wall') {
-    const p = placementPosition(plan, roomId, (p) => fitsAt(ctx, plan, item, p, items));
-    return withPosition(ctx, item, ctx.settings.grid ? snapToGrid(p, ctx.settings.gridStep) : p);
-  }
-  const hung = (p: Vec2) => {
-    const at = hangOnWall(ctx, plan, item, p, 0);
-    return (
-      at && { ...item, rotationY: at.rotationY, position: { x: at.position[0], z: at.position[1] } }
-    );
+  before?: EditorItem,
+): Operation {
+  const room = plan.rooms.find((r) => r.id === roomId)?.name ?? plan.levelName;
+  const onWall = mountingOfItem(item) === 'wall';
+  const fits = judge(ctx, items, item.id, before);
+  const at = (p: Vec2): EditorItem | undefined => {
+    if (!onWall) return settled(ctx, plan, item, p, items, fits);
+    const hung = hangOnWall(ctx, plan, item, p, 0);
+    return hung && settled(ctx, plan, item, hung.position, items, fits, hung.rotationY);
   };
-  const p = placementPosition(plan, roomId, (p) => {
-    const at = hung(p);
-    return !!at && fitsAt(ctx, plan, at, positionOf(at), items);
-  });
-  const at = hung(p) ?? item;
-  return withPosition(ctx, at, positionOf(at), at.rotationY);
+  const snap = (p: Vec2) =>
+    !onWall && ctx.settings.grid ? snapToGrid(p, ctx.settings.gridStep) : p;
+  let found: EditorItem | undefined;
+  placementPosition(plan, roomId, (p) => (found = at(snap(p))) !== undefined);
+  return found
+    ? done(found)
+    : refused(
+        onWall
+          ? `No free place on a wall of ${room} for a ${nameOfType(ctx, item)}`
+          : `No free place in ${room} for a ${nameOfType(ctx, item)}`,
+      );
 }
 
 export function createItem(
@@ -266,30 +337,40 @@ export function createItem(
     roomId?: string;
     params?: EditorItem['params'];
   },
-): EditorItem {
+): Operation {
   const plan = ctx.plans.get(levelId);
   const type = ctx.furniture.get(typeId)?.type;
-  const mounting = type ? mountingsFor(type)[0]! : 'floor';
+  if (!type) return refused(`Type "${typeId}" is not a piece of furniture in the catalogue`);
+  if (!plan) return noLevel(levelId);
+  const mounting = mountingsFor(type)[0]!;
   const draft = withMounting(
     { id, typeId, levelId, position: { x: 0, z: 0 }, rotationY: 0, params, name: '' },
     mounting,
-    type ? defaultElevation(type, mounting) : 0,
+    defaultElevation(type, mounting),
   );
-  if (!plan) return draft;
   return freeSpot(ctx, plan, draft, roomId, items);
 }
 
-export function moveItem(ctx: EditorContext, item: EditorItem, target: Vec2): EditorItem {
+export function moveItem(
+  ctx: EditorContext,
+  items: EditorItem[],
+  item: EditorItem,
+  target: Vec2,
+): Operation {
   const plan = ctx.plans.get(item.levelId);
-  if (!plan) return item;
+  if (!plan) return noLevel(item.levelId);
   const { settings } = ctx;
   let p = settings.grid ? snapToGrid(target, settings.gridStep) : target;
   let rotationY = item.rotationY;
   const type = typeOf(ctx, item);
   const onWall = mountingOfItem(item) === 'wall';
+  const offWall = () =>
+    refused(
+      `A ${nameOfType(ctx, item)} on a wall stays on one: no wall within ${formatCm(WALL_MOUNT_REACH)} of there`,
+    );
   if (onWall) {
     const hung = hangOnWall(ctx, plan, item, p, rotationY);
-    if (!hung) return item;
+    if (!hung) return offWall();
     p = hung.position;
     rotationY = hung.rotationY;
   } else if (settings.wallSnap && type) {
@@ -311,14 +392,20 @@ export function moveItem(ctx: EditorContext, item: EditorItem, target: Vec2): Ed
     (q) => transform(local, q, rotationY),
     isOutdoor(ctx, item),
   );
-  if (onWall && (constrained[0] !== p[0] || constrained[1] !== p[1])) return item;
-  if (!tooHigh(ctx, item) && tooHigh(ctx, item, constrained)) return item;
-  return withPosition(ctx, item, constrained, rotationY);
+  if (onWall && (constrained[0] !== p[0] || constrained[1] !== p[1])) return offWall();
+  const moved = rested(ctx, items, withPosition(ctx, item, constrained, rotationY));
+  return settle(ctx, items, moved, item);
 }
 
-export function setElevation(ctx: EditorContext, item: EditorItem, elevation: number): EditorItem {
+export function setElevation(
+  ctx: EditorContext,
+  items: EditorItem[],
+  item: EditorItem,
+  elevation: number,
+): Operation {
   const mounting = mountingOfItem(item);
-  if (mounting === 'ceiling' || !Number.isFinite(elevation)) return item;
+  if (mounting === 'ceiling') return refused('A piece under the ceiling hangs at the ceiling');
+  if (!Number.isFinite(elevation)) return refused('The height is a number of centimetres');
   const ceiling = ceilingAt(ctx, item);
   const height = (typeOf(ctx, item)?.size ?? UNKNOWN_SIZE).height;
   const highest =
@@ -327,7 +414,7 @@ export function setElevation(ctx: EditorContext, item: EditorItem, elevation: nu
       : Math.max(0, Math.floor((ceiling - height) * 100 + 1e-6) / 100);
   const top = Math.min(MAX_ELEVATION, highest);
   const cm = Math.round(Math.min(top, Math.max(0, elevation)) * 100) / 100;
-  return withMounting(item, mounting, cm);
+  return settle(ctx, items, withMounting(item, mounting, cm), item);
 }
 
 export function setMounting(
@@ -335,31 +422,43 @@ export function setMounting(
   items: EditorItem[],
   item: EditorItem,
   mounting: PlacementMounting,
-): EditorItem {
+): Operation {
   const type = typeOf(ctx, item)?.type;
-  if (!type || !mountingsFor(type).includes(mounting) || mounting === mountingOfItem(item)) {
-    return item;
-  }
+  if (!type) return refused(`Type "${item.typeId}" is not in the catalogue`);
+  if (mounting === mountingOfItem(item)) return done(item);
   const own = mountingOf(type);
   const elevation =
     mounting === 'floor' ? (own === 'floor' ? (type.elevation ?? 0) : 0) : elevationOfItem(item);
+  const unfit = mountingIssue(type, mounting, mounting === 'ceiling' ? 0 : elevation);
+  if (unfit) return refused(unfit);
   const next = withMounting(item, mounting, elevation);
   const plan = ctx.plans.get(item.levelId);
-  if (mounting !== 'wall') return next;
-  if (!plan) return item;
+  if (!plan) return noLevel(item.levelId);
+  if (mounting !== 'wall') return settle(ctx, items, rested(ctx, items, next), item);
   const hung = hangOnWall(ctx, plan, next, positionOf(next));
-  if (hung) return withPosition(ctx, next, hung.position, hung.rotationY);
-  const spot = freeSpot(ctx, plan, next, item.roomId, others(items, item.id));
-  return isOffWall(ctx, spot) ? item : spot;
+  if (hung) {
+    return settle(ctx, items, withPosition(ctx, next, hung.position, hung.rotationY), item);
+  }
+  return freeSpot(ctx, plan, next, item.roomId, items, item);
 }
 
-export function rotateItem(ctx: EditorContext, item: EditorItem, steps: number): EditorItem {
+export function rotateItem(
+  ctx: EditorContext,
+  items: EditorItem[],
+  item: EditorItem,
+  steps: number,
+): Operation {
   const step = ctx.settings.rotationStep > 0 ? ctx.settings.rotationStep : Math.PI / 2;
-  return setRotation(ctx, item, snapAngle(item.rotationY, step) + steps * step);
+  return setRotation(ctx, items, item, snapAngle(item.rotationY, step) + steps * step);
 }
 
-export function setRotation(ctx: EditorContext, item: EditorItem, rotationY: number): EditorItem {
-  return withPosition(ctx, item, positionOf(item), rotationY);
+export function setRotation(
+  ctx: EditorContext,
+  items: EditorItem[],
+  item: EditorItem,
+  rotationY: number,
+): Operation {
+  return settle(ctx, items, withPosition(ctx, item, positionOf(item), rotationY), item);
 }
 
 export function duplicateItem(
@@ -367,11 +466,13 @@ export function duplicateItem(
   items: EditorItem[],
   item: EditorItem,
   id: string,
-): EditorItem {
+): Operation {
   const copy: EditorItem = structuredClone({ ...item, id, name: '' });
   const plan = ctx.plans.get(item.levelId);
-  if (!plan) return copy;
+  if (!plan) return noLevel(item.levelId);
   const [x, z] = positionOf(item);
+  const none = () => refused(`No free place next to it for another ${nameOfType(ctx, item)}`);
+  const fits = judge(ctx, items, id);
   if (mountingOfItem(item) === 'wall') {
     const step = (typeOf(ctx, item)?.size ?? UNKNOWN_SIZE).width + 0.02;
     const along = [1, -1, 2, -2].map((k): Vec2 => {
@@ -379,12 +480,11 @@ export function duplicateItem(
       return [x + dx, z + dz];
     });
     for (const p of along) {
-      const at = hangOnWall(ctx, plan, copy, p);
-      if (at && fitsAt(ctx, plan, { ...copy, rotationY: at.rotationY }, at.position, items)) {
-        return withPosition(ctx, copy, at.position, at.rotationY);
-      }
+      const hung = hangOnWall(ctx, plan, copy, p);
+      const at = hung && settled(ctx, plan, copy, hung.position, items, fits, hung.rotationY);
+      if (at) return done(at);
     }
-    return withPosition(ctx, copy, [x, z]);
+    return none();
   }
   const candidates: Vec2[] = [0.3, 0.6, 1, 1.5].flatMap((d) => [
     [x + d, z + d],
@@ -392,15 +492,11 @@ export function duplicateItem(
     [x + d, z - d],
     [x - d, z - d],
   ]);
-  const spot = candidates.find((p) => fitsAt(ctx, plan, copy, p, items));
-  const fallback = constrainMove(
-    plan,
-    [x, z],
-    [x + 0.3, z + 0.3],
-    (p) => worldFootprint(ctx, copy, p),
-    isOutdoor(ctx, copy),
-  );
-  return withPosition(ctx, copy, spot ?? fallback);
+  for (const p of candidates) {
+    const at = settled(ctx, plan, copy, p, items, fits);
+    if (at) return done(at);
+  }
+  return none();
 }
 
 export function relocateItem(
@@ -409,15 +505,8 @@ export function relocateItem(
   item: EditorItem,
   levelId: string,
   roomId?: string,
-): EditorItem {
+): Operation {
   const plan = ctx.plans.get(levelId);
-  if (!plan) return item;
-  const moved: EditorItem = { ...item, levelId };
-  if (mountingOfItem(item) === 'wall') {
-    return freeSpot(ctx, plan, moved, roomId ?? plan.rooms[0]?.id, items);
-  }
-  const p = placementPosition(plan, roomId ?? plan.rooms[0]?.id, (p) =>
-    fitsAt(ctx, plan, moved, p, items),
-  );
-  return withPosition(ctx, moved, p);
+  if (!plan) return noLevel(levelId);
+  return freeSpot(ctx, plan, { ...item, levelId }, roomId ?? plan.rooms[0]?.id, items, item);
 }

@@ -1,5 +1,4 @@
-import type { ResolvedFinish } from '@my-home/shared';
-import { pointInPolygon } from '../geom/geometry';
+import { pointInPolygon, type ResolvedFinish } from '@my-home/shared';
 import type { UvFrame } from './types';
 import type { Vec2, Vec3 } from '../geom/types';
 import { EPS } from '../geom/plan';

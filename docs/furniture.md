@@ -170,11 +170,19 @@ Keyboard shortcuts lists them all and changes them; `?` opens it. The table give
 3. **Stay inside the apartment**: the footprint must stay within the rooms of the apartment it is
    in (the building footprint on levels without rooms); a move that would leave it slides along the
    boundary.
+4. **Nothing impossible**: an operation whose result the geometry check refuses
+   ([§ The geometry check](#the-geometry-check)) does not happen. A drag stops where the piece last could stand;
+   placing, turning, duplicating, a new height or mounting change nothing. The viewer says why in a notice (for
+   a drag, when it ends): "The bed stands in the wall …". A piece that already stands wrong (written past the
+   editor) can still be moved, as long as the move adds no new problem, for it or for another piece.
+5. **A raised piece rests**: one that stands on the floor at a height (a microwave, a rack on the stair landing)
+   takes the height of what is under it when it moves, a worktop, another piece or a stair, and comes down to the
+   floor where nothing is.
 
-Items whose footprint overlaps a wall or another item **at the same height** are highlighted in red: a wall
-cabinet above a base cabinet is fine, one lowered into it is not. Window parapets count as walls for what
-stands on the floor; doorways do not. A raised piece bumps into the wall pieces that reach into its lowest
-40 cm (the lintel over a window, not the window).
+Items whose footprint overlaps a wall or another item **at the same height** are highlighted in red (they can
+only come from outside the editor): a wall cabinet above a base cabinet is fine, one lowered into it is not.
+Window parapets count as walls for what stands on the floor; doorways do not. A raised piece bumps into the
+wall pieces that reach into its lowest 40 cm (the lintel over a window, not the window).
 
 ## Mounting: walls and ceilings
 
@@ -209,11 +217,61 @@ ceiling; every other piece may stand on the floor or hang on a wall.
   not on the floor at 0 ([deployment.md](deployment.md#the-seed-comes-from-git)). Agents: `uses.sh … place|move
 --mount M --elevation-cm CM`.
 
-The logic is plain TypeScript in [`apps/web/src/editor/`](../apps/web/src/editor/) (`item`, `geometry`,
-`floorPlan`, `placement`, `snapping`, `collision`, `history`, `editorState`, `operations`,
-`shortcuts`), unit-tested without three.js. The R3F layer in `scene/FurnitureLayer.tsx` only turns
+The logic is plain TypeScript in [`apps/web/src/editor/`](../apps/web/src/editor/) (`item`, `placement`,
+`snapping`, `history`, `editorState`, `operations`), unit-tested without three.js; the plan maths, the floor
+plan and the collisions are the shared check's ([§ The geometry check](#the-geometry-check)). The R3F layer in `scene/FurnitureLayer.tsx` only turns
 pointer events into floor-plane coordinates. `furniture.resolve()` (`catalog/furniture.ts`) is cached per type
 and params, since collision checks and snapping resolve every item on each pointer move.
+
+## The geometry check
+
+A position comes from photos, and no rule can say where a sofa belongs. What can be checked is that it is
+**possible**. One check does that, `createGeometryCheck(model)` in
+[`packages/shared/src/model/placement-check.ts`](../packages/shared/src/model/placement-check.ts), for the seed in
+CI, the commit hook, `seed.sh export`, the api and the editor. Each finding names the placement, its type, the
+rule and what it hits (`describeGeometryIssue`).
+
+| Rule            | A placement fails when                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `room`          | an indoor piece's footprint, turned as it is, is not wholly inside the rooms of its level (a wall piece on the outer face of the facade is in none)            |
+| `wall`          | its footprint overlaps a wall by more than 5 mm (`COLLISION_TOLERANCE`); a doorway is no wall, a parapet is                                                    |
+| `overlap`       | two pieces overlap in plan and in height, unless the catalogue lets the two types share space                                                                  |
+| `wall-mount`    | a wall piece's back is not against a wall's face (`wallBehind`: within 3 cm, turned to it); the message gives the nearest wall within 1 m (`WALL_MOUNT_REACH`) |
+| `ceiling-mount` | a ceiling piece is outside every room, so under no ceiling                                                                                                     |
+| `support`       | a piece on the floor at a height has nothing under it: no piece and no stair step or landing whose top is at its bottom, within 3 cm                           |
+| `ceiling`       | a piece reaches above the ceiling over it (`heightFitIssues`)                                                                                                  |
+| `ground`        | an outdoor piece is not wholly on the home's outdoor areas (a road is ground too: a kerb stands on its edge)                                                   |
+| `building`      | an outdoor piece reaches into the footprint of the building or of an outbuilding                                                                               |
+| `opening`       | **warning**: a piece stands in a door's opening                                                                                                                |
+| `door-swing`    | **warning**: a piece stands where a hinged door's leaf swings (the quarter circle of its width, on the side and the hinge of the door's parameters)            |
+
+A piece cannot sink under its floor: the schema refuses a negative `elevation`. A piece without a footprint (a
+rug, a pergola, a kerb) overlaps nothing, as in the editor.
+
+- **Two types that share space** are declared on the catalogue type, with the reason, and reviewed like any
+  type: `sharesSpaceWith: [{ with: 'furniture.dining-table', why: 'A chair is pushed in under the table top.' }]`.
+  It holds both ways. There is no list of placement ids anywhere: a placement that fails is moved, or the rule
+  is wrong and is changed for every placement.
+- **CI**: `home-seed.test.ts` runs the check over every `data/homes/*.seed.json` and fails on an error;
+  `placement-check.test.ts` has a failing and a passing placement per rule on the fixture home, and the dry-stone
+  pile as it once stood in the east facade (`test-fixtures/rock-pile-in-the-facade.json`).
+- **`pnpm check:seed`** (`packages/shared/scripts/check-seed.ts`, about 2 s) is the same check as a command: it
+  is part of `pnpm lint`, and the commit hook runs it when a file of `data/homes` is staged. It prints warnings and
+  exits 1 on an error.
+- **`seed.sh <env> export`** runs it on what it exported and prints the findings on stderr (exit 6 on an error),
+  before a pull request is opened.
+- **The api reports and does not refuse**: `PUT /api/homes/:homeId/seed` answers the findings as `geometry` in
+  the home's entry of its report, and the release job logs each as a warning
+  (`release: home "home" seed geometry error (reported, not refused): …`). Production never fails a deploy on a
+  seed that CI accepted. The import may refuse once a release has shown no finding on staging and production;
+  the deploy sync stays a report, since CI is its gate.
+- **The editor** asks the check before every operation ([§ Editing](#editing)); a property test
+  (`operations.property.test.ts`) runs random operations and holds that each is refused with a reason or adds no
+  finding.
+- **Warnings**: none of the 85 placements stands in a door's opening or in a leaf's swing today. They become
+  errors when that has held over the next seed changes.
+
+What it cannot tell: that a piece stands at the wrong wall. That is the photo workflow (`my-home-photo-modelling`).
 
 ## The named layouts (removed)
 

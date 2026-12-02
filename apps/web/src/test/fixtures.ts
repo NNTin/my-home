@@ -7,8 +7,17 @@ import {
 } from '@my-home/shared';
 import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.json';
 import type { EditorItem } from '../editor/item';
+import type { Operation } from '../editor/operations';
 
 export const mockHome = HomeModel.parse(mockHomeJson);
+
+export function accepted(outcome: Operation): EditorItem {
+  if (!outcome.ok) throw new Error(`refused: ${outcome.reason}`);
+  return outcome.item;
+}
+
+export const reasonOf = (outcome: Operation): string | undefined =>
+  outcome.ok ? undefined : outcome.reason;
 
 export const editorItem = (overrides: Partial<EditorItem> = {}): EditorItem => ({
   id: 'item-1',

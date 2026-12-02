@@ -1,0 +1,281 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { catalog } from '../catalog/catalog';
+import { effectiveParams } from '../catalog/effective';
+import { furnitureSize } from './fit';
+import { HomeModel } from './home-model';
+import {
+  createGeometryCheck,
+  describeGeometryIssue,
+  geometryErrors,
+  reachesInto,
+  type CheckedOverride,
+  type CheckedPiece,
+} from './placement-check';
+import { rectangle, transform } from './plan-maths';
+import { stairLayout } from './stair-layout';
+
+const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const mock = HomeModel.parse(json('../../test-fixtures/mock-home.json'));
+const measured = (value: number) => ({ value, source: 'measured' as const });
+const at = (x: number, z: number) => ({ x: measured(x), z: measured(z) });
+
+const home = HomeModel.parse({
+  ...mock,
+  stairs: [
+    {
+      id: 'stair-hall',
+      name: 'Stair in the hall',
+      levelId: 'souterrain',
+      toLevelId: 'ground-floor',
+      path: [at(0, 3.5), at(0, 1.5), at(1, 1.5), at(1, 3.5)],
+      width: measured(0.9),
+    },
+  ],
+  ceilings: [
+    {
+      id: 'ceiling-kitchen',
+      name: 'Kitchen · lowered ceiling',
+      levelId: 'souterrain',
+      outline: [at(1.5, -4), at(5, -4), at(5, 0.5), at(1.5, 0.5)],
+      height: measured(2.1),
+    },
+  ],
+  outbuildings: [
+    {
+      id: 'shed',
+      name: 'Shed',
+      kind: 'shed',
+      footprint: [at(-4, -9), at(-2, -9), at(-2, -7), at(-4, -7)],
+      floorElevation: measured(-1.2),
+      height: measured(2.2),
+      wallThickness: measured(0.1),
+      roofThickness: measured(0.1),
+    },
+  ],
+});
+
+const check = createGeometryCheck(home);
+const sizeOf = (typeId: string, params = {}) =>
+  furnitureSize(effectiveParams(catalog.get(typeId)!, params).values);
+
+let n = 0;
+const piece = (
+  typeId: string,
+  x: number,
+  z: number,
+  rest: Partial<CheckedPiece> = {},
+): CheckedPiece => ({
+  id: `piece-${++n}`,
+  typeId,
+  levelId: 'souterrain',
+  position: { x, z },
+  rotationY: 0,
+  params: {},
+  ...rest,
+});
+
+const rulesOf = (pieces: CheckedPiece[], overrides: CheckedOverride[] = []) =>
+  check.issues(pieces, { overrides }).map((i) => `${i.severity} ${i.rule} ${i.pieceId}`);
+
+const WEST_FACE = -4.85;
+const cabinetDepth = sizeOf('kitchen.wall-cabinet').depth;
+const onWestWall = (typeId: string, z: number, rest: Partial<CheckedPiece> = {}) =>
+  piece(typeId, WEST_FACE + sizeOf(typeId).depth / 2, z, {
+    rotationY: Math.PI / 2,
+    mounting: 'wall',
+    ...rest,
+  });
+
+describe('the geometry check on the fixture home', () => {
+  it('accepts a bed in the middle of a room', () => {
+    expect(rulesOf([piece('furniture.bed', -2.8, -1.5)])).toEqual([]);
+  });
+
+  it('room: an indoor piece lies wholly inside a room of its level', () => {
+    const outside = piece('furniture.chair', 7, 2);
+    expect(rulesOf([outside])).toEqual([`error room ${outside.id}`]);
+    expect(check.issues([outside])[0]).toMatchObject({
+      pieceId: outside.id,
+      typeId: 'furniture.chair',
+      hits: [],
+    });
+    expect(rulesOf([piece('furniture.chair', -2.8, -1.5)])).toEqual([]);
+  });
+
+  it('wall: no footprint overlaps a wall beyond the tolerance', () => {
+    const inWall = piece('furniture.chair', -2.8, 0.9);
+    const issues = check.issues([inWall]);
+    expect(issues.map((i) => i.rule)).toEqual(['wall']);
+    expect(issues[0]!.hits).toEqual(['souterrain-wall-living-bedroom']);
+    expect(describeGeometryIssue(issues[0]!)).toContain(`${inWall.id} (furniture.chair), wall`);
+    const flush = piece('furniture.chair', -2.8, 0.94 - sizeOf('furniture.chair').depth / 2);
+    expect(rulesOf([flush])).toEqual([]);
+  });
+
+  it('overlap: no two pieces overlap in plan and height', () => {
+    const [a, b] = [piece('furniture.bed', -2.8, -1.5), piece('furniture.sofa', -2.8, -1.2)];
+    const issues = check.issues([a, b]);
+    expect(issues.map((i) => [i.rule, i.pieceId, i.hits])).toEqual([
+      ['overlap', a.id, [b.id]],
+      ['overlap', b.id, [a.id]],
+    ]);
+    expect(issues[0]!.message).toContain(`${b.id} (furniture.sofa)`);
+  });
+
+  it('overlap: a wall cabinet over a base cabinet passes by height', () => {
+    const base = piece('kitchen.base-cabinet', WEST_FACE + 0.3, -1.5, { rotationY: Math.PI / 2 });
+    const wall = onWestWall('kitchen.wall-cabinet', -1.5, { elevation: 1.33 });
+    expect(rulesOf([base, wall])).toEqual([]);
+    expect(rulesOf([base, { ...wall, elevation: 0.5 }])).toEqual([
+      `error overlap ${base.id}`,
+      `error overlap ${wall.id}`,
+    ]);
+  });
+
+  it('overlap: a pair the catalogue declares shares its space', () => {
+    const table = piece('furniture.dining-table', -2.8, -1.5);
+    expect(rulesOf([table, piece('furniture.chair', -2.8, -1.2)])).toEqual([]);
+    expect(rulesOf([table, piece('furniture.sofa', -2.8, -1.2)])).toHaveLength(2);
+  });
+
+  it('wall-mount: a wall piece lies against a wall within reach', () => {
+    expect(rulesOf([onWestWall('kitchen.wall-cabinet', -1.5, { elevation: 1.33 })])).toEqual([]);
+    const off = piece('kitchen.wall-cabinet', WEST_FACE + cabinetDepth / 2 + 0.2, -1.5, {
+      rotationY: Math.PI / 2,
+      mounting: 'wall',
+      elevation: 1.33,
+    });
+    const near = check.issues([off]);
+    expect(near.map((i) => i.rule)).toEqual(['wall-mount']);
+    expect(near[0]!.hits).toEqual(['souterrain-wall-west']);
+    expect(near[0]!.message).toContain('20.0 cm from its back');
+    const far = check.issues([{ ...off, position: { x: -2.8, z: -1.5 } }]);
+    expect(far[0]!.message).toContain('no wall is within');
+    expect(far[0]!.hits).toEqual([]);
+  });
+
+  it('wall-mount: a piece on the outer face of the facade is in no room', () => {
+    const depth = sizeOf('appliance.satellite-dish').depth;
+    const dish = piece('appliance.satellite-dish', -5.15 - depth / 2, 0, {
+      rotationY: -Math.PI / 2,
+      mounting: 'wall',
+      elevation: 2,
+    });
+    expect(rulesOf([dish])).toEqual([]);
+  });
+
+  it('ceiling-mount: a ceiling piece hangs under a ceiling', () => {
+    expect(rulesOf([piece('fixture.downlight', -2.8, -1.5, { mounting: 'ceiling' })])).toEqual([]);
+    const outside = piece('fixture.downlight', 7, 2, { mounting: 'ceiling' });
+    expect(rulesOf([outside])).toEqual([
+      `error room ${outside.id}`,
+      `error ceiling-mount ${outside.id}`,
+    ]);
+  });
+
+  it('support: a raised piece stands on a worktop, a piece or a stair', () => {
+    const base = piece('kitchen.base-cabinet', WEST_FACE + 0.3, -1.5, { rotationY: Math.PI / 2 });
+    const top = sizeOf('kitchen.base-cabinet').height;
+    const microwave = piece('appliance.microwave', WEST_FACE + 0.3, -1.5, { elevation: top });
+    expect(rulesOf([base, microwave])).toEqual([]);
+    expect(rulesOf([microwave])).toEqual([`error support ${microwave.id}`]);
+    expect(rulesOf([base, { ...microwave, elevation: top + 0.2 }])).toEqual([
+      `error support ${microwave.id}`,
+    ]);
+  });
+
+  it('support: a piece on the stair landing stands at the landing height', () => {
+    const top = stairLayout(home.stairs![0]!, 2.75).steps.find((s) => s.part === 'landing')!.top;
+    const onLanding = (elevation: number) =>
+      piece('furniture.shoe-rack', 0.5, 1.5, { elevation, params: { height: 0.4 } });
+    expect(rulesOf([onLanding(top)])).toEqual([]);
+    expect(check.issues([onLanding(top + 0.1)]).map((i) => i.rule)).toEqual(['support']);
+    expect(check.issues([onLanding(0.05)]).map((i) => i.rule)).toEqual(['support']);
+  });
+
+  it('ceiling: no piece rises through the ceiling over it', () => {
+    const tall = piece('furniture.wardrobe', 3.2, -1.5, { params: { height: 2.2 } });
+    const issues = check.issues([tall]);
+    expect(issues.map((i) => i.rule)).toEqual(['ceiling']);
+    expect(issues[0]!.message).toContain('reaches above the ceiling at 210.0 cm');
+    expect(rulesOf([piece('furniture.wardrobe', -2.8, -1.5, { params: { height: 2.2 } })])).toEqual(
+      [],
+    );
+  });
+
+  it('ground: an outdoor piece stands on the ground of an outdoor area', () => {
+    expect(rulesOf([piece('garden.bench', 0, -7)])).toEqual([]);
+    const nowhere = piece('garden.bench', 30, 30);
+    expect(rulesOf([nowhere])).toEqual([`error ground ${nowhere.id}`]);
+  });
+
+  it('building: an outdoor piece stands outside every building footprint', () => {
+    const inHouse = piece('garden.bench', 0, -3.6);
+    expect(rulesOf([inHouse])).toContain(`error building ${inHouse.id}`);
+    const inShed = piece('garden.bench', -3, -8);
+    const issues = check.issues([inShed]);
+    expect(issues.map((i) => [i.rule, i.hits])).toEqual([['building', ['shed']]]);
+  });
+
+  it('opening and door-swing: warnings for a piece in a doorway or in the leaf’s way', () => {
+    const leaf = (swingSide: 'left' | 'right'): CheckedOverride[] => [
+      { useId: 'souterrain-living-door', params: { leaf: 'solid', swingSide, hingeSide: 'left' } },
+    ];
+    const inDoorway = piece('furniture.chair', -0.5, -1.05);
+    expect(rulesOf([inDoorway])).toEqual([`warning opening ${inDoorway.id}`]);
+    const inLiving = piece('furniture.chair', -1.1, -1.05);
+    expect(rulesOf([inLiving])).toEqual([]);
+    expect(rulesOf([inLiving], leaf('right'))).toEqual([`warning door-swing ${inLiving.id}`]);
+    expect(rulesOf([inLiving], leaf('left'))).toEqual([]);
+    expect(geometryErrors(check.issues([inLiving], { overrides: leaf('right') }))).toEqual([]);
+  });
+
+  it('checks one piece against the others when asked', () => {
+    const [a, b] = [piece('furniture.bed', -2.8, -1.5), piece('furniture.sofa', -2.8, -1.2)];
+    expect(check.issues([a, b], { only: b.id }).map((i) => i.pieceId)).toEqual([b.id]);
+  });
+
+  it('skips what the reference check reports: an unknown type or level', () => {
+    expect(rulesOf([piece('furniture.nothing', 0, 0)])).toEqual([]);
+    expect(rulesOf([piece('furniture.bed', 0, 0, { levelId: 'attic' })])).toEqual([]);
+  });
+});
+
+describe('reachesInto', () => {
+  const square = (x: number, z: number) => transform(rectangle(1, 1), [x, z], 0);
+  const lShape = [
+    [0, 0],
+    [4, 0],
+    [4, 2],
+    [2, 2],
+    [2, 4],
+    [0, 4],
+  ] as [number, number][];
+
+  it('finds a footprint inside a footprint that is not convex, and not one in its notch', () => {
+    expect(reachesInto(square(1, 3), lShape)).toBe(true);
+    expect(reachesInto(square(3, 3), lShape)).toBe(false);
+    expect(reachesInto(square(2.4, 2.4), lShape)).toBe(true);
+    expect(reachesInto(square(4.5, 1), lShape, 0.01)).toBe(false);
+  });
+});
+
+describe('the real past mistake: the dry-stone pile in the east facade', () => {
+  const real = HomeModel.parse(json('../../../../data/homes/home.json'));
+  const { before, after } = json('../../test-fixtures/rock-pile-in-the-facade.json') as {
+    before: CheckedPiece;
+    after: CheckedPiece;
+  };
+
+  it('fails on the placement as it was, naming it, its type and the wall', () => {
+    const errors = geometryErrors(createGeometryCheck(real).issues([before]));
+    expect(errors.map(describeGeometryIssue).join('\n')).toContain(
+      'souterrain-rock-pile-2 (garden.rock-pile), wall: The dry-stone pile stands in the wall souterrain-wall-east',
+    );
+  });
+
+  it('passes on the placement as it was fixed', () => {
+    expect(createGeometryCheck(real).issues([after])).toEqual([]);
+  });
+});

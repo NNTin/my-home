@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mockHome } from '../test/fixtures';
-import { floorPlan } from './floorPlan';
-import { rectangle } from '../geom/geometry';
+import { floorPlan, rectangle } from '@my-home/shared';
 import { rotationFromDrag, snapAngle, snapToGrid, snapToWalls, type SnapInput } from './snapping';
 
 const plan = floorPlan(mockHome, 'souterrain')!;

@@ -1,6 +1,7 @@
-import type { Vec2 } from '../geom/types';
-import { FURNITURE_HEIGHT, type PlanWall } from './floorPlan';
-import { boundsOf, convexOverlap } from '../geom/geometry';
+import { FURNITURE_HEIGHT, type PlanWall } from './floor-plan';
+import { boundsOf, convexOverlap, type Vec2 } from './plan-maths';
+
+export const COLLISION_TOLERANCE = 0.005;
 
 export interface PlacedFootprint {
   id: string;
@@ -9,7 +10,11 @@ export interface PlacedFootprint {
   top?: number;
 }
 
-const overlapInHeight = (a: PlacedFootprint, b: PlacedFootprint, tolerance: number) =>
+export const overlapInHeight = (
+  a: PlacedFootprint,
+  b: PlacedFootprint,
+  tolerance = COLLISION_TOLERANCE,
+) =>
   Math.min(a.top ?? Infinity, b.top ?? Infinity) - Math.max(a.bottom ?? 0, b.bottom ?? 0) >
   tolerance;
 
@@ -25,8 +30,6 @@ export interface Collision {
   itemIds: string[];
   wallIds: string[];
 }
-
-export const COLLISION_TOLERANCE = 0.005;
 
 export function findCollisions(
   items: PlacedFootprint[],

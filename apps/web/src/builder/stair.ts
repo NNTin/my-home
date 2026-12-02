@@ -1,14 +1,19 @@
-import { stairFinishes, type Stair, type StairFinishes } from '@my-home/shared';
+import {
+  alongFlight,
+  stairFinishes,
+  stairLayout,
+  STAIR_MIN_GOING,
+  type Stair,
+  type StairFinishes,
+} from '@my-home/shared';
 import type { ProfileSolid } from './types';
 import type { Box, Vec2, Vec3 } from '../geom/types';
-import { EPS, rotationFor, toOutline } from '../geom/plan';
-
-export const MAX_RISER = 0.19;
+import { EPS, rotationFor } from '../geom/plan';
 
 export const STAIR_DETAIL = {
   tread: { thickness: 0.03, nosing: 0.02 },
   slab: 0.2,
-  minGoing: 0.15,
+  minGoing: STAIR_MIN_GOING,
   headroom: 2.2,
   riserPlate: 0.01,
   railing: {
@@ -53,60 +58,20 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
   const D = STAIR_DETAIL;
   const width = stair.width.value;
   const height = to - from;
-  const points = toOutline(stair.path);
-  const last = points.length - 2;
-  const flights = points.slice(0, -1).map(([sx, sz], i) => {
-    const [ex, ez] = points[i + 1]!;
-    const length = Math.hypot(ex - sx, ez - sz);
-    const dir: Vec2 = [(ex - sx) / length, (ez - sz) / length];
-    const start = i > 0 ? width / 2 : 0;
-    const run = Math.max(length - (i < last ? width / 2 : 0) - start, 0);
-    return {
-      origin: [sx, sz] as Vec2,
-      corner: [ex, ez] as Vec2,
-      dir,
-      length,
-      start,
-      run,
-      rotationY: rotationFor(dir[0], dir[1]),
-      link: i > 0 && i < last && run < D.minGoing,
-      treads: 0,
-      going: 0,
-      base: 0,
-    };
-  });
+  const layout = stairLayout(stair, height);
+  const { last, rise } = layout;
+  const flights = layout.flights.map((f) =>
+    Object.assign(f, { rotationY: rotationFor(f.dir[0], f.dir[1]) }),
+  );
   type Flight = (typeof flights)[number];
   const walked = flights.filter((f) => !f.link);
-  const landings = flights.length - 1 - (flights.length - walked.length);
-  const totalRun = walked.reduce((sum, f) => sum + f.run, 0);
-  const wanted = Math.ceil(height / MAX_RISER - EPS) - 1 - landings;
-  const shares = walked.map((f) => (wanted * f.run) / Math.max(totalRun, EPS));
-  walked.forEach((f, i) => (f.treads = Math.max(1, Math.floor(shares[i]! + EPS))));
-  const byRemainder = shares
-    .map((share, i) => ({ i, remainder: share - Math.floor(share + EPS) }))
-    .sort((a, b) => b.remainder - a.remainder || a.i - b.i);
-  const treadCount = () => walked.reduce((sum, f) => sum + f.treads, 0);
-  for (let k = 0; treadCount() < wanted; k++)
-    walked[byRemainder[k % byRemainder.length]!.i]!.treads++;
-  const rise = height / (treadCount() + landings + 1);
-
-  const at = (f: Flight, along: number, aside = 0): Vec2 => [
-    f.origin[0] + f.dir[0] * along - f.dir[1] * aside,
-    f.origin[1] + f.dir[1] * along + f.dir[0] * aside,
-  ];
+  const at = alongFlight;
   const steps: StairDescriptor['steps'] = [];
   const slabs: StairDescriptor['slabs'] = [];
-  const footprints: { corners: Vec2[]; top: number }[] = [];
-  let level = 0;
-  const step = (
-    part: 'tread' | 'landing',
-    f: Flight,
-    along: number,
-    depth: number,
-    nosing: number,
-  ) => {
-    level++;
-    const top = rise * level;
+  const footprints = layout.steps.map((s) => ({ corners: s.corners, top: s.top }));
+  for (const { part, along, depth, top, ...s } of layout.steps) {
+    const f = s.flight as Flight;
+    const nosing = part === 'tread' ? D.tread.nosing : 0;
     const [x, z] = at(f, along - nosing / 2);
     const id = `${stair.id}:${steps.length}:${part}`;
     steps.push({
@@ -115,12 +80,6 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
       center: [x, from + top - D.tread.thickness / 2, z],
       size: [depth + nosing, D.tread.thickness, width],
       rotationY: f.rotationY,
-    });
-    footprints.push({
-      top,
-      corners: [-1, 1].flatMap((i) =>
-        [-1, 1].map((j) => at(f, along + (i * depth) / 2, (j * width) / 2)),
-      ),
     });
     if (part === 'landing') {
       const [cx, cz] = at(f, along);
@@ -132,27 +91,7 @@ export function buildStair(stair: Stair, from: number, to: number): StairDescrip
         rotationY: f.rotationY,
       });
     }
-  };
-  flights.forEach((f, i) => {
-    f.base = level;
-    if (f.link) return;
-    f.going = f.run / f.treads;
-    for (let j = 0; j < f.treads; j++) {
-      step('tread', f, f.start + (j + 0.5) * f.going, f.going, D.tread.nosing);
-    }
-    if (i === last) return;
-    let end = i + 1;
-    while (flights[end]!.link) end++;
-    if (end === i + 1) step('landing', f, f.length, width, 0);
-    else {
-      const link = flights[i + 1]!;
-      const reach = Math.hypot(
-        flights[end - 1]!.corner[0] - f.corner[0],
-        flights[end - 1]!.corner[1] - f.corner[1],
-      );
-      step('landing', link, reach / 2, reach + width, 0);
-    }
-  });
+  }
 
   const turns = flights
     .slice(1)
