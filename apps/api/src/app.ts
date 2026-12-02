@@ -9,7 +9,7 @@ import type { Config } from './core/config';
 import type { Database } from './db/client';
 import { mcpRoutes } from './mcp/route';
 import { readViewer } from './mcp/viewer';
-import type { Tool } from './mcp/registry';
+import type { Renderer, Tool } from './mcp/registry';
 import { errorHandler } from './core/errors';
 import { accessOffRoutes, accessRoutes } from './routes/access';
 import { catalogRoutes } from './routes/catalog';
@@ -40,6 +40,7 @@ export interface AppDeps {
   now?: () => Date;
   tools?: readonly Tool[];
   viewer?: () => string | undefined;
+  renderer?: (viewer: string) => Renderer | undefined;
   toolFailed?: (tool: string, error: unknown) => void;
 }
 
@@ -83,6 +84,7 @@ export async function buildApp(
           mcpRoutes(database.db, config, {
             ...(deps.tools ? { tools: deps.tools } : {}),
             ...(deps.viewer ? { viewer: deps.viewer } : {}),
+            ...(deps.renderer ? { renderer: deps.renderer } : {}),
             ...(deps.toolFailed ? { toolFailed: deps.toolFailed } : {}),
             ...(deps.now ? { now: deps.now } : {}),
           }),
