@@ -45,7 +45,7 @@ export const packages = [
   },
   {
     root: 'packages/shared',
-    layers: [['finishes', 'access'], ['catalog'], ['model'], ['(root)']],
+    layers: [['finishes', 'access'], ['catalog'], ['model'], ['viewer'], ['(root)']],
     lazy: [],
   },
 ];
@@ -55,6 +55,7 @@ export const sharedEntries = [
   '@my-home/shared/access',
   '@my-home/shared/access-status',
   '@my-home/shared/finish-listing',
+  '@my-home/shared/viewer',
 ];
 
 export const testData = ['data/homes', 'packages/shared/test-fixtures'];
