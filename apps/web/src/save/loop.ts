@@ -48,8 +48,9 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
     signedOut = failure.kind === 'signed-out';
     options.offline(failure);
     const waiting = retry.start();
-    if (signedOut) waiting.onEnd(session.whenSignedIn(kick));
-    else waiting.after(options.retryMs, kick);
+    if (!signedOut) waiting.after(options.retryMs, kick);
+    else if (session.signedOut) waiting.onEnd(session.whenSignedIn(kick));
+    else waiting.after(0, kick);
   };
 
   const drain = async () => {

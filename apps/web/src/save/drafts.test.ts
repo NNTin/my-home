@@ -207,6 +207,22 @@ describe('the draft queue', () => {
     expect(queue.state.status).toBe('saved');
   });
 
+  it('saves a draft that failed signed out once the sign-in came back before the failure arrived', async () => {
+    const { queue, sent, saved } = setup<string>();
+    queue.edit('a');
+    sessionAnswered(false);
+    sessionAnswered(true);
+    sent[0]!.fail(
+      new ApiRequestError('expired', 0, undefined, { kind: 'signed-out', message: 'expired' }),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent.map((s) => s.draft)).toEqual(['a', 'a']);
+    sent[1]!.answer();
+    await queue.flush();
+    expect(saved).toEqual([['a', true]]);
+    expect(queue.state.status).toBe('saved');
+  });
+
   it('starts nothing after it is closed', async () => {
     const { queue, sent } = setup<string>();
     queue.edit('a');
