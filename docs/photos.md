@@ -228,6 +228,19 @@ destination resolves them against its own model). A photo with subjects cannot b
 running a build from before subjects, since that build refuses the unknown `meta` field. Its image is re-encoded once more by the destination, like every upload. That is the price of never storing an uploaded file as it came: the copy is encoded at the same quality and is not scaled again (it is already within the size limit), so the loss of that one extra generation is small, but the bytes differ from the source. Photos already on the destination (also in
 its trash) are skipped, so the copy can be repeated. It only adds photos and never changes the source.
 
+The copy takes the [generated images](#generated-images) along, after the photos (`--no-generated` leaves them
+out):
+
+- A generated image keeps its id, kind, sources, prompt, template, model, parameters, note, tags and subjects, and
+  is re-encoded once more like a photo.
+- A source goes before the image made from it: a model render before its geometry image. An image is copied only
+  when every source is on the destination (also in its trash) or copied in the same run; otherwise it is listed
+  as skipped with the source that is missing, and the next run takes it once the source is there.
+- **A copy arrives as pending.** Approving is the owner's on every environment and the copy runs as an agent, so
+  the status is not carried over. A rejected image is not copied.
+- An image that supersedes one that is not on the destination is copied without that link.
+- The usage-limit block and the recorded calls stay on the environment they were made on.
+
 ### Size and backups
 
 A stored photo is about 0.3 to 1.2 MB plus a thumbnail of about 40 kB: budget **1 MB per photo**, so 1,000 photos
