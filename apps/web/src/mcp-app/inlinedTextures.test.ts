@@ -1,0 +1,67 @@
+import { deviceTextureFiles, finishes } from '@my-home/shared';
+import type { Texture } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { FinishTextures } from '../finishes/textures';
+import { bytesOf, inlinedFile, offersTexture, textureUrl } from './inlinedTextures';
+
+const FLOORS = ['wood.oak-laminate', 'tile.light-60', 'concrete.screed'];
+
+describe("the viewer's inlined textures", () => {
+  it('holds the colour map of the three floor finishes, at 512 pixels, inside the code', () => {
+    for (const id of FLOORS) {
+      const files = deviceTextureFiles(finishes.get(id)!, 'desktop');
+      const colour = files.find((file) => file.map === 'color')!;
+      expect(offersTexture(colour.path), colour.path).toBe(true);
+      expect(textureUrl(colour.path)).toMatch(/^data:image\/webp;base64,/);
+      for (const file of files.filter((f) => f.map !== 'color')) {
+        expect(offersTexture(file.path), file.path).toBe(false);
+      }
+    }
+  });
+
+  it('answers the 512 pixel file for every size a device asks for', () => {
+    expect(inlinedFile('wood-oak-laminate/color-1024.webp')).toBe(
+      'wood-oak-laminate/color-512.webp',
+    );
+    expect(textureUrl('wood-oak-laminate/color-1024.webp')).toBe(
+      textureUrl('wood-oak-laminate/color-512.webp'),
+    );
+  });
+
+  it('offers no other finish: a wall and a piece of furniture keep their tint', () => {
+    const others = finishes.finishes.filter((f) => f.tileSize && !FLOORS.includes(f.id));
+    expect(others.length).toBeGreaterThan(3);
+    for (const finish of others) {
+      for (const file of deviceTextureFiles(finish, 'phone')) {
+        expect(offersTexture(file.path), file.path).toBe(false);
+      }
+    }
+  });
+
+  it('decodes a data URL to the bytes of a WebP', () => {
+    const bytes = bytesOf(textureUrl('tile-light-60/color-512.webp')!);
+    expect(String.fromCharCode(...bytes.subarray(0, 4))).toBe('RIFF');
+    expect(String.fromCharCode(...bytes.subarray(8, 12))).toBe('WEBP');
+  });
+});
+
+describe('a texture that is not offered (FinishTextures)', () => {
+  it('is not asked for and not counted as failed', async () => {
+    const load = vi.fn((_url: string) => Promise.reject<Texture>(new Error('not here')));
+    const textures = new FinishTextures(
+      'desktop',
+      load,
+      (path) => `data:${path}`,
+      1000,
+      () => Promise.resolve(undefined),
+      (path) => path.includes('/color-'),
+    );
+    textures.request('wood.oak-laminate');
+    await vi.waitFor(() => expect(textures.pending).toBe(0));
+    expect(load.mock.calls.map(([url]) => url)).toEqual(['data:wood-oak-laminate/color-1024.webp']);
+    expect(textures.counts()).toEqual({ loaded: 0, failed: 1, pending: 0 });
+    const none = new FinishTextures('desktop', load, undefined, 1000, undefined, () => false);
+    none.request('wood.oak-laminate');
+    expect(none.counts()).toEqual({ loaded: 0, failed: 0, pending: 0 });
+  });
+});

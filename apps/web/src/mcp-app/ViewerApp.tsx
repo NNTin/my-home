@@ -170,7 +170,6 @@ function Picture({
       touch={touch}
       editable={false}
       pieces={pieces}
-      textured={false}
       touchAction={turning ? 'none' : 'pan-y'}
     >
       {selected && <RoomOutline outline={selected.floor.outline} y={selected.floor.y} />}
@@ -205,6 +204,10 @@ function drawingOf(gl: WebGLRenderer | undefined, governor: FrameGovernor): Draw
     pixelRatio: gl.getPixelRatio(),
     canvas: [gl.domElement.width, gl.domElement.height],
     frameMs: governor.perf().medianFrameMs,
+    textures: {
+      loaded: governor.perf().textureFiles,
+      failed: governor.perf().textureFailures,
+    },
   };
 }
 

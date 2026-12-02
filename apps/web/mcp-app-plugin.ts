@@ -9,7 +9,7 @@ export const VIEWER_FILE = 'viewer.html';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TEXTURE_MODULES = ['urls', 'load'].map((name) => path.join(here, 'src/finishes', name));
-const NO_TEXTURE_FILES = path.join(here, 'src/mcp-app/noTextureFiles.ts');
+const INLINED_TEXTURES = path.join(here, 'src/mcp-app/inlinedTextures.ts');
 
 export function viewerHudSource(
   root = packageRoot(),
@@ -59,14 +59,14 @@ export function oneFile({ html, scripts, styles, hud }: ViewerParts): string {
   return out.replace('<title>', () => `<script>${inScript(hud)}</script>\n    <title>`);
 }
 
-export function tintsOnly(): Plugin {
+export function inlinedTextures(): Plugin {
   return {
-    name: 'my-home:mcp-app-tints',
+    name: 'my-home:mcp-app-textures',
     enforce: 'pre',
     resolveId(source, importer) {
       if (!importer || !source.startsWith('.')) return undefined;
       const target = path.resolve(path.dirname(importer.split('?')[0]!), source);
-      return TEXTURE_MODULES.includes(target.replace(/\.ts$/, '')) ? NO_TEXTURE_FILES : undefined;
+      return TEXTURE_MODULES.includes(target.replace(/\.ts$/, '')) ? INLINED_TEXTURES : undefined;
     },
   };
 }

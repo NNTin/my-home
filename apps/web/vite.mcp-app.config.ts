@@ -1,9 +1,9 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { tintsOnly, viewerFile } from './mcp-app-plugin';
+import { inlinedTextures, viewerFile } from './mcp-app-plugin';
 
 export default defineConfig({
-  plugins: [tintsOnly(), react(), viewerFile()],
+  plugins: [inlinedTextures(), react(), viewerFile()],
   publicDir: false,
   build: {
     outDir: 'mcp-app/dist',

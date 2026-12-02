@@ -16,7 +16,7 @@ import {
   type LoadCustomTexture,
   type LoadTexture,
 } from './load';
-import { textureUrl } from './urls';
+import { offersTexture, textureUrl } from './urls';
 
 export type { LoadCustomTexture, LoadTexture };
 
@@ -55,6 +55,7 @@ export class FinishTextures {
     private readonly urlOf: (path: string) => string | undefined = textureUrl,
     private readonly timeoutMs = TEXTURE_TIMEOUT_MS,
     private readonly loadCustom: LoadCustomTexture = loadCustomFromNetwork,
+    private readonly offers: (path: string) => boolean = offersTexture,
   ) {}
 
   requestCustom(custom: CustomTexture): void {
@@ -96,6 +97,7 @@ export class FinishTextures {
     if (!finish?.tileSize) return;
     const repeat = 1 / finish.tileSize;
     for (const file of deviceTextureFiles(finish, this.device)) {
+      if (!this.offers(file.path)) continue;
       this.inFlight += 1;
       void this.arrive(finishId, file, repeat);
     }

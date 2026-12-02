@@ -245,7 +245,6 @@ export interface SceneCanvasProps {
   onNotice?(message: string): void;
   planColours?: boolean;
   beautifulChunk?: BeautifulChunk | undefined;
-  textured?: boolean;
   touchAction?: 'none' | 'pan-y';
   children?: ReactNode;
 }
@@ -268,7 +267,6 @@ export function SceneCanvas({
   onNotice,
   planColours = false,
   beautifulChunk,
-  textured = true,
   touchAction = 'none',
   children,
 }: SceneCanvasProps) {
@@ -323,7 +321,6 @@ export function SceneCanvas({
         eye={eye}
         beautiful={quality !== 'fast'}
         beautifulChunk={beautifulChunk}
-        textured={textured}
         onNotice={onNotice}
       >
         <ShellMeshes

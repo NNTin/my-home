@@ -71,11 +71,10 @@ const pressed = () =>
     .map((button) => button.textContent);
 
 describe("the MCP App's view", () => {
-  it('draws the Apartment focus in tints, without editing, and a button per room', async () => {
+  it('draws the Apartment focus without editing, and a button per room', async () => {
     const { root } = await shown();
     expect(screen.getByTestId('picture')).toBeInTheDocument();
     expect(canvas).toMatchObject({
-      textured: false,
       editable: false,
       rigView: { kind: 'cutaway' },
       backdrop: 'studio-light',
