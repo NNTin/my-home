@@ -1,11 +1,15 @@
 import { createScope } from '../scope/scope';
 import {
+  customTextureKey,
   deviceTextureFiles,
   finishes,
+  TEXTURE_SIZES,
+  type CustomTexture,
   type DeviceClass,
   type TextureFile,
   type TextureMap,
 } from '@my-home/shared';
+import { generatedImagesApi } from '../api';
 import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { textureUrl } from './urls';
 
@@ -26,15 +30,55 @@ const loadFromNetwork: LoadTexture = async (url) => {
   return texture;
 };
 
-export interface TextureEvent {
+export type LoadCustomTexture = (imageId: string, size: number) => Promise<Texture | undefined>;
+
+const loadCustomFromNetwork: LoadCustomTexture = async (imageId, size) => {
+  if (import.meta.env.MODE === 'test') {
+    throw new Error(`A test must not load a texture (${imageId})`);
+  }
+  const url = generatedImagesApi.textureUrl(imageId);
+  const response = await fetch(url);
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  const full = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
+  const scale = size / Math.max(full.width, full.height);
+  let bitmap = full;
+  if (scale < 1) {
+    bitmap = await createImageBitmap(full, {
+      resizeWidth: Math.max(1, Math.round(full.width * scale)),
+      resizeHeight: Math.max(1, Math.round(full.height * scale)),
+      resizeQuality: 'high',
+      colorSpaceConversion: 'none',
+    });
+    full.close();
+  }
+  const texture = new Texture(bitmap);
+  texture.flipY = false;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+export interface FinishTextureEvent {
   finish: string;
   map: TextureMap;
   texture?: Texture;
 }
 
+export interface CustomTextureEvent {
+  custom: string;
+  texture?: Texture;
+  unavailable?: true;
+}
+
+export type TextureEvent = FinishTextureEvent | CustomTextureEvent;
+
+export const textureFailed = (event: TextureEvent) =>
+  !event.texture && !('custom' in event && event.unavailable);
+
 export class FinishTextures {
   private readonly requested = new Set<string>();
   private readonly loaded = new Map<string, Partial<Record<TextureMap, Texture>>>();
+  private readonly customs = new Map<string, Texture | undefined>();
   private readonly listeners = new Set<(event: TextureEvent) => void>();
   private inFlight = 0;
   private done = 0;
@@ -46,7 +90,40 @@ export class FinishTextures {
     private readonly load: LoadTexture = loadFromNetwork,
     private readonly urlOf: (path: string) => string | undefined = textureUrl,
     private readonly timeoutMs = TEXTURE_TIMEOUT_MS,
+    private readonly loadCustom: LoadCustomTexture = loadCustomFromNetwork,
   ) {}
+
+  requestCustom(custom: CustomTexture): void {
+    const key = customTextureKey(custom);
+    if (this.customs.has(key)) return;
+    this.customs.set(key, undefined);
+    this.inFlight += 1;
+    void this.arriveCustom(key, custom);
+  }
+
+  private async arriveCustom(key: string, custom: CustomTexture) {
+    let texture: Texture | undefined;
+    try {
+      texture = await this.inTime(
+        this.loadCustom(custom.imageId, TEXTURE_SIZES[this.device]),
+        custom.imageId,
+      );
+    } catch {
+      return this.settle(0, 1, { custom: key });
+    }
+    if (!texture) return this.settle(0, 0, { custom: key, unavailable: true });
+    if (this.disposed) return texture.dispose();
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.repeat.set(1 / custom.metres, -1 / custom.metres);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 4;
+    this.customs.set(key, texture);
+    this.settle(1, 0, { custom: key, texture });
+  }
+
+  custom(custom: CustomTexture): Texture | undefined {
+    return this.customs.get(customTextureKey(custom));
+  }
 
   request(finishId: string): void {
     if (this.requested.has(finishId)) return;
@@ -76,15 +153,19 @@ export class FinishTextures {
     this.settle(1, 0, { finish: finishId, map: file.map, texture });
   }
 
-  private async fetch(file: TextureFile): Promise<Texture> {
+  private fetch(file: TextureFile): Promise<Texture> {
     const url = this.urlOf(file.path);
-    if (!url) throw new Error(`No texture file ${file.path}`);
+    if (!url) return Promise.reject(new Error(`No texture file ${file.path}`));
+    return this.inTime(this.load(url), file.path);
+  }
+
+  private async inTime<T>(loading: Promise<T>, what: string): Promise<T> {
     const wait = createScope();
     const tooLate = new Promise<never>((_, reject) => {
-      wait.after(this.timeoutMs, () => reject(new Error(`${file.path} timed out`)));
+      wait.after(this.timeoutMs, () => reject(new Error(`${what} timed out`)));
     });
     try {
-      return await Promise.race([this.load(url), tooLate]);
+      return await Promise.race([loading, tooLate]);
     } catch (error) {
       throw error instanceof Error ? error : new Error(String(error));
     } finally {
@@ -119,6 +200,8 @@ export class FinishTextures {
       for (const texture of Object.values(maps)) texture.dispose();
     }
     this.loaded.clear();
+    for (const texture of this.customs.values()) texture?.dispose();
+    this.customs.clear();
   }
 
   counts() {

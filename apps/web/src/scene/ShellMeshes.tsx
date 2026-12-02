@@ -120,7 +120,9 @@ export function ShellMeshes({
   useEffect(() => {
     if (!frame) return;
     for (const b of shell) {
-      if (!visibility || groupShown(b.group, scene, visibility)) frame.finishShown(b.finish);
+      if (!visibility || groupShown(b.group, scene, visibility)) {
+        frame.finishShown(b.finish, b.texture);
+      }
     }
   }, [frame, shell, scene, visibility]);
   return (
@@ -130,7 +132,7 @@ export function ShellMeshes({
           <mesh
             key={b.key}
             geometry={b.geometry}
-            material={materials.material(b.finish, b.material)}
+            material={materials.material(b.finish, b.material, undefined, b.texture)}
             visible={shown(b.group)}
             castShadow={b.castShadow}
             receiveShadow={b.receiveShadow}

@@ -16,7 +16,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { finishes } from '@my-home/shared';
+import { finishes, type CustomTexture } from '@my-home/shared';
 import { slopeY, type PlaneSlope } from '../builder/buildHome';
 import type { UvFrame } from '../builder/types';
 import type { Vec2, Vec3 } from '../geom/types';
@@ -179,6 +179,7 @@ export interface Batch {
   group: DrawGroup;
   piece?: string;
   finish: string;
+  texture?: CustomTexture;
   material: DrawMaterial | undefined;
   castShadow: boolean;
   receiveShadow: boolean;
@@ -306,11 +307,16 @@ export function batches(items: readonly DrawItem[]): Batch[] {
       group: first.group,
       ...(first.piece !== undefined && { piece: first.piece }),
       finish: first.finish,
+      ...(first.texture && { texture: first.texture }),
       material: first.material,
       castShadow: first.castShadow,
       receiveShadow: first.receiveShadow,
       items: list.length,
-      ...merge(list, first.material?.transparent === true, finishHasTexture(first.finish)),
+      ...merge(
+        list,
+        first.material?.transparent === true,
+        finishHasTexture(first.finish) || first.texture !== undefined,
+      ),
     };
   });
 }

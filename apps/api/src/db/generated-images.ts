@@ -340,6 +340,26 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return row;
     },
 
+    async texture(id: string) {
+      const [row] = await db
+        .select({
+          data: generatedImageBlobs.data,
+          contentType: generatedImages.contentType,
+          sha256: generatedImages.sha256,
+        })
+        .from(generatedImageBlobs)
+        .innerJoin(generatedImages, eq(generatedImages.id, generatedImageBlobs.generatedImageId))
+        .where(
+          and(
+            eq(generatedImages.id, id),
+            eq(generatedImages.kind, 'texture'),
+            eq(generatedImages.status, 'approved'),
+            isNull(generatedImages.deletedAt),
+          ),
+        );
+      return row;
+    },
+
     async update(id: string, body: UpdateBody): Promise<GeneratedImage | undefined> {
       const row = await atomically(db, async (tx) => {
         const [updated] = await tx

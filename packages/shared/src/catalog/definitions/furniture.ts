@@ -40,6 +40,7 @@ export const sofa = defineType({
     depth: fixedLength('Depth', 0.9),
     height: fixedLength('Height', 0.85),
   },
+  texture: 'The upholstery',
   snapping: { wall: 'back' },
   footprint: 'rectangle',
 });
@@ -236,6 +237,7 @@ export const rug = defineType({
     depth: length('Depth', 0.5, 0.3, 3.0),
     height: fixedLength('Thickness', 0.012),
   },
+  texture: 'The field inside the border',
   snapping: { wall: 'none' },
   footprint: 'none',
 });

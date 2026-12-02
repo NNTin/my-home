@@ -191,6 +191,11 @@ export default definePiece({
     part's colour: dark hardware only, because a metal mirrors the room and bright steel reads as charcoal under
     a ceiling and on a piece page; draw steel and chrome as `LACQUER` in their colour), `GLASS` (`glass.clear`: glossy; see-through only with `transparent`),
     `FABRIC` (`fabric.weave`: cloth, a woven sling, a curtain).
+  - **A texture from the image store:** a type whose main surface is a pattern no finish gives (a rug, an
+    upholstery) sets `texture: '<the surface it covers>'` in its definition, and its module wraps the material
+    of those parts in `textured(FABRIC, values)` of `catalog/parts.ts`. A placement may then name an approved
+    generated texture (`docs/catalog.md` § A texture from the image store); without one the part draws its
+    finish. The part's colour does not tint that texture.
   - **Wood:** the veneer's grain runs along the part's own z on a face that looks up, and up a face that looks
     sideways. A board that lies along x is a `plank` (a box turned a quarter). A tint multiplies the texture, so
     a colour used as the tint comes out far too dark: `wood(color)` of `catalog/cabinet.ts` gives the colour and

@@ -1,4 +1,4 @@
-import type { ParamValues, TypeId } from '@my-home/shared';
+import type { CustomTexture, ParamValues, TypeId } from '@my-home/shared';
 import type { Vec2, Vec3 } from '../geom/types';
 
 export interface PieceContext {
@@ -27,6 +27,7 @@ export type PartRole =
 
 export interface PartMaterial {
   finish?: string;
+  texture?: CustomTexture;
   transparent?: boolean;
   opacity?: number;
   depthWrite?: boolean;

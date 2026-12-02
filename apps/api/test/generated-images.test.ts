@@ -318,6 +318,55 @@ describe('generated images API', () => {
     });
   });
 
+  describe('a texture for the viewer', () => {
+    const texture = (id: string, headers?: Record<string, string>) =>
+      ctx.app.inject({
+        method: 'GET',
+        url: `/api/generated-images/${id}/texture`,
+        ...(headers && { headers }),
+      });
+    const approve = (id: string) =>
+      inject('PATCH', `/api/generated-images/${id}`, { status: 'approved' }, OWNER);
+
+    it('is served only once the owner approved it', async () => {
+      const created = await upload(meta({ kind: 'texture' }));
+      const pending = await texture(created.id);
+      expect(pending.statusCode).toBe(404);
+      expect(refusal(pending).message).toContain('not an approved texture');
+      await approve(created.id);
+      const served = await texture(created.id);
+      expect(served.statusCode).toBe(200);
+      expect(served.headers['content-type']).toBe('image/webp');
+      expect(served.headers['cache-control']).toBe('private, no-cache');
+      expect((await sharp(served.rawPayload).metadata()).format).toBe('webp');
+      const again = await texture(created.id, {
+        'if-none-match': String(served.headers.etag),
+      });
+      expect(again.statusCode).toBe(304);
+    });
+
+    it('is gone again once rejected or in the trash, and back when restored', async () => {
+      const created = await upload(meta({ kind: 'texture' }));
+      const url = `/api/generated-images/${created.id}`;
+      await approve(created.id);
+      await inject('PATCH', url, { status: 'rejected' }, OWNER);
+      expect((await texture(created.id)).statusCode).toBe(404);
+      await approve(created.id);
+      await inject('DELETE', url, undefined, OWNER);
+      expect((await texture(created.id)).statusCode).toBe(404);
+      await inject('POST', `${url}/restore`, undefined, OWNER);
+      expect((await texture(created.id)).statusCode).toBe(200);
+    });
+
+    it('never serves an approved image of another kind, nor an unknown id', async () => {
+      const cleanup = await upload();
+      await approve(cleanup.id);
+      expect((await texture(cleanup.id)).statusCode).toBe(404);
+      expect((await texture(UNKNOWN)).statusCode).toBe(404);
+      expect((await texture('not-an-id')).statusCode).toBe(400);
+    });
+  });
+
   describe('the trash', () => {
     it.each(AGENTS)('answers %s with 403 on delete and purge', async (_who, headers) => {
       const created = await upload();

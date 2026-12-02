@@ -1,4 +1,4 @@
-import { finishes } from '@my-home/shared';
+import { customTextureKey, finishes, type CustomTexture } from '@my-home/shared';
 import {
   Box3,
   DirectionalLight,
@@ -42,6 +42,7 @@ export interface TraceMesh {
   key: string;
   geometry: BufferGeometry;
   finish: string;
+  texture?: CustomTexture;
   material: DrawMaterial | undefined;
   castShadow: boolean;
 }
@@ -119,6 +120,7 @@ export function traceMeshes(
     key: b.key,
     geometry: b.geometry,
     finish: b.finish,
+    ...(b.texture && { texture: b.texture }),
     material: b.material,
     castShadow: b.castShadow,
   }));
@@ -141,16 +143,31 @@ export function traceMeshes(
   return [...cut, ...caps(solids, plane)];
 }
 
-export const traceFinishes = (meshes: readonly TraceMesh[]): string[] => [
-  ...new Set(meshes.map((m) => m.finish).filter((finish) => finish !== PART_FINISH)),
+export interface TraceFinish {
+  finish: string;
+  texture?: CustomTexture;
+}
+
+export const traceFinishes = (meshes: readonly TraceMesh[]): TraceFinish[] => [
+  ...new Map(
+    meshes
+      .filter((m) => m.finish !== PART_FINISH || m.texture)
+      .map((m): [string, TraceFinish] => [
+        `${m.finish}|${m.texture ? customTextureKey(m.texture) : ''}`,
+        { finish: m.finish, ...(m.texture && { texture: m.texture }) },
+      ]),
+  ).values(),
 ];
 
 export function whenTexturesArrived(
   materials: FinishMaterials,
-  used: readonly string[],
+  used: readonly TraceFinish[],
 ): Promise<void> {
   const { textures } = materials;
-  for (const finish of used) textures.request(finish);
+  for (const { finish, texture } of used) {
+    textures.request(finish);
+    if (texture) textures.requestCustom(texture);
+  }
   return new Promise((resolve) => {
     if (textures.pending === 0) return resolve();
     const stop = textures.subscribe(() => {
@@ -195,9 +212,9 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
   const copies = new Map<string, Material>();
   const materialOf = (mesh: TraceMesh): Material => {
     const source =
-      mesh.finish === PART_FINISH
+      mesh.finish === PART_FINISH && !mesh.texture
         ? batchMaterial(mesh.material)
-        : materials.material(mesh.finish, mesh.material);
+        : materials.material(mesh.finish, mesh.material, undefined, mesh.texture);
     const key = `${source.uuid}|${mesh.castShadow}`;
     let copy = copies.get(key);
     if (!copy) {

@@ -74,7 +74,8 @@ geometry rules are untouched. Upper floors take no finishes.
    `--near` for photos taken from next door). Outside, only photos taken from the owner's garden, patio or the street.
 2. **Choose** the library finish that matches the **material and pattern**, not the lighting: a floor in lamp light
    and in daylight is the same floor. A generated texture ([my-home-ai-images](../my-home-ai-images/SKILL.md))
-   shows the pattern flat and evenly lit, as a reference for this choice only. Zoom in (`grid.sh --crop`) before calling a wall plain or grained. One finish
+   shows the pattern flat and evenly lit, as a reference for this choice; once the owner approved it, the use
+   may also name it (`textureImageId`, `textureMetres`), and the viewer draws it over the finish. Zoom in (`grid.sh --crop`) before calling a wall plain or grained. One finish
    covers all walls of a room: take the one that covers most of them and say in the `note` what differs (a tiled
    strip, one coloured wall).
 3. **Tint,** only where the finish is `tintable`: measure a **lit, unshadowed** patch of the surface in **two**
@@ -100,8 +101,9 @@ geometry rules are untouched. Upper floors take no finishes.
 8. **Check** the render on staging against the photos, side by side on your machine, and adjust a tint that reads
    wrong. PRs show renders of the model only.
 
-**Photos are named by id and never uploaded or committed. No texture is ever made from a photo:** a texture cut
-from the owner's photo would put the photo into git.
+**Photos are named by id and never uploaded or committed. No texture made from a photo is ever committed:** a
+texture cut from the owner's photo would put the photo into git. An approved generated texture stays in the image
+store and is named by its `ai-` id (`docs/home-model.md` § A texture from the image store).
 
 ## Rules
 

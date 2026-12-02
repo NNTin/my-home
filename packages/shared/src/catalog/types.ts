@@ -55,6 +55,7 @@ export interface CatalogType {
   openingTypes?: readonly OpeningType[];
   preview?: { width: number; height: number; sill: number; wallDepth: number };
   params: Readonly<Record<string, ParamSpec>>;
+  texture?: string;
   snapping?: { wall: 'back' | 'any' | 'none' };
   footprint?: 'rectangle' | 'ellipse' | 'none';
   allowance?: Allowance;

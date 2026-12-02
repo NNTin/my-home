@@ -140,7 +140,8 @@ const USAGE = `The texture files of the finish library (docs/design/realistic-re
 
 Runs on a developer machine or in an agent session, never in CI: CI only checks the result
 (apps/web/src/finishes/assets.test.ts). Needs ImageMagick (\`convert\`, with WebP) and \`unzip\`.
-Sources are CC0 libraries only. A texture is never made from one of the owner's photos.`;
+Sources are CC0 libraries only. A texture made from one of the owner's photos is never a file here:
+it stays in the image store (docs/home-model.md, A texture from the image store).`;
 
 const [command, ...ids] = process.argv.slice(2);
 if (command === '--help') {

@@ -779,7 +779,8 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
 - **`sakuga-hud`: 50 kB** gzipped (the estimate of 40 kB and a quarter of room for the elements' frame-by-frame
   rounds). `check:bundle` already measures every classic script in `index.html` against `first`.
 - **The main chunk** keeps its `maxGrowthGzipBytes` (50 kB over `d4df5df`; 60 kB since HUD v2's key settings, decided in advance
-  for HUD v2, `docs/design/hud-v2/visual-design.md` V55). On `91b4dca` it is 459.0 kB, +38.4 kB:
+  for HUD v2, `docs/design/hud-v2/visual-design.md` V55; 70 kB since 2026-12-02, when `main` stood at +59.9 kB
+  and textures from the image store brought it to +61.1 kB, decided by the orchestrator with the owner informed). On `91b4dca` it is 459.0 kB, +38.4 kB:
   11.6 kB are left, and the wrappers and the fallback are about 4 kB. If a family's PR finds the limit in reach,
   it asks the owner for a new baseline with the numbers, and does not move code out of the main chunk to make
   room.

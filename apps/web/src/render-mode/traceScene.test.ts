@@ -109,8 +109,8 @@ describe('the scene render mode traces', () => {
   it('waits for the textures of its finishes', async () => {
     const set = materials();
     const used = traceFinishes(traceMeshes(viewInputs(inputs(), named('eye'))));
-    expect(used).toContain('wood.oak-laminate');
-    expect(used).not.toContain('part');
+    expect(used).toContainEqual({ finish: 'wood.oak-laminate' });
+    expect(used).not.toContainEqual({ finish: 'part' });
     await whenTexturesArrived(set, used);
     expect(set.textures.pending).toBe(0);
     expect(set.textures.maps('wood.oak-laminate').color).toBeDefined();

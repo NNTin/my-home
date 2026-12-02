@@ -338,6 +338,23 @@ defaults, each placement sets its own.
 - The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default): the stair hall's
   cabinet is shallower than a bedroom wardrobe.
 
+## A texture from the image store
+
+A type with `texture` in its definition (the text says which surface it covers) lets a placement show an
+approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
+
+| Type             | The texture covers          |
+| ---------------- | --------------------------- |
+| `furniture.sofa` | the upholstery              |
+| `furniture.rug`  | the field inside the border |
+
+- The placement's parameters take `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
+  covers), together or not at all: `PATCH /api/homes/:homeId/placements/:id` with both in `params`, then the seed's export. A
+  type without `texture` refuses them. The app has no field for them; editing the piece's other parameters keeps
+  them.
+- Without the texture (not approved, not in this environment, still loading) the piece draws its colour and
+  finish as before. The catalogue's thumbnail and the playground show the type without one.
+
 ## Patio and garden types (outdoor)
 
 Identified in the owner's photos of the souterrain patio and garden. Kind `outdoor`, family `garden`: they stand on

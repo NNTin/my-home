@@ -1,4 +1,4 @@
-import { formatCm, type ParamValues } from '@my-home/shared';
+import { customTextureOf, formatCm, type ParamValues } from '@my-home/shared';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { DimensionLine, Part, PartMaterial, PartRole } from './types';
 
@@ -266,6 +266,11 @@ export function colorParam(values: ParamValues, key: string): string {
   const value = values[key];
   if (typeof value !== 'string') throw new Error(`Parameter "${key}" is not a colour`);
   return value;
+}
+
+export function textured(material: PartMaterial, values: ParamValues): PartMaterial {
+  const texture = customTextureOf(values);
+  return texture ? { ...material, texture } : material;
 }
 
 export const dimension = (from: Vec3, to: Vec3, value: number, name?: string): DimensionLine => ({
