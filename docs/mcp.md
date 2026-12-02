@@ -153,9 +153,15 @@ person.
 
 The staging check `mcp` ([deployment.md](deployment.md#checks-on-staging)) is `mcp.sh staging check`: every
 method on `/api/mcp` answers the api's 401 or 405 and never the login's 302, the preflight answers,
-`initialize`, the tool list against the golden of the commit, `get_home`, and the key it made is revoked,
-refused and deleted. While the edge still asks for a login on `/api/mcp`, it is skipped with a warning; with
-`MCP_EDGE=required` in the job's environment that is a failure.
+`initialize`, the tool list against the golden of the commit, `get_home`, and the key it made is revoked and
+then refused. The key is revoked also when a step fails or the check ends early. No skill script deletes
+anything on an environment: the revoked row stays in AI access until the api purges it
+(`USERDATA_TRASH_RETENTION_DAYS`).
+
+**While the edge still asks for a login on `/api/mcp`, the check is skipped with a warning and passes.** Once the
+edge exception is live, set `MCP_EDGE: required` in the `env` of the `staging-checks` job in
+`.github/workflows/ci.yml`: from then on a login there fails the check, so losing the exception is caught.
+Until that line is there, a green `mcp` check may be a skipped one: read its warning.
 
 ## Never exposed
 

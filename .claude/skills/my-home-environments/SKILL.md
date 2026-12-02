@@ -387,7 +387,10 @@ over the Model Context Protocol at `POST /api/mcp` (`docs/mcp.md`). Two ways in:
   `/mcp` and "Authenticate". The consent page is behind the edge's sign-in.
 
 The tools only read. A key is a write to the environment's `access` schema, not to the home: it is not test data,
-and the check that makes one (`mcp.sh staging check`, the staging check `mcp`) revokes and deletes it again.
+and the check that makes one (`mcp.sh staging check`, the staging check `mcp`) revokes it again, also when it
+fails. It deletes nothing: the revoked row stays in AI access until the api purges it. That check is skipped with
+a warning while the edge still asks for a login on `/api/mcp`; once the exception is live, `MCP_EDGE: required`
+belongs in the `staging-checks` job of `.github/workflows/ci.yml` (`docs/mcp.md` § For agents).
 
 ## Playwright
 

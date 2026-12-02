@@ -17,11 +17,8 @@ case "$2" in
     echo "$made" >"$STUB_DIR/keys-made"
     printf '{"key":"mhk_key%s","grant":{"id":"grant-%s"}}\n' "$made" "$made"
     ;;
-  /api/access/grants/grant-[0-9])
-    [[ $* == *'-X DELETE'* ]] || exit 22
-    echo "${2#/api/access/grants/}" >>"$STUB_DIR/deleted"
-    ;;
   /api/access/grants/*/revoke)
+    [[ ${STUB_REVOKE:-on} == on ]] || exit 22
     id=${2#/api/access/grants/}
     echo "mhk_key${id#grant-}" | sed 's|/revoke||' >>"$STUB_DIR/revoked"
     echo '{}'
@@ -62,6 +59,7 @@ if [[ -z $key || $key != mhk_key* ]] || grep -qx "$key" "$STUB_DIR/revoked" 2>/d
 fi
 [[ $method == POST ]] || answer 405 'allow: POST, OPTIONS' '{}'
 id=$(jq '.id' <<<"$data")
+[[ $(jq -r '.method' <<<"$data") != "${STUB_BROKEN:-none}" ]] || answer 500 'content-type: application/json' '{}'
 case "$(jq -r '.method' <<<"$data")" in
   initialize) result='{"serverInfo":{"name":"my-home"}}' ;;
   tools/list) result=$(jq -c '{tools: .}' "$STUB_DIR/tools.json") ;;
@@ -100,7 +98,7 @@ check() {
 }
 
 fresh() {
-  rm -rf "$work/cache" "$work/site-calls" "$work/mcp-calls" "$work/keys-made" "$work/revoked" "$work/names" "$work/deleted"
+  rm -rf "$work/cache" "$work/site-calls" "$work/mcp-calls" "$work/keys-made" "$work/revoked" "$work/names"
 }
 
 run() {
@@ -166,7 +164,7 @@ check 'and that the revoked key is refused' grep -q '^ok    the revoked key is r
 check 'nothing fails or is skipped' test "$(grep -cE '^(FAIL|skip)' "$work/out")" -eq 0
 check 'the key it made is revoked' test "$(cat "$work/revoked")" = mhk_key1
 check 'and forgotten' test ! -e "$cache"
-check 'and its row is deleted from the list' test "$(cat "$work/deleted")" = grant-1
+check 'and nothing is deleted: no DELETE goes to the api' test "$(grep -c -- '-X DELETE' "$work/site-calls")" -eq 0
 check 'every check is named for the summary' test "$(wc -l <"$work/names")" -eq "$(grep -c '^ok ' "$work/out")"
 
 fresh
@@ -174,6 +172,27 @@ run staging check --golden "$work/other-golden.json"
 check 'a tools/list that differs from the golden fails the check' test "$code" -eq 1
 check 'and says which check' grep -q '^FAIL  tools/list is the contract' "$work/out"
 check 'the key is revoked all the same' test "$(cat "$work/revoked")" = mhk_key1
+
+fresh
+STUB_BROKEN=tools/list run staging check --golden "$work/golden.json"
+check 'a step whose call fails fails the check' test "$code" -eq 1
+check 'with a FAIL line for that step' grep -q '^FAIL  tools/list is the contract' "$work/out"
+check 'the steps after it still run' grep -q '^ok    get_home answers the home' "$work/out"
+check 'and the key is revoked all the same' test "$(cat "$work/revoked")" = mhk_key1
+
+fresh
+STUB_BROKEN=initialize STUB_REVOKE=off run staging check --golden "$work/golden.json"
+check 'a revoke the api refuses fails the check' grep -q '^FAIL  the key is revoked' "$work/out"
+check 'and the key stays cached, to be revoked later' test -e "$cache"
+run staging revoke
+check 'revoke then revokes it' test "$(cat "$work/revoked")" = mhk_key1
+check 'and only then forgets it' test ! -e "$cache"
+
+fresh
+run staging key
+STUB_REVOKE=off run staging revoke
+check 'revoke fails when the api does not confirm' test "$code" -ne 0
+check 'and keeps the key for another try' test -e "$cache"
 
 fresh
 STUB_EDGE=login run staging check --golden "$work/golden.json"

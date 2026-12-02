@@ -8,8 +8,9 @@ usage_text() {
   cat <<'USAGE'
 staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp> <commit> [--out DIR] [--shard I/N]
 
-One of the browser checks of a pull request on staging, as CI runs them after the deploy (the `staging-checks`
-job of .github/workflows/ci.yml). Read-only. Staging is shared and the latest deploy wins, so the check only
+One of the checks of a pull request on staging, as CI runs them after the deploy (the `staging-checks`
+job of .github/workflows/ci.yml). All but mcp are browser checks and read-only; mcp uses no browser, and
+creates an access key and revokes it. Staging is shared and the latest deploy wins, so the check only
 counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
 the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page
 is served beside the new api. With STAGING_RELEASE set (the chart version the deploy published), "ran" also
@@ -25,7 +26,7 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   catalog      catalog-smoke.sh (the catalogue, every piece page in 3D with its dimensions, sections, thumbnails,
                the playground; its screenshots can show photos and stay on the runner)
   mcp          mcp.sh check (no browser, seconds: the edge lets /api/mcp through, initialize, tools/list against
-               the contract golden of the commit, get_home, and the key it made is revoked and deleted; skipped with a
+               the contract golden of the commit, get_home, and the access key it made for that is revoked; skipped with a
                warning while the edge still asks for a login there, failed for that with MCP_EDGE=required)
   visual-diff  visual-diff.sh shoot, twice, and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only

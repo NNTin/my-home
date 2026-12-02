@@ -6,7 +6,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 delete='-X *DELETE|-XDELETE|--request *DELETE|method: *.DELETE.|request\.delete\('
-allowed='/(placements|notes|access/grants)/'
+allowed='/(placements|notes)/'
 
 findings() {
   grep -nE -- '/purge|trash/empty' "$@" || true
@@ -41,7 +41,6 @@ for line in \
   'curl --request DELETE "$base/photos/$id"' \
   'fetch(url, { method: "DELETE" })' \
   'await page.request.delete(`/api/photos/${id}`)' \
-  'curl -X DELETE "$base/photos/access/$id"' \
   'api "/api/homes/home/trash/empty" -X POST'; do
   printf '%s\n' "$line" >"$work/one.sh"
   check "found: $line" found "$work/one.sh"
@@ -50,7 +49,6 @@ done
 for line in \
   'uapi "$(base)/placements/${args[0]}?version=$version" -X DELETE' \
   'uapi "/api/notes/${args[0]}" -X DELETE' \
-  '"$site_curl" "$SITE_ENV" "/api/access/grants/$REVOKED_GRANT" -X DELETE >/dev/null' \
   'const removed = method === '"'"'DELETE'"'"';' \
   '--request) add_query requestId "${2:?}" && shift 2 ;;'; do
   printf '%s\n' "$line" >"$work/one.sh"

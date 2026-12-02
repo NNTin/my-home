@@ -20,11 +20,12 @@ home:read (POST /api/access/keys), caches it beside the site token (0600) and se
   call     calls one tool and prints its answer (structuredContent) as JSON; a tool error (an unknown id,
            an invalid argument) goes to stderr with exit 22
   key      prints the key, creating one if the cached one is gone or about to expire
-  revoke   revokes the cached key and forgets it
+  revoke   revokes the cached key and, once the api has confirmed, forgets it
   check    the staging check: the edge lets /api/mcp through for every method (401 or 405, never the
            login's 302), the preflight answers, initialize, tools/list equals the contract golden
            (apps/api/test/__golden__/mcp-tools.json of this checkout, or FILE), get_home answers, and the
-           key is revoked, then refused, then deleted from the list. Prints one line per check (ok, FAIL, skip). While the edge
+           key is revoked and then refused. The key is revoked also when a step fails or the check
+           ends early; its revoked row stays in the AI access list until the api purges it. Prints one line per check (ok, FAIL, skip). While the edge
            still asks for a login on /api/mcp it prints skip and exits 0; with MCP_EDGE=required that fails.
 Exit 0 done, 1 a check failed or an error, 2 usage, 7 the edge asks for a login on /api/mcp, 22 a tool error.
 USAGE
@@ -51,7 +52,14 @@ mcp_curl=${MCP_CURL:-curl}
 key_cache="$SITE_AUTH_CACHE_DIR/$SITE_HOST.mcp-key.json"
 MCP_BODY=$(mktemp)
 MCP_HEADERS=$(mktemp)
-trap 'rm -f "$MCP_BODY" "$MCP_HEADERS"' EXIT
+revoke_on_exit=0
+cleanup() {
+  if [[ $revoke_on_exit == 1 ]]; then
+    revoke_key || warn "could not revoke the key of this check on $SITE_HOST: it expires within the hour"
+  fi
+  rm -f "$MCP_BODY" "$MCP_HEADERS"
+}
+trap cleanup EXIT
 MCP_STATUS=''
 MCP_KEY=''
 rpc_id=0
@@ -131,16 +139,14 @@ rpc() {
   jq -e '.result' "$MCP_BODY" 2>/dev/null || die "$method: the answer has no result"
 }
 
-REVOKED_GRANT=''
 revoke_key() {
   local id
-  REVOKED_GRANT=''
   [[ -f $key_cache ]] || return 0
   id=$(jq -r '.id // empty' "$key_cache" 2>/dev/null) || id=
+  if [[ -n $id ]]; then
+    "$site_curl" "$SITE_ENV" "/api/access/grants/$id/revoke" -X POST >/dev/null || return 1
+  fi
   rm -f "$key_cache"
-  [[ -n $id ]] || return 0
-  "$site_curl" "$SITE_ENV" "/api/access/grants/$id/revoke" -X POST >/dev/null || return 1
-  REVOKED_GRANT=$id
 }
 
 failures=0
@@ -182,6 +188,7 @@ check() {
   mcp_request OPTIONS '' || die "request to $SITE_HOST failed (network error)"
   if status_is 204; then said ok 'OPTIONS /api/mcp answers the preflight'; else said FAIL "OPTIONS /api/mcp answers the preflight (HTTP $MCP_STATUS)"; fi
 
+  revoke_on_exit=1
   mcp_key --force
   for method in GET DELETE; do
     mcp_request "$method" "$MCP_KEY" || die "request to $SITE_HOST failed (network error)"
@@ -194,11 +201,10 @@ check() {
   else
     said FAIL 'initialize answers as my-home'
   fi
-  listed=$(rpc tools/list | jq -S '.tools')
-  if [[ $listed == "$(jq -S 'map(del(.scope))' "$golden")" ]]; then
+  if listed=$(rpc tools/list | jq -S '.tools') && [[ $listed == "$(jq -S 'map(del(.scope))' "$golden")" ]]; then
     said ok "tools/list is the contract of this commit ($(jq length <<<"$listed") tools)"
   else
-    said FAIL 'tools/list is the contract of this commit (it differs from the golden)'
+    said FAIL 'tools/list is the contract of this commit (it failed, or differs from the golden)'
   fi
   if rpc tools/call '{"name":"get_home","arguments":{}}' |
     jq -e '.isError != true and (.structuredContent.id | type == "string") and .structuredContent.counts.rooms > 0' >/dev/null; then
@@ -207,14 +213,15 @@ check() {
     said FAIL 'get_home answers the home'
   fi
 
-  if revoke_key; then said ok 'the key is revoked'; else said FAIL 'the key is revoked'; fi
+  MCP_KEY=$(jq -r '.key // empty' "$key_cache" 2>/dev/null) || MCP_KEY=
+  if revoke_key; then
+    revoke_on_exit=0
+    said ok 'the key is revoked'
+  else
+    said FAIL 'the key is revoked'
+  fi
   mcp_request POST "$MCP_KEY" '{"jsonrpc":"2.0","id":9,"method":"tools/list"}' || die "request to $SITE_HOST failed (network error)"
   if status_is 401; then said ok 'the revoked key is refused'; else said FAIL "the revoked key is refused (HTTP $MCP_STATUS)"; fi
-  if [[ -n $REVOKED_GRANT ]] && "$site_curl" "$SITE_ENV" "/api/access/grants/$REVOKED_GRANT" -X DELETE >/dev/null; then
-    said ok 'the revoked key is deleted from the list'
-  else
-    said FAIL 'the revoked key is deleted from the list'
-  fi
 }
 
 case "$command" in

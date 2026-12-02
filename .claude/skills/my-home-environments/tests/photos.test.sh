@@ -88,12 +88,8 @@ for command in delete purge restore; do
   check "photos.sh has no $command command" fails "$scripts/photos.sh" staging "$command" aaa
 done
 others=()
-for f in "$scripts"/*.sh "$scripts"/*.mjs; do
-  [[ ${f##*/} == uses.sh || ${f##*/} == mcp.sh ]] || others+=("$f")
-done
+for f in "$scripts"/*.sh "$scripts"/*.mjs; do [[ ${f##*/} == uses.sh ]] || others+=("$f"); done
 check "no script sends a DELETE" fails grep -lE -- "-X +DELETE|method: *'DELETE'" "${others[@]}"
-check "mcp.sh deletes nothing but the access grant it revoked" \
-  test "$(grep -E -- '-X +DELETE' "$scripts/mcp.sh" | grep -cv '"/api/access/grants/[^/"]*" -X DELETE')" -eq 0
 check "no script purges or empties the trash" fails grep -lE -- '/purge|trash/empty' "$scripts"/*.sh "$scripts"/*.mjs
 
 reset
