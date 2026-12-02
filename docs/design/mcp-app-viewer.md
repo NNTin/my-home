@@ -1,0 +1,633 @@
+# MCP App, the home viewer inside the chat: design
+
+An interactive 3D viewer of the apartment that an AI client shows inside the conversation, delivered by the
+MCP server as an **MCP App**. "Show me the kitchen" opens the viewer focused on the kitchen. This is the
+design; nothing of it is built. Everything marked **default** is a proposal the implementation may refine, and
+§ 18 lists the defaults the owner should confirm. The external documentation was read on 2026-12-02 (§ 19).
+
+## 1. Goal and the answers in short
+
+The MCP server (`/api/mcp`, read-only, scope `home:read`, [../mcp.md](../mcp.md)) gains one app:
+
+- It shows what the web app shows in **Views → Cutaway** with **Apartment focus** on: the apartment framed, the
+  walls towards the camera lowered ([../views.md](../views.md#apartment-focus)).
+- It has the web app's **Focus room** action. When the person asks about a room, the assistant calls a tool
+  with that room, and the viewer focuses it. The person can also press a room in the viewer.
+- It only reads, like the rest of the MCP server.
+
+The open questions, each with the recommended default and where it is argued:
+
+| Question                                   | Default                                                                                                                                                                                                  | §     |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Which standard?                            | The open **MCP Apps** extension (`io.modelcontextprotocol/ui`), which ChatGPT implements. OpenAI's own `window.openai` only for extras, feature-detected.                                                | 3     |
+| How is the viewer built and served?        | **One self-contained HTML file**, built from the web app's code and returned by the MCP server as the resource `ui://my-home/viewer/v1.html`. No new public path, no edge change.                        | 4     |
+| One tool, or a resource several tools use? | **One render tool, `show_home`**, with an optional `roomId`. The data tools stay without UI. One more tool, `get_viewer_scene`, is callable by the viewer only.                                          | 5     |
+| How does a tool answer drive the viewer?   | The host passes the tool's arguments and answer to the viewer. `roomId` is the focus. The viewer tells the model which room it shows.                                                                    | 5     |
+| How does the iframe authenticate?          | **It does not.** It holds no token and calls nothing by itself. Its data comes over the host's bridge, which calls our tools with the connection's own token.                                            | 7     |
+| Content Security Policy and origins        | The strictest: **no** connect, resource or frame domain declared. The viewer runs on the host's sandbox origin and makes no network request.                                                             | 8     |
+| Which viewer code is reused?               | The builder, the catalogue's piece modules, the finishes, the light rig, the scene's meshes, the cutaway's camera and the Apartment focus cut. Not `Viewer.tsx`, the HUD, the editor, photos or walking. | 9     |
+| How large is the bundle?                   | Not measured yet. At most today's main chunk (483.1 kB gzipped), expected 300 to 400 kB. The first build sets the budget.                                                                                | 10    |
+| What data may the viewer load?             | One strict answer: the apartment's level, its furniture and the effective opening parameters, in plan metres. Never the site, the north bearing, a photo, a texture made from a photo, or a username.    | 6, 12 |
+| Mobile ChatGPT                             | The same HTML. Inline card with the room buttons, **Expand** to fullscreen for turning the view, the phone's rendering limits. A real phone is an owner check.                                           | 11    |
+| Tests and a staging check                  | Offline tests for the answer, the contract, the bridge and the bundle. A browser staging check `mcp-app` plays the host against staging and fails on any browser error.                                  | 14    |
+
+Out of scope for the first version:
+
+- any write (moving furniture from the chat);
+- photos, the site (terrain, outdoor areas, outbuildings, fences), the other levels;
+- the other named views (section, eye level), walking, measuring, Render and Save image;
+- an entry in a provider's public directory.
+
+## 2. What exists
+
+**The MCP server** ([../mcp.md](../mcp.md), [mcp.md](mcp.md)):
+
+- `POST /api/mcp`, Streamable HTTP, stateless: a server is built per request from the registry
+  (`apps/api/src/mcp/registry.ts`), for the token's scopes. It declares the capability `tools` only.
+- Nine tools, each a `defineTool` declaration with a strict zod output schema. An answer is `structuredContent`
+  and the same JSON as text. The tool list is a golden file.
+- my-home is its own OAuth authorization server. Only the paths of [mcp.md](mcp.md) § 6 skip the edge's
+  forward authentication. Everything else on both hosts, the built assets included, is behind the login.
+- The library is `@modelcontextprotocol/sdk` 1.x, its low-level `Server`.
+
+**The viewer** (`apps/web`):
+
+- `Viewer.tsx` (1,567 lines) owns everything a visit can do: the HUD, the editor, photos, walking, saving, the
+  address. It is not a component to embed.
+- The picture comes from layers below it ([../architecture.md](../architecture.md)): `builder` turns the home
+  model into a draw list (`buildHome`), `catalog` holds the piece modules, `finishes` the materials, `lighting`
+  the rig, and `scene` composes the canvas (`Scene.tsx`, `ShellMeshes.tsx`, `FurnitureLayer.tsx`, `Frame.tsx`).
+- **The cutaway** is `cutawayView`, `viewVisibility`, `viewFrame` and `viewRig` in `apps/web/src/views/named.ts`.
+  **Apartment focus** is `apartmentFocus` in `apps/web/src/views/focus.ts`: it builds the walls again with
+  lowered tops, clips the openings to the cut and says which furniture is shown.
+- **Focus room** is a button in the room chip of `apps/web/src/overlay/FurniturePanel.tsx`. Its action is ten
+  lines inside `Viewer.tsx`: `focusVisibility` and `frameFor` (`apps/web/src/placements/focus.ts`) with
+  `roomFocus` (`apps/web/src/placements/rooms.ts`).
+- The view renders **on demand** and marks its canvas `data-frame="moving|settled"`
+  ([../mobile.md](../mobile.md#battery-and-heat)). A phone caps the pixel ratio at 1.5, uses a 1024 px shadow
+  map and a pool of 6 lamp lights.
+- The web build's sizes, from the `check` job on `main` at `0365294`:
+
+  | Part                                        | Raw        | Gzipped  |
+  | ------------------------------------------- | ---------- | -------- |
+  | main chunk (the whole viewer and its HUD)   | 1,692.6 kB | 483.1 kB |
+  | `render-views` (the named views, lazy)      | 21.6 kB    | 8.9 kB   |
+  | `render-beautiful` (the beautiful tier)     | 210.7 kB   | 108.1 kB |
+  | `sakuga-hud` (the HUD's elements, a script) | 113.7 kB   | 31.2 kB  |
+  | first load in all                           |            | 545.9 kB |
+  | the 57 texture files (WebP), not in a chunk | 5,656 kB   | as sent  |
+
+**The data:** `home.json` is 212.6 kB (16.7 kB gzipped) and the seed 30.3 kB (3.3 kB gzipped): 3 levels, 10
+rooms (8 of them in the souterrain apartment, the only level modelled inside), 30 walls, 27 openings, 85
+placements and 11 opening overrides.
+
+## 3. How MCP Apps work today
+
+### 3.1 The standard
+
+**MCP Apps** is an official extension of the Model Context Protocol, identifier `io.modelcontextprotocol/ui`,
+stable since 2026-01-26. It grew out of MCP-UI and OpenAI's Apps SDK.
+
+- **A UI is a resource.** The server declares a resource with a `ui://` address and the type
+  `text/html;profile=mcp-app`. Its content, read with `resources/read`, is one HTML document.
+- **A tool points at it:** `_meta.ui.resourceUri` on the tool's descriptor. A host that knows the extension
+  renders the tool's result in that UI; another host ignores `_meta` and shows the text.
+- **The host renders the HTML in a sandboxed iframe** on an origin of its own, behind a Content Security
+  Policy built from the resource's `_meta.ui.csp`. With nothing declared the policy is
+  `default-src 'none'`, inline scripts and styles, `data:` images, and `connect-src 'none'`: the UI can reach
+  no server at all.
+- **The iframe and the host talk JSON-RPC over `postMessage`.** The view sends `ui/initialize` and gets the
+  host's context (theme, display mode, container size, platform, touch, safe area). The host then sends
+  `ui/notifications/tool-input` (the tool's arguments) and `ui/notifications/tool-result` (its answer, with
+  `structuredContent` and `_meta`).
+- **The view can call the server's tools through the host** (`tools/call`). The host makes the call on its
+  own MCP connection, with its own token. A tool with `_meta.ui.visibility: ["app"]` is hidden from the model
+  and callable by the view only.
+- **The view can speak to the conversation:** `ui/update-model-context` (what the model should know from now
+  on, each update replacing the last), `ui/message` (a follow-up message), `ui/open-link`,
+  `ui/request-display-mode` (`inline`, `fullscreen`, `pip`) and `ui/notifications/size-changed`.
+- **The host tells the view to stop** with `ui/resource-teardown`.
+- A server should keep every UI tool useful as text, and a host may fetch and cache the HTML before any call.
+
+### 3.2 ChatGPT
+
+OpenAI's documentation says ChatGPT implements the MCP Apps standard and recommends it for new UI:
+`_meta.ui.resourceUri`, the `ui/*` bridge, and tools that stay useful without UI. The older Apps SDK names stay
+as aliases (`_meta["openai/outputTemplate"]`, `window.openai.toolInput`, `toolOutput`, `callTool`). What is
+specific to ChatGPT:
+
+- **The origin.** The HTML runs on `https://mcp-endpoint-<hash>.web-sandbox.oaiusercontent.com`. The hash is
+  made from the exact MCP server address, so staging and production get different origins. Browser storage
+  there is not durable.
+- **Who reads what.** `structuredContent` and `content` go to the model **and** the view; ChatGPT's model
+  reads `structuredContent` verbatim. A result's `_meta` goes to the view only.
+- **Presentation.** Inline card (no nested scrolling, its height up to the phone's display area), fullscreen
+  with ChatGPT's composer over it, and picture-in-picture, which a phone may show as fullscreen.
+  `_meta["openai/ui"].availableDisplayModes` on the resource lets ChatGPT pick the mode before the UI loads.
+- **Do not attach the UI to every tool.** ChatGPT then renders the iframe again too often. OpenAI's pattern:
+  data tools without UI, and a render tool that alone carries `_meta.ui.resourceUri`.
+- **The resource address is a cache key.** A breaking change of the HTML gets a new address. ChatGPT reads a
+  custom server's tools and metadata when the server is added and when the person refreshes it.
+- **Extras only on ChatGPT** (`window.openai`): `widgetState` and `setWidgetState` (the UI's state kept between
+  renders), `requestModal`, `setOpenInAppUrl`, files and checkout.
+- **What the client sends.** A tool call carries `_meta` hints from ChatGPT: a locale, a user agent, an
+  anonymous user and conversation id, and a **coarse location of the user**. § 12 says what the api does with
+  them: nothing.
+- Nested frames are blocked by default. A plugin's UI may embed pages of its own domain
+  (`_meta.ui.csp.frameDomains`), with a justification at review.
+- A custom MCP server is added as today (**Add custom MCP server**, [mcp.md](mcp.md) § 11.2). Account and
+  workspace policies decide who may. Review, the directory and its rules apply only to published plugins.
+
+### 3.3 Other clients
+
+The official extension support matrix (community-maintained), for the providers of the Connect AI page:
+
+| Provider              | MCP Apps                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ChatGPT               | yes                                                                                                                          |
+| Claude                | web and desktop yes; Claude Code no (a terminal)                                                                             |
+| Gemini                | not listed                                                                                                                   |
+| Microsoft 365 Copilot | yes (organisations only, as for the server itself)                                                                           |
+| Other programs        | VS Code GitHub Copilot, Cursor, Goose, Postman, MCPJam, Archestra.AI, Kiro Crew, Glean and mcp-use yes; MCP Inspector partly |
+
+So one implementation of the standard serves ChatGPT, Claude and most other clients. A client without the
+extension keeps working: `show_home` answers its text.
+
+### 3.4 What follows for my-home
+
+- **Build to the standard, add nothing of OpenAI's until a trial on staging shows a need.** § 16 lists the
+  extras that are likely.
+- **The view-side library.** `@modelcontextprotocol/ext-apps` 2.0.4 offers the class `App`. Its build with
+  dependencies is 541.8 kB (128.8 kB gzipped); the one without is 33.9 kB (9.6 kB gzipped) but needs the SDK's
+  2.x packages, and the api is on `@modelcontextprotocol/sdk` 1.x. **Default: the view's bridge is our own
+  file**, about 200 lines for the eight messages we use, its messages parsed with zod (already in the bundle).
+  An offline test runs it against the package's `app-bridge` (the host side), as a development dependency, so
+  the bridge is proven against the official host and not only against our reading of the specification. If
+  that test cannot be set up, the fallback is `App` and its size.
+- **The server side needs no new library:** two keys in `_meta` and two resource methods (§ 13).
+
+## 4. Architecture
+
+How the viewer's HTML reaches the iframe:
+
+| Option                                                                                  | For                                                                                                                                        | Against                                                                                                                                                                                                                |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. One self-contained HTML** (script and style inline), read through `resources/read` | No public path, no edge change, no CORS. The strictest CSP: nothing declared. One artefact per build. Works in every host of the standard. | A large resource (about 1 to 1.5 MB as text) passes through the host. No lazy chunks. No texture files unless inlined.                                                                                                 |
+| **B. A small HTML that loads scripts from our origin** (`resourceDomains`)              | A small resource; chunks and textures are cached by the CDN.                                                                               | The assets are behind the login today: a new public path and an edge change. Module scripts across origins need CORS for a sandbox origin that differs per host. A cached HTML can name assets a later deploy removed. |
+| **C. A small HTML that frames our own page** (`frameDomains`)                           | The whole web viewer, unchanged.                                                                                                           | The page is behind Authentik, whose login does not work in a third-party frame. `frameDomains` is the part of the CSP hosts restrict most. It would put the full app, with its writes, into the chat.                  |
+
+**Default: A.** The repository is public, so the viewer's code is no secret, but its delivery should not open
+the edge further. B is the fallback if a host refuses a resource of that size (§ 16). C is rejected.
+
+```mermaid
+flowchart LR
+  U[Person] -->|"show me the kitchen"| H["AI client<br/>ChatGPT, Claude, other"]
+  H -->|"POST /api/mcp<br/>Bearer token"| A[api]
+  A --> T["mcp: show_home,<br/>get_viewer_scene"]
+  A --> R["mcp: resources<br/>ui://my-home/viewer/v1.html"]
+  T --> Q["read: HomeReader"]
+  Q --> D[("database")]
+  W["web build:<br/>viewer.html"] -.->|"copied into the api image"| R
+  H -->|"HTML, tool input,<br/>tool result"| V["Sandboxed iframe:<br/>the viewer"]
+  V -->|"tools/call get_viewer_scene<br/>through the host"| H
+```
+
+- **The HTML holds no data of the home.** It is the same for every caller and every home, so a host may cache
+  it and anyone may inspect it.
+- **The api serves it.** The web build writes `viewer.html`; the api image's build copies it in, and the api
+  reads it once at start (§ 13).
+- **The edge, nginx and the web image's routes do not change.**
+
+## 5. The tools, and how an answer drives the viewer
+
+| Option                                                                             | For                                                                                | Against                                                                                                                                     |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One render tool, `show_home`, with an optional room**                            | The pattern both documentations recommend. The model decides when a picture helps. | "Show me the kitchen" may take two calls the first time: one to find the room's id.                                                         |
+| The UI resource on the data tools too (`get_room`, `list_rooms`, `list_furniture`) | Every answer about a room comes with a picture.                                    | A viewer for "how wide is the door?". ChatGPT renders the iframe again per call; each one is a WebGL context. Nine contract entries change. |
+| Two render tools (`show_home`, `show_room`)                                        | Each simpler to describe.                                                          | Two tools that do one thing; the model has to choose.                                                                                       |
+
+**Default: one render tool, and one tool for the viewer only.**
+
+| Tool               | Scope       | Seen by                                 | Input                | Answer                                                                                                                                   |
+| ------------------ | ----------- | --------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `show_home`        | `home:read` | the model and the viewer                | `homeId?`, `roomId?` | small: the home, the level and apartment shown, the focused room or none, the apartment's rooms (id, name, floor area), and one sentence |
+| `get_viewer_scene` | `home:read` | the viewer only (`visibility: ["app"]`) | `homeId?`            | the scene of § 6                                                                                                                         |
+
+- `show_home` carries `_meta.ui.resourceUri: "ui://my-home/viewer/v1.html"`. Its description: "Shows the
+  apartment in an interactive 3D viewer, optionally focused on one room. Use list_rooms or search to find a
+  room's id." Its answer lists the rooms with their ids, so "and now the bedroom" needs no second lookup.
+- `roomId` is an id, like every reference in the contract. A name instead of an id is **not** accepted
+  (default): names are not unique across levels, and every other tool takes ids. If the trial shows the first
+  request is slow because of the lookup, the answer to try is a line in the server's `instructions`, then an
+  optional `query`.
+- A room on a level that is not modelled inside answers `invalid` ("that room is not modelled inside"); an
+  unknown room answers `not-found`. Without `roomId` the whole apartment is framed.
+- The server's `instructions` gain one sentence: `show_home` shows the apartment in 3D.
+- `get_viewer_scene` is listed by the api for every token with `home:read`; the **host** hides it from the
+  model. A host that ignores `visibility` shows the model one more read-only tool of the same scope: harmless,
+  and its description says it is for the viewer.
+
+"Show me the kitchen":
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant H as AI client and model
+  participant V as Viewer in the iframe
+  participant S as my-home api
+  P->>H: Show me the kitchen
+  H->>S: tools/call search or list_rooms
+  S-->>H: the kitchen's id
+  par
+    H->>S: tools/call show_home with the room id
+  and
+    H->>S: resources/read of the viewer, unless cached
+    S-->>H: the HTML
+    H->>V: render in a sandboxed iframe
+    V->>H: ui/initialize
+    H-->>V: theme, display mode, size, platform
+    H->>V: tool-input with the room id
+    V->>H: tools/call get_viewer_scene
+    H->>S: tools/call get_viewer_scene
+    S-->>H: the scene
+    H-->>V: the scene
+  end
+  S-->>H: the small answer
+  H->>V: tool-result
+  V->>V: build, frame the kitchen, draw
+  V->>H: ui/update-model-context, the viewer shows the Kitchen
+  H-->>P: one sentence, next to the viewer
+```
+
+Rules of the view:
+
+- **The focus comes from `tool-input`.** It arrives before the result, so the view can ask for the scene and
+  frame the room while the model still waits. `tool-result` confirms it; an error result shows its sentence
+  instead of a picture.
+- **A second `show_home` works whichever way the host renders it.** If the host sends the new input to the
+  mounted view, the view moves its camera. If the host mounts a new view, that one starts focused. Which of
+  the two ChatGPT does is an item of § 16; nothing depends on it.
+- **A view does not hold a WebGL context it does not need.** A browser gives a page only a limited number of
+  them, a phone fewer than a desktop, and takes the oldest away when there are too many; a conversation can
+  hold many views. A view draws on demand, releases its context on `ui/resource-teardown`, and on a lost
+  context (`webglcontextlost`) shows "Tap to show the view again" over its last state instead of an error.
+- **Pressing a room in the viewer tells the model:** `ui/update-model-context` with one line, for example
+  "The viewer shows the Kitchen (souterrain-kitchen)". "What is in this room?" then needs no id from the
+  person. It sends no message by itself: the person talks, not the viewer.
+- **`structuredContent` stays small.** ChatGPT's model reads it verbatim, so the geometry never goes there.
+
+## 6. The scene the viewer loads
+
+`get_viewer_scene` answers one strict object, `ViewerScene`, defined in a new entry `@my-home/shared/viewer`
+(not in the index: only the app and the api read it).
+
+| Field              | Holds                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`         | `1`. A view that reads a number it does not know says "This viewer is out of date: ask for the home again" and draws nothing.                                                                                                               |
+| `home`             | The home model **reduced to the level that is modelled inside**: that level, its apartment, rooms, walls, openings and ceilings, and the building's outline. Values only: every `source`, `photos` and `note` of the provenance is removed. |
+| `placements`       | The furniture and fixtures on that level, as the web reads them: type, position, rotation, parameters. No draft state, no history, no author.                                                                                               |
+| `openingOverrides` | The effective parameters of the level's windows and doors.                                                                                                                                                                                  |
+
+- **The view runs the same builder** (`buildHome`, then `apartmentFocus`) on it, so the picture is the web's by
+  construction. The reduced model keeps the keys the model's schema requires; the site's lists are empty. The
+  function that reduces it (`viewerHome`) is pure and lives beside the schema.
+- **Removed on the server, not hidden in the view:** the terrain, outdoor areas, outbuildings, fences, the
+  stairs, the other levels, `northBearing`, and all provenance. The view has no compass, so it needs no north.
+- **Size:** today about 50 to 70 kB of JSON (an estimate from the parts of `home.json` and the seed that
+  remain). It passes through the host once per view and never enters the model's context.
+- **An old view with a newer home.** Hosts cache the HTML, so a view can be older than the catalogue in the
+  api. A placement whose type the view does not know is left out, and the view says "n items are not shown:
+  this viewer is older than the home". A change of `ViewerScene` follows the contract's rules
+  ([../mcp.md](../mcp.md#the-contract)): fields are added, never renamed; a break is `contract: 2` and a new
+  resource address.
+
+The alternative, the scene inside `show_home`'s own answer, is rejected: in `structuredContent` the model
+would read some 60 kB per call, and in `_meta` every call would carry it again whether or not a view needs it.
+It stays the fallback for a host that cannot call tools from the view (§ 16).
+
+## 7. Authentication inside the iframe
+
+| Option                                                                                                  | Verdict                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The MCP token in the iframe**                                                                         | **No.** The host never hands it to the view, by design. Passing it ourselves would put a bearer token into a tool answer, which the model and the transcript see.                                                                                  |
+| **A short-lived viewer token**, minted by `show_home` and sent to the view in `_meta`                   | Not in the first version. It needs a new token kind, a new public path with an edge exception, CORS for sandbox origins that differ per host, and `connectDomains`. It becomes interesting only if the view must load something no tool can carry. |
+| **Only data that arrives over the bridge** (the tool's input and result, and tool calls the host makes) | **Default.** The iframe has no credential and no network. Every byte it gets passed the registry's scope check on the connection's own token.                                                                                                      |
+
+What follows:
+
+- **Revoking a grant stops the viewer too:** its next tool call fails like any other, and the view says "The
+  connection to my-home has ended: connect again".
+- **Nothing new to grant.** Both tools need `home:read`, which every connection has. Reading the resource
+  needs a valid token and no scope, like `whoami`: the HTML is public code.
+- **A connection made before the app existed** sees it once the client reads the tool list again. In ChatGPT
+  that is **Refresh** on the custom server. The Connect AI page says so (§ 15).
+
+## 8. Content Security Policy and origins
+
+- **Declared: nothing.** The resource's `_meta.ui.csp` is an empty object and `_meta.ui.permissions` is
+  absent. The host then builds its most restrictive policy: no `fetch`, no WebSocket, no script, style, font
+  or image from another origin, no nested frame, no camera, microphone, location or clipboard.
+- **What the view needs fits in it:** inline script and style (allowed), images as `data:` only, WebGL, no
+  WebAssembly, no worker, no `eval`. The build is checked for this (§ 14).
+- **The view's origin is the host's sandbox origin.** It is not ours, and nothing of ours trusts it: the api's
+  CORS answer for `/api/mcp` stays as it is (any origin, no credentials, a bearer token required), and no
+  route of the web app may be framed. `/connect` keeps `frame-ancestors 'none'`.
+- **`_meta.ui.domain` is omitted (default).** It asks the host for a stable origin, for CORS allow-lists and
+  storage: the view uses neither. Its format differs per host, and a value in one host's format may be refused
+  by another. ChatGPT requires it only for a published plugin.
+- **`_meta.ui.prefersBorder: true`**, stated because hosts' defaults differ.
+- **No storage.** The view reads and writes no cookie, `localStorage` or IndexedDB: the sandbox origin's
+  storage is neither durable nor ours. What a view should remember (the focused room) is its own state, and on
+  ChatGPT optionally `setWidgetState` (§ 16).
+- **Links.** The first version has none. A later "Open in my-home" would use `ui/open-link`, which the host
+  shows to the person first.
+
+## 9. The view: what it shows and what it reuses
+
+What it shows:
+
+- The cutaway of the level modelled inside, **Apartment focus on**, in the white studio (`studio-light`), or
+  `studio-dark` when the host's theme is dark. No site, no compass letters, no room labels in the picture.
+- **A row of room buttons** under the picture: one per room of the apartment and **Whole apartment**. The
+  focused one is pressed. A button does what **Focus room** does in the web app.
+- **Pressing a room's floor** selects it and shows the web app's room chip (the name, the level, **Focus
+  room**), from the same component.
+- **Expand** where the host offers fullscreen, and a line of status while the scene loads.
+- Turning and zooming with the orbit controls. Nothing can be moved or edited: the view has no editor.
+
+What is reused, and how:
+
+| Part                                                   | From                                                      | How                                                                                                                                       |
+| ------------------------------------------------------ | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Home model to draw list, the wall cuts                 | `apps/web/src/builder`                                    | as it is                                                                                                                                  |
+| Piece modules, the catalogue                           | `apps/web/src/catalog`, `@my-home/shared`                 | as it is                                                                                                                                  |
+| Materials                                              | `apps/web/src/finishes`                                   | as it is; without texture files a finish draws its tint (below)                                                                           |
+| Lights                                                 | `apps/web/src/lighting`                                   | as it is, the cutaway's rig                                                                                                               |
+| The cutaway's camera, what is shown, the backdrop      | `apps/web/src/views/named.ts`, `views/Stage.tsx`          | as it is                                                                                                                                  |
+| Apartment focus                                        | `apps/web/src/views/focus.ts`                             | as it is                                                                                                                                  |
+| Focus room's frame                                     | `apps/web/src/placements/focus.ts`, `placements/rooms.ts` | as it is; the ten lines in `Viewer.tsx` that combine them move into `placements` as one function both call                                |
+| The canvas, shell and furniture meshes, the frame loop | `apps/web/src/scene`                                      | **after a refactoring:** the part of `Scene.tsx` that draws (canvas, rig, shell, furniture, frame control) becomes a component of its own |
+| The room chip                                          | `apps/web/src/overlay/FurniturePanel.tsx`                 | the chip becomes a component of its own, used by the panel and by the view                                                                |
+| Buttons                                                | `packages/sakuga-vfx`                                     | the elements the view uses, as a classic script inlined in the HTML, with the core once                                                   |
+
+Not reused: `Viewer.tsx`, the HUD's panels, `editor`, `editMode`, `save`, `photos`, `walk`, `measure`,
+`compass`, `routing`, the api client, render mode and the beautiful tier.
+
+- **Why a refactoring and not a second scene.** `Scene.tsx` imports walking, measuring, the compass and the
+  furniture toolbar. Using it whole puts them into the view's bundle; writing a second, smaller scene makes two
+  pictures that drift apart. One drawing component used by both keeps the picture the same by construction.
+  The refactoring changes no pixel: the goldens and the staging check `visual-diff` prove it.
+- **Where the code lives:** a new folder `apps/web/src/mcp-app`, an entry of its own (`mcp-app.html`), in the
+  layer of the lazy pages. It imports `views/named.ts` and `views/focus.ts`, not the lazy entry
+  `views/render-views`. If the layer rules refuse that import, the cutaway's camera and the focus cut move to
+  a folder below `scene`: the lint decides where a file belongs, and no rule gets an exception.
+- **It cannot be a package of its own:** the apps never import each other, and the view is made of the web
+  app's code.
+
+Textures:
+
+| Option                                                                               | Verdict                                                                                                                      |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Tints only:** the view's build has no texture file                                 | **Default for the first version.** No bytes, no image. The picture differs from the web's in that surfaces are flat colours. |
+| The apartment's colour maps at 512 px, inlined as `data:`                            | A later pull request, if the measured size fits the budget.                                                                  |
+| Textures from our origin (`resourceDomains`)                                         | Only with option B of § 4.                                                                                                   |
+| Textures from the image store (generated from the owner's photos, loaded at runtime) | **Never in the app.** They are made from photos; the MCP server gives out no image.                                          |
+
+The implementation confirms that a finish without its files draws its tint without an error in the console.
+
+## 10. Bundle size and performance
+
+- **Not measured.** A measurement needs a build, and builds run in CI. What is known: the view is a subset of
+  the main chunk (483.1 kB gzipped, 1,692.6 kB raw), without the HUD's panels, the editor, photos, walking and
+  the pages, and with three.js, React, react-three-fiber, the catalogue and the builder, which are most of
+  it. **Expected: 300 to 400 kB gzipped, 1.0 to 1.4 MB as text.**
+- **The first pull request that builds it prints its size** (`tools/check-bundle.mjs`) and sets its budget in
+  `apps/web/bundle-budget.json` at the measured size plus 10 %. Until then the budget is the upper bound,
+  480 kB gzipped.
+- **One file, no lazy chunk.** An `import()` has no address to load from. So the view draws the **fast** tier
+  only: no beautiful frame at rest, no Render, no Save image.
+- **The main chunk does not grow.** The view is a second entry of the web build; the check fails if the main
+  chunk imports it. The two refactorings of § 9 move code and add none.
+- **Loading.** The host reads the HTML once and may cache it. Then one tool call for the scene, the build of
+  one level, and the first frame. Each step is timed by the view and shown in its report (§ 11).
+- **At rest nothing is drawn,** as in the web app. A view that is scrolled away or hidden draws nothing.
+- **Budgets of the picture:** the web app's own (`apps/web/src/scene/budgets.test.ts`) hold, for a scene that
+  is smaller: one level, no site.
+
+## 11. Mobile
+
+- **The same HTML.** The host says what it runs on: `platform` (`web`, `desktop`, `mobile`), touch, the
+  container's size, the safe area and the display modes it has.
+- **Inline, the picture is not turned by one finger.** An inline card sits in a scrolling conversation; a
+  canvas that takes the drag traps the scroll. So in inline mode on a touch device a drag scrolls the
+  conversation, and the room buttons move the camera. **Expand** opens fullscreen, where one finger turns and
+  two fingers zoom and pan, as in the web app. On a desktop the mouse turns the view inline too.
+- **Size.** Inline, the view states its own height: the picture at about 3:2 of its width, at most the host's
+  maximum height, and the buttons below, wrapping. No scrolling inside the card. In fullscreen it fills the
+  container, with the buttons clear of the host's composer by the safe area.
+- **Rendering limits of a phone,** as in the web app: pixel ratio at most 1.5, a 1024 px shadow map, 6 lamp
+  lights, no lamp shadow, frames on demand, and the step down when frames are slow.
+- **A phone has fewer WebGL contexts** and its browser takes them away sooner: the rules of § 5 (release on
+  teardown, "Tap to show the view again").
+- **Reduced motion:** the camera jumps to a room instead of travelling.
+- **What cannot be checked from here:** whether the iOS and Android apps of ChatGPT and Claude give the iframe
+  WebGL, how they size it, and how fast it is. The view has an **About this view** button that shows
+  paste-ready markdown: the host's name and version, the platform, the display modes, the container, the
+  renderer, and the milliseconds of each loading step and of a frame. The owner pastes it from a real phone
+  (§ 16). The numbers are the device's own, never estimated.
+
+## 12. Never exposed
+
+The MCP server's rules ([mcp.md](mcp.md) § 12) hold for the app unchanged. What the app adds:
+
+- **No location.** The scene is in the plan's metres. `northBearing` is removed on the server. The site (the
+  terrain, the outdoor areas, the outbuildings, the fences) is not in the scene. No address, coordinate, map
+  link, tile id or place name is in the data or in the HTML, and no tool may add one.
+- **No photo.** No image bytes, no thumbnail, no link, no photo id (the provenance is removed), and no texture
+  from the image store. The HTML holds no image; a later inlined texture comes from the committed
+  finish library, which holds no photo.
+- **No people.** No username, no history, no author of a placement.
+- **The client's hints are not used.** ChatGPT sends `_meta` with a tool call: a user agent, anonymous ids and
+  a coarse location of the **user**. The api does not read it, log it or store it. A test sends such a call
+  and finds nothing of it in the log and in the grant.
+- **The view sends nothing anywhere.** No network (the CSP forbids it), no analytics, no font from a server,
+  no storage.
+- **What the model gets:** `show_home`'s small answer and the one line about the focused room. The geometry
+  goes to the view only.
+- **What the provider gets:** the HTML (public code) and the scene pass through the provider's servers on the
+  way to the iframe. It is `home:read` data, which the connection was granted; the consent page already says
+  "Answers from the home go to the AI provider you use."
+- **A picture of the view** is a render of the model, like an exported image
+  ([../views.md](../views.md#save-image)): it holds no photo and no location.
+
+Enforced by construction and by tests:
+
+- `ViewerScene` is a strict schema; `viewerHome` builds it from named fields, never by copying the stored
+  model.
+- The forbidden-key test runs on both new tools, with more keys: `photos`, `northBearing`, `terrain`,
+  `outdoorAreas`, `outbuildings`, `fences`, `source`.
+- The built HTML is scanned: no `http:` or `https:` address but the XML namespaces, no `fetch(`, `XMLHttpRequest`,
+  `WebSocket`, `EventSource` or `sendBeacon` call outside the bridge's own file, no storage call.
+
+## 13. The server
+
+- **The registry.** `defineTool` gains an optional `ui`: `{ resourceUri?, visibility? }`. The descriptor
+  carries it as `_meta.ui`. A registry test holds what must not happen by accident: only `show_home` names a
+  resource, and only `get_viewer_scene` is for the app alone.
+- **Resources.** The server declares the capability `resources` and answers `resources/list` (the one viewer)
+  and `resources/read` (the HTML, type `text/html;profile=mcp-app`, with `_meta.ui`). Any other address is the
+  protocol's "resource not found". An older address of the viewer answers the current HTML.
+- **The extension.** The server states `io.modelcontextprotocol/ui` in its capabilities' `extensions` if the
+  SDK lets it. The endpoint is stateless, so a tool list cannot depend on what the client said in
+  `initialize`: `_meta.ui` is always listed, and a client without the extension ignores it.
+- **The read model.** `HomeReader` gains `viewerScene(homeId)`, in the same snapshot as every call.
+- **The HTML reaches the api at build time (default).** The api image's build gets a stage that builds the
+  web's `mcp-app` entry and copies `viewer.html` beside `dist`; `apps/api/src/paths.ts` finds it. The api and
+  its viewer are then always of one commit. The alternative, the api fetching the file from the web service at
+  run time, adds a network path, a setting and a moment during a deploy when the two differ. The cost of the
+  default: the api image's build also installs the web's dependencies.
+- **Without the file** (a development api without a web build) the two tools and the resource do not exist,
+  and the api says so once at start.
+- **The address is `ui://my-home/viewer/v1.html`.** It does not carry the commit: a client keeps a tool's
+  metadata until it is refreshed, so an address that changed with every deploy would point at nothing. `v2`
+  comes with a break of the contract between view and scene.
+- **Settings.** `MCP_APP_ENABLED` (chart: `api.mcp.app.enabled`): `true` on staging, `false` on production
+  until the owner switches it on by pull request, as MCP itself was. Off, the tool list is the one of today.
+- **The contract.** The golden gains the two tools with their `_meta`, and a second golden holds
+  `resources/list`. The rules of [../mcp.md](../mcp.md#the-contract) apply.
+- **No migration, no new table, no new path at the edge.**
+
+## 14. Tests and the staging check
+
+Offline, in CI (`check`, `test-postgres`). Locally only the touched test files and `tsc` of the touched
+package.
+
+- **Shared:** `viewerHome` on the real `home.json`: the level modelled inside, nothing of the site, no
+  provenance, valid against `ViewerScene`, and `buildHome` accepts it.
+- **Api:**
+  - the tool golden and the resource golden; `tools/list` with `MCP_APP_ENABLED=false` is today's;
+  - `resources/read`: the type, the `_meta`, 401 without a token, an unknown address;
+  - `show_home`: no room, a room, an unknown room (`not-found`), a room of a level not modelled inside
+    (`invalid`); its answer's size stays under 4 kB;
+  - `get_viewer_scene` on the real home and seed; the privacy scan of § 12; the row counts unchanged;
+  - a call with the client's `_meta` hints leaves no trace.
+- **Web:**
+  - the bridge against a scripted host: the handshake, input before result, a result with an error, a
+    cancelled call, a changed host context, teardown, a host that answers `tools/call` with an error;
+  - the bridge against the official host side (`app-bridge`, § 3.4);
+  - the view's state: a focus from the input, a press on a room button, the line sent to the model, an
+    unknown contract number, an unknown piece type;
+  - the drawing component in the test renderer: the Apartment focus scene from the reduced model has the
+    lowered walls and no site;
+  - the refactorings of § 9: the existing tests and goldens pass unchanged.
+- **Build** (`tools/check-bundle.mjs`, with tests): the view's HTML is one file within its budget, the main
+  chunk does not import it, and the scan of § 12 finds nothing.
+
+**The staging check `mcp-app`** (`staging-checks.sh mcp-app <commit>`, read-only, about a minute, one runner):
+
+1. `mcp.sh staging` makes its key of one hour, as the check `mcp` does.
+2. It reads the tool list and the resource from staging.
+3. Chromium, started through the skill's `scripts/browser.mjs` (any console error, page error or failed
+   request fails the check), opens an empty page that **plays the host**: it puts the HTML into a sandboxed
+   frame on another origin with the policy the specification builds for a resource that declares nothing,
+   answers `ui/initialize`, sends the input (the kitchen) and the result of a real `show_home`, and passes the
+   view's `tools/call` to staging with the key.
+4. It passes when:
+   - the canvas settles (`data-frame="settled"`) and the view states the kitchen as its focus;
+   - the picture is not empty (its pixels vary, as the `light` check measures);
+   - a press on another room's button settles again and sends `ui/update-model-context` with that room;
+   - teardown releases the WebGL context;
+   - **the frame made no request**: a blocked one is a CSP violation, which is a console error;
+   - the same holds in a phone's viewport with touch.
+5. The key is revoked, also when a step fails.
+
+A test page for people comes with it: the same host page, started by `mcp-app-host.sh <env>`, to look at the
+view in a desktop browser without an AI client. It is a script of the skill, not a page of the deployed app.
+
+What only real clients can show is in § 16.
+
+## 15. Implementation order
+
+One worker, sequential pull requests, each green in CI on its own:
+
+1. **The scene:** `@my-home/shared/viewer` (`ViewerScene`, `viewerHome`), `HomeReader.viewerScene`, their
+   tests and the privacy scan. Nothing reaches a client yet.
+2. **The refactorings, no pixel changed:** the drawing component out of `Scene.tsx`, Focus room's function
+   into `placements`, the room chip as a component, and the cutaway's files moved if the layer rules ask for
+   it. Proof: the goldens and `visual-diff`.
+3. **The view:** `apps/web/src/mcp-app` (the bridge, the view, the room buttons, About this view), its entry
+   and one-file build, the budget and the build's scan, its tests. It is built and checked, and served by
+   nothing.
+4. **The server:** `ui` in the registry, `show_home`, `get_viewer_scene`, the resource methods, the api
+   image's build stage, `MCP_APP_ENABLED` and the chart value, the goldens, [../mcp.md](../mcp.md). From here
+   staging has the app.
+5. **The staging check `mcp-app`,** the host page for people, and the skill's and
+   [../deployment.md](../deployment.md)'s rows.
+6. **The Connect AI page:** one line per provider that has MCP Apps, and "Refresh the server to get the
+   viewer" for connections made before.
+7. **After the owner's trial on staging:** what § 16 turns up, the ChatGPT extras that proved useful, and the
+   inlined textures if they fit.
+8. **Production:** `api.mcp.app.enabled` for production, when the owner says so.
+
+## 16. To settle on staging, with real clients
+
+None of these blocks the implementation: each has a default that works either way. They are checks for the
+owner, with the About this view report pasted where numbers are asked.
+
+| Question                                                                               | If the answer is bad                                                                                                |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Does ChatGPT take an HTML resource of this size, and how long until the first picture? | Option B of § 4: assets from our origin, with the edge change.                                                      |
+| Does the host pass the view's `tools/call` to a tool that is for the app only?         | The scene travels in `show_home`'s `_meta` (§ 6), or the tool becomes visible to the model too.                     |
+| Does a second `show_home` reach the mounted view, or mount a new one?                  | Nothing: both work (§ 5). A new view per call makes releasing contexts matter more.                                 |
+| WebGL, touch and fullscreen in the iOS and Android apps of ChatGPT and Claude          | A still picture as fallback is a later decision; the text answer always works.                                      |
+| How long does a host keep the HTML, and what does it show after a deploy?              | The contract number in the scene already covers an old view; if it is common, the address gets versions more often. |
+| Does ChatGPT accept a resource without `_meta.ui.domain` for a custom server?          | Set it to the environment's origin for ChatGPT, in its alias `openai/widgetDomain` only.                            |
+| Is UI from a custom MCP server available on the owner's ChatGPT plan?                  | The app is tried in Claude first.                                                                                   |
+
+ChatGPT extras that are likely useful, each added only when the trial asks for it, each feature-detected:
+
+- `_meta["openai/ui"].availableDisplayModes: ["inline", "fullscreen"]` on the resource;
+- `_meta["openai/widgetDescription"]`, so the model narrates less next to the view;
+- `_meta["openai/toolInvocation/invoking"]` ("Opening the home");
+- `setWidgetState` for the focused room, so a view rendered again keeps it.
+
+## 17. Later
+
+- **Writing from the chat** (`furniture:write`): "move the sofa to the other wall", shown in the viewer before
+  it is saved.
+- **More to show:** a piece highlighted (`show_home` with a `useId`), eye level in a room, the other levels
+  once they are modelled inside.
+- **Open in my-home:** a link to the same view in the web app, through `ui/open-link`.
+- **Textures** inlined, and the beautiful frame at rest if a host allows a second file.
+- **A still picture** (`image` content) for clients without MCP Apps: a render made on the server is a
+  separate decision.
+
+## 18. Defaults to confirm
+
+- One self-contained HTML through `resources/read`; no public path and no edge change (§ 4).
+- `show_home` with an optional `roomId`, which is an id and not a name; `get_viewer_scene` for the viewer
+  only (§ 5).
+- The iframe has no token and no network; nothing is declared in the CSP (§ 7, § 8).
+- The view shows the level modelled inside only, in tints, in the fast tier (§ 9, § 10).
+- The room buttons under the picture, and no one-finger turning inline on a phone (§ 9, § 11).
+- Our own bridge file, proven against the official host side, instead of the 129 kB library (§ 3.4).
+- The api image's build includes the viewer's HTML (§ 13).
+- On staging at once; on production when the owner says so (§ 13, § 15).
+
+## 19. Sources
+
+Read on 2026-12-02:
+
+- OpenAI, "Add UI to your MCP server": <https://developers.openai.com/plugins/build/chatgpt-ui>
+- OpenAI, "Reference" (`window.openai`, the `_meta` fields of tools, resources, results and the client):
+  <https://developers.openai.com/plugins/reference>
+- OpenAI, "Security & Privacy": <https://developers.openai.com/apps-sdk/guides/security-privacy>
+- OpenAI, "UI guidelines": <https://developers.openai.com/plugins/concepts/ui-guidelines>
+- OpenAI, "Connect and test your plugin" and "Migrate to generated widget origins", in the full text:
+  <https://developers.openai.com/apps-sdk/llms-full.txt>
+- Model Context Protocol, "MCP Apps" overview: <https://modelcontextprotocol.io/extensions/apps/overview>
+- Model Context Protocol, the extension support matrix: <https://modelcontextprotocol.io/extensions/client-matrix>
+- The MCP Apps specification, stable version 2026-01-26:
+  <https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx>
+- `@modelcontextprotocol/ext-apps` 2.0.4, its published files and their sizes:
+  <https://www.npmjs.com/package/@modelcontextprotocol/ext-apps>

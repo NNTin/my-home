@@ -4,6 +4,9 @@ An AI assistant that speaks the Model Context Protocol connects to a my-home env
 about the home: its levels, apartments, rooms, walls, windows, doors, furniture, catalogue and notes. It only
 reads. The design, with what comes later, is [design/mcp.md](design/mcp.md); this page is what is built.
 
+A viewer of the apartment inside the chat (an MCP App) is designed in
+[design/mcp-app-viewer.md](design/mcp-app-viewer.md); none of it is built.
+
 ## The endpoint
 
 `POST /api/mcp`, Streamable HTTP, **stateless**: no session id, a JSON answer per request, no event stream.
