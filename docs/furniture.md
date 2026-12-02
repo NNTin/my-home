@@ -171,7 +171,8 @@ Keyboard shortcuts lists them all and changes them; `?` opens it. The table give
    in (the building footprint on levels without rooms); a move that would leave it slides along the
    boundary.
 4. **Nothing impossible**: an operation whose result the geometry check refuses
-   ([§ The geometry check](#the-geometry-check)) does not happen. A drag stops where the piece last could stand;
+   ([§ The geometry check](#the-geometry-check)) does not happen. A drag stops where the piece last could stand, and slides along a wall or a piece that blocks one direction; a
+   duplicate with no place next to the original takes the nearest free one;
    placing, turning, duplicating, a new height or mounting change nothing. The viewer says why in a notice (for
    a drag, when it ends): "The bed stands in the wall …". A piece that already stands wrong (written past the
    editor) can still be moved, as long as the move adds no new problem, for it or for another piece.

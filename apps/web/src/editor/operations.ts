@@ -357,6 +357,26 @@ export function moveItem(
   item: EditorItem,
   target: Vec2,
 ): Operation {
+  const direct = moveTo(ctx, items, item, target);
+  if (direct.ok || mountingOfItem(item) === 'wall') return direct;
+  const [x, z] = positionOf(item);
+  const slides: Vec2[] = [
+    [target[0], z],
+    [x, target[1]],
+  ];
+  for (const slide of slides) {
+    const slid = moveTo(ctx, items, item, slide);
+    if (slid.ok && (slid.item.position.x !== x || slid.item.position.z !== z)) return slid;
+  }
+  return direct;
+}
+
+function moveTo(
+  ctx: EditorContext,
+  items: EditorItem[],
+  item: EditorItem,
+  target: Vec2,
+): Operation {
   const plan = ctx.plans.get(item.levelId);
   if (!plan) return noLevel(item.levelId);
   const { settings } = ctx;
@@ -496,7 +516,8 @@ export function duplicateItem(
     const at = settled(ctx, plan, copy, p, items, fits);
     if (at) return done(at);
   }
-  return none();
+  const elsewhere = freeSpot(ctx, plan, copy, planRoomAt(plan, [x, z])?.id, items);
+  return elsewhere.ok ? elsewhere : none();
 }
 
 export function relocateItem(

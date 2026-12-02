@@ -163,6 +163,14 @@ describe('editor operations', () => {
     expect(accepted(moveItem(free, [table, chair], chair, [-2.6, -1.7])).position.z).toBe(-1.7);
   });
 
+  it('slides along a wall when the way is blocked on one axis, and duplicates to a free place when none is next to it', () => {
+    const bed = editorItem({ id: 'bed', position: { x: -3, z: 2.5 } });
+    const slid = accepted(moveItem(free, [], bed, [-3.4, 0.9]));
+    expect(slid.position).toEqual({ x: -3.4, z: 2.5 });
+    const copy = accepted(duplicateItem(ctx, [bed], bed, 'copy'));
+    expect(collisions(ctx, [bed, copy]).size).toBe(0);
+  });
+
   it('lets a piece that already stands wrong move, as long as it adds no new problem', () => {
     const sofa = editorItem({ id: 'sofa', typeId: 'furniture.sofa', position: { x: -2.6, z: -2 } });
     const onIt = editorItem({ id: 'bed', position: { x: -2.6, z: -1.8 } });
