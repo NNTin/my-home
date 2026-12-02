@@ -1,6 +1,13 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { BROWSER_ARGS, checkedRequest, createQueue, LIMITS, RenderProblem, renderShots } from './render.mjs';
+import {
+  BROWSER_ARGS,
+  checkedRequest,
+  createCapturer,
+  createQueue,
+  LIMITS,
+  RenderProblem,
+} from './render.mjs';
 
 const STATUS = { invalid: 400, busy: 503, timeout: 504, view: 502 };
 
@@ -19,7 +26,7 @@ async function bodyOf(request) {
   }
 }
 
-export function createRenderServer({ launch, timeoutMs, waiting, log = console.error } = {}) {
+export function createRenderServer({ capture, waiting, log = console.error }) {
   const queue = createQueue({ waiting });
   const answer = (response, status, body) => {
     const text = JSON.stringify(body);
@@ -41,7 +48,7 @@ export function createRenderServer({ launch, timeoutMs, waiting, log = console.e
     }
     try {
       const asked = checkedRequest(await bodyOf(request));
-      const images = await queue.run(() => renderShots(asked, { launch, timeoutMs }));
+      const images = await queue.run(() => capture(asked));
       answer(response, 200, { images });
     } catch (error) {
       const kind = error instanceof RenderProblem ? error.kind : 'view';
@@ -57,7 +64,16 @@ export function createRenderServer({ launch, timeoutMs, waiting, log = console.e
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { chromium } = await import('playwright-core');
   const port = Number(process.env.PORT ?? 3100);
-  const server = createRenderServer({ launch: () => chromium.launch({ args: BROWSER_ARGS }) });
-  server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`render listens on ${port}`));
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => process.exit(0)));
+  const capturer = createCapturer({ launch: () => chromium.launch({ args: BROWSER_ARGS }) });
+  const server = createRenderServer({ capture: capturer.shots });
+  await capturer.warm();
+  server.listen(port, process.env.HOST ?? '0.0.0.0', () =>
+    console.log(`render listens on ${port}`),
+  );
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      server.close(() => void capturer.close().then(() => process.exit(0)));
+      server.closeIdleConnections();
+    });
+  }
 }

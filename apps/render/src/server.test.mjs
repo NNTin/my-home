@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { after, test } from 'node:test';
+import { LIMITS, RenderProblem } from './render.mjs';
+import { createRenderServer } from './server.mjs';
+
+const VIEWER = '<!doctype html><html><head></head><body></body></html>';
+const HOST = 'export function mountHost() {}';
+const body = { viewer: VIEWER, host: HOST, scene: {}, shots: [{ width: 640, height: 480 }] };
+const picture = { mimeType: 'image/jpeg', data: 'AAAA', width: 640, height: 480 };
+
+const servers = [];
+after(() => {
+  for (const server of servers) server.close();
+});
+
+async function serving(capture, options = {}) {
+  const logged = [];
+  const server = createRenderServer({ capture, log: (line) => logged.push(line), ...options });
+  servers.push(server);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const post = (payload, path = '/render') =>
+    fetch(`${origin}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: typeof payload === 'string' ? payload : JSON.stringify(payload),
+    });
+  return { origin, post, logged };
+}
+
+test('POST /render answers the pictures of the capture, and never to be stored', async () => {
+  const asked = [];
+  const { post, logged } = await serving(async (request) => {
+    asked.push(request);
+    return [picture];
+  });
+  const response = await post(body);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), { images: [picture] });
+  assert.deepEqual(asked, [body]);
+  assert.deepEqual(logged, []);
+});
+
+test('GET /health answers ok, and any other address or method 404', async () => {
+  const { origin, post } = await serving(async () => [picture]);
+  const health = await fetch(`${origin}/health`);
+  assert.deepEqual([health.status, await health.json()], [200, { status: 'ok', waiting: 0 }]);
+  assert.equal((await fetch(`${origin}/render`)).status, 404);
+  assert.equal((await post(body, '/other')).status, 404);
+});
+
+test('a request that is no JSON, incomplete or too large is refused with 400 and not logged', async () => {
+  let captures = 0;
+  const { post, logged } = await serving(async () => {
+    captures += 1;
+    return [picture];
+  });
+  for (const payload of ['{', { ...body, shots: [] }, { ...body, viewer: undefined }]) {
+    const response = await post(payload);
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).kind, 'invalid');
+  }
+  const large = await post({ ...body, viewer: `${VIEWER}${'x'.repeat(LIMITS.bodyBytes)}` });
+  assert.deepEqual([large.status, (await large.json()).message], [400, 'The request is too large']);
+  assert.deepEqual([captures, logged], [0, []]);
+});
+
+test('a failed capture answers its kind: 502 for the view, 504 over time, and says no more of another error', async () => {
+  const failures = [
+    new RenderProblem('view', 'The view drew no scene: This viewer is outdated'),
+    new RenderProblem('timeout', 'The capture took over 20 s'),
+    new Error('secret detail'),
+  ];
+  const { post, logged } = await serving(async () => {
+    throw failures.shift();
+  });
+  const answers = [];
+  for (let n = 0; n < 3; n++) {
+    const response = await post(body);
+    answers.push([response.status, await response.json()]);
+  }
+  assert.deepEqual(answers, [
+    [502, { kind: 'view', message: 'The view drew no scene: This viewer is outdated' }],
+    [504, { kind: 'timeout', message: 'The capture took over 20 s' }],
+    [502, { kind: 'view', message: 'The capture failed' }],
+  ]);
+  assert.equal(logged.length, 3);
+  assert.match(logged[2], /secret detail/);
+});
+
+test('a capture asked while one runs and the queue is full answers 503', async () => {
+  let release;
+  const { post, origin } = await serving(() => new Promise((resolve) => (release = resolve)), {
+    waiting: 1,
+  });
+  const first = post(body);
+  const waitingFor = async (count) => {
+    for (;;) {
+      const { waiting } = await (await fetch(`${origin}/health`)).json();
+      if (waiting === count) return;
+    }
+  };
+  await waitingFor(1);
+  const second = post(body);
+  await waitingFor(2);
+  const third = await post(body);
+  assert.deepEqual([third.status, (await third.json()).kind], [503, 'busy']);
+  release([picture]);
+  assert.equal((await first).status, 200);
+  await waitingFor(1);
+  release([picture]);
+  assert.equal((await second).status, 200);
+});

@@ -1,3 +1,5 @@
+import { capture, hostScript, mount, mounted, PAGE } from './page.mjs';
+
 export const LIMITS = Object.freeze({
   waiting: 3,
   timeoutMs: 20_000,
@@ -14,7 +16,6 @@ export const BROWSER_ARGS = [
 ];
 
 const VIEWPORT = { width: 1024, height: 768 };
-const PAGE = '<!doctype html><html><body style="margin:0"><div id="view"></div></body></html>';
 
 export class RenderProblem extends Error {
   constructor(kind, message) {
@@ -29,7 +30,8 @@ export function checkedRequest(body) {
   if (body === null || typeof body !== 'object') throw refused('The request is no object');
   const { viewer, host, scene, shots } = body;
   if (typeof viewer !== 'string' || !viewer.includes('<head')) throw refused('viewer is no HTML');
-  if (typeof host !== 'string' || !host.includes('mountHost')) throw refused('host is no host page');
+  if (typeof host !== 'string' || !host.includes('mountHost'))
+    throw refused('host is no host page');
   if (scene === null || typeof scene !== 'object') throw refused('scene is no object');
   if (!Array.isArray(shots) || shots.length < 1 || shots.length > LIMITS.shots)
     throw refused(`shots are 1 to ${LIMITS.shots}`);
@@ -78,8 +80,7 @@ export function createQueue({ waiting = LIMITS.waiting } = {}) {
   };
 }
 
-async function shoot(browser, { viewer, host, scene, shots }) {
-  const context = await browser.newContext({ viewport: VIEWPORT, offline: true });
+async function shoot(context, { viewer, host, scene, shots }) {
   const page = await context.newPage();
   const wrong = [];
   page.on('pageerror', (error) => wrong.push(`error: ${error.message}`));
@@ -91,59 +92,77 @@ async function shoot(browser, { viewer, host, scene, shots }) {
   });
   await context.route('**/*', (route) => route.abort());
   await page.setContent(PAGE);
-  await page.addScriptTag({ type: 'module', content: `${host}\nwindow.myHomeMount = mountHost;` });
-  await page.waitForFunction(() => typeof window.myHomeMount === 'function');
-  await page.evaluate(
-    ({ html, scene, height }) => {
-      window.myHome = window.myHomeMount(document.getElementById('view'), {
-        html,
-        input: {},
-        context: {
-          theme: 'light',
-          displayMode: 'inline',
-          availableDisplayModes: ['inline'],
-          platform: 'web',
-          containerDimensions: { height },
-        },
-        callTool: async ({ name }) => {
-          if (name !== 'get_viewer_scene') throw new Error('The render service holds the scene only');
-          return { structuredContent: scene };
-        },
-      });
-    },
-    { html: viewer, scene, height: VIEWPORT.height },
-  );
-  const view = page.frameLocator('iframe').locator('.mcp-view');
-  await view.and(page.frameLocator('iframe').locator('[data-phase="ready"], [data-phase="problem"]')).waitFor();
+  await page.addScriptTag({ type: 'module', content: hostScript(host) });
+  await page.waitForFunction(mounted);
+  await page.evaluate(mount, { html: viewer, scene, height: VIEWPORT.height });
+  const inside = page.frameLocator('iframe');
+  const view = inside.locator('.mcp-view');
+  await view.and(inside.locator('[data-phase="ready"], [data-phase="problem"]')).waitFor();
   if ((await view.getAttribute('data-phase')) !== 'ready') {
     const says = await view.innerText().catch(() => '');
     throw new RenderProblem('view', `The view drew no scene: ${says.split('\n')[0] ?? ''}`);
   }
-  await page.frameLocator('iframe').locator('canvas[data-frame="settled"]').waitFor();
+  await inside.locator('canvas[data-frame="settled"]').waitFor();
   const images = [];
-  for (const shot of shots) {
-    images.push(await page.evaluate((asked) => window.myHome.host.capture(asked), shot));
-  }
+  for (const shot of shots) images.push(await page.evaluate(capture, shot));
   if (wrong.length > 0) throw new RenderProblem('view', `The view failed: ${wrong[0]}`);
   return images;
 }
 
-export async function renderShots(request, { launch, timeoutMs = LIMITS.timeoutMs } = {}) {
-  const browser = await launch();
-  let timer;
-  const late = new Promise((_, reject) => {
-    timer = setTimeout(
-      () => reject(new RenderProblem('timeout', `The capture took over ${timeoutMs / 1000} s`)),
-      timeoutMs,
+export function createCapturer({ launch, timeoutMs = LIMITS.timeoutMs }) {
+  let held;
+  const browser = () => {
+    held ??= launch().then(
+      (started) => {
+        const mine = held;
+        started.on('disconnected', () => {
+          if (held === mine) held = undefined;
+        });
+        return started;
+      },
+      (error) => {
+        held = undefined;
+        throw error;
+      },
     );
-  });
-  try {
-    return await Promise.race([shoot(browser, request), late]);
-  } catch (error) {
-    if (error instanceof RenderProblem) throw error;
-    throw new RenderProblem('view', `The view failed: ${String(error?.message ?? error).split('\n')[0]}`);
-  } finally {
-    clearTimeout(timer);
-    await browser.close().catch(() => {});
-  }
+    return held;
+  };
+  const close = async () => {
+    const running = held;
+    held = undefined;
+    if (!running) return;
+    const started = await running.catch(() => undefined);
+    await started?.close().catch(() => {});
+  };
+  return {
+    close,
+    warm: () => browser().then(() => undefined),
+    async shots(request) {
+      let timer;
+      let context;
+      const late = new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new RenderProblem('timeout', `The capture took over ${timeoutMs / 1000} s`)),
+          timeoutMs,
+        );
+      });
+      const work = (async () => {
+        context = await (await browser()).newContext({ viewport: VIEWPORT, offline: true });
+        return shoot(context, request);
+      })();
+      work.catch(() => {});
+      try {
+        return await Promise.race([work, late]);
+      } catch (error) {
+        const known = error instanceof RenderProblem;
+        if (!known || error.kind === 'timeout') await close();
+        if (known) throw error;
+        const says = String(error?.message ?? error).split('\n')[0];
+        throw new RenderProblem('view', `The view failed: ${says}`);
+      } finally {
+        clearTimeout(timer);
+        await context?.close().catch(() => {});
+      }
+    },
+  };
 }
