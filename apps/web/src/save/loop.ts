@@ -1,4 +1,5 @@
 import { failureOf, type Failure } from '../api';
+import { session } from '../api/session';
 import { createScope, latestWins } from '../scope/scope';
 
 export type Changed = Extract<Failure, { kind: 'conflict' | 'gone' }>;
@@ -26,6 +27,7 @@ export interface SaveLoop {
   readonly running: boolean;
   readonly busy: boolean;
   readonly offline: boolean;
+  readonly signedOut: boolean;
   kick(): void;
   flush(): Promise<void>;
   close(): void;
@@ -38,11 +40,16 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
   let busy = false;
   let again = false;
   let offline = false;
+  let signedOut = false;
 
   const fail = (err: unknown) => {
+    const failure = failureOf(err);
     offline = true;
-    options.offline(failureOf(err));
-    retry.start().after(options.retryMs, kick);
+    signedOut = failure.kind === 'signed-out';
+    options.offline(failure);
+    const waiting = retry.start();
+    if (signedOut) waiting.onEnd(session.whenSignedIn(kick));
+    else waiting.after(options.retryMs, kick);
   };
 
   const drain = async () => {
@@ -55,6 +62,7 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
       try {
         await work.run();
         offline = false;
+        signedOut = false;
       } catch (err) {
         const failure = failureOf(err);
         if (failure.kind === 'conflict' || failure.kind === 'gone') {
@@ -115,6 +123,9 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
     },
     get offline() {
       return offline;
+    },
+    get signedOut() {
+      return signedOut;
     },
     kick,
     async flush() {

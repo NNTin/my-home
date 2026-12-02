@@ -2,10 +2,11 @@ export interface AppStates {
   boot: 'loading' | 'gone';
   view: 'moving' | 'settled';
   tier: 'fast' | 'beautiful';
-  save: 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
+  save: 'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
   figure: 'moving' | 'still';
   map: 'open' | 'closed';
   sheet: 'collapsed' | 'half' | 'full' | 'moving';
+  session: 'signed-in' | 'signed-out';
 }
 
 export type StateName = keyof AppStates;

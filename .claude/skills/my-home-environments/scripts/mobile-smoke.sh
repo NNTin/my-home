@@ -14,7 +14,9 @@ building away, a furniture item is placed and then dragged, rotated, long-presse
 touch, walk mode is entered and left, and held across the sheet is at the side. Ends with a screenshot (and
 <out>-landscape.png). Also: nothing is drawn while nothing moves (WebGL draw calls are counted), the canvas'
 pixel ratio is capped, every control has a name, and the web app manifest and its icons are served; finish
-textures are asked for in one size per device and compile no shader when they arrive.
+textures are asked for in one size per device and compile no shader when they arrive. Signed out (the
+site token left off, on a phone and a desktop): the page says so and offers to sign in again, asks nothing
+but whether the sign-in is back, links no manifest, and logs no blocked redirect to the sign-on.
 Exit 0 when every check passes.
 Read-only: every placement write is answered inside the browser (as the api would), every other write
 (photos, photo requests, settings, the home) is refused there. Uses the Playwright set-up of

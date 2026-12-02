@@ -244,13 +244,21 @@ describe('the foot of the 3D view on a phone', () => {
     expect(screen.queryByRole('button', { name: /Reset view/ })).not.toBeInTheDocument();
   });
 
-  it('has no "Reset view" on a desktop and none while walking', async () => {
+  it('has "Reset view" and "Views" on a desktop and on a phone, and neither while walking', async () => {
+    const reset = vi.fn();
     const { turn } = await open('desktop');
-    expect(screen.queryByRole('button', { name: /Reset view/ })).not.toBeInTheDocument();
+    lastScene!.resetViewRef!.current = reset;
+    fireEvent.click(screen.getByRole('button', { name: /Reset view/ }));
+    expect(reset).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Views' })).toBeInTheDocument();
     turn('portrait');
     expect(screen.getByRole('button', { name: /Reset view/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Views' }));
+    expect(screen.getByRole('region', { name: 'View controls' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Views' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Walk and take photos' }));
     expect(screen.queryByRole('button', { name: /Reset view/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Views' })).not.toBeInTheDocument();
   });
 
   it('says that an edit is being saved while the sheet is closed', async () => {

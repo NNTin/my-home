@@ -2,6 +2,7 @@ import { inScope } from './scope/scope';
 import type { HomeModel, HomeSummary } from '@my-home/shared';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { fetchHome, fetchHomes } from './api';
+import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress } from './loading/loading';
 import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
 import { Viewer } from './Viewer';
@@ -120,6 +121,15 @@ function PageLoading() {
 }
 
 export function App() {
+  return (
+    <>
+      <Page />
+      <SignedOutNotice />
+    </>
+  );
+}
+
+function Page() {
   const route = useRoute();
 
   useEffect(() => {

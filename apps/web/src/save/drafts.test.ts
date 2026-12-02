@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../api';
+import { sessionAnswered } from '../api/session';
 import { attempt, SaveFailed, savedOrThrow } from './attempt';
 import { draftQueue, type SaveState } from './drafts';
 
@@ -183,6 +184,27 @@ describe('the draft queue', () => {
       await vi.advanceTimersByTimeAsync(60_000);
       expect(sent).toHaveLength(1);
     }
+  });
+
+  it('keeps a draft while signed out, tries nothing meanwhile, and saves it once signed in again', async () => {
+    const { queue, sent, saved } = setup<string>();
+    queue.edit('a');
+    sessionAnswered(false);
+    sent[0]!.fail(
+      new ApiRequestError('expired', 0, undefined, { kind: 'signed-out', message: 'expired' }),
+    );
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(1);
+    expect(queue.state.status).toBe('signed-out');
+    expect(queue.idle).toBe(false);
+
+    sessionAnswered(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent.map((s) => s.draft)).toEqual(['a', 'a']);
+    sent[1]!.answer();
+    await queue.flush();
+    expect(saved).toEqual([['a', true]]);
+    expect(queue.state.status).toBe('saved');
   });
 
   it('starts nothing after it is closed', async () => {

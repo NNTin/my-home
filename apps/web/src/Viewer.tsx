@@ -1422,6 +1422,12 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               <StageTools
                 status={stageStatus}
                 onResetView={viewed ? undefined : closeView}
+                viewsOpen={panel === 'view' && snap !== 'collapsed'}
+                onViews={() =>
+                  panel === 'view' && snap !== 'collapsed'
+                    ? changeSheetSnap('collapsed')
+                    : openPhonePanel('view')
+                }
                 toolsOpen={phoneTools}
                 onTools={() => setPhoneTools((open) => !open)}
                 tools={toolsMenu}
@@ -1523,6 +1529,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                 levelOpen={levelOpen}
                 onLevelToggle={toggleLevel}
                 onLevelDismiss={() => setLevelOpen(false)}
+                onResetView={viewed ? undefined : closeView}
                 tone={hudTone}
               />
               {shown && shown !== 'map' && (

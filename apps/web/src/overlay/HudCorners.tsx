@@ -21,6 +21,7 @@ export function HudCorners({
   levelOpen,
   onLevelToggle,
   onLevelDismiss,
+  onResetView,
   tone,
 }: {
   scene: HomeScene;
@@ -33,6 +34,7 @@ export function HudCorners({
   levelOpen: boolean;
   onLevelToggle(): void;
   onLevelDismiss(): void;
+  onResetView: (() => void) | undefined;
   tone: 'dark' | 'light';
 }) {
   useBindings();
@@ -67,6 +69,17 @@ export function HudCorners({
         aria-label="Views, Edit and Tools"
       >
         <StatusBadge status={status} />
+        {onResetView && (
+          <SkIconButton
+            className="reset-view"
+            size="compact"
+            appearance="clear"
+            tone={tone}
+            icon="reset"
+            label="Reset view"
+            onClick={onResetView}
+          />
+        )}
         <SkIconButton
           className="hud-views"
           size="compact"

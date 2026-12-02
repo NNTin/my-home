@@ -40,7 +40,7 @@ during a scroll.
   (`getByRole('button', { name: 'Walk' })`) and drive it with clicks and keys.
 - `sakuga()` (`hud/sakuga.ts`) is `window.SakugaFX` with types, or undefined where it did not run.
 - **What is Sakuga so far (buttons):** the phone's top bar (Walk, Photos with its count, Catalogue), the stage
-  tools (Reset view, the status badge), the furniture and piece toolbars (`SkIconButton`), the hints' "Got it", the
+  tools (Views, Reset view, the status badge; on a desktop Reset view is in the corner beside Views), the furniture and piece toolbars (`SkIconButton`), the hints' "Got it", the
   edit badge and the viewer's warnings (`SkNotice`: `sakuga-toast kind="warn"`). `SkButton` and `SkIconButton` take
   `href` (a real link; `useLink` sends a plain click through the router), `pressed` (a toggle, even when off) and
   `size="compact"`; `SkBadge` takes `shown` (it pops in or shrinks away), `kind`, `count`, `done`, `duration`.

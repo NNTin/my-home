@@ -1,7 +1,8 @@
 import type { Failure } from '../api';
 import { saveLoop, type Changed, type Refused } from './loop';
 
-export type SaveStatus = 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
+export type SaveStatus =
+  'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
 
 export interface SaveState {
   status: SaveStatus;
@@ -36,6 +37,7 @@ export function draftQueue<D, R>(options: DraftQueueOptions<D, R>): DraftQueue<D
   const update = () => {
     let next: SaveState;
     if (loop.busy && waiting) next = { status: 'saving' };
+    else if (loop.signedOut && waiting) next = { status: 'signed-out' };
     else if (loop.offline && waiting) next = { status: 'offline' };
     else if (waiting) next = { status: 'pending' };
     else next = stopped ?? { status: 'saved' };

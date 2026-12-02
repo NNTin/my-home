@@ -161,6 +161,7 @@ What the queue guarantees, tested once in `save/drafts.test.ts`:
 - a save that returns after a newer edit reports `latest: false` and the newer draft is saved next: an answer
   never replaces a newer edit;
 - only `offline` is tried again (`retryMs`, a timer of the queue's scope, with the newest draft);
+- a `signed-out` draft is kept and nothing is tried meanwhile; it is saved once the sign-in is back;
 - a `refused` draft leaves the queue and the owner keeps it to show the reason; a draft that arrived after it
   is still saved;
 - a `conflict` or a `gone` row stops the queue and the owner reloads;
@@ -205,6 +206,16 @@ with `...fails.conflict`, `...fails.gone` and the others.
 `reason` is `invalid` (400), `forbidden` (403), `too-large` (413), `unsupported` (415) or `unfit` (422: the
 request is well formed and the house refuses it). No answer and a 5xx have no kind: the page calls them
 `offline` and tries again.
+
+**Signed out.** The sign-on in front of the site answers a request without a valid session with a redirect to
+its login page, on another host. A browser that follows it from a `fetch` blocks it (CORS) and logs an error, so
+the page never follows one: every request of `api` is sent with `redirect: 'manual'`, and the opaque redirect it
+gets back is the failure `signed-out`. From then on `api/session.ts` knows the page is signed out: a request fails
+at once without going out (no polling, no refetch reaches the network), the save path keeps its drafts and waits,
+the page shows "Your sign-in has expired" with **Sign in again** (which opens the site in a new tab, so nothing of
+this page is lost), and drops its manifest link. When the page is shown or focused again, it asks `/api/whoami`
+once; an answer means it is signed in again, and the drafts are saved. A photo upload (an `XMLHttpRequest`, which
+cannot refuse a redirect) asks `/api/whoami` first. The finish textures load the same way.
 
 The page decides what a failed request means in one place, `failureOf` in `apps/web/src/api/index.ts`. It reads
 `kind` from the body, and falls back to the status for a body without one: an api of the version before, a

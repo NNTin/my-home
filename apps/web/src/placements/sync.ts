@@ -10,7 +10,8 @@ import { saveLoop, work, type SaveLoop } from '../save';
 import { publisher } from '../published/states';
 import { storedIfPossible } from '../storage/storedIfPossible';
 
-export type SyncStatus = 'saved' | 'pending' | 'saving' | 'offline' | 'rejected' | 'conflict';
+export type SyncStatus =
+  'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
 
 export interface SyncState {
   status: SyncStatus;
@@ -287,6 +288,7 @@ export class PlacementSync {
     const open = this.pending();
     let next: SyncState;
     if (this.loop.busy && open.length > 0) next = { ...base, status: 'saving' };
+    else if (this.loop.signedOut && open.length > 0) next = { ...base, status: 'signed-out' };
     else if (this.loop.offline && open.length > 0) next = { ...base, status: 'offline' };
     else if (open.length > 0) next = { ...base, status: 'pending' };
     else if (this.refused) next = { ...base, status: 'rejected' };

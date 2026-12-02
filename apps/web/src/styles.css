@@ -2488,3 +2488,26 @@ sakuga-card[data-fallback] {
 .sheet.dragging {
   transition: none;
 }
+
+.signed-out {
+  position: fixed;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--sk-r, 15px);
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  box-shadow: var(--sk-sh);
+  transform: translateX(-50%);
+}
+
+.signed-out p {
+  margin: 0;
+  font-size: 0.875rem;
+}

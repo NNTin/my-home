@@ -84,6 +84,7 @@ const statusText: Record<SyncStatus, string> = {
   pending: 'Unsaved changes…',
   saving: 'Saving…',
   offline: 'Offline: changes kept in this browser, retrying',
+  'signed-out': 'Signed out: changes kept in this browser until you sign in again',
   rejected: 'Not saved: the server refused a change; the item is back as it was',
   conflict: 'Changed elsewhere',
 };

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { failureOf, placementsApi } from './index';
+import { session, watchSession } from './session';
 
 const answer = (status: number, body: unknown) =>
   vi.stubGlobal(
@@ -24,6 +25,14 @@ const failure = async () => {
 };
 
 const url = 'POST /api/homes/mock-home/placements/bed-1/restore';
+
+const listed = async () => {
+  try {
+    await placementsApi.list('mock-home');
+  } catch {
+    return;
+  }
+};
 
 describe('a failed request has one meaning', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -129,5 +138,57 @@ describe('a failed request has one meaning', () => {
 
   it('calls anything that is no failed request offline', () => {
     expect(failureOf('boom')).toEqual({ kind: 'offline', message: 'boom' });
+  });
+
+  it('reads a redirect to the sign-on as signed out, and asks nothing more until signed in again', async () => {
+    watchSession();
+    const redirected = vi.fn(async () => ({ type: 'opaqueredirect', ok: false, status: 0 }));
+    vi.stubGlobal('fetch', redirected);
+    expect(await failure()).toEqual({
+      kind: 'signed-out',
+      message: `${url} failed: the sign-in has expired: sign in again`,
+    });
+    expect(redirected).toHaveBeenCalledWith(
+      '/api/homes/mock-home/placements/bed-1/restore',
+      expect.objectContaining({ redirect: 'manual' }),
+    );
+    expect(session.signedOut).toBe(true);
+    expect(document.documentElement.getAttribute('data-app-session')).toBe('signed-out');
+
+    await expect(placementsApi.list('mock-home')).rejects.toMatchObject({
+      failure: { kind: 'signed-out' },
+    });
+    expect(redirected).toHaveBeenCalledOnce();
+
+    const resumed = vi.fn();
+    session.whenSignedIn(resumed);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 200 })),
+    );
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(session.signedOut).toBe(false));
+    expect(resumed).toHaveBeenCalledOnce();
+    expect(document.documentElement.getAttribute('data-app-session')).toBe('signed-in');
+  });
+
+  it('links the manifest only while a sign-in was confirmed since the page was last shown', async () => {
+    watchSession();
+    const manifest = () => document.querySelector('link[rel=manifest]');
+    expect(manifest()).toBeNull();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"items":[]}', { status: 200 })),
+    );
+    await listed();
+    expect(manifest()).toMatchObject({ crossOrigin: 'use-credentials' });
+    expect(manifest()?.getAttribute('href')).toBe('/manifest.webmanifest');
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ type: 'opaqueredirect', ok: false, status: 0 })),
+    );
+    await listed();
+    expect(manifest()).toBeNull();
   });
 });

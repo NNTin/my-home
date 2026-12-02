@@ -174,7 +174,14 @@ With `S=.claude/skills/my-home-environments/scripts`:
   Then **render mode** (`docs/render-mode.md`): "Render" is in the Views
   control on a desktop and not on a phone, its chunk `render-path` is not asked for before the press, and after
   it a browser without a graphics card for WebGPU (a runner, the agents' machine) shows "This browser cannot
-  make path-traced renders", downloads nothing and keeps its tier and view. Read-only: every
+  make path-traced renders", downloads nothing and keeps its tier and view. Then **signed out**, on a phone and on
+  a desktop, against the real sign-on: a page whose api requests go without the site token (the session expired
+  before the api answered) says "Signed out" with **Sign in again** and links no manifest; signed in, "Views" and
+  "Reset view" are both visible and Chrome finds the manifest (`Page.getAppManifest`); hidden, the page links no
+  manifest; shown again without the token, it says it is signed out, the browser finds no manifest, and it asks
+  nothing but `/api/whoami` (no polling, no refetch); shown again with the token, the notice goes and the
+  manifest is back. A redirect to the sign-on that the browser blocks (CORS, `net::ERR_FAILED`) is a console error
+  and fails the part. Read-only: every
   placement write is **answered inside the browser** (as the api would, merged into the placement reads), every
   other write is refused there.
 - `catalog-smoke.sh <env> [--out file.png] [--home ID]`: the catalogue pages (`docs/catalog.md`) at 1440x900 and

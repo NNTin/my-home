@@ -35,7 +35,7 @@ async function open(path: string) {
   render(<App />);
   await screen.findByTestId('scene');
   const button = screen.queryByRole('button', { name: 'Views' });
-  if (button) fireEvent.click(button);
+  if (button?.getAttribute('aria-pressed') === 'false') fireEvent.click(button);
   return within(await screen.findByRole('group', { name: 'Views' }, { timeout: 10_000 }));
 }
 
