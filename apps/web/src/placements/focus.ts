@@ -96,6 +96,7 @@ export interface FrameRequest {
   fov?: number;
   extent?: [number, number];
   distance?: number;
+  corners?: Vec3[];
 }
 
 const DEG = Math.PI / 180;

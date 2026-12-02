@@ -432,7 +432,16 @@ export function splitWall(
   return spans;
 }
 
-export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeScene {
+export interface WallCuts {
+  tops: ReadonlyMap<string, number>;
+  finish: ResolvedFinish;
+}
+
+export function buildHome(
+  model: HomeModel,
+  overrides?: PieceOverrides,
+  wallCuts?: WallCuts,
+): HomeScene {
   const levels: LevelInfo[] = [...model.levels]
     .sort((a, b) => a.elevation.value - b.elevation.value)
     .map((l, index) => ({
@@ -498,9 +507,12 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
     };
 
     const wallOpenings = openingsByWall.get(wall.id) ?? [];
+    const trim = gable?.levelId === wall.levelId ? roofCeiling(gable, wall, base) : undefined;
+    const cutTop = trim ? undefined : wallCuts?.tops.get(wall.id);
+    const height = Math.min(wall.height.value, cutTop ?? Infinity);
     const spans = splitWall(
       length,
-      wall.height.value,
+      height,
       wallOpenings.map((o) => ({
         offset: o.offset.value,
         width: o.width.value,
@@ -508,7 +520,6 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
         height: o.height.value,
       })),
     );
-    const trim = gable?.levelId === wall.levelId ? roofCeiling(gable, wall, base) : undefined;
 
     const corners = rooms
       .filter((r) => r.levelId === wall.levelId)
@@ -571,21 +582,22 @@ export function buildHome(model: HomeModel, overrides?: PieceOverrides): HomeSce
       top: o.sill.value + o.height.value,
     }));
     const ends: [WallEnd, WallEnd] = [endOf(-FACE_PROBE), endOf(length + FACE_PROBE)];
+    const cutFinish = cutTop === undefined ? CUT_FINISH : wallCuts!.finish;
     for (const face of wallFaceShapes({
       length,
-      height: wall.height.value,
+      height,
       thickness,
       cuts,
       chain: trim
-        ? topEdge(length, wall.height.value, trim.ceiling, trim.kinks)
+        ? topEdge(length, height, trim.ceiling, trim.kinks)
         : [
-            [0, wall.height.value],
-            [length, wall.height.value],
+            [0, height],
+            [length, height],
           ],
       runs,
-      ends,
+      ends: cutTop === undefined ? ends : [{ finish: cutFinish }, { finish: cutFinish }],
       finish: coreFinish,
-      cutFinish: CUT_FINISH,
+      cutFinish,
     })) {
       wallFaces.push({
         ...face,

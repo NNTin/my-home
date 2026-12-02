@@ -183,16 +183,38 @@ export function extentDistance(
 }
 const EXTENT_MARGIN = 1.06;
 
+export function cornersDistance(
+  corners: readonly Vec3[],
+  [fx, fy, fz]: Vec3,
+  fovDegrees: number,
+  aspect: number,
+): number {
+  const tan = Math.tan((fovDegrees * Math.PI) / 360);
+  const wide = tan * (aspect > 0 ? aspect : 1);
+  const flat = Math.hypot(fx, fz) || 1;
+  const [rx, rz] = [fz / flat, -fx / flat];
+  const [ux, uy, uz] = [-fy * rz, fz * rx - fx * rz, fy * rx];
+  return corners.reduce((d, [x, y, z]) => {
+    const across = Math.abs(x * rx + z * rz);
+    const up = Math.abs(x * ux + y * uy + z * uz);
+    return Math.max(d, x * fx + y * fy + z * fz + Math.max(across / wide, up / tan));
+  }, MIN_FRAME_DISTANCE);
+}
+
+export const distanceFor = (frame: FrameRequest, fov: number, aspect: number): number =>
+  frame.distance ??
+  (frame.corners
+    ? cornersDistance(frame.corners, frame.from, fov, aspect)
+    : frame.extent
+      ? extentDistance(frame.extent, fov, aspect)
+      : frameDistance(frame.radius, fov, aspect));
+
 function applyFrame(state: RootState, frame: FrameRequest, scope: Scope) {
   const { camera, size, controls, invalidate } = state;
   if (frame.fov !== undefined) setFov(camera, frame.fov);
   const fov = (camera as PerspectiveCamera).fov ?? ORBIT_FOV;
   const aspect = size.width / size.height;
-  const d =
-    frame.distance ??
-    (frame.extent
-      ? extentDistance(frame.extent, fov, aspect)
-      : frameDistance(frame.radius, fov, aspect));
+  const d = distanceFor(frame, fov, aspect);
   const [x, y, z] = frame.center;
   const [fx, fy, fz] = frame.from;
   resetOrbit(

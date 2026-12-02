@@ -29,7 +29,7 @@ import type { FinishMaterials } from '../finishes/materials';
 import { lampRooms, sceneEmitters } from '../lighting/lamps';
 import { backdropColors, type BackdropColors } from '../lighting/rig';
 import { batchMaterial, batches, shapeGeometry } from '../scene/batches';
-import { extentDistance, frameDistance } from '../scene/Scene';
+import { distanceFor } from '../scene/Scene';
 import type { FrameRequest } from '../placements/focus';
 import { CAP_FINISH, capped, furnitureItems, type CapKind } from '../views/caps';
 import { stageGround } from '../views/Stage';
@@ -277,11 +277,7 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
 
 export function frameCamera(frame: FrameRequest, aspect: number, fallbackFov = 45) {
   const fov = frame.fov ?? fallbackFov;
-  const distance =
-    frame.distance ??
-    (frame.extent
-      ? extentDistance(frame.extent, fov, aspect)
-      : frameDistance(frame.radius, fov, aspect));
+  const distance = distanceFor(frame, fov, aspect);
   const camera = new PerspectiveCamera(fov, aspect, 0.1, 500);
   const [cx, cy, cz] = frame.center;
   const [fx, fy, fz] = frame.from;
