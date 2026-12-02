@@ -63,6 +63,19 @@ describe('the preview workflow', () => {
       assert.doesNotMatch(ci, definition);
     }
   });
+
+  it('only adds the MCP app shard when the published revision has its smoke test', () => {
+    assert.match(
+      ci,
+      /\[\[ -x \.claude\/skills\/my-home-environments\/scripts\/mcp-app-smoke\.sh \]\]/,
+    );
+    assert.match(ci, /mcp-app-smoke: \$\{\{ needs\.publish\.outputs\.mcp-app-smoke \}\}/);
+    const smokeLists = /inputs\.mcp-app-smoke == 'true' && '(\[[^']+\])' \|\| '(\[[^']+\])'/.exec(
+      environment,
+    );
+    assert.ok(smokeLists);
+    assert.deepEqual(JSON.parse(smokeLists[1]), [...JSON.parse(smokeLists[2]), 'mcp-app']);
+  });
 });
 
 describe('preview-hold.sh', () => {

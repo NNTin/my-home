@@ -13,6 +13,8 @@ on:
         type: string
       web-digest:
         type: string
+      mcp-app-smoke:
+        type: string
       publish-result:
         type: string
       deploy-result:
@@ -195,11 +197,8 @@ jobs:
       fail-fast: false
       max-parallel: ${{ inputs.target == 'preview' && 14 || 256 }}
       matrix:
+        check: ${{ fromJSON(inputs.mcp-app-smoke == 'true' && '["walk","camera","compass","mcp","mcp-app"]' || '["walk","camera","compass","mcp"]') }}
         include:
-          - check: walk
-          - check: camera
-          - check: compass
-          - check: mcp
           - { check: light, shard: 1/2 }
           - { check: light, shard: 2/2 }
           - { check: mobile, shard: 1/4 }
