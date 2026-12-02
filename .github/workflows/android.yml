@@ -63,7 +63,7 @@ jobs:
       TASKS: >-
         ${{ needs.plan.outputs.tasks }}
         :app:lintProductionRelease :app:lintStagingRelease
-        :app:testProductionReleaseUnitTest :app:testStagingReleaseUnitTest
+        :app:testProductionDebugUnitTest :app:testStagingDebugUnitTest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Use the runner's JDK 21
