@@ -200,6 +200,72 @@ describe('the Connect tab', () => {
     ).toBeInTheDocument();
   });
 
+  const statusOf = (viewer: boolean | undefined) => ({
+    get: vi.fn(async () => ({
+      enabled: true,
+      connections: 0,
+      lastAccessAt: null,
+      recent: false,
+      ...(viewer === undefined ? {} : { viewer }),
+    })),
+  });
+  const lastStep = () => {
+    while (screen.queryByRole('button', { name: 'Next' })) fireEvent.click(button('Next'));
+  };
+  const viewerNote = () => screen.queryByRole('note', { name: 'The viewer in the chat' });
+
+  it('says which providers show the apartment in 3D, and how an older connection gets the viewer', async () => {
+    render(<Setup env={STAGING} status={statusOf(true)} />);
+    fireEvent.click(button('ChatGPT'));
+    expect(viewerNote()).toBeNull();
+    lastStep();
+    const note = await screen.findByRole('note', { name: 'The viewer in the chat' });
+    expect(note).toHaveTextContent(
+      'ChatGPT can also show the apartment in 3D inside the chat. Ask: "Show me the kitchen"',
+    );
+    expect(note).toHaveTextContent('Connected before the viewer existed? Refresh the server');
+
+    fireEvent.click(button('Done'));
+    fireEvent.click(button('Claude'));
+    lastStep();
+    expect(viewerNote()).toHaveTextContent(
+      'Claude on the web and in the desktop app can also show',
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Terminal' }));
+    lastStep();
+    expect(viewerNote()).toBeNull();
+
+    fireEvent.click(button('← All providers'));
+    fireEvent.click(button('Gemini'));
+    lastStep();
+    expect(viewerNote()).toBeNull();
+
+    fireEvent.click(button('← All providers'));
+    fireEvent.click(button('Microsoft 365 Copilot'));
+    expect(viewerNote()).toHaveTextContent('Microsoft 365 Copilot can also show the apartment');
+    fireEvent.click(button('Done'));
+    fireEvent.click(button('Other providers'));
+    expect(viewerNote()).toHaveTextContent('A program with MCP Apps');
+  });
+
+  it.each([
+    ['is off', statusOf(false)],
+    ['is not stated by an older api', statusOf(undefined)],
+    ['cannot be read', { get: vi.fn(async () => Promise.reject(new Error('offline'))) }],
+  ])('says nothing of the viewer where it %s', async (_what, status) => {
+    render(<Setup env={PRODUCTION} status={status} />);
+    await waitFor(() => expect(status.get).toHaveBeenCalled());
+    fireEvent.click(button('ChatGPT'));
+    lastStep();
+    expect(
+      screen.getByRole('group', { name: 'What it looks like when it works' }),
+    ).toBeInTheDocument();
+    expect(viewerNote()).toBeNull();
+    fireEvent.click(button('Done'));
+    fireEvent.click(button('Other providers'));
+    expect(viewerNote()).toBeNull();
+  });
+
   it('copies exactly the command of the Terminal route', async () => {
     render(<Setup env={PRODUCTION} />);
     fireEvent.click(button('Claude'));

@@ -870,7 +870,8 @@ One worker, sequential pull requests, each green in CI on its own:
    the api sending its viewer with each call, the three 3D tools and
    the plan's `render` style, the measured times.
 9. **The Connect AI page:** one line per provider that has MCP Apps, and "Refresh the server to get the
-   viewer" for connections made before.
+   viewer" for connections made before. The page shows them only where the app is on: the access status,
+   which it reads anyway, gains `viewer`.
 10. **After the owner's trial on staging:** what § 17 turns up, the ChatGPT extras that proved useful, and the
     inlined textures if they fit.
 11. **Production:** `api.mcp.app.enabled` and `render.enabled` for production, when the owner says so.

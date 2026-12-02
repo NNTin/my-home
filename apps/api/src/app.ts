@@ -8,6 +8,7 @@ import type { Logger, LoggerOptions } from 'pino';
 import type { Config } from './core/config';
 import type { Database } from './db/client';
 import { mcpRoutes } from './mcp/route';
+import { readViewer } from './mcp/viewer';
 import type { Tool } from './mcp/registry';
 import { errorHandler } from './core/errors';
 import { accessOffRoutes, accessRoutes } from './routes/access';
@@ -70,7 +71,8 @@ export async function buildApp(
       await api.register(seedRoutes(database.db, config));
       if (!config.mcpEnabled) await api.register(accessOffRoutes);
       if (config.mcpEnabled) {
-        await api.register(accessRoutes(database.db, config, deps.now));
+        const viewer = config.mcpAppEnabled && (deps.viewer ?? readViewer)() !== undefined;
+        await api.register(accessRoutes(database.db, config, deps.now, viewer));
         await api.register(
           oauthRoutes(database.db, config, {
             documents: deps.documents ?? clientDocuments(),

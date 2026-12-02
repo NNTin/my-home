@@ -32,7 +32,7 @@ export const accessOffRoutes: FastifyPluginAsyncZod = async (app) => {
 };
 
 export const accessRoutes =
-  (db: Db, config: AccessConfig, now?: () => Date): FastifyPluginAsyncZod =>
+  (db: Db, config: AccessConfig, now?: () => Date, viewer = false): FastifyPluginAsyncZod =>
   async (app) => {
     const store = accessStore(db, accessOptions(config, now));
     const callerOf = (headers: Parameters<typeof resolveActor>[0]): Caller => {
@@ -48,9 +48,10 @@ export const accessRoutes =
       }),
     );
 
-    app.get('/access/status', { schema: { response: { 200: AccessStatus } } }, (request) =>
-      store.status(callerOf(request.headers)),
-    );
+    app.get('/access/status', { schema: { response: { 200: AccessStatus } } }, async (request) => ({
+      ...(await store.status(callerOf(request.headers))),
+      viewer,
+    }));
 
     app.post(
       '/access/keys',

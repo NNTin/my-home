@@ -38,6 +38,7 @@ export interface SetupRoute {
   id: string;
   name: string;
   steps: SetupStep[];
+  viewer?: string;
 }
 
 export interface Fact {
@@ -51,13 +52,18 @@ export interface Provider {
   name: string;
   subtitle: string;
   routes: SetupRoute[];
-  note?: { lead: string; text: string[]; facts: Fact[] };
+  note?: { lead: string; text: string[]; facts: Fact[]; viewer?: string };
 }
 
 export const QUESTION = 'Is my-home connected?';
 export const ANSWER =
   'Yes. I can see the home with its levels, rooms and furniture. What would you like to know?';
 export const ISSUES_URL = 'https://github.com/NNTin/my-home/issues';
+export const SHOW_QUESTION = 'Show me the kitchen';
+export const VIEWER_REFRESH =
+  'Connected before the viewer existed? Refresh the server in the program (in ChatGPT: "Refresh" on the custom MCP server) to get it.';
+const shows = (who: string) =>
+  `${who} can also show the apartment in 3D inside the chat. Ask: "${SHOW_QUESTION}"`;
 
 const ask = (how: string): SetupStep => ({
   title: 'Ask whether it is connected',
@@ -105,6 +111,7 @@ export function providers(env: Environment): Provider[] {
             },
             ask(`In a new chat, ask: "${QUESTION}"`),
           ],
+          viewer: shows('Claude on the web and in the desktop app'),
         },
         {
           id: 'terminal',
@@ -157,6 +164,7 @@ export function providers(env: Environment): Provider[] {
             },
             ask(`In a new chat select ${serverName} under "+", then ask: "${QUESTION}"`),
           ],
+          viewer: shows('ChatGPT'),
         },
       ],
     },
@@ -235,6 +243,7 @@ export function providers(env: Environment): Provider[] {
           },
           { label: 'Scope', value: 'home:read' },
         ],
+        viewer: shows('Once the server is set up, Microsoft 365 Copilot'),
       },
     },
     {
@@ -254,6 +263,9 @@ export function providers(env: Environment): Provider[] {
           { label: 'Transport', value: 'Streamable HTTP' },
           { label: 'Authentication', value: 'OAuth, leave client ID and client secret empty' },
         ],
+        viewer: shows(
+          'A program with MCP Apps (VS Code with GitHub Copilot, Cursor, Goose and others)',
+        ),
       },
     },
   ];
