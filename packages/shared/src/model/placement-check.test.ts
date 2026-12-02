@@ -41,6 +41,16 @@ const home = HomeModel.parse({
       height: measured(2.1),
     },
   ],
+  outdoorAreas: [
+    ...mock.outdoorAreas,
+    {
+      id: 'street',
+      name: 'Street',
+      kind: 'road',
+      outline: [at(-13, 14), at(13, 14), at(13, 17), at(-13, 17)],
+      elevation: measured(1.55),
+    },
+  ],
   outbuildings: [
     {
       id: 'shed',
@@ -210,6 +220,15 @@ describe('the geometry check on the fixture home', () => {
     expect(rulesOf([nowhere])).toEqual([`error ground ${nowhere.id}`]);
   });
 
+  it('ground: a road is ground (a kerb on the street), what lies beyond every area is not', () => {
+    const kerb = (z: number) => piece('garden.kerb', 0, z, { params: { length: 2 } });
+    expect(rulesOf([kerb(15)])).toEqual([]);
+    const over = kerb(16.99);
+    expect(rulesOf([over])).toEqual([`error ground ${over.id}`]);
+    const between = kerb(10);
+    expect(rulesOf([between])).toEqual([`error ground ${between.id}`]);
+  });
+
   it('building: an outdoor piece stands outside every building footprint', () => {
     const inHouse = piece('garden.bench', 0, -3.6);
     expect(rulesOf([inHouse])).toContain(`error building ${inHouse.id}`);
@@ -258,6 +277,49 @@ describe('reachesInto', () => {
     expect(reachesInto(square(3, 3), lShape)).toBe(false);
     expect(reachesInto(square(2.4, 2.4), lShape)).toBe(true);
     expect(reachesInto(square(4.5, 1), lShape, 0.01)).toBe(false);
+  });
+});
+
+describe('the two rules corrected on the first run over the real seed', () => {
+  const real = HomeModel.parse(json('../../../../data/homes/home.json'));
+  const { kerb, rack } = json('../../test-fixtures/kerb-and-rack-as-placed.json') as {
+    kerb: CheckedPiece;
+    rack: CheckedPiece;
+  };
+  const rulesIn = (p: CheckedPiece) =>
+    createGeometryCheck(real)
+      .issues([p])
+      .map((i) => i.rule);
+  const moved = (p: CheckedPiece, dx: number, dz: number): CheckedPiece => ({
+    ...p,
+    position: { x: p.position.x + dx, z: p.position.z + dz },
+  });
+
+  it('ground: the kerb on the street’s edge stands, one beyond the home’s ground does not', () => {
+    expect(rulesIn(kerb)).toEqual([]);
+    expect(rulesIn(moved(kerb, 0, 60))).toEqual(['ground']);
+  });
+
+  it('ground and building: the same kerb as a solid piece pushed into the house is refused', () => {
+    const pile = {
+      ...kerb,
+      typeId: 'garden.rock-pile',
+      params: { width: 1.8, depth: 1, height: 0.6 },
+    };
+    expect(rulesIn({ ...pile, position: { x: 8, z: -5 } })).toEqual(
+      expect.arrayContaining(['ground', 'building']),
+    );
+  });
+
+  it('support: the rack on the stair landing stands, at the landing’s height only', () => {
+    expect(rulesIn(rack)).toEqual([]);
+    expect(rulesIn({ ...rack, elevation: 1.2 })).toEqual(['support']);
+    expect(rulesIn({ ...rack, elevation: 1.8 })).toEqual(['support']);
+  });
+
+  it('support: the same rack at that height away from the landing floats', () => {
+    expect(rulesIn(moved(rack, 0, 1.6))).toEqual(['support']);
+    expect(rulesIn(moved(rack, 3, 2))).toEqual(['support']);
   });
 });
 
