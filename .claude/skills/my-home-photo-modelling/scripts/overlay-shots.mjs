@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const { SITE_BASE, SITE_HOST, SITE_TOKEN = '' } = process.env;
 const [out, home, width, height, opacity, ...ids] = process.argv.slice(2);
 const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const HIDE_UI = '.panel, .photos-panel, header, nav { visibility: hidden !important; }';
+const HIDE_UI = `* { visibility: hidden !important; } ${SCENE}, img.photo-overlay { visibility: visible !important; }`;
 
 const redact = (text) => {
   let s = String(text).replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[redacted-jwt]');
@@ -46,7 +46,7 @@ try {
       await loadingScreenGone(page, TIMEOUT.PAGE);
       await settled(page);
       await page
-        .locator(`button.thumbnail:has(img[src*="${id}"])`)
+        .locator(`.thumbnails .thumbnail:has(img[src*="${id}"])`)
         .first()
         .click({ timeout: TIMEOUT.APPEARS });
       await page
@@ -58,8 +58,14 @@ try {
       const short = id.slice(0, 8);
       await page.screenshot({ path: path.join(out, `${short}-model.png`), timeout: TIMEOUT.SHOT });
       await hidden.evaluate((node) => node.remove());
-      await page.getByLabel('Lay the photo over the 3D view').check();
-      await page.locator('.overlay-settings').getByLabel('Opacity').fill(opacity);
+      await page
+        .locator('.overlay-settings sakuga-checkbox')
+        .first()
+        .click({ timeout: TIMEOUT.APPEARS });
+      await page
+        .locator('.overlay-settings')
+        .getByRole('slider', { name: 'Opacity' })
+        .fill(String(Math.round(Number(opacity) * 20) * 5), { timeout: TIMEOUT.APPEARS });
       await page.addStyleTag({ content: HIDE_UI });
       await until(
         page,

@@ -27,6 +27,44 @@ codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read
   enough to pass a prompt on. `MY_HOME_CODEX_MODEL` names a model; otherwise Codex's default.
 - **Time:** 46 to 60 seconds a call.
 
+## After the call
+
+- **Checks:** a cleanup and a geometry image must have the photo's shape (within 3 %), a texture must be square,
+  and a cleanup must pass `scripts/structure-check.sh`. A result that fails is deleted and recorded as
+  `rejected-by-check`.
+- **Upload:** `POST /api/homes/<home>/generated-images` on staging with the kind, the template, the prompt, the
+  sources and the parameters ([photos.md](../../../../docs/photos.md#generated-images)); the id it answers is
+  printed. A geometry image's model render is uploaded first, as a `model-render` without sources (its
+  `params` hold the photo's id and pose, the viewport and the deployed commit), and then named as the geometry
+  image's second source.
+- **Every call is recorded** on staging (`POST /api/image-generation/attempts`) with its outcome, and counted
+  for the daily cap from there.
+- **A failed upload** keeps the image and its metadata in a temp directory; `ai-image.sh staging upload` sends
+  them later without a Codex call.
+
+## The structure check
+
+`structure-check.sh <photo> <result>` scales both to 384 px, takes their edge maps (Canny) and measures which
+share of the result's edges lies within 5 px of an edge of the photo, above the share chance alone would give
+(the area the photo's widened edges cover). Removing things lowers nothing; edges where the photo has none do.
+
+Measured on 2026-12-02 on one real cleanup (`ai-2ce4c31d-cb7b-401c-bb0f-26c136abfdff`) and its photo:
+
+| Compared with                            | Score          |
+| ---------------------------------------- | -------------- |
+| its own photo                            | 0.89           |
+| the result shifted by 1.4 % of its width | 0.89           |
+| the result turned by 4°                  | 0.65           |
+| the result shifted by 3.7 % of its width | 0.62           |
+| the result zoomed in by 8 %              | 0.42           |
+| the result mirrored                      | 0.29           |
+| two other photos of the same shape       | 0.12 and -0.03 |
+
+The minimum is **0.6** (`MY_HOME_AI_IMAGES_STRUCTURE_MIN`): below the one real pair with room to spare, above a
+visible zoom. It is set from a single pair, because a wrongly rejected image costs a Codex call and a wrongly
+accepted one still needs the owner's approval. Every cleanup stores its score (`params.structure`), so the
+minimum can be set again from the stored images once there are more.
+
 ## The results
 
 | Kind         | Source                              | Result                                                                                                                                                                                                        |
@@ -35,6 +73,7 @@ codex exec --ephemeral --skip-git-repo-check --ignore-user-config --sandbox read
 | perspectives | a piece of furniture, things on it  | 1448x1086, a 2 x 2 sheet (front, right, back, top) of the piece alone: doors, knobs, open compartment and shelf as in the photo. The back, the top and the legs' shape are plain guesses.                     |
 | texture      | a 580x460 crop of a floor           | 1254x1254, flat and evenly lit; tiled 2 x 2 it shows no seam. More saturated than the floor, and the pattern's scale is a guess. Small stray objects in the crop were left out.                               |
 | geometry     | the same room photo, items included | 1086x1448: floor green, two walls blue and violet, ceiling yellow, white edge lines with corner dots, also along the ceiling's step, the window outlined red, furniture and loose items orange.               |
+| geometry     | the same photo and a model render   | 1086x1448 (`geometry@2`, 2026-12-02): the same drawing, on the photo's edges. The render showed the room's corner elsewhere and no furniture; the result followed the photo in both.                          |
 
 - Every first attempt was usable: nothing was generated twice.
 - A fifth image, made with the finished script, checked `--keep`: a cleanup that named two things to keep kept
