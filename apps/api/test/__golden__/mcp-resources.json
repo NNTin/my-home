@@ -6,6 +6,13 @@
       "title": "my-home viewer",
       "description": "The interactive 3D viewer of the apartment that show_home opens.",
       "mimeType": "text/html;profile=mcp-app"
+    },
+    {
+      "uri": "ui://my-home/picture/v1.html",
+      "name": "picture",
+      "title": "my-home picture",
+      "description": "Shows the pictures a capture tool answered, to the person in the conversation.",
+      "mimeType": "text/html;profile=mcp-app"
     }
   ]
 }

@@ -18,6 +18,7 @@ import {
   type ToolContext,
   type ToolImage,
 } from '../registry';
+import { PICTURE_UI } from '../viewer';
 import { DRAWING_LIMIT } from './capture-top-down';
 import { HomeIdInput } from './inputs';
 
@@ -137,6 +138,7 @@ export const captureCurrentView = defineTool({
     width: WidthInput,
   }),
   output: CapturedViews,
+  ui: PICTURE_UI,
   limit: RENDER_LIMIT,
   async run(context, { homeId, camera, roomId, width }) {
     const scene = await context.reader.viewerScene(homeId);
@@ -170,6 +172,7 @@ export const captureMultipleAngles = defineTool({
       .describe(`How many angles: ${ANGLES.max} when left out, ${ANGLES.min} at least.`),
   }),
   output: CapturedViews,
+  ui: PICTURE_UI,
   limit: RENDER_LIMIT,
   async run(context, { homeId, roomId, angles }) {
     const scene = await context.reader.viewerScene(homeId);
@@ -199,6 +202,7 @@ export const captureSelectedObject = defineTool({
     width: WidthInput,
   }),
   output: CapturedViews,
+  ui: PICTURE_UI,
   limit: RENDER_LIMIT,
   async run(context, { homeId, useId, width }) {
     const scene = await context.reader.viewerScene(homeId);
@@ -258,6 +262,7 @@ export const captureTopDownOrRender = defineTool({
       .describe(`The long side of the picture in pixels: ${DEFAULT_PLAN_WIDTH} when left out.`),
   }),
   output: CapturedPlanOrView,
+  ui: PICTURE_UI,
   limit: ({ style }) => (style === 'render' ? RENDER_LIMIT : DRAWING_LIMIT),
   async run(context, { homeId, roomId, style, labels, width }) {
     if (style !== 'render') {

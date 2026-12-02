@@ -39,9 +39,21 @@ export const HostInitialized = z.looseObject({
 });
 export type HostInitialized = z.infer<typeof HostInitialized>;
 
+export const PICTURES_META = 'my-home/pictures';
+
 export const HostToolResult = z.looseObject({
-  content: z.array(z.looseObject({ type: z.string(), text: z.string().optional() })).optional(),
+  content: z
+    .array(
+      z.looseObject({
+        type: z.string(),
+        text: z.string().optional(),
+        data: z.string().optional(),
+        mimeType: z.string().optional(),
+      }),
+    )
+    .optional(),
   structuredContent: z.record(z.string(), z.unknown()).optional(),
+  _meta: z.record(z.string(), z.unknown()).optional(),
   isError: z.boolean().optional(),
 });
 export type HostToolResult = z.infer<typeof HostToolResult>;

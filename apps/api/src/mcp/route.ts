@@ -41,6 +41,8 @@ const isCall = (message: unknown): message is CallMessage => {
   return method === 'tools/call' && typeof params?.name === 'string';
 };
 
+const withoutUi = ({ ui: _ui, ...tool }: Tool): Tool => tool;
+
 export const mcpRoutes =
   (db: Db, config: McpConfig, deps: McpDeps = {}): FastifyPluginAsync =>
   async (app) => {
@@ -58,7 +60,13 @@ export const mcpRoutes =
     const registry = createRegistry([
       ...(deps.tools ?? TOOLS),
       ...(viewer === undefined ? [] : APP_TOOLS),
-      ...(!config.mcpAppEnabled ? [] : renderer ? RENDER_TOOLS : CAPTURE_TOOLS),
+      ...(!config.mcpAppEnabled
+        ? []
+        : renderer
+          ? RENDER_TOOLS
+          : viewer === undefined
+            ? CAPTURE_TOOLS.map(withoutUi)
+            : CAPTURE_TOOLS),
     ]);
     const limits = createLimits(deps.now);
     const store = accessStore(db, accessOptions(config, deps.now));

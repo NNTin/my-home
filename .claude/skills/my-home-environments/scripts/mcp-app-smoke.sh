@@ -25,6 +25,9 @@ covers that room's rectangle. Where the 3D pictures are offered (a render servic
 capture_multiple_angles, capture_selected_object and the plan's style "render" answer JPEGs of the stated
 size that are not empty and differ, within their times, which it prints; with MCP_RENDER=required an
 environment that does not offer them fails.
+The picture view: every capture tool names it, resources/read answers it, a capture answers image content
+then text, and in the host page the view shows that picture at its size with its label, loads no scene,
+makes no request and says the tool's sentence for an error.
 Read-only: it calls read tools only; the key is revoked at the end, also when a step fails.
 Exit 0 when every check passes, 1 when one fails or on an error, 2 usage.
 USAGE

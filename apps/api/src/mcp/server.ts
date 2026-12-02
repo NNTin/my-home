@@ -11,7 +11,16 @@ import {
 import type { Config } from '../core/config';
 import type { Principal } from '../core/principal';
 import { ScopeRequired, UnknownTool, type Registry, type ToolResult } from './registry';
-import { isViewerUri, UI_EXTENSION, VIEWER_MIME_TYPE, VIEWER_RESOURCE, VIEWER_UI } from './viewer';
+import {
+  isPictureUri,
+  isViewerUri,
+  PICTURE_RESOURCE,
+  pictureHtml,
+  UI_EXTENSION,
+  VIEWER_MIME_TYPE,
+  VIEWER_RESOURCE,
+  VIEWER_UI,
+} from './viewer';
 
 export const SERVER_NAME = 'my-home';
 
@@ -24,7 +33,10 @@ export const INSTRUCTIONS =
   'a word but not an id.';
 
 export const APP_INSTRUCTIONS =
-  ' show_home shows the apartment in an interactive 3D viewer, optionally focused on one room.';
+  ' show_home shows the apartment in an interactive 3D viewer, optionally focused on one room.' +
+  ' The capture tools answer pictures of the model: a client that shows their view displays each' +
+  ' picture to the person there, so say what the picture shows and do not say that it cannot be' +
+  ' displayed.';
 
 const RESOURCE_NOT_FOUND = -32002;
 
@@ -63,17 +75,21 @@ export function mcpServer({
     },
   );
   if (viewer !== undefined) {
-    server.setRequestHandler(ListResourcesRequestSchema, () => ({ resources: [VIEWER_RESOURCE] }));
+    const pictures = pictureHtml(viewer);
+    server.setRequestHandler(ListResourcesRequestSchema, () => ({
+      resources: [VIEWER_RESOURCE, PICTURE_RESOURCE],
+    }));
     server.setRequestHandler(ListResourceTemplatesRequestSchema, () => ({
       resourceTemplates: [],
     }));
     server.setRequestHandler(ReadResourceRequestSchema, (request) => {
       const { uri } = request.params;
-      if (!isViewerUri(uri)) {
+      if (!isViewerUri(uri) && !isPictureUri(uri)) {
         throw new McpError(RESOURCE_NOT_FOUND, 'Resource not found', { uri });
       }
+      const text = isPictureUri(uri) ? pictures : viewer;
       return {
-        contents: [{ uri, mimeType: VIEWER_MIME_TYPE, text: viewer, _meta: { ui: VIEWER_UI } }],
+        contents: [{ uri, mimeType: VIEWER_MIME_TYPE, text, _meta: { ui: VIEWER_UI } }],
       };
     });
   }
