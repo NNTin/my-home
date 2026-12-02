@@ -5,8 +5,10 @@ about the home: its levels, apartments, rooms, walls, windows, doors, furniture,
 reads. The design, with what comes later, is [design/mcp.md](design/mcp.md); this page is what is built.
 
 A viewer of the apartment inside the chat (an MCP App) is designed in
-[design/mcp-app-viewer.md](design/mcp-app-viewer.md). Of it, the scene the viewer will load is built
-(`@my-home/shared/viewer`, `HomeReader.viewerScene`); no tool answers it yet, so nothing of it reaches a client.
+[design/mcp-app-viewer.md](design/mcp-app-viewer.md). Of it, the scene the viewer loads
+(`@my-home/shared/viewer`, `HomeReader.viewerScene`) and the viewer itself (`apps/web/src/mcp-app`, built as
+the one file `apps/web/mcp-app/dist/viewer.html`) are built; no tool answers the scene and nothing serves the
+file yet, so nothing of it reaches a client.
 
 ## The endpoint
 

@@ -22,8 +22,9 @@ during a scroll.
 
 - **The HUD is white paper on the scene** (design §3): every panel, bar, sheet, floating tool and page an opaque
   white card with the ink line and the hard lavender shadow; no translucency, no blur. The values are the
-  `:root` block at the top of `apps/web/src/styles.css` (upstream's `--sk-*`, which win over the core's
+  `:root` block of `apps/web/src/hud/tokens.css` (upstream's `--sk-*`, which win over the core's
   `:where(:root)`, plus the compact size `--hud-*-compact`, `--hud-line`, `--hud-focus` and `--hud-page`).
+  `apps/web/src/styles.css` imports it first; the MCP App's viewer, a page of its own, imports it alone.
   Restyle through these variables, never with a colour of its own.
 - **Today's native controls are drawn in paper** by the shared rules after it (compact line, 800 italic labels,
   pressed is an ink fill, the pink focus ring), until their family makes them Sakuga elements. Warnings are ink

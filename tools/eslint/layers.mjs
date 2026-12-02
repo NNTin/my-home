@@ -16,7 +16,7 @@ export const packages = [
       ['overlay'],
       ['scene'],
       ['views'],
-      ['render-mode', 'catalog-page', 'hud-measure', 'connect-page'],
+      ['render-mode', 'catalog-page', 'hud-measure', 'connect-page', 'mcp-app'],
       ['piece-page'],
       ['(root)'],
     ],
@@ -29,6 +29,7 @@ export const packages = [
       'hud-measure/hud-measure',
       'piece-page/PiecePage',
       'connect-page/ConnectPage',
+      'mcp-app/main',
     ],
   },
   {

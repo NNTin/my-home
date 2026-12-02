@@ -45,7 +45,7 @@ const COLOUR = new RegExp(
 export const colourIn = (value) => value.match(COLOUR)?.[0];
 
 export const MESSAGE =
-  'a colour of its own: name a --sk-* or --hud-* value from the :root of apps/web/src/styles.css, or add one there';
+  'a colour of its own: name a --sk-* or --hud-* value from the :root of apps/web/src/hud/tokens.css, or add one there';
 
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '));
 

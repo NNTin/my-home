@@ -9,55 +9,18 @@ import {
   type TextureFile,
   type TextureMap,
 } from '@my-home/shared';
-import { generatedImagesApi } from '../api';
-import { fetchBehindSignOn } from '../api/session';
-import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
+import { NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import {
+  loadCustomFromNetwork,
+  loadFromNetwork,
+  type LoadCustomTexture,
+  type LoadTexture,
+} from './load';
 import { textureUrl } from './urls';
 
-export type LoadTexture = (url: string) => Promise<Texture>;
+export type { LoadCustomTexture, LoadTexture };
 
 export const TEXTURE_TIMEOUT_MS = 30_000;
-
-const loadFromNetwork: LoadTexture = async (url) => {
-  if (import.meta.env.MODE === 'test') {
-    throw new Error(`A test must not load a texture (${url})`);
-  }
-  const response = await fetchBehindSignOn(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
-  const texture = new Texture(bitmap);
-  texture.flipY = false;
-  texture.needsUpdate = true;
-  return texture;
-};
-
-export type LoadCustomTexture = (imageId: string, size: number) => Promise<Texture | undefined>;
-
-const loadCustomFromNetwork: LoadCustomTexture = async (imageId, size) => {
-  if (import.meta.env.MODE === 'test') {
-    throw new Error(`A test must not load a texture (${imageId})`);
-  }
-  const url = generatedImagesApi.textureUrl(imageId);
-  const response = await fetchBehindSignOn(url);
-  if (response.status === 404) return undefined;
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  const full = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
-  const scale = size / Math.max(full.width, full.height);
-  let bitmap = full;
-  if (scale < 1) {
-    bitmap = await createImageBitmap(full, {
-      resizeWidth: Math.max(1, Math.round(full.width * scale)),
-      resizeHeight: Math.max(1, Math.round(full.height * scale)),
-      resizeQuality: 'high',
-      colorSpaceConversion: 'none',
-    });
-    full.close();
-  }
-  const texture = new Texture(bitmap);
-  texture.flipY = false;
-  texture.needsUpdate = true;
-  return texture;
-};
 
 export interface FinishTextureEvent {
   finish: string;

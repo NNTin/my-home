@@ -13,7 +13,7 @@ import { FrameGovernor } from '../quality/governor';
 import type { Quality } from '../quality/setting';
 import { inScope, type Scope } from '../scope/scope';
 import { onCanvas } from './canvasEvent';
-import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl } from './Frame';
+import { DPR, FrameLoop, NEAR, PHONE_DPR, useFrameControl, type BeautifulChunk } from './Frame';
 import { FurnitureLayer, type FurnitureHandlers, type FurnitureView } from './FurnitureLayer';
 import { ShellMeshes, type PieceHandlers } from './ShellMeshes';
 
@@ -240,6 +240,9 @@ export interface SceneCanvasProps {
   quality?: Quality;
   onNotice?(message: string): void;
   planColours?: boolean;
+  beautifulChunk?: BeautifulChunk | undefined;
+  textured?: boolean;
+  touchAction?: 'none' | 'pan-y';
   children?: ReactNode;
 }
 
@@ -260,6 +263,9 @@ export function SceneCanvas({
   quality = 'fast',
   onNotice,
   planColours = false,
+  beautifulChunk,
+  textured = true,
+  touchAction = 'none',
   children,
 }: SceneCanvasProps) {
   const look = rigView?.kind === 'section' ? rigView.look : undefined;
@@ -302,7 +308,7 @@ export function SceneCanvas({
         gl.info.autoReset = false;
       }}
       onPointerMissed={(e) => onCanvas(e) && handlers.onSelect(undefined)}
-      style={{ touchAction: 'none' }}
+      style={{ touchAction }}
     >
       <PauseFrames paused={paused} />
       <FrameLoop
@@ -312,6 +318,8 @@ export function SceneCanvas({
         emitters={emitters}
         eye={eye}
         beautiful={quality !== 'fast'}
+        beautifulChunk={beautifulChunk}
+        textured={textured}
         onNotice={onNotice}
       >
         <ShellMeshes

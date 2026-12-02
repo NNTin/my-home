@@ -62,6 +62,10 @@ interface Pending {
   programs: Set<number>;
 }
 
+export type BeautifulChunk = () => Promise<
+  Pick<typeof import('../beautiful/render-beautiful'), 'createAmbientOcclusion'>
+>;
+
 export function FrameLoop({
   governor,
   phone,
@@ -69,6 +73,8 @@ export function FrameLoop({
   emitters,
   eye,
   beautiful,
+  beautifulChunk,
+  textured = true,
   onNotice,
   children,
 }: {
@@ -78,6 +84,8 @@ export function FrameLoop({
   emitters: readonly Emitter[];
   eye: boolean;
   beautiful: boolean;
+  beautifulChunk?: BeautifulChunk | undefined;
+  textured?: boolean;
   onNotice?: ((message: string) => void) | undefined;
   children: ReactNode;
 }) {
@@ -130,6 +138,7 @@ export function FrameLoop({
       },
       finishes: finishSet,
       finishShown(finish, texture) {
+        if (!textured) return;
         finishSet.textures.request(finish);
         if (texture) finishSet.textures.requestCustom(texture);
         governor.setMoving('textures', finishSet.textures.pending > 0);
@@ -145,7 +154,7 @@ export function FrameLoop({
       beautifulReady: () => still.current.ready(),
       drawNow: (tier) => still.current.draw(tier),
     }),
-    [governor, invalidate, finishSet, output, lights],
+    [governor, invalidate, finishSet, output, lights, textured],
   );
 
   const textureNoticed = useRef(false);
@@ -206,11 +215,15 @@ export function FrameLoop({
   const wanted = useRef(beautiful);
   const loadBeautiful = useCallback(() => {
     if (chunk.current !== 'idle' || !wanted.current || !drawn.current) return;
+    if (!beautifulChunk) {
+      chunk.current = 'failed';
+      return;
+    }
     chunk.current = 'loading';
     const load = async () => {
       let createAmbientOcclusion;
       try {
-        ({ createAmbientOcclusion } = await import('../beautiful/render-beautiful'));
+        ({ createAmbientOcclusion } = await beautifulChunk());
       } catch {
         if (life.current?.ended) return;
         chunk.current = 'failed';
@@ -225,7 +238,7 @@ export function FrameLoop({
       invalidate();
     };
     void load();
-  }, [get, output, phone, invalidate]);
+  }, [get, output, phone, invalidate, beautifulChunk]);
   useEffect(() => {
     const scope = createScope();
     life.current = scope;
