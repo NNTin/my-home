@@ -12,6 +12,7 @@ import {
   type Placement,
   type Use,
 } from '@my-home/shared';
+import { viewerScene, type ViewerScene } from '@my-home/shared/viewer';
 import { found, gone } from '../core/errors';
 import { homeStore } from '../db/homes';
 import { noteStore } from '../db/notes';
@@ -56,6 +57,7 @@ export interface HomeReader {
   catalogTypes(homeId: HomeId, filter: CatalogTypeFilter): Promise<Page<CatalogTypeAnswer>>;
   catalogType(homeId: HomeId, typeId: string): Promise<CatalogTypeDetail>;
   search(homeId: HomeId, input: SearchInput): Promise<Page<SearchMatch>>;
+  viewerScene(homeId: HomeId): Promise<ViewerScene>;
 }
 
 interface Loaded {
@@ -471,6 +473,19 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
         }
       }
       return pageOf(matches, input);
+    },
+
+    async viewerScene(homeId) {
+      const home = await load(homeId);
+      return viewerScene({
+        model: home.model,
+        placements: home.placements,
+        openingParams: new Map(
+          home.uses
+            .filter((u) => Object.keys(u.overrides).length > 0)
+            .map((u) => [u.id, u.effective]),
+        ),
+      });
     },
   };
 }

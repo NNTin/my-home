@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalog, HomeSeed } from '@my-home/shared';
+import { VIEWER_CONTRACT, ViewerScene } from '@my-home/shared/viewer';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
@@ -39,6 +40,21 @@ const FORBIDDEN = [
   'sensors',
   'url',
   'thumbnail',
+];
+const NEVER_IN_THE_VIEWER = [
+  'photos',
+  'northBearing',
+  'terrain',
+  'outdoorAreas',
+  'outbuildings',
+  'fences',
+  'source',
+  'note',
+  'homeId',
+  'version',
+  'createdAt',
+  'updatedAt',
+  'textureImageId',
 ];
 
 function keysOf(value: unknown, into = new Set<string>()): Set<string> {
@@ -481,6 +497,40 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     }
   });
 
+  it("gives the viewer's scene: the level modelled inside, its furniture and its openings' parameters", async () => {
+    const scene = valid(ViewerScene, await read((r) => r.viewerScene(undefined)));
+    expect(scene.contract).toBe(VIEWER_CONTRACT);
+    expect(scene.home.level).toMatchObject({ id: 'souterrain', elevation: -2.6, height: 2.35 });
+    expect(scene.home.rooms.map((r) => r.id)).toContain(KITCHEN);
+    expect(scene.home.rooms).toHaveLength(8);
+    expect(scene.home.stairs).toHaveLength(1);
+    expect(scene.home.stairLevels).toEqual([{ id: 'ground-floor', elevation: 0 }]);
+
+    const fridge = scene.placements.find((p) => p.id === FRIDGE)!;
+    expect(fridge).toMatchObject({ typeId: 'appliance.fridge-freezer', roomId: KITCHEN });
+    expect(scene.placements.length).toBeGreaterThan(20);
+    expect(scene.placements.length).toBeLessThan(seed.placements.length);
+    expect(scene.placements.filter((p) => catalog.get(p.typeId)?.kind === 'outdoor')).toEqual([]);
+    expect(scene.placements.filter((p) => p.id.startsWith('ground-floor'))).toEqual([]);
+
+    const openings = new Set(scene.home.openings.map((o) => o.id));
+    const overridden = seed.openingOverrides.filter((o) => openings.has(o.useId));
+    expect(overridden.length).toBeGreaterThan(0);
+    expect(scene.openingOverrides.map((o) => o.useId).sort()).toEqual(
+      overridden.map((o) => o.useId).sort(),
+    );
+    const door = overridden.find((o) => o.useId === 'door-souterrain-corridor-bath-room')!;
+    const effective = scene.openingOverrides.find((o) => o.useId === door.useId)!.params;
+    expect(effective).toMatchObject(door.params);
+    expect(Object.keys(effective).length).toBeGreaterThan(Object.keys(door.params).length);
+
+    const keys = keysOf(scene);
+    expect(NEVER_IN_THE_VIEWER.filter((key) => keys.has(key))).toEqual([]);
+    expect(JSON.stringify(scene)).not.toMatch(/https?:\/\//);
+    expect(await read((r) => r.viewerScene('home'))).toEqual(scene);
+    expect(await problem((r) => r.viewerScene('no-such-home'))).toMatchObject({ kind: 'gone' });
+  });
+
   it('leaves out a removed placement', async () => {
     const before = await read((r) => r.overview(undefined));
     const row = await ownPlacement();
@@ -525,6 +575,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
       (r: HomeReader) => r.catalogTypes(undefined, {}),
       (r: HomeReader) => r.catalogType(undefined, 'furniture.bed'),
       (r: HomeReader) => r.search(undefined, { query: 'door' }),
+      (r: HomeReader) => r.viewerScene(undefined),
     ];
     for (const run of calls) await read(run);
     expect(await count()).toEqual(before);

@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./access": "./src/access/index.ts",
     "./access-status": "./src/access/status.ts",
-    "./finish-listing": "./src/finishes/listing.ts"
+    "./finish-listing": "./src/finishes/listing.ts",
+    "./viewer": "./src/viewer/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

@@ -5,7 +5,8 @@ about the home: its levels, apartments, rooms, walls, windows, doors, furniture,
 reads. The design, with what comes later, is [design/mcp.md](design/mcp.md); this page is what is built.
 
 A viewer of the apartment inside the chat (an MCP App) is designed in
-[design/mcp-app-viewer.md](design/mcp-app-viewer.md); none of it is built.
+[design/mcp-app-viewer.md](design/mcp-app-viewer.md). Of it, the scene the viewer will load is built
+(`@my-home/shared/viewer`, `HomeReader.viewerScene`); no tool answers it yet, so nothing of it reaches a client.
 
 ## The endpoint
 
@@ -188,6 +189,7 @@ or removed field, a changed meaning and a renamed tool are new tools.
 | Folder                          | Holds                                                                   |
 | ------------------------------- | ----------------------------------------------------------------------- |
 | `packages/shared/src/access`    | the scopes and the access api's shapes (entry `@my-home/shared/access`) |
+| `packages/shared/src/viewer`    | the viewer's scene and its reduction (entry `@my-home/shared/viewer`)   |
 | `apps/api/src/read`             | `HomeReader`, the read model: one snapshot per call, no MCP types       |
 | `apps/api/src/db/access.ts`     | the access store: clients, grants, tokens, codes, the purge             |
 | `apps/api/src/routes/oauth.ts`  | the authorization server; `client-document.ts` is the guarded fetch     |

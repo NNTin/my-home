@@ -2,8 +2,9 @@
 
 An interactive 3D viewer of the apartment that an AI client shows inside the conversation, delivered by the
 MCP server as an **MCP App**. "Show me the kitchen" opens the viewer focused on the kitchen. This is the
-design; nothing of it is built. Everything marked **default** is a proposal the implementation may refine, and
-§ 19 lists the defaults the owner should confirm. The external documentation was read on 2026-12-02 (§ 20).
+design; it is built in the order of § 16, and [../mcp.md](../mcp.md) says how far. Everything marked
+**default** is a proposal the implementation may refine, and § 19 lists the defaults the owner should confirm.
+The external documentation was read on 2026-12-02 (§ 20).
 
 ## 1. Goal and the answers in short
 
@@ -290,34 +291,47 @@ Rules of the view:
 `get_viewer_scene` answers one strict object, `ViewerScene`, defined in a new entry `@my-home/shared/viewer`
 (not in the index: only the app and the api read it).
 
-| Field              | Holds                                                                                                                                                                                                                                               |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`         | `1`. A view that reads a number it does not know says "This viewer is out of date: ask for the home again" and draws nothing.                                                                                                                       |
-| `home`             | The home model **reduced to the level that is modelled inside**: that level, its apartment, rooms, walls, openings, ceilings and stairs, and the building's outline. Values only: every `source`, `photos` and `note` of the provenance is removed. |
-| `placements`       | The furniture and fixtures on that level, as the web reads them: type, position, rotation, parameters. No draft state, no history, no author.                                                                                                       |
-| `openingOverrides` | The effective parameters of the level's windows and doors.                                                                                                                                                                                          |
+| Field              | Holds                                                                                                                                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`         | `1`. A view that reads a number it does not know says "This viewer is out of date: ask for the home again" and draws nothing.                                                                                                    |
+| `home`             | The home **reduced to the level that is modelled inside**: that level, its apartment, rooms, walls, openings, ceilings and stairs, and the building's outline and facade finish. Plain numbers: no `source`, `photos` or `note`. |
+| `placements`       | The furniture and fixtures on that level **that stand inside the building's outline**, as the web reads them: type, name, room, position, rotation, mounting, elevation, parameters. No draft state, no history, no author.      |
+| `openingOverrides` | The effective parameters of those of the level's windows and doors that have an override. An opening without one is drawn from its type's defaults, as in the web.                                                               |
 
-- **The view runs the same builder** (`buildHome`, then `apartmentFocus`) on it, so the picture is the web's by
-  construction. The reduced model keeps the keys the model's schema requires; the site's lists are empty. The
-  function that reduces it (`viewerHome`) is pure and lives beside the schema.
+- **The scene has a schema of its own, not the home model's.** The stored model wraps every number in its
+  provenance (`{ value, source, note }`), and its schema requires that wrapper, a terrain and a roof thickness.
+  `ViewerHome` holds plain numbers and has no key for what the view must not get: there is no `terrain`,
+  `outdoorAreas`, `outbuildings`, `fences`, `roof`, `northBearing` or `source` to leave empty. A finish is its
+  id, tint and rotation: the texture of the image store (`textureImageId`, `textureMetres`) is dropped, from the
+  finishes and from the parameters of pieces and openings.
+- **The view runs the same builder** (`buildHome`, then `apartmentFocus`). `viewerModel`, beside the schema,
+  turns a `ViewerHome` back into the home model's type for it: the site's lists empty, and a placeholder
+  provenance that nothing reads. A test builds the real home both ways: the level's walls, wall faces,
+  skirting, door linings, openings, ceilings, floors, slab and stair, and the Apartment focus cut, are equal
+  to those from the whole model. So the picture is the web's by construction.
 - **Removed on the server, not hidden in the view:** the terrain, outdoor areas, outbuildings, fences, the
-  other levels with what is on them, `northBearing`, and all provenance. The view has no compass, so it needs
-  no north.
+  roof, the other levels with what is on them, `northBearing`, and all provenance. The view has no compass, so
+  it needs no north. The functions that reduce (`viewerHome`, `viewerScene`) are pure and live beside the
+  schema; they build the answer from named fields, never by copying the stored model.
+- **The garden's pieces are on the same level as the apartment** (the patio is level with it), so the level
+  alone does not separate them. A placement is kept when its position is inside the building's outline. On
+  the real home that keeps 54 of 85 placements, all furniture and fixtures, and none of the catalogue's
+  outdoor kind.
 - **The stairs of the level stay.** The stair in the stair hall belongs to the apartment, and the web's
   Apartment focus draws it (`apartmentFocus` leaves the scene's stairs as they are). It names the level it
-  leads to, which is not in the reduced model: `viewerHome` keeps of that level only what the builder reads
-  for the stair (its id and elevation), with no room, wall or opening. A stair that starts on another level
-  is removed.
-- **Size:** today about 50 to 70 kB of JSON (an estimate from the parts of `home.json` and the seed that
-  remain). It passes through the host once per view and never enters the model's context.
+  leads to, which is not in the scene: `stairLevels` holds of that level only what the builder reads for the
+  stair (its id and elevation), with no room, wall or opening. A stair that starts on another level is
+  removed.
+- **Size:** 23.7 kB of JSON for the real home and seed (measured; the first estimate was 50 to 70 kB, with the
+  provenance still in it). It passes through the host once per view and never enters the model's context.
 - **An old view with a newer home.** Hosts cache the HTML, so a view can be older than the catalogue in the
   api. A placement whose type the view does not know is left out, and the view says "n items are not shown:
   this viewer is older than the home". A change of `ViewerScene` follows the contract's rules
   ([../mcp.md](../mcp.md#the-contract)): fields are added, never renamed; a break is `contract: 2` and a new
-  resource address.
+  resource address. The view reads the number first, with `ViewerContract`, before it parses the rest.
 
 The alternative, the scene inside `show_home`'s own answer, is rejected: in `structuredContent` the model
-would read some 60 kB per call, and in `_meta` every call would carry it again whether or not a view needs it.
+would read some 24 kB per call, and in `_meta` every call would carry it again whether or not a view needs it.
 It stays the fallback for a host that cannot call tools from the view (§ 17).
 
 ## 7. Authentication inside the iframe
@@ -480,8 +494,9 @@ Enforced by construction and by tests:
 
 - `ViewerScene` is a strict schema; `viewerHome` builds it from named fields, never by copying the stored
   model.
-- The forbidden-key test runs on both new tools, with more keys: `photos`, `northBearing`, `terrain`,
-  `outdoorAreas`, `outbuildings`, `fences`, `source`.
+- The forbidden-key test runs on the scene and on both new tools, with more keys: `photos`, `northBearing`,
+  `terrain`, `outdoorAreas`, `outbuildings`, `fences`, `source`, `note`, `textureImageId`. The scene's test
+  also fails on the id or name of anything of the site or of another level.
 - The built HTML is scanned: no `http:` or `https:` address but the XML namespaces, no `fetch(`, `XMLHttpRequest`,
   `WebSocket`, `EventSource` or `sendBeacon` call outside the bridge's own file, no storage call.
 
@@ -713,9 +728,11 @@ from the view's update in the browser part and passes it to `capture_current_vie
 Offline, in CI (`check`, `test-postgres`). Locally only the touched test files and `tsc` of the touched
 package.
 
-- **Shared:** `viewerHome` on the real `home.json`: the level modelled inside, nothing of the site, no
-  provenance, valid against `ViewerScene`, and `buildHome` accepts it. The stair of the stair hall is in it and is
-  built as in the web's cutaway: the scene's stairs from the reduced model equal those from the whole model.
+- **Shared:** `viewerHome` and `viewerScene` on the real `home.json` and seed: the level modelled inside,
+  nothing of the site, no provenance, valid against `ViewerScene`, no piece of the garden; `viewerModel` of
+  it reduces again to the same home.
+- **Web, on the reduced model** (`views/viewerModel.test.ts`): `buildHome` accepts it, and the level, its
+  stair and the Apartment focus cut equal those built from the whole model.
 - **Api:**
   - the tool golden and the resource golden; `tools/list` with `MCP_APP_ENABLED=false` is today's;
   - `resources/read`: the type, the `_meta`, 401 without a token, an unknown address;
@@ -767,8 +784,8 @@ What only real clients can show is in § 17.
 
 One worker, sequential pull requests, each green in CI on its own:
 
-1. **The scene:** `@my-home/shared/viewer` (`ViewerScene`, `viewerHome`), `HomeReader.viewerScene`, their
-   tests and the privacy scan. Nothing reaches a client yet.
+1. **The scene:** `@my-home/shared/viewer` (`ViewerScene`, `viewerHome`, `viewerScene`, `viewerModel`),
+   `HomeReader.viewerScene`, their tests and the privacy scan. Nothing reaches a client yet.
 2. **The refactorings, no pixel changed:** the drawing component out of `Scene.tsx`, Focus room's function
    into `placements`, the room chip as a component, and the cutaway's files moved if the layer rules ask for
    it. Proof: the goldens and `visual-diff`.
