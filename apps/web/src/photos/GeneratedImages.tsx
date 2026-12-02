@@ -12,8 +12,11 @@ const when = (iso: string) =>
 export function GeneratedBadge({ image }: { image: GeneratedImage }) {
   return (
     <span className={`generated-badge ${image.status}`} title={generatedLabel(image)}>
-      {image.status === 'approved' ? '✓ ' : ''}
-      {shortMark(image)} · {kindLabel(image.kind)}
+      <b>
+        {image.status === 'approved' ? '✓ ' : ''}
+        {shortMark(image)}
+      </b>
+      <span>{kindLabel(image.kind)}</span>
     </span>
   );
 }

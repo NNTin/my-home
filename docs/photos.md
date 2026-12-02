@@ -365,7 +365,7 @@ camera marker, answers no request and is not in the photo lists. The design is
 - **Filters:** "AI generated" (photos and generated images, only generated images, only photos) and "Kind"
   appear once the home has a generated image. A level, room, tag, request or date filter keeps the images made
   from the photos it keeps.
-- **Details:** the image, who made it, its kind and status, its sources (each opens that photo or image; a source
+- **Details** open in that list, above its tiles: the image, who made it, its kind and status, its sources (each opens that photo or image; a source
   in the trash or purged is named as such), its id, template, model and prompt, and for a texture a three-by-three
   tiling. A photo's details list the images generated from it.
 - **Approve, Reject, Delete** are the owner's: the api refuses an agent and the panel shows why. A deleted image

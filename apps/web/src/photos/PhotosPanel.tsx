@@ -528,16 +528,6 @@ export function PhotosPanel({
               onSelect={select}
             />
           )}
-          {selectedGenerated && (
-            <GeneratedDetail
-              key={selectedGenerated.id}
-              image={selectedGenerated}
-              photos={photos.photos}
-              generated={generated}
-              onSelect={select}
-              onClose={() => onSelect(undefined)}
-            />
-          )}
 
           {photos.photos.some((p) => p.sensors?.source === 'sensor') && (
             <p className="note">In the 3D view, a ring around a camera marks a measured heading.</p>
@@ -568,6 +558,16 @@ export function PhotosPanel({
           {generated.images.length > 0 && filters.ai !== 'none' && (
             <section className="generated-images" aria-label="Generated images">
               <h2>Generated images ({shownGenerated.length})</h2>
+              {selectedGenerated && (
+                <GeneratedDetail
+                  key={selectedGenerated.id}
+                  image={selectedGenerated}
+                  photos={photos.photos}
+                  generated={generated}
+                  onSelect={select}
+                  onClose={() => onSelect(undefined)}
+                />
+              )}
               {shownGenerated.length === 0 ? (
                 <p className="note">No generated image matches the filters.</p>
               ) : (

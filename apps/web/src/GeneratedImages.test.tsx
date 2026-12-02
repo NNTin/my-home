@@ -66,8 +66,10 @@ async function openGallery(options: Parameters<typeof fakeApi>[0] = {}) {
   await panel.findByRole('region', { name: 'Generated images' });
   return { api, panel };
 }
-const generatedTiles = (panel: ReturnType<typeof within>) =>
-  within(panel.getByRole('region', { name: 'Generated images' })).getAllByRole('img');
+const generatedTiles = (panel: ReturnType<typeof within>): HTMLElement[] => {
+  const list: HTMLElement = panel.getByRole('region', { name: 'Generated images' });
+  return [...list.querySelectorAll<HTMLImageElement>(':scope > .thumbnails img')];
+};
 const details = (panel: ReturnType<typeof within>) =>
   within(panel.getByRole('group', { name: 'Generated image details' }));
 
