@@ -21,7 +21,10 @@ view captures itself at the asked size, it asked the host for the scene only, te
 the frame made no request, and nothing logged an error (a blocked request is one).
 Captures: capture_top_down answers a PNG of the stated size under its cap and within its time, its pixels
 vary, the same call draws the same bytes, the labels are written in (a font is there), and a room's picture
-covers that room's rectangle.
+covers that room's rectangle. Where the 3D pictures are offered (a render service runs), capture_current_view,
+capture_multiple_angles, capture_selected_object and the plan's style "render" answer JPEGs of the stated
+size that are not empty and differ, within their times, which it prints; with MCP_RENDER=required an
+environment that does not offer them fails.
 Read-only: it calls read tools only; the key is revoked at the end, also when a step fails.
 Exit 0 when every check passes, 1 when one fails or on an error, 2 usage.
 USAGE

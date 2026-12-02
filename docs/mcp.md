@@ -133,6 +133,16 @@ conversation. A client without the extension ignores it and gets the tools' text
 
 | `capture_top_down` | `homeId?`, `roomId?`, `labels?`, `width?` | a picture: the drawn plan of the apartment or of one room, and what the picture covers |
 
+Where a render service runs (`RENDER_URL`), `capture_top_down` also takes `style` and three tools more answer
+pictures of the 3D model:
+
+| Tool                      | Input                                        | Answers                                                                        |
+| ------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `capture_top_down`        | as above, and `style?` (`drawing`, `render`) | with `render`, the 3D model from straight above instead of the drawing         |
+| `capture_current_view`    | `homeId?`, `camera?`, `roomId?`, `width?`    | one picture from the camera the viewer stated, or of the apartment or one room |
+| `capture_multiple_angles` | `homeId?`, `roomId?`, `angles?` (2 to 4)     | one picture per corner, 640 × 480, the walls towards each camera lowered       |
+| `capture_selected_object` | `homeId?`, `useId`, `width?`                 | a close-up of one piece: furniture, a fixture, a window or a door              |
+
 - **`show_home` is the one tool with a UI:** its descriptor carries `_meta.ui.resourceUri`,
   `ui://my-home/viewer/v1.html`. `roomId` is an id; an unknown one is `not-found`, a room of a level that is
   not modelled inside is `invalid`.
@@ -155,11 +165,28 @@ conversation. A client without the extension ignores it and gets the tools' text
   the rectangle of the plan it covers, so a position another tool answered can be found in it.
   `structuredContent` holds no image data. `width` is the long side (512, 768 or 1024); an image is 300 kB
   at most and nothing but pixels (no metadata). It needs no viewer and no browser. Nothing is stored.
-- **Limits per grant:** `capture_top_down` 30 calls a minute, counted in the api's memory. Over it, the
-  answer is an error with the code `limited`, a sentence and `retryAfterSeconds`. A picture too large to
-  answer is `unavailable`. Both codes are additions to `not-found` and `invalid`.
+- **The 3D pictures are renders of the model, never photos,** made by the render service (`apps/render`): a
+  headless Chromium with software rendering that runs the same `viewer.html`, with the host page playing the
+  host, and asks the view for its capture (`my-home/capture`). The api sends the viewer and the host page of
+  its own commit with the scene and the shots, so the picture is of the commit that answers. An answer is the
+  JPEGs as MCP `image` content, then the JSON: per image its label, its size and the camera it was taken from
+  (rounded to 0.01 m). `camera` is the one the viewer stated in the model's context; one far from the
+  apartment or with a fov outside 5° to 90° is `invalid`. `useId` is a use id of the apartment the viewer
+  shows; another is `invalid`. A picture over 300 kB is encoded again at a lower quality. Nothing is stored.
+- **The render service reaches nothing and is reached by the api only:** no route at the edge, no credential,
+  no database, and a network policy that lets in the api's pods and lets nothing out. Its page is offline. One
+  capture runs at a time, three wait, a fourth is refused; a capture ends after 20 seconds. It keeps the
+  browser, and the page while the viewer and the scene are the same, for five minutes without a call, so a
+  second picture does not draw the first frame again; then it closes both. A view that reports a problem,
+  logs an error or asks for the network gives no picture.
+- **Limits per grant:** `capture_top_down` as a drawing 30 calls a minute; the 3D pictures together (the
+  three tools and the plan's `render` style) 6 a minute and 60 an hour. Counted in the api's memory. Over it,
+  the answer is an error with the code `limited`, a sentence and `retryAfterSeconds`. A picture too large to
+  answer, a full queue and a render service that fails or does not answer are `unavailable`. Both codes are
+  additions to `not-found` and `invalid`.
 - **Off,** the tool list, the capabilities and the instructions are those without the app, and `resources/*`
-  are unknown methods. **Without the viewer's file,** `capture_top_down` is offered alone.
+  are unknown methods. **Without the viewer's file,** `capture_top_down` is offered alone, as a drawing.
+  **Without `RENDER_URL`,** the three 3D tools and the plan's `style` are not offered.
 - **A client's hints are not read.** A tool call's `_meta` (a user agent, a locale, a coarse location of the
   user) is not used, logged or stored; a test sends such a call and looks for it.
 - **The view tells the model what it shows** (`ui/update-model-context`): one line and the same as structure,
@@ -218,7 +245,8 @@ method on `/api/mcp` answers the api's 401 or 405 and never the login's 302, the
 `initialize`, the tool list against the golden of the commit, `get_home`, and the key it made is revoked and
 then refused. Where the app is on, the tool list is both goldens, and `resources/read`, `show_home` and
 `get_viewer_scene` answer; the `staging-checks` job sets `MCP_APP: required`, so an environment that lost the
-app (the setting, or the viewer in the api image) fails the check.
+app (the setting, or the viewer in the api image) fails the check. With `MCP_RENDER: required`, which the
+job sets too, a list without the 3D pictures fails.
 
 The staging check `mcp-app` is `mcp-app-smoke.sh staging`: the viewer itself in headless Chromium, in a frame
 that plays an AI client's host (`apps/web/src/mcp-app/host/host.js`, the host page: a sandboxed frame on an
@@ -227,7 +255,10 @@ gives the view the input and result of a real `show_home` for the kitchen and pa
 the environment. It passes when the picture settles on the kitchen, a room button moves it and tells the
 model, and the frame made no request, at a desktop's and a phone's size. Its captures part calls
 `capture_top_down`: the image decodes at the stated size, is under its cap and within its time, its pixels
-vary, the same call draws the same bytes, and the labels are written in (the api image has a font).
+vary, the same call draws the same bytes, and the labels are written in (the api image has a font). Where
+the 3D pictures are offered it calls each of them: JPEGs of the stated size that are not empty and differ,
+four angles in one answer, a close-up, the model from above, and it prints how long each took (the first
+within 20 s, one more within 8 s, four angles within 15 s).
 `mcp-app-host.sh <env> [--room Kitchen]` writes the same host page as one HTML file for a person to open in a
 browser: no AI client, no key in the page. The key is revoked also when a step fails or the check ends early. No skill script deletes
 anything on an environment: the revoked row stays in AI access until the api purges it
@@ -253,7 +284,9 @@ write. By construction:
 The tool list (names, titles, descriptions, schemas, annotations, scopes) is the golden file
 `apps/api/test/__golden__/mcp-tools.json`, refreshed by `pnpm goldens:update`. The app's two tools, with their
 `_meta`, and `capture_top_down` are `mcp-app-tools.json` beside it, and `resources/list` is
-`mcp-resources.json`: an environment with the app off lists the first golden alone. The plan's shapes for the
+`mcp-resources.json`: an environment with the app off lists the first golden alone. With a render service,
+`capture_top_down` with its `style` and the three 3D tools are `mcp-render-tools.json`, in place of the
+second golden's `capture_top_down`. The plan's shapes for the
 real home are the golden `plan-drawing.json` (JSON, not an image: no image is committed). A contract change shows in a
 pull request's diff. A new optional input, a new output field and a new tool are changes in place; a renamed
 or removed field, a changed meaning and a renamed tool are new tools.

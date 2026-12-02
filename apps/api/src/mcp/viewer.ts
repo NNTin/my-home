@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { viewerFiles } from '../paths';
+import { hostPageFiles, viewerFiles } from '../paths';
 
 export const VIEWER_URI = 'ui://my-home/viewer/v1.html';
 export const VIEWER_MIME_TYPE = 'text/html;profile=mcp-app';
@@ -23,3 +23,5 @@ export function readViewer(files: readonly string[] = viewerFiles): string | und
   const file = files.find((candidate) => existsSync(candidate));
   return file === undefined ? undefined : readFileSync(file, 'utf8');
 }
+
+export const readHostPage = (files: readonly string[] = hostPageFiles) => readViewer(files);

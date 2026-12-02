@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": ["images", "database", "release", "rollout", "api", "web"],
+  "required": ["images", "database", "release", "rollout", "api", "render", "web"],
   "$defs": {
     "image": {
       "type": "object",
@@ -20,8 +20,12 @@
     "images": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["api", "web"],
-      "properties": { "api": { "$ref": "#/$defs/image" }, "web": { "$ref": "#/$defs/image" } }
+      "required": ["api", "web", "render"],
+      "properties": {
+        "api": { "$ref": "#/$defs/image" },
+        "web": { "$ref": "#/$defs/image" },
+        "render": { "$ref": "#/$defs/image" }
+      }
     },
     "imagePullSecrets": { "type": "array", "items": { "type": "object", "required": ["name"] } },
     "environment": { "enum": ["", "staging", "production"] },
@@ -109,6 +113,23 @@
                 }
               }
             }
+          }
+        },
+        "resources": { "$ref": "#/$defs/resources" }
+      }
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["staging", "production"],
+          "properties": {
+            "staging": { "type": "boolean" },
+            "production": { "type": "boolean" }
           }
         },
         "resources": { "$ref": "#/$defs/resources" }

@@ -57,6 +57,10 @@ export default tseslint.config(
     plugins: { hud },
     rules: { 'hud/no-style-colour': 'error' },
   },
+  {
+    files: ['apps/render/src/page.mjs'],
+    languageOptions: { globals: { window: 'readonly', document: 'readonly' } },
+  },
   ...Object.entries(PAGE_GLOBALS).map(([file, names]) => ({
     files: [`.claude/skills/*/scripts/${file}`],
     languageOptions: { globals: Object.fromEntries(names.map((name) => [name, 'readonly'])) },

@@ -1,4 +1,5 @@
 import type { ScopeName } from '@my-home/shared/access';
+import type { Captured, CaptureRequest, ViewerScene } from '@my-home/shared/viewer';
 import { z } from 'zod';
 import type { Config } from '../core/config';
 import { HttpProblem } from '../core/errors';
@@ -10,10 +11,15 @@ export interface ToolUi {
   visibility?: ('model' | 'app')[];
 }
 
+export interface Renderer {
+  shots(scene: ViewerScene, shots: CaptureRequest[]): Promise<Captured[]>;
+}
+
 export interface ToolContext {
   reader: HomeReader;
   caller: Principal;
   environment: Pick<Config, 'environmentName' | 'commit'>;
+  renderer?: Renderer | undefined;
 }
 
 export interface ToolImage {
@@ -49,7 +55,7 @@ export interface Tool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.Z
   input: I;
   output: O;
   ui?: ToolUi;
-  limit?: ToolLimit;
+  limit?: ToolLimit | ((input: z.output<I>) => ToolLimit);
   run(
     context: ToolContext,
     input: z.output<I>,
@@ -181,7 +187,8 @@ export function createRegistry(tools: readonly Tool[]) {
       const input = tool.input.safeParse(args ?? {});
       if (!input.success) return toolError('invalid', describeIssue(input.error));
       if (tool.limit && limits) {
-        const wait = limits.take(context.caller.grantId, tool.limit);
+        const limit = typeof tool.limit === 'function' ? tool.limit(input.data) : tool.limit;
+        const wait = limits.take(context.caller.grantId, limit);
         if (wait > 0) {
           return toolError('limited', `Too many calls: try again in ${wait} seconds`, {
             retryAfterSeconds: wait,

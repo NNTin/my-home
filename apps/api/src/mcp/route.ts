@@ -8,17 +8,20 @@ import type { Db } from '../db/types';
 import { readHome } from '../read/home-reader';
 import { accessOptions, type AccessConfig } from '../routes/access';
 import { publicPath } from '../routes/public-path';
-import { createRegistry, type Tool } from './registry';
+import { createRegistry, type Renderer, type Tool } from './registry';
+import { createRenderer } from './render';
 import { mcpServer } from './server';
 import { createLimits } from './limits';
-import { APP_TOOLS, CAPTURE_TOOLS, TOOLS } from './tools';
-import { readViewer } from './viewer';
+import { APP_TOOLS, CAPTURE_TOOLS, RENDER_TOOLS, TOOLS } from './tools';
+import { readHostPage, readViewer } from './viewer';
 
-export type McpConfig = AccessConfig & Pick<Config, 'environmentName' | 'commit' | 'mcpAppEnabled'>;
+export type McpConfig = AccessConfig &
+  Pick<Config, 'environmentName' | 'commit' | 'mcpAppEnabled' | 'renderUrl'>;
 
 export interface McpDeps {
   tools?: readonly Tool[];
   viewer?: () => string | undefined;
+  renderer?: (viewer: string) => Renderer | undefined;
   now?: () => Date;
   toolFailed?: (tool: string, error: unknown) => void;
 }
@@ -45,10 +48,17 @@ export const mcpRoutes =
     if (config.mcpAppEnabled && viewer === undefined) {
       app.log.warn('The MCP App is on but its viewer is not built: show_home is not offered');
     }
+    const rendered = (html: string): Renderer | undefined => {
+      const host = readHostPage();
+      return config.renderUrl === undefined || host === undefined
+        ? undefined
+        : createRenderer({ url: config.renderUrl, viewer: html, host });
+    };
+    const renderer = viewer === undefined ? undefined : (deps.renderer ?? rendered)(viewer);
     const registry = createRegistry([
       ...(deps.tools ?? TOOLS),
       ...(viewer === undefined ? [] : APP_TOOLS),
-      ...(config.mcpAppEnabled ? CAPTURE_TOOLS : []),
+      ...(!config.mcpAppEnabled ? [] : renderer ? RENDER_TOOLS : CAPTURE_TOOLS),
     ]);
     const limits = createLimits(deps.now);
     const store = accessStore(db, accessOptions(config, deps.now));
@@ -110,7 +120,7 @@ export const mcpRoutes =
         viewer,
         call: (name, args) =>
           readHome(db, { retentionDays: config.userdataTrashRetentionDays }, (reader) =>
-            registry.call(name, args, { reader, caller, environment: config }, limits),
+            registry.call(name, args, { reader, caller, environment: config, renderer }, limits),
           ),
         failed: (tool, error) => {
           request.log.error({ err: error, tool }, 'an MCP tool failed');

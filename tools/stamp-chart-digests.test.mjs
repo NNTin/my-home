@@ -11,7 +11,7 @@ describe('stamp-chart-digests.py', () => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(
       result.stdout,
-      /^Usage: stamp-chart-digests\.py API_DIGEST WEB_DIGEST \[VALUES_FILE\]$/m,
+      /^Usage: stamp-chart-digests\.py API_DIGEST WEB_DIGEST RENDER_DIGEST \[VALUES_FILE\]$/m,
     );
   });
 });

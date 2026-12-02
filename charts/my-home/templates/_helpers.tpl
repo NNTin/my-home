@@ -14,6 +14,9 @@ app.kubernetes.io/component: {{ .component }}
 {{- if not $image.digest }}{{ fail (printf "images.%s.digest is required: charts deploy only stamped image digests" .role) }}{{ end -}}
 {{ printf "%s@%s" $image.repository $image.digest | quote }}
 {{- end }}
+{{- define "my-home.render" -}}
+{{- with .Values.environment }}{{ if index $.Values.render.enabled . }}true{{ end }}{{ end -}}
+{{- end }}
 {{- define "my-home.security" -}}
 allowPrivilegeEscalation: false
 readOnlyRootFilesystem: true
@@ -44,6 +47,10 @@ capabilities:
   value: {{ index $.Values.api.mcp.enabled . | quote }}
 - name: MCP_APP_ENABLED
   value: {{ index $.Values.api.mcp.app.enabled . | quote }}
+{{- end }}
+{{- if include "my-home.render" . }}
+- name: RENDER_URL
+  value: "http://{{ .Release.Name }}-render:3100"
 {{- end }}
 - name: DATABASE_URL
   valueFrom:

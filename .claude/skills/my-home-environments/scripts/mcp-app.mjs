@@ -46,7 +46,17 @@ export async function readApp(client, roomName) {
     );
   const input = room ? { roomId: room.id } : {};
   const result = room ? await client.callTool({ name: show.name, arguments: input }) : whole;
-  return { tool: show.name, uri, appOnly, resource, rooms, room, input, result };
+  return {
+    tool: show.name,
+    tools: tools.map((tool) => tool.name),
+    uri,
+    appOnly,
+    resource,
+    rooms,
+    room,
+    input,
+    result,
+  };
 }
 
 const inScript = (code) => code.replaceAll(/<\/(script)/gi, '<\\/$1');

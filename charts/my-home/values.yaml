@@ -5,6 +5,9 @@ images:
   web:
     repository: ghcr.io/nntin/my-home-web
     digest: ''
+  render:
+    repository: ghcr.io/nntin/my-home-render
+    digest: ''
 imagePullSecrets: []
 environment: ''
 database:
@@ -38,6 +41,13 @@ api:
   resources:
     requests: { cpu: 25m, memory: 96Mi }
     limits: { cpu: 500m, memory: 512Mi }
+render:
+  enabled:
+    staging: true
+    production: false
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { cpu: '2', memory: 1536Mi }
 web:
   replicas: 1
   resources:

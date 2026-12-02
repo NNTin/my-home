@@ -1,12 +1,12 @@
 import type { RootState } from '@react-three/fiber';
 import type { Captured, CaptureRequest, ViewerCamera } from '@my-home/shared/viewer';
-import type { Object3D, PerspectiveCamera } from 'three';
+import type { Object3D, PerspectiveCamera, Vector3 } from 'three';
 import type { FrameControl } from '../scene/Frame';
 
 const JPEG_QUALITY = 0.85;
 const PREFIX = 'data:image/jpeg;base64,';
 
-type Drawn = Pick<RootState, 'gl' | 'scene' | 'camera' | 'size' | 'controls'>;
+type Drawn = Pick<RootState, 'gl' | 'scene' | 'camera' | 'size' | 'controls' | 'invalidate'>;
 
 export function cameraOf(
   state: Pick<RootState, 'camera' | 'controls'>,
@@ -22,11 +22,14 @@ export function cameraOf(
   };
 }
 
+export type NearOf = (position: readonly [number, number, number]) => number;
+
 export function captureView(
   state: Drawn,
-  frame: Pick<FrameControl, 'drawNow' | 'governor'>,
+  frame: Pick<FrameControl, 'drawNow'>,
   request: CaptureRequest,
   shown: ViewerCamera,
+  nearOf?: NearOf,
 ): Captured {
   const { gl, scene, size } = state;
   const camera = state.camera as PerspectiveCamera;
@@ -36,8 +39,11 @@ export function captureView(
     quaternion: camera.quaternion.clone(),
     fov: camera.fov,
     aspect: camera.aspect,
+    near: camera.near,
   };
   const taken = request.camera ?? shown;
+  const orbit = (state.controls as { target?: Vector3; update?(): unknown } | null) ?? undefined;
+  const aimed = orbit?.target?.clone();
   const hidden: Object3D[] = [];
   scene.traverse((object) => {
     if (object.userData.overlay !== true || !object.visible) return;
@@ -49,9 +55,11 @@ export function captureView(
     gl.setPixelRatio(1);
     gl.setSize(request.width, request.height, false);
     camera.position.set(...taken.position);
+    orbit?.target?.set(...taken.target);
     camera.lookAt(...taken.target);
     camera.fov = taken.fov;
     camera.aspect = request.width / request.height;
+    if (nearOf) camera.near = nearOf(taken.position);
     camera.updateProjectionMatrix();
     frame.drawNow('fast');
     url = gl.domElement.toDataURL('image/jpeg', JPEG_QUALITY);
@@ -60,11 +68,13 @@ export function captureView(
     gl.setPixelRatio(ratio);
     gl.setSize(size.width, size.height, false);
     camera.position.copy(kept.position);
+    if (aimed) orbit?.target?.copy(aimed);
     camera.quaternion.copy(kept.quaternion);
     camera.fov = kept.fov;
     camera.aspect = kept.aspect;
+    camera.near = kept.near;
     camera.updateProjectionMatrix();
-    frame.drawNow(frame.governor.shownTier);
+    state.invalidate();
   }
   if (!url.startsWith(PREFIX) || url.length <= PREFIX.length)
     throw new Error('The canvas gave no picture');

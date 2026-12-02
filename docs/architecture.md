@@ -62,6 +62,10 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
 
+`apps/render` is the render service of the MCP App's 3D pictures (`docs/mcp.md`): three files of plain
+JavaScript without a layer, which import no package of this repository. The viewer it runs comes with each
+request from the api.
+
 ## Lazy entries
 
 These modules are loaded with `import()`, and each is the entry of a chunk of its own (`docs/views.md`,

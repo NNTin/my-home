@@ -26,7 +26,8 @@ home:read (POST /api/access/keys), caches it beside the site token (0600) and se
            (apps/api/test/__golden__/mcp-tools.json of this checkout, or FILE), get_home answers, and the
            key is revoked and then refused. Where the MCP App is on, tools/list equals that golden and
            mcp-app-tools.json beside it, and resources/read, show_home and get_viewer_scene answer; with
-           MCP_APP=required a tool list without the app fails. The key is revoked also when a step fails or the check
+           MCP_APP=required a tool list without the app fails, and with MCP_RENDER=required one without the 3D
+           pictures of the render service (the golden mcp-render-tools.json beside it). The key is revoked also when a step fails or the check
            ends early; its revoked row stays in the AI access list until the api purges it. Prints one line per check (ok, FAIL, skip). While the edge
            still asks for a login on /api/mcp it prints skip and exits 0; with MCP_EDGE=required that fails.
 Exit 0 done, 1 a check failed or an error, 2 usage, 7 the edge asks for a login on /api/mcp, 22 a tool error.
@@ -203,13 +204,24 @@ check() {
   else
     said FAIL 'initialize answers as my-home'
   fi
-  local app_golden with_app='' has_app=0
+  local app_golden render_golden with_app='' with_render='' has_app=0
   app_golden="$(dirname "$golden")/mcp-app-tools.json"
+  render_golden="$(dirname "$golden")/mcp-render-tools.json"
   [[ ! -f $app_golden ]] || with_app=$(jq -S -s 'add | map(del(.scope))' "$golden" "$app_golden")
+  [[ ! -f $app_golden || ! -f $render_golden ]] ||
+    with_render=$(jq -S -s '.[0] + (.[1] | map(select(.name != "capture_top_down"))) + .[2] | map(del(.scope))' \
+      "$golden" "$app_golden" "$render_golden")
   listed=$(rpc tools/list | jq -S '.tools') || listed=''
-  if [[ -n $with_app && $listed == "$with_app" ]]; then
+  if [[ -n $with_render && $listed == "$with_render" ]]; then
     has_app=1
-    said ok "tools/list is the contract of this commit with the MCP App ($(jq length <<<"$listed") tools)"
+    said ok "tools/list is the contract of this commit with the MCP App and its 3D pictures ($(jq length <<<"$listed") tools)"
+  elif [[ -n $with_app && $listed == "$with_app" ]]; then
+    has_app=1
+    if [[ ${MCP_RENDER:-} == required ]]; then
+      said FAIL 'tools/list has the 3D pictures (it is the contract without them: is RENDER_URL set, and the render service running?)'
+    else
+      said ok "tools/list is the contract of this commit with the MCP App ($(jq length <<<"$listed") tools)"
+    fi
   elif [[ -n $listed && $listed == "$(jq -S 'map(del(.scope))' "$golden")" ]]; then
     if [[ ${MCP_APP:-} == required ]]; then
       said FAIL 'tools/list has the MCP App (it is the contract without show_home: is MCP_APP_ENABLED set, and the viewer in the api image?)'

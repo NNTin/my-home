@@ -25,3 +25,8 @@ export const viewerFiles = [
   fileURLToPath(new URL('../mcp-app/viewer.html', import.meta.url)),
   fileURLToPath(new URL('../../web/mcp-app/dist/viewer.html', import.meta.url)),
 ];
+
+export const hostPageFiles = [
+  fileURLToPath(new URL('../mcp-app/host.js', import.meta.url)),
+  fileURLToPath(new URL('../../web/src/mcp-app/host/host.js', import.meta.url)),
+];

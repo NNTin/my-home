@@ -13,3 +13,39 @@ spec:
   ports:
     - {name: http, port: {{ $port }}, targetPort: http}
 {{- end }}
+{{- if include "my-home.render" . }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-render
+  labels:
+    {{- include "my-home.labels" . | nindent 4 }}
+    app.kubernetes.io/component: render
+spec:
+  selector:
+    {{- include "my-home.selector" (dict "root" . "component" "render") | nindent 4 }}
+  ports:
+    - {name: http, port: 3100, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-render
+  labels:
+    {{- include "my-home.labels" . | nindent 4 }}
+    app.kubernetes.io/component: render
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "my-home.selector" (dict "root" . "component" "render") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "my-home.selector" (dict "root" . "component" "api") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: http}
+  egress: []
+{{- end }}

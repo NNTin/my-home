@@ -70,6 +70,10 @@ const browser = await launch();
 
 const MAX_IMAGE_BYTES = 300_000;
 const CAPTURE_MS = 5000;
+const ANSWER_BYTES = 1_000_000;
+const FIRST_RENDER_MS = 20_000;
+const RENDER_MS = 8000;
+const ANGLES_MS = 15_000;
 const measure = async (page, data, mimeType = 'image/png') => {
   const read = async (url, spreadOf) => {
     const image = new Image();
@@ -150,6 +154,89 @@ const measure = async (page, data, mimeType = 'image/png') => {
     );
   } catch (error) {
     check('capture_top_down draws the plan', false, String(error.message).split('\n')[0]);
+  }
+  if (app.tools.includes('capture_current_view')) {
+    const taken = async (name, args) => {
+      const from = performance.now();
+      const result = await client.callTool({ name, arguments: args });
+      const ms = Math.round(performance.now() - from);
+      if (result.isError) throw new Error(`${name}: ${result.content?.[0]?.text}`);
+      const images = result.content.filter((c) => c.type === 'image');
+      const drawn = [];
+      for (const image of images) drawn.push(await measure(page, image.data, image.mimeType));
+      const stated = result.structuredContent?.images ?? [];
+      const sized =
+        images.length === stated.length &&
+        images.every((image) => image.mimeType === 'image/jpeg') &&
+        drawn.every(
+          (one, index) => one.width === stated[index].width && one.height === stated[index].height,
+        );
+      const bytes = images.map((image) => Buffer.from(image.data, 'base64').length);
+      return { result, images, drawn, stated, sized, bytes, ms };
+    };
+    const kB = (bytes) => bytes.map((b) => Math.round(b / 1000)).join(', ');
+    try {
+      const first = await taken('capture_current_view', {});
+      check(
+        'capture_current_view answers a JPEG of the stated size, under its cap, that is not empty',
+        first.sized &&
+          first.images.length === 1 &&
+          first.drawn[0].width === 768 &&
+          first.bytes[0] <= MAX_IMAGE_BYTES &&
+          first.drawn[0].spread > 0.3,
+        `${first.drawn[0]?.width} x ${first.drawn[0]?.height}, ${kB(first.bytes)} kB, spread ${first.drawn[0]?.spread.toFixed(2)}`,
+      );
+      const again = await taken('capture_current_view', { roomId: app.room.id });
+      check(
+        `asked for the ${ROOM}, it is another picture`,
+        again.sized &&
+          again.result.structuredContent?.room?.id === app.room.id &&
+          again.images[0].data !== first.images[0].data,
+      );
+      const angles = await taken('capture_multiple_angles', {});
+      check(
+        'capture_multiple_angles answers four different pictures in one answer',
+        angles.sized &&
+          angles.images.length === 4 &&
+          new Set(angles.images.map((image) => image.data)).size === 4 &&
+          angles.drawn.every((one) => one.spread > 0.3) &&
+          angles.bytes.reduce((sum, b) => sum + b, 0) <= ANSWER_BYTES,
+        `${kB(angles.bytes)} kB`,
+      );
+      const scene = (await client.callTool({ name: 'get_viewer_scene', arguments: {} }))
+        .structuredContent;
+      const piece = scene.placements[0] ?? scene.home.openings[0];
+      const close = await taken('capture_selected_object', { useId: piece.id });
+      check(
+        'capture_selected_object answers a close-up of one piece',
+        close.sized &&
+          close.result.structuredContent?.piece?.id === piece.id &&
+          close.drawn[0].spread > 0.2,
+        piece.name,
+      );
+      const above = await taken('capture_top_down', { style: 'render' });
+      check(
+        'capture_top_down with style "render" answers the model from above',
+        above.sized && above.stated[0]?.taken?.kind === 'camera' && above.drawn[0].spread > 0.3,
+      );
+      check(
+        'the first picture came within its time, one more and four within theirs',
+        first.ms <= FIRST_RENDER_MS && again.ms <= RENDER_MS && angles.ms <= ANGLES_MS,
+        `first ${first.ms} ms, one more ${again.ms} ms, four angles ${angles.ms} ms, a close-up ${close.ms} ms, from above ${above.ms} ms`,
+      );
+    } catch (error) {
+      check(
+        'the render service draws the 3D pictures',
+        false,
+        String(error.message).split('\n')[0],
+      );
+    }
+  } else {
+    check(
+      'the 3D pictures are offered (is RENDER_URL set, and the render service running?)',
+      process.env.MCP_RENDER !== 'required',
+      'capture_current_view is not in the tool list',
+    );
   }
   await page.context().close();
 }
