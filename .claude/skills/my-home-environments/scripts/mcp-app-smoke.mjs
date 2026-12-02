@@ -67,6 +67,90 @@ check(
 
 const other = app.rooms.find((room) => room.id !== app.room.id);
 const browser = await launch();
+
+const MAX_IMAGE_BYTES = 300_000;
+const CAPTURE_MS = 5000;
+const measure = async (page, data) => {
+  const read = async (url, spreadOf) => {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error('the capture is no image a browser can decode'));
+      image.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const drawing = canvas.getContext('2d');
+    drawing.drawImage(image, 0, 0);
+    const pixels = drawing.getImageData(0, 0, canvas.width, canvas.height).data;
+    let dark = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i] + pixels[i + 1] + pixels[i + 2] < 150) dark += 1;
+    return { width: canvas.width, height: canvas.height, spread: spreadOf(pixels), dark };
+  };
+  return page.evaluate(`(${read})(${JSON.stringify(`data:image/png;base64,${data}`)}, ${spread})`);
+};
+{
+  const page = await (await browser.newContext()).newPage();
+  const capture = async (args) => {
+    const from = performance.now();
+    const result = await client.callTool({ name: 'capture_top_down', arguments: args });
+    return { result, ms: performance.now() - from };
+  };
+  try {
+    const { result, ms } = await capture({});
+    const [image, text] = result.content ?? [];
+    const stated = result.structuredContent?.images?.[0] ?? {};
+    check(
+      'capture_top_down answers a PNG, then its JSON',
+      result.isError !== true &&
+        image?.type === 'image' &&
+        image.mimeType === 'image/png' &&
+        text?.type === 'text',
+      `${(result.content ?? []).map((c) => c.type).join(', ')} in ${Math.round(ms)} ms`,
+    );
+    const bytes = Buffer.from(image?.data ?? '', 'base64').length;
+    check(
+      'the picture is under its cap',
+      bytes > 0 && bytes <= MAX_IMAGE_BYTES,
+      `${Math.round(bytes / 1000)} kB`,
+    );
+    check('it came within its time', ms <= CAPTURE_MS, `${Math.round(ms)} ms`);
+    const drawn = await measure(page, image.data);
+    check(
+      'it has the size its answer states, the asked long side',
+      drawn.width === stated.width &&
+        drawn.height === stated.height &&
+        Math.max(drawn.width, drawn.height) === 1024,
+      `${drawn.width} x ${drawn.height}`,
+    );
+    check('it is not empty: its pixels vary', drawn.spread > 0.5, drawn.spread.toFixed(2));
+    const again = await capture({});
+    check('the same call draws the same bytes', again.result.content?.[0]?.data === image.data);
+    const plain = await capture({ labels: false });
+    const unlabelled = await measure(page, plain.result.content[0].data);
+    check(
+      'the room names and areas are written in: a font is there',
+      drawn.dark - unlabelled.dark > 500,
+      `${drawn.dark - unlabelled.dark} more dark pixels with labels`,
+    );
+    const room = await capture({ roomId: app.room.id, width: 512 });
+    const taken = room.result.structuredContent?.images?.[0]?.taken ?? {};
+    const whole = stated.taken?.rectangle ?? {};
+    check(
+      `asked for the ${ROOM}, it covers that room's rectangle inside the plan's`,
+      room.result.structuredContent?.room?.id === app.room.id &&
+        taken.rectangle?.minX >= whole.minX &&
+        taken.rectangle?.maxX <= whole.maxX &&
+        taken.metresPerPixel < stated.taken?.metresPerPixel * 2,
+      JSON.stringify(taken.rectangle),
+    );
+  } catch (error) {
+    check('capture_top_down draws the plan', false, String(error.message).split('\n')[0]);
+  }
+  await page.context().close();
+}
 const DEVICES = [
   { name: 'desktop', viewport: { width: 1000, height: 800 }, touch: false, platform: 'web' },
   { name: 'phone', viewport: { width: 390, height: 844 }, touch: true, platform: 'mobile' },

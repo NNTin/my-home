@@ -945,5 +945,192 @@
       }
     },
     "scope": "home:read"
+  },
+  {
+    "name": "capture_top_down",
+    "title": "Plan from above",
+    "description": "A picture of the apartment from straight above, or of one room: a drawn plan with walls, windows, doors, the furniture and the room names and areas. Its answer says which rectangle of the plan the picture covers and the metres per pixel, so a position from list_furniture can be found in it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "homeId": {
+          "description": "The home's id. Leave it out for this environment's home.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "roomId": {
+          "description": "The id of the room to draw. Leave it out for the whole apartment.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "labels": {
+          "description": "Whether the room names and areas are written in. They are when left out.",
+          "type": "boolean"
+        },
+        "width": {
+          "description": "The long side of the picture in pixels: 1024 when left out.",
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 512
+            },
+            {
+              "type": "number",
+              "const": 768
+            },
+            {
+              "type": "number",
+              "const": 1024
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "room": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "label": {
+                "type": "string"
+              },
+              "mimeType": {
+                "type": "string",
+                "const": "image/png"
+              },
+              "width": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "height": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "taken": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "plan"
+                  },
+                  "metresPerPixel": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "rectangle": {
+                    "type": "object",
+                    "properties": {
+                      "minX": {
+                        "type": "number"
+                      },
+                      "minZ": {
+                        "type": "number"
+                      },
+                      "maxX": {
+                        "type": "number"
+                      },
+                      "maxZ": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "minX",
+                      "minZ",
+                      "maxX",
+                      "maxZ"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "labels": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "metresPerPixel",
+                  "rectangle",
+                  "labels"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "index",
+              "label",
+              "mimeType",
+              "width",
+              "height",
+              "taken"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "level",
+        "room",
+        "images"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Plan from above",
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "scope": "home:read"
   }
 ]

@@ -131,6 +131,8 @@ conversation. A client without the extension ignores it and gets the tools' text
 | `show_home`        | `homeId?`, `roomId?` | small: the home, the level and apartment shown, the focused room or none, the apartment's rooms, one sentence     |
 | `get_viewer_scene` | `homeId?`            | the scene the viewer draws (`ViewerScene` of `@my-home/shared/viewer`): the level modelled inside, in plan metres |
 
+| `capture_top_down` | `homeId?`, `roomId?`, `labels?`, `width?` | a picture: the drawn plan of the apartment or of one room, and what the picture covers |
+
 - **`show_home` is the one tool with a UI:** its descriptor carries `_meta.ui.resourceUri`,
   `ui://my-home/viewer/v1.html`. `roomId` is an id; an unknown one is `not-found`, a room of a level that is
   not modelled inside is `invalid`.
@@ -146,8 +148,18 @@ conversation. A client without the extension ignores it and gets the tools' text
   `dist`, as `mcp-app/viewer.html`; the api reads it once at start. A checkout reads
   `apps/web/mcp-app/dist/viewer.html` when it was built. Without the file the app is not offered, and the api
   says so in its log.
-- **Off, or without the file,** the tool list, the capabilities and the instructions are those without the
-  app, and `resources/*` are unknown methods.
+- **`capture_top_down` answers an image** of the **model**, never a photo: the plan from straight above,
+  drawn by the api from the viewer's scene (walls, windows, doors, the stair, the footprints of what stands
+  or hangs on a wall, the room names and areas, a scale bar; no north arrow, nothing outside the apartment).
+  The answer is the PNG as MCP `image` content, then the JSON: per image its size, the metres per pixel and
+  the rectangle of the plan it covers, so a position another tool answered can be found in it.
+  `structuredContent` holds no image data. `width` is the long side (512, 768 or 1024); an image is 300 kB
+  at most and nothing but pixels (no metadata). It needs no viewer and no browser. Nothing is stored.
+- **Limits per grant:** `capture_top_down` 30 calls a minute, counted in the api's memory. Over it, the
+  answer is an error with the code `limited`, a sentence and `retryAfterSeconds`. A picture too large to
+  answer is `unavailable`. Both codes are additions to `not-found` and `invalid`.
+- **Off,** the tool list, the capabilities and the instructions are those without the app, and `resources/*`
+  are unknown methods. **Without the viewer's file,** `capture_top_down` is offered alone.
 - **A client's hints are not read.** A tool call's `_meta` (a user agent, a locale, a coarse location of the
   user) is not used, logged or stored; a test sends such a call and looks for it.
 - **The view holds no token and loads nothing.** Its data comes over the host's bridge. What it never gets:
@@ -201,7 +213,9 @@ that plays an AI client's host (`apps/web/src/mcp-app/host/host.js`, the host pa
 origin of its own, the policy of a resource that declares nothing). It reads the HTML with `resources/read`,
 gives the view the input and result of a real `show_home` for the kitchen and passes the view's tool calls to
 the environment. It passes when the picture settles on the kitchen, a room button moves it and tells the
-model, and the frame made no request, at a desktop's and a phone's size.
+model, and the frame made no request, at a desktop's and a phone's size. Its captures part calls
+`capture_top_down`: the image decodes at the stated size, is under its cap and within its time, its pixels
+vary, the same call draws the same bytes, and the labels are written in (the api image has a font).
 `mcp-app-host.sh <env> [--room Kitchen]` writes the same host page as one HTML file for a person to open in a
 browser: no AI client, no key in the page. The key is revoked also when a step fails or the check ends early. No skill script deletes
 anything on an environment: the revoked row stays in AI access until the api purges it
@@ -226,8 +240,9 @@ write. By construction:
 
 The tool list (names, titles, descriptions, schemas, annotations, scopes) is the golden file
 `apps/api/test/__golden__/mcp-tools.json`, refreshed by `pnpm goldens:update`. The app's two tools, with their
-`_meta`, are `mcp-app-tools.json` beside it, and `resources/list` is `mcp-resources.json`: an environment with
-the app off lists the first golden alone. A contract change shows in a
+`_meta`, and `capture_top_down` are `mcp-app-tools.json` beside it, and `resources/list` is
+`mcp-resources.json`: an environment with the app off lists the first golden alone. The plan's shapes for the
+real home are the golden `plan-drawing.json` (JSON, not an image: no image is committed). A contract change shows in a
 pull request's diff. A new optional input, a new output field and a new tool are changes in place; a renamed
 or removed field, a changed meaning and a renamed tool are new tools.
 
