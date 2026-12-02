@@ -290,18 +290,24 @@ Rules of the view:
 `get_viewer_scene` answers one strict object, `ViewerScene`, defined in a new entry `@my-home/shared/viewer`
 (not in the index: only the app and the api read it).
 
-| Field              | Holds                                                                                                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`         | `1`. A view that reads a number it does not know says "This viewer is out of date: ask for the home again" and draws nothing.                                                                                                               |
-| `home`             | The home model **reduced to the level that is modelled inside**: that level, its apartment, rooms, walls, openings and ceilings, and the building's outline. Values only: every `source`, `photos` and `note` of the provenance is removed. |
-| `placements`       | The furniture and fixtures on that level, as the web reads them: type, position, rotation, parameters. No draft state, no history, no author.                                                                                               |
-| `openingOverrides` | The effective parameters of the level's windows and doors.                                                                                                                                                                                  |
+| Field              | Holds                                                                                                                                                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`         | `1`. A view that reads a number it does not know says "This viewer is out of date: ask for the home again" and draws nothing.                                                                                                                       |
+| `home`             | The home model **reduced to the level that is modelled inside**: that level, its apartment, rooms, walls, openings, ceilings and stairs, and the building's outline. Values only: every `source`, `photos` and `note` of the provenance is removed. |
+| `placements`       | The furniture and fixtures on that level, as the web reads them: type, position, rotation, parameters. No draft state, no history, no author.                                                                                                       |
+| `openingOverrides` | The effective parameters of the level's windows and doors.                                                                                                                                                                                          |
 
 - **The view runs the same builder** (`buildHome`, then `apartmentFocus`) on it, so the picture is the web's by
   construction. The reduced model keeps the keys the model's schema requires; the site's lists are empty. The
   function that reduces it (`viewerHome`) is pure and lives beside the schema.
 - **Removed on the server, not hidden in the view:** the terrain, outdoor areas, outbuildings, fences, the
-  stairs, the other levels, `northBearing`, and all provenance. The view has no compass, so it needs no north.
+  other levels with what is on them, `northBearing`, and all provenance. The view has no compass, so it needs
+  no north.
+- **The stairs of the level stay.** The stair in the stair hall belongs to the apartment, and the web's
+  Apartment focus draws it (`apartmentFocus` leaves the scene's stairs as they are). It names the level it
+  leads to, which is not in the reduced model: `viewerHome` keeps of that level only what the builder reads
+  for the stair (its id and elevation), with no room, wall or opening. A stair that starts on another level
+  is removed.
 - **Size:** today about 50 to 70 kB of JSON (an estimate from the parts of `home.json` and the seed that
   remain). It passes through the host once per view and never enters the model's context.
 - **An old view with a newer home.** Hosts cache the HTML, so a view can be older than the catalogue in the
@@ -696,7 +702,8 @@ Offline, in CI (`check`, `test-postgres`). Locally only the touched test files a
 package.
 
 - **Shared:** `viewerHome` on the real `home.json`: the level modelled inside, nothing of the site, no
-  provenance, valid against `ViewerScene`, and `buildHome` accepts it.
+  provenance, valid against `ViewerScene`, and `buildHome` accepts it. The stair of the stair hall is in it and is
+  built as in the web's cutaway: the scene's stairs from the reduced model equal those from the whole model.
 - **Api:**
   - the tool golden and the resource golden; `tools/list` with `MCP_APP_ENABLED=false` is today's;
   - `resources/read`: the type, the `_meta`, 401 without a token, an unknown address;
