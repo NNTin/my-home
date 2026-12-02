@@ -181,6 +181,21 @@ async function smoke(out, homeId) {
         page.on('console', (message) => {
           if (message.type() === 'error') errors.push(`console: ${message.text()}`);
         });
+        const waiting = new Set();
+        page.on('request', (request) => waiting.add(request));
+        for (const over of ['requestfinished', 'requestfailed'])
+          page.on(over, (request) => waiting.delete(request));
+        const goto = page.goto.bind(page);
+        page.goto = (url, options) =>
+          goto(url, options).catch((error) => {
+            const unanswered = [...waiting]
+              .slice(0, 5)
+              .map((r) => `${r.resourceType()} ${redact(new URL(r.url()).pathname)}`);
+            throw new Error(
+              `${label}: ${error.message.split('\n')[0]} Opening ${redact(new URL(url).pathname)}, ` +
+                `unanswered: ${unanswered.join(', ') || 'nothing (the page kept asking)'}`,
+            );
+          });
         return { context, page, errors, failed };
       };
       const press = (locator) => (device.hasTouch ? locator.tap() : locator.click());
