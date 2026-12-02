@@ -1,5 +1,3 @@
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
@@ -14,9 +12,7 @@ import {
   WALK_HUD,
   watchDuring,
 } from './waits.mjs';
-
-const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
-const { chromium } = require('playwright');
+import { launch } from './browser.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -37,9 +33,7 @@ const check = (name, ok, detail = '') => {
 async function smoke(out) {
   const base = siteBase();
   const host = new URL(base).host;
-  const browser = await chromium.launch({
-    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  });
+  const browser = await launch();
   try {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },

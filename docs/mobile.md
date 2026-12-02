@@ -203,9 +203,12 @@ opens in its own window without the browser's bars.
 standalone`, start and scope `/`, the theme colour, and the icons in `apps/web/public/icons/` (192 and
   512 px, a maskable 512 px one, the SVG they are drawn from, and the 180 px `apple-touch-icon.png` for iOS).
 - **Behind the sign-on**: browsers fetch a manifest without cookies unless told otherwise, and the sign-on would
-  answer that with a redirect to its login page. The `<link rel="manifest">` therefore has
-  `crossorigin="use-credentials"`. When the session has expired, the installed app opens the sign-on page
-  first, like the browser does, and then the viewer.
+  answer that with a redirect to its login page. The page links the manifest itself (`api/session.ts`), with
+  `crossorigin="use-credentials"`, and only while it knows the sign-in holds: after a request of the page was
+  answered since the page was last shown. A hidden page drops the link, since the sign-in may expire meanwhile,
+  and a page that knows it is signed out has none, so the browser never asks for it to be redirected. When the
+  session has expired, the installed app opens the sign-on page first, like the browser does, and then the
+  viewer.
 - There is **no service worker**: nothing is cached for offline use, on purpose. Cached pages behind a
   sign-on show stale content after a deploy or a sign-out, and furniture edits already survive a lost
   connection ([furniture.md](furniture.md#saving-in-the-web-app)).

@@ -17,6 +17,7 @@ const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {
   pending: 'Saving…',
   saving: 'Saving…',
   offline: 'Offline: changes kept on this phone',
+  'signed-out': 'Signed out: changes kept, sign in again',
   rejected: 'Not saved: see Furniture',
   conflict: 'Changed elsewhere: see Furniture',
 };
@@ -34,6 +35,8 @@ export function stageStatusText(status: StageStatus): { text: string; warn: bool
 export function StageTools({
   status,
   onResetView,
+  viewsOpen,
+  onViews,
   toolsOpen,
   onTools,
   tools,
@@ -41,6 +44,8 @@ export function StageTools({
 }: {
   status: StageStatus;
   onResetView: (() => void) | undefined;
+  viewsOpen: boolean;
+  onViews(): void;
   toolsOpen: boolean;
   onTools(): void;
   tools: ReactNode;
@@ -49,6 +54,16 @@ export function StageTools({
   return (
     <div className="stage-tools">
       <EditToggle className="stage-edit" />
+      <SkIconButton
+        className="hud-views"
+        size="compact"
+        icon="view"
+        appearance="clear"
+        tone={tone}
+        label="Views"
+        pressed={viewsOpen}
+        onClick={onViews}
+      />
       <SkIconButton
         className="hud-tools"
         size="compact"

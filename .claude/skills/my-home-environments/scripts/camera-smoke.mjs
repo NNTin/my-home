@@ -1,13 +1,9 @@
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figureStill, holding, settled, WALK_HUD } from './waits.mjs';
-
-const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
-const { chromium } = require('playwright');
+import { addSiteScript, launch } from './browser.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -137,7 +133,7 @@ async function open(browser, label, { denyCamera = false } = {}) {
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
   if (denyCamera) {
-    await context.addInitScript(() => {
+    await addSiteScript(context, () => {
       navigator.mediaDevices.getUserMedia = () =>
         Promise.reject(new DOMException('refused', 'NotAllowedError'));
     });
@@ -194,7 +190,7 @@ const saved = async (page) => {
 };
 
 async function smoke() {
-  const browser = await chromium.launch({
+  const browser = await launch({
     args: [
       '--no-sandbox',
       '--use-angle=swiftshader',

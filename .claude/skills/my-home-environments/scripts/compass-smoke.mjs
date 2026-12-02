@@ -1,13 +1,9 @@
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { settled, until, WALK_HUD, watchDuring } from './waits.mjs';
-
-const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
-const { chromium } = require('playwright');
+import { addSiteScript, launch } from './browser.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -72,21 +68,25 @@ async function open(browser, initScript) {
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), ...auth } });
   });
-  await context.addInitScript(() => {
+  await addSiteScript(context, () => {
     Object.defineProperty(window.navigator, 'mediaDevices', {
       configurable: true,
       value: undefined,
     });
   });
-  await context.addInitScript((key) => {
-    const init = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
-    if (!init) return;
-    window.__held = window.setInterval(
-      () => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', init)),
-      50,
-    );
-  }, HELD_KEY);
-  await context.addInitScript(initScript);
+  await addSiteScript(
+    context,
+    (key) => {
+      const init = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
+      if (!init) return;
+      window.__held = window.setInterval(
+        () => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', init)),
+        50,
+      );
+    },
+    HELD_KEY,
+  );
+  await addSiteScript(context, initScript);
   const page = await context.newPage();
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
@@ -566,9 +566,7 @@ async function ios(browser, home) {
   await s.context.close();
 }
 
-const browser = await chromium.launch({
-  args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-});
+const browser = await launch();
 try {
   const api = async (pathname) => {
     const response = await fetch(base + pathname, { redirect: 'manual', headers: auth });

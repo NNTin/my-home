@@ -10,6 +10,7 @@ import {
   type TextureMap,
 } from '@my-home/shared';
 import { generatedImagesApi } from '../api';
+import { fetchBehindSignOn } from '../api/session';
 import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { textureUrl } from './urls';
 
@@ -21,7 +22,7 @@ const loadFromNetwork: LoadTexture = async (url) => {
   if (import.meta.env.MODE === 'test') {
     throw new Error(`A test must not load a texture (${url})`);
   }
-  const response = await fetch(url);
+  const response = await fetchBehindSignOn(url);
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
   const texture = new Texture(bitmap);
@@ -37,7 +38,7 @@ const loadCustomFromNetwork: LoadCustomTexture = async (imageId, size) => {
     throw new Error(`A test must not load a texture (${imageId})`);
   }
   const url = generatedImagesApi.textureUrl(imageId);
-  const response = await fetch(url);
+  const response = await fetchBehindSignOn(url);
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   const full = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });

@@ -9,16 +9,17 @@ helpers of `.claude/skills/my-home-environments/scripts/waits.mjs`.
 `apps/web/src/published/states.ts` is the one module that writes them (layer 0: it imports nothing). A state
 that is not known has no attribute.
 
-| Attribute         | Values                                                          | Written by                                                                                                                             |
-| ----------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-app-boot`   | `loading`, `gone`                                               | the loading screen (`loading/loading.ts`): `gone` when `#boot` is removed                                                              |
-| `data-app-view`   | `moving`, `settled`                                             | the frame governor through `scene/frameMarks.ts`, with the canvas's `data-frame`; on a piece page the inspector (`piece-page/rest.ts`) |
-| `data-app-tier`   | `fast`, `beautiful`                                             | the same: the tier on screen                                                                                                           |
-| `data-app-save`   | `saved`, `pending`, `saving`, `offline`, `rejected`, `conflict` | the placement sync (`placements/sync.ts`)                                                                                              |
-| `data-app-figure` | `moving`, `still`                                               | the walk (`walk/useWalk.ts`), while walk mode is on                                                                                    |
-| `data-app-map`    | `open`, `closed`                                                | the map (`walk/Minimap.tsx`), while one is shown                                                                                       |
-| `data-app-sheet`  | `collapsed`, `half`, `full`, `moving`                           | the phone's sheet (`overlay/Sheet.tsx`)                                                                                                |
-| `data-app-chunks` | the lazy chunks that ran, sorted, separated by spaces           | each lazy entry, when its module runs                                                                                                  |
+| Attribute          | Values                                                                        | Written by                                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-app-boot`    | `loading`, `gone`                                                             | the loading screen (`loading/loading.ts`): `gone` when `#boot` is removed                                                              |
+| `data-app-view`    | `moving`, `settled`                                                           | the frame governor through `scene/frameMarks.ts`, with the canvas's `data-frame`; on a piece page the inspector (`piece-page/rest.ts`) |
+| `data-app-tier`    | `fast`, `beautiful`                                                           | the same: the tier on screen                                                                                                           |
+| `data-app-save`    | `saved`, `pending`, `saving`, `offline`, `signed-out`, `rejected`, `conflict` | the placement sync (`placements/sync.ts`)                                                                                              |
+| `data-app-session` | `signed-in`, `signed-out`                                                     | the api client (`api/session.ts`), from the first answer: `signed-out` once a request was redirected to the sign-on                    |
+| `data-app-figure`  | `moving`, `still`                                                             | the walk (`walk/useWalk.ts`), while walk mode is on                                                                                    |
+| `data-app-map`     | `open`, `closed`                                                              | the map (`walk/Minimap.tsx`), while one is shown                                                                                       |
+| `data-app-sheet`   | `collapsed`, `half`, `full`, `moving`                                         | the phone's sheet (`overlay/Sheet.tsx`)                                                                                                |
+| `data-app-chunks`  | the lazy chunks that ran, sorted, separated by spaces                         | each lazy entry, when its module runs                                                                                                  |
 
 What each one means:
 
@@ -37,6 +38,8 @@ What each one means:
 - **`map` closed:** a walk map that is not enlarged. With no map on the page the attribute is absent; the
   helper counts that as closed too.
 - **`save` saved:** nothing is waiting to be written and no write is out.
+- **`session` signed-out:** a request was redirected to the sign-on. The page sends nothing more but one
+  `/api/whoami` each time it is shown or focused, and `signed-in` comes back with its first answer.
 
 A state is written only when it changes. A component that unmounts removes what it wrote, unless a newer one
 wrote it since (`publisher(name)`).

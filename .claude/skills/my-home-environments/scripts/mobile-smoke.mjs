@@ -1,6 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
@@ -18,9 +16,7 @@ import {
   sheetAt,
   until,
 } from './waits.mjs';
-
-const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
-const { chromium } = require('playwright');
+import { addSiteScript, launch } from './browser.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -64,8 +60,14 @@ const QUALITIES = ['fast', 'auto', 'beautiful'];
 const DEVICES = ['phone', 'desktop'];
 const PARTS = [
   'layout',
-  ...DEVICES.flatMap((device) => [`frames-${device}`, `textures-${device}`, `views-${device}`]),
+  ...DEVICES.flatMap((device) => [
+    `frames-${device}`,
+    `textures-${device}`,
+    `views-${device}`,
+    `signed-out-${device}`,
+  ]),
 ];
+const PROBE = '/api/whoami';
 
 function traceStates() {
   window.__stateLog = [];
@@ -110,7 +112,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       ? { viewport: PORTRAIT, hasTouch: true, isMobile: true, deviceScaleFactor: 2, ...CLIPBOARD }
       : { viewport: { width: 1440, height: 900 }, ...CLIPBOARD },
   );
-  await context.addInitScript(countDraws);
+  await addSiteScript(context, countDraws);
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
@@ -892,6 +894,168 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   }
 }
 
+async function signedOutChecks(browser, { device, base, host, homeId }) {
+  const phone = device === 'phone';
+  const where = `on a ${device}`;
+  const context = await browser.newContext(
+    phone
+      ? { viewport: PORTRAIT, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
+      : { viewport: { width: 1440, height: 900 } },
+  );
+  let tokenFor = 'all';
+  let asked = [];
+  const blocked = [];
+  await context.route('**/*', (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.host !== host) return route.continue();
+    if (answeredInfrastructure(route, host)) return;
+    if (!['GET', 'HEAD'].includes(request.method())) {
+      blocked.push(`${request.method()} ${url.pathname}`);
+      return route.abort();
+    }
+    const behind = url.pathname.startsWith('/api/') || url.pathname === '/manifest.webmanifest';
+    const signed = tokenFor === 'all' || (tokenFor === 'page' && !behind);
+    if (!signed) asked.push(url.pathname);
+    const headers = { ...request.headers() };
+    delete headers.authorization;
+    if (signed) headers.authorization = `Bearer ${token}`;
+    return route.continue({ headers });
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  const cdp = await context.newCDPSession(page);
+  const manifestUrl = async () => (await cdp.send('Page.getAppManifest')).url ?? '';
+  const session = (name) =>
+    until(
+      page,
+      `the session ${name}`,
+      (wanted) => document.documentElement.getAttribute('data-app-session') === wanted,
+      name,
+      { timeout: TIMEOUT.REACTS },
+    ).then(
+      () => true,
+      (error) => (console.log(`      (${error.message})`), false),
+    );
+  const notice = page.getByRole('alert', { name: 'Signed out' });
+  const showAgain = (state) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => (hidden ? 'hidden' : 'visible'),
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state === 'hidden');
+  const query = new URLSearchParams({ quality: 'fast', hints: 'off' });
+  if (homeId) query.set('home', homeId);
+  const open = async () => {
+    await page.goto(new URL(`/?${query}`, base).href, {
+      waitUntil: 'networkidle',
+      timeout: TIMEOUT.PAGE,
+    });
+    if (new URL(page.url()).host !== host)
+      throw new Error('ended on another host (login redirect?)');
+  };
+  try {
+    tokenFor = 'page';
+    await open();
+    check(
+      `${where}: a page whose sign-in expired before the api answered says it is signed out`,
+      (await session('signed-out')) && (await notice.isVisible()),
+    );
+    check(
+      `${where}: and offers to sign in again`,
+      await notice.getByRole('button', { name: 'Sign in again' }).isVisible(),
+    );
+    check(`${where}: and links no manifest`, (await manifestUrl()) === '');
+    check(
+      `${where}: and asked the api only until it knew`,
+      asked.filter((path) => path.startsWith('/api/')).length <= 4,
+      asked.join(', '),
+    );
+
+    tokenFor = 'all';
+    asked = [];
+    await open();
+    await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
+    await loadingScreenGone(page, TIMEOUT.PAGE);
+    await settledIn(page, 'fast');
+    check(
+      `${where}: signed in, there is no sign-in notice`,
+      (await session('signed-in')) && (await notice.count()) === 0,
+    );
+    const viewsButton = page.getByRole('button', { name: 'Views', exact: true });
+    const resetButton = page.getByRole('button', { name: /Reset view/ });
+    check(`${where}: "Views" is visible`, await viewsButton.isVisible());
+    check(`${where}: "Reset view" is visible`, await resetButton.isVisible());
+    check(
+      `${where}: the manifest is linked for the browser to install`,
+      (await manifestUrl()).endsWith('/manifest.webmanifest'),
+    );
+
+    tokenFor = 'none';
+    await showAgain('hidden');
+    check(
+      `${where}: a hidden page links no manifest (the sign-in may expire meanwhile)`,
+      (await manifestUrl()) === '',
+    );
+    await showAgain('visible');
+    check(
+      `${where}: shown again after the sign-in expired, the page says it is signed out`,
+      (await session('signed-out')) && (await notice.isVisible()),
+    );
+    check(`${where}: and the browser finds no manifest to fetch`, (await manifestUrl()) === '');
+    const signedOutFor = () =>
+      watchDuring(page, IDLE_MS, () => document.documentElement.getAttribute('data-app-session'));
+    asked = [];
+    const quiet = await signedOutFor();
+    const probed = page
+      .waitForRequest((request) => new URL(request.url()).pathname === PROBE, {
+        timeout: TIMEOUT.REACTS,
+      })
+      .then(
+        () => true,
+        () => false,
+      );
+    await showAgain('hidden');
+    await showAgain('visible');
+    const asks = await probed;
+    const after = await signedOutFor();
+    check(
+      `${where}: signed out, it stays so and asks nothing but whether the sign-in is back`,
+      asks &&
+        [quiet, after].every((w) => w.changes === 0 && w.last === 'signed-out') &&
+        asked.length > 0 &&
+        asked.every((path) => path === PROBE),
+      asked.join(', '),
+    );
+
+    tokenFor = 'all';
+    await showAgain('hidden');
+    await showAgain('visible');
+    check(
+      `${where}: signed in again in another tab, it notices on return and drops the notice`,
+      (await session('signed-in')) && (await notice.count()) === 0,
+    );
+    check(
+      `${where}: and links the manifest again`,
+      (await manifestUrl()).endsWith('/manifest.webmanifest'),
+    );
+    check(
+      `${where}: no console or page errors while signed out (no blocked redirect to the sign-on)`,
+      errors.length === 0,
+      errors.slice(0, 5).map(redact).join(' | '),
+    );
+    check(`${where}: nothing was written`, blocked.length === 0, blocked.join(', '));
+  } finally {
+    await context.close();
+  }
+}
+
 const overlap = (a, b) =>
   a.x < b.x + b.width - 1 &&
   b.x < a.x + a.width - 1 &&
@@ -901,9 +1065,7 @@ const overlap = (a, b) =>
 async function smoke(out, homeId) {
   const base = siteBase();
   const host = new URL(base).host;
-  const browser = await chromium.launch({
-    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  });
+  const browser = await launch();
   let page;
   const blocked = [];
   const fake = new Map();
@@ -927,6 +1089,10 @@ async function smoke(out, homeId) {
         await viewChecks(browser, { device, base, host, homeId });
         lap(`views-${device}`);
       }
+      if (parts.has(`signed-out-${device}`)) {
+        await signedOutChecks(browser, { device, base, host, homeId });
+        lap(`signed-out-${device}`);
+      }
     }
   };
   try {
@@ -945,8 +1111,8 @@ async function smoke(out, homeId) {
       isMobile: true,
       deviceScaleFactor: 2,
     });
-    await context.addInitScript(traceStates);
-    await context.addInitScript(countDraws);
+    await addSiteScript(context, traceStates);
+    await addSiteScript(context, countDraws);
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -1163,11 +1329,20 @@ async function smoke(out, homeId) {
       '"Reset view" is on the 3D view, clear of the top bar and the compass',
       reset !== null && !overlap(reset, bar) && !overlap(reset, rose),
     );
+    const viewsBox = await box('.stage-tools .hud-views');
+    check(
+      '"Views" is on the 3D view beside "Reset view", clear of the top bar and the compass',
+      viewsBox !== null &&
+        (await page.getByRole('button', { name: 'Views', exact: true }).isVisible()) &&
+        !overlap(viewsBox, bar) &&
+        !overlap(viewsBox, rose) &&
+        !overlap(viewsBox, reset),
+    );
     const width = await page.evaluate(() => document.scrollingElement.scrollWidth);
     check('nothing is wider than the screen', width <= PORTRAIT.width, `${width} px`);
     const small = await page
       .locator(
-        '.topbar button, .topbar select, .topbar sakuga-icon-button, .reset-view, .stage-tools .hud-tools',
+        '.topbar button, .topbar select, .topbar sakuga-icon-button, .reset-view, .stage-tools .hud-tools, .stage-tools .hud-views',
       )
       .evaluateAll(missedTouches, TOUCH);
     check(

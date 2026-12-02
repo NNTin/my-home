@@ -154,12 +154,20 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
 | `camera`      | `camera-smoke.sh staging`                            | the smoke passes: a photo with a fake camera in walk mode, the camera app's fallback, a reload; nothing is stored                                                                              |
 | `compass`     | `compass-smoke.sh staging`                           | the smoke passes: Sensors and Manual with mocked sensor events, the iOS permission path, a reload; nothing is stored                                                                           |
 | `light`       | `light-smoke.sh staging`                             | the smoke passes: walking through an inner door and out of the apartment, the picture's brightness and the light state                                                                         |
-| `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card                                                                      |
+| `mobile`      | `mobile-smoke.sh staging`                            | the smoke passes: phone layout, frame loop, budgets, named views, section, "Save image", "Render" without a graphics card, signed out                                                          |
 | `catalog`     | `catalog-smoke.sh staging`                           | the smoke passes: the catalogue, thumbnails, every piece page in 3D, sections, playground                                                                                                      |
 | `mcp`         | `mcp.sh staging check`                               | the edge lets `/api/mcp` through for every method, the tool list is the commit's contract golden, `get_home` answers; skipped with a warning until `MCP_EDGE: required` is set (`docs/mcp.md`) |
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                                                                                             |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
+- **A deployment shows no browser error.** Every browser check launches Chromium through the skill's
+  `scripts/browser.mjs`, which watches every page of every context: a console error, a page error (an uncaught
+  exception or an unhandled rejection) or a failed request fails the check, on a phone and on a desktop, and the
+  log names each one with its message, its source (the script and line, or the request's url) and the page. A
+  check that answers a request with a failure on purpose names that url (`answeredWithFailure`), and only the
+  browser's report of that status for that url is not counted; a request the browser cancels because its page
+  went away or the app aborted it (`net::ERR_ABORTED`) is not a failure. An error found here is root-caused and
+  fixed, in the app or in the check, never hidden or deferred.
 - **A check counts only when the api and the page both run the commit.** The api states its commit in
   `/api/health/live`, the web image in `/commit.txt` (both from the chart's `appVersion`). The two deployments
   roll one after the other, so for a while after `deploy` has seen the api's commit the page of the build

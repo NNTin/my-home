@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { watchSession } from './api/session';
 import { installFallback } from './hud/fallback';
 import { applyEffectsSetting } from './hud/effects';
 import { provideToggleFrames } from './hud/toggle';
@@ -11,6 +12,7 @@ if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'm
 installFallback();
 provideToggleFrames();
 applyEffectsSetting();
+watchSession();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root element missing');

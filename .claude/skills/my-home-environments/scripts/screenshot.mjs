@@ -1,20 +1,14 @@
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { stopwatch } from './parts.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, imagesShown, settled as viewSettled } from './waits.mjs';
-
-const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
-const { chromium } = require('playwright');
-const { version } = require('playwright/package.json');
+import { launch, playwright, playwrightVersion } from './browser.mjs';
 
 const SETTLE_MS = 1000;
 
-const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const token = process.env.SITE_TOKEN ?? '';
 
 const redact = (text) => {
@@ -24,9 +18,9 @@ const redact = (text) => {
 };
 
 async function check() {
-  console.log(`playwright ${version} in ${process.env.MY_HOME_PLAYWRIGHT_DIR}`);
-  console.log(`chromium ${chromium.executablePath()}`);
-  const browser = await chromium.launch({ args: LAUNCH_ARGS });
+  console.log(`playwright ${playwrightVersion()} in ${process.env.MY_HOME_PLAYWRIGHT_DIR}`);
+  console.log(`chromium ${playwright().chromium.executablePath()}`);
+  const browser = await launch();
   console.log(`headless launch ok: chromium ${browser.version()}`);
   await browser.close();
 }
@@ -123,7 +117,7 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
   const base = siteBase();
   const host = new URL(base).host;
   const lap = stopwatch();
-  const browser = await chromium.launch({ args: LAUNCH_ARGS });
+  const browser = await launch();
   try {
     const context = await browser.newContext({
       viewport: { width: Number(width), height: Number(height) },

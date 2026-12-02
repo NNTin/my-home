@@ -1,12 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
+import { launch } from './browser.mjs';
 
-const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
-const { chromium } = require('playwright');
-
-const LAUNCH_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 const SMALL = 2;
@@ -83,7 +78,7 @@ async function main() {
         rows.push({ view, result: 'identical', detail: `sha256 ${sha256(ba).slice(0, 12)}` });
         continue;
       }
-      browser ??= await chromium.launch({ args: LAUNCH_ARGS });
+      browser ??= await launch();
       const page = await browser.newPage();
       const url = (bytes) => `data:image/png;base64,${bytes.toString('base64')}`;
       const result = await page.evaluate(diffInPage, [url(ba), url(bb), SMALL]);

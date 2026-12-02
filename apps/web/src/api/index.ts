@@ -40,6 +40,7 @@ import {
   type UpdatePlacementBody,
 } from '@my-home/shared';
 import { ACCESS_STATUS_PATH, AccessStatus } from '@my-home/shared/access-status';
+import { session, sessionAnswered } from './session';
 
 interface Schema<T> {
   parse(value: unknown): T;
@@ -47,6 +48,7 @@ interface Schema<T> {
 
 export type Failure =
   | { kind: 'offline'; message: string }
+  | { kind: 'signed-out'; message: string }
   | { kind: 'conflict'; message: string; conflicts: string[]; currentVersion?: number }
   | { kind: 'gone'; message: string }
   | { kind: 'refused'; message: string; reason: RefusedReason; issues: string[] };
@@ -82,12 +84,20 @@ export class ApiRequestError extends Error {
     message: string,
     readonly status: number,
     readonly body: unknown,
+    failure?: Failure,
   ) {
     super(message);
     this.name = 'ApiRequestError';
-    this.failure = failureOfResponse(message, status, body);
+    this.failure = failure ?? failureOfResponse(message, status, body);
   }
 }
+
+export const SIGNED_OUT_MESSAGE = 'the sign-in has expired: sign in again';
+
+const signedOutError = (method: string, url: string) => {
+  const message = `${method} ${url} failed: ${SIGNED_OUT_MESSAGE}`;
+  return new ApiRequestError(message, 0, undefined, { kind: 'signed-out', message });
+};
 
 export const failureOf = (err: unknown): Failure =>
   err instanceof ApiRequestError
@@ -108,13 +118,19 @@ export async function request<T>(
   schema: Schema<T> | undefined,
   { body, signal }: { body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
-  const init: RequestInit = { signal };
+  if (session.signedOut) throw signedOutError(method, url);
+  const init: RequestInit = { signal, redirect: 'manual' };
   if (method !== 'GET') init.method = method;
   if (body !== undefined) {
     init.headers = { 'content-type': 'application/json' };
     init.body = JSON.stringify(body);
   }
-  const res = await (method === 'GET' ? fetch(url, { signal }) : fetch(url, init));
+  const res = await fetch(url, init);
+  if (res.type === 'opaqueredirect') {
+    sessionAnswered(false);
+    throw signedOutError(method, url);
+  }
+  sessionAnswered(true);
   if (!res.ok) {
     const json = await jsonIfItIsOne(res);
     const error = ApiError.safeParse(json);
@@ -232,7 +248,17 @@ export type NotesApi = typeof notesApi;
 
 const photoUrl = (id: string) => `/api/photos/${encodeURIComponent(id)}`;
 
-function uploadPhoto(
+async function uploadPhoto(
+  homeId: string,
+  meta: CreatePhotoMeta,
+  image: Blob,
+  onProgress?: (fraction: number) => void,
+): Promise<Photo> {
+  await request('GET', '/api/whoami', WhoAmIResponse);
+  return sendPhoto(homeId, meta, image, onProgress);
+}
+
+function sendPhoto(
   homeId: string,
   meta: CreatePhotoMeta,
   image: Blob,

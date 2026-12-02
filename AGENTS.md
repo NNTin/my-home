@@ -39,7 +39,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Collect your commits and push once: every push to a pull request deploys the shared staging.
 - Treat a job that finished in seconds as skipped: read its warning.
 - Add a check you need to CI, with an offline test, instead of running it by hand.
-- Read the staging checks with `docs/deployment.md` § Checks on staging.
+- Read the staging checks with `docs/deployment.md` § Checks on staging: a browser error is root-caused and fixed, never patched or deferred.
 
 ## Code
 

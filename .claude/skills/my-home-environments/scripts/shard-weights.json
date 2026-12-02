@@ -7,7 +7,9 @@
     "views-phone": 95.7,
     "frames-desktop": 325.2,
     "textures-desktop": 25.4,
-    "views-desktop": 322.4
+    "views-desktop": 322.4,
+    "signed-out-phone": 13.6,
+    "signed-out-desktop": 19.6
   },
   "catalog": {
     "desktop/catalogue": 248.4,
