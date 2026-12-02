@@ -7,7 +7,7 @@
 // One file, no dependencies. <sakuga-stepper step="2" total="4"></sakuga-stepper>; label="Schritt {n} von {total}" for other words.
 (() => {
 function component(fx) {
-const { Spring, at, esc, ticks, puff, ring } = fx;
+const { Spring, at, ticks, puff, ring } = fx;
 
 class SakugaStepper extends fx.Base {
   static observedAttributes = ['step', 'total', 'label'];
