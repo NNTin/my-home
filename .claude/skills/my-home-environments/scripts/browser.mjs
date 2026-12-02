@@ -1,0 +1,141 @@
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { recordCheck } from './parts.mjs';
+
+export const LAUNCH_ARGS = [
+  '--no-sandbox',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+];
+export const BROWSER_CHECK = 'no console, page or request errors in the browser';
+
+const SHOWN = 20;
+export const TEACHES =
+  'a deployment shows no browser error: find the root cause of each and fix it in the app, or in the check if the check is wrong; never hide or defer one';
+const ANSWERED_FAILURE = /^Failed to load resource: the server responded with a status of \d+/;
+
+export function playwright() {
+  const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
+  return require('playwright');
+}
+
+export function redact(text, token = process.env.SITE_TOKEN ?? '') {
+  let out = String(text).replace(/eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[redacted-jwt]');
+  if (token.length >= 8) out = out.split(token).join('[redacted]');
+  return out;
+}
+
+const at = (location) =>
+  location?.url
+    ? `${location.url}:${(location.lineNumber ?? 0) + 1}:${(location.columnNumber ?? 0) + 1}`
+    : 'no source';
+
+const frameOf = (stack = '') =>
+  stack
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line.startsWith('at '))
+    ?.slice(3) ?? 'no stack';
+
+export function browserErrors() {
+  const errors = [];
+  const answered = new Set();
+  const pageUrl = (page) => {
+    try {
+      return page.url();
+    } catch {
+      return 'closed page';
+    }
+  };
+  const add = (page, kind, message, source) =>
+    errors.push({
+      kind,
+      message: redact(message),
+      source: redact(source),
+      page: redact(pageUrl(page)),
+    });
+
+  const watchPage = (page) => {
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      const location = message.location();
+      if (answered.has(location?.url) && ANSWERED_FAILURE.test(message.text())) return;
+      add(page, 'console', message.text(), at(location));
+    });
+    page.on('pageerror', (error) => add(page, 'pageerror', error.message, frameOf(error.stack)));
+    page.on('requestfailed', (request) => {
+      const failure = request.failure()?.errorText ?? 'failed';
+      if (failure === 'net::ERR_ABORTED') return;
+      add(page, 'request', `${request.method()} ${failure}`, request.url());
+    });
+  };
+
+  const watchContext = (context) => {
+    for (const page of context.pages()) watchPage(page);
+    context.on('page', watchPage);
+    return context;
+  };
+
+  const lines = () => {
+    const counted = new Map();
+    for (const e of errors) {
+      const line = `${e.kind}: ${e.message} | at ${e.source} | page ${e.page}`;
+      counted.set(line, (counted.get(line) ?? 0) + 1);
+    }
+    return [...counted].map(([line, n]) => (n > 1 ? `${line} (${n} times)` : line));
+  };
+
+  let reported = false;
+  const report = (log = console.log) => {
+    if (reported) return errors.length === 0;
+    reported = true;
+    const ok = errors.length === 0;
+    log(`${ok ? 'ok   ' : 'FAIL '} ${BROWSER_CHECK}${ok ? '' : `: ${errors.length}`}`);
+    recordCheck(BROWSER_CHECK, ok);
+    const all = lines();
+    for (const line of all.slice(0, SHOWN)) log(`      browser error  ${line}`);
+    if (all.length > SHOWN) log(`      … and ${all.length - SHOWN} more`);
+    if (!ok) log(`      ${TEACHES}`);
+    return ok;
+  };
+
+  return {
+    errors,
+    watchPage,
+    watchContext,
+    report,
+    answeredWithFailure: (url) => answered.add(url),
+  };
+}
+
+export function watched(browser, watch = browserErrors()) {
+  const newContext = browser.newContext.bind(browser);
+  const newPage = browser.newPage.bind(browser);
+  const close = browser.close.bind(browser);
+  browser.newContext = async (...args) => watch.watchContext(await newContext(...args));
+  browser.newPage = async (...args) => {
+    const page = await newPage(...args);
+    watch.watchPage(page);
+    return page;
+  };
+  browser.close = async (...args) => {
+    await close(...args);
+    watch.report();
+  };
+  browser.answeredWithFailure = watch.answeredWithFailure;
+  browser.browserErrors = watch.errors;
+  process.on('exit', (code) => {
+    if (!watch.report() && code === 0) process.exitCode = 1;
+  });
+  return browser;
+}
+
+export async function launch(options = {}) {
+  const { chromium } = playwright();
+  return watched(await chromium.launch({ args: LAUNCH_ARGS, ...options }));
+}
+
+export function playwrightVersion() {
+  const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
+  return require('playwright/package.json').version;
+}

@@ -407,6 +407,12 @@ belongs in the `staging-checks` job of `.github/workflows/ci.yml` (`docs/mcp.md`
 Attach the token only to requests for the environment's own host. Never use `extraHTTPHeaders`: it sends the
 token to every third-party host the page loads from. Chromium here needs `--no-sandbox` and SwiftShader for WebGL.
 
+**Every browser check of this skill launches Chromium with `launch()` of `scripts/browser.mjs`** (a test fails a
+script that requires Playwright or launches Chromium itself). It watches every page of every context and, when
+the browser closes, prints `ok` or `FAIL` for "no console, page or request errors in the browser" with each error's
+message, source and page, and a check that passed exits 1 when there was one (`docs/deployment.md` § Checks on
+staging). A smoke that answers a request with a failure on purpose calls `browser.answeredWithFailure(url)`.
+
 Run it as `with-site-token.sh staging -- node e2e.mjs`:
 
 ```js
