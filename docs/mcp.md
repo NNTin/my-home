@@ -194,7 +194,16 @@ method on `/api/mcp` answers the api's 401 or 405 and never the login's 302, the
 `initialize`, the tool list against the golden of the commit, `get_home`, and the key it made is revoked and
 then refused. Where the app is on, the tool list is both goldens, and `resources/read`, `show_home` and
 `get_viewer_scene` answer; the `staging-checks` job sets `MCP_APP: required`, so an environment that lost the
-app (the setting, or the viewer in the api image) fails the check. The key is revoked also when a step fails or the check ends early. No skill script deletes
+app (the setting, or the viewer in the api image) fails the check.
+
+The staging check `mcp-app` is `mcp-app-smoke.sh staging`: the viewer itself in headless Chromium, in a frame
+that plays an AI client's host (`apps/web/src/mcp-app/host/host.js`, the host page: a sandboxed frame on an
+origin of its own, the policy of a resource that declares nothing). It reads the HTML with `resources/read`,
+gives the view the input and result of a real `show_home` for the kitchen and passes the view's tool calls to
+the environment. It passes when the picture settles on the kitchen, a room button moves it and tells the
+model, and the frame made no request, at a desktop's and a phone's size.
+`mcp-app-host.sh <env> [--room Kitchen]` writes the same host page as one HTML file for a person to open in a
+browser: no AI client, no key in the page. The key is revoked also when a step fails or the check ends early. No skill script deletes
 anything on an environment: the revoked row stays in AI access until the api purges it
 (`USERDATA_TRASH_RETENTION_DAYS`).
 

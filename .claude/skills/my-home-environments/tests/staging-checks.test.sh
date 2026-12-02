@@ -71,6 +71,7 @@ cp "$work/smoke" "$work/light-smoke.sh"
 cp "$work/smoke" "$work/mobile-smoke.sh"
 cp "$work/smoke" "$work/catalog-smoke.sh"
 cp "$work/smoke" "$work/mcp.sh"
+cp "$work/smoke" "$work/mcp-app-smoke.sh"
 chmod +x "$work"/site-curl "$work"/*.sh
 export SITE_CURL="$work/site-curl" STAGING_CHECKS_SCRIPTS="$work" STUB_DIR="$work" STUB_TABLE="$work/table.md"
 export STAGING_SETTLE_TRIES=3 STAGING_SETTLE_SLEEP=0
@@ -115,6 +116,12 @@ check 'it runs mcp.sh check on staging' grep -qx 'staging check' "$work/args"
 check 'its summary says what passed' grep -q 'mcp on staging at abc: passed' "$work/summary"
 run 'abc abc' mcp abc --shard 1/2
 check 'the mcp check is not sharded' test "$code" -eq 1
+run 'abc abc' mcp-app abc
+check 'the mcp-app check is one of the checks' test "$code" -eq 0
+check 'it runs mcp-app-smoke.sh on staging, with a screenshot of its own' grep -qE '^staging --out .*/mcp-app\.png$' "$work/args"
+check 'its summary says what passed' grep -q 'mcp-app on staging at abc: passed' "$work/summary"
+run 'abc abc' mcp-app abc --shard 1/2
+check 'the mcp-app check is not sharded' test "$code" -eq 1
 
 run 'abc abc' catalog abc
 check 'the catalogue smoke is one of the checks' test "$code" -eq 0
