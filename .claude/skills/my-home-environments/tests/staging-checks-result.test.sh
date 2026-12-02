@@ -77,7 +77,20 @@ check "a fork's pull request is not deployed: passes" test "$code" -eq 0
 check 'and says the checks did not run' first_line '### Browser checks on staging: not run'
 run CHANNEL=main CHECKS=skipped
 check 'a push to main (production) passes' test "$code" -eq 0
-check 'saying the checks run on staging only' says 'on staging only'
+check 'saying where the checks ran' says "the browser checks ran on the pull request's preview"
+
+run WHERE=preview CLOUDFLARE_SET=true
+check "a pull request's checks on its preview pass when every shard passed" test "$code" -eq 0
+check 'and the first line names the preview' first_line '### Browser checks on the preview: passed'
+run WHERE=preview CLOUDFLARE_SET=false
+check 'without the Cloudflare token the preview has no address: fails' test "$code" -eq 1
+check 'saying what is not set' first_line '### Browser checks on the preview: FAILED, the secret CLOUDFLARE_API_TOKEN is not set'
+check 'and where to read how' says '§ The preview of a pull request'
+run WHERE=preview CLOUDFLARE_SET=false TOKEN_SET=false DEPENDABOT=true
+check "Dependabot's pull request is skipped on the preview too" test "$code" -eq 0
+run WHERE=preview CLOUDFLARE_SET=true DEPLOY=failure CHECKS=failure
+check 'a preview that did not come up fails as a deploy that did not happen' \
+  first_line '### Browser checks on the preview: not run, the deploy did not happen'
 
 run TOKEN_SET=false
 check 'without the token, a pull request of ours fails: nothing was checked' test "$code" -eq 1

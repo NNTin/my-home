@@ -36,7 +36,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Read CI instead of repeating it: `gh pr checks`, `gh run view`, `gh run view --job <id> --log-failed`.
 - Find a failure's cause in its log before changing anything; read every log you need before a re-run.
 - Fix flaky tests and similar failures when found, even outside the issue or PR scope. Never use a rerun as the fix.
-- Collect your commits and push once: every push to a pull request deploys the shared staging.
+- Collect your commits and push once: every push to a pull request builds its own preview.
 - Treat a job that finished in seconds as skipped: read its warning.
 - Add a check you need to CI, with an offline test, instead of running it by hand.
 - Read the staging checks with `docs/deployment.md` § Checks on staging: a browser error is root-caused and fixed, never patched or deferred.

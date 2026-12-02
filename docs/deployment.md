@@ -3,32 +3,41 @@
 my-home runs on the home Kubernetes cluster (RKE2 on the NUC, Flux GitOps in
 [NNTin/lair.nntin.xyz](https://github.com/NNTin/lair.nntin.xyz)). Every green build is deployed automatically:
 
-| Environment | URL                            | Deployed from                                             | Database                                                                                                                                       |
-| ----------- | ------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| production  | https://home.nntin.xyz         | every push to `main`                                      | persistent, backed up daily; homes and their seeds synced from git (`home.json`, `home.seed.json`) on every deploy                             |
-| staging     | https://home-staging.nntin.xyz | same-repo pull request pushes, `v*` tags, manual dispatch | `public` reset, `home.json` and its seed synced from git on every deploy, the retired `mock-home` purged; photos, settings and history persist |
+| Environment | URL                            | Deployed from                                    | Database                                                                                                                                       |
+| ----------- | ------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| production  | https://home.nntin.xyz         | every push to `main`                             | persistent, backed up daily; homes and their seeds synced from git (`home.json`, `home.seed.json`) on every deploy                             |
+| staging     | https://home-staging.nntin.xyz | every push to `main`, `v*` tags, manual dispatch | `public` reset, `home.json` and its seed synced from git on every deploy, the retired `mock-home` purged; photos, settings and history persist |
+| preview     | one address per CI run         | every push to a same-repo pull request           | a Postgres in the runner, empty until the chart's hook syncs `home.json` and its seed; gone with the run                                       |
 
-Staging is one shared environment: the latest deploy replaces whatever ran there before. Both hosts are behind
+Staging is one shared environment: the latest deploy replaces whatever ran there before. A pull request is not
+deployed there: its checks run on a cluster of its own, in the runner
+([§ The preview of a pull request](#the-preview-of-a-pull-request)). Both hosts are behind
 Authentik single sign-on (`auth.nntin.xyz`); only `GET /api/health/live` is public, so CI can see which commit runs.
 
 ```mermaid
 flowchart LR
   main[push to main] --> ci[CI: check, test, docker, chart]
-  pr[same-repo PR push / v* tag / dispatch] --> ci
+  pr[same-repo PR push] --> ci
+  tag[v* tag / dispatch] --> ci
   ci --> pub[publish: images :sha-* :pr-* :v*]
-  pub --> dep[deploy job<br/>one per environment]
+  pub -->|main| dep[deploy job<br/>one per environment]
+  pub -->|tag, dispatch| dep
+  pub -->|pull request| pre[preview job<br/>kind cluster in the runner]
   dep -->|chart 0.1.0-main.N| ghcr[(GHCR)]
   dep -->|chart 0.1.0-staging.N| ghcr
   ghcr -->|Flux, every 2 min| prod[production]
   ghcr -->|Flux, every 2 min| stg[staging]
   dep -.->|polls /api/health/live| prod
   dep -.->|polls /api/health/live| stg
+  pre -->|Cloudflare tunnel| checks[the browser checks]
 ```
 
 ## How a deploy happens
 
 1. `publish` pushes the api and web images (tags in [container-images.md](container-images.md#triggers-and-tags)).
-2. `deploy` runs in the GitHub environment `production` (from `main`) or `staging` (everything else).
+2. `deploy` runs once per environment, in the GitHub environment of that name: `production` and `staging` from
+   `main`, `staging` alone from a tag or a dispatch. A pull request has no `deploy`: the job `preview` installs
+   the same chart in its own cluster.
    - It stamps the image digests and the environment's name into `charts/my-home` and pushes chart
      `0.1.0-main.<run>` or `0.1.0-staging.<run>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
      differs between the two (`api.publicOrigin`, `api.mcp.enabled`), keyed by that name: a change to one of
@@ -129,8 +138,8 @@ until it is exported into a pull request; a deploy overwrites unexported edits.*
   and history). Rebase before exporting, and export right after placing.
 
 **Changing the furniture = a pull request to the seed.** Place, move or set on staging (the app or `uses.sh`), then
-`seed.sh staging export > data/homes/home.seed.json` (skill `my-home-environments`) and open a PR; its staging
-deploy applies the same seed, so `seed.sh staging diff` stays empty. The merge deploys it to production.
+`seed.sh staging export > data/homes/home.seed.json` (skill `my-home-environments`) and open a PR. The merge
+deploys the seed to staging and to production; from the branch, `seed.sh staging diff` stays empty meanwhile.
 The export checks the geometry of what it wrote ([furniture.md](furniture.md#the-geometry-check)) and exits 6 when a
 placement cannot stand where it is; CI's `check` job and the commit hook run the same check on `data/homes`.
 `GET /api/homes/:homeId/seed` is the export (the file's exact text), `PUT /api/homes/:homeId/seed` an import (as a
@@ -139,16 +148,18 @@ seed). A rollback deploys the older commit's seed too (§ Roll back production).
 
 ## What runs on staging
 
-- On a pull request, the timeline shows "deployed to staging" for the commit that runs there. Once another pull
-  request or tag takes staging over, the earlier deployment shows as inactive.
+- Staging runs `main`, or the tag or branch that was dispatched last. A pull request is never deployed there.
 - All deployments: the repository's **Environments** page (`staging`, `production`), or
   `gh api repos/NNTin/my-home/deployments?environment=staging --jq '.[0] | {ref, sha, created_at}'`.
 - The running commit: `curl -s https://home-staging.nntin.xyz/api/health/live`.
 
 ## Checks on staging
 
-After a pull request (or a tag, or a dispatch) is deployed to staging, the CI job **`staging-checks`** runs the
-browser checks against it, in headless Chromium, the long ones in shards on several runners (below):
+The CI job **`staging-checks`** runs the browser checks in headless Chromium, the long ones in shards on several
+runners (below). For a pull request it runs them on the pull request's preview (`CHECK_ENV=preview`, next
+section); after a tag or a dispatch is deployed to staging, on staging. The checks and their counting are the
+same on both; the table names them as on staging. After a push to `main` one check runs on staging, in the
+job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate.
 
 | Check         | Runs                                                 | Passes when                                                                                                                                                                        |
 | ------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -201,7 +212,7 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
   UI and no photo. `staging-checks-result` merges the shards' artifacts and deletes them; after a rerun of the
   failed jobs it merges only the shards that ran again, as `visual-diff-<commit>-attempt-<n>`, and nothing when
   none did (`visual-diff-shards.sh`), so the rerun works. The screenshots of the smokes are not uploaded: a piece page can show a photo.
-- **Staging is shared and the latest deploy wins.** A check counts only if staging ran the commit before and
+- **Staging is shared and the latest deploy wins.** A check on staging counts only if staging ran the commit before and
   after it. If another deploy came first, the job fails and says so: run it again once the commit is deployed
   (`gh run rerun <run-id> --failed`, or push again).
 - Cloudflare adds its analytics beacon (`POST /cdn-cgi/rum`) to pages it serves to GitHub's runners. The
@@ -249,7 +260,7 @@ grows:
 
 ### The secret `NNTIN_BOT_TOKEN`
 
-Staging is behind SSO. The checks pass it as agents do: a GitHub token of the **nntin-bot** account is exchanged
+Staging is behind SSO, and the preview's stand-in asks for the same. The checks pass it as agents do: a GitHub token of the **nntin-bot** account is exchanged
 at `POST /agent-auth/token` for a site token (the skill's `site-curl.sh`). CI needs that GitHub token as the
 repository secret `NNTIN_BOT_TOKEN`; the workflow's own `GITHUB_TOKEN` belongs to another account and is
 refused. Without the secret every staging-checks job passes with a warning and checks nothing, and
@@ -267,6 +278,60 @@ To set it (the owner, once, and again when the token expires):
 
 The token is given to the one step that runs the check, never printed (the scripts redact it), and is not
 available to pull requests from forks or from Dependabot.
+
+## The preview of a pull request
+
+Every push to a same-repo pull request gets a Kubernetes cluster of its own for its checks, in the runner of
+the job **`preview`**, so two pull requests never meet on staging and a pull request's checks do not depend on
+the home cluster being reachable.
+
+1. `tools/ci/preview-tunnel.mjs open` creates a Cloudflare tunnel and a proxied DNS record for the run's host,
+   `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record.
+2. `tools/ci/preview-up.sh` creates a [kind](https://kind.sigs.k8s.io/) cluster, a Postgres in it, and installs
+   `charts/my-home` with the images the run published, stamped as `deploy` stamps it for staging (environment
+   `staging`, its public origin the run's host, the release `0.1.0-preview.<run>.<attempt>`). The chart's own
+   hook migrates the database and syncs `home.json` and its seed. There is no Flux: Helm installs the chart.
+3. `tools/ci/edge-stand-in.mjs` runs in the runner in front of the web service and keeps the contract of the
+   real edge: `POST /agent-auth/token` exchanges the **nntin-bot** GitHub token for a site token (it asks GitHub
+   whose token it is), a request with the site token reaches the app as that account, the public paths
+   (`/api/health/live`, `/api/mcp`, the OAuth discovery, `register` and `token`) go through untouched, and every
+   other request without a sign-in is redirected to the sign-on. It keeps no cookie. The job then asks it what a
+   check would: the commit, the release, a redirect without a sign-in, the home with one.
+4. `cloudflared` connects the tunnel to the stand-in, and the job waits for its `/ready` to say it is
+   connected. The DNS record is a proxied CNAME to `<tunnel id>.cfargotunnel.com`, so there is nothing to
+   propagate: the host answers as soon as the tunnel is connected. The job then sees it answer as this commit
+   and release (`preview-wait.sh`) and writes how long that took after the cluster was ready
+   (`preview/cluster-ready-to-public`, in its log and summary).
+   **No check starts before the preview answers.** The shards (`staging-checks`, with `CHECK_ENV=preview` and
+   `PREVIEW_HOST`) need the job `preview-ready`, which runs the same `preview-wait.sh`: the DNS record (asked of
+   Cloudflare's resolver over HTTPS, so the runner's own never learns that the name was missing), then the api's
+   commit and release in `/api/health/live`, then the page's in `/commit.txt` and `/release.txt`, each a poll
+   under one deadline. Each shard then reads the commit and the release before and after itself, as on staging.
+5. `preview-hold.sh` keeps the job until the last shard has finished, then the tunnel, its DNS record and the
+   cluster are destroyed, also when the job failed or was cancelled.
+
+- **A new push cancels the run before it.** The shards run with `!cancelled()`, not `always()`, though `deploy`
+  is skipped for a pull request: a job that runs "always" ignores the cancel and holds the next run back.
+- **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` gives the shards what is left
+  after the cluster is up (22 minutes) and fails when they need longer: the slowest check is then made faster
+  or split into more shards (§ Changing the shards), never given more time.
+- **What differs from staging:** the edge is the stand-in, not Authentik (so `staging-after-merge` asks the
+  real one after the merge); the database is new and holds no photo, no generated image and no history; the
+  cluster is one kind node. The api runs as environment `staging`.
+- **Data:** only what git has. Nothing comes from staging or production.
+- **What it needs** (the owner, once): the repository secret `CLOUDFLARE_API_TOKEN`, an API token with
+  Account → Cloudflare Tunnel → Edit and, on the host's zone, Zone → Zone → Read and Zone → DNS → Edit. The
+  script asks the token for the zone and the account of the host (the variables `CLOUDFLARE_ACCOUNT_ID` and
+  `CLOUDFLARE_ZONE_ID`, both set, name them instead). The host is `home-pr-<run id>-<attempt>.nntin.xyz`: one
+  level under the domain, which Cloudflare's universal certificate covers. The variable `PREVIEW_HOST_SUFFIX`
+  replaces `.nntin.xyz`; a suffix with a further level (`.ci.<domain>`) needs an advanced certificate.
+  Without the secret the `preview` job still builds the cluster and asks it through the stand-in, but opens no
+  tunnel; the shards pass with a warning and check nothing, and `staging-checks-result` fails ("the secret
+  CLOUDFLARE_API_TOKEN is not set"); Dependabot's pull requests, which get no secrets, pass as "skipped".
+- **Left behind:** a run that is killed before its last step leaves its tunnel and record. The next run's
+  `preview-tunnel.mjs sweep` deletes every preview tunnel older than an hour with its record.
+- **By hand:** `PREVIEW_HOST=<host> site-curl.sh preview /api/homes` and the smokes take `preview` as their
+  environment while the run's `preview` job is alive; the host is in that job's summary.
 
 ## Deploy something to staging
 

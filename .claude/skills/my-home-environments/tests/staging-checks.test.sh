@@ -8,6 +8,7 @@ trap 'rm -rf "$work"' EXIT
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
+printf '%s\n' "$1" >>"$STUB_DIR/site-envs"
 if [[ $2 == /release.txt ]]; then
   read -r -a pages <<<"${STUB_PAGE_RELEASES:-}"
   reads=$(cat "$STUB_DIR/release-reads" 2>/dev/null || echo 0)
@@ -34,6 +35,7 @@ STUB
 cat >"$work/smoke" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >"$STUB_DIR/args"
+printf '%s\n' "$1" >>"$STUB_DIR/site-envs"
 [[ $* != *--shard* ]] || echo "shard  mobile ${*: -1}: 2 of 7 parts: layout, views-phone"
 [[ -z ${CHECK_NAMES:-} ]] || printf 'ok\tthe view is on screen\n' >>"$CHECK_NAMES"
 echo "ok    the view is on screen"
@@ -89,7 +91,7 @@ check() {
 run() {
   local commits=$1
   shift
-  rm -f "$work/calls" "$work/page-calls" "$work/release-reads" "$work/seed-calls" "$work/seed-args" "$work/summary" "$work/args" "$work/shoots"
+  rm -f "$work/calls" "$work/page-calls" "$work/release-reads" "$work/seed-calls" "$work/seed-args" "$work/site-envs" "$work/summary" "$work/args" "$work/shoots"
   code=0
   STUB_COMMITS=$commits GITHUB_STEP_SUMMARY="$work/summary" \
     "$scripts/staging-checks.sh" "$@" --out "$work/shots" >"$work/out" 2>&1 || code=$?
@@ -244,6 +246,16 @@ check 'a page that changes during the check is not counted' test "$code" -eq 6
 check 'and is not waited for afterwards' test "$(cat "$work/page-calls")" -eq 2
 STUB_PAGES='<!doctypehtml><html> abc' STAGING_SETTLE_TRIES=1 run 'abc abc' walk abc
 check 'a build whose page states no commit is not counted' test "$code" -eq 6
+
+run 'abc abc' walk abc
+check 'without CHECK_ENV everything is asked of staging' test "$(sort -u "$work/site-envs")" = staging
+CHECK_ENV=preview run 'abc abc' visual-diff abc
+check 'CHECK_ENV=preview passes on the preview' test "$code" -eq 0
+check 'and asks the commit, the pages, the smoke and the seed of the preview only' \
+  test "$(sort -u "$work/site-envs" "$work/seed-args" | cut -d' ' -f1 | sort -u)" = preview
+check 'and its summary names the preview' grep -q 'visual-diff on preview at abc: passed' "$work/summary"
+CHECK_ENV=production run 'abc abc' walk abc
+check 'CHECK_ENV=production is refused: the checks never run on production' test "$code" -eq 1
 
 code=0
 "$scripts/staging-checks.sh" gallery abc >/dev/null 2>&1 || code=$?

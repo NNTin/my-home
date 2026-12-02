@@ -94,6 +94,14 @@ check "import puts the file" logged "staging /api/homes/home/seed -H X-My-Home-A
 check "a command is required" fails "$s" staging --home home
 check "unknown commands are refused" fails "$s" staging purge
 
+reset
+out=$(PREVIEW_HOST=pr-1-1-ci.example.org "$s" preview export --unchecked)
+check "the preview is an environment once PREVIEW_HOST names its host" test "$out" = "$(cat "$work/env.json")"
+check "and is asked as the preview" logged 'preview /api/homes/home/seed'
+"$s" preview export --unchecked >/dev/null 2>"$work/err" && code=0 || code=$?
+check "without PREVIEW_HOST the preview is refused" test "$code" = 1
+check "and the message says what to set" grep -qF 'set PREVIEW_HOST' "$work/err"
+
 check "seed.sh sends no DELETE" fails grep -qE -- '-X +DELETE' "$s"
 check "seed.sh never touches photos" fails grep -qE -- '/photos[/?"]|/photo-requests|/purge' "$s"
 

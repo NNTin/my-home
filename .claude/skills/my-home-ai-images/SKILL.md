@@ -92,7 +92,8 @@ The viewer loads an approved texture from the image store at runtime and draws i
   never read a size off the generated image.
 - **Only an approved texture**, `list --kind texture --status approved`. Pending, rejected or in the trash, the
   viewer shows the finish; so does production until the image was copied there and approved.
-- **Check on staging** after the pull request's deploy that the surface shows the texture. The goldens and CI
+- **Check on staging** that the surface shows the texture: after the merge, or with the branch dispatched
+  there (`docs/deployment.md` § Deploy something to staging). The goldens and CI
   draw the finish: their database has no image. Rows run along the texture's width; `rotation: 90` turns a
   room's floor.
 

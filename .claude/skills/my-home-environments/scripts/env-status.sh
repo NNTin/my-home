@@ -14,7 +14,8 @@ env-status.sh [staging|production|all]   (default: all)
 
 Checks each environment: public /api/health/live (deployed commit), authenticated /api/health and /, and
 whether the deployed commit has caught up. Expected commit: production = origin/main HEAD; staging = the
-newest same-repo PR push, v* tag or dispatch whose CI publish job succeeded.
+newest push to main, v* tag or dispatch whose CI publish job succeeded (a pull request is not deployed there:
+its checks run on its own preview).
   OK         runs the expected commit
   DEPLOYING  image published less than STALE_MINUTES (default 60) ago, even if the deploy job failed
   PENDING    image not published yet (CI still running); CI_FAILED: publish failed. CI issues, not BROKEN
@@ -116,7 +117,7 @@ describe_run() {
       if [[ -n $pr ]]; then echo "PR #$pr ($branch)"; else echo "PR branch $branch"; fi
       ;;
     workflow_dispatch) echo "dispatch of $branch" ;;
-    *) echo "tag $branch" ;;
+    *) if [[ $branch == main ]]; then echo main; else echo "tag $branch"; fi ;;
   esac
 }
 
@@ -126,8 +127,8 @@ check_staging() {
     fresh_state=UNKNOWN fresh_msg="could not list CI runs"
     return
   }
-  candidates=$(jq -c '[.[] | select(.event == "pull_request" or .event == "workflow_dispatch"
-    or (.event == "push" and .headBranch != "main"))] | sort_by(.createdAt) | reverse' <<<"$runs")
+  candidates=$(jq -c '[.[] | select(.event == "workflow_dispatch" or .event == "push")]
+    | sort_by(.createdAt) | reverse' <<<"$runs")
   run=$(jq -c --arg sha "$live" '[.[] | select(.headSha == $sha)][0] // empty' <<<"$candidates")
   [[ -n $run ]] && staging_ref=$(describe_run "$run")
   count=$(jq length <<<"$candidates")

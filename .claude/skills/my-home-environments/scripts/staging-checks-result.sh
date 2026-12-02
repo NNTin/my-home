@@ -12,6 +12,9 @@ The one result of a CI run's browser checks on staging (the job `staging-checks-
   DEPENDABOT true for a pull request Dependabot opened (it gets no secrets)
   DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
   RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
+  WHERE     preview for a pull request, whose checks run on its own cluster (DEPLOY is then the result of the
+            job that owns it); staging otherwise. CLOUDFLARE_SET true when the secret CLOUDFLARE_API_TOKEN, which opens the
+            preview's tunnel, is set
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
 GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed, or when there was nothing to check
 (a push to main, a fork's or Dependabot's pull request, documentation only: said so, never as "passed"); 1 when a shard
@@ -28,14 +31,16 @@ summary() {
   if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then cat >>"$GITHUB_STEP_SUMMARY"; else cat; fi
 }
 
+where=staging
+[[ ${WHERE:-} != preview ]] || where='the preview'
 table=''
 verdict() {
   {
-    printf '### Browser checks on staging: %s\n\n' "$2"
+    printf '### Browser checks on %s: %s\n\n' "$where" "$2"
     [[ -z ${3:-} ]] || printf '%s\n\n' "$3"
     printf '%s' "$table"
   } | summary
-  [[ $1 -eq 0 ]] || echo "::error::browser checks on staging: $2"
+  [[ $1 -eq 0 ]] || echo "::error::browser checks on $where: $2"
   exit "$1"
 }
 
@@ -56,7 +61,7 @@ shards() {
 if [[ ${DOCS_ONLY:-} == true ]]; then
   {
     printf '### browser checks skipped: this pull request changes documentation only\n\n'
-    printf 'Not deployed, nothing checked on staging (it keeps the commit it has). The files:\n\n'
+    printf 'Not deployed, nothing checked. The files:\n\n'
     while IFS= read -r file; do [[ -z $file ]] || printf -- '- %s\n' "$file"; done <<<"${DOCS_FILES:-}"
     printf '\n'
   } | summary
@@ -64,21 +69,25 @@ if [[ ${DOCS_ONLY:-} == true ]]; then
   exit 0
 fi
 if [[ ${FORK:-} == true ]]; then
-  verdict 0 'not run' 'A pull request from a fork is not deployed, so nothing was checked on staging.'
+  verdict 0 'not run' 'A pull request from a fork is not deployed, so nothing was checked.'
 fi
 if [[ ${CHANNEL:-} == main ]]; then
-  verdict 0 'not run' 'A push to main deploys production; the browser checks run on staging only.'
+  verdict 0 'not run' "A push to main deploys production and staging; the browser checks ran on the pull request's preview."
 fi
 if [[ ${PUBLISH:-} != success || ${DEPLOY:-} != success ]]; then
   verdict 1 'not run, the deploy did not happen' "publish: ${PUBLISH:-none}, deploy: ${DEPLOY:-none}."
 fi
 if [[ ${TOKEN_SET:-} != true && ${DEPENDABOT:-} == true ]]; then
-  echo "::notice::Dependabot's pull requests get no secrets: the checks on staging were skipped."
-  verdict 0 "skipped, Dependabot's pull requests get no secrets" 'Nothing was checked on staging: this is no pass.'
+  echo "::notice::Dependabot's pull requests get no secrets: the browser checks were skipped."
+  verdict 0 "skipped, Dependabot's pull requests get no secrets" 'Nothing was checked: this is no pass.'
 fi
 if [[ ${TOKEN_SET:-} != true ]]; then
   verdict 1 'FAILED, the secret NNTIN_BOT_TOKEN is not set' \
-    'Nothing was checked on staging. Set the secret (docs/deployment.md § The secret NNTIN_BOT_TOKEN), then re-run the failed jobs.'
+    'Nothing was checked. Set the secret (docs/deployment.md § The secret NNTIN_BOT_TOKEN), then re-run the failed jobs.'
+fi
+if [[ ${WHERE:-} == preview && ${CLOUDFLARE_SET:-} != true ]]; then
+  verdict 1 'FAILED, the secret CLOUDFLARE_API_TOKEN is not set' \
+    'Nothing was checked: the preview has no public address. Set it (docs/deployment.md § The preview of a pull request), then re-run the failed jobs.'
 fi
 listed=0
 shards || listed=1

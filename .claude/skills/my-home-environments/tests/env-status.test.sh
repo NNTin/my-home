@@ -86,30 +86,29 @@ RUNS="[]"
 check_production old0000000000
 expect "production: no CI run for HEAD yet" PENDING
 
-RUNS="[$(run_json 13 pull_request feat/x pr0000000000 | jq -c --arg at "$(ago 2)" '.createdAt = $at'),
-  $(run_json 12 pull_request fork-branch fork00000000 | jq -c --arg at "$(ago 5)" '.createdAt = $at'),
+RUNS="[$(run_json 13 push main pr0000000000 | jq -c --arg at "$(ago 2)" '.createdAt = $at'),
+  $(run_json 12 pull_request feat/x fork00000000 | jq -c --arg at "$(ago 5)" '.createdAt = $at'),
   $(run_json 11 push v1.2.3 tag0000000000 | jq -c --arg at "$(ago 30)" '.createdAt = $at'),
-  $(run_json 10 pull_request feat/old old0000000000 | jq -c --arg at "$(ago 200)" '.createdAt = $at')]"
+  $(run_json 10 workflow_dispatch feat/old old0000000000 | jq -c --arg at "$(ago 200)" '.createdAt = $at')]"
 JOBS[13]=$(jobs_json in_progress "" "" "")
-JOBS[12]=$(jobs_json completed skipped "" "")
+JOBS[12]=$(jobs_json completed success 4 success)
 JOBS[11]=$(jobs_json completed success 20 failure)
 JOBS[10]=$(jobs_json completed success 190 success)
 
 check_staging tag0000000000
-expect "staging runs the newest published image" OK
+expect "staging runs the newest published image: a pull request's newer one is not for staging" OK
 check_staging old0000000000
 expect "staging: tag published 20 min ago, deploy failed" DEPLOYING
-[[ $fresh_msg == *"still publishing"* && $staging_ref == "PR #42 (feat/old)" ]] || {
+[[ $fresh_msg == *"newer: main is still publishing"* && $staging_ref == "dispatch of feat/old" ]] || {
   fail=$((fail + 1))
   echo "FAIL  staging message or ref: $fresh_msg / $staging_ref"
 }
 
-RUNS=$(jq -c --arg at "$(ago 1)" '[.[0] | .databaseId = 14 | .headBranch = "feat/y" | .createdAt = $at] + .' \
-  <<<"$RUNS")
+RUNS=$(jq -c --arg at "$(ago 1)" '[.[0] | .databaseId = 14 | .createdAt = $at] + .' <<<"$RUNS")
 JOBS[14]=$(jobs_json completed failure 1 "")
 check_staging old0000000000
-expect "staging: newer PR publish failed, tag still deploying" DEPLOYING
-[[ $fresh_msg == *"newer: PR #42 (feat/y) publish failed (publish)"* ]] || {
+expect "staging: newer main publish failed, tag still deploying" DEPLOYING
+[[ $fresh_msg == *"newer: main publish failed (publish)"* ]] || {
   fail=$((fail + 1))
   echo "FAIL  the failed newer publish is not named: $fresh_msg"
 }
