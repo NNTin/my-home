@@ -1,4 +1,4 @@
-import type { Captured, CaptureRequest, ViewerScene } from '@my-home/shared/viewer';
+import type { Captured, CaptureRequest, ViewerCamera, ViewerScene } from '@my-home/shared/viewer';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
@@ -13,7 +13,7 @@ const KITCHEN = 'souterrain-kitchen';
 const FRIDGE = 'souterrain-fridge-freezer-1';
 const VIEWER = '<!doctype html><html><head><title>my-home viewer</title></head></html>';
 const HOST = '<!doctype html><html><head><title>host</title></head></html>';
-const CAMERA = { position: [1.234, 2.5, 3.456], target: [0, 1, 0], fov: 42.25 };
+const CAMERA: ViewerCamera = { position: [1.234, 2.5, 3.456], target: [0, 1, 0], fov: 42.25 };
 const NOT_NOW = 'The pictures are not available right now: try again in a moment';
 
 async function jpeg(width: number, height: number, noisy = false): Promise<string> {
