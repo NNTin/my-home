@@ -33,10 +33,14 @@ export const jobs = (text) => {
     if (!job) return;
     job.keyIndent ??= indent;
     if (indent !== job.keyIndent) return;
+    if (/^\s*uses:\s+\.\/\.github\/workflows\/[\w.-]+\.ya?ml\s*(?:#.*)?$/.test(line))
+      job.callsWorkflow = true;
     const timeout = /^\s*timeout-minutes:\s*(.*?)\s*(?:#.*)?$/.exec(line);
     if (timeout) job.timeout = timeout[1];
   });
-  return found.map(({ name, line, timeout }) => ({ name, line, timeout }));
+  return found
+    .filter(({ callsWorkflow }) => !callsWorkflow)
+    .map(({ name, line, timeout }) => ({ name, line, timeout }));
 };
 
 export const findings = (file, text) =>

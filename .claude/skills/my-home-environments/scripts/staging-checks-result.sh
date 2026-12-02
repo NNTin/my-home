@@ -5,8 +5,8 @@ usage_text() {
   cat <<'USAGE'
 staging-checks-result.sh
 
-The one result of a CI run's browser checks on staging (the job `staging-checks-result` of
-.github/workflows/ci.yml), from the results of the jobs before it, in the environment:
+The one result of a CI run's browser checks (the job `staging-checks-result` of
+.github/workflows/environment-checks.yml), from the results of the jobs before it, in the environment:
   CHANNEL   publish's channel (staging, main or empty)    PUBLISH, DEPLOY, CHECKS  their jobs' results
   FORK      true for a pull request from a fork             TOKEN_SET  true when NNTIN_BOT_TOKEN is set
   DEPENDABOT true for a pull request Dependabot opened (it gets no secrets)
@@ -47,7 +47,8 @@ verdict() {
 shards() {
   local jobs
   jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
-    --jq '[.jobs[] | select(.name | startswith("staging-checks (")) | {name, conclusion}]') || {
+    --jq '[.jobs[] | .name |= (split(" / ") | last)
+          | select(.name | startswith("staging-checks (")) | {name, conclusion}]') || {
     table=$'The jobs of this run could not be listed.\n'
     return 1
   }

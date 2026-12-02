@@ -248,7 +248,7 @@ grows:
 1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.
 2. Refresh `shard-weights.json` from that run's tables. A new part (a new piece type, a new view) weighs the median
    until then; nothing is left out.
-3. More shards: renumber all of a check's rows in the matrix of `ci.yml` to the new `n`. Catalog from 3 to 4
+3. More shards: renumber all of a check's rows in the matrix of `environment-checks.yml` to the new `n`. Catalog from 3 to 4
    shards is `1/4`, `2/4`, `3/4` and `4/4`: every split changes with `n`. Each job pays about a minute of start-up;
    the account runs 20 jobs at once.
 4. A part that alone takes too long is split in its script (`PARTS` in `mobile-smoke.mjs`, the parts of
@@ -281,9 +281,11 @@ available to pull requests from forks or from Dependabot.
 
 ## The preview of a pull request
 
-Every push to a same-repo pull request gets a Kubernetes cluster of its own for its checks, in the runner of
-the job **`preview`**, so two pull requests never meet on staging and a pull request's checks do not depend on
-the home cluster being reachable.
+Every code push to a same-repo pull request gets a Kubernetes cluster of its own for its checks, in the runner of
+the job **`preview`**. After publishing, the reusable workflow `environment-checks.yml` queues the whole preview
+phase across pull requests. A pending phase has no cluster or readiness job. The active phase holds its place
+through teardown and runs up to 14 shards at once. The preview can use up to 15 runners during those checks,
+including the runner hosting kind. Each pull request keeps its own preview and results.
 
 1. `tools/ci/preview-tunnel.mjs open` creates a Cloudflare tunnel and a proxied DNS record for the run's host,
    `home-pr-<run id>-<attempt>.nntin.xyz`, before anything else: the shards wait for that record.
