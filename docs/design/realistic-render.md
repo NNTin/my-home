@@ -1075,7 +1075,7 @@ textures load (D116). If they do not load, or the network fails, the still is th
 | Point lights in the lamp pool, every tier                        | 6                           | 12                                             |
 | Lights with shadows, every tier                                  | 1 (sun): no lamp shadows    | 5 (sun and 4 pool lamps)                       |
 | Shader programs compiled by a tier switch or a lamp reassignment | 0                           | 0                                              |
-| Main chunk growth over `d4df5df`                                 | ≤ 50 kB gzipped, whole epic | same                                           |
+| Main chunk growth over `d4df5df`                                 | ≤ 70 kB gzipped, see hud.md | same                                           |
 | `render-beautiful` chunk                                         | ≤ 150 kB gzipped            | same                                           |
 | `render-path` chunk                                              | not offered                 | ≤ 340 kB gzipped; never loaded before "Render" |
 | `render-denoise` chunk and its small weights                     | not offered                 | ≤ 781 kB (D116); never loaded before "Render"  |
