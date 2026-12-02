@@ -10,7 +10,8 @@ import { accessOptions, type AccessConfig } from '../routes/access';
 import { publicPath } from '../routes/public-path';
 import { createRegistry, type Tool } from './registry';
 import { mcpServer } from './server';
-import { APP_TOOLS, TOOLS } from './tools';
+import { createLimits } from './limits';
+import { APP_TOOLS, CAPTURE_TOOLS, TOOLS } from './tools';
 import { readViewer } from './viewer';
 
 export type McpConfig = AccessConfig & Pick<Config, 'environmentName' | 'commit' | 'mcpAppEnabled'>;
@@ -44,9 +45,12 @@ export const mcpRoutes =
     if (config.mcpAppEnabled && viewer === undefined) {
       app.log.warn('The MCP App is on but its viewer is not built: show_home is not offered');
     }
-    const registry = createRegistry(
-      viewer === undefined ? (deps.tools ?? TOOLS) : [...(deps.tools ?? TOOLS), ...APP_TOOLS],
-    );
+    const registry = createRegistry([
+      ...(deps.tools ?? TOOLS),
+      ...(viewer === undefined ? [] : APP_TOOLS),
+      ...(config.mcpAppEnabled ? CAPTURE_TOOLS : []),
+    ]);
+    const limits = createLimits(deps.now);
     const store = accessStore(db, accessOptions(config, deps.now));
     const resource = mcpResource(config);
     const metadata = `${config.publicOrigin}${OAUTH_PATHS.protectedResource}`;
@@ -106,7 +110,7 @@ export const mcpRoutes =
         viewer,
         call: (name, args) =>
           readHome(db, { retentionDays: config.userdataTrashRetentionDays }, (reader) =>
-            registry.call(name, args, { reader, caller, environment: config }),
+            registry.call(name, args, { reader, caller, environment: config }, limits),
           ),
         failed: (tool, error) => {
           request.log.error({ err: error, tool }, 'an MCP tool failed');

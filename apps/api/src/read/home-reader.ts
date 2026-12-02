@@ -23,6 +23,7 @@ import { useStore } from '../db/uses';
 import { snapshot } from '../write';
 import { pageOf } from './paging';
 import { degrees, metres, openingKind, planOf, type Plan } from './plan';
+import { planDrawing, type PlanDrawing, type PlanWidth } from './plan-drawing';
 import type {
   CatalogParameter,
   CatalogTypeAnswer,
@@ -61,6 +62,14 @@ export interface HomeReader {
   search(homeId: HomeId, input: SearchInput): Promise<Page<SearchMatch>>;
   viewerScene(homeId: HomeId): Promise<ViewerScene>;
   shownHome(homeId: HomeId, roomId: string | undefined): Promise<ShownHome>;
+  planDrawing(
+    homeId: HomeId,
+    options: {
+      roomId?: string | undefined;
+      width?: PlanWidth | undefined;
+      labels?: boolean | undefined;
+    },
+  ): Promise<PlanDrawing>;
 }
 
 interface Loaded {
@@ -507,6 +516,10 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
           .map((r) => ({ id: r.id, name: r.name, floorArea: plan.floorArea([r]) })),
         message: `The viewer shows the ${shown}.`,
       };
+    },
+
+    async planDrawing(homeId, options) {
+      return planDrawing(await this.viewerScene(homeId), options);
     },
 
     async viewerScene(homeId) {

@@ -609,6 +609,9 @@ All four need `home:read`, are visible to the model, carry no UI resource, and c
   gets the side as an argument; the web app keeps passing its own.
 - **No picture has a north arrow, a compass or a sun that follows the compass.** Angles are named by their
   order ("angle 2 of 4"), not by a direction. The studio's lights are fixed to the model.
+- **The plan is drawn from the viewer's scene** (§ 6), not from the stored model: what is not in the scene
+  cannot be in the picture. Until the render service exists the tool has no `style`; `render` is added with
+  it, as a new optional input. A piece under the ceiling (a downlight) is left out of the plan.
 - **The plan's default is the drawing:** it is legible, labelled and needs no render service. `render` is for
   "what does it look like from above". Which of the two the default should be is for the owner (§ 19).
 
@@ -656,8 +659,9 @@ its crashes stay away from the api.
   seconds and four within 15. If that is missed by much, the fallback is option A for the three 3D tools.
 - **Settings:** `RENDER_URL` in the api (chart: `render.enabled`, per environment). Without it the three 3D
   tools and the plan's `render` style are not listed, and the drawing still works.
-- **The drawing needs a font** for its labels, and the api's base image has none: the api image gets one free
-  font, and the `docker` job checks that a label is drawn.
+- **The drawing needs a font** for its labels, and the api's base image has none: the api image gets
+  `fontconfig` and DejaVu (a free font), and the `docker` job checks that the font is found and that the
+  labelled plan differs from the plain one. The staging check counts the pixels the labels add.
 
 ### 13.7 Scope, authentication, the read-only rule and limits
 
@@ -845,8 +849,8 @@ One worker, sequential pull requests, each green in CI on its own:
    app, [../mcp.md](../mcp.md). From here staging has the app.
 5. **The staging check `mcp-app`,** the host page for people, and the skill's and
    [../deployment.md](../deployment.md)'s rows.
-6. **The plan:** `capture_top_down` as a drawing, images in a tool's answer, the limits per grant, the font
-   in the api image, the check's captures part. It needs neither the viewer nor the render service, so it may
+6. **The plan:** `capture_top_down` as a drawing, images in a tool's answer (`Pictured` in the registry), the
+   limits per grant, the font in the api image, the check's captures part. It needs neither the viewer nor the render service, so it may
    also come right after 1.
 7. **The viewer's state for the model:** the update with the selected piece and the camera, and the view's
    capture function.

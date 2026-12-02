@@ -286,3 +286,31 @@ export const ShownHome = z.strictObject({
   message: z.string(),
 });
 export type ShownHome = z.infer<typeof ShownHome>;
+
+const PlanRectangle = z.strictObject({
+  minX: Metres,
+  minZ: Metres,
+  maxX: Metres,
+  maxZ: Metres,
+});
+
+export const CapturedPlan = z.strictObject({
+  level: Named,
+  room: Named.nullable(),
+  images: z.array(
+    z.strictObject({
+      index: z.number().int().nonnegative(),
+      label: z.string(),
+      mimeType: z.literal('image/png'),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+      taken: z.strictObject({
+        kind: z.literal('plan'),
+        metresPerPixel: z.number().positive(),
+        rectangle: PlanRectangle,
+        labels: z.boolean(),
+      }),
+    }),
+  ),
+});
+export type CapturedPlan = z.infer<typeof CapturedPlan>;

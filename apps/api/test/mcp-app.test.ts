@@ -8,9 +8,9 @@ import { loadConfig } from '../src/core/config';
 import { runRelease } from '../src/db/release';
 import { createRegistry, type ToolDescriptor } from '../src/mcp/registry';
 import { APP_INSTRUCTIONS, INSTRUCTIONS } from '../src/mcp/server';
-import { APP_TOOLS, TOOLS } from '../src/mcp/tools';
+import { APP_TOOLS, CAPTURE_TOOLS, TOOLS } from '../src/mcp/tools';
 import { isViewerUri, readViewer, VIEWER_MIME_TYPE, VIEWER_URI } from '../src/mcp/viewer';
-import { ShownHome } from '../src/read/shapes';
+import { CapturedPlan, ShownHome } from '../src/read/shapes';
 import { createTestApp } from './helpers';
 
 const ORIGIN = 'https://home.test';
@@ -52,7 +52,7 @@ function keysOf(value: unknown, into = new Set<string>()): Set<string> {
 }
 
 interface CallResult {
-  content: { type: string; text: string }[];
+  content: { type: string; text: string; data?: string; mimeType?: string }[];
   structuredContent?: Record<string, unknown>;
   isError?: boolean;
 }
@@ -118,6 +118,7 @@ function speaker(ctx: () => TestApp, key: () => string) {
 describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
   let ctx: TestApp;
   let key: string;
+  let clock = new Date('2026-12-01T10:00:00.000Z');
   const logged: string[] = [];
   const { post, rpc, call } = speaker(
     () => ctx,
@@ -144,7 +145,7 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
         ENVIRONMENT_NAME: 'staging',
         APP_COMMIT: 'abc1234',
       },
-      { viewer: () => VIEWER },
+      { viewer: () => VIEWER, now: () => clock },
       { write: (line) => void logged.push(line) },
     );
     await release(ctx);
@@ -179,22 +180,25 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
       ...TOOLS.map((t) => t.name),
       'show_home',
       'get_viewer_scene',
+      'capture_top_down',
     ]);
     const app = tools.slice(TOOLS.length);
+    const declared = [...APP_TOOLS, ...CAPTURE_TOOLS];
     await expect(
       `${JSON.stringify(
-        app.map((tool) => ({ ...tool, scope: APP_TOOLS.find((t) => t.name === tool.name)!.scope })),
+        app.map((tool) => ({ ...tool, scope: declared.find((t) => t.name === tool.name)!.scope })),
         null,
         2,
       )}\n`,
     ).toMatchFileSnapshot('./__golden__/mcp-app-tools.json');
+    expect(app[2]!._meta).toBeUndefined();
     expect(app[0]!._meta).toEqual({ ui: { resourceUri: VIEWER_URI } });
     expect(app[1]!._meta).toEqual({ ui: { visibility: ['app'] } });
     for (const tool of tools.slice(0, TOOLS.length)) expect(tool._meta).toBeUndefined();
   });
 
   it('lets only show_home name a resource, and only get_viewer_scene be for the app alone', () => {
-    const all = [...TOOLS, ...APP_TOOLS];
+    const all = [...TOOLS, ...APP_TOOLS, ...CAPTURE_TOOLS];
     expect(all.filter((t) => t.ui?.resourceUri !== undefined).map((t) => t.name)).toEqual([
       'show_home',
     ]);
@@ -202,6 +206,10 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
       'get_viewer_scene',
     ]);
     expect(APP_TOOLS.map((t) => t.scope)).toEqual(['home:read', 'home:read']);
+    expect(CAPTURE_TOOLS.map((t) => t.scope)).toEqual(['home:read']);
+    expect(all.filter((t) => t.limit !== undefined).map((t) => t.name)).toEqual([
+      'capture_top_down',
+    ]);
     expect(() => createRegistry(all)).not.toThrow();
   });
 
@@ -309,15 +317,89 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect((await failure('get_viewer_scene', { roomId: KITCHEN })).code).toBe('invalid');
   });
 
+  it('capture_top_down: the plan as a PNG, then the JSON that says what the picture covers', async () => {
+    const result = await call('capture_top_down');
+    expect(result.isError).toBeUndefined();
+    expect(result.content.map((c) => c.type)).toEqual(['image', 'text']);
+    const plan = CapturedPlan.parse(result.structuredContent);
+    expect(JSON.parse(result.content[1]!.text)).toEqual(result.structuredContent);
+    expect(plan).toMatchObject({ level: { id: 'souterrain' }, room: null });
+    const [image] = plan.images;
+    expect(image).toMatchObject({
+      index: 0,
+      label: 'Plan of the Souterrain from above',
+      mimeType: 'image/png',
+      taken: { kind: 'plan', labels: true },
+    });
+    const png = Buffer.from(result.content[0]!.data!, 'base64');
+    expect(result.content[0]!.mimeType).toBe('image/png');
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([image!.width, image!.height]);
+    expect(Math.max(image!.width, image!.height)).toBe(1024);
+    expect(png.length).toBeLessThan(300_000);
+    expect(JSON.stringify(result.structuredContent)).not.toContain(
+      result.content[0]!.data!.slice(0, 40),
+    );
+    const { rectangle, metresPerPixel } = image!.taken;
+    expect((rectangle.maxX - rectangle.minX) / metresPerPixel).toBeCloseTo(image!.width, 0);
+    expect((await call('capture_top_down')).content[0]!.data).toBe(result.content[0]!.data);
+  });
+
+  it('capture_top_down: one room, a smaller picture, without labels', async () => {
+    const result = await call('capture_top_down', { roomId: KITCHEN, width: 512, labels: false });
+    const plan = CapturedPlan.parse(result.structuredContent);
+    expect(plan.room).toEqual({ id: KITCHEN, name: 'Kitchen' });
+    expect(plan.images[0]).toMatchObject({
+      label: 'Plan of the Kitchen from above',
+      taken: { labels: false },
+    });
+    expect(Math.max(plan.images[0]!.width, plan.images[0]!.height)).toBe(512);
+    expect((await failure('capture_top_down', { roomId: 'no-such-room' })).code).toBe('not-found');
+    expect((await failure('capture_top_down', { roomId: 'ground-floor-interior' })).code).toBe(
+      'not-found',
+    );
+    expect((await failure('capture_top_down', { width: 2048 })).code).toBe('invalid');
+    expect((await failure('capture_top_down', { style: 'render' })).code).toBe('invalid');
+  });
+
+  it('capture_top_down: the thirty-first call of a minute is limited, another grant is not', async () => {
+    clock = new Date(clock.getTime() + 120_000);
+    for (let n = 0; n < 30; n++) {
+      expect(
+        (await call('capture_top_down', { width: 512 })).isError,
+        `call ${n + 1}`,
+      ).toBeUndefined();
+    }
+    const limited = await call('capture_top_down', { width: 512 });
+    expect(limited.isError).toBe(true);
+    expect(limited.content.map((c) => c.type)).toEqual(['text']);
+    expect(JSON.parse(limited.content[0]!.text)).toEqual({
+      code: 'limited',
+      message: 'Too many calls: try again in 60 seconds',
+      retryAfterSeconds: 60,
+    });
+    const other = speaker(
+      () => ctx,
+      () => otherKey,
+    );
+    const otherKey = await keyOf(ctx);
+    expect((await other.call('capture_top_down', { width: 512 })).isError).toBeUndefined();
+    expect((await call('show_home')).isError).toBeUndefined();
+    clock = new Date(clock.getTime() + 61_000);
+    expect((await call('capture_top_down', { width: 512 })).isError).toBeUndefined();
+  });
+
   it('never answers a forbidden key or a link, in either tool or in the resource list', async () => {
+    clock = new Date(clock.getTime() + 120_000);
     const everything = [
       await answer('show_home'),
       await answer('show_home', { roomId: KITCHEN }),
       await answer('get_viewer_scene'),
+      (await call('capture_top_down')).structuredContent,
       (await rpc('resources/list')).result,
       (await rpc('tools/list')).result,
     ];
-    const keys = keysOf(everything.slice(0, 4));
+    const keys = keysOf(everything.slice(0, 5));
     expect(NEVER.filter((key) => keys.has(key))).toEqual([]);
     expect(
       [...keys].filter((k) => /bearing|declination|sensor|photo|thumbnail|url/i.test(k)),
@@ -358,6 +440,11 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     );
     expect(hinted).toEqual(plain);
     await call('get_viewer_scene', {}, { 'openai/userLocation': { city: 'HINTED-CITY' } });
+    await call(
+      'capture_top_down',
+      { width: 512 },
+      { 'openai/userLocation': { city: 'HINTED-CITY' } },
+    );
     expect(await counts()).toEqual(before);
     const stored = JSON.stringify(
       (
@@ -416,11 +503,11 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
 
 describe('the MCP App switched off, or without its viewer', () => {
   const cases = [
-    ['MCP_APP_ENABLED is false', { MCP_APP_ENABLED: 'false' }, () => VIEWER],
-    ['the viewer is not built', { MCP_APP_ENABLED: 'true' }, () => undefined],
+    ['MCP_APP_ENABLED is false', { MCP_APP_ENABLED: 'false' }, () => VIEWER, []],
+    ['the viewer is not built', { MCP_APP_ENABLED: 'true' }, () => undefined, ['capture_top_down']],
   ] as const;
 
-  it.each(cases)('offers the nine tools and no resource when %s', async (_name, env, viewer) => {
+  it.each(cases)('offers no viewer and no resource when %s', async (_name, env, viewer, more) => {
     const ctx = await createTestApp(
       { MCP_ENABLED: 'true', PUBLIC_ORIGIN: ORIGIN, ENVIRONMENT_NAME: 'staging', ...env },
       { viewer },
@@ -433,7 +520,7 @@ describe('the MCP App switched off, or without its viewer', () => {
         () => key,
       );
       const { tools } = (await rpc('tools/list')).result as { tools: ToolDescriptor[] };
-      expect(tools.map((t) => t.name)).toEqual(TOOLS.map((t) => t.name));
+      expect(tools.map((t) => t.name)).toEqual([...TOOLS.map((t) => t.name), ...more]);
       const initialized = (await rpc('initialize', {
         protocolVersion: '2025-06-18',
         capabilities: {},

@@ -18,6 +18,9 @@ the view's tool calls passed on to the environment with the key. At a desktop's 
 touch it passes when the picture settles on the kitchen and its pixels vary, the buttons fit, a press on
 another room focuses it and tells the model, the view asked the host for the scene only, teardown lets the
 picture go, the frame made no request, and nothing logged an error (a blocked request is one).
+Captures: capture_top_down answers a PNG of the stated size under its cap and within its time, its pixels
+vary, the same call draws the same bytes, the labels are written in (a font is there), and a room's picture
+covers that room's rectangle.
 Read-only: it calls read tools only; the key is revoked at the end, also when a step fails.
 Exit 0 when every check passes, 1 when one fails or on an error, 2 usage.
 USAGE

@@ -16,6 +16,31 @@ export interface ToolContext {
   environment: Pick<Config, 'environmentName' | 'commit'>;
 }
 
+export interface ToolImage {
+  data: Buffer;
+  mimeType: 'image/png' | 'image/jpeg';
+}
+
+export class Pictured<T> {
+  constructor(
+    readonly answer: T,
+    readonly images: readonly ToolImage[],
+  ) {}
+}
+
+export const MAX_IMAGE_BYTES = 300_000;
+export const MAX_ANSWER_IMAGE_BYTES = 1_000_000;
+
+export interface ToolLimit {
+  group: string;
+  perMinute: number;
+  perHour?: number;
+}
+
+export interface Limits {
+  take(grantId: string, limit: ToolLimit): number;
+}
+
 export interface Tool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.ZodType> {
   name: string;
   title: string;
@@ -24,7 +49,11 @@ export interface Tool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.Z
   input: I;
   output: O;
   ui?: ToolUi;
-  run(context: ToolContext, input: z.output<I>): Promise<z.input<O>> | z.input<O>;
+  limit?: ToolLimit;
+  run(
+    context: ToolContext,
+    input: z.output<I>,
+  ): Promise<z.input<O> | Pictured<z.input<O>>> | z.input<O> | Pictured<z.input<O>>;
 }
 
 export const defineTool = <I extends z.ZodType, O extends z.ZodType>(tool: Tool<I, O>): Tool =>
@@ -45,10 +74,13 @@ export interface ToolDescriptor {
   _meta?: { ui: ToolUi };
 }
 
-export type ToolErrorCode = 'not-found' | 'invalid';
+export type ToolErrorCode = 'not-found' | 'invalid' | 'limited' | 'unavailable';
+
+export type ToolContent =
+  { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: ToolImage['mimeType'] };
 
 export interface ToolResult {
-  content: { type: 'text'; text: string }[];
+  content: ToolContent[];
   structuredContent?: Record<string, unknown>;
   isError?: true;
 }
@@ -79,10 +111,16 @@ function jsonSchema(schema: z.ZodType, io: 'input' | 'output'): Record<string, u
   return described;
 }
 
-export const toolError = (code: ToolErrorCode, message: string): ToolResult => ({
-  content: [{ type: 'text', text: JSON.stringify({ code, message }) }],
+export const toolError = (
+  code: ToolErrorCode,
+  message: string,
+  more: Record<string, number> = {},
+): ToolResult => ({
+  content: [{ type: 'text', text: JSON.stringify({ code, message, ...more }) }],
   isError: true,
 });
+
+export class Unavailable extends Error {}
 
 function describeIssue(error: z.ZodError): string {
   const issue = error.issues[0]!;
@@ -129,7 +167,12 @@ export function createRegistry(tools: readonly Tool[]) {
         .filter((tool) => principalAllows(caller, tool.scope))
         .map((tool) => descriptors.get(tool.name)!),
 
-    async call(name: string, args: unknown, context: ToolContext): Promise<ToolResult> {
+    async call(
+      name: string,
+      args: unknown,
+      context: ToolContext,
+      limits?: Limits,
+    ): Promise<ToolResult> {
       const tool = byName.get(name);
       if (!tool) throw new UnknownTool(name);
       if (!principalAllows(context.caller, tool.scope)) {
@@ -137,10 +180,19 @@ export function createRegistry(tools: readonly Tool[]) {
       }
       const input = tool.input.safeParse(args ?? {});
       if (!input.success) return toolError('invalid', describeIssue(input.error));
+      if (tool.limit && limits) {
+        const wait = limits.take(context.caller.grantId, tool.limit);
+        if (wait > 0) {
+          return toolError('limited', `Too many calls: try again in ${wait} seconds`, {
+            retryAfterSeconds: wait,
+          });
+        }
+      }
       let answer: unknown;
       try {
         answer = await tool.run(context, input.data);
       } catch (error) {
+        if (error instanceof Unavailable) return toolError('unavailable', error.message);
         if (error instanceof HttpProblem && error.body.kind === 'gone') {
           return toolError('not-found', error.message);
         }
@@ -149,9 +201,29 @@ export function createRegistry(tools: readonly Tool[]) {
         }
         throw error;
       }
-      const structured = tool.output.parse(answer) as Record<string, unknown>;
+      const images = answer instanceof Pictured ? answer.images : [];
+      const structured = tool.output.parse(
+        answer instanceof Pictured ? answer.answer : answer,
+      ) as Record<string, unknown>;
+      const bytes = images.reduce((sum, image) => sum + image.data.length, 0);
+      if (
+        bytes > MAX_ANSWER_IMAGE_BYTES ||
+        images.some((image) => image.data.length > MAX_IMAGE_BYTES)
+      ) {
+        return toolError(
+          'unavailable',
+          'The picture is too large to answer: ask for a smaller one',
+        );
+      }
       return {
-        content: [{ type: 'text', text: JSON.stringify(structured) }],
+        content: [
+          ...images.map((image): ToolContent => ({
+            type: 'image',
+            data: image.data.toString('base64'),
+            mimeType: image.mimeType,
+          })),
+          { type: 'text', text: JSON.stringify(structured) },
+        ],
         structuredContent: structured,
       };
     },
