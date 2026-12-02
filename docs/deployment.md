@@ -307,9 +307,16 @@ the home cluster being reachable.
    Cloudflare's resolver over HTTPS, so the runner's own never learns that the name was missing), then the api's
    commit and release in `/api/health/live`, then the page's in `/commit.txt` and `/release.txt`, each a poll
    under one deadline. Each shard then reads the commit and the release before and after itself, as on staging.
-5. `preview-hold.sh` keeps the job until the last shard has finished, then the tunnel, its DNS record and the
-   cluster are destroyed, also when the job failed or was cancelled.
+5. `preview-hold.sh` keeps the job until the last shard of this run attempt has finished, then the tunnel, its
+   DNS record and the cluster are destroyed, also when the job failed or was cancelled.
 
+- **Re-run failed jobs works.** When a shard does not pass, the `preview` job fails with it (the hold's exit 3),
+  so "Re-run failed jobs" runs it again together with the shards, on a new host (the attempt is in its name).
+  The shards of a re-run start at once, since `preview-ready` passed before: each waits for the new host's DNS
+  record and then, as on staging, for the commit and the release. `preview-hold.sh` counts only the shards that
+  ran in its own attempt: GitHub lists the others too, as finished. `staging-checks-result` judges the preview
+  by whether it was built (the job's output `built`), not by the job's result, so a failed shard reads "FAILED"
+  and not "the deploy did not happen".
 - **A new push cancels the run before it.** The shards run with `!cancelled()`, not `always()`, though `deploy`
   is skipped for a pull request: a job that runs "always" ignores the cancel and holds the next run back.
 - **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` gives the shards what is left

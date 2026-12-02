@@ -538,6 +538,8 @@ jobs:
     if: needs.publish.outputs.target == 'preview'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      built: ${{ steps.public.outputs.built }}
     permissions:
       contents: read
       packages: read
@@ -622,6 +624,7 @@ jobs:
           echo "the cluster runs $REVISION as $PREVIEW_RELEASE with $homes home(s), behind the stand-in"
           date +%s > cluster-ready
       - name: Connect the tunnel and see the public address answer as this commit
+        id: public
         if: steps.token.outputs.present == 'true'
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
@@ -642,6 +645,7 @@ jobs:
           took=$(($(date +%s) - $(cat cluster-ready)))
           echo "time  preview/cluster-ready-to-public $took s"
           echo "The cluster was ready and answered on https://$PREVIEW_HOST $took s later (the tunnel connecting and the address answering as this commit)." >> "$GITHUB_STEP_SUMMARY"
+          echo "built=true" >> "$GITHUB_OUTPUT"
       - name: Keep the preview while the checks of this run use it
         if: steps.token.outputs.present == 'true'
         env:
@@ -764,7 +768,9 @@ jobs:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
           SHARD: ${{ matrix.shard }}
           STAGING_RELEASE: ${{ needs.publish.outputs.target == 'preview' && format('0.1.0-preview.{0}.{1}', github.run_number, github.run_attempt) || needs.deploy.outputs.release-staging }}
-        run: '"$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}'
+        run: |
+          [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST"
+          "$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}
       - name: Upload the visual diff's canvas shots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.token.outputs.present == 'true' && matrix.check == 'visual-diff'
@@ -846,7 +852,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           CHANNEL: ${{ needs.publish.outputs.channel }}
           PUBLISH: ${{ needs.publish.result }}
-          DEPLOY: ${{ needs.publish.outputs.target == 'preview' && needs.preview.result || needs.deploy.result }}
+          DEPLOY: ${{ needs.publish.outputs.target == 'preview' && (needs.preview.outputs.built == 'true' && 'success' || needs.preview.result) || needs.deploy.result }}
           WHERE: ${{ needs.publish.outputs.target == 'preview' && 'preview' || 'staging' }}
           CLOUDFLARE_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
           CHECKS: ${{ needs.staging-checks.result }}
