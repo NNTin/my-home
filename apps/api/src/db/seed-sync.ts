@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import {
   canonicalSeed,
+  describeGeometryIssue,
   describeIssues,
   formatIssues,
   HomeSeed,
@@ -9,6 +10,7 @@ import {
   roomAt,
   SEED_ACTOR_NAME,
   SEED_SCHEMA_VERSION,
+  seedGeometryIssues,
   seedIssues,
   type HomeModel,
   type SeedNote,
@@ -380,6 +382,8 @@ export async function syncSeeds(
         source: LAYOUTS_SOURCE,
         detail: { status: 'skipped', reason: 'seeded from git' },
       });
+      const geometry = seedGeometryIssues(seed, model);
+      if (geometry.length > 0) changes.geometry = geometry;
       report.homes.push(changes);
     }
     if (inputs.length > 0) {
@@ -388,6 +392,14 @@ export async function syncSeeds(
     return report;
   });
 }
+
+export const describeSeedGeometry = (report: SeedSyncReport): string[] =>
+  report.homes.flatMap((c) =>
+    (c.geometry ?? []).map(
+      (issue) =>
+        `release: home "${c.homeId}" seed geometry ${issue.severity} (reported, not refused): ${describeGeometryIssue(issue)}`,
+    ),
+  );
 
 export function describeSeedSync(report: SeedSyncReport): string[] {
   const list = (label: string, ids: string[]) =>

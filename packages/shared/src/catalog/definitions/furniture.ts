@@ -82,6 +82,11 @@ export const chair = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'rectangle',
+  sharesSpaceWith: [
+    { with: 'furniture.dining-table', why: 'A chair is pushed in under the table top.' },
+    { with: 'furniture.table', why: 'A chair is pushed in under the table top.' },
+    { with: 'furniture.desk', why: 'A chair is pushed in under the desk.' },
+  ],
 });
 
 export const wardrobe = defineType({

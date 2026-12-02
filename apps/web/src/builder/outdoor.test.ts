@@ -4,6 +4,7 @@ import realHomeJson from '../../../../data/homes/home.json';
 import { furniture } from '../catalog/furniture';
 import type { EditorItem } from '../editor/item';
 import { collisions, createContext, moveItem } from '../editor/operations';
+import { accepted } from '../test/fixtures';
 import { buildHome, groundAt } from './buildHome';
 
 const home = () => HomeModel.parse(structuredClone(realHomeJson));
@@ -41,17 +42,20 @@ describe('outdoor pieces in the editor', () => {
 
   it('stay outside when dragged: never into the house, never onto the road', () => {
     const chair = item('c', 'garden.chair', 16, -4);
-    expect(moveItem(ctx, chair, [17, -3]).position).toEqual({ x: 17, z: -3 });
-    expect(moveItem(ctx, chair, [11, -4]).position.x).toBeGreaterThanOrEqual(13.42);
-    expect(moveItem(ctx, chair, [21, -4]).position.x).toBeLessThan(19.3);
+    const moved = (target: [number, number]) => accepted(moveItem(ctx, [], chair, target));
+    expect(moved([17, -3]).position).toEqual({ x: 17, z: -3 });
+    expect(moved([11, -4]).position.x).toBeGreaterThanOrEqual(13.42);
+    expect(moved([21, -4]).position.x).toBeLessThan(19.3);
   });
 
   it('an open piece (a pergola, a stepping stone) collides with nothing under it', () => {
     const pergola = item('p', 'garden.pergola', 15, -9.5);
     const table = item('t', 'garden.table', 15, -9.5);
+    const bench = item('b', 'garden.bench', 15, -9.5);
     const chair = item('c', 'garden.chair', 15, -9.5);
     expect([...collisions(ctx, [pergola, table]).keys()]).toEqual([]);
-    expect([...collisions(ctx, [table, chair]).keys()].sort()).toEqual(['c', 't']);
+    expect([...collisions(ctx, [table, bench]).keys()].sort()).toEqual(['b', 't']);
+    expect([...collisions(ctx, [table, chair]).keys()]).toEqual([]);
   });
 
   it('are not offered by the "Add" panel, which adds to a room', () => {

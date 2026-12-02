@@ -1,10 +1,10 @@
-import { HomeModel, type Stair } from '@my-home/shared';
+import { HomeModel, type Stair, STAIR_MAX_RISER } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import { buildHome, solidPoint } from './buildHome';
 import type { Vec2 } from '../geom/types';
 import { shellItems } from './drawList';
-import { buildStair, MAX_RISER, STAIR_DETAIL } from './stair';
+import { buildStair, STAIR_DETAIL } from './stair';
 
 const model = HomeModel.parse(structuredClone(realHomeJson));
 const home = buildHome(model);
@@ -32,7 +32,7 @@ describe('the stair of the real home', () => {
   it('climbs to the ground floor in fourteen even risers: eight, a landing, six', () => {
     expect(stair).toMatchObject({ levelId: 'souterrain', toLevelId: 'ground-floor' });
     expect(stair.rise).toBeCloseTo(2.6 / 14);
-    expect(stair.rise).toBeLessThanOrEqual(MAX_RISER);
+    expect(stair.rise).toBeLessThanOrEqual(STAIR_MAX_RISER);
     expect(stair.steps.map((s) => s.part).join(' ')).toBe(
       [...Array(7).fill('tread'), 'landing', ...Array(5).fill('tread')].join(' '),
     );
@@ -289,7 +289,7 @@ describe('any stair', () => {
       0,
       2.4,
     );
-    expect(equal.rise).toBeLessThanOrEqual(MAX_RISER + 1e-9);
+    expect(equal.rise).toBeLessThanOrEqual(STAIR_MAX_RISER + 1e-9);
     expect(equal.steps.filter((s) => s.part === 'tread')).toHaveLength(10);
     expect(equal.rise).toBeCloseTo(2.4 / 13);
   });

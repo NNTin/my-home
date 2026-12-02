@@ -242,7 +242,7 @@ describe('furniture editor', () => {
     expect(api.placements.get(id)?.removedAt).toBeNull();
   });
 
-  it('rotates with the handle in steps or freely, and highlights collisions', async () => {
+  it('rotates with the handle in steps or freely, and refuses a move into another piece', async () => {
     fakeApi();
     await renderApp();
     showSouterrain();
@@ -266,13 +266,32 @@ describe('furniture editor', () => {
     place(/Sofa/);
     await waitSaved();
     const second = furniture()[1]!.id;
+    const stood = furniture()[1]!.position;
     scene(
       (h) => h.onMoveStart(second),
       (h) => h.onMove(second, [x, z]),
       (h) => h.onDragEnd(),
     );
+    expect(furniture()[1]!.position).toEqual(stood);
+    expect(furniture().some((f) => f.colliding)).toBe(false);
+  });
+
+  it('highlights pieces that overlap when they were written past the editor', async () => {
+    fakeApi({
+      placements: [
+        testPlacement(),
+        testPlacement({
+          id: 'souterrain-bed-2',
+          name: 'Bedroom · Bed 2',
+          position: { x: -2.8, z: 2.5 },
+        }),
+      ],
+    });
+    await renderApp();
+    showSouterrain();
+    scene((h) => h.onSelect('souterrain-bed-2'));
     expect(furniture().every((f) => f.colliding)).toBe(true);
-    expect(panel().getByLabelText('Selected item')).toHaveTextContent(/Overlaps .*sofa/);
+    expect(panel().getByLabelText('Selected item')).toHaveTextContent(/Overlaps bedroom · bed/);
   });
 
   it('replays changes this browser had not saved after a reload', async () => {

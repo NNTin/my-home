@@ -1,6 +1,5 @@
-import type { PhotoPose } from '@my-home/shared';
+import { normalizeAngle, type PhotoPose } from '@my-home/shared';
 import type { Vec2 } from '../geom/types';
-import { normalizeAngle } from '../geom/geometry';
 import { EYE_HEIGHT, walk, type Footing, type WalkWorld } from './world';
 
 export interface Figure extends Footing {

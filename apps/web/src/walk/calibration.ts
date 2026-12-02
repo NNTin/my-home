@@ -1,6 +1,5 @@
-import { wallLength, type HomeModel } from '@my-home/shared';
+import { distanceToSegment, wallLength, type HomeModel } from '@my-home/shared';
 import type { Vec2 } from '../geom/types';
-import { distanceToSegment } from '../geom/geometry';
 
 export interface CalibrationTarget {
   id: string;

@@ -1,3 +1,4 @@
+import { STAIR_MAX_RISER } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { box } from '../catalog/parts';
 import type { Box } from '../geom/types';
@@ -7,7 +8,7 @@ import { seedOf } from '../test/pieces/cases';
 import { gapBetween, measured } from '../test/pieces/contact';
 import { boundsOf } from '../test/pieces/extent';
 import { buildFence, buildHome, buildOutbuilding, FENCE_BAY } from './buildHome';
-import { buildStair, MAX_RISER } from './stair';
+import { buildStair } from './stair';
 
 const CASES = 300;
 const EXACT = 1e-9;
@@ -66,8 +67,8 @@ describe('a stair along any walking line', () => {
     holds(
       built.map(({ said, from, to, built: stair }) => {
         const what: string[] = [];
-        if (stair.rise > MAX_RISER + EXACT)
-          what.push(`the riser is ${mm(stair.rise)}, over ${mm(MAX_RISER)}`);
+        if (stair.rise > STAIR_MAX_RISER + EXACT)
+          what.push(`the riser is ${mm(stair.rise)}, over ${mm(STAIR_MAX_RISER)}`);
         const tops = stair.steps.map((s) => s.center[1] + s.size[1] / 2 - from);
         tops.forEach((top, i) => {
           const riser = top - (tops[i - 1] ?? 0);

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { mockHome } from '../test/fixtures';
+import { readFileSync } from 'node:fs';
 import { findCollisions } from './collision';
-import { floorPlan } from './floorPlan';
-import { rectangle, transform } from '../geom/geometry';
+import { floorPlan } from './floor-plan';
+import { HomeModel } from './home-model';
+import { rectangle, transform } from './plan-maths';
 
+const mockHome = HomeModel.parse(
+  JSON.parse(readFileSync(new URL('../../test-fixtures/mock-home.json', import.meta.url), 'utf8')),
+);
 const plan = floorPlan(mockHome, 'souterrain')!;
 const box = (id: string, at: [number, number], w = 1, d = 1, r = 0) => ({
   id,

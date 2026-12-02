@@ -1,6 +1,4 @@
-import type { Vec2 } from './types';
-
-export type { Vec2 };
+export type Vec2 = [number, number];
 
 export const add = (a: Vec2, b: Vec2): Vec2 => [a[0] + b[0], a[1] + b[1]];
 export const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -87,10 +85,21 @@ export interface Bounds {
   max: Vec2;
 }
 
+const knownBounds = new WeakMap<Vec2[], Bounds>();
+
 export function boundsOf(polygon: Vec2[]): Bounds {
-  const xs = polygon.map((p) => p[0]);
-  const zs = polygon.map((p) => p[1]);
-  return { min: [Math.min(...xs), Math.min(...zs)], max: [Math.max(...xs), Math.max(...zs)] };
+  const known = knownBounds.get(polygon);
+  if (known) return known;
+  let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of polygon) {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (z < minZ) minZ = z;
+    if (z > maxZ) maxZ = z;
+  }
+  const bounds: Bounds = { min: [minX, minZ], max: [maxX, maxZ] };
+  knownBounds.set(polygon, bounds);
+  return bounds;
 }
 
 const boundsOverlap = (a: Bounds, b: Bounds, tolerance: number) =>

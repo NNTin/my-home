@@ -121,8 +121,8 @@ describe('edit mode on a desktop', () => {
     expect(picker).not.toBeInTheDocument();
     expect(add).toHaveFocus();
 
-    drag([-1, -2]);
-    expect(furniture()[0]!.position[0]).toBeCloseTo(-1, 0);
+    drag([-2, -2]);
+    expect(furniture()[0]!.position[0]).toBeCloseTo(-2, 0);
     await vi.waitFor(() => expect(writes(api).length).toBeGreaterThan(0), { timeout: 3000 });
     act(() => lastScene!.handlers.onSelect('bed-1'));
     key('r');

@@ -57,6 +57,7 @@ cat >"$work/seed.sh" <<'STUB'
 #!/usr/bin/env bash
 calls=$(cat "$STUB_DIR/seed-calls" 2>/dev/null || echo 0)
 echo $((calls + 1)) >"$STUB_DIR/seed-calls"
+printf '%s\n' "$*" >>"$STUB_DIR/seed-args"
 read -r -a seeds <<<"${STUB_SEEDS:-same}"
 at=$((calls < ${#seeds[@]} ? calls : ${#seeds[@]} - 1))
 printf '{"placements":"%s"}\n' "${seeds[$at]}"
@@ -88,7 +89,7 @@ check() {
 run() {
   local commits=$1
   shift
-  rm -f "$work/calls" "$work/page-calls" "$work/release-reads" "$work/seed-calls" "$work/summary" "$work/args" "$work/shoots"
+  rm -f "$work/calls" "$work/page-calls" "$work/release-reads" "$work/seed-calls" "$work/seed-args" "$work/summary" "$work/args" "$work/shoots"
   code=0
   STUB_COMMITS=$commits GITHUB_STEP_SUMMARY="$work/summary" \
     "$scripts/staging-checks.sh" "$@" --out "$work/shots" >"$work/out" 2>&1 || code=$?
@@ -180,6 +181,8 @@ check 'its summary names the shard' grep -q '^### catalog 1/2 on staging: not co
 printf '| View | Result | Detail |\n| --- | --- | --- |\n| steep | identical | sha256 1 |\n' >"$work/table.md"
 run 'abc abc' visual-diff abc --shard 3/4
 check 'a visual-diff shard passes' test "$code" -eq 0
+check 'it reads the seed as text, without the geometry check a runner cannot run' \
+  test "$(sort -u "$work/seed-args")" = 'staging export --unchecked'
 both_shoots_sharded() { [[ $(grep -c -- '--shard 3/4' "$1") -eq 2 ]]; }
 check 'both shoots of a visual-diff shard take the same shard' both_shoots_sharded "$work/shoots"
 STUB_SEEDS='before moved' run 'abc abc' visual-diff abc --shard 3/4

@@ -1,7 +1,41 @@
-import { wallLength, type HomeModel, type Point } from '@my-home/shared';
-import { splitWall } from '../builder/buildHome';
-import type { Vec2 } from '../geom/types';
-import { add, scale, segmentRectangle, sub } from '../geom/geometry';
+import { wallLength, type HomeModel, type Point } from './home-model';
+import { add, scale, segmentRectangle, sub, type Vec2 } from './plan-maths';
+
+const EPS = 1e-6;
+
+export interface WallPart {
+  part: 'full' | 'below' | 'above';
+  from: number;
+  to: number;
+  bottom: number;
+  top: number;
+}
+
+export function splitWall(
+  length: number,
+  height: number,
+  openings: { offset: number; width: number; sill: number; height: number }[],
+): WallPart[] {
+  const spans: WallPart[] = [];
+  let cursor = 0;
+  for (const o of [...openings].sort((a, b) => a.offset - b.offset)) {
+    const from = Math.max(o.offset, cursor);
+    const to = Math.min(o.offset + o.width, length);
+    if (from - cursor > EPS)
+      spans.push({ part: 'full', from: cursor, to: from, bottom: 0, top: height });
+    if (to - from > EPS) {
+      if (o.sill > EPS)
+        spans.push({ part: 'below', from, to, bottom: 0, top: Math.min(o.sill, height) });
+      const lintel = o.sill + o.height;
+      if (height - lintel > EPS)
+        spans.push({ part: 'above', from, to, bottom: lintel, top: height });
+    }
+    cursor = Math.max(cursor, to);
+  }
+  if (length - cursor > EPS)
+    spans.push({ part: 'full', from: cursor, to: length, bottom: 0, top: height });
+  return spans;
+}
 
 export interface PlanRoom {
   id: string;

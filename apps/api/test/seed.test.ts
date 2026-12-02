@@ -209,6 +209,36 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     expect((await inject('GET', '/api/homes/mock-home/placements')).json().items).toHaveLength(1);
   });
 
+  it('a release warns about a placement that cannot stand there and applies the seed', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'my-home-seed-'));
+    await writeFile(join(dir, 'mock-home.json'), JSON.stringify(mockHome));
+    await writeFile(
+      join(dir, 'mock-home.seed.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        homeId: 'mock-home',
+        placements: [
+          {
+            id: 'souterrain-chair-1',
+            typeId: 'furniture.chair',
+            name: 'Living room · Chair',
+            levelId: 'souterrain',
+            position: { x: -2.8, z: 0.9 },
+            rotationY: 0,
+            params: {},
+          },
+        ],
+        openingOverrides: [],
+        notes: [],
+      }),
+    );
+    const report = await release(dir);
+    expect(report.seeds.homes[0]!.placements.created).toEqual(['souterrain-chair-1']);
+    expect(lines.warn).toEqual([
+      'release: home "mock-home" seed geometry error (reported, not refused): souterrain-chair-1 (furniture.chair), wall: The chair stands in the wall souterrain-wall-living-bedroom',
+    ]);
+  });
+
   it('fails the release before writing anything when a seed does not fit its home', async () => {
     const bad = (seed: Partial<HomeSeed>) => ({ ...structuredClone(gitSeed), ...seed });
     const cases: [string, unknown, string][] = [
@@ -489,6 +519,41 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       ).toEqual({
         frameColor: '#383e42',
       });
+    });
+
+    it('reports a placement that cannot stand there, and imports it all the same', async () => {
+      const seed = (z: number) => ({
+        schemaVersion: 1,
+        homeId: 'mock-home',
+        placements: [
+          {
+            id: 'souterrain-chair-1',
+            typeId: 'furniture.chair',
+            name: 'Living room · Chair',
+            levelId: 'souterrain',
+            position: { x: -2.8, z },
+            rotationY: 0,
+            params: {},
+          },
+        ],
+        openingOverrides: [],
+        notes: [],
+      });
+      const inWall = await inject('PUT', '/api/homes/mock-home/seed', seed(0.9), agent);
+      expect(inWall.statusCode, inWall.body).toBe(200);
+      expect(SeedSyncReport.parse(inWall.json()).homes[0]!.geometry).toEqual([
+        {
+          pieceId: 'souterrain-chair-1',
+          typeId: 'furniture.chair',
+          rule: 'wall',
+          severity: 'error',
+          hits: ['souterrain-wall-living-bedroom'],
+          message: 'The chair stands in the wall souterrain-wall-living-bedroom',
+        },
+      ]);
+      expect((await inject('GET', '/api/homes/mock-home/placements')).json().items).toHaveLength(1);
+      const clear = await inject('PUT', '/api/homes/mock-home/seed', seed(-1.5), agent);
+      expect(SeedSyncReport.parse(clear.json()).homes[0]).not.toHaveProperty('geometry');
     });
 
     it('refuses a seed that does not fit the home: 400 with the issues', async () => {

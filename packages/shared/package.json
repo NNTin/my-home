@@ -12,7 +12,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "schema:generate": "tsx scripts/generate-schema.ts"
+    "schema:generate": "tsx scripts/generate-schema.ts",
+    "check:seed": "tsx scripts/check-seed.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

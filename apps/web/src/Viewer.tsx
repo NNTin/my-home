@@ -5,6 +5,7 @@ import {
   magneticDeclinationOf,
   mountingsFor,
   northBearingOf,
+  planRoomAt,
   type HomeModel,
   type PlacementMounting,
   type HomeSummary,
@@ -61,8 +62,8 @@ import {
   typeOf,
   worldFootprint,
   type EditorSettings,
+  type Operation,
 } from './editor/operations';
-import { roomAt } from './editor/placement';
 import { chordOf, keptByTarget, type ActionId } from './keys/actions';
 import { boundAction, hint, useBindings } from './keys/bindings';
 import { rotationFromDrag } from './editor/snapping';
@@ -350,20 +351,20 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     setDeclination(await saveHomeDeclination(homeSettingsApi, model.id, degrees, source));
   const targetsFor = (figure: Figure) => {
     const figurePlan = figure.levelId === undefined ? undefined : ctx.plans.get(figure.levelId);
-    const room = figurePlan && roomAt(figurePlan, [figure.x, figure.z]);
+    const room = figurePlan && planRoomAt(figurePlan, [figure.x, figure.z]);
     return calibrationTargets(model, figure.levelId, [figure.x, figure.z], room?.outline);
   };
   const figureLevel = scene.levels.find((l) => l.id === walk.levelId);
   const describeFigure = (figure: Figure) => {
     const on = scene.levels.find((l) => l.id === figure.levelId);
     const figurePlan = on && ctx.plans.get(on.id);
-    const room = figurePlan && roomAt(figurePlan, [figure.x, figure.z]);
+    const room = figurePlan && planRoomAt(figurePlan, [figure.x, figure.z]);
     return [room?.name, on?.name].filter(Boolean).join(' · ');
   };
 
   const roomIdOf = (figure: Figure) => {
     const figurePlan = figure.levelId === undefined ? undefined : ctx.plans.get(figure.levelId);
-    return figurePlan && roomAt(figurePlan, [figure.x, figure.z])?.id;
+    return figurePlan && planRoomAt(figurePlan, [figure.x, figure.z])?.id;
   };
 
   const photo = photos.photos.find((p) => p.id === photoId);
@@ -496,6 +497,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     return inScope((scope) => void scope.after(HIGHLIGHT_MS, () => setHighlight(undefined)));
   }, [highlight]);
   const [notice, setNotice] = useState<{ message: string }>();
+  const dragRefusal = useRef<string | undefined>(undefined);
   const showNotice = useCallback((message: string) => setNotice({ message }), []);
   const selectedRoom = editing ? undefined : scene.roomFloors.find((r) => r.id === selectedRoomId);
   const selectRoomAt = (point: Vec3) => {
@@ -620,21 +622,31 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     editing &&
     dispatch({ type: 'edit', label, items: next, ...(selectedId !== undefined && { selectedId }) });
 
+  const accepted = (outcome: Operation): EditorItem | undefined => {
+    if (outcome.ok) return outcome.item;
+    showNotice(outcome.reason);
+    return undefined;
+  };
+
   const commands = {
     place(typeId: string) {
       if (!editing || !level) return false;
-      const item = createItem(ctx, items, {
-        id: newId(),
-        typeId,
-        levelId: level.id,
-        ...(roomId !== undefined && { roomId }),
-      });
+      const item = accepted(
+        createItem(ctx, items, {
+          id: newId(),
+          typeId,
+          levelId: level.id,
+          ...(roomId !== undefined && { roomId }),
+        }),
+      );
+      if (!item) return false;
       edit('Place', [...items, item], item.id);
       return true;
     },
     rotate(steps: number) {
       if (!selectedItem) return;
-      const rotated = rotateItem(ctx, selectedItem, steps);
+      const rotated = accepted(rotateItem(ctx, items, selectedItem, steps));
+      if (!rotated) return;
       edit(
         'Rotate',
         items.map((i) => (i.id === rotated.id ? rotated : i)),
@@ -642,7 +654,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     },
     duplicate() {
       if (!selectedItem) return;
-      const copy = duplicateItem(ctx, items, selectedItem, newId());
+      const copy = accepted(duplicateItem(ctx, items, selectedItem, newId()));
+      if (!copy) return;
       edit('Duplicate', [...items, copy], copy.id);
     },
     remove() {
@@ -655,7 +668,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     },
     elevate(elevation: number) {
       if (!selectedItem) return;
-      const raised = setElevation(ctx, selectedItem, elevation);
+      const raised = accepted(setElevation(ctx, items, selectedItem, elevation));
+      if (!raised) return;
       edit(
         'Height',
         items.map((i) => (i.id === raised.id ? raised : i)),
@@ -663,7 +677,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     },
     mount(mounting: PlacementMounting) {
       if (!selectedItem) return;
-      const mounted = setMounting(ctx, items, selectedItem, mounting);
+      const mounted = accepted(setMounting(ctx, items, selectedItem, mounting));
+      if (!mounted) return;
       edit(
         'Mounting',
         items.map((i) => (i.id === mounted.id ? mounted : i)),
@@ -672,13 +687,19 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     relocate(id: string) {
       const item = items.find((i) => i.id === id);
       if (!item || !level) return;
-      const moved = relocateItem(ctx, items, item, level.id, roomId);
+      const moved = accepted(relocateItem(ctx, items, item, level.id, roomId));
+      if (!moved) return;
       edit(
         'Move',
         items.map((i) => (i.id === id ? moved : i)),
         id,
       );
     },
+  };
+
+  const held = (outcome: Operation) => {
+    dragRefusal.current = outcome.ok ? undefined : outcome.reason;
+    if (outcome.ok) dispatch({ type: 'dragMove', item: outcome.item });
   };
 
   const handlers: FurnitureHandlers = {
@@ -695,8 +716,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       const current = items.find((i) => i.id === id);
       const before = editor.drag?.id === id ? editor.drag.before : undefined;
       if (!current || !before) return;
-      const moved = moveItem(ctx, { ...current, rotationY: before.rotationY }, target);
-      dispatch({ type: 'dragMove', item: moved });
+      held(moveItem(ctx, items, { ...current, rotationY: before.rotationY }, target));
     },
     onRotate(id, from, to) {
       const current = items.find((i) => i.id === id);
@@ -709,9 +729,13 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         before.rotationY,
         settings.rotationStep,
       );
-      dispatch({ type: 'dragMove', item: setRotation(ctx, current, r) });
+      held(setRotation(ctx, items, current, r));
     },
-    onDragEnd: () => dispatch({ type: 'dragEnd' }),
+    onDragEnd: () => {
+      if (dragRefusal.current !== undefined) showNotice(dragRefusal.current);
+      dragRefusal.current = undefined;
+      dispatch({ type: 'dragEnd' });
+    },
   };
 
   const showFurniture = () => {

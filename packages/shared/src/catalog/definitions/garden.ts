@@ -73,6 +73,7 @@ export const chair = defineType({
   },
   snapping: { wall: 'none' },
   footprint: 'rectangle',
+  sharesSpaceWith: [{ with: 'garden.table', why: 'A chair is pushed in under the table top.' }],
 });
 
 export const bench = defineType({

@@ -2,7 +2,14 @@ import type { Config } from '../core/config';
 import type { Database } from './client';
 import { purgeHome } from './purge';
 import { resetDatabase } from './reset';
-import { describeSeedSync, readSeedFile, seedFileOf, syncSeeds, type SeedInput } from './seed-sync';
+import {
+  describeSeedGeometry,
+  describeSeedSync,
+  readSeedFile,
+  seedFileOf,
+  syncSeeds,
+  type SeedInput,
+} from './seed-sync';
 import type { SeedSyncReport } from '@my-home/shared';
 import { describeSync, homeFiles, loadHomeFiles, syncHomes, type SyncReport } from './sync';
 
@@ -62,6 +69,7 @@ export async function runRelease(
   warn.forEach((line) => log.warn(line));
   const seeded = await syncSeeds(database.db, seeds);
   describeSeedSync(seeded).forEach((line) => log.info(line));
+  describeSeedGeometry(seeded).forEach((line) => log.warn(line));
   for (const id of config.purgeHomes) {
     const purged = await purgeHome(database.db, id);
     const rows = Object.entries(purged.removed)

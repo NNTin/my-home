@@ -10,7 +10,9 @@ import {
   resolveFinish,
   roofOf,
   roomFinishes,
+  pointInPolygon,
   SHELL_FINISHES,
+  splitWall,
   wallLength,
   type HomeModel,
   type Opening,
@@ -19,12 +21,12 @@ import {
   type RoomFinishes,
   type Slope,
   type Wall,
+  type WallPart,
 } from '@my-home/shared';
 import { gateParts, gateSpec } from '../catalog/gate/swing';
 import { numberParam } from '../catalog/parts';
 import { pieces } from '../catalog/registry';
 import type { Part } from '../catalog/types';
-import { pointInPolygon } from '../geom/geometry';
 import { fenceLine, fenceSlats, fenceSpec, type FenceSlat } from '../catalog/fence';
 import {
   doorReveal,
@@ -53,7 +55,7 @@ export type {
 } from './shellDetail';
 export { SHELL_DETAIL } from './shellDetail';
 export type { WallFacePart } from './wallFaces';
-export { buildStair, MAX_RISER, type StairDescriptor } from './stair';
+export { buildStair, type StairDescriptor } from './stair';
 
 export interface WallSegment extends Box {
   id: string;
@@ -367,7 +369,7 @@ export function gableRoofPlanes(
 }
 
 export function clipSpan(
-  span: Pick<Span, 'from' | 'to' | 'bottom' | 'top'>,
+  span: Pick<WallPart, 'from' | 'to' | 'bottom' | 'top'>,
   ceiling: (t: number) => number,
   kinks: number[],
 ): Vec2[] | undefined | null {
@@ -396,40 +398,6 @@ export function clipSpan(
     ...ts.reverse().map((t): Vec2 => [t, height(t)]),
   ];
   return simplify(points);
-}
-
-interface Span {
-  part: 'full' | 'below' | 'above';
-  from: number;
-  to: number;
-  bottom: number;
-  top: number;
-}
-
-export function splitWall(
-  length: number,
-  height: number,
-  openings: { offset: number; width: number; sill: number; height: number }[],
-): Span[] {
-  const spans: Span[] = [];
-  let cursor = 0;
-  for (const o of [...openings].sort((a, b) => a.offset - b.offset)) {
-    const from = Math.max(o.offset, cursor);
-    const to = Math.min(o.offset + o.width, length);
-    if (from - cursor > EPS)
-      spans.push({ part: 'full', from: cursor, to: from, bottom: 0, top: height });
-    if (to - from > EPS) {
-      if (o.sill > EPS)
-        spans.push({ part: 'below', from, to, bottom: 0, top: Math.min(o.sill, height) });
-      const lintel = o.sill + o.height;
-      if (height - lintel > EPS)
-        spans.push({ part: 'above', from, to, bottom: lintel, top: height });
-    }
-    cursor = Math.max(cursor, to);
-  }
-  if (length - cursor > EPS)
-    spans.push({ part: 'full', from: cursor, to: length, bottom: 0, top: height });
-  return spans;
 }
 
 export interface WallCuts {

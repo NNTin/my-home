@@ -131,6 +131,8 @@ until it is exported into a pull request; a deploy overwrites unexported edits.*
 **Changing the furniture = a pull request to the seed.** Place, move or set on staging (the app or `uses.sh`), then
 `seed.sh staging export > data/homes/home.seed.json` (skill `my-home-environments`) and open a PR; its staging
 deploy applies the same seed, so `seed.sh staging diff` stays empty. The merge deploys it to production.
+The export checks the geometry of what it wrote ([furniture.md](furniture.md#the-geometry-check)) and exits 6 when a
+placement cannot stand where it is; CI's `check` job and the commit hook run the same check on `data/homes`.
 `GET /api/homes/:homeId/seed` is the export (the file's exact text), `PUT /api/homes/:homeId/seed` an import (as a
 deploy would, history by `system` named `seed import by <who>`, a `Warning` header: the next deploy applies git's
 seed). A rollback deploys the older commit's seed too (§ Roll back production).
@@ -177,6 +179,12 @@ browser checks against it, in headless Chromium, the long ones in shards on seve
   closed and opened again) is a rollout of its own. Before a check the script waits until both state the commit
   and the release, at most 60 tries 5 s apart (`STAGING_SETTLE_TRIES`, `STAGING_SETTLE_SLEEP`); after the
   check it reads both once more.
+- **Signed out means no token and no cookie.** The sign-on in front of the site answers a request without a
+  sign-in with a redirect and a cookie of its own, and now and then it takes that cookie for a sign-in once a
+  request with the token has carried it. The smoke's signed-out part therefore sends every request to staging
+  from a client that keeps no cookie and hands the browser the answer without `set-cookie`
+  (`answerWithoutCookies` in `mobile-smoke.mjs`); it checks that no request without a sign-in was answered as
+  signed in.
 - **Shards:** `light` (2), `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
   long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"

@@ -54,6 +54,9 @@ export const lamp = defineType({
   room. `snapping.wall` is `'back'`, `'any'` or `'none'`; `footprint` is `'rectangle'` (the default, from the
   effective width and depth), `'ellipse'` or `'none'`. Lengths are metres: `length('Diameter', 0.4, 0.3, 0.6)`
   is a basic parameter with its limits, `fixedLength` a design one.
+- `sharesSpaceWith: [{ with: '<type id>', why: '…' }]` names a type this one may overlap in plan and height (a
+  chair under a table): the only exception to the geometry check's overlap rule
+  ([furniture.md](furniture.md#the-geometry-check)), both ways, with its reason.
 - **Basic** parameters are what a use may override (within `min`/`max`); **design** parameters belong
   to the type. Furniture sizes come from `width`, `depth` (or `length`) and `height`, or `diameter`
   (`furnitureSize`).

@@ -107,6 +107,17 @@ export function createCatalog(types: readonly CatalogType[]): Catalog {
     if (unfit) fail(unfit);
     byId.set(type.id, type);
   }
+  for (const type of byId.values()) {
+    for (const shared of type.sharesSpaceWith ?? []) {
+      const fail = (message: string): never => {
+        throw new Error(`Invalid catalogue type "${type.id}": sharesSpaceWith: ${message}`);
+      };
+      const other = byId.get(shared.with);
+      if (!other) fail(`"${shared.with}" is not in the catalogue`);
+      else if (!isPlacedKind(type) || !isPlacedKind(other)) fail('only placed pieces share space');
+      if (shared.why.trim() === '') fail(`says why it may overlap "${shared.with}"`);
+    }
+  }
   return { types: [...byId.values()], get: (id) => byId.get(id) };
 }
 

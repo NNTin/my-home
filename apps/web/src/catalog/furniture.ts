@@ -1,13 +1,13 @@
 import {
   catalog,
   effectiveParams,
+  footprintOf,
   isOutdoorKind,
   isPlacedKind,
   type CatalogType,
   type ParamValues,
+  type Vec2,
 } from '@my-home/shared';
-import type { Vec2 } from '../geom/types';
-import { ellipse, rectangle } from '../geom/geometry';
 import { box } from './parts';
 import { pieces } from './registry';
 import { sizeOf } from './furniture/size';
@@ -96,10 +96,7 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
     if (!found) return undefined;
     const { values } = effectiveParams(found.type, props);
     const size = sizeOf(values);
-    const footprint =
-      found.type.footprint === 'ellipse'
-        ? ellipse(size.width, size.depth)
-        : rectangle(size.width, size.depth);
+    const footprint = footprintOf(found.type, values);
     const ctx = { width: size.width, height: size.height, wallDepth: size.depth };
     const parts = found.piece.parts(values, ctx);
     const emitters = found.piece.emits?.(values, ctx) ?? NO_EMITTERS;

@@ -1,7 +1,6 @@
-import { resolveFinish, type HomeModel } from '@my-home/shared';
+import { pointInPolygon, resolveFinish, type HomeModel } from '@my-home/shared';
 import { buildHome, type HomeScene, type PieceOverrides } from '../builder/buildHome';
 import type { Part } from '../catalog/types';
-import { pointInPolygon } from '../geom/geometry';
 import { toOutline } from '../geom/plan';
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import { CUTAWAY_SIDE, levelBox } from './named';

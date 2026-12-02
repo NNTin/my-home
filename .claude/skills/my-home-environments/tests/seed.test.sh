@@ -16,9 +16,17 @@ case "$2" in
 esac
 STUB
 chmod +x "$work/site-curl"
+cat >"$work/seed-check" <<'STUB'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'check %s\n' "$*" >>"$STUB_LOG"
+[[ -z ${STUB_REFUSED-} ]] || { echo "$STUB_REFUSED" >&2 && exit 1; }
+STUB
+chmod +x "$work/seed-check"
+cd "$scripts/../../../.."
 printf '{\n  "schemaVersion": 1,\n  "homeId": "home",\n  "placements": []\n}\n' >"$work/git.json"
 cp "$work/git.json" "$work/env.json"
-export SITE_CURL="$work/site-curl" STUB_LOG="$work/log" STUB_SEED="$work/env.json"
+export SITE_CURL="$work/site-curl" SEED_CHECK="$work/seed-check" STUB_LOG="$work/log" STUB_SEED="$work/env.json"
 
 pass=0 fail=0
 check() {
@@ -41,6 +49,31 @@ reset
 out=$("$s" staging export)
 check "export prints the environment's seed as is" test "$out" = "$(cat "$work/env.json")"
 check "export reads the first home's seed" logged 'staging /api/homes/home/seed -H X-My-Home-Actor: agent'
+check "export checks the geometry of what it exported" logged 'check --seed '
+check "export checks it against the home in git" logged "--home $PWD/data/homes/home.json"
+
+reset
+code=0
+out=$(STUB_REFUSED='souterrain-chair-1 (furniture.chair), wall: The chair stands in the wall w' \
+  "$s" staging export 2>"$work/err") || code=$?
+check "export: a refused placement exits 6" test "$code" = 6
+check "export still prints the seed when a placement is refused" test "$out" = "$(cat "$work/env.json")"
+check "export prints the finding on stderr" grep -qF 'souterrain-chair-1 (furniture.chair), wall:' "$work/err"
+check "export says what to do" grep -qF 'did not pass the geometry check' "$work/err"
+
+reset
+out=$(STUB_REFUSED=refused "$s" staging export --unchecked)
+check "export --unchecked prints the seed and runs no check" test "$out" = "$(cat "$work/env.json")"
+check "export --unchecked runs no check" fails logged 'check --seed'
+code=0
+out=$(SEED_CHECK='' PATH=/usr/bin:/bin "$s" staging export 2>"$work/err") || code=$?
+check "export without pnpm exits 6: unchecked is not passed" test "$code" = 6
+check "export without pnpm says so" grep -qF 'pnpm is not installed here' "$work/err"
+
+reset
+"$s" staging export --home elsewhere >/dev/null 2>"$work/err"
+check "export of a home that is not in git says the geometry is not checked" grep -qF 'geometry not checked' "$work/err"
+check "export of a home that is not in git runs no check" fails logged 'check --seed'
 
 reset
 "$s" staging diff --file "$work/git.json" 2>"$work/err"

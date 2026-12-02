@@ -1,11 +1,10 @@
-import { HomeModel } from '@my-home/shared';
+import { HomeModel, planRoomAt } from '@my-home/shared';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import { buildHome } from '../builder/buildHome';
 import type { Vec2 } from '../geom/types';
 import { createContext } from '../editor/operations';
-import { roomAt } from '../editor/placement';
 import { furniture } from '../catalog/furniture';
 import { mockHome } from '../test/fixtures';
 import type { Figure } from './figure';
@@ -170,7 +169,7 @@ describe('Minimap', () => {
     );
     const figureAt = (f: Footing): Figure => ({ ...f, yaw: 0, pitch: 0 });
     const roomOf = (f: Footing) =>
-      f.levelId === undefined ? undefined : roomAt(plans.get(f.levelId)!, [f.x, f.z])?.id;
+      f.levelId === undefined ? undefined : planRoomAt(plans.get(f.levelId)!, [f.x, f.z])?.id;
     let at = placeAt(world, [2.09, -7.8], -2.6)!;
     const { rerender } = render(
       <Minimap

@@ -1,10 +1,9 @@
-import { HomeModel } from '@my-home/shared';
+import { HomeModel, planRoomAt } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import { buildHome } from '../builder/buildHome';
 import type { Vec2 } from '../geom/types';
 import { createContext } from '../editor/operations';
-import { roomAt } from '../editor/placement';
 import { furniture } from '../catalog/furniture';
 import { mockHome } from '../test/fixtures';
 import {
@@ -47,7 +46,7 @@ const go = (from: Footing, points: Vec2[], w = world): Footing => {
   return at;
 };
 const roomOf = (at: Footing) =>
-  at.levelId === undefined ? undefined : roomAt(plans.get(at.levelId)!, [at.x, at.z])?.id;
+  at.levelId === undefined ? undefined : planRoomAt(plans.get(at.levelId)!, [at.x, at.z])?.id;
 
 describe('walking through the souterrain apartment', () => {
   it('stands on the floor of the level it is put on', () => {
