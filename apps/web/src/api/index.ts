@@ -40,7 +40,7 @@ import {
   type UpdatePlacementBody,
 } from '@my-home/shared';
 import { ACCESS_STATUS_PATH, AccessStatus } from '@my-home/shared/access-status';
-import { session, sessionAnswered } from './session';
+import { session, sessionAsked } from './session';
 
 interface Schema<T> {
   parse(value: unknown): T;
@@ -125,12 +125,10 @@ export async function request<T>(
     init.headers = { 'content-type': 'application/json' };
     init.body = JSON.stringify(body);
   }
+  const answered = sessionAsked();
   const res = await fetch(url, init);
-  if (res.type === 'opaqueredirect') {
-    sessionAnswered(false);
-    throw signedOutError(method, url);
-  }
-  sessionAnswered(true);
+  answered(res.type !== 'opaqueredirect');
+  if (res.type === 'opaqueredirect') throw signedOutError(method, url);
   if (!res.ok) {
     const json = await jsonIfItIsOne(res);
     const error = ApiError.safeParse(json);
