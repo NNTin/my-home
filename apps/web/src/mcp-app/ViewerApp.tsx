@@ -29,7 +29,7 @@ const IDLE: FurnitureHandlers = {
   onDragEnd: () => {},
 };
 
-const REDRAW_MS = 3000;
+const RESTORE_MS = 500;
 
 function Watch({
   viewer,
@@ -65,23 +65,9 @@ function Watch({
         observer.observe(canvas, { attributes: true, attributeFilter: ['data-frame'] });
         scope.onEnd(() => observer.disconnect());
         if (frame) {
-          const redrawn = () =>
+          const committed = () =>
             new Promise<void>((resolve) => {
-              const wait = scope.child();
-              const done = () => {
-                wait.end();
-                resolve();
-              };
-              let moved = false;
-              const watching = new MutationObserver(() => {
-                const state = canvas.getAttribute('data-frame');
-                if (state !== 'settled') moved = true;
-                else if (moved) done();
-              });
-              watching.observe(canvas, { attributes: true, attributeFilter: ['data-frame'] });
-              wait.onEnd(() => watching.disconnect());
-              wait.after(REDRAW_MS, done);
-              wait.frame(() => wait.frame(() => !moved && done()));
+              scope.frame(() => scope.frame(() => resolve()));
             });
           const place = groundPlace(scene.base);
           const reach = Math.hypot(place.radius, scene.base.bounds.max[1] - place.center[1]);
@@ -90,35 +76,30 @@ function Watch({
               Math.hypot(px - place.center[0], py - place.center[1], pz - place.center[2]),
               reach,
             );
-          const settledNow = () =>
-            canvas.getAttribute('data-frame') === 'settled' ? Promise.resolve() : redrawn();
+          let restore = scope.child();
           viewer.onCapture(async (request) => {
             const shot =
               request.view && shotFor(scene, request.view, request.width / request.height);
             if (request.view && !shot) throw new Error('The view has nothing to show for that');
+            restore.end();
             const cut = shot?.cut;
-            await settledNow();
-            if (cut !== undefined) {
+            if (cut !== viewer.getState().cut) {
               viewer.setCut(cut);
-              await redrawn();
+              await committed();
             }
+            const camera = request.camera ?? shot?.camera;
             try {
               return captureView(
                 get(),
                 frame,
-                {
-                  ...request,
-                  ...((request.camera ?? shot?.camera)
-                    ? { camera: request.camera ?? shot!.camera }
-                    : {}),
-                },
+                { ...request, ...(camera && { camera }) },
                 shown(),
                 nearOf,
               );
             } finally {
               if (cut !== undefined) {
-                viewer.setCut(undefined);
-                await redrawn();
+                restore = scope.child();
+                restore.after(RESTORE_MS, () => viewer.setCut(undefined));
               }
             }
           });

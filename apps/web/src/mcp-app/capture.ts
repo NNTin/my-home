@@ -6,7 +6,7 @@ import type { FrameControl } from '../scene/Frame';
 const JPEG_QUALITY = 0.85;
 const PREFIX = 'data:image/jpeg;base64,';
 
-type Drawn = Pick<RootState, 'gl' | 'scene' | 'camera' | 'size' | 'controls'>;
+type Drawn = Pick<RootState, 'gl' | 'scene' | 'camera' | 'size' | 'controls' | 'invalidate'>;
 
 export function cameraOf(
   state: Pick<RootState, 'camera' | 'controls'>,
@@ -26,7 +26,7 @@ export type NearOf = (position: readonly [number, number, number]) => number;
 
 export function captureView(
   state: Drawn,
-  frame: Pick<FrameControl, 'drawNow' | 'governor'>,
+  frame: Pick<FrameControl, 'drawNow'>,
   request: CaptureRequest,
   shown: ViewerCamera,
   nearOf?: NearOf,
@@ -74,7 +74,7 @@ export function captureView(
     camera.aspect = kept.aspect;
     camera.near = kept.near;
     camera.updateProjectionMatrix();
-    frame.drawNow(frame.governor.shownTier);
+    state.invalidate();
   }
   if (!url.startsWith(PREFIX) || url.length <= PREFIX.length)
     throw new Error('The canvas gave no picture');

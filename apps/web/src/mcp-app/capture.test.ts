@@ -33,7 +33,6 @@ function picture(dataUrl = 'data:image/jpeg;base64,QUJD') {
     domElement: { toDataURL: vi.fn(() => dataUrl) },
   };
   const frame = {
-    governor: { shownTier: 'fast' },
     drawNow: (tier: string) => {
       calls.push(`draw ${tier}`);
       drawn.push({
@@ -43,13 +42,22 @@ function picture(dataUrl = 'data:image/jpeg;base64,QUJD') {
         overlays: [marker.visible, hiddenMarker.visible, wall.visible],
       });
     },
-  } as unknown as Pick<FrameControl, 'drawNow' | 'governor'>;
+  } as unknown as Pick<FrameControl, 'drawNow'>;
   const state = {
     gl,
     scene,
     camera,
     size: { width: 600, height: 400 },
     controls: null,
+    invalidate: () => {
+      calls.push('invalidate');
+      drawn.push({
+        size: [sized.width, sized.height],
+        fov: camera.fov,
+        at: camera.position.toArray(),
+        overlays: [marker.visible, hiddenMarker.visible, wall.visible],
+      });
+    },
   } as unknown as RootState;
   return { state, frame, camera, gl, calls, drawn, marker, hiddenMarker, ratio: () => ratio };
 }
@@ -80,7 +88,7 @@ describe("the view's capture", () => {
       'draw fast',
       'ratio 1.5',
       'size 600x400 false',
-      'draw fast',
+      'invalidate',
     ]);
     expect(p.drawn[1]).toMatchObject({ size: [600, 400], overlays: [true, false, true] });
     expect(p.camera.position.toArray()).toEqual(before.at);
@@ -117,7 +125,7 @@ describe("the view's capture", () => {
       drawNow: () => void nears.push(p.camera.near),
     } as typeof p.frame;
     captureView(p.state, frame, { width: 640, height: 480 }, SHOWN, ([x]) => x / 10);
-    expect(nears).toEqual([1, 12]);
+    expect(nears).toEqual([1]);
     expect(p.camera.near).toBe(12);
   });
 
@@ -136,10 +144,8 @@ describe("the view's capture", () => {
       fov: 45,
     };
     captureView(state, frame, { width: 640, height: 480, camera: asked }, SHOWN);
-    expect(aims).toEqual([
-      [0, 1, 0],
-      [2, 0, -3],
-    ]);
+    expect(aims).toEqual([[0, 1, 0]]);
+    expect(target.toArray()).toEqual([2, 0, -3]);
   });
 
   it('puts the view back and says so when the canvas gives no picture', () => {
@@ -147,7 +153,7 @@ describe("the view's capture", () => {
     expect(() => captureView(p.state, p.frame, { width: 640, height: 480 }, SHOWN)).toThrow(
       'The canvas gave no picture',
     );
-    expect(p.calls.slice(-3)).toEqual(['ratio 1.5', 'size 600x400 false', 'draw fast']);
+    expect(p.calls.slice(-3)).toEqual(['ratio 1.5', 'size 600x400 false', 'invalidate']);
     expect(p.marker.visible).toBe(true);
     expect(p.hiddenMarker.visible).toBe(false);
   });
