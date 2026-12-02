@@ -1,4 +1,4 @@
-import type { HomeSummary } from '@my-home/shared';
+import type { HomeSummary, ImageGenerationLimit } from '@my-home/shared';
 import { HudIcon } from '../hud/HudIcon';
 import { SkBadge } from '../hud/SkBadge';
 import { SkButton } from '../hud/SkButton';
@@ -29,6 +29,8 @@ export interface ToolsMenuProps {
   touch: boolean;
   helpAsked?: number;
   onMeasure?: (() => void) | undefined;
+  generationLimit?: ImageGenerationLimit | undefined;
+  onClearGenerationLimit?: (() => void) | undefined;
   className?: string;
 }
 
@@ -47,6 +49,8 @@ export function ToolsMenu({
   touch,
   helpAsked = 0,
   onMeasure,
+  generationLimit,
+  onClearGenerationLimit,
   className,
 }: ToolsMenuProps) {
   const perf = usePerfShown();
@@ -103,6 +107,23 @@ export function ToolsMenu({
       <p className={said?.warn ? 'tools-status warning' : 'tools-status'} role="status">
         {said?.text ?? 'All changes saved'}
       </p>
+      {generationLimit?.blocked && generationLimit.blockedUntil && (
+        <div className="tools-generation-limit" role="group" aria-label="AI image generation">
+          <p className="tools-status warning" role="status">
+            AI images: Codex is blocked until{' '}
+            {new Date(generationLimit.blockedUntil).toLocaleString(undefined, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })}
+            {generationLimit.estimated && ' (estimated)'}. No request is sent until then.
+          </p>
+          {onClearGenerationLimit && (
+            <SkButton size="compact" variant="secondary" onClick={onClearGenerationLimit}>
+              Clear the block
+            </SkButton>
+          )}
+        </div>
+      )}
       <EffectsSwitch />
       <ToolsHelp touch={touch} />
       <KeyboardShortcuts key={helpAsked} open={helpAsked > 0} />

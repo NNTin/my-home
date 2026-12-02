@@ -1,4 +1,4 @@
-import type { Photo, PhotoPose, PhotoRequest } from '@my-home/shared';
+import type { GeneratedImage, Photo, PhotoPose, PhotoRequest } from '@my-home/shared';
 import { useState } from 'react';
 import { photosApi } from '../api';
 import { PHOTO_TAGS } from './tags';
@@ -11,8 +11,11 @@ import {
   type PhotoFilters,
 } from './filters';
 import { fovHOf, headingDegrees } from './frustum';
+import { filterGenerated, GENERATED_KINDS, generatedFrom, generatedLabel } from './generated';
+import { GeneratedDetail, GeneratedFromPhoto, GeneratedThumbnail } from './GeneratedImages';
 import { PoseEditor } from './PoseEditor';
 import { openRequests } from './requests';
+import { NO_GENERATED_IMAGES, type GeneratedImages } from './useGeneratedImages';
 import type { Photos } from './usePhotos';
 import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
@@ -29,6 +32,7 @@ export interface OverlaySettings {
 
 interface Props {
   photos: Photos;
+  generated?: GeneratedImages;
   levels: { id: string; name: string }[];
   tab: PhotosTab;
   onTab(tab: PhotosTab): void;
@@ -121,11 +125,15 @@ function Detail({
   onOverlay,
   onDraftPose,
   onClose,
+  generated,
+  onSelect,
 }: {
   photo: Photo;
   request: PhotoRequest | undefined;
   levelName(id: string | null): string | undefined;
   onDraftPose(pose: PhotoPose | undefined): void;
+  generated: GeneratedImage[];
+  onSelect(id: string): void;
 } & Pick<Props, 'photos' | 'viewing' | 'onViewFromHere' | 'overlay' | 'onOverlay'> & {
     onClose(): void;
   }) {
@@ -278,6 +286,7 @@ function Detail({
           <PoseEditor photo={photo} photos={photos} onDraft={onDraftPose} />
         </div>
       )}
+      <GeneratedFromPhoto images={generated} onSelect={onSelect} />
     </div>
   );
 }
@@ -286,6 +295,7 @@ const ignore = () => undefined;
 
 export function PhotosPanel({
   photos,
+  generated = NO_GENERATED_IMAGES,
   levels,
   tab,
   onTab: setTab,
@@ -305,11 +315,23 @@ export function PhotosPanel({
   const shown = filterPhotos(photos.photos, filters);
   const options = filterOptions(photos.photos);
   const selected = photos.photos.find((p) => p.id === selectedId);
+  const shownGenerated = filterGenerated(generated.images, photos.photos, filters);
+  const selectedGenerated = generated.images.find((i) => i.id === selectedId);
+  const select = (id: string) => {
+    onViewFromHere(false);
+    onSelect(id);
+  };
   const open = openRequests(photos.requests);
   const trash = photos.trash;
-  const trashCount = (trash?.photos.length ?? 0) + (trash?.requests.length ?? 0);
+  const trashedGenerated = trash?.generatedImages ?? [];
+  const trashCount =
+    (trash?.photos.length ?? 0) + (trash?.requests.length ?? 0) + trashedGenerated.length;
   const set = (patch: Partial<PhotoFilters>) => onFilters({ ...filters, ...patch });
   const filtered = Object.values(filters).some((v) => v !== '');
+  const emptyTrash = async () => {
+    await photos.emptyTrash();
+    await generated.reload();
+  };
   const forGood = (what: string) =>
     window.confirm(`Delete ${what} for good? This cannot be undone.`);
 
@@ -359,6 +381,11 @@ export function PhotosPanel({
       {photos.error && (
         <p className="error" role="alert">
           {photos.error}
+        </p>
+      )}
+      {generated.error && (
+        <p className="error" role="alert">
+          {generated.error}
         </p>
       )}
 
@@ -440,6 +467,40 @@ export function PhotosPanel({
                 />
               </SkField>
             </label>
+            {generated.images.length > 0 && (
+              <>
+                <label className="field">
+                  AI generated{' '}
+                  <SkField size="compact">
+                    <select
+                      value={filters.ai}
+                      onChange={(e) => set({ ai: e.target.value as PhotoFilters['ai'] })}
+                    >
+                      <option value="">Photos and generated images</option>
+                      <option value="only">Only generated images</option>
+                      <option value="none">Only photos</option>
+                    </select>
+                  </SkField>
+                </label>
+                {filters.ai !== 'none' && (
+                  <label className="field">
+                    Kind{' '}
+                    <SkField size="compact">
+                      <select value={filters.kind} onChange={(e) => set({ kind: e.target.value })}>
+                        <option value="">Any</option>
+                        {GENERATED_KINDS.filter((k) =>
+                          generated.images.some((i) => i.kind === k.value),
+                        ).map((k) => (
+                          <option key={k.value} value={k.value}>
+                            {k.label}
+                          </option>
+                        ))}
+                      </select>
+                    </SkField>
+                  </label>
+                )}
+              </>
+            )}
             {filtered && (
               <SkButton size="compact" variant="secondary" onClick={() => onFilters(NO_FILTERS)}>
                 Clear filters
@@ -463,6 +524,8 @@ export function PhotosPanel({
                 onViewFromHere(false);
                 onSelect(undefined);
               }}
+              generated={filters.ai === 'none' ? [] : generatedFrom(generated.images, selected.id)}
+              onSelect={select}
             />
           )}
 
@@ -470,11 +533,13 @@ export function PhotosPanel({
             <p className="note">In the 3D view, a ring around a camera marks a measured heading.</p>
           )}
           {shown.length === 0 ? (
-            <p className="note">
-              {photos.photos.length === 0
-                ? 'No photos yet. Walk the figure to where you stand and take one.'
-                : 'No photo matches the filters.'}
-            </p>
+            filters.ai !== 'only' && (
+              <p className="note">
+                {photos.photos.length === 0
+                  ? 'No photos yet. Walk the figure to where you stand and take one.'
+                  : 'No photo matches the filters.'}
+              </p>
+            )
           ) : (
             <div className="thumbnails">
               {shown.map((photo) => (
@@ -489,6 +554,37 @@ export function PhotosPanel({
                 />
               ))}
             </div>
+          )}
+          {generated.images.length > 0 && filters.ai !== 'none' && (
+            <section className="generated-images" aria-label="Generated images">
+              <h2>Generated images ({shownGenerated.length})</h2>
+              {selectedGenerated && (
+                <GeneratedDetail
+                  key={selectedGenerated.id}
+                  image={selectedGenerated}
+                  photos={photos.photos}
+                  generated={generated}
+                  onSelect={select}
+                  onClose={() => onSelect(undefined)}
+                />
+              )}
+              {shownGenerated.length === 0 ? (
+                <p className="note">No generated image matches the filters.</p>
+              ) : (
+                <div className="thumbnails">
+                  {shownGenerated.map((image) => (
+                    <GeneratedThumbnail
+                      key={image.id}
+                      image={image}
+                      selected={image.id === selectedId}
+                      onClick={() =>
+                        image.id === selectedId ? onSelect(undefined) : select(image.id)
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
           )}
         </>
       )}
@@ -591,6 +687,35 @@ export function PhotosPanel({
                 </div>
               </li>
             ))}
+            {trashedGenerated.map((image) => (
+              <li key={image.id}>
+                <GeneratedThumbnail image={image} />
+                <div>
+                  <p>
+                    {generatedLabel(image)} · {when(image.createdAt)}
+                  </p>
+                  <p className="note">Deleted for good on {when(image.purgeAt!)}</p>
+                  <div className="buttons">
+                    <SkButton
+                      size="compact"
+                      variant="secondary"
+                      onClick={() => void generated.restore(image.id)}
+                    >
+                      Restore
+                    </SkButton>
+                    <SkButton
+                      size="compact"
+                      variant="secondary"
+                      onClick={() =>
+                        forGood('this generated image') && void generated.purge(image.id)
+                      }
+                    >
+                      Delete for good
+                    </SkButton>
+                  </div>
+                </div>
+              </li>
+            ))}
             {trash?.requests.map((request) => (
               <li key={request.id}>
                 <div>
@@ -623,7 +748,7 @@ export function PhotosPanel({
               <SkButton
                 size="compact"
                 variant="secondary"
-                onClick={() => forGood('everything in the trash') && void photos.emptyTrash()}
+                onClick={() => forGood('everything in the trash') && void emptyTrash()}
               >
                 Empty trash
               </SkButton>

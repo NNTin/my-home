@@ -840,6 +840,83 @@ body {
   height: 4rem;
 }
 
+.thumbnail.generated {
+  position: relative;
+}
+
+.generated-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0.0625rem 0.25rem;
+  overflow: hidden;
+  background: var(--sk-ink);
+  color: var(--sk-card);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.generated-badge b,
+.generated-badge span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.generated-badge.rejected {
+  text-decoration: line-through;
+}
+
+.generated-images h2 {
+  margin: 0.75rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.generated-from {
+  margin-top: 0.5rem;
+}
+
+.generated-sources {
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.generated-sources li {
+  padding: 0.125rem 0;
+}
+
+.generated-id {
+  font-size: 0.75rem;
+  user-select: all;
+}
+
+.generated-status.approved,
+.generated-status.rejected {
+  font-weight: 700;
+}
+
+.generated-prompt p {
+  white-space: pre-wrap;
+}
+
+.texture-tiles {
+  height: 9rem;
+  margin-top: 0.5rem;
+  border: 2px solid var(--sk-ink);
+  border-radius: var(--hud-r-compact);
+  background-repeat: repeat;
+  background-size: 33.34% auto;
+}
+
+.tools-generation-limit {
+  margin-bottom: 0.5rem;
+}
+
 .request-list li.cancelled strong,
 .request-list li.fulfilled strong {
   color: var(--sk-dim);

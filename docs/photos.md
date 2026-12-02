@@ -357,6 +357,23 @@ camera marker, answers no request and is not in the photo lists. The design is
 - **The limit** only moves later: a `PUT` with an earlier time changes nothing. `blocked` is true while
   `blockedUntil` lies in the future. Only the owner clears it.
 
+### In the app
+
+- **Photos panel:** generated images are listed under the photos, in a list of their own, each with a badge:
+  `AI` (made by Codex) or `Model` (a render of the model), its kind, and a tick once approved. They are never
+  camera markers, never answer a request and cannot be laid over the 3D view.
+- **Filters:** "AI generated" (photos and generated images, only generated images, only photos) and "Kind"
+  appear once the home has a generated image. A level, room, tag, request or date filter keeps the images made
+  from the photos it keeps.
+- **Details** open in that list, above its tiles: the image, who made it, its kind and status, its sources (each opens that photo or image; a source
+  in the trash or purged is named as such), its id, template, model and prompt, and for a texture a three-by-three
+  tiling. A photo's details list the images generated from it, unless the filter
+  is "only photos".
+- **Approve, Reject, Delete** are the owner's: the api refuses an agent and the panel shows why. A deleted image
+  is in the Trash tab with Restore and Delete for good, and Empty trash takes it too.
+- **Tools:** while Codex is blocked by its usage limit, the tools say until when (and whether that time is
+  estimated), with **Clear the block** for the owner.
+
 Shapes: [`packages/shared/src/model/generated-images.ts`](../packages/shared/src/model/generated-images.ts).
 
 | Method and path                                            | Purpose                                                                                       |

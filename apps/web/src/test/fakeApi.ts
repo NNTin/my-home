@@ -8,7 +8,9 @@ import {
   openingFitIssues,
   roomAt,
   type HistoryEntry,
+  type GeneratedImage,
   type HomeModel,
+  type ImageGenerationLimit,
   type Note,
   type Use,
   type UseState,
@@ -40,6 +42,8 @@ export interface FakeApiOptions {
   placements?: Placement[];
   overrides?: OpeningOverride[];
   photos?: Photo[];
+  generated?: GeneratedImage[];
+  generationLimit?: Partial<ImageGenerationLimit>;
   requests?: PhotoRequest[];
   usage?: Record<string, number> | 'error';
   history?: HistoryEntry[];
@@ -53,6 +57,8 @@ export function fakeApi({
   placements: initialPlacements = [],
   overrides = [],
   photos: initialPhotos = [],
+  generated: initialGenerated = [],
+  generationLimit: initialLimit = {},
   requests: initialRequests = [],
   usage = {},
   history: initialHistory = [],
@@ -66,6 +72,17 @@ export function fakeApi({
   let serial = 0;
   const uuid = () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}`;
   const photos = new Map(initialPhotos.map((p) => [p.id, p]));
+  const generated = new Map(initialGenerated.map((g) => [g.id, g]));
+  const noLimit: ImageGenerationLimit = {
+    provider: 'codex',
+    blocked: false,
+    blockedUntil: null,
+    estimated: false,
+    message: '',
+    recordedBy: null,
+    recordedAt: null,
+  };
+  let generationLimit: ImageGenerationLimit = { ...noLimit, ...initialLimit };
   const poseChanges: PhotoPoseChange[] = [];
   const requests = new Map(initialRequests.map((r) => [r.id, r]));
   const RETENTION_MS = 30 * 86_400_000;
@@ -544,11 +561,60 @@ export function fakeApi({
       const deleted = {
         photos: of(photos).filter((p) => p.deletedAt !== null),
         requests: of(requests).filter((r) => r.deletedAt !== null),
+        generatedImages: of(generated).filter((g) => g.deletedAt !== null),
       };
       if (m[2] === 'trash') return json({ ...deleted, retentionDays: 30 });
       for (const p of deleted.photos) photos.delete(p.id);
       for (const r of deleted.requests) requests.delete(r.id);
-      return json({ purgedPhotos: deleted.photos.length, purgedRequests: deleted.requests.length });
+      for (const g of deleted.generatedImages) generated.delete(g.id);
+      return json({
+        purgedPhotos: deleted.photos.length,
+        purgedRequests: deleted.requests.length,
+        purgedGeneratedImages: deleted.generatedImages.length,
+      });
+    }
+    if ((m = /^\/api\/homes\/([^/]+)\/generated-images(\?.*)?$/.exec(url))) {
+      const homeId = decodeURIComponent(m[1]!);
+      const query = new URLSearchParams(m[2]);
+      const offset = Number(query.get('offset') ?? 0);
+      const live = [...generated.values()].filter(
+        (g) => g.homeId === homeId && g.deletedAt === null,
+      );
+      return json({ items: live.slice(offset, offset + 500), total: live.length });
+    }
+    if (url === '/api/image-generation/limit') {
+      if (method === 'DELETE') {
+        if (actor === 'agent') {
+          return json({ statusCode: 403, error: 'Forbidden', message: 'Only the owner' }, 403);
+        }
+        generationLimit = noLimit;
+      }
+      return json(generationLimit);
+    }
+    if ((m = /^\/api\/generated-images\/([^/]+)(?:\/(\w+))?$/.exec(url))) {
+      const id = decodeURIComponent(m[1]!);
+      const item = generated.get(id);
+      if (!item) return notFound(`"${id}" not found`);
+      const action = m[2] ?? method;
+      if (actor === 'agent' && (action !== 'PATCH' || body?.status !== undefined)) {
+        return json(
+          { statusCode: 403, error: 'Forbidden', message: 'Only the owner approves' },
+          403,
+        );
+      }
+      if (action === 'purge') {
+        generated.delete(id);
+        return new Response(null, { status: 204 });
+      }
+      const at = now();
+      const patch: Record<string, object> = {
+        PATCH: body ?? {},
+        DELETE: { deletedAt: at, purgeAt: new Date(Date.parse(at) + RETENTION_MS).toISOString() },
+        restore: { deletedAt: null, purgeAt: null },
+      };
+      const updated = { ...item, ...patch[action], updatedAt: at } as GeneratedImage;
+      generated.set(id, updated);
+      return json(updated);
     }
     if ((m = /^\/api\/photos\/([^/]+)\/pose-history(?:\/([^/]+)\/undo)?$/.exec(url))) {
       const photo = photos.get(decodeURIComponent(m[1]!));
@@ -690,6 +756,7 @@ export function fakeApi({
     history: historyRows,
     notes,
     photos,
+    generated,
     poseChanges,
     requests,
     setActor(next: 'owner' | 'agent') {
