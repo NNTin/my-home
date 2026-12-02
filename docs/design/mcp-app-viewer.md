@@ -426,19 +426,39 @@ both import: the view is a page of its own and may not import the root.
 
 Textures:
 
-| Option                                                                               | Verdict                                                                                                                      |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Tints only:** the view's build has no texture file                                 | **Default for the first version.** No bytes, no image. The picture differs from the web's in that surfaces are flat colours. |
-| The apartment's colour maps at 512 px, inlined as `data:`                            | A later pull request, if the measured size fits the budget.                                                                  |
-| Textures from our origin (`resourceDomains`)                                         | Only with option B of § 4.                                                                                                   |
-| Textures from the image store (generated from the owner's photos, loaded at runtime) | **Never in the app.** They are made from photos; the MCP server gives out no image.                                          |
+| Option                                                                               | Verdict                                                                                                             |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| **Tints only:** the view's build has no texture file                                 | The first version. No bytes, no image. Surfaces are flat colours.                                                   |
+| The apartment's colour maps at 512 px, inlined as `data:`                            | **Built after the owner's trial (step 10):** the three floors, because their measured size fits the budget (below). |
+| Textures from our origin (`resourceDomains`)                                         | Only with option B of § 4.                                                                                          |
+| Textures from the image store (generated from the owner's photos, loaded at runtime) | **Never in the app.** They are made from photos; the MCP server gives out no image.                                 |
 
-How the build has no texture: two modules of `finishes` are swapped for the view's build
-(`mcp-app-plugin.ts`): the list of texture files (`urls.ts`) for an empty one, and the loaders that fetch
-(`load.ts`, with the api client they import) for loaders that load nothing. The frame loop also takes
-`textured={false}` and then asks for no texture at all, so no load is counted as failed and no notice is
-shown. A material without its files draws its tint over a white placeholder, as it does in the web app until
-its files arrive.
+How the build gets its textures: two modules of `finishes` are swapped for the view's build
+(`mcp-app-plugin.ts`, for `apps/web/src/mcp-app/inlinedTextures.ts`). The list of texture files (`urls.ts`)
+becomes the colour maps of the three floor finishes of the apartment (oak laminate, light tile, screed) at
+512 px, inlined in the code as `data:` text; a device that would ask for 1024 px gets the same file. The
+loaders that fetch (`load.ts`, with the api client they import) become one that decodes those bytes with
+`createImageBitmap`: no request, so the policy of a resource that declares nothing holds. A map that is not
+inlined is not asked for (`offersTexture`), so nothing is counted as failed and no notice is shown: a wall,
+a ceiling and a piece of furniture draw their tint, as every surface does until its files arrive. They are
+the committed texture files of the web app (their sources and licences in
+`apps/web/src/finishes/ASSETS.md`), not photos and nothing made from one.
+
+Measured for step 10, as text inlined in the HTML and gzipped:
+
+| What is inlined                                                | More, gzipped | The viewer | Fits 493 kB? |
+| -------------------------------------------------------------- | ------------- | ---------- | ------------ |
+| nothing (tints only)                                           |               | 453.1 kB   | yes          |
+| **the colour maps of the apartment's three floor finishes**    | 27.5 kB       | 480.6 kB   | **yes**      |
+| those, and the colour maps of the furniture's wood (veneer)    | 48.3 kB       | 501 kB     | no           |
+| all 512 px maps of the apartment's finishes (with normal maps) | 55.6 kB       | 509 kB     | no           |
+| all 512 px maps of every indoor finish                         | 99.7 kB       | 553 kB     | no           |
+| every texture file of the web app                              | 5,656 kB      |            | no           |
+
+The viewer was built for the first two rows; the other sizes are the first row and the measured addition.
+The walls' plaster has a normal map only and paint has none, so walls stay tints either way. The budget is
+not raised for more: the resource passes through the host with every chat, and through the render service
+with every picture.
 
 ## 10. Bundle size and performance
 
@@ -722,7 +742,8 @@ its crashes stay away from the api.
 - **Nothing outside the home.** A window shows the studio's backdrop. No plot, no street, no neighbour, no
   sky, no horizon.
 - **No direction.** No north arrow, no compass letters, no sun position that depends on where the house is.
-- **No photo and nothing made from one:** tints only, as in the viewer; no texture from the image store.
+- **No photo and nothing made from one:** tints, and the floors' committed texture files as in the viewer;
+  no texture from the image store.
 - **No text but the model's:** room names, areas and the scale in the drawing. No note, no username, no
   address of the environment.
 - **Where it goes:** to the AI provider, as every answer does, and from there possibly into the conversation
@@ -890,7 +911,8 @@ One worker, sequential pull requests, each green in CI on its own:
    viewer" for connections made before. The page shows them only where the app is on: the access status,
    which it reads anyway, gains `viewer`.
 10. **After the owner's trial on staging:** what § 17 turns up, the ChatGPT extras that proved useful, and the
-    inlined textures if they fit.
+    inlined textures if they fit. The trial showed the kitchen and switched rooms in ChatGPT and turned up
+    nothing to change; the floors' colour maps fit and are inlined (§ 9).
 11. **Production:** `api.mcp.app.enabled` and `render.enabled` for production, when the owner says so.
 
 ## 17. To settle on staging, with real clients
@@ -938,7 +960,7 @@ ChatGPT extras that are likely useful, each added only when the trial asks for i
 - `show_home` with an optional `roomId`, which is an id and not a name; `get_viewer_scene` for the viewer
   only (§ 5).
 - The iframe has no token and no network; nothing is declared in the CSP (§ 7, § 8).
-- The view shows the level modelled inside only, in tints, in the fast tier (§ 9, § 10).
+- The view shows the level modelled inside only, in tints with textured floors, in the fast tier (§ 9, § 10).
 - The room buttons under the picture, and no one-finger turning inline on a phone (§ 9, § 11).
 - Our own bridge file, proven against the official host side, instead of the 129 kB library (§ 3.4).
 - The api image's build includes the viewer's HTML (§ 14).

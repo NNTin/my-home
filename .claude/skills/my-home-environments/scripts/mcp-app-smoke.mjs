@@ -296,6 +296,18 @@ for (const device of DEVICES) {
     check(on('the picture is not empty: its pixels vary'), varies > 0.2, varies.toFixed(2));
     if (device.name === 'desktop' && out) await page.screenshot({ path: out });
 
+    const about = frame.getByRole('button', { name: 'About this view', exact: true });
+    await about.click();
+    const report = await frame.locator('.mcp-about').inputValue({ timeout: TIMEOUT.REACTS });
+    const textures = /\| Texture files \| (\d+) loaded, (\d+) failed \|/.exec(report);
+    check(
+      on('the floors have their textures, inlined in the HTML: three files, none failed'),
+      textures?.[1] === '3' && textures[2] === '0',
+      textures ? `${textures[1]} loaded, ${textures[2]} failed` : 'the report has no texture row',
+    );
+    await about.click();
+    await frame.locator('.mcp-about').waitFor({ state: 'detached', timeout: TIMEOUT.REACTS });
+
     const fits = await view.evaluate((element) => {
       const tools = element.querySelector('.mcp-tools').getBoundingClientRect();
       return tools.bottom <= element.getBoundingClientRect().bottom + 1;

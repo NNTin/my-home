@@ -4,4 +4,6 @@ const files = import.meta.glob<string>('./textures/*/*.webp', {
   import: 'default',
 });
 
+export const offersTexture = (_path: string): boolean => true;
+
 export const textureUrl = (path: string): string | undefined => files[`./textures/${path}`];

@@ -7,6 +7,7 @@ export interface Drawing {
   pixelRatio: number;
   canvas: [number, number];
   frameMs: number | undefined;
+  textures: { loaded: number; failed: number };
 }
 
 const ms = (value: number | undefined) =>
@@ -51,6 +52,12 @@ export function aboutMarkdown(
     ['Building the scene', ms(timings.build)],
     ['First picture', ms(timings.firstFrame)],
     ['A frame (median)', ms(drawing?.frameMs)],
+    [
+      'Texture files',
+      drawing
+        ? `${drawing.textures.loaded} loaded, ${drawing.textures.failed} failed`
+        : 'no picture',
+    ],
   ];
   return [
     '### my-home viewer: about this view',

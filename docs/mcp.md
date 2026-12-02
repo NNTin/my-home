@@ -195,6 +195,9 @@ pictures of the 3D model:
   selects it; a press on a floor selects the room. It sends no message by itself.
 - **The view can capture itself** for a host that asks with `my-home/capture`: a JPEG of the model at the
   asked size, from the camera shown or a given one. It is for the host page, not for an AI client.
+- **The floors are textured, everything else is a tint.** The colour maps of the apartment's three floor
+  finishes, the web app's committed texture files at 512 px, are inside the HTML and decoded there: no
+  request. More does not fit the viewer's size budget (`docs/design/mcp-app-viewer.md` § 9).
 - **The view holds no token and loads nothing.** Its data comes over the host's bridge. What it never gets:
   the site, the other levels, the north bearing, a photo, a texture made from one, a username
   ([design/mcp-app-viewer.md](design/mcp-app-viewer.md) § 12).

@@ -74,7 +74,6 @@ export function FrameLoop({
   eye,
   beautiful,
   beautifulChunk,
-  textured = true,
   onNotice,
   children,
 }: {
@@ -85,7 +84,6 @@ export function FrameLoop({
   eye: boolean;
   beautiful: boolean;
   beautifulChunk?: BeautifulChunk | undefined;
-  textured?: boolean;
   onNotice?: ((message: string) => void) | undefined;
   children: ReactNode;
 }) {
@@ -138,7 +136,6 @@ export function FrameLoop({
       },
       finishes: finishSet,
       finishShown(finish, texture) {
-        if (!textured) return;
         finishSet.textures.request(finish);
         if (texture) finishSet.textures.requestCustom(texture);
         governor.setMoving('textures', finishSet.textures.pending > 0);
@@ -154,7 +151,7 @@ export function FrameLoop({
       beautifulReady: () => still.current.ready(),
       drawNow: (tier) => still.current.draw(tier),
     }),
-    [governor, invalidate, finishSet, output, lights, textured],
+    [governor, invalidate, finishSet, output, lights],
   );
 
   const textureNoticed = useRef(false);
