@@ -6,6 +6,7 @@ ENV CI=1 HUSKY=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
+COPY apps/render/package.json apps/render/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 COPY packages/sakuga-vfx/package.json packages/sakuga-vfx/
@@ -49,6 +50,7 @@ COPY apps/api/access-migrations ./apps/api/access-migrations
 COPY data/homes ./data/homes
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=viewer /app/apps/web/mcp-app/dist/viewer.html ./apps/api/mcp-app/viewer.html
+COPY apps/web/src/mcp-app/host/host.js ./apps/api/mcp-app/host.js
 WORKDIR /app/apps/api
 RUN mkdir .data && chown node:node .data
 USER node

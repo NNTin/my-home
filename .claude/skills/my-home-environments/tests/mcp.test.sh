@@ -228,6 +228,27 @@ check 'where the app is required, a tool list without it fails' test "$code" -eq
 check 'and says what to look at' grep -q '^FAIL  tools/list has the MCP App (it is the contract without show_home' "$work/out"
 check 'the key is revoked after that too' test "$(cat "$work/revoked")" = mhk_key1
 
+echo '[{"name":"capture_top_down","title":"Plan from above","scope":"home:read"},{"name":"capture_current_view","title":"Picture of the 3D view","scope":"home:read"}]' >"$work/app/mcp-render-tools.json"
+jq -s '.[1] + [{"name":"capture_top_down","title":"The drawn plan","scope":"home:read"}]' "$work/app/golden.json" "$work/app/mcp-app-tools.json" >"$work/app/mcp-app-tools.next.json"
+mv "$work/app/mcp-app-tools.next.json" "$work/app/mcp-app-tools.json"
+jq -s 'add | map(del(.scope))' "$work/app/golden.json" "$work/app/mcp-app-tools.json" >"$work/app/tools.json"
+jq -s '.[0] + (.[1] | map(select(.name != "capture_top_down"))) + .[2] | map(del(.scope))' "$work/app/golden.json" "$work/app/mcp-app-tools.json" "$work/app/mcp-render-tools.json" >"$work/app/render-tools.json"
+
+fresh
+STUB_TOOLS="$work/app/render-tools.json" MCP_APP=required MCP_RENDER=required run staging check --golden "$work/app/golden.json"
+check 'with the 3D pictures listed, the check passes against the three goldens' test "$code" -eq 0
+check 'and says the contract has them' grep -q '^ok    tools/list is the contract of this commit with the MCP App and its 3D pictures (5 tools)' "$work/out"
+
+fresh
+STUB_TOOLS="$work/app/tools.json" MCP_APP=required run staging check --golden "$work/app/golden.json"
+check 'without the 3D pictures, the check passes where they are not required' test "$code" -eq 0
+check 'and says the contract has the app' grep -q '^ok    tools/list is the contract of this commit with the MCP App (4 tools)' "$work/out"
+
+fresh
+STUB_TOOLS="$work/app/tools.json" MCP_APP=required MCP_RENDER=required run staging check --golden "$work/app/golden.json"
+check 'where the 3D pictures are required, a tool list without them fails' test "$code" -eq 1
+check 'and says what to look at' grep -q '^FAIL  tools/list has the 3D pictures (it is the contract without them' "$work/out"
+
 fresh
 STUB_EDGE=login run staging check --golden "$work/golden.json"
 check 'while the edge asks for a login, the check is skipped, not failed' test "$code" -eq 0

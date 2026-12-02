@@ -156,6 +156,15 @@ jobs:
           tags: ghcr.io/nntin/my-home-web:ci
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
+      - name: Build render image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/render/Dockerfile
+          load: true
+          tags: ghcr.io/nntin/my-home-render:ci
+          cache-from: type=gha,scope=render
+          cache-to: type=gha,scope=render,mode=max
       - name: Start stack
         run: docker compose up -d --no-build --wait --wait-timeout 120
       - name: Smoke test
@@ -228,7 +237,7 @@ jobs:
           rpc '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
             | jq -e '.result.serverInfo.name == "my-home"'
           rpc '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-            | jq -e '.result.tools | length == 12 and (map(select(._meta.ui.resourceUri != null) | .name) == ["show_home"])'
+            | jq -e '.result.tools | length == 15 and (map(select(._meta.ui.resourceUri != null) | .name) == ["show_home"])'
           rpc '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_home","arguments":{}}}' \
             | jq -e '.result.structuredContent | .id == "home" and .counts.rooms == 10'
           rpc '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"ui://my-home/viewer/v1.html"}}' \
@@ -247,6 +256,40 @@ jobs:
           file plan.png | grep -q 'PNG image data, 1024 x'
           test "$(stat -c %s plan.png)" -gt "$(( $(stat -c %s plan-plain.png) + 3000 ))"
           docker compose exec -T api fc-match 'DejaVu Sans' | grep -q DejaVu
+      - name: Smoke test the 3D pictures through the render image
+        run: |
+          set -euo pipefail
+          base=http://localhost:8080
+          key=$(curl -fsS -X POST "$base/api/access/keys" -H 'content-type: application/json' \
+            -d '{"name":"render smoke","scopes":["home:read"],"expiresIn":"1h"}' | jq -r .key)
+          shot() {
+            local started
+            started=$(date +%s%N)
+            curl -fsS -H "authorization: Bearer $key" -H 'content-type: application/json' \
+              -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}" \
+              "$base/api/mcp" > "$3.json"
+            echo "| \`$1\` $2 | $(( ($(date +%s%N) - started) / 1000000 )) ms | $(jq -r '[.result.content[] | select(.type == "image") | (.data | length * 3 / 4 / 1000 | floor | tostring) + " kB"] | join(", ")' "$3.json") |" | tee -a times.md
+            jq -e '.result.isError != true' "$3.json" > /dev/null || { jq -r '.result.content[0].text' "$3.json"; return 1; }
+          }
+          printf '### The 3D pictures in the image smoke\n\n| Call | Time | Pictures |\n| --- | --- | --- |\n' > times.md
+          shot capture_current_view '{}' first
+          jq -e '.result | .content[0].mimeType == "image/jpeg" and .content[1].type == "text"
+              and (.structuredContent.images[0] | .width == 768 and .height == 576 and .taken.kind == "camera")' first.json
+          jq -r '.result.content[0].data' first.json | base64 -d > first.jpg
+          file first.jpg | grep -q 'JPEG image data.*768x576'
+          test "$(stat -c %s first.jpg)" -gt 8000
+          shot capture_current_view '{"roomId":"souterrain-kitchen"}' room
+          test "$(jq -r '.result.content[0].data' room.json)" != "$(jq -r '.result.content[0].data' first.json)"
+          shot capture_multiple_angles '{}' angles
+          jq -e '.result | ([.content[] | select(.type == "image")] | length == 4 and (map(.data) | unique | length == 4))
+              and (.structuredContent.images | length == 4)' angles.json
+          shot capture_selected_object '{"useId":"souterrain-fridge-freezer-1"}' piece
+          jq -e '.result.structuredContent.piece.id == "souterrain-fridge-freezer-1"' piece.json
+          shot capture_top_down '{"style":"render"}' above
+          jq -e '.result.structuredContent.images[0].taken.kind == "camera"' above.json
+          cat times.md >> "$GITHUB_STEP_SUMMARY"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 http://localhost:3100/health || true)" != 200
+          docker compose exec -T render sh -c 'test ! -w /app && ! touch /probe 2>/dev/null'
       - name: Smoke test placements
         run: |
           set -euo pipefail
@@ -415,6 +458,7 @@ jobs:
       environments: ${{ steps.ref.outputs.environments }}
       api-digest: ${{ steps.api.outputs.digest }}
       web-digest: ${{ steps.web.outputs.digest }}
+      render-digest: ${{ steps.render.outputs.digest }}
       mcp-app-smoke: ${{ steps.ref.outputs.mcp-app-smoke }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -463,7 +507,7 @@ jobs:
         env:
           TAGS: ${{ steps.ref.outputs.tags }}
         run: |
-          for app in api web; do
+          for app in api web render; do
             echo "$app<<EOF" >> "$GITHUB_OUTPUT"
             for tag in $TAGS; do echo "ghcr.io/nntin/my-home-$app:$tag" >> "$GITHUB_OUTPUT"; done
             echo "EOF" >> "$GITHUB_OUTPUT"
@@ -494,6 +538,19 @@ jobs:
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
+      - name: Publish render image
+        id: render
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/render/Dockerfile
+          push: true
+          tags: ${{ steps.tags.outputs.render }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
+          cache-from: type=gha,scope=render
+          cache-to: type=gha,scope=render,mode=max
 
   deploy:
     name: deploy (${{ matrix.environment }})
@@ -535,10 +592,11 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           API_DIGEST: ${{ needs.publish.outputs.api-digest }}
           WEB_DIGEST: ${{ needs.publish.outputs.web-digest }}
+          RENDER_DIGEST: ${{ needs.publish.outputs.render-digest }}
         run: |
           set -euo pipefail
           version="0.1.0-$CHANNEL.$GITHUB_RUN_NUMBER"
-          python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST"
+          python3 tools/stamp-chart-digests.py "$API_DIGEST" "$WEB_DIGEST" "$RENDER_DIGEST"
           python3 tools/stamp-chart-environment.py "$ENVIRONMENT"
           printf 'annotations:\n  deploy: "%s.%s"\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> charts/my-home/Chart.yaml
           printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -564,6 +622,7 @@ jobs:
       SCRIPTS: .claude/skills/my-home-environments/scripts
       MCP_EDGE: required
       MCP_APP: required
+      MCP_RENDER: required
       TOKEN_SET: ${{ secrets.NNTIN_BOT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -601,6 +660,7 @@ jobs:
       channel: ${{ needs.publish.outputs.channel }}
       api-digest: ${{ needs.publish.outputs.api-digest }}
       web-digest: ${{ needs.publish.outputs.web-digest }}
+      render-digest: ${{ needs.publish.outputs.render-digest }}
       mcp-app-smoke: ${{ needs.publish.outputs.mcp-app-smoke }}
       publish-result: ${{ needs.publish.result }}
       deploy-result: ${{ needs.deploy.result }}

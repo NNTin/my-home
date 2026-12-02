@@ -27,10 +27,22 @@ services:
       SEED_ON_START: 'true'
       MCP_ENABLED: 'true'
       MCP_APP_ENABLED: 'true'
+      RENDER_URL: http://render:3100
       PUBLIC_ORIGIN: http://localhost:${WEB_PORT:-8080}
     depends_on:
       postgres:
         condition: service_healthy
+
+  render:
+    image: ghcr.io/nntin/my-home-render:${IMAGE_TAG:-main}
+    build:
+      context: .
+      dockerfile: apps/render/Dockerfile
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
 
   web:
     image: ghcr.io/nntin/my-home-web:${IMAGE_TAG:-main}

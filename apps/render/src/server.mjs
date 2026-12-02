@@ -66,7 +66,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 3100);
   const capturer = createCapturer({ launch: () => chromium.launch({ args: BROWSER_ARGS }) });
   const server = createRenderServer({ capture: capturer.shots });
-  await capturer.warm();
   server.listen(port, process.env.HOST ?? '0.0.0.0', () =>
     console.log(`render listens on ${port}`),
   );

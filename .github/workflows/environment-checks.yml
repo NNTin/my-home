@@ -13,6 +13,8 @@ on:
         type: string
       web-digest:
         type: string
+      render-digest:
+        type: string
       mcp-app-smoke:
         type: string
       publish-result:
@@ -120,6 +122,7 @@ jobs:
         env:
           API_DIGEST: ${{ inputs.api-digest }}
           WEB_DIGEST: ${{ inputs.web-digest }}
+          RENDER_DIGEST: ${{ inputs.render-digest }}
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: tools/ci/preview-up.sh
@@ -249,6 +252,7 @@ jobs:
       SCRIPTS: .claude/skills/my-home-environments/scripts
       MCP_EDGE: required
       MCP_APP: required
+      MCP_RENDER: required
       CHECK_ENV: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
       PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
     steps:

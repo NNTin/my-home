@@ -108,3 +108,55 @@ spec:
           emptyDir: {sizeLimit: 1Mi}
         - name: tmp
           emptyDir: {sizeLimit: 64Mi}
+{{- if include "my-home.render" . }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-render
+  labels:
+    {{- include "my-home.labels" . | nindent 4 }}
+    app.kubernetes.io/component: render
+spec:
+  replicas: 1
+  progressDeadlineSeconds: {{ .Values.rollout.progressDeadlineSeconds }}
+  selector:
+    matchLabels:
+      {{- include "my-home.selector" (dict "root" . "component" "render") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "my-home.selector" (dict "root" . "component" "render") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: render
+          image: {{ include "my-home.image" (dict "root" . "role" "render") }}
+          ports:
+            - {name: http, containerPort: 3100}
+          securityContext: {{ include "my-home.security" . | nindent 12 }}
+          resources: {{ toYaml .Values.render.resources | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 512Mi}
+{{- end }}

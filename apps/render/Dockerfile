@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+ARG NODE_VERSION=24
+
+FROM node:${NODE_VERSION}-slim AS deps
+ENV CI=1 HUSKY=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/
+COPY apps/render/package.json apps/render/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+COPY packages/sakuga-vfx/package.json packages/sakuga-vfx/
+RUN corepack enable && corepack install
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+    pnpm install --frozen-lockfile --prod --ignore-scripts --store-dir /pnpm-store \
+      --filter @my-home/render
+
+FROM node:${NODE_VERSION}-slim AS runtime
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3100 HOME=/tmp PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/render/node_modules ./apps/render/node_modules
+RUN node apps/render/node_modules/playwright-core/cli.js install --with-deps --only-shell chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod -R a+rX /ms-playwright
+COPY apps/render/package.json ./apps/render/
+COPY apps/render/src ./apps/render/src
+WORKDIR /app/apps/render
+USER node
+EXPOSE 3100
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3100)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["node", "src/server.mjs"]

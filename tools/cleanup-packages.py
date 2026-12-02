@@ -37,7 +37,7 @@ def is_staging_chart(tags):
 
 
 cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=MAX_AGE_DAYS)
-for package, candidate in [('my-home-api', is_pr_image), ('my-home-web', is_pr_image), ('charts/my-home', is_staging_chart)]:
+for package, candidate in [('my-home-api', is_pr_image), ('my-home-web', is_pr_image), ('my-home-render', is_pr_image), ('charts/my-home', is_staging_chart)]:
     try:
         pages = versions(package)
     except subprocess.CalledProcessError as error:

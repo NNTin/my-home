@@ -130,10 +130,37 @@ test('a capture mounts the viewer with the scene offline and answers a picture f
   assert.deepEqual(await capturer.shots(request(shots)), shots.map(pictureOf));
   assert.deepEqual(seen.options, [{ viewport: { width: 1024, height: 768 }, offline: true }]);
   assert.deepEqual(seen.mounted, [{ html: VIEWER, scene: { contract: 1 }, height: 768 }]);
-  await capturer.shots(request());
-  assert.deepEqual([launched, seen.contexts, seen.closedContexts, seen.closed], [1, 2, 2, 0]);
   await capturer.close();
   assert.equal(seen.closed, 1);
+});
+
+test('the same viewer and scene are drawn once; another scene or viewer gets a new page', async () => {
+  const { browser, seen } = standInBrowser();
+  let launched = 0;
+  const capturer = createCapturer({ launch: async () => (launched += 1) && browser });
+  await capturer.shots(request());
+  await capturer.shots(request([shot(512, 384)]));
+  assert.deepEqual([launched, seen.contexts, seen.closedContexts], [1, 1, 0]);
+  await capturer.shots({ ...request(), scene: { contract: 1, moved: true } });
+  assert.deepEqual([launched, seen.contexts, seen.closedContexts], [1, 2, 1]);
+  await capturer.shots({ ...request(), scene: { contract: 1, moved: true }, viewer: `${VIEWER} ` });
+  assert.deepEqual([launched, seen.contexts, seen.closedContexts, seen.closed], [1, 3, 2, 0]);
+  assert.equal(seen.mounted.length, 3);
+  await capturer.close();
+});
+
+test('the browser is closed after a time without a capture, and started again for the next', async () => {
+  const first = standInBrowser();
+  const second = standInBrowser();
+  const browsers = [first.browser, second.browser];
+  const capturer = createCapturer({ launch: async () => browsers.shift(), idleMs: 15 });
+  await capturer.shots(request());
+  assert.equal(first.seen.closed, 0);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(first.seen.closed, 1);
+  await capturer.shots(request());
+  assert.equal(second.seen.contexts, 1);
+  await capturer.close();
 });
 
 test('a view that shows a problem, logs an error or asks the network fails the capture', async () => {
@@ -143,6 +170,7 @@ test('a view that shows a problem, logs an error or asks the network fails the c
     (error) => problem('view')(error) && /This viewer is outdated$/.test(error.message),
   );
   assert.deepEqual([outdated.seen.closedContexts, outdated.seen.closed], [1, 0]);
+  assert.equal(outdated.seen.contexts, 1);
   const noisy = standInBrowser({ says: ['WebGL context lost'] });
   await assert.rejects(
     createCapturer({ launch: async () => noisy.browser }).shots(request()),
@@ -156,7 +184,7 @@ test('a capture over its time fails, closes the browser and the next one starts 
   const browsers = [stuck.browser, fine.browser];
   const capturer = createCapturer({ launch: async () => browsers.shift(), timeoutMs: 20 });
   await assert.rejects(capturer.shots(request()), problem('timeout'));
-  assert.deepEqual([stuck.seen.closed, stuck.seen.closedContexts], [1, 1]);
+  assert.equal(stuck.seen.closed, 1);
   assert.equal((await capturer.shots(request())).length, 1);
   assert.equal(browsers.length, 0);
 });
@@ -180,4 +208,5 @@ test('a browser that does not start, or that went away, is started again', async
   browser.emit('disconnected');
   assert.equal((await capturer.shots(request())).length, 1);
   assert.deepEqual([calls, again.seen.contexts], [3, 1]);
+  await capturer.close();
 });
