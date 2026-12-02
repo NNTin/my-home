@@ -310,6 +310,8 @@ the home cluster being reachable.
 5. `preview-hold.sh` keeps the job until the last shard has finished, then the tunnel, its DNS record and the
    cluster are destroyed, also when the job failed or was cancelled.
 
+- **A new push cancels the run before it.** The shards run with `!cancelled()`, not `always()`, though `deploy`
+  is skipped for a pull request: a job that runs "always" ignores the cancel and holds the next run back.
 - **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` gives the shards what is left
   after the cluster is up (22 minutes) and fails when they need longer: the slowest check is then made faster
   or split into more shards (§ Changing the shards), never given more time.

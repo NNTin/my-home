@@ -692,7 +692,7 @@ jobs:
     name: staging-checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: [publish, deploy, preview-ready]
     if: >-
-      always() && needs.publish.result == 'success'
+      !cancelled() && needs.publish.result == 'success'
       && ((needs.publish.outputs.target == 'preview' && needs.preview-ready.result == 'success')
       || (needs.publish.outputs.target == 'staging' && needs.deploy.result == 'success'))
     runs-on: ubuntu-latest
