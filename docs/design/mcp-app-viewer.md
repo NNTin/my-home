@@ -645,7 +645,15 @@ its crashes stay away from the api.
 - **What it does:** the api sends it the viewer, the scene of § 6 and a list of cameras. It starts Chromium
   with software rendering, loads that `viewer.html` under the same policy as in a chat (no network), plays the
   host with the host page (§ 15), and asks the view for its capture: a fixed size in pixels, the fast tier, no
-  markers, the studio. It returns the images and closes the browser. At rest it holds no browser.
+  markers, the studio. It returns the images.
+- **It keeps the browser for a while** (a refinement of the implementation; the first plan was to close it
+  after every call). With software rendering the first frame of a page is the costly part: the shaders are
+  compiled and the scene is built. So the service keeps the browser, and the page as long as the next call
+  brings the same viewer and the same scene, and a further picture only moves the camera. Another viewer
+  or scene gets a new page in a new browser context. After five minutes without a call it closes the
+  browser: at rest it holds none. A capture over its time, or a failure that is not the view's own report,
+  closes the browser at once. What it holds meanwhile is the scene of § 6 in the page's memory, in a pod
+  that reaches nothing; nothing is written.
 - **The viewer comes with every call, from the api.** The api holds the `viewer.html` and the host page of its
   own commit (§ 14) and sends both with the scene. The render image carries Chromium and a small server,
   and no viewer of its own. So the scene and the viewer that draws it are always of one commit, also while
@@ -660,17 +668,25 @@ its crashes stay away from the api.
   app's image export (`apps/web/src/views/exportImage.ts`): set the size and a pixel ratio of 1, draw once in
   the fast tier without markers, read the canvas as JPEG, and put the size, the ratio and the camera back. A
   host asks for it with a request of our own over the bridge, `my-home/capture` (`width`, `height`, an
-  optional `camera`), and gets the image with the camera it was taken from. No AI client sends that request:
+  optional `camera`, or a `view`: the apartment, a room, a piece, an angle of several, or from above, for
+  which the view itself places the camera and lowers the walls towards it), and gets the image with the
+  camera it was taken from. No AI client sends that request:
   it is for the host page, which the render service plays. The view makes no request for it and stores
   nothing.
 - **What it may reach:** nothing. It is called by the api only, inside the cluster; it has no route at the
-  edge, no credential, no database, and no way out (a network policy). It keeps nothing after a call.
+  edge, no credential, no database, and no way out (a network policy). It writes nothing. The network
+  policy is in the project's chart, rendered only with the render service: it selects the render pod, lets
+  in the api's pods and lets nothing out. It is the chart's one policy; the namespace's own rules stay
+  where they are, outside this repository.
 - **One capture at a time,** three more may wait, and a call ends after 20 seconds.
 - **Cost, not measured:** an image of about 1 GB, a limit of about 2 processors and 1.5 GiB of memory, and
   several seconds per call. Its pull request measures a call on staging. The aim is one image within 8
   seconds and four within 15. If that is missed by much, the fallback is option A for the three 3D tools.
 - **Settings:** `RENDER_URL` in the api (chart: `render.enabled`, per environment). Without it the three 3D
   tools and the plan's `render` style are not listed, and the drawing still works.
+- **Where the times are measured:** CI's image smoke calls each 3D tool through the real render image and
+  writes the times into the run's summary, and the check `mcp-app` does the same on the preview and on
+  staging and fails over the aims (the first picture within 20 s, one more within 8 s, four within 15 s).
 - **The drawing needs a font** for its labels, and the api's base image has none: the api image gets
   `fontconfig` and DejaVu (a free font), and the `docker` job checks that the font is found and that the
   labelled plan differs from the plain one. The staging check counts the pixels the labels add.

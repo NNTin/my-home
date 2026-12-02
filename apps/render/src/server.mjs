@@ -48,7 +48,10 @@ export function createRenderServer({ capture, waiting, log = console.error }) {
     }
     try {
       const asked = checkedRequest(await bodyOf(request));
-      const images = await queue.run(() => capture(asked));
+      const images = await queue.run(() => {
+        if (request.socket.destroyed) throw new RenderProblem('busy', 'The caller left');
+        return capture(asked);
+      });
       answer(response, 200, { images });
     } catch (error) {
       const kind = error instanceof RenderProblem ? error.kind : 'view';

@@ -1,11 +1,12 @@
 # Container images
 
-Two images are built from the Dockerfiles in this repository (build context: the repository root).
+Three images are built from the Dockerfiles in this repository (build context: the repository root).
 
-| Image                       | Dockerfile            | Contents                                                                     |
-| --------------------------- | --------------------- | ---------------------------------------------------------------------------- |
-| `ghcr.io/nntin/my-home-api` | `apps/api/Dockerfile` | Bundled Fastify server on `node:24-slim`, port 3000                          |
-| `ghcr.io/nntin/my-home-web` | `apps/web/Dockerfile` | Static web build on unprivileged nginx, port 8080, proxies `/api` to the api |
+| Image                          | Dockerfile               | Contents                                                                                                         |
+| ------------------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `ghcr.io/nntin/my-home-api`    | `apps/api/Dockerfile`    | Bundled Fastify server on `node:24-slim`, port 3000                                                              |
+| `ghcr.io/nntin/my-home-web`    | `apps/web/Dockerfile`    | Static web build on unprivileged nginx, port 8080, proxies `/api` to the api                                     |
+| `ghcr.io/nntin/my-home-render` | `apps/render/Dockerfile` | The render service on `node:24-slim` with Playwright's headless Chromium, port 3100; no viewer and no home in it |
 
 ## Triggers and tags
 
@@ -28,35 +29,40 @@ Images are built and pushed by the `publish` job in `.github/workflows/ci.yml`, 
   `.github/workflows/cleanup-packages.yml` (older than 14 days, the newest 10 are kept).
 - Version tags follow semver (`v1.2.3`). A tag pushed from a branch other than `main` gets only
   `:vX.Y.Z`, never `:latest`.
-- Deployments never use a tag: the chart that CI publishes pins both images by digest.
+- Deployments never use a tag: the chart that CI publishes pins the images by digest.
 - The packages are private. The cluster pulls them with a read-only credential.
 
 ## Runtime configuration
 
 api (environment variables, validated at start-up):
 
-| Variable                        | Default              | Notes                                                                                       |
-| ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | unset                | Postgres connection string; when unset PGlite is used                                       |
-| `PORT` / `HOST`                 | `3000` / `0.0.0.0`   |                                                                                             |
-| `LOG_LEVEL`                     | `info`               | pino level                                                                                  |
-| `MIGRATE_ON_START`              | `true`               | apply Drizzle migrations before listening                                                   |
-| `APP_COMMIT`                    | unset                | release commit, reported by `GET /api/health/live`                                          |
-| `APP_RELEASE`                   | unset                | chart version, reported as `release` by `GET /api/health/live`                              |
-| `SEED_ON_START`                 | `false` in the image | insert sample data when the table is empty                                                  |
-| `ALLOW_DATABASE_RESET`          | `false`              | lets `node dist/reset.js` drop the homes, never photos or userdata (staging only)           |
-| `RESET_PUBLIC`                  | `false`              | `node dist/release.js` drops `public` first; needs `ALLOW_DATABASE_RESET` (staging only)    |
-| `HOME_FILES`                    | unset                | `data/homes` files `dist/release.js` syncs (comma-separated); unset: all, `home.json` first |
-| `PHOTO_MAX_UPLOAD_BYTES`        | `26214400`           | largest accepted photo upload (25 MB)                                                       |
-| `PHOTO_TRASH_RETENTION_DAYS`    | `30`                 | days a deleted photo stays in the trash before it is purged                                 |
-| `USERDATA_TRASH_RETENTION_DAYS` | `30`                 | days a removed furniture placement stays in the trash (purged with its history)             |
-| `AGENT_USERNAMES`               | `nntin-bot`          | SSO usernames (comma-separated) recorded as `agent` (chart: `api.agentUsernames`)           |
-| `MCP_ENABLED`                   | `false` in the image | the OAuth, access and discovery routes exist (chart: `api.mcp.enabled.<environment>`)       |
-| `PUBLIC_ORIGIN`                 | unset                | the environment's origin: OAuth issuer and MCP resource; required with `MCP_ENABLED`        |
-| `ENVIRONMENT_NAME`              | `development`        | `staging` or `production`, as the chart was stamped (`environment`)                         |
+| Variable                        | Default              | Notes                                                                                          |
+| ------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                  | unset                | Postgres connection string; when unset PGlite is used                                          |
+| `PORT` / `HOST`                 | `3000` / `0.0.0.0`   |                                                                                                |
+| `LOG_LEVEL`                     | `info`               | pino level                                                                                     |
+| `MIGRATE_ON_START`              | `true`               | apply Drizzle migrations before listening                                                      |
+| `APP_COMMIT`                    | unset                | release commit, reported by `GET /api/health/live`                                             |
+| `APP_RELEASE`                   | unset                | chart version, reported as `release` by `GET /api/health/live`                                 |
+| `SEED_ON_START`                 | `false` in the image | insert sample data when the table is empty                                                     |
+| `ALLOW_DATABASE_RESET`          | `false`              | lets `node dist/reset.js` drop the homes, never photos or userdata (staging only)              |
+| `RESET_PUBLIC`                  | `false`              | `node dist/release.js` drops `public` first; needs `ALLOW_DATABASE_RESET` (staging only)       |
+| `HOME_FILES`                    | unset                | `data/homes` files `dist/release.js` syncs (comma-separated); unset: all, `home.json` first    |
+| `PHOTO_MAX_UPLOAD_BYTES`        | `26214400`           | largest accepted photo upload (25 MB)                                                          |
+| `PHOTO_TRASH_RETENTION_DAYS`    | `30`                 | days a deleted photo stays in the trash before it is purged                                    |
+| `USERDATA_TRASH_RETENTION_DAYS` | `30`                 | days a removed furniture placement stays in the trash (purged with its history)                |
+| `AGENT_USERNAMES`               | `nntin-bot`          | SSO usernames (comma-separated) recorded as `agent` (chart: `api.agentUsernames`)              |
+| `MCP_ENABLED`                   | `false` in the image | the OAuth, access and discovery routes exist (chart: `api.mcp.enabled.<environment>`)          |
+| `PUBLIC_ORIGIN`                 | unset                | the environment's origin: OAuth issuer and MCP resource; required with `MCP_ENABLED`           |
+| `ENVIRONMENT_NAME`              | `development`        | `staging` or `production`, as the chart was stamped (`environment`)                            |
+| `RENDER_URL`                    | unset                | the render service, for the 3D pictures of the MCP App (chart: `render.enabled.<environment>`) |
+
+render: `PORT` (`3100`) and `HOST` only. It needs a writable `/tmp` (the browser's profile) and nothing else:
+the root file system is read-only in the chart and in `docker-compose.yml`.
 
 `docker-compose.yml` sets `SEED_ON_START=true` so the demo stack shows data, and `MCP_ENABLED=true` with
-`PUBLIC_ORIGIN=http://localhost:8080` so the smoke test reaches the authorization server through nginx. That is
+`PUBLIC_ORIGIN=http://localhost:8080` so the smoke test reaches the authorization server through nginx, and
+`RENDER_URL` with the `render` service so it takes the 3D pictures through the real image. That is
 for demo and smoke-test use only; leave them unset for real deployments.
 
 Migrations can also run as a separate step, for example as a Kubernetes init container or job. The chart's

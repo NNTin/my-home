@@ -27,7 +27,18 @@ async function serving(capture, options = {}) {
       headers: { 'content-type': 'application/json' },
       body: typeof payload === 'string' ? payload : JSON.stringify(payload),
     });
-  return { origin, post, logged };
+  let left = 0;
+  server.on('connection', (socket) => socket.on('close', () => (left += 1)));
+  const waitingFor = async (count) => {
+    for (;;) {
+      const { waiting } = await (await fetch(`${origin}/health`)).json();
+      if (waiting === count) return;
+    }
+  };
+  const callerLeft = async () => {
+    while (left === 0) await new Promise((resolve) => setImmediate(resolve));
+  };
+  return { origin, post, logged, waitingFor, callerLeft };
 }
 
 test('POST /render answers the pictures of the capture, and never to be stored', async () => {
@@ -91,26 +102,51 @@ test('a failed capture answers its kind: 502 for the view, 504 over time, and sa
   assert.match(logged[2], /secret detail/);
 });
 
-test('a capture asked while one runs and the queue is full answers 503', async () => {
+test(
+  'a capture asked while one runs and the queue is full answers 503',
+  { timeout: 10_000 },
+  async () => {
+    let release;
+    const { post, waitingFor } = await serving(
+      () => new Promise((resolve) => (release = resolve)),
+      { waiting: 1 },
+    );
+    const first = post(body);
+    await waitingFor(1);
+    const second = post(body);
+    await waitingFor(2);
+    const third = await post(body);
+    assert.deepEqual([third.status, (await third.json()).kind], [503, 'busy']);
+    release([picture]);
+    assert.equal((await first).status, 200);
+    await waitingFor(1);
+    release([picture]);
+    assert.equal((await second).status, 200);
+  },
+);
+
+test('a capture whose caller left while it waited is not drawn', { timeout: 10_000 }, async () => {
   let release;
-  const { post, origin } = await serving(() => new Promise((resolve) => (release = resolve)), {
-    waiting: 1,
+  let captures = 0;
+  const { post, origin, waitingFor, callerLeft } = await serving(() => {
+    captures += 1;
+    return new Promise((resolve) => (release = resolve));
   });
   const first = post(body);
-  const waitingFor = async (count) => {
-    for (;;) {
-      const { waiting } = await (await fetch(`${origin}/health`)).json();
-      if (waiting === count) return;
-    }
-  };
   await waitingFor(1);
-  const second = post(body);
+  const leaving = new AbortController();
+  const second = fetch(`${origin}/render`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: leaving.signal,
+  });
   await waitingFor(2);
-  const third = await post(body);
-  assert.deepEqual([third.status, (await third.json()).kind], [503, 'busy']);
+  leaving.abort();
+  await assert.rejects(second);
+  await callerLeft();
   release([picture]);
   assert.equal((await first).status, 200);
-  await waitingFor(1);
-  release([picture]);
-  assert.equal((await second).status, 200);
+  await waitingFor(0);
+  assert.equal(captures, 1);
 });
