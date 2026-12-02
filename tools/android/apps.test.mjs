@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import {
+  apkProblems,
+  fingerprintOf,
+  flavourTask,
+  keyFiles,
+  loadApps,
+  plan,
+  secretsIn,
+  stampedValues,
+  statements,
+  validApps,
+} from './apps.mjs';
+
+const apps = loadApps();
+const staging = apps.staging;
+
+const badging = (lines = []) =>
+  [
+    "package: name='xyz.nntin.myhome.staging' versionCode='7' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'",
+    "sdkVersion:'35'",
+    "targetSdkVersion:'36'",
+    "uses-permission: name='xyz.nntin.myhome.staging.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'",
+    ...lines,
+    "application-label:'my-home Staging'",
+  ].join('\n');
+
+const manifest = (host = 'home-staging.nntin.xyz', start = 'https://home-staging.nntin.xyz/') =>
+  [
+    '      E: meta-data (line=30)',
+    '        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.support.customtabs.trusted.DEFAULT_URL" (Raw: "android.support.customtabs.trusted.DEFAULT_URL")',
+    `        A: http://schemas.android.com/apk/res/android:value(0x01010024)="${start}" (Raw: "${start}")`,
+    '        A: http://schemas.android.com/apk/res/android:value(0x01010024)="customtabs" (Raw: "customtabs")',
+    '          E: data (line=50)',
+    '            A: http://schemas.android.com/apk/res/android:scheme(0x01010027)="https" (Raw: "https")',
+    `            A: http://schemas.android.com/apk/res/android:host(0x01010028)="${host}" (Raw: "${host}")`,
+  ].join('\n');
+
+const problems = (change = {}) =>
+  apkProblems({
+    badging: badging(),
+    manifest: manifest(),
+    app: staging,
+    versionName: '0.1.0',
+    versionCode: 7,
+    ...change,
+  });
+
+describe('the two apps', () => {
+  it('are two packages, two origins and two keys', () => {
+    assert.equal(apps.production.applicationId, 'xyz.nntin.myhome');
+    assert.equal(staging.applicationId, 'xyz.nntin.myhome.staging');
+    assert.equal(apps.production.origin, 'https://home.nntin.xyz');
+    assert.equal(staging.origin, 'https://home-staging.nntin.xyz');
+  });
+
+  it('refuses a shared key, a third environment and an unknown field', () => {
+    const copy = () => structuredClone(apps);
+    const shared = copy();
+    shared.staging.certificateSha256 = shared.production.certificateSha256;
+    assert.throws(() => validApps(shared), /share one certificateSha256/);
+    assert.throws(() => validApps({ ...copy(), feasibility: copy().staging }), /names/);
+    const secret = copy();
+    secret.staging.keystorePassword = 'x';
+    assert.throws(() => validApps(secret), /unknown keystorePassword/);
+    const plain = copy();
+    plain.staging.origin = 'http://home-staging.nntin.xyz';
+    assert.throws(() => validApps(plain), /origin/);
+  });
+
+  it("states each app's package and key, and nothing of the other's", () => {
+    const [statement] = statements(staging);
+    assert.deepEqual(statement.relation, [
+      'delegate_permission/common.handle_all_urls',
+      'delegate_permission/common.use_as_origin',
+    ]);
+    assert.deepEqual(statement.target, {
+      namespace: 'android_app',
+      package_name: 'xyz.nntin.myhome.staging',
+      sha256_cert_fingerprints: [staging.certificateSha256],
+    });
+    assert.equal(JSON.stringify(statements(staging)).includes('xyz.nntin.myhome"'), false);
+  });
+});
+
+describe('the plan of a run', () => {
+  it('releases one app from its tag', () => {
+    assert.deepEqual(plan({ refType: 'tag', refName: 'android-staging-v0.1.0', runNumber: '7' }), {
+      release: true,
+      environments: ['staging'],
+      versionName: '0.1.0',
+      versionCode: 7,
+    });
+    assert.deepEqual(
+      plan({ refType: 'tag', refName: 'android-production-v1.2.3', runNumber: '12' }).environments,
+      ['production'],
+    );
+  });
+
+  it('builds both apps and releases none without a tag', () => {
+    const planned = plan({ refType: 'branch', refName: 'main', runNumber: '3' });
+    assert.equal(planned.release, false);
+    assert.deepEqual(planned.environments, ['production', 'staging']);
+  });
+
+  it('refuses another tag and a run number that is no version code', () => {
+    for (const refName of [
+      'android-v1.0.0',
+      'android-staging-v1.0',
+      'android-feasibility-v1.0.0',
+      'android-staging-v1.0.0-rc1',
+      'v1.0.0',
+    ])
+      assert.throws(() => plan({ refType: 'tag', refName, runNumber: '1' }), /no release tag/);
+    assert.throws(
+      () => plan({ refType: 'tag', refName: 'android-staging-v1.0.0', runNumber: '' }),
+      /no version code/,
+    );
+  });
+
+  it('names the Gradle variant of an environment', () => {
+    assert.equal(flavourTask('staging'), 'StagingRelease');
+  });
+});
+
+describe('the check of a built APK', () => {
+  it('passes the staging app', () => assert.deepEqual(problems(), []));
+
+  it('passes the camera and vibration, and no other permission', () => {
+    assert.deepEqual(
+      problems({ badging: badging(["uses-permission: name='android.permission.CAMERA'"]) }),
+      [],
+    );
+    for (const permission of [
+      'android.permission.INTERNET',
+      'android.permission.ACCESS_NETWORK_STATE',
+      'android.permission.RECORD_AUDIO',
+      'android.permission.ACCESS_FINE_LOCATION',
+    ])
+      assert.deepEqual(problems({ badging: badging([`uses-permission: name='${permission}'`]) }), [
+        `the permission ${permission} is not allowed`,
+      ]);
+  });
+
+  it("reports the other app's package, a wrong version and an older Android", () => {
+    assert.deepEqual(problems({ app: apps.production }).slice(0, 1), [
+      'the package is xyz.nntin.myhome.staging, not xyz.nntin.myhome',
+    ]);
+    assert.deepEqual(problems({ versionCode: 8 }), ['the version code is 7, not 8']);
+    assert.deepEqual(problems({ versionName: '0.2.0' }), ['the version name is 0.1.0, not 0.2.0']);
+    assert.deepEqual(problems({ badging: badging().replace("'35'", "'34'") }), [
+      'the minimum SDK is 34, not 35',
+    ]);
+  });
+
+  it('reports another host or start address', () => {
+    assert.deepEqual(problems({ manifest: manifest('home.nntin.xyz') }), [
+      'the manifest names the host home.nntin.xyz, not home-staging.nntin.xyz',
+    ]);
+    assert.deepEqual(problems({ manifest: manifest(undefined, 'https://example.org/') }), [
+      'the manifest does not start at https://home-staging.nntin.xyz/',
+      'the manifest names the address https://example.org/',
+    ]);
+    assert.deepEqual(problems({ manifest: '' }), [
+      'the manifest verifies no host',
+      'the manifest does not start at https://home-staging.nntin.xyz/',
+    ]);
+  });
+
+  it('finds a credential in the bytes of an APK', () => {
+    assert.deepEqual(secretsIn('classes.dex xyz.nntin.myhome https://home.nntin.xyz'), []);
+    assert.deepEqual(secretsIn(`a ${'ghp_'}${'a1'.repeat(18)} b`), ['a GitHub token']);
+    assert.deepEqual(secretsIn(`-----BEGIN ${'PRIVATE'} KEY-----`), ['a private key']);
+  });
+});
+
+describe('the signing checks', () => {
+  it('finds a keystore or a signing property file in the tree', () => {
+    assert.deepEqual(
+      keyFiles([
+        'apps/android/app/build.gradle.kts',
+        'apps/android/gradle.properties',
+        'apps/android/gradle/wrapper/gradle-wrapper.properties',
+        'apps/android/release.keystore',
+        'apps/android/app/upload.jks',
+        'keys/staging.p12',
+        'apps/android/keystore.properties',
+        'apps/android/app/signing.properties',
+      ]),
+      [
+        'apps/android/release.keystore',
+        'apps/android/app/upload.jks',
+        'keys/staging.p12',
+        'apps/android/keystore.properties',
+        'apps/android/app/signing.properties',
+      ],
+    );
+  });
+
+  it("reads a certificate's fingerprint as the apps file writes it", () => {
+    const hex = staging.certificateSha256.replaceAll(':', '').toLowerCase();
+    assert.equal(
+      fingerprintOf(
+        `Signer #1 certificate DN: CN=x\nSigner #1 certificate SHA-256 digest: ${hex}\n`,
+      ),
+      staging.certificateSha256,
+    );
+    assert.equal(fingerprintOf('DOES NOT VERIFY'), undefined);
+  });
+});
+
+describe('the stamp of the distribution chart', () => {
+  const values = "environment: ''\nimage:\n  repository: ghcr.io/x/y\n  digest: ''\n";
+  const digest = `sha256:${'ab'.repeat(32)}`;
+
+  it('sets the environment and the image digest', () => {
+    assert.equal(
+      stampedValues(values, { environment: 'staging', digest }),
+      `environment: "staging"\nimage:\n  repository: ghcr.io/x/y\n  digest: "${digest}"\n`,
+    );
+  });
+
+  it('refuses a tag for a digest, an unknown environment and stamped values', () => {
+    assert.throws(() => stampedValues(values, { environment: 'staging', digest: 'latest' }));
+    assert.throws(() => stampedValues(values, { environment: 'preview', digest }));
+    const stamped = stampedValues(values, { environment: 'staging', digest });
+    assert.throws(() => stampedValues(stamped, { environment: 'staging', digest }), /no empty/);
+  });
+});

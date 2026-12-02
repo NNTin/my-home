@@ -1,0 +1,146 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const ENVIRONMENTS = ['production', 'staging'];
+export const ALLOWED_PERMISSIONS = ['android.permission.CAMERA', 'android.permission.VIBRATE'];
+export const MIN_SDK = 35;
+
+const FINGERPRINT = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+const APPLICATION_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/;
+const TAG = /^android-(production|staging)-v(\d+\.\d+\.\d+)$/;
+
+export const validApps = (apps) => {
+  const names = Object.keys(apps).sort();
+  if (names.join() !== ENVIRONMENTS.join())
+    throw new Error(`apps.json names ${names.join(', ')}, not ${ENVIRONMENTS.join(', ')}`);
+  for (const name of names) {
+    const { applicationId, origin, certificateSha256, ...rest } = apps[name];
+    if (Object.keys(rest).length > 0)
+      throw new Error(`${name}: unknown ${Object.keys(rest).join(', ')}`);
+    if (!APPLICATION_ID.test(applicationId ?? '')) throw new Error(`${name}: applicationId`);
+    if (new URL(origin).origin !== origin || !origin.startsWith('https://'))
+      throw new Error(`${name}: origin`);
+    if (!FINGERPRINT.test(certificateSha256 ?? '')) throw new Error(`${name}: certificateSha256`);
+  }
+  for (const key of ['applicationId', 'origin', 'certificateSha256'])
+    if (new Set(names.map((name) => apps[name][key])).size !== names.length)
+      throw new Error(`two environments share one ${key}`);
+  return apps;
+};
+
+export const loadApps = () =>
+  validApps(
+    JSON.parse(
+      readFileSync(fileURLToPath(new URL('../../apps/android/apps.json', import.meta.url)), 'utf8'),
+    ),
+  );
+
+export const statements = (app) => [
+  {
+    relation: [
+      'delegate_permission/common.handle_all_urls',
+      'delegate_permission/common.use_as_origin',
+    ],
+    target: {
+      namespace: 'android_app',
+      package_name: app.applicationId,
+      sha256_cert_fingerprints: [app.certificateSha256],
+    },
+  },
+];
+
+export const flavourTask = (environment) =>
+  `${environment[0].toUpperCase()}${environment.slice(1)}Release`;
+
+export const plan = ({ refType, refName, runNumber }) => {
+  if (refType !== 'tag')
+    return {
+      release: false,
+      environments: ENVIRONMENTS,
+      versionName: '0.0.0-ci',
+      versionCode: 1,
+    };
+  const match = TAG.exec(refName);
+  if (match === null)
+    throw new Error(
+      `"${refName}" is no release tag: android-<environment>-v<major>.<minor>.<patch>`,
+    );
+  const versionCode = Number(runNumber);
+  if (!Number.isSafeInteger(versionCode) || versionCode < 1 || versionCode > 2_100_000_000)
+    throw new Error(`"${runNumber}" is no version code`);
+  return { release: true, environments: [match[1]], versionName: match[2], versionCode };
+};
+
+const attribute = (text, name) =>
+  [...text.matchAll(new RegExp(`android:${name}\\(0x[0-9a-f]+\\)="([^"]*)"`, 'g'))].map(
+    (match) => match[1],
+  );
+
+export const apkProblems = ({ badging, manifest, app, versionName, versionCode }) => {
+  const problems = [];
+  const pack = /^package: name='([^']*)' versionCode='([^']*)' versionName='([^']*)'/m.exec(
+    badging,
+  );
+  if (pack === null) return ['the badging names no package'];
+  if (pack[1] !== app.applicationId)
+    problems.push(`the package is ${pack[1]}, not ${app.applicationId}`);
+  if (pack[2] !== String(versionCode))
+    problems.push(`the version code is ${pack[2]}, not ${versionCode}`);
+  if (pack[3] !== versionName) problems.push(`the version name is ${pack[3]}, not ${versionName}`);
+  const minSdk = /^(?:min)?[sS]dkVersion:'(\d+)'/m.exec(badging)?.[1];
+  if (Number(minSdk) !== MIN_SDK) problems.push(`the minimum SDK is ${minSdk}, not ${MIN_SDK}`);
+  const allowed = new Set([
+    ...ALLOWED_PERMISSIONS,
+    `${app.applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`,
+  ]);
+  for (const match of badging.matchAll(/^uses-permission(?:-sdk-\d+)?: name='([^']*)'/gm))
+    if (!allowed.has(match[1])) problems.push(`the permission ${match[1]} is not allowed`);
+  const host = new URL(app.origin).host;
+  const hosts = attribute(manifest, 'host');
+  if (hosts.length === 0) problems.push('the manifest verifies no host');
+  for (const found of hosts)
+    if (found !== host) problems.push(`the manifest names the host ${found}, not ${host}`);
+  const urls = attribute(manifest, 'value').filter((value) =>
+    /^[a-z][a-z0-9+.-]*:\/\//i.test(value),
+  );
+  if (!urls.includes(`${app.origin}/`))
+    problems.push(`the manifest does not start at ${app.origin}/`);
+  for (const url of urls)
+    if (url !== `${app.origin}/`) problems.push(`the manifest names the address ${url}`);
+  return problems;
+};
+
+const SECRETS = [
+  ['a GitHub token', /gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,}/],
+  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  ['a JSON web token', /eyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/],
+];
+
+export const secretsIn = (content) =>
+  SECRETS.filter(([, pattern]) => pattern.test(content)).map(([name]) => name);
+
+export const KEY_FILE =
+  /\.(?:jks|keystore|p12|pfx)$|(?:^|\/)(?:keystore|signing|key|release)\.properties$/i;
+
+export const keyFiles = (files) => files.filter((file) => KEY_FILE.test(file));
+
+export const fingerprintOf = (printedCerts) =>
+  /certificate SHA-256 digest: ([0-9a-f]{64})/i
+    .exec(printedCerts)?.[1]
+    .toUpperCase()
+    .match(/../g)
+    .join(':');
+
+export const stampedValues = (values, { environment, digest }) => {
+  if (!ENVIRONMENTS.includes(environment)) throw new Error(`"${environment}" is no environment`);
+  if (!/^sha256:[0-9a-f]{64}$/.test(digest)) throw new Error(`"${digest}" is no image digest`);
+  const lines = values.split('\n');
+  const set = (key, value) => {
+    const at = lines.findIndex((line) => new RegExp(`^\\s*${key}: (?:""|'')$`).test(line));
+    if (at < 0) throw new Error(`the values have no empty ${key}`);
+    lines[at] = lines[at].replace(/(?:""|'')$/, JSON.stringify(value));
+  };
+  set('environment', environment);
+  set('digest', digest);
+  return lines.join('\n');
+};

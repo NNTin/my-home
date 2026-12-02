@@ -101,6 +101,8 @@ describe('the files it covers', () => {
       'pnpm-lock.yaml',
       'apps/api/media-migrations/0001.sql',
       'packages/sakuga-vfx/AGENTS.md',
+      'apps/android/gradle/verification-metadata.xml',
+      'apps/android/gradlew',
     ])
       assert.equal(covered(file), false, file);
     for (const file of [
@@ -110,6 +112,11 @@ describe('the files it covers', () => {
       'docs/a.md',
       'AGENTS.md',
       '.claude/skills/a/SKILL.md',
+      'apps/android/app/src/main/kotlin/A.kt',
+      'apps/android/app/build.gradle.kts',
+      'apps/android/app/src/main/AndroidManifest.xml',
+      'apps/android/gradle/libs.versions.toml',
+      'apps/android/gradle.properties',
     ])
       assert.equal(covered(file), true, file);
   });

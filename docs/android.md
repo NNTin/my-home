@@ -1,0 +1,123 @@
+# Android apps
+
+Two Android apps open the hosted viewer in Chrome as a Trusted Web Activity: one for production and
+one for staging. The design, with everything not built yet, is
+[design/android-integration.md](design/android-integration.md). This page says what exists.
+
+| App             | Package                    | Opens                            | Release tag             |
+| --------------- | -------------------------- | -------------------------------- | ----------------------- |
+| my-home         | `xyz.nntin.myhome`         | `https://home.nntin.xyz`         | `android-production-v*` |
+| my-home Staging | `xyz.nntin.myhome.staging` | `https://home-staging.nntin.xyz` | `android-staging-v*`    |
+
+Both install side by side. Each is fixed to its origin at build time and signed with its own key.
+
+## What is in the repository
+
+- `apps/android`: the Gradle project (Kotlin, one module `app`, the flavours `production` and
+  `staging`). It has no `package.json`: pnpm, Vite and the web bundle never see it.
+- `apps/android/apps.json`: each app's package, origin and the SHA-256 fingerprint of its signing
+  certificate. Nothing in it is a secret. The asset-link statements are made from it, and CI checks
+  every built APK against it.
+- `apps/android/distribution`: the image of the distribution service. It serves
+  `/.well-known/assetlinks.json` for one environment and answers 404 for everything else.
+- `charts/my-home-android-distribution`: the chart of that service.
+- `tools/android`: the release tools (`cli.mjs` and its functions in `apps.mjs`, with their tests) and
+  the scripts that install the pinned build-tools, ktlint and cosign, sign an APK and try the
+  distribution image.
+- `.github/workflows/android.yml`: the build and the release.
+
+## What an app is allowed
+
+`cli.mjs check-apk` reads each built APK and fails the build when:
+
+- its package, version or minimum Android version is not the one planned;
+- it asks for a permission other than the camera and vibration. In particular it has **no network
+  permission**: Chrome does the viewer's networking, and nothing in the app's own process can send
+  anything;
+- its manifest names a host or an address other than its own origin;
+- its bytes hold a token or a private key.
+
+The launcher opens only the viewer, the catalogue and a catalogue page, and keeps only `home` of a
+link's query (`LaunchRoute`, with its tests): a link to any other path or origin opens the viewer.
+
+The app is excluded from Android's cloud backup and device transfer.
+
+## The build
+
+The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs
+for a pull request or a push to `main` that touches the paths above, and for a release tag.
+
+| Job                  | Runs for                 | What it does                                                                                                                                                         |
+| -------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan`               | every run                | reads the tag, or plans both apps without a release; stops a tag whose commit is not on `main`; fails on a keystore or signing property file in the tree             |
+| `build`              | every run                | ktlint, Android lint, the unit tests, the unsigned release APKs, `check-apk`, and a rehearsal of the signing script with a key made in the job                       |
+| `distribution-check` | pull requests and `main` | builds each environment's distribution image and asks it what the edge will: the statements as JSON, 404 for the rest                                                |
+| `sign`               | a release tag            | in the tagged app's GitHub environment: signs the unsigned APK, checks the certificate against `apps.json`, uploads the APK and `release.json` as the run's artifact |
+| `distribution`       | a release tag            | publishes the image and the chart, attests both and signs the chart                                                                                                  |
+
+The rehearsal signs with a throwaway key in the same PKCS#12 form as the real ones and checks that
+the result does **not** pass as an environment's key.
+
+### Dependencies
+
+Gradle verifies every plugin and library against `apps/android/gradle/verification-metadata.xml`
+(SHA-256), and the wrapper's distribution against the checksum in its properties. When a version
+changes, the build fails on the new artifacts; the job then writes the metadata of what it resolved
+and uploads it as the artifact `verification-metadata`. Read its diff, commit it, push.
+
+ktlint, the Android build-tools used for signing and cosign are downloaded by the scripts of
+`tools/android`, each at one version with its SHA-256 in the script.
+
+## A release
+
+A release is a tag on a commit of `main`, and nothing else starts one:
+
+```sh
+git tag android-staging-v0.1.0 <commit on main> && git push origin android-staging-v0.1.0
+```
+
+- The version name is the tag's; the version code is the workflow's run number, so it grows with
+  every release of either app.
+- A staging tag is pushed after a merge that needs a new APK. A production tag is pushed only when
+  the owner has authorized that release.
+- The signed APK and its `release.json` are the artifact `my-home-<environment>-<version>` of the
+  run. Tools does not offer the APK yet.
+
+### The keys
+
+Each app has its own key, in a PKCS#12 keystore with its own password, alias `release`. They are the
+secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` of the app's GitHub environment
+(`staging`, `production`), and a copy of each is kept outside the repository. A key never goes into
+git, a pull request, an issue or a log; `pnpm lint` fails on a keystore in the tree. A lost key ends
+in-place updates of its app: the installed app can then only be replaced, with its data.
+
+These environments also run the website's `deploy` job and have no reviewer or branch rule, so the
+keys are as protected as the right to push to this repository. The design says what that means and
+which rules the owner can add ([design](design/android-integration.md#signing-secrets-and-ci)).
+
+## What the infrastructure provides
+
+The distribution service is deployed from the infrastructure repository, per environment:
+
+| What         | Value                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Chart        | `oci://ghcr.io/nntin/charts/my-home-android-distribution`, versions `0.1.0-android-staging.<run>` and `0.1.0-android-production.<run>` |
+| Image        | `ghcr.io/nntin/my-home-android-distribution`, pinned by digest in the chart                                                            |
+| Values       | none to set: the release stamps `environment` and `image.digest`; `imagePullSecrets` as for the website                                |
+| Service      | `<release name>`, port 8080                                                                                                            |
+| Public route | exactly `/.well-known/assetlinks.json` on the environment's host, without sign-in and without a redirect                               |
+| Later route  | `/downloads/android/` behind the sign-in, once the image holds APKs                                                                    |
+
+Staging follows the newest `0.1.0-android-staging.*` chart and verifies its cosign signature:
+issuer `https://token.actions.githubusercontent.com`, subject
+`https://github.com/NNTin/my-home/.github/workflows/android.yml@refs/tags/android-staging-v…`. A
+chart pushed by anything else is not deployed. Production is pinned to one chart digest by the
+owner, who first verifies its attestation:
+
+```sh
+gh attestation verify oci://ghcr.io/nntin/charts/my-home-android-distribution@<digest> \
+  --repo NNTin/my-home --signer-workflow NNTin/my-home/.github/workflows/android.yml
+```
+
+Chrome shows the app without its address bar only once the environment's host serves the
+statements. Until then the app works as a Chrome custom tab.

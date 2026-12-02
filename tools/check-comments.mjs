@@ -15,6 +15,7 @@ export const NOT_COVERED = [
   /(?:^|\/)\.gitignore$/,
   /(?:^|\/)\.prettierignore$/,
   /(?:^|\/)LICENSE$/,
+  /^apps\/android\/gradle\/verification-metadata\.xml$/,
 ];
 
 export const covered = (file) =>

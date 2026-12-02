@@ -124,6 +124,48 @@ const cases = {
       ['<p>a</p>\n<script>\n  // A note.\n  const a = 1;\n</script>', [3]],
     ],
   },
+  kotlin: {
+    file: 'apps/android/app/src/main/kotlin/A.kt',
+    clean: [
+      'package a\n\nval url = "https://example.org/a//b"',
+      'val text = """\n// not a comment\n/* nor this */\n"""\nval b = 1',
+      'val a = "${list.joinToString("//")}/*" + \'/\' + \'\\\'\'\nval b = "\\"//"',
+      'plugins {\n    alias(libs.plugins.android.application)\n}',
+    ],
+    failing: [
+      ['package a\n\n// The launcher.\nclass A', [3]],
+      ['/**\n * What it does.\n */\nclass A', [1]],
+      ['val a = 1 /* one /* nested */ still */ // two\nval b = 2 // three', [1, 1, 2]],
+      ['val a = """\ntext\n"""\n// after', [4]],
+    ],
+  },
+  xml: {
+    file: 'apps/android/app/src/main/AndroidManifest.xml',
+    clean: [
+      '<?xml version="1.0" encoding="utf-8"?>\n<manifest>\n  <color name="a">#101418</color>\n</manifest>',
+      '<a><![CDATA[<!-- not a comment -->]]></a>',
+    ],
+    failing: [
+      ['<manifest>\n  <!-- The launcher. -->\n</manifest>', [2]],
+      ['<a>\n<!--\n  more\n-->\n</a>\n<!-- b -->', [2, 6]],
+    ],
+  },
+  toml: {
+    file: 'apps/android/gradle/libs.versions.toml',
+    clean: ['[versions]\nagp = "9.5.3"\ncolour = "#fff"\nliteral = \'#a "b\'\nescaped = "\\"#"'],
+    failing: [
+      ['# The versions.\n[versions]', [1]],
+      ['[versions]\nagp = "9.5.3" # newest', [2]],
+    ],
+  },
+  properties: {
+    file: 'apps/android/gradle.properties',
+    clean: ['android.useAndroidX=true\ncolour=#fff\nurl=https\\://example.org/#a'],
+    failing: [
+      ['#Tue Dec 01\nkey=value', [1]],
+      ['key=value\n  ! a note', [2]],
+    ],
+  },
 };
 
 for (const [kind, { file, clean, failing }] of Object.entries(cases))

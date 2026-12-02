@@ -1,0 +1,58 @@
+{{- if not .Values.environment }}{{ fail "environment is required: a distribution release serves one environment's statements" }}{{ end -}}
+{{- if not .Values.image.digest }}{{ fail "image.digest is required: charts deploy only stamped image digests" }}{{ end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{ include "distribution.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{ include "distribution.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ include "distribution.selector" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: distribution
+          image: {{ printf "%s@%s" .Values.image.repository .Values.image.digest | quote }}
+          ports:
+            - {name: http, containerPort: 8080}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources: {{ toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            failureThreshold: 6
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{ include "distribution.labels" . | nindent 4 }}
+spec:
+  selector: {{ include "distribution.selector" . | nindent 4 }}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

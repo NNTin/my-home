@@ -65,3 +65,23 @@ grep -A1 'name: HOME_FILES' <<<"$custom" | grep -q 'value: "other-home.json"$' |
 
 ! grep -qE 'kind: (NetworkPolicy|Namespace|HTTPRoute|Ingress)' <<<"$rendered" || fail 'chart renders infrastructure kinds'
 echo 'PASS chart contract'
+
+distribution=charts/my-home-android-distribution
+helm lint "$distribution" --strict --kube-version 1.36.4 -f "$distribution/ci/values.json"
+served=$(helm template android "$distribution" --namespace my-home --kube-version 1.36.4 -f "$distribution/ci/values.json")
+if command -v kubeconform > /dev/null; then
+  kubeconform -strict -summary -kubernetes-version 1.36.4 <<<"$served"
+fi
+grep -q 'image: "ghcr.io/nntin/my-home-android-distribution@sha256:4444' <<<"$served" || fail 'distribution image is not pinned by digest'
+grep -q 'my-home/environment: "staging"' <<<"$served" || fail 'distribution does not state its environment'
+grep -q 'readOnlyRootFilesystem: true' <<<"$served" || fail 'distribution root filesystem is writable'
+! helm template android "$distribution" > /dev/null 2>&1 || fail 'a distribution chart without environment and digest rendered'
+! helm template android "$distribution" --set environment=staging > /dev/null 2>&1 || fail 'a distribution chart without an image digest rendered'
+! helm template android "$distribution" -f "$distribution/ci/values.json" --set environment=preview > /dev/null 2>&1 || fail 'a distribution chart for an unknown environment rendered'
+! grep -qE 'kind: (Namespace|HTTPRoute|Ingress|Secret)$' <<<"$served" || fail 'distribution chart renders infrastructure kinds'
+stamped=$(mktemp -d)
+cp -r "$distribution" "$stamped/chart"
+node tools/android/cli.mjs stamp-chart "$stamped/chart/values.yaml" production "sha256:$(printf '5%.0s' {1..64})" > /dev/null
+helm template android "$stamped/chart" --kube-version 1.36.4 | grep -q 'image: "ghcr.io/nntin/my-home-android-distribution@sha256:5555' || fail 'a stamped distribution chart does not deploy its digest'
+rm -rf "$stamped"
+echo 'PASS distribution chart contract'
