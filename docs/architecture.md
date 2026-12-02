@@ -66,6 +66,9 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 JavaScript without a layer, which import no package of this repository. The viewer it runs comes with each
 request from the api.
 
+`apps/android` is the Gradle project of the two Android apps ([android.md](android.md)): Kotlin without a layer,
+no `package.json`, and no import to or from a package of this repository.
+
 ## Lazy entries
 
 These modules are loaded with `import()`, and each is the entry of a chunk of its own (`docs/views.md`,

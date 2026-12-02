@@ -1,0 +1,105 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import {
+  apkProblems,
+  fingerprintOf,
+  flavourTask,
+  keyFiles,
+  loadApps,
+  plan,
+  secretsIn,
+  stampedValues,
+  statements,
+} from './apps.mjs';
+
+const run = (command, args) =>
+  execFileSync(command, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+
+const appOf = (environment) => {
+  const app = loadApps()[environment];
+  if (app === undefined) throw new Error(`"${environment}" is no environment`);
+  return app;
+};
+
+const commands = {
+  statements: ([environment]) => `${JSON.stringify(statements(appOf(environment)), null, 2)}\n`,
+  plan: () => {
+    const planned = plan({
+      refType: process.env.GITHUB_REF_TYPE,
+      refName: process.env.GITHUB_REF_NAME,
+      runNumber: process.env.GITHUB_RUN_NUMBER,
+    });
+    return [
+      `release=${planned.release}`,
+      `environments=${JSON.stringify(planned.environments)}`,
+      `environment=${planned.release ? planned.environments[0] : ''}`,
+      `version-name=${planned.versionName}`,
+      `version-code=${planned.versionCode}`,
+      `tasks=${planned.environments.map((name) => `:app:assemble${flavourTask(name)}`).join(' ')}`,
+      '',
+    ].join('\n');
+  },
+  'check-apk': ([environment, apk, aapt2, versionName, versionCode]) => {
+    const app = appOf(environment);
+    const problems = [
+      ...apkProblems({
+        badging: run(aapt2, ['dump', 'badging', apk]),
+        manifest: run(aapt2, ['dump', 'xmltree', '--file', 'AndroidManifest.xml', apk]),
+        app,
+        versionName,
+        versionCode,
+      }),
+      ...secretsIn(
+        execFileSync('unzip', ['-p', apk], { maxBuffer: 1024 * 1024 * 1024 }).toString('latin1'),
+      ).map((name) => `the APK holds ${name}`),
+    ];
+    if (problems.length > 0) throw new Error(`${apk}:\n  ${problems.join('\n  ')}`);
+    return `${apk}: ${app.applicationId} ${versionName} (${versionCode}), nothing but ${app.origin}\n`;
+  },
+  'check-certificate': ([apk, apksigner, environment, throwaway]) => {
+    const found = fingerprintOf(run(apksigner, ['verify', '--print-certs', apk]));
+    const expected = throwaway ?? appOf(environment).certificateSha256;
+    if (found !== expected) throw new Error(`${apk} is signed by ${found}, not by ${expected}`);
+    return `${apk}: signed by ${throwaway ? 'the throwaway key' : `${environment}'s key`}\n`;
+  },
+  'check-tree': () => {
+    const found = keyFiles(run('git', ['ls-files', '-z']).split('\0'));
+    if (found.length > 0)
+      throw new Error(`a signing key never goes into git:\n  ${found.join('\n  ')}`);
+    return 'android: no keystore or signing property file in the tree.\n';
+  },
+  'stamp-chart': ([values, environment, digest]) => {
+    writeFileSync(values, stampedValues(readFileSync(values, 'utf8'), { environment, digest }));
+    return `${values}: ${environment} ${digest}\n`;
+  },
+  'release-json': ([environment, apk, versionName, versionCode, commit]) => {
+    const app = appOf(environment);
+    const bytes = readFileSync(apk);
+    return `${JSON.stringify(
+      {
+        environment,
+        applicationId: app.applicationId,
+        versionCode: Number(versionCode),
+        versionName,
+        apk: { path: `my-home-${environment}-${versionName}.apk`, size: bytes.length },
+        apkSha256: run('sha256sum', [apk]).split(' ')[0],
+        certificateSha256: app.certificateSha256,
+        minSdk: 35,
+        bridgeProtocol: { min: 1, max: 1 },
+        commit,
+      },
+      null,
+      2,
+    )}\n`;
+  },
+};
+
+const [name, ...args] = process.argv.slice(2);
+try {
+  if (!Object.hasOwn(commands, name))
+    throw new Error(`usage: cli.mjs ${Object.keys(commands).join(' | ')}`);
+  process.stdout.write(commands[name](args));
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

@@ -413,8 +413,9 @@ apply independently to both APKs. The file is not part of the web chart: staging
 branch or tag was dispatched last, so an older one could drop the file or restore an old
 fingerprint, and Chrome's verification of the staging app would fail in the middle of a device run. The independently pinned distribution service of § 12 serves it instead,
 and the edge routes exactly `/.well-known/assetlinks.json` to that service without forward
-authentication. Its statements come from a file of this repository per environment (package and public
-certificate fingerprints, neither a secret). Both keys exist from the start (§ 12), so both files
+authentication. Its statements come from one file of this repository, `apps/android/apps.json`: each
+environment's package, origin and public certificate fingerprint, none a secret. CI checks every
+built APK against the same file. Both keys exist from the start (§ 12), so both files
 name their package and fingerprint from the first distribution release; a statement authorizes an
 app to open its origin, it publishes no APK. Production serves its file once the owner has routed
 the path there, with the first authorized production release.
@@ -1036,14 +1037,17 @@ interface VisionResult {
 interface VisionFrameEvent {
   operationId: string;
   sequence: number;
-  analysedAtMs: number; // elapsedRealtime of the frame's analysis
+  ageMs: number; // from the frame's analysis to this event's send, on native's clock
   objects: VisionObject[]; // boxes as fractions 0..1 of the preview as the surface shows it
 }
 ```
 
 Native code converts a stream box into the preview's own coordinates (rotation, crop and scaling
 of `PreviewView`, the same conversion `camera.focusAt` uses backwards), so the surface draws without
-knowing the sensor. The surface draws only the newest event and nothing older than half a second.
+knowing the sensor. The two sides share no clock, so staleness is settled in two steps: native code
+drops an event whose `ageMs` would exceed 500 instead of sending it, and the surface stamps each
+event on receipt with its own clock, draws only the newest one and clears its outlines once
+`ageMs` plus the time since that receipt exceeds 500 ms.
 No frame, crop or thumbnail crosses either channel, in either direction. The schemas live behind
 `@my-home/shared/android` with the other bridge shapes, and bound every list (at most five objects,
 as ML Kit returns, and a fixed number of labels) and every number.
@@ -1280,16 +1284,31 @@ exception for `/.well-known/assetlinks.json`, are changes to the edge routes and
 infrastructure repository, which the owner authorizes and applies.
 
 Each environment's Flux release of the distribution service lives in the infrastructure
-repository, and nothing in this repository writes there. Staging follows the newest staging
-distribution release by itself, as the staging website follows its chart, so a staging APK needs no
-step of the owner after the one-time setup. Production is pinned by digest, and only the owner
-changes the pin. Pull request CI can push packages, so an image name alone proves nothing: the
-release workflow attaches a build-provenance attestation to the image, and before pinning a digest
-the owner verifies that its attestation names the release workflow of this repository at an
-`android-production-v*` tag (`gh attestation verify` with the signer workflow). "Promoting" a
-production release means that change of the pin; Flux then serves the new image atomically. This
-avoids a new object-store dependency and prevents a web deployment from overwriting or removing the
-latest signed APK.
+repository, and nothing in this repository writes there. The release workflow publishes the image
+and, with its digest stamped in, the chart `my-home-android-distribution` as
+`0.1.0-android-<environment>.<run>`.
+
+Pull request CI can push packages, so a name or a version alone proves nothing. The release
+workflow therefore does two things to what it publishes:
+
+- it attaches a build-provenance attestation to the image and to the chart;
+- it signs the chart with cosign's keyless signing. The certificate names the workflow file and the
+  ref that ran it, here `.github/workflows/android.yml` at `refs/tags/android-<environment>-v…`. A
+  pull request's run has a pull request ref, and a branch's run a branch ref, so neither can
+  produce that identity.
+
+Staging follows the newest staging chart by itself, as the staging website follows its chart, so a
+staging APK needs no step of the owner after the one-time setup. Its Flux source verifies the
+cosign signature and accepts only the identity of this workflow at an `android-staging-v*` tag: a
+chart pushed by a pull request's CI is not deployed. What this does not stop is an account with
+push access tagging a commit off `main` whose workflow file skips the check of `main`; that is the
+boundary the signing keys already have (§ Signing, secrets and CI).
+
+Production is pinned by digest, and only the owner changes the pin, after verifying that the
+chart's attestation names this workflow at an `android-production-v*` tag (`gh attestation verify`
+with the signer workflow). "Promoting" a production release means that change of the pin; Flux
+then serves the new image atomically. This avoids a new object-store dependency and prevents a web
+deployment from overwriting or removing the latest signed APK.
 
 The image contains the current and two previous signed APKs plus `release.json`. Versioned filenames
 are immutable while retained. `latest.apk` responds with a same-origin redirect to the exact current
@@ -1342,15 +1361,17 @@ release CI reads them from the two existing GitHub environments. So:
   release.
 - Build and signing are separate jobs. The build job has no secret and no environment, and
   produces an unsigned APK, since Gradle runs plugin and dependency code. The signing job checks
-  out no build code: it downloads the unsigned artifact, installs one fixed Android build-tools
-  version and verifies its archive's SHA-256 before running `apksigner`, verifies the output
-  certificate's fingerprint against the one recorded for that environment, and only then publishes
-  the APK, `release.json` and the distribution image. The keystore is written to the runner's
+  out no build code, only the release tools and `apps/android/apps.json`: it downloads the unsigned
+  artifact, installs one fixed Android build-tools version and verifies its archive's SHA-256
+  before running `apksigner`, verifies the output certificate's fingerprint against the one
+  recorded for that environment, and only then are the APK, `release.json` and the distribution
+  image published. The keystore is written to the runner's
   temporary directory and removed in a step that always runs; no step prints or uploads it.
 - Every action the release workflow uses is pinned by full commit SHA. The Gradle wrapper has a
   pinned `distributionSha256Sum`, and Gradle's dependency verification metadata is committed.
-- Pull request CI builds and tests both flavours unsigned, or with a throwaway key generated in the
-  job; such an APK is never published, offered in Tools or listed in `assetlinks.json`.
+- Pull request CI builds and tests both flavours unsigned and rehearses the signing script with a
+  throwaway key generated in the job, which must not pass as an environment's key; such an APK is
+  never published, offered in Tools or listed in `assetlinks.json`.
 - CI fails on a keystore or key property file in the tree (`*.jks`, `*.keystore`, `*.p12`, signing
   property files), and on a built APK whose resources or build configuration carry anything beyond the
   fixed origin, package, version and protocol: no token, cookie, client secret or agent credential.

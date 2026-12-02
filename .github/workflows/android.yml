@@ -1,0 +1,307 @@
+name: Android
+
+on:
+  pull_request:
+    paths:
+      - apps/android/**
+      - tools/android/**
+      - charts/my-home-android-distribution/**
+      - .github/workflows/android.yml
+  push:
+    branches: [main]
+    tags: ['android-staging-v*', 'android-production-v*']
+    paths:
+      - apps/android/**
+      - tools/android/**
+      - charts/my-home-android-distribution/**
+      - .github/workflows/android.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      environments: ${{ steps.plan.outputs.environments }}
+      environment: ${{ steps.plan.outputs.environment }}
+      version-name: ${{ steps.plan.outputs.version-name }}
+      version-code: ${{ steps.plan.outputs.version-code }}
+      tasks: ${{ steps.plan.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: What this run builds and whether it releases
+        id: plan
+        run: node tools/android/cli.mjs plan | tee -a "$GITHUB_OUTPUT"
+      - name: A release is tagged on main
+        if: steps.plan.outputs.release == 'true'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: No signing key in the tree
+        run: node tools/android/cli.mjs check-tree
+      - run: node --test tools/android/apps.test.mjs
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ENVIRONMENTS: ${{ needs.plan.outputs.environments }}
+      VERSION_NAME: ${{ needs.plan.outputs.version-name }}
+      VERSION_CODE: ${{ needs.plan.outputs.version-code }}
+      TASKS: >-
+        ${{ needs.plan.outputs.tasks }}
+        :app:lintProductionRelease :app:lintStagingRelease
+        :app:testProductionDebugUnitTest :app:testStagingDebugUnitTest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Use the runner's JDK 21
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('apps/android/gradle/wrapper/gradle-wrapper.properties', 'apps/android/gradle/libs.versions.toml', 'apps/android/gradle/verification-metadata.xml') }}
+      - name: Kotlin is formatted
+        run: bash tools/android/ktlint.sh "$RUNNER_TEMP/ktlint"
+      - name: Build, lint and test
+        id: gradle
+        working-directory: apps/android
+        run: |
+          read -r -a tasks <<<"$TASKS"
+          ./gradlew --no-daemon --stacktrace "${tasks[@]}" \
+            "-PreleaseVersionName=$VERSION_NAME" "-PreleaseVersionCode=$VERSION_CODE"
+      - name: Write the verification metadata of the dependencies a failed build resolved
+        if: failure() && steps.gradle.conclusion == 'failure'
+        working-directory: apps/android
+        run: |
+          read -r -a tasks <<<"$TASKS"
+          ./gradlew --no-daemon --write-verification-metadata sha256 "${tasks[@]}" \
+            "-PreleaseVersionName=$VERSION_NAME" "-PreleaseVersionCode=$VERSION_CODE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.gradle.conclusion == 'failure'
+        with:
+          name: verification-metadata
+          path: apps/android/gradle/verification-metadata.xml
+          retention-days: 3
+      - name: Install the pinned build-tools
+        id: tools
+        run: echo "dir=$(bash tools/android/install-build-tools.sh "$RUNNER_TEMP/build-tools")" >> "$GITHUB_OUTPUT"
+      - name: Each APK is its app and nothing else
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+        run: |
+          for environment in $(jq -r '.[]' <<<"$ENVIRONMENTS"); do
+            node tools/android/cli.mjs check-apk "$environment" \
+              "apps/android/app/build/outputs/apk/$environment/release/app-$environment-release-unsigned.apk" \
+              "$TOOLS/aapt2" "$VERSION_NAME" "$VERSION_CODE"
+          done
+      - name: Rehearse the signing with a throwaway key
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+        run: |
+          set -euo pipefail
+          fingerprint=$(bash tools/android/throwaway-key.sh "$RUNNER_TEMP/throwaway")
+          for environment in $(jq -r '.[]' <<<"$ENVIRONMENTS"); do
+            signed="$RUNNER_TEMP/throwaway/$environment.apk"
+            bash tools/android/sign.sh \
+              "apps/android/app/build/outputs/apk/$environment/release/app-$environment-release-unsigned.apk" \
+              "$signed" "$RUNNER_TEMP/throwaway/release.keystore" "$RUNNER_TEMP/throwaway/password" "$TOOLS"
+            node tools/android/cli.mjs check-certificate "$signed" "$TOOLS/apksigner" "$environment" "$fingerprint"
+            if node tools/android/cli.mjs check-certificate "$signed" "$TOOLS/apksigner" "$environment"; then
+              echo "a throwaway signature passed as $environment's key" >&2
+              exit 1
+            fi
+          done
+          rm -rf "$RUNNER_TEMP/throwaway"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.plan.outputs.release == 'true'
+        with:
+          name: unsigned-apk
+          path: apps/android/app/build/outputs/apk/${{ needs.plan.outputs.environment }}/release/app-${{ needs.plan.outputs.environment }}-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  distribution-check:
+    if: needs.plan.outputs.release != 'true'
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: ${{ fromJSON(needs.plan.outputs.environments) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/android/distribution/Dockerfile
+          build-args: ENVIRONMENT=${{ matrix.environment }}
+          load: true
+          tags: my-home-android-distribution:ci
+      - name: The image serves this environment's statements and nothing else
+        run: bash tools/android/distribution-smoke.sh my-home-android-distribution:ci "${{ matrix.environment }}"
+
+  sign:
+    if: needs.plan.outputs.release == 'true'
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ needs.plan.outputs.environment }}
+    env:
+      ENVIRONMENT: ${{ needs.plan.outputs.environment }}
+      VERSION_NAME: ${{ needs.plan.outputs.version-name }}
+      VERSION_CODE: ${{ needs.plan.outputs.version-code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            tools/android
+            apps/android/apps.json
+          sparse-checkout-cone-mode: false
+      - name: Use the runner's JDK 21
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-apk
+          path: ${{ runner.temp }}/unsigned
+      - name: Install the pinned build-tools
+        id: tools
+        run: echo "dir=$(bash tools/android/install-build-tools.sh "$RUNNER_TEMP/build-tools")" >> "$GITHUB_OUTPUT"
+      - name: Sign with the environment's key
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/key" release
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/key/release.keystore"
+          printf '%s' "$PASSWORD" > "$RUNNER_TEMP/key/password"
+          bash tools/android/sign.sh "$RUNNER_TEMP/unsigned/app-$ENVIRONMENT-release-unsigned.apk" \
+            "release/my-home-$ENVIRONMENT-$VERSION_NAME.apk" \
+            "$RUNNER_TEMP/key/release.keystore" "$RUNNER_TEMP/key/password" "$TOOLS"
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/key"
+      - name: The APK is signed by this environment's key and is its app
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+        run: |
+          set -euo pipefail
+          apk="release/my-home-$ENVIRONMENT-$VERSION_NAME.apk"
+          node tools/android/cli.mjs check-certificate "$apk" "$TOOLS/apksigner" "$ENVIRONMENT"
+          node tools/android/cli.mjs check-apk "$ENVIRONMENT" "$apk" "$TOOLS/aapt2" "$VERSION_NAME" "$VERSION_CODE"
+          node tools/android/cli.mjs release-json "$ENVIRONMENT" "$apk" "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA" \
+            | tee release/release.json
+          {
+            echo "### Signed my-home $ENVIRONMENT $VERSION_NAME ($VERSION_CODE)"
+            echo "The APK and \`release.json\` are the artifact \`my-home-$ENVIRONMENT-$VERSION_NAME\` of this run."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: my-home-${{ needs.plan.outputs.environment }}-${{ needs.plan.outputs.version-name }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 90
+
+  distribution:
+    if: needs.plan.outputs.release == 'true'
+    needs: [plan, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      ENVIRONMENT: ${{ needs.plan.outputs.environment }}
+      VERSION_NAME: ${{ needs.plan.outputs.version-name }}
+      IMAGE: ghcr.io/nntin/my-home-android-distribution
+      CHART: ghcr.io/nntin/charts/my-home-android-distribution
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/android/distribution/Dockerfile
+          build-args: ENVIRONMENT=${{ needs.plan.outputs.environment }}
+          load: true
+          tags: my-home-android-distribution:ci
+      - name: The image serves this environment's statements and nothing else
+        run: bash tools/android/distribution-smoke.sh my-home-android-distribution:ci "$ENVIRONMENT"
+      - name: Publish the image
+        id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/android/distribution/Dockerfile
+          build-args: ENVIRONMENT=${{ needs.plan.outputs.environment }}
+          push: true
+          tags: ${{ env.IMAGE }}:${{ needs.plan.outputs.environment }}-${{ needs.plan.outputs.version-name }}
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.2.4
+      - name: Publish the chart
+        id: chart
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          version="0.1.0-android-$ENVIRONMENT.$GITHUB_RUN_NUMBER"
+          node tools/android/cli.mjs stamp-chart charts/my-home-android-distribution/values.yaml "$ENVIRONMENT" "$IMAGE_DIGEST"
+          printf '%s' "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          helm package charts/my-home-android-distribution --version "$version" --app-version "$VERSION_NAME" --destination release
+          helm push "release/my-home-android-distribution-$version.tgz" oci://ghcr.io/nntin/charts | tee release/push.txt
+          digest=$(grep -o 'sha256:[0-9a-f]\{64\}' release/push.txt | head -n1)
+          [ -n "$digest" ]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Published the $ENVIRONMENT distribution $version"
+            echo "- image \`$IMAGE@$IMAGE_DIGEST\`"
+            echo "- chart \`$CHART:$version\` (\`$digest\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.CHART }}
+          subject-digest: ${{ steps.chart.outputs.digest }}
+          push-to-registry: true
+      - name: Sign the chart for Flux and verify the signature
+        env:
+          CHART_DIGEST: ${{ steps.chart.outputs.digest }}
+        run: |
+          set -euo pipefail
+          cosign=$(bash tools/android/install-cosign.sh "$RUNNER_TEMP/cosign")
+          "$cosign" sign --yes "$CHART@$CHART_DIGEST"
+          "$cosign" verify "$CHART@$CHART_DIGEST" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/android.yml@$GITHUB_REF" \
+            > /dev/null

@@ -367,6 +367,104 @@ export const markdownReferences = (text) => {
   return out;
 };
 
+export const kotlinComments = (text) => {
+  const out = [];
+  let line = 1;
+  let i = 0;
+  const skipString = (from) => {
+    let j = from + 1;
+    while (j < text.length && text[j] !== '"' && text[j] !== '\n') {
+      if (text[j] === '\\') j += 2;
+      else if (text[j] === '$' && text[j + 1] === '{') j = skipBraces(j + 1);
+      else j++;
+    }
+    return j + 1;
+  };
+  const skipBraces = (from) => {
+    let depth = 0;
+    let j = from;
+    while (j < text.length) {
+      if (text[j] === '{') depth++;
+      else if (text[j] === '}' && --depth === 0) return j + 1;
+      if (text[j] === '"') j = skipString(j);
+      else j++;
+    }
+    return j;
+  };
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '\n') {
+      line++;
+      i++;
+    } else if (text.startsWith('"""', i)) {
+      const close = text.indexOf('"""', i + 3);
+      let end = close < 0 ? text.length : close + 3;
+      while (text[end] === '"') end++;
+      line += linesBetween(text, i, end);
+      i = end;
+    } else if (c === '"') {
+      const end = skipString(i);
+      line += linesBetween(text, i, Math.min(end, text.length));
+      i = end;
+    } else if (c === "'") {
+      const close = text.indexOf("'", text[i + 1] === '\\' ? i + 3 : i + 2);
+      i = close < 0 || close > lineEnd(text, i) ? i + 1 : close + 1;
+    } else if (c === '/' && text[i + 1] === '/') {
+      out.push({ line, text: text.slice(i, lineEnd(text, i)) });
+      i = lineEnd(text, i);
+    } else if (c === '/' && text[i + 1] === '*') {
+      let depth = 1;
+      let j = i + 2;
+      while (j < text.length && depth > 0) {
+        if (text.startsWith('/*', j)) {
+          depth++;
+          j += 2;
+        } else if (text.startsWith('*/', j)) {
+          depth--;
+          j += 2;
+        } else j++;
+      }
+      out.push({ line, text: text.slice(i, Math.min(lineEnd(text, i), j)) });
+      line += linesBetween(text, i, j);
+      i = j;
+    } else i++;
+  }
+  return out;
+};
+
+export const xmlComments = (text) =>
+  [...text.matchAll(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g)]
+    .filter((match) => match[0].startsWith('<!--'))
+    .map((match) => ({
+      line: linesBetween(text, 0, match.index) + 1,
+      text: match[0].split('\n')[0],
+    }));
+
+export const tomlComments = (text) => {
+  const out = [];
+  text.split('\n').forEach((raw, index) => {
+    let quote = null;
+    for (let i = 0; i < raw.length; i++) {
+      const c = raw[i];
+      if (quote !== null) {
+        if (c === '\\' && quote === '"') i++;
+        else if (c === quote) quote = null;
+      } else if (c === '"' || c === "'") quote = c;
+      else if (c === '#') {
+        out.push({ line: index + 1, text: raw.slice(i) });
+        break;
+      }
+    }
+  });
+  return out;
+};
+
+export const propertiesComments = (text) =>
+  text
+    .split('\n')
+    .map((raw, index) => ({ line: index + 1, text: raw.trim() }))
+    .filter(({ text: raw }) => raw.startsWith('#') || raw.startsWith('!'));
+
 export const kindOf = (file) => {
   const name = path.posix.basename(file);
   if (name.startsWith('Dockerfile')) return 'dockerfile';
@@ -378,6 +476,10 @@ export const kindOf = (file) => {
   if (extension === 'css') return 'css';
   if (extension === 'html') return 'html';
   if (extension === 'md') return 'markdown';
+  if (['kt', 'kts'].includes(extension)) return 'kotlin';
+  if (extension === 'xml') return 'xml';
+  if (extension === 'toml') return 'toml';
+  if (extension === 'properties') return 'properties';
   return undefined;
 };
 
@@ -390,6 +492,10 @@ const SCANNERS = {
   css: (text) => cssComments(text),
   html: htmlFindings,
   markdown: markdownReferences,
+  kotlin: kotlinComments,
+  xml: xmlComments,
+  toml: tomlComments,
+  properties: propertiesComments,
 };
 
 export const findings = (file, text) => {

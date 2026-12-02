@@ -77,6 +77,14 @@ The chart gives it to the api and the web pod as `APP_RELEASE` (`release` in `/a
 `/release.txt`); `chart-release.sh` reads the digest from `helm push`, so `deploy` and the checks know the release to
 wait for.
 
+## The Android apps
+
+The Android apps are not part of a deploy. A web deploy reaches an installed app as it reaches a browser. An
+APK is released by a tag of its own, signed in the GitHub environment of its app, and the distribution service
+that serves the apps' asset-link statements has its own chart and image ([android.md](android.md)). Because the
+signing job runs in the `staging` or `production` environment, a release also shows in that environment's list
+of deployments, with its `android-…` tag as the ref.
+
 ## Homes come from git
 
 `data/homes/*.json` in the deployed commit is the only source of the house structure. **Changing the house = a pull
