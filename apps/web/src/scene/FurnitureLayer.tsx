@@ -19,6 +19,7 @@ export interface FurnitureView {
   parts: Part[];
   emitters?: PieceEmitter[];
   roomId?: string;
+  mounting?: 'wall' | 'ceiling';
   selected: boolean;
   colliding: boolean;
 }

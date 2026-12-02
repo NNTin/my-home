@@ -2,7 +2,7 @@ import { groundAt, type HomeScene } from '../builder/buildHome';
 import type { Vec3 } from '../geom/types';
 import type { Visibility } from '../builder/visibility';
 import { UNKNOWN_SIZE, unknownParts } from '../catalog/furniture';
-import type { EditorItem } from '../editor/item';
+import { mountingOfItem, type EditorItem } from '../editor/item';
 import { mountHeightOf, typeOf, type EditorContext } from '../editor/operations';
 import type { FurnitureView } from './FurnitureLayer';
 
@@ -32,6 +32,7 @@ export function furnitureViews(
     const base = outdoor
       ? groundAt(scene.terrain, [item.position.x, item.position.z], p.elevation)
       : p.elevation;
+    const mounting = mountingOfItem(item);
     return [
       {
         id: item.id,
@@ -41,6 +42,7 @@ export function furnitureViews(
         parts: type?.parts ?? UNKNOWN_PARTS,
         ...(type && type.emitters.length > 0 && { emitters: type.emitters }),
         ...(item.roomId !== undefined && { roomId: item.roomId }),
+        ...(mounting !== 'floor' && { mounting }),
         selected: item.id === selectedId,
         colliding: colliding?.has(item.id) ?? false,
       },

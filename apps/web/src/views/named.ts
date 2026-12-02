@@ -5,7 +5,7 @@ import type { Backdrop, Look, RigView } from '../lighting/rig';
 import type { FrameRequest } from '../placements/focus';
 
 export type NamedView =
-  | { kind: 'cutaway'; levelId: string }
+  | { kind: 'cutaway'; levelId: string; apartment?: boolean }
   | { kind: 'section'; look: Look; at: number }
   | { kind: 'eye'; roomId: string; look: number };
 
@@ -26,13 +26,15 @@ const DEG = Math.PI / 180;
 export const VIEW_FOV: Record<ViewKind, number> = { cutaway: 20, section: 25, eye: 70 };
 export const EYE_LEVEL = 1.6;
 const CUTAWAY_ELEVATION = 40 * DEG;
+export const CUTAWAY_SIDE: Vec2 = [Math.SQRT1_2, Math.SQRT1_2];
 const CUTAWAY_GARDEN = 1.4;
+const FOCUS_MARGIN = 0.6;
 const SECTION_GARDEN = 6;
 export const CUT_OFFSET = 0.003;
 
 type Scene = Pick<
   HomeScene,
-  'levels' | 'slabs' | 'roofPlanes' | 'roomFloors' | 'bounds' | 'terrain'
+  'levels' | 'slabs' | 'roofPlanes' | 'roomFloors' | 'bounds' | 'terrain' | 'walls' | 'outdoorAreas'
 >;
 
 export function houseBounds(scene: Scene): { min: Vec3; max: Vec3 } {
@@ -74,6 +76,42 @@ const lowestLevel = (scene: Scene) =>
 export const eyeRooms = (scene: Scene) =>
   scene.roomFloors.filter((r) => r.levelId === lowestLevel(scene)?.id);
 
+export const modelledLevel = (scene: Scene, levelId: string): boolean =>
+  eyeRooms(scene).some((r) => r.levelId === levelId);
+
+export type Cutaway = Extract<NamedView, { kind: 'cutaway' }>;
+
+export const cutawayView = (scene: Scene, levelId: string, apartment = true): Cutaway => ({
+  kind: 'cutaway',
+  levelId,
+  ...(modelledLevel(scene, levelId) && { apartment }),
+});
+
+export const focusLevel = (view: NamedView | undefined): string | undefined =>
+  view?.kind === 'cutaway' && view.apartment ? view.levelId : undefined;
+
+export function levelBox(
+  scene: Pick<Scene, 'walls'>,
+  levelId: string,
+): { min: Vec3; max: Vec3 } | undefined {
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const w of scene.walls) {
+    if (w.levelId !== levelId) continue;
+    const [c, s] = [Math.abs(Math.cos(w.rotationY)), Math.abs(Math.sin(w.rotationY))];
+    const half: Vec3 = [
+      (c * w.size[0] + s * w.size[2]) / 2,
+      w.size[1] / 2,
+      (s * w.size[0] + c * w.size[2]) / 2,
+    ];
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i]!, w.center[i]! - half[i]!);
+      max[i] = Math.max(max[i]!, w.center[i]! + half[i]!);
+    }
+  }
+  return Number.isFinite(min[0]) ? { min, max } : undefined;
+}
+
 function defaultEyeLook(room: Scene['roomFloors'][number]): number {
   const [cx, , cz] = room.labelAt;
   let far: Vec2 = [0, -1];
@@ -88,7 +126,7 @@ function defaultEyeLook(room: Scene['roomFloors'][number]): number {
 export function defaultView(scene: Scene, kind: ViewKind, id?: string): NamedView | undefined {
   if (kind === 'cutaway') {
     const level = scene.levels.find((l) => l.id === id) ?? lowestLevel(scene);
-    return level && { kind, levelId: level.id };
+    return level && cutawayView(scene, level.id);
   }
   if (kind === 'section')
     return { kind, look: 'north', at: sectionRange(scene, 'north').depth / 2 };
@@ -97,7 +135,7 @@ export function defaultView(scene: Scene, kind: ViewKind, id?: string): NamedVie
   return room && { kind, roomId: room.roomId, look: defaultEyeLook(room) };
 }
 
-const VIEW_PARAMS = ['view', 'level', 'look', 'at', 'room'] as const;
+const VIEW_PARAMS = ['view', 'level', 'apartment', 'look', 'at', 'room'] as const;
 
 const numberOf = (value: string | null): number | undefined => {
   const n = value === null || value.trim() === '' ? NaN : Number(value);
@@ -108,7 +146,12 @@ export function parseView(search: string, scene: Scene): NamedView | undefined {
   const params = new URLSearchParams(search);
   const kind = VIEW_KINDS.find((k) => k === params.get('view'));
   if (!kind) return undefined;
-  if (kind === 'cutaway') return defaultView(scene, kind, params.get('level') ?? undefined);
+  if (kind === 'cutaway') {
+    const view = defaultView(scene, kind, params.get('level') ?? undefined);
+    return view?.kind === 'cutaway' && view.apartment && params.get('apartment') === 'off'
+      ? { ...view, apartment: false }
+      : view;
+  }
   if (kind === 'section') {
     const look = LOOKS.find((l) => l === params.get('look')) ?? 'north';
     const { depth } = sectionRange(scene, look);
@@ -124,7 +167,11 @@ export function parseView(search: string, scene: Scene): NamedView | undefined {
 export function viewQuery(view: NamedView): Record<string, string> {
   switch (view.kind) {
     case 'cutaway':
-      return { view: view.kind, level: view.levelId };
+      return {
+        view: view.kind,
+        level: view.levelId,
+        ...(view.apartment !== undefined && { apartment: view.apartment ? 'on' : 'off' }),
+      };
     case 'section':
       return { view: view.kind, look: view.look, at: String(Math.round(view.at * 100) / 100) };
     case 'eye':
@@ -156,6 +203,10 @@ export function viewVisibility(scene: Scene, view: NamedView): Visibility {
     ...whole,
     maxLevelIndex: level.index,
     hiddenLevels: scene.levels.filter((l) => l.index > level.index).map((l) => l.id),
+    ...(view.apartment && {
+      showTerrain: false,
+      hiddenOutdoorAreas: scene.outdoorAreas.map((a) => a.id),
+    }),
   };
 }
 
@@ -194,11 +245,32 @@ export function viewFrame(scene: Scene, view: NamedView): FrameRequest {
     case 'cutaway': {
       const level = scene.levels.find((l) => l.id === view.levelId);
       const y = level ? level.elevation + level.height / 2 : (min[1] + max[1]) / 2;
-      const across = Math.SQRT1_2 * Math.cos(CUTAWAY_ELEVATION);
+      const flat = Math.cos(CUTAWAY_ELEVATION);
+      const from: Vec3 = [
+        CUTAWAY_SIDE[0] * flat,
+        Math.sin(CUTAWAY_ELEVATION),
+        CUTAWAY_SIDE[1] * flat,
+      ];
+      const box = view.apartment ? levelBox(scene, view.levelId) : undefined;
+      if (box) {
+        const half = box.max.map((high, i) => (high - box.min[i]!) / 2);
+        const reach = [half[0]! + FOCUS_MARGIN, half[1]!, half[2]! + FOCUS_MARGIN];
+        return {
+          center: [box.min[0] + half[0]!, box.min[1] + half[1]!, box.min[2] + half[2]!],
+          radius: 0,
+          from,
+          fov,
+          corners: [-1, 1].flatMap((x) =>
+            [-1, 1].flatMap((up) =>
+              [-1, 1].map((z): Vec3 => [x * reach[0]!, up * reach[1]!, z * reach[2]!]),
+            ),
+          ),
+        };
+      }
       return {
         center: [middle[0], y, middle[1]],
         radius: (Math.hypot(max[0] - min[0], max[2] - min[2]) / 2) * CUTAWAY_GARDEN,
-        from: [across, Math.sin(CUTAWAY_ELEVATION), across],
+        from,
         fov,
       };
     }

@@ -462,6 +462,19 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     () => furnitureViews(ctx, items, scene, visibility, editor.selectedId, found),
     [ctx, items, found, scene, visibility, editor.selectedId],
   );
+  const focusedLevel = views?.focusLevel(presented?.view);
+  const focus = useMemo(
+    () =>
+      views && focusedLevel !== undefined
+        ? views.apartmentFocus(model, overrides, scene, focusedLevel)
+        : undefined,
+    [views, focusedLevel, model, overrides, scene],
+  );
+  const shownScene = focus?.scene ?? scene;
+  const shownFurniture = useMemo(
+    () => (focus ? furniture.filter(focus.shows) : furniture),
+    [focus, furniture],
+  );
 
   const typeNameOf = (item: EditorItem) =>
     furnitureTypes.get(item.typeId)?.name ?? `Unknown type "${item.typeId}"`;
@@ -1259,10 +1272,10 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       <div className="viewer-main">
         <div className="stage">
           <Scene
-            scene={scene}
+            scene={shownScene}
             visibility={visibility}
             target={orbitTarget(scene, visibility)}
-            furniture={furniture}
+            furniture={shownFurniture}
             handlers={
               walking || measuring ? idle : !editing ? inspect : mobile ? touchHandlers : handlers
             }
@@ -1336,14 +1349,17 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
           <SkNotice className="viewer-toast" notice={notice} duration={4} />
           {views && (
             <views.RenderMode
-              scene={scene}
-              furnitureFor={(v) => furnitureViews(ctx, items, scene, v)}
+              scene={shownScene}
+              furnitureFor={(v) => {
+                const all = furnitureViews(ctx, items, scene, v);
+                return focus ? all.filter(focus.shows) : all;
+              }}
               loading={placements.loading}
               planColours={planColours}
               phone={mobile}
               on={rendering && !walking && !viewed}
               visibility={visibility}
-              furniture={furniture}
+              furniture={shownFurniture}
               view={presented?.view}
               backdrop={shownBackdrop}
               camera={viewCamera}

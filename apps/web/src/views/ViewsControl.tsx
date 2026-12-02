@@ -2,9 +2,11 @@ import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkSegmented } from '../hud/SkSegmented';
 import { SkSlider } from '../hud/SkSlider';
+import { SkToggle } from '../hud/SkToggle';
 import type { HomeScene } from '../builder/buildHome';
 import { BACKDROPS, type Backdrop } from '../lighting/rig';
 import {
+  cutawayView,
   defaultView,
   eyeRooms,
   LOOKS,
@@ -78,7 +80,7 @@ export function ViewsControl({
           <SkField size="compact">
             <select
               value={view.levelId}
-              onChange={(e) => onView({ kind: 'cutaway', levelId: e.target.value })}
+              onChange={(e) => onView(cutawayView(scene, e.target.value, view.apartment))}
             >
               {[...scene.levels].reverse().map((l) => (
                 <option key={l.id} value={l.id}>
@@ -88,6 +90,18 @@ export function ViewsControl({
             </select>
           </SkField>
         </label>
+      )}
+      {view?.kind === 'cutaway' && view.apartment !== undefined && (
+        <SkToggle
+          className="toggle"
+          size="compact"
+          label="Apartment focus"
+          title="Frame the apartment and lower foreground walls."
+          checked={view.apartment}
+          onChange={(apartment) => onView({ ...view, apartment })}
+        >
+          Apartment focus
+        </SkToggle>
       )}
       {view?.kind === 'section' && (
         <>

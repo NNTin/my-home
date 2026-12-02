@@ -298,8 +298,8 @@ The beats of upstream's elements are as upstream made them (their READMEs); the 
 
 ### 4.8 Upstream's toggle, and what the app does not use
 
-- **`sakuga-toggle`, the painted switch, is used for four switches** (owner): Edit mode, Room
-  names, Plan colours and Effects, the settings that stand alone. Lists of show/hide settings (levels,
+- **`sakuga-toggle`, the painted switch, is used for five switches** (owner): Edit mode, Room
+  names, Plan colours, Effects and a cutaway's Apartment focus, the settings that stand alone. Lists of show/hide settings (levels,
   apartments, outdoor areas, Terrain, a photo's tags, the piece page's options) stay checkboxes: a column of
   painted switches with a splash each would be too much, and too tall. Its frames load lazily (§5.13, §9.3).
 - **`sakuga-rating`** has no use in the app.

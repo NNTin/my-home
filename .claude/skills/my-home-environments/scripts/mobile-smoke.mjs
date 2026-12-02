@@ -721,6 +721,41 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       (await page.locator('.room-label').count()) === 0,
     );
 
+    const focus = views.getByRole('switch', { name: 'Apartment focus', exact: true });
+    if ((await focus.count()) === 0) {
+      console.log(`skip  Apartment focus ${where}: a build before the switch`);
+    } else {
+      const state = async () =>
+        `${await focus.getAttribute('aria-checked')} ${new URL(page.url()).searchParams.get('apartment')}`;
+      const flip = async () => {
+        const frames = (await perf())?.frames ?? 0;
+        await focus.scrollIntoViewIfNeeded();
+        await focus.focus();
+        await page.keyboard.press('Space');
+        await page
+          .waitForFunction((n) => (window.__myHomePerf?.().frames ?? 0) > n, frames, {
+            timeout: TIMEOUT.SETTLE,
+          })
+          .catch(() => undefined);
+        return settled('fast');
+      };
+      check(
+        `${where}: a cutaway link opens with Apartment focus on`,
+        (await state()) === 'true on',
+        await state(),
+      );
+      check(
+        `${where}: Space switches Apartment focus off: the address says so and the view settles`,
+        (await flip()) && (await state()) === 'false off',
+        await state(),
+      );
+      check(
+        `${where}: and on again`,
+        (await flip()) && (await state()) === 'true on',
+        await state(),
+      );
+    }
+
     await open('view=eye');
     check(
       `${where}: ?view=eye opens eye level in a room and settles`,
