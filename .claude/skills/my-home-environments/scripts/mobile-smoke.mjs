@@ -905,6 +905,14 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
   let tokenFor = 'all';
   let asked = [];
   const blocked = [];
+  const unsigned = new WeakSet();
+  let answers = [];
+  const answered = (request, how) =>
+    unsigned.has(request) && answers.push(`${new URL(request.url()).pathname} ${how}`);
+  context.on('response', (response) => answered(response.request(), response.status()));
+  context.on('requestfailed', (request) =>
+    answered(request, request.failure()?.errorText ?? 'failed'),
+  );
   await context.route('**/*', (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -916,7 +924,10 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     }
     const behind = url.pathname.startsWith('/api/') || url.pathname === '/manifest.webmanifest';
     const signed = tokenFor === 'all' || (tokenFor === 'page' && !behind);
-    if (!signed) asked.push(url.pathname);
+    if (!signed) {
+      asked.push(url.pathname);
+      unsigned.add(request);
+    }
     const headers = { ...request.headers() };
     delete headers.authorization;
     if (signed) headers.authorization = `Bearer ${token}`;
@@ -998,6 +1009,7 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     );
 
     tokenFor = 'none';
+    answers = [];
     await showAgain('hidden');
     check(
       `${where}: a hidden page links no manifest (the sign-in may expire meanwhile)`,
@@ -1007,6 +1019,7 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     check(
       `${where}: shown again after the sign-in expired, the page says it is signed out`,
       (await session('signed-out')) && (await notice.isVisible()),
+      `without a sign-in the page was answered: ${answers.join(', ') || 'nothing yet'}`,
     );
     check(`${where}: and the browser finds no manifest to fetch`, (await manifestUrl()) === '');
     const signedOutFor = () =>
