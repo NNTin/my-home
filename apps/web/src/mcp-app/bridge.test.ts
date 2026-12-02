@@ -216,6 +216,82 @@ describe('the bridge against a scripted host', () => {
     expect(host.sent.at(-1)).toMatchObject({ id: 'h3', error: { code: -32601 } });
   });
 
+  it('answers a capture the host asks for, and refuses a bad request, a failure and a view without a picture', async () => {
+    const captured = {
+      mimeType: 'image/jpeg' as const,
+      data: 'AAAA',
+      width: 640,
+      height: 480,
+      camera: {
+        position: [1, 2, 3] as [number, number, number],
+        target: [0, 0, 0] as [number, number, number],
+        fov: 20,
+      },
+    };
+    const capture = vi
+      .fn()
+      .mockResolvedValueOnce(captured)
+      .mockRejectedValueOnce(new Error('The canvas gave no picture'));
+    const { host } = await connected({ capture });
+    const ask = (id: string, params: unknown) =>
+      host.say({ jsonrpc: '2.0', id, method: 'my-home/capture', params });
+    ask('c1', { width: 640, height: 480 });
+    await vi.waitFor(() =>
+      expect(host.sent.at(-1)).toEqual({ jsonrpc: '2.0', id: 'c1', result: captured }),
+    );
+    expect(capture).toHaveBeenCalledWith({ width: 640, height: 480 });
+    ask('c2', {
+      width: 640,
+      height: 480,
+      camera: { position: [1, 2, 3], target: [0, 0, 0], fov: 20 },
+    });
+    await vi.waitFor(() =>
+      expect(host.sent.at(-1)).toMatchObject({
+        id: 'c2',
+        error: { code: -32000, message: 'The canvas gave no picture' },
+      }),
+    );
+    for (const bad of [
+      { width: 5000, height: 480 },
+      { width: 640 },
+      { width: 640, height: 480, camera: { fov: 20 } },
+      { width: 640, height: 480, url: 'x' },
+    ]) {
+      ask('c3', bad);
+      await vi.waitFor(() =>
+        expect(host.sent.at(-1)).toMatchObject({ id: 'c3', error: { code: -32602 } }),
+      );
+    }
+    expect(capture).toHaveBeenCalledTimes(2);
+
+    const without = await connected();
+    without.host.say({
+      jsonrpc: '2.0',
+      id: 'c4',
+      method: 'my-home/capture',
+      params: { width: 640, height: 480 },
+    });
+    await vi.waitFor(() =>
+      expect(without.host.sent.at(-1)).toMatchObject({ id: 'c4', error: { code: -32000 } }),
+    );
+  });
+
+  it('sends the model its structure beside the line, when there is one', async () => {
+    const { host, bridge } = await connected();
+    const updating = bridge.updateModelContext('The viewer shows the Kitchen.', {
+      roomId: 'kitchen',
+    });
+    expect(host.sent.at(-1)).toMatchObject({
+      method: 'ui/update-model-context',
+      params: {
+        content: [{ type: 'text', text: 'The viewer shows the Kitchen.' }],
+        structuredContent: { roomId: 'kitchen' },
+      },
+    });
+    host.answer({});
+    await updating;
+  });
+
   it('ignores what is no message for it, and an answer nobody waits for', async () => {
     const { host } = await connected();
     const before = host.sent.length;

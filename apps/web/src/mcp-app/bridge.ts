@@ -1,4 +1,6 @@
 import {
+  CAPTURE_METHOD,
+  CaptureRequest,
   HostContext,
   HostDisplayMode,
   HostInitialized,
@@ -7,6 +9,7 @@ import {
   HostToolInput,
   HostToolResult,
   UI_PROTOCOL_VERSION,
+  type Captured,
   type DisplayMode,
 } from '@my-home/shared/viewer';
 import { createScope } from '../scope/scope';
@@ -58,18 +61,21 @@ export interface BridgeHandlers {
   toolCancelled?(reason: string | undefined): void;
   hostContext?(context: HostContext): void;
   teardown?(): void;
+  capture?(request: CaptureRequest): Promise<Captured>;
 }
 
 export interface Bridge {
   connect(app: { name: string; version: string }): Promise<Host>;
   callTool(name: string, args: Record<string, unknown>): Promise<ToolResult>;
-  updateModelContext(text: string): Promise<void>;
+  updateModelContext(text: string, structured?: Record<string, unknown>): Promise<void>;
   requestDisplayMode(mode: DisplayMode): Promise<DisplayMode>;
   sizeChanged(width: number, height: number): void;
   close(): void;
 }
 
 const METHOD_NOT_FOUND = -32601;
+const INVALID_PARAMS = -32602;
+const FAILED = -32000;
 const CLOSED = 'The connection to the host is closed';
 
 export function createBridge(port: Port, handlers: BridgeHandlers = {}): Bridge {
@@ -127,11 +133,35 @@ export function createBridge(port: Port, handlers: BridgeHandlers = {}): Bridge 
     }
   };
 
-  const asked = (id: string | number, method: string) => {
+  const refuse = (id: string | number, code: number, message: string) =>
+    port.post({ jsonrpc: '2.0', id, error: { code, message } });
+
+  const capture = async (id: string | number, params: unknown) => {
+    const request = CaptureRequest.safeParse(params);
+    if (!request.success || !handlers.capture) {
+      refuse(
+        id,
+        request.success ? FAILED : INVALID_PARAMS,
+        request.success ? 'The view has no picture to capture' : 'Invalid capture request',
+      );
+      return;
+    }
+    let captured: Captured;
+    try {
+      captured = await handlers.capture(request.data);
+    } catch (error) {
+      if (!life.ended) refuse(id, FAILED, error instanceof Error ? error.message : 'Failed');
+      return;
+    }
+    if (!life.ended) answer(id, captured);
+  };
+
+  const asked = (id: string | number, method: string, params: unknown) => {
     if (method === 'ui/resource-teardown') {
       handlers.teardown?.();
       answer(id, {});
     } else if (method === 'ping') answer(id, {});
+    else if (method === CAPTURE_METHOD) void capture(id, params);
     else
       port.post({
         jsonrpc: '2.0',
@@ -146,7 +176,7 @@ export function createBridge(port: Port, handlers: BridgeHandlers = {}): Bridge 
     const { id, method, params, result, error } = parsed.data;
     if (method !== undefined) {
       if (id === undefined) notified(method, params);
-      else asked(id, method);
+      else asked(id, method, params);
       return;
     }
     if (id === undefined) return;
@@ -179,8 +209,11 @@ export function createBridge(port: Port, handlers: BridgeHandlers = {}): Bridge 
     async callTool(name, args) {
       return HostToolResult.parse(await request('tools/call', { name, arguments: args }));
     },
-    async updateModelContext(text) {
-      await request('ui/update-model-context', { content: [{ type: 'text', text }] });
+    async updateModelContext(text, structured) {
+      await request('ui/update-model-context', {
+        content: [{ type: 'text', text }],
+        ...(structured && { structuredContent: structured }),
+      });
     },
     async requestDisplayMode(mode) {
       const result = HostDisplayMode.safeParse(await request('ui/request-display-mode', { mode }));

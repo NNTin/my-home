@@ -1,10 +1,19 @@
-import { ToolProblem, type DisplayMode, type HostContext } from '@my-home/shared/viewer';
+import {
+  ToolProblem,
+  type Captured,
+  type CaptureRequest,
+  type DisplayMode,
+  type HostContext,
+  type ViewerCamera,
+  type ViewerUpdate,
+} from '@my-home/shared/viewer';
 import type { FrameRequest } from '../placements/focus';
 import { createScope, latestWins } from '../scope/scope';
 import type { Bridge, BridgeHandlers, Host, ToolResult } from './bridge';
 import { frameOf, loadScene, type LoadedScene } from './load';
 
 export const APP = { name: 'my-home viewer', version: '1' };
+export const UPDATE_EVERY_MS = 1000;
 export const SCENE_TOOL = 'get_viewer_scene';
 
 export const MESSAGES = {
@@ -31,6 +40,7 @@ export interface ViewerState {
   scene: LoadedScene | undefined;
   focus: string | null;
   selected: string | undefined;
+  piece: { useId: string; name: string } | undefined;
   frame: (FrameRequest & { key: number }) | undefined;
   timings: Timings;
 }
@@ -41,7 +51,9 @@ export interface Viewer {
   start(): Promise<void>;
   focusRoom(roomId: string | null): void;
   selectRoom(roomId: string | undefined): void;
-  drawn(): void;
+  selectPiece(useId: string | undefined): void;
+  drawn(camera?: ViewerCamera): void;
+  onCapture(run: ((request: CaptureRequest) => Promise<Captured>) | undefined): void;
   toggleFullscreen(): Promise<void>;
   resized(width: number, height: number): void;
   onTeardown(run: () => void): void;
@@ -56,6 +68,43 @@ export function modelLine(scene: LoadedScene, focus: string | null): string {
   return room
     ? `The viewer shows the ${room.name} (${room.id}).`
     : `The viewer shows the whole ${scene.apartmentName ?? scene.levelName}.`;
+}
+
+const hundredths = (value: number) => Math.round(value * 100) / 100 || 0;
+const triple = (values: readonly [number, number, number]): [number, number, number] => [
+  hundredths(values[0]),
+  hundredths(values[1]),
+  hundredths(values[2]),
+];
+
+export const roundedCamera = (camera: ViewerCamera): ViewerCamera => ({
+  position: triple(camera.position),
+  target: triple(camera.target),
+  fov: hundredths(camera.fov),
+});
+
+export function modelUpdate(
+  scene: LoadedScene,
+  focus: string | null,
+  piece: ViewerState['piece'],
+  camera: ViewerCamera | undefined,
+): { text: string; structured: ViewerUpdate } {
+  const at = camera && roundedCamera(camera);
+  const lines = [modelLine(scene, focus)];
+  if (piece) lines.push(`Selected piece: ${piece.name} (${piece.useId}).`);
+  if (at) {
+    lines.push(
+      `Camera: position [${at.position.join(', ')}], target [${at.target.join(', ')}], fov ${at.fov}.`,
+    );
+  }
+  return {
+    text: lines.join(' '),
+    structured: {
+      roomId: scene.rooms.some((r) => r.id === focus) ? focus : null,
+      selected: piece ?? null,
+      camera: at ?? null,
+    },
+  };
 }
 
 function problemOf(result: ToolResult): string | undefined {
@@ -85,6 +134,11 @@ export function createViewer(
   let wanted: string | null = null;
   let homeId: string | undefined;
   let told: string | undefined;
+  let toldAt = -Infinity;
+  let waiting = createScope();
+  let capture: ((request: CaptureRequest) => Promise<Captured>) | undefined;
+  let seen: ViewerCamera | undefined;
+  let pictured = false;
   let loadedAt: number | undefined;
   let state: ViewerState = {
     phase: 'connecting',
@@ -94,6 +148,7 @@ export function createViewer(
     scene: undefined,
     focus: null,
     selected: undefined,
+    piece: undefined,
     frame: undefined,
     timings: {},
   };
@@ -103,7 +158,14 @@ export function createViewer(
     for (const listener of [...listeners]) listener();
   };
   const fail = (message: string) =>
-    set({ phase: 'problem', message, scene: undefined, frame: undefined, selected: undefined });
+    set({
+      phase: 'problem',
+      message,
+      scene: undefined,
+      frame: undefined,
+      selected: undefined,
+      piece: undefined,
+    });
 
   const show = (roomId: string | null) => {
     const { scene } = state;
@@ -135,6 +197,8 @@ export function createViewer(
     if (loaded.kind !== 'ready') return fail(MESSAGES[loaded.kind]);
     loadedAt = now();
     told = undefined;
+    seen = undefined;
+    pictured = false;
     set({
       phase: 'ready',
       message: loaded.scene.notShown > 0 ? notShownText(loaded.scene.notShown) : '',
@@ -167,14 +231,35 @@ export function createViewer(
     teardown() {
       for (const run of [...teardowns]) run();
     },
+    capture(request) {
+      if (!capture) return Promise.reject(new Error('The view has no picture to capture'));
+      return capture(request);
+    },
   });
 
-  const tell = async (line: string) => {
+  const tell = async (text: string, structured: ViewerUpdate) => {
+    toldAt = now();
+    told = text;
     try {
-      await bridge.updateModelContext(line);
+      await bridge.updateModelContext(text, structured);
     } catch {
       told = undefined;
     }
+  };
+
+  const announce = () => {
+    const { scene, focus, piece } = state;
+    if (!scene || !pictured || life.ended) return;
+    const { text, structured } = modelUpdate(scene, focus, piece, seen);
+    waiting.end();
+    if (text === told) return;
+    const wait = toldAt + UPDATE_EVERY_MS - now();
+    if (wait <= 0) {
+      void tell(text, structured);
+      return;
+    }
+    waiting = createScope();
+    waiting.after(wait, () => void tell(text, structured));
   };
 
   return {
@@ -201,17 +286,27 @@ export function createViewer(
       show(roomId);
     },
     selectRoom(roomId) {
-      set({ selected: roomId });
+      set({ selected: roomId, piece: undefined });
+      announce();
     },
-    drawn() {
-      const { scene, focus } = state;
-      if (!scene || life.ended) return;
+    selectPiece(useId) {
+      const name = useId === undefined ? undefined : state.scene?.names.get(useId);
+      set({
+        selected: undefined,
+        piece: useId !== undefined && name !== undefined ? { useId, name } : undefined,
+      });
+      announce();
+    },
+    drawn(camera) {
+      if (!state.scene || life.ended) return;
       if (state.timings.firstFrame === undefined && loadedAt !== undefined)
         set({ timings: { ...state.timings, firstFrame: now() - loadedAt } });
-      const line = modelLine(scene, focus);
-      if (line === told) return;
-      told = line;
-      void tell(line);
+      seen = camera ?? seen;
+      pictured = true;
+      announce();
+    },
+    onCapture(run) {
+      capture = run;
     },
     async toggleFullscreen() {
       const mode: DisplayMode =
@@ -233,6 +328,8 @@ export function createViewer(
     },
     dispose() {
       life.end();
+      waiting.end();
+      capture = undefined;
       loads.start();
       listeners.clear();
       teardowns.clear();

@@ -1,6 +1,6 @@
 import { HomeModel, HomeSeed } from '@my-home/shared';
 import { viewerScene, type ViewerScene } from '@my-home/shared/viewer';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
 import {
@@ -10,7 +10,14 @@ import {
   type Host,
   type ToolResult,
 } from './bridge';
-import { createViewer, MESSAGES, modelLine, SCENE_TOOL } from './controller';
+import {
+  createViewer,
+  MESSAGES,
+  modelLine,
+  modelUpdate,
+  SCENE_TOOL,
+  UPDATE_EVERY_MS,
+} from './controller';
 import { frameOf, loadScene } from './load';
 
 const KITCHEN = 'souterrain-kitchen';
@@ -36,10 +43,21 @@ const HOST: Host = {
   context: { displayMode: 'inline', availableDisplayModes: ['inline', 'fullscreen'] },
 };
 
+const clock = { now: 0 };
+afterEach(() => {
+  vi.useRealTimers();
+  clock.now = 0;
+});
+const later = (ms: number) => {
+  clock.now += ms;
+  vi.advanceTimersByTime(ms);
+};
+
 function harness(scene: () => Promise<ToolResult> = () => answer(realScene())) {
   let handlers: BridgeHandlers = {};
   const calls: [string, Record<string, unknown>][] = [];
   const lines: string[] = [];
+  const updates: unknown[] = [];
   const sizes: [number, number][] = [];
   const bridge: Bridge = {
     connect: () => Promise.resolve(HOST),
@@ -47,19 +65,23 @@ function harness(scene: () => Promise<ToolResult> = () => answer(realScene())) {
       calls.push([name, args]);
       return scene();
     },
-    updateModelContext(text) {
+    updateModelContext(text, structured) {
       lines.push(text);
+      updates.push(structured);
       return Promise.resolve();
     },
     requestDisplayMode: (mode) => Promise.resolve(mode),
     sizeChanged: (width, height) => void sizes.push([width, height]),
     close: vi.fn(),
   };
-  const viewer = createViewer((given) => {
-    handlers = given;
-    return bridge;
-  });
-  return { viewer, bridge, calls, lines, sizes, host: () => handlers };
+  const viewer = createViewer(
+    (given) => {
+      handlers = given;
+      return bridge;
+    },
+    () => clock.now,
+  );
+  return { viewer, bridge, calls, lines, updates, sizes, host: () => handlers };
 }
 
 const answer = (structuredContent: unknown): Promise<ToolResult> =>
@@ -198,14 +220,17 @@ describe("the view's state (createViewer)", () => {
   it('focuses a room on a press of its button, and tells the model one line per state', async () => {
     const { viewer, lines } = harness();
     await viewer.start();
+    vi.useFakeTimers();
     viewer.drawn();
     viewer.drawn();
     expect(lines).toEqual(['The viewer shows the whole Souterrain apartment.']);
     expect(viewer.getState().timings.firstFrame).toBeGreaterThanOrEqual(0);
+    later(UPDATE_EVERY_MS);
     viewer.focusRoom(KITCHEN);
     expect(viewer.getState().focus).toBe(KITCHEN);
     viewer.drawn();
     viewer.drawn();
+    later(UPDATE_EVERY_MS);
     viewer.focusRoom(null);
     viewer.drawn();
     expect(lines).toEqual([
@@ -214,6 +239,129 @@ describe("the view's state (createViewer)", () => {
       'The viewer shows the whole Souterrain apartment.',
     ]);
     expect(modelLine(viewer.getState().scene!, 'no-such-room')).toBe(lines[0]);
+  });
+
+  it('tells the model the camera and the selected piece, rounded, with the same as structure', async () => {
+    const { viewer, lines, updates } = harness();
+    await viewer.start();
+    viewer.focusRoom(KITCHEN);
+    viewer.selectPiece('souterrain-fridge-freezer-1');
+    const name = viewer.getState().scene!.names.get('souterrain-fridge-freezer-1')!;
+    expect(viewer.getState().piece).toEqual({ useId: 'souterrain-fridge-freezer-1', name });
+    viewer.drawn({ position: [12.3456, 4.5, -6.789], target: [10, -1.4, -8.001], fov: 20 });
+    expect(lines).toEqual([
+      `The viewer shows the Kitchen (${KITCHEN}). Selected piece: ${name} (souterrain-fridge-freezer-1). ` +
+        'Camera: position [12.35, 4.5, -6.79], target [10, -1.4, -8], fov 20.',
+    ]);
+    expect(updates).toEqual([
+      {
+        roomId: KITCHEN,
+        selected: { useId: 'souterrain-fridge-freezer-1', name },
+        camera: { position: [12.35, 4.5, -6.79], target: [10, -1.4, -8], fov: 20 },
+      },
+    ]);
+    const whole = modelUpdate(viewer.getState().scene!, null, undefined, undefined);
+    expect(whole.structured).toEqual({ roomId: null, selected: null, camera: null });
+  });
+
+  it('tells the model of a selection at once, with the camera it last saw, and nothing before a picture', async () => {
+    const { viewer, lines } = harness();
+    await viewer.start();
+    vi.useFakeTimers();
+    viewer.selectPiece('souterrain-fridge-freezer-1');
+    expect(lines).toEqual([]);
+    viewer.selectPiece(undefined);
+    viewer.drawn({ position: [1, 2, 3], target: [0, 0, 0], fov: 20 });
+    expect(lines).toHaveLength(1);
+    later(UPDATE_EVERY_MS);
+    viewer.selectPiece('souterrain-fridge-freezer-1');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toMatch(
+      /Selected piece: .* \(souterrain-fridge-freezer-1\)\. Camera: position \[1, 2, 3\]/,
+    );
+    later(UPDATE_EVERY_MS);
+    viewer.selectRoom(KITCHEN);
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).not.toContain('Selected piece');
+  });
+
+  it('selects a window or a door too, drops an id it does not know, and a room press clears the piece', async () => {
+    const { viewer } = harness();
+    await viewer.start();
+    const door = viewer.getState().scene!.base.openings.find((o) => o.type !== 'window')!;
+    viewer.selectRoom(KITCHEN);
+    viewer.selectPiece(door.id);
+    expect(viewer.getState()).toMatchObject({
+      piece: { useId: door.id, name: door.name },
+      selected: undefined,
+    });
+    viewer.selectPiece('no-such-piece');
+    expect(viewer.getState().piece).toBeUndefined();
+    viewer.selectPiece(door.id);
+    viewer.selectRoom(KITCHEN);
+    expect(viewer.getState()).toMatchObject({ piece: undefined, selected: KITCHEN });
+    viewer.selectPiece(undefined);
+    expect(viewer.getState().piece).toBeUndefined();
+  });
+
+  it('tells the model once a second at most, the last state, and nothing twice', async () => {
+    const { viewer, lines } = harness();
+    await viewer.start();
+    vi.useFakeTimers();
+    const at = (x: number) => ({
+      position: [x, 5, 5] as [number, number, number],
+      target: [0, 0, 0] as [number, number, number],
+      fov: 20,
+    });
+    viewer.drawn(at(1));
+    expect(lines).toHaveLength(1);
+    later(200);
+    viewer.drawn(at(2));
+    later(200);
+    viewer.drawn(at(3));
+    expect(lines).toHaveLength(1);
+    later(UPDATE_EVERY_MS - 401);
+    expect(lines).toHaveLength(1);
+    later(1);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain('position [3, 5, 5]');
+    later(5 * UPDATE_EVERY_MS);
+    viewer.drawn(at(3.001));
+    later(5 * UPDATE_EVERY_MS);
+    expect(lines).toHaveLength(2);
+    viewer.drawn(at(1));
+    expect(lines).toHaveLength(3);
+    later(100);
+    viewer.drawn(at(2));
+    later(100);
+    viewer.drawn(at(1));
+    later(5 * UPDATE_EVERY_MS);
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toContain('position [1, 5, 5]');
+  });
+
+  it('captures through what the picture registered, and says so when there is no picture', async () => {
+    const { viewer, host } = harness();
+    await viewer.start();
+    const request = { width: 640, height: 480 };
+    await expect(host().capture!(request)).rejects.toThrow('no picture to capture');
+    const captured = {
+      mimeType: 'image/jpeg' as const,
+      data: 'AAAA',
+      width: 640,
+      height: 480,
+      camera: {
+        position: [1, 2, 3] as [number, number, number],
+        target: [0, 0, 0] as [number, number, number],
+        fov: 20,
+      },
+    };
+    const run = vi.fn().mockResolvedValue(captured);
+    viewer.onCapture(run);
+    expect(await host().capture!(request)).toEqual(captured);
+    expect(run).toHaveBeenCalledWith(request);
+    viewer.onCapture(undefined);
+    await expect(host().capture!(request)).rejects.toThrow('no picture to capture');
   });
 
   it('selects the room whose floor is pressed, without moving the camera', async () => {

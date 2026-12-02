@@ -18,7 +18,16 @@ export interface HostOptions {
 export interface PlayedHost {
   context: Record<string, unknown>;
   app: unknown;
-  modelContext: { content?: { type: string; text?: string }[] }[];
+  modelContext: {
+    content?: { type: string; text?: string }[];
+    structuredContent?: Record<string, unknown>;
+  }[];
+  readonly viewerState: Record<string, unknown> | undefined;
+  capture(request: {
+    width: number;
+    height: number;
+    camera?: { position: number[]; target: number[]; fov: number };
+  }): Promise<unknown>;
   sizes: { width: number; height: number }[];
   calls: HostToolCall[];
   unknown: string[];

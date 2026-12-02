@@ -66,3 +66,40 @@ export const HostDisplayMode = z.looseObject({ mode: DisplayMode });
 
 export const ToolProblem = z.looseObject({ code: z.string(), message: z.string() });
 export type ToolProblem = z.infer<typeof ToolProblem>;
+
+const Triple = z.tuple([z.number(), z.number(), z.number()]);
+
+export const ViewerCamera = z.strictObject({
+  position: Triple,
+  target: Triple,
+  fov: z.number().min(5).max(120),
+});
+export type ViewerCamera = z.infer<typeof ViewerCamera>;
+
+export const CAPTURE_METHOD = 'my-home/capture';
+export const CAPTURE_SIZE = { min: 64, max: 1024 } as const;
+
+const CaptureSide = z.number().int().min(CAPTURE_SIZE.min).max(CAPTURE_SIZE.max);
+
+export const CaptureRequest = z.strictObject({
+  width: CaptureSide,
+  height: CaptureSide,
+  camera: ViewerCamera.optional(),
+});
+export type CaptureRequest = z.infer<typeof CaptureRequest>;
+
+export const Captured = z.strictObject({
+  mimeType: z.literal('image/jpeg'),
+  data: z.string().min(1),
+  width: CaptureSide,
+  height: CaptureSide,
+  camera: ViewerCamera,
+});
+export type Captured = z.infer<typeof Captured>;
+
+export const ViewerUpdate = z.strictObject({
+  roomId: z.string().nullable(),
+  selected: z.strictObject({ useId: z.string(), name: z.string() }).nullable(),
+  camera: ViewerCamera.nullable(),
+});
+export type ViewerUpdate = z.infer<typeof ViewerUpdate>;

@@ -66,6 +66,12 @@ export function createHost({
     teardown() {
       return host.request('ui/resource-teardown', {});
     },
+    capture(request) {
+      return host.request('my-home/capture', request);
+    },
+    get viewerState() {
+      return host.modelContext.at(-1)?.structuredContent;
+    },
     receive(message) {
       if (!message || message.jsonrpc !== '2.0') return;
       if (message.method === undefined) {
