@@ -17,7 +17,9 @@ Environment:
   PREVIEW_HOST              the public host, for the api's public origin
   API_DIGEST, WEB_DIGEST    the images of this run (sha256:…)
   REGISTRY_USER, REGISTRY_TOKEN   to pull them from ghcr.io
-Needs kind, kubectl, helm and python3. On a failure it prints the pods, their events and logs.
+Needs kind, kubectl, helm and python3. The cluster runs the Kubernetes the chart is written for (its
+kubeVersion; the same as tools/check-chart.sh), not whatever the runner's kind would create.
+On a failure it prints the pods, their events and logs.
 USAGE
 }
 
@@ -34,11 +36,13 @@ for name in REVISION PREVIEW_RELEASE PREVIEW_HOST API_DIGEST WEB_DIGEST REGISTRY
 done
 
 namespace=my-home
+node_image=kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
 explain() {
   local code=$?
   [[ $code -ne 0 ]] || return 0
   echo "::group::The cluster when it failed"
-  kubectl -n "$namespace" get pods,jobs,events --sort-by=.lastTimestamp 2>&1 | tail -60 || true
+  kubectl -n "$namespace" get pods,jobs -o wide 2>&1 || true
+  kubectl -n "$namespace" get events --sort-by=.lastTimestamp 2>&1 | tail -40 || true
   kubectl -n "$namespace" logs --all-containers --prefix --tail=60 -l app.kubernetes.io/name=my-home 2>&1 || true
   echo "::endgroup::"
   echo "::error::the preview's cluster did not come up (exit $code): see the group above"
@@ -48,7 +52,8 @@ trap explain EXIT
 started=$(date +%s)
 took() { echo "time  preview/$1 $(($(date +%s) - started)) s"; }
 
-kind create cluster --name preview --config tools/ci/preview/kind.yaml --wait 120s
+kind create cluster --name preview --image "$node_image" --config tools/ci/preview/kind.yaml --wait 120s
+kubectl version
 took cluster
 kubectl create namespace "$namespace"
 kubectl -n "$namespace" create secret docker-registry ghcr-read --docker-server=ghcr.io \

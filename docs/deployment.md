@@ -297,9 +297,16 @@ the home cluster being reachable.
    (`/api/health/live`, `/api/mcp`, the OAuth discovery, `register` and `token`) go through untouched, and every
    other request without a sign-in is redirected to the sign-on. It keeps no cookie. The job then asks it what a
    check would: the commit, the release, a redirect without a sign-in, the home with one.
-4. `cloudflared` connects the tunnel to the stand-in. The shards (`staging-checks`, with `CHECK_ENV=preview` and
-   `PREVIEW_HOST`) wait for the DNS record (`preview-wait.sh`, over HTTPS so the runner's resolver never learns
-   that the name was missing), then for the commit and the release as on staging, and run.
+4. `cloudflared` connects the tunnel to the stand-in, and the job waits for its `/ready` to say it is
+   connected. The DNS record is a proxied CNAME to `<tunnel id>.cfargotunnel.com`, so there is nothing to
+   propagate: the host answers as soon as the tunnel is connected. The job then sees it answer as this commit
+   and release (`preview-wait.sh`) and writes how long that took after the cluster was ready
+   (`preview/cluster-ready-to-public`, in its log and summary).
+   **No check starts before the preview answers.** The shards (`staging-checks`, with `CHECK_ENV=preview` and
+   `PREVIEW_HOST`) need the job `preview-ready`, which runs the same `preview-wait.sh`: the DNS record (asked of
+   Cloudflare's resolver over HTTPS, so the runner's own never learns that the name was missing), then the api's
+   commit and release in `/api/health/live`, then the page's in `/commit.txt` and `/release.txt`, each a poll
+   under one deadline. Each shard then reads the commit and the release before and after itself, as on staging.
 5. `preview-hold.sh` keeps the job until the last shard has finished, then the tunnel, its DNS record and the
    cluster are destroyed, also when the job failed or was cancelled.
 

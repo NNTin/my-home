@@ -71,41 +71,98 @@ echo "\${answers[$((n < \${#answers[@]} ? n : \${#answers[@]} - 1))]}"`,
 });
 
 describe('preview-wait.sh', () => {
-  const wait = (answers, env = {}) => {
+  const wait = (args, { dns = [], live = [], pages = [], env = {} }) => {
     const bin = stubbed(
       'curl',
-      `n=$(cat "$STUB_DIR/n" 2>/dev/null || echo 0); echo $((n + 1)) >"$STUB_DIR/n"
-IFS='|' read -r -a answers <<<"$STUB_ANSWERS"
-echo "$*" >>"$STUB_DIR/args"
+      `kind=dns; [[ "$*" != *"/api/health/live"* ]] || kind=live
+n=$(cat "$STUB_DIR/$kind" 2>/dev/null || echo 0); echo $((n + 1)) >"$STUB_DIR/$kind"
+list=$STUB_DNS; [[ $kind == dns ]] || list=$STUB_LIVE
+IFS='|' read -r -a answers <<<"$list"
+echo "$kind $*" >>"$STUB_DIR/args"
 answer=\${answers[$((n < \${#answers[@]} ? n : \${#answers[@]} - 1))]}
-[[ $answer != down ]] || exit 6
+[[ $answer != down ]] || exit 22
 echo "$answer"`,
     );
-    const result = run('preview-wait.sh', ['pr-7-2-ci.example.org'], bin, {
-      PREVIEW_WAIT_SLEEP: '0',
-      STUB_ANSWERS: answers.join('|'),
+    writeFileSync(
+      path.join(bin, 'site-curl'),
+      `#!/usr/bin/env bash
+n=$(cat "$STUB_DIR/page" 2>/dev/null || echo 0); echo $((n + 1)) >"$STUB_DIR/page"
+IFS='|' read -r -a answers <<<"$STUB_PAGES"
+echo "page $PREVIEW_HOST $*" >>"$STUB_DIR/args"
+answer=\${answers[$((n / 2 < \${#answers[@]} ? n / 2 : \${#answers[@]} - 1))]}
+[[ $answer != down ]] || exit 22
+[[ $2 == /commit.txt ]] && echo "\${answer% *}" || echo "\${answer#* }"
+`,
+    );
+    chmodSync(path.join(bin, 'site-curl'), 0o755);
+    const result = run('preview-wait.sh', args, bin, {
+      PREVIEW_WAIT_INTERVAL: '0',
+      SITE_CURL: path.join(bin, 'site-curl'),
+      STUB_DNS: dns.join('|'),
+      STUB_LIVE: live.join('|'),
+      STUB_PAGES: pages.join('|'),
+      GH_TOKEN: '',
       ...env,
     });
     return { ...result, asked: readFileSync(path.join(bin, 'args'), 'utf8') };
   };
+  const host = 'home-pr-7-2.example.org';
+  const resolved = '{"Status":0,"Answer":[{"data":"192.0.2.1"}]}';
+  const stating = (commit, release) => JSON.stringify({ commit, release });
 
   it('waits for the record and asks Cloudflare’s resolver, not the runner’s', () => {
-    const waited = wait(['down', '{"Status":3}', '{"Status":0,"Answer":[{"data":"192.0.2.1"}]}']);
+    const waited = wait([host], { dns: ['down', '{"Status":3}', resolved] });
     assert.equal(waited.code, 0);
-    assert.match(waited.out, /resolves \(try 3\)/);
+    assert.match(waited.out, /time {2}preview\/dns \d+ s/);
     assert.match(
       waited.asked,
-      /cloudflare-dns\.com\/dns-query\?name=pr-7-2-ci\.example\.org&type=A/,
+      /cloudflare-dns\.com\/dns-query\?name=home-pr-7-2\.example\.org&type=A/,
+    );
+    assert.doesNotMatch(waited.asked, /health\/live/);
+  });
+
+  it('then waits until the api and the page state the commit and the release through the tunnel', () => {
+    const waited = wait([host, 'abc', 'r1'], {
+      dns: [resolved],
+      live: ['down', stating('old', 'r0'), stating('abc', 'r0'), stating('abc', 'r1')],
+      pages: ['down', 'abc r0', 'abc r1'],
+      env: { GH_TOKEN: 'token' },
+    });
+    assert.equal(waited.code, 0);
+    assert.match(waited.out, /https:\/\/home-pr-7-2\.example\.org answers as abc, release r1/);
+    for (const step of ['dns', 'api', 'page', 'public']) {
+      assert.match(waited.out, new RegExp(`time {2}preview/${step} \\d+ s`));
+    }
+    assert.equal(waited.asked.split('\n').filter((line) => line.startsWith('live ')).length, 4);
+    assert.match(waited.asked, /page home-pr-7-2\.example\.org preview \/commit\.txt/);
+    assert.match(waited.asked, /page home-pr-7-2\.example\.org preview \/release\.txt/);
+  });
+
+  it('asks the page only with a token for the site', () => {
+    const waited = wait([host, 'abc', 'r1'], { dns: [resolved], live: [stating('abc', 'r1')] });
+    assert.equal(waited.code, 0);
+    assert.doesNotMatch(waited.asked, /^page /m);
+  });
+
+  it('gives up at its deadline and says what it last saw', () => {
+    const never = wait([host], { dns: ['{"Status":3}'], env: { PREVIEW_WAIT_SECONDS: '0' } });
+    assert.equal(never.code, 1);
+    assert.match(never.out, /has no DNS record after 0 s\. Last seen: 0 DNS answers/);
+    const wrong = wait([host, 'abc', 'r1'], {
+      dns: [resolved],
+      live: [stating('old', 'r0')],
+      env: { PREVIEW_WAIT_SECONDS: '0' },
+    });
+    assert.equal(wrong.code, 1);
+    assert.match(
+      wrong.out,
+      /its api does not state abc as r1 after 0 s\. Last seen: the api stated \{"commit":"old","release":"r0"\}/,
     );
   });
 
-  it('fails when the record never comes, naming the job to look at', () => {
-    const waited = wait(['{"Status":3}'], { PREVIEW_WAIT_TRIES: '2' });
-    assert.equal(waited.code, 1);
-    assert.match(waited.out, /has no DNS record after 0 s: the preview job of this run/);
-  });
-
-  it('needs the host', () => {
-    assert.equal(run('preview-wait.sh', [], stubbed('curl', 'exit 0')).code, 2);
+  it('needs the host, and the commit with its release', () => {
+    const bin = stubbed('curl', 'exit 0');
+    assert.equal(run('preview-wait.sh', [], bin).code, 2);
+    assert.equal(run('preview-wait.sh', [host, 'abc'], bin).code, 2);
   });
 });
