@@ -33,23 +33,19 @@ grep -A1 'name: ANDROID_PRINCIPAL_HEADER' <<<"$rendered" | grep -q 'value: "user
 for environment in staging production; do
   stamped=$(render --set "environment=$environment")
   [[ $environment == staging ]] && origin=https://home-staging.nntin.xyz enabled=true app=true
-  [[ $environment == production ]] && origin=https://home.nntin.xyz enabled=true app=false
+  [[ $environment == production ]] && origin=https://home.nntin.xyz enabled=true app=true
   [[ $(grep -A1 'name: ENVIRONMENT_NAME' <<<"$stamped" | grep -c "value: \"$environment\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: every api pod must state its environment"
   [[ $(grep -A1 'name: PUBLIC_ORIGIN' <<<"$stamped" | grep -c "value: \"$origin\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: public origin is not $origin"
   [[ $(grep -A1 'name: MCP_ENABLED' <<<"$stamped" | grep -c "value: \"$enabled\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: MCP_ENABLED is not $enabled"
   [[ $(grep -A1 'name: MCP_APP_ENABLED' <<<"$stamped" | grep -c "value: \"$app\"") -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: MCP_APP_ENABLED is not $app"
-  if [[ $environment == staging ]]; then
-    grep -q 'image: "ghcr.io/nntin/my-home-render@sha256:3333' <<<"$stamped" || fail 'staging: render image is not pinned by digest'
-    [[ $(grep -A1 'name: RENDER_URL' <<<"$stamped" | grep -c 'value: "http://my-home-render:3100"') -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail 'staging: every api pod must know the render service'
-    [[ $(grep -c '^kind: NetworkPolicy' <<<"$stamped") -eq 1 ]] || fail 'staging: the render service needs its one network policy'
-    policy=$(awk -v RS='\n---\n' '/kind: NetworkPolicy/' <<<"$stamped")
-    grep -q 'app.kubernetes.io/component: render' <<<"$policy" || fail 'staging: the network policy must select the render pod'
-    grep -q 'policyTypes: \[Ingress, Egress\]' <<<"$policy" || fail 'staging: the network policy must hold both directions'
-    grep -q 'egress: \[\]' <<<"$policy" || fail 'staging: the render pod must have no way out'
-    ! grep -qE 'kind: (Namespace|HTTPRoute|Ingress)$' <<<"$stamped" || fail 'staging: chart renders infrastructure kinds'
-  else
-    ! grep -qE 'my-home-render|RENDER_URL|kind: NetworkPolicy' <<<"$stamped" || fail 'production: the render service is not enabled yet'
-  fi
+  grep -q 'image: "ghcr.io/nntin/my-home-render@sha256:3333' <<<"$stamped" || fail "$environment: render image is not pinned by digest"
+  [[ $(grep -A1 'name: RENDER_URL' <<<"$stamped" | grep -c 'value: "http://my-home-render:3100"') -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$stamped") ]] || fail "$environment: every api pod must know the render service"
+  [[ $(grep -c '^kind: NetworkPolicy' <<<"$stamped") -eq 1 ]] || fail "$environment: the render service needs its one network policy"
+  policy=$(awk -v RS='\n---\n' '/kind: NetworkPolicy/' <<<"$stamped")
+  grep -q 'app.kubernetes.io/component: render' <<<"$policy" || fail "$environment: the network policy must select the render pod"
+  grep -q 'policyTypes: \[Ingress, Egress\]' <<<"$policy" || fail "$environment: the network policy must hold both directions"
+  grep -q 'egress: \[\]' <<<"$policy" || fail "$environment: the render pod must have no way out"
+  ! grep -qE 'kind: (Namespace|HTTPRoute|Ingress)$' <<<"$stamped" || fail "$environment: chart renders infrastructure kinds"
 done
 ! render --set environment=development > /dev/null 2>&1 || fail 'an unknown environment rendered'
 chart_version=$(awk '$1 == "version:" { gsub(/"/, "", $2); print $2 }' "$chart/Chart.yaml")
