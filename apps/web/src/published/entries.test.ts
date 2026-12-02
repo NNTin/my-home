@@ -19,6 +19,7 @@ describe('the lazy chunks', () => {
     const names: Record<string, string> = {
       'catalog-page/CatalogPage': 'catalog-page',
       'piece-page/PiecePage': 'piece-page',
+      'connect-page/ConnectPage': 'connect-page',
     };
     const chunks = entries.map((entry) => names[entry] ?? entry.split('/')[1]!);
     expect([...chunks].sort()).toEqual([...LAZY_CHUNKS].sort());

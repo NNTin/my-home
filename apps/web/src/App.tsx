@@ -27,6 +27,7 @@ async function shownOnTheLoadingScreen(chunk: Promise<unknown>) {
 
 const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
 const PiecePage = lazy(loadPage(() => import('./piece-page/PiecePage')));
+const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
 
 type State =
   | { status: 'loading' }
@@ -132,6 +133,8 @@ export function App() {
         <CatalogPage />
       ) : route.page === 'piece' ? (
         <PiecePage key={route.typeId} typeId={route.typeId} />
+      ) : route.page === 'connect' || route.page === 'connect-allow' ? (
+        <ConnectPage view={route.page === 'connect' ? 'setup' : 'allow'} />
       ) : (
         <NotFound />
       )}

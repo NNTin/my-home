@@ -1,0 +1,551 @@
+import type { Grant, PendingRequest } from '@my-home/shared/access';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiRequestError } from '../api';
+import { accessLabel, ConnectAiButton } from '../overlay/ConnectAi';
+import { parseRoute, pathOf } from '../routing';
+import type { AccessApi, ConsentApi } from '../api/access';
+import { AccessTab, ago } from './AccessTab';
+import { Consent } from './Consent';
+import { environmentOf, providers, redirectKind } from './providers';
+import { Setup } from './Setup';
+
+const STAGING = environmentOf({
+  origin: 'https://home-staging.example.test',
+  hostname: 'home-staging.example.test',
+});
+const PRODUCTION = environmentOf({
+  origin: 'https://home.example.test',
+  hostname: 'home.example.test',
+});
+
+const grant = (overrides: Partial<Grant> = {}): Grant => ({
+  id: '10000000-0000-4000-8000-000000000001',
+  kind: 'connection',
+  name: 'Claude',
+  client: { id: 'mhc_1', name: 'Claude', uri: null, registration: 'dynamic' },
+  keyPrefix: null,
+  grantedBy: { username: 'the-owner', actor: 'owner' },
+  mine: true,
+  scopes: ['home:read'],
+  createdAt: '2026-12-01T10:00:00.000Z',
+  expiresAt: '2026-12-31T10:00:00.000Z',
+  lastAccessAt: null,
+  lastTool: null,
+  state: 'active',
+  revokedAt: null,
+  revokedBy: null,
+  ...overrides,
+});
+
+const pending = (overrides: Partial<PendingRequest> = {}): PendingRequest => ({
+  id: 'request-1',
+  client: { name: 'Fixture client', uri: null, registration: 'dynamic' },
+  redirectUri: 'https://client.test/callback',
+  redirectHost: 'client.test',
+  scopes: ['home:read'],
+  expiresAt: '2026-12-01T10:05:00.000Z',
+  ...overrides,
+});
+
+function stubApi(overrides: Partial<AccessApi> = {}): AccessApi {
+  return {
+    list: vi.fn(async () => ({ items: [] })),
+    createKey: vi.fn(async (body) => ({
+      key: 'mhk_the-key-shown-once',
+      grant: grant({ kind: 'key', name: body.name, client: null, keyPrefix: 'mhk_the-' }),
+    })),
+    revoke: vi.fn(async () => grant({ state: 'revoked' })),
+    remove: vi.fn(async () => undefined),
+    ...overrides,
+  };
+}
+
+function stubConsent(overrides: Partial<ConsentApi> = {}): ConsentApi {
+  return {
+    get: vi.fn(async () => pending()),
+    answer: vi.fn(async () => ({ redirectTo: 'https://client.test/callback?code=abc' })),
+    ...overrides,
+  };
+}
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+describe('the routes of the connect page', () => {
+  it('are /connect and /connect/allow', () => {
+    expect(parseRoute('/connect')).toEqual({ page: 'connect' });
+    expect(parseRoute('/connect/')).toEqual({ page: 'connect' });
+    expect(parseRoute('/connect/allow')).toEqual({ page: 'connect-allow' });
+    expect(parseRoute('/connect/other')).toEqual({ page: 'not-found' });
+    expect(parseRoute('/connect/allow/more')).toEqual({ page: 'not-found' });
+    expect(pathOf({ page: 'connect' })).toBe('/connect');
+    expect(pathOf({ page: 'connect-allow' })).toBe('/connect/allow');
+  });
+});
+
+describe('what the page shows is built from its own origin', () => {
+  it('names the environment and its server from the host', () => {
+    expect(STAGING).toEqual({
+      name: 'staging',
+      origin: 'https://home-staging.example.test',
+      address: 'https://home-staging.example.test/api/mcp',
+      serverName: 'my-home-staging',
+      title: 'my-home (staging)',
+    });
+    expect(PRODUCTION).toMatchObject({
+      name: 'production',
+      address: 'https://home.example.test/api/mcp',
+      serverName: 'my-home',
+      title: 'my-home',
+    });
+    expect(environmentOf({ origin: 'http://localhost:5173', hostname: 'localhost' })).toMatchObject(
+      { name: 'local', serverName: 'my-home-local', title: 'my-home (local)' },
+    );
+  });
+
+  it('has the five providers with their subtitles and routes', () => {
+    expect(
+      providers(STAGING).map((p) => [p.name, p.subtitle, p.routes.map((r) => r.name)]),
+    ).toEqual([
+      ['Claude', 'Connector or Claude Code', ['Connector', 'Terminal']],
+      ['ChatGPT', 'Custom MCP server', ['ChatGPT']],
+      ['Gemini', 'Custom app or Antigravity', ['App', 'Antigravity']],
+      ['Microsoft 365 Copilot', 'Organisations only', []],
+      ['Other providers', 'Any program with MCP', []],
+    ]);
+  });
+
+  it.each([STAGING, PRODUCTION])('gives $name the exact address, command and entry', (env) => {
+    const all = providers(env);
+    const copies = all.flatMap((p) =>
+      p.routes.flatMap((r) => r.steps.flatMap((s) => (s.copy ? [[r.id, s.copy.value]] : []))),
+    );
+    expect(copies).toEqual([
+      ['connector', env.address],
+      ['terminal', `claude mcp add --transport http --scope user ${env.serverName} ${env.address}`],
+      ['chatgpt', env.address],
+      ['app', env.address],
+      ['antigravity', `{"mcpServers":{"${env.serverName}":{"serverUrl":"${env.address}"}}}`],
+    ]);
+    for (const provider of all) {
+      for (const route of provider.routes) {
+        expect(route.steps, route.id).toHaveLength(4);
+        expect(route.steps.at(-1)!.text.join(' ')).toContain('Is my-home connected?');
+      }
+      for (const fact of provider.note?.facts ?? []) {
+        if (fact.label === 'Address') expect(fact.value).toBe(env.address);
+      }
+    }
+    const everything = JSON.stringify(all);
+    const other = env === STAGING ? PRODUCTION : STAGING;
+    expect(everything).not.toContain(other.origin);
+  });
+
+  it('tells a known return address from a local and an unknown one', () => {
+    expect(redirectKind('claude.ai')).toBe('known');
+    expect(redirectKind('chatgpt.com')).toBe('known');
+    expect(redirectKind('localhost:53124')).toBe('local');
+    expect(redirectKind('127.0.0.1:8976')).toBe('local');
+    expect(redirectKind('client.test')).toBe('unknown');
+    expect(redirectKind('claude.ai.evil.test')).toBe('unknown');
+    expect(redirectKind('notclaude.ai')).toBe('unknown');
+  });
+});
+
+describe('the Connect tab', () => {
+  const writeText = vi.fn(async (_: string) => undefined);
+  beforeEach(() => {
+    writeText.mockClear();
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  });
+
+  it('asks which provider, then walks through its numbered steps', () => {
+    render(<Setup env={STAGING} />);
+    expect(
+      screen.getByText('my-home (staging) is ready to connect to your AI provider.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Which provider would you like to connect?' }),
+    ).toBeInTheDocument();
+    fireEvent.click(button('Claude'));
+    expect(screen.getByRole('heading', { name: 'Claude' })).toBeInTheDocument();
+    const steps = within(screen.getByRole('region', { name: 'Connector: steps' }));
+    expect(steps.getByRole('status')).toHaveTextContent('Step 1 of 4');
+    expect(steps.getByRole('heading', { name: 'Copy the address' })).toBeInTheDocument();
+    expect(steps.getByLabelText('Address')).toHaveTextContent(STAGING.address);
+    expect(button('Back')).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.click(button('Next'));
+    expect(steps.getByRole('status')).toHaveTextContent('Step 2 of 4');
+    expect(steps.getByRole('link', { name: /Open connector settings/ })).toHaveAttribute(
+      'href',
+      'https://claude.ai/settings/connectors',
+    );
+    fireEvent.click(button('Back'));
+    expect(steps.getByRole('status')).toHaveTextContent('Step 1 of 4');
+    fireEvent.click(button('Next'));
+    fireEvent.click(button('Next'));
+    fireEvent.click(button('Next'));
+    expect(steps.getByRole('status')).toHaveTextContent('Step 4 of 4');
+    const chat = within(screen.getByRole('group', { name: 'What it looks like when it works' }));
+    expect(chat.getByText('Is my-home connected?')).toBeInTheDocument();
+    expect(chat.getByText(/^Yes\. I can see the home/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open an issue in the repository' })).toHaveAttribute(
+      'href',
+      'https://github.com/NNTin/my-home/issues',
+    );
+    fireEvent.click(button('Done'));
+    expect(
+      screen.getByRole('heading', { name: 'Which provider would you like to connect?' }),
+    ).toBeInTheDocument();
+  });
+
+  it('copies exactly the command of the Terminal route', async () => {
+    render(<Setup env={PRODUCTION} />);
+    fireEvent.click(button('Claude'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Terminal' }));
+    const command = `claude mcp add --transport http --scope user my-home ${PRODUCTION.address}`;
+    expect(await screen.findByLabelText('Command')).toHaveTextContent(command);
+    fireEvent.click(button('Copy: Command'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(command));
+  });
+
+  it('copies exactly the entry of the Antigravity route', async () => {
+    render(<Setup env={STAGING} />);
+    fireEvent.click(button('Gemini'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Antigravity' }));
+    await screen.findByLabelText('Entry');
+    fireEvent.click(button('Copy: Entry'));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(writeText.mock.calls[0]![0])).toEqual({
+      mcpServers: { 'my-home-staging': { serverUrl: STAGING.address } },
+    });
+  });
+
+  it('tells Copilot users to ask their administration, and others what to look for', () => {
+    render(<Setup env={STAGING} />);
+    fireEvent.click(button('Microsoft 365 Copilot'));
+    expect(screen.getByText('Only through your IT administration.')).toBeInTheDocument();
+    expect(screen.getByText('Streamable HTTP')).toBeInTheDocument();
+    expect(
+      screen.getByText('OAuth with Dynamic Client Registration, no client secret'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('home:read')).toBeInTheDocument();
+    expect(screen.getByLabelText('Address')).toHaveTextContent(STAGING.address);
+    fireEvent.click(button('← All providers'));
+    fireEvent.click(button('Other providers'));
+    expect(screen.getByText('my-home speaks MCP, an open standard.')).toBeInTheDocument();
+    expect(screen.getByText(/Authorization: Bearer <key>/)).toBeInTheDocument();
+    expect(screen.getByText(/it cannot connect yet/)).toBeInTheDocument();
+  });
+});
+
+describe('the consent page', () => {
+  it('shows who asks, warns about an unknown host, and allows with the chosen scopes and lifetime', async () => {
+    const api = stubConsent();
+    const leave = vi.fn();
+    render(<Consent env={STAGING} search="?request=request-1" api={api} leave={leave} />);
+    expect(
+      await screen.findByRole('heading', { name: 'Grant access to my-home (staging)' }),
+    ).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('request-1', expect.anything());
+    expect(screen.getByText('Fixture client')).toBeInTheDocument();
+    expect(screen.getByText('Stated by the program, not verified')).toBeInTheDocument();
+    expect(screen.getByText('client.test')).toBeInTheDocument();
+    expect(screen.getByText(/A program can call itself anything/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Answers from the home go to the AI provider you use.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Read the home' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('combobox', { name: 'For how long' })).toHaveValue('30d');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'For how long' }), {
+      target: { value: '7d' },
+    });
+    fireEvent.click(button('Allow'));
+    await waitFor(() =>
+      expect(leave).toHaveBeenCalledWith('https://client.test/callback?code=abc'),
+    );
+    expect(api.answer).toHaveBeenCalledWith({
+      requestId: 'request-1',
+      decision: 'allow',
+      scopes: ['home:read'],
+      expiresIn: '7d',
+    });
+  });
+
+  it('cannot allow while no scope is ticked, or a date is asked for and not given', async () => {
+    const api = stubConsent();
+    render(<Consent env={PRODUCTION} search="?request=request-1" api={api} leave={vi.fn()} />);
+    await screen.findByRole('heading', { name: 'Grant access to my-home' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Read the home' }));
+    expect(button('Allow')).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button('Allow'));
+    expect(api.answer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Read the home' }));
+    expect(button('Allow')).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.change(screen.getByRole('combobox', { name: 'For how long' }), {
+      target: { value: 'date' },
+    });
+    expect(button('Allow')).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '2027-03-01' } });
+    fireEvent.click(button('Allow'));
+    await waitFor(() => expect(api.answer).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(api.answer).mock.calls[0]![0]).toMatchObject({
+      decision: 'allow',
+      expiresAt: new Date('2027-03-01T23:59:59').toISOString(),
+    });
+  });
+
+  it('denies, and does not warn about a known host', async () => {
+    const api = stubConsent({
+      get: vi.fn(async () =>
+        pending({
+          redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+          redirectHost: 'claude.ai',
+        }),
+      ),
+      answer: vi.fn(async () => ({ redirectTo: 'https://claude.ai/cb?error=access_denied' })),
+    });
+    const leave = vi.fn();
+    render(<Consent env={STAGING} search="?request=request-1" api={api} leave={leave} />);
+    await screen.findByText('claude.ai');
+    expect(screen.queryByText(/A program can call itself anything/)).not.toBeInTheDocument();
+    fireEvent.click(button('Deny'));
+    await waitFor(() =>
+      expect(leave).toHaveBeenCalledWith('https://claude.ai/cb?error=access_denied'),
+    );
+    expect(api.answer).toHaveBeenCalledWith({ requestId: 'request-1', decision: 'deny' });
+  });
+
+  it.each([
+    ['?error=redirect-uri', 'The return address is not one the program registered.'],
+    ['?error=pkce', 'The program did not send a PKCE challenge with the method S256.'],
+    [
+      '?error=client-unreachable',
+      "The client's description cannot be reached at the given address.",
+    ],
+    ['?error=something-new', 'The request is not valid.'],
+    ['', 'There is no request to answer.'],
+  ])(
+    'shows the reason of a rejected request (%s) and that nothing was granted',
+    (search, reason) => {
+      const api = stubConsent();
+      render(<Consent env={STAGING} search={search} api={api} leave={vi.fn()} />);
+      const alert = within(screen.getByRole('alert'));
+      expect(alert.getByText(reason)).toBeInTheDocument();
+      expect(alert.getByText('Nothing was granted.')).toBeInTheDocument();
+      expect(api.get).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('says a request has expired, and a refused answer that nothing was granted', async () => {
+    const gone = new ApiRequestError('GET failed', 404, {
+      statusCode: 404,
+      error: 'Not Found',
+      message: 'This request has expired or was answered already',
+      kind: 'gone',
+    });
+    const first = render(
+      <Consent
+        env={STAGING}
+        search="?request=old"
+        api={stubConsent({ get: vi.fn(async () => Promise.reject(gone)) })}
+        leave={vi.fn()}
+      />,
+    );
+    expect(
+      await screen.findByText('The request has expired or was answered already.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nothing was granted.')).toBeInTheDocument();
+    first.unmount();
+
+    const leave = vi.fn();
+    const refused = new ApiRequestError('POST /api/oauth/consent failed: Forbidden', 403, {});
+    render(
+      <Consent
+        env={STAGING}
+        search="?request=request-1"
+        api={stubConsent({ answer: vi.fn(async () => Promise.reject(refused)) })}
+        leave={leave}
+      />,
+    );
+    await screen.findByText('Fixture client');
+    fireEvent.click(button('Allow'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Forbidden Nothing was granted\./);
+    expect(leave).not.toHaveBeenCalled();
+    expect(button('Allow')).toHaveAttribute('aria-disabled', 'false');
+  });
+});
+
+describe('the AI access tab', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('lists every grant with who granted it, its scopes, expiry, last access and state', async () => {
+    const used = new Date(Date.now() - 4 * 60_000).toISOString();
+    const api = stubApi({
+      list: vi.fn(async () => ({
+        items: [
+          grant({ lastAccessAt: used, lastTool: 'get_home' }),
+          grant({
+            id: '10000000-0000-4000-8000-000000000002',
+            kind: 'key',
+            name: 'mcp.sh',
+            client: null,
+            keyPrefix: 'mhk_AbCd',
+            grantedBy: { username: 'nntin-bot', actor: 'agent' },
+            mine: false,
+            expiresAt: null,
+            state: 'revoked',
+          }),
+        ],
+      })),
+    });
+    render(<AccessTab api={api} />);
+    const rows = await screen.findAllByRole('row');
+    expect(rows).toHaveLength(3);
+    const connection = within(rows[1]!);
+    expect(connection.getByText('Connection')).toBeInTheDocument();
+    expect(connection.getByText('Claude')).toBeInTheDocument();
+    expect(connection.getByText('Stated by the program, not verified')).toBeInTheDocument();
+    expect(connection.getByText(/the-owner \(owner\)/)).toBeInTheDocument();
+    expect(connection.getByText('· you')).toBeInTheDocument();
+    expect(connection.getByText('Read the home')).toBeInTheDocument();
+    expect(connection.getByText('4 min ago · get_home')).toBeInTheDocument();
+    expect(connection.getByText('active')).toBeInTheDocument();
+    const key = within(rows[2]!);
+    expect(key.getByText('Access key')).toBeInTheDocument();
+    expect(key.getByText('mhk_AbCd…')).toBeInTheDocument();
+    expect(key.getByText(/nntin-bot \(agent\)/)).toBeInTheDocument();
+    expect(key.getByText('never')).toBeInTheDocument();
+    expect(key.getByText('not yet')).toBeInTheDocument();
+    expect(key.getByText('revoked')).toBeInTheDocument();
+    expect(key.queryByText('· you')).not.toBeInTheDocument();
+  });
+
+  it('asks before it revokes, says what that means, and reads the list again', async () => {
+    const grants = vi
+      .fn<AccessApi['list']>()
+      .mockResolvedValueOnce({ items: [grant()] })
+      .mockResolvedValue({ items: [grant({ state: 'revoked' })] });
+    const api = stubApi({ list: grants });
+    render(<AccessTab api={api} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Revoke Claude' }));
+    expect(api.revoke).not.toHaveBeenCalled();
+    const asked = within(screen.getByRole('group', { name: 'Revoke Claude?' }));
+    expect(
+      asked.getByText(
+        'The AI can no longer reach this environment. To reconnect, connect again with sign-in and permission.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(asked.getByRole('button', { name: 'Keep' }));
+    expect(screen.queryByRole('group', { name: 'Revoke Claude?' })).not.toBeInTheDocument();
+    fireEvent.click(button('Revoke Claude'));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Revoke Claude?' })).getByRole('button', {
+        name: 'Revoke',
+      }),
+    );
+    await waitFor(() => expect(api.revoke).toHaveBeenCalledWith(grant().id));
+    expect(await screen.findByRole('button', { name: 'Delete Claude' })).toBeInTheDocument();
+    expect(grants).toHaveBeenCalledTimes(2);
+    fireEvent.click(button('Delete Claude'));
+    await waitFor(() => expect(api.remove).toHaveBeenCalledWith(grant().id));
+  });
+
+  it('creates a key with a name, a scope and an expiry, and shows it once', async () => {
+    const api = stubApi();
+    render(<AccessTab api={api} />);
+    expect(
+      await screen.findByText('Nothing is connected, and there is no key.'),
+    ).toBeInTheDocument();
+    expect(button('Create key')).toHaveAttribute('aria-disabled', 'true');
+    const name = screen.getByRole('textbox', { name: 'Name of the key' });
+    fireEvent.input(name, { target: { value: 'Laptop' } });
+    await waitFor(() => expect(button('Create key')).toHaveAttribute('aria-disabled', 'false'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Read the home' }));
+    expect(screen.getByText('Choose at least one.')).toBeInTheDocument();
+    expect(button('Create key')).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Read the home' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Expires' }), {
+      target: { value: 'never' },
+    });
+    fireEvent.click(button('Create key'));
+    await waitFor(() =>
+      expect(api.createKey).toHaveBeenCalledWith({
+        name: 'Laptop',
+        scopes: ['home:read'],
+        expiresIn: 'never',
+      }),
+    );
+    const stored = await screen.findByText(/store it now: it will not be shown again/);
+    const made = within(stored.closest('[role=status]') as HTMLElement);
+    expect(made.getByLabelText('Access key')).toHaveTextContent('mhk_the-key-shown-once');
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+  });
+
+  it('offers a key the lifetimes of the design', async () => {
+    render(<AccessTab api={stubApi()} />);
+    const select = await screen.findByRole('combobox', { name: 'Expires' });
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Never', '1 day', '7 days', '30 days', '90 days', 'Until a date']);
+  });
+
+  it('says how long ago an access was', () => {
+    const now = Date.parse('2026-12-01T12:00:00Z');
+    expect(ago('2026-12-01T11:59:50Z', now)).toBe('just now');
+    expect(ago('2026-12-01T11:48:00Z', now)).toBe('12 min ago');
+    expect(ago('2026-12-01T07:00:00Z', now)).toBe('5 h ago');
+    expect(ago('2026-11-25T12:00:00Z', now)).toBe('6 days ago');
+  });
+});
+
+describe('the Connect AI button of the Tools panel', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const answering = (status: number, body: unknown) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(body), { status })),
+    );
+
+  it('names the state: not connected, connected, or idle for over 10 minutes', () => {
+    expect(accessLabel({ connections: 0, lastAccessAt: null, recent: false })).toBe(
+      'Connect AI, not connected',
+    );
+    expect(
+      accessLabel({ connections: 2, lastAccessAt: '2026-12-01T10:00:00Z', recent: true }),
+    ).toBe('Connect AI, 2 connected');
+    expect(accessLabel({ connections: 1, lastAccessAt: null, recent: false })).toBe(
+      'Connect AI, 1 connected, no access for over 10 minutes',
+    );
+  });
+
+  it('links to the connect page with the number of active connections', async () => {
+    answering(200, { connections: 2, lastAccessAt: null, recent: false });
+    render(<ConnectAiButton />);
+    const link = await screen.findByRole('link', {
+      name: 'Connect AI, 2 connected, no access for over 10 minutes',
+    });
+    expect(link).toHaveAttribute('href', '/connect');
+    expect(link.querySelector('sakuga-badge')).toHaveAttribute('count', '2');
+    expect(fetch).toHaveBeenCalledWith('/api/access/status', expect.anything());
+  });
+
+  it('is not there where MCP is off', async () => {
+    answering(404, { statusCode: 404, error: 'Not Found', message: 'Route not found' });
+    const { container } = render(<ConnectAiButton />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+});

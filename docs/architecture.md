@@ -32,7 +32,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 11    | `overlay`                                                           | the viewer's HUD                                                                                                                                             |
 | 12    | `scene`                                                             | composes the 3D view                                                                                                                                         |
 | 13    | `views`                                                             | the named views (lazy)                                                                                                                                       |
-| 14    | `render-mode`, `catalog-page`, `hud-measure`                        | lazy pages and render mode                                                                                                                                   |
+| 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`        | lazy pages and render mode                                                                                                                                   |
 | 15    | `piece-page`                                                        | lazy                                                                                                                                                         |
 | 16    | `(root)`                                                            | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                                                                          |
 
@@ -75,13 +75,15 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `catalog-page/CatalogPage`   | `App.tsx`               |
 | `hud-measure/hud-measure`    | `scene/Scene.tsx`       |
 | `piece-page/PiecePage`       | `App.tsx`               |
+| `connect-page/ConnectPage`   | `App.tsx`               |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`, `@my-home/shared/access`).
+(`@my-home/shared/finish-listing`, `@my-home/shared/access`). What the main chunk does read of such a module gets
+an entry of its own again: the Tools badge reads `@my-home/shared/access-status`, not the whole of `access`.
 
 ## The rules
 
@@ -90,8 +92,8 @@ bundler keeps a module where its first importer is. It goes in a module behind a
 1. **No relative import leaves its package.** A test file may read `data/homes/` and
    `packages/shared/test-fixtures/`, nothing else. A file beside `src` in the same package (`bundle-budget.json`)
    is inside.
-2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access` and
-   `@my-home/shared/finish-listing`. The apps never import each other.
+2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access`,
+   `@my-home/shared/access-status` and `@my-home/shared/finish-listing`. The apps never import each other.
 3. **No production file imports a test file** (`*.test.ts`, `src/test/`, `test-setup.ts`, a package's `test/`).
 
 And for the production files of `src` (test files are held to rules 1 to 3 only: the catalogue's tests use

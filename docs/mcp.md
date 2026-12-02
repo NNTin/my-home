@@ -116,6 +116,30 @@ Conventions:
 - `list_openings` covers the openings in the house's walls. Roof windows, outbuilding openings and gates are
   not listed, but count as uses of their catalogue type.
 
+## Connect AI, in the app
+
+The Tools panel has **Connect AI** (`apps/web/src/overlay/ConnectAi.tsx`). It reads `GET /api/access/status`: its
+badge is the number of the caller's active connections, grey when none was used for over 10 minutes. Where MCP is
+off the status answers 404 and the button is not there.
+
+It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `ConnectPage`):
+
+- **Connect**: "Which provider would you like to connect?", five cards (Claude, ChatGPT, Gemini, Microsoft 365
+  Copilot, other providers), then numbered steps with the stepper, Back, Next and Done. Claude and Gemini have two
+  routes each. Every address, command and entry is built from the page's own origin; the server is named
+  `my-home` on production and `my-home-staging` on staging, so both can be connected side by side. The last step
+  shows a sample conversation and where to say that it does not work.
+- **AI access**: every grant of the environment (kind, name, who granted, scopes, created, expires, last access
+  and tool, state), **Revoke** (asks first) and **Delete**, and **Create access key** (name, scopes, expiry); the
+  key is shown once.
+- **`/connect/allow?request=<id>`**, the consent page of the authorization flow: the program's name ("Stated by
+  the program, not verified"), where it returns to, a warning when that host is not a known one, the scopes as
+  checkboxes, the lifetime, **Deny** and **Allow**. A rejected request (`?error=<reason>`) shows its reason and
+  "Nothing was granted."
+
+The labels of the providers' own screens are the design's, read from another guide on 2026-12-01; the clients
+change them, so a step that no longer matches is a fix to `apps/web/src/connect-page/providers.ts`.
+
 ## Never exposed
 
 Photos (no bytes, no thumbnails, no links), anything that narrows down where the house is (sensor readings,
@@ -144,6 +168,8 @@ or removed field, a changed meaning and a renamed tool are new tools.
 | `apps/api/src/routes/oauth.ts`  | the authorization server; `client-document.ts` is the guarded fetch     |
 | `apps/api/src/routes/access.ts` | grants, keys, status                                                    |
 | `apps/api/src/mcp`              | `route.ts`, `server.ts`, `registry.ts` and `tools/`, one file per tool  |
+| `apps/web/src/connect-page`     | the Connect tab, the AI access tab, the consent page (lazy)             |
+| `packages/sakuga-vfx/stepper`   | the stepper of the guided setup                                         |
 
 A tool is a declaration and one call (`defineTool`): its name, title, description, scope, input, output and
 `run`. To add one, add its file, list it in `apps/api/src/mcp/tools/index.ts`, and refresh the golden.

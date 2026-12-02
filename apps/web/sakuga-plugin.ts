@@ -24,6 +24,7 @@ export const HUD_ELEMENTS = [
   'map',
   'pad',
   'shutter',
+  'stepper',
 ] as const;
 
 const CORE_START = '// >>> sakuga core';

@@ -10,6 +10,7 @@ import { SkToggle } from '../hud/SkToggle';
 import { EffectsSwitch } from './QualityControl';
 import { stageStatusText, type StageStatus } from './StageTools';
 import { hint, useBindings } from '../keys/bindings';
+import { ConnectAiButton } from './ConnectAi';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { ToolsHelp } from './ToolsHelp';
 
@@ -84,6 +85,7 @@ export function ToolsMenu({
         <SkButton size="compact" variant="secondary" href={href({ page: 'catalog' }, keptQuery())}>
           <HudIcon name="catalogue" /> Catalogue
         </SkButton>
+        <ConnectAiButton />
         <SkButton size="compact" variant="secondary" onClick={onFurniture}>
           <HudIcon name="furniture" /> Furniture controls
         </SkButton>
