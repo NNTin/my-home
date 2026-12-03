@@ -54,7 +54,13 @@ export const mcpRoutes =
       const host = readHostPage();
       return config.renderUrl === undefined || host === undefined
         ? undefined
-        : createRenderer({ url: config.renderUrl, viewer: html, host });
+        : createRenderer({
+            url: config.renderUrl,
+            viewer: html,
+            host,
+            failed: (why) =>
+              app.log.warn({ render: why }, 'The render service did not answer a picture'),
+          });
     };
     const renderer = viewer === undefined ? undefined : (deps.renderer ?? rendered)(viewer);
     const registry = createRegistry([

@@ -166,8 +166,9 @@ seed). A rollback deploys the older commit's seed too (§ Roll back production).
 The CI job **`staging-checks`** runs the browser checks in headless Chromium, the long ones in shards on several
 runners (below). For a pull request it runs them on the pull request's preview (`CHECK_ENV=preview`, next
 section); after a tag or a dispatch is deployed to staging, on staging. The checks and their counting are the
-same on both; the table names them as on staging. After a push to `main` one check runs on staging, in the
-job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate.
+same on both; the table names them as on staging. After a push to `main` two checks run on staging, in the
+job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate, and
+`mcp-app`, whose 3D pictures staging's own render service draws on staging's own machine.
 
 | Check         | Runs                                                 | Passes when                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -336,7 +337,8 @@ including the runner hosting kind. Each pull request keeps its own preview and r
   after the cluster is up (22 minutes) and fails when they need longer: the slowest check is then made faster
   or split into more shards (§ Changing the shards), never given more time.
 - **What differs from staging:** the edge is the stand-in, not Authentik (so `staging-after-merge` asks the
-  real one after the merge); the database is new and holds no photo, no generated image and no history; the
+  real one after the merge); the runner is faster than staging's machine (so the same job takes the 3D
+  pictures there); the database is new and holds no photo, no generated image and no history; the
   cluster is one kind node. The api runs as environment `staging`.
 - **Data:** only what git has. Nothing comes from staging or production.
 - **What it needs** (the owner, once): the repository secret `CLOUDFLARE_API_TOKEN`, an API token with

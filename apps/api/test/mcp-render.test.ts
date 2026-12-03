@@ -1,9 +1,9 @@
 import type { Captured, CaptureRequest, ViewerCamera, ViewerScene } from '@my-home/shared/viewer';
 import sharp from 'sharp';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { MAX_IMAGE_BYTES, Unavailable, type ToolDescriptor } from '../src/mcp/registry';
-import { createRenderer } from '../src/mcp/render';
+import { createRenderer, NOT_NOW, STARTING } from '../src/mcp/render';
 import { RENDER_TOOLS, TOOLS } from '../src/mcp/tools';
 import { PICTURE_URI } from '../src/mcp/viewer';
 import { CapturedPlan, CapturedViews } from '../src/read/shapes';
@@ -15,7 +15,6 @@ const FRIDGE = 'souterrain-fridge-freezer-1';
 const VIEWER = '<!doctype html><html><head><title>my-home viewer</title></head></html>';
 const HOST = '<!doctype html><html><head><title>host</title></head></html>';
 const CAMERA: ViewerCamera = { position: [1.234, 2.5, 3.456], target: [0, 1, 0], fov: 42.25 };
-const NOT_NOW = 'The pictures are not available right now: try again in a moment';
 
 async function jpeg(width: number, height: number, noisy = false): Promise<string> {
   const raw = Buffer.alloc(width * height * 3, 120);
@@ -32,6 +31,7 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
   let clock = new Date('2026-12-01T10:00:00.000Z');
   let asked: { scene: ViewerScene; shots: CaptureRequest[] }[] = [];
   let fails: Error | undefined;
+  let warmed: ViewerScene[] = [];
   let noisy = false;
   const { rpc, call } = speaker(
     () => ctx,
@@ -68,6 +68,7 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
         renderer: (viewer) => {
           expect(viewer).toBe(VIEWER);
           return {
+            warm: (scene) => void warmed.push(scene),
             async shots(scene, shots) {
               asked.push({ scene, shots });
               if (fails) throw fails;
@@ -92,6 +93,7 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
   beforeEach(() => {
     clock = new Date(clock.getTime() + 3_600_000);
     asked = [];
+    warmed = [];
     fails = undefined;
     noisy = false;
   });
@@ -272,6 +274,25 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
     expect((await call('capture_top_down')).isError).toBeUndefined();
   });
 
+  it('warms the render service with the scene when the viewer loads it, the same scene a capture sends', async () => {
+    const scene = (await call('get_viewer_scene')).structuredContent;
+    expect(warmed).toEqual([scene]);
+    await views('capture_current_view');
+    expect(asked[0]!.scene).toEqual(warmed[0]);
+    expect(JSON.stringify(asked[0]!.scene)).toBe(JSON.stringify(warmed[0]));
+    await call('show_home');
+    await call('capture_top_down');
+    expect(warmed).toHaveLength(1);
+  });
+
+  it('says the view is starting when the render service says so', async () => {
+    fails = new Unavailable(STARTING);
+    expect(await failure('capture_current_view', {})).toEqual({
+      code: 'unavailable',
+      message: 'The 3D view is still starting: try again in half a minute',
+    });
+  });
+
   it('limits the 3D pictures to six a minute for a grant, and leaves the drawing its own limit', async () => {
     for (const name of [
       'capture_current_view',
@@ -315,51 +336,100 @@ describe('the client of the render service (createRenderer)', () => {
   };
   const answering = (status: number, body: unknown) => {
     const sent: { url: string; body: unknown; signal: unknown }[] = [];
+    const said: string[] = [];
     const renderer = createRenderer({
       url: 'http://render:8080',
       viewer: VIEWER,
       host: HOST,
+      failed: (why) => void said.push(why),
       fetch: (async (url: string, init: RequestInit) => {
         sent.push({ url, body: JSON.parse(init.body as string), signal: init.signal });
         return new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
       }) as typeof fetch,
     });
-    return { sent, renderer };
+    return { sent, said, renderer };
   };
 
   it('posts the viewer, the host page, the scene and the shots, and answers the pictures', async () => {
-    const { sent, renderer } = answering(200, { images: [picture] });
+    const { sent, said, renderer } = answering(200, { images: [picture] });
     expect(await renderer.shots(scene, shots)).toEqual([picture]);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.url).toBe('http://render:8080/render');
     expect(sent[0]!.body).toEqual({ viewer: VIEWER, host: HOST, scene, shots });
     expect(sent[0]!.signal).toBeInstanceOf(AbortSignal);
+    expect(said).toEqual([]);
   });
 
-  it('is unavailable on an error status, another count, another shape or no JSON', async () => {
-    for (const [status, body] of [
-      [502, { error: 'the viewer did not answer' }],
-      [200, { images: [] }],
-      [200, { images: [picture, picture] }],
-      [200, { images: [{ ...picture, mimeType: 'image/png' }] }],
-      [200, { images: [picture], more: 1 }],
-      [200, 'not json'],
+  it('is unavailable on an error status, another count, another shape or no JSON, and says why to the log', async () => {
+    for (const [status, body, why] of [
+      [
+        502,
+        { kind: 'view', message: 'The view drew no scene' },
+        'render: HTTP 502 view: The view drew no scene',
+      ],
+      [504, { kind: 'timeout' }, 'render: HTTP 504 timeout'],
+      [500, 'not json', 'render: Unexpected'],
+      [200, { images: [] }, 'render: an answer that is no list of pictures'],
+      [200, { images: [picture, picture] }, 'render: an answer'],
+      [200, { images: [{ ...picture, mimeType: 'image/png' }] }, 'render: an answer'],
+      [200, { images: [picture], more: 1 }, 'render: an answer'],
+      [200, 'not json', 'render: Unexpected'],
     ] as const) {
-      const { renderer } = answering(status, body);
+      const { renderer, said } = answering(status, body);
       await expect(renderer.shots(scene, shots), JSON.stringify(body)).rejects.toThrow(
         new Unavailable(NOT_NOW),
       );
+      expect(said).toHaveLength(1);
+      expect(said[0], JSON.stringify(body)).toContain(why);
     }
   });
 
+  it('says the view is still starting when the service answers that, with another sentence', async () => {
+    const { renderer, said } = answering(503, {
+      kind: 'starting',
+      message: 'The view is still starting',
+    });
+    await expect(renderer.shots(scene, shots)).rejects.toThrow(new Unavailable(STARTING));
+    expect(STARTING).not.toBe(NOT_NOW);
+    expect(said).toEqual(['render: HTTP 503 starting: The view is still starting']);
+    const busy = answering(503, { kind: 'busy', message: 'Too many captures are waiting' });
+    await expect(busy.renderer.shots(scene, shots)).rejects.toThrow(new Unavailable(NOT_NOW));
+  });
+
+  it('warms the service with the viewer, the host page and the scene, and never fails the caller', async () => {
+    const { sent, said, renderer } = answering(202, { status: 'warming' });
+    expect(renderer.warm(scene)).toBeUndefined();
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      url: 'http://render:8080/warm',
+      body: { viewer: VIEWER, host: HOST, scene },
+    });
+    expect(said).toEqual([]);
+    const busy = answering(503, { kind: 'busy' });
+    busy.renderer.warm(scene);
+    await vi.waitFor(() => expect(busy.said).toEqual(['warm: HTTP 503']));
+    const down: string[] = [];
+    createRenderer({
+      url: 'http://render:8080',
+      viewer: VIEWER,
+      host: HOST,
+      failed: (why) => void down.push(why),
+      fetch: (() => Promise.reject(new TypeError('fetch failed'))) as typeof fetch,
+    }).warm(scene);
+    await vi.waitFor(() => expect(down).toEqual(['warm: fetch failed']));
+  });
+
   it('is unavailable when the service cannot be reached', async () => {
+    const said: string[] = [];
     const renderer = createRenderer({
       url: 'http://render:8080',
       viewer: VIEWER,
       host: HOST,
+      failed: (why) => void said.push(why),
       fetch: (() => Promise.reject(new TypeError('fetch failed'))) as typeof fetch,
     });
     await expect(renderer.shots(scene, shots)).rejects.toThrow(Unavailable);
+    expect(said).toEqual(['render: fetch failed']);
   });
 });
 

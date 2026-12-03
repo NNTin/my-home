@@ -150,3 +150,24 @@ test('a capture whose caller left while it waited is not drawn', { timeout: 10_0
   await waitingFor(0);
   assert.equal(captures, 1);
 });
+
+test('POST /warm starts the view and answers at once; a view that is starting answers 503', async () => {
+  const warmed = [];
+  const { post, logged } = await serving(
+    async () => {
+      throw new RenderProblem('starting', 'The view is still starting');
+    },
+    { warm: (view) => void warmed.push(view) },
+  );
+  const view = { viewer: body.viewer, host: body.host, scene: body.scene };
+  const warm = await post(body, '/warm');
+  assert.deepEqual([warm.status, await warm.json()], [202, { status: 'warming' }]);
+  assert.deepEqual(warmed, [view]);
+  assert.equal((await post({ ...view, viewer: 'no page' }, '/warm')).status, 400);
+  const starting = await post(body);
+  assert.deepEqual(
+    [starting.status, await starting.json()],
+    [503, { kind: 'starting', message: 'The view is still starting' }],
+  );
+  assert.deepEqual(logged, []);
+});

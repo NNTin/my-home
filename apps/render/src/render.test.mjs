@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import { capture, mount } from './page.mjs';
-import { checkedRequest, createCapturer, createQueue, LIMITS, RenderProblem } from './render.mjs';
+import {
+  checkedRequest,
+  checkedView,
+  createCapturer,
+  createQueue,
+  LIMITS,
+  RenderProblem,
+} from './render.mjs';
 
 const VIEWER = '<!doctype html><html><head></head><body></body></html>';
 const HOST = 'export function mountHost() {}';
@@ -15,7 +22,12 @@ const request = (shots = [shot()]) => ({
 });
 const pictureOf = ({ width, height }) => ({ mimeType: 'image/jpeg', data: 'AAAA', width, height });
 
-function standInBrowser({ phase = 'ready', hangs = false, says = [] } = {}) {
+function standInBrowser({
+  phase = 'ready',
+  opens = Promise.resolve(),
+  stuck = false,
+  says = [],
+} = {}) {
   const seen = { contexts: 0, closedContexts: 0, closed: 0, mounted: [], options: [] };
   const browser = new EventEmitter();
   browser.newContext = async (options) => {
@@ -25,7 +37,7 @@ function standInBrowser({ phase = 'ready', hangs = false, says = [] } = {}) {
     const locator = {
       locator: () => locator,
       and: () => locator,
-      waitFor: () => (hangs ? new Promise(() => {}) : Promise.resolve()),
+      waitFor: () => opens,
       getAttribute: async () => phase,
       innerText: async () => 'This viewer is outdated\nRefresh the app',
     };
@@ -38,6 +50,7 @@ function standInBrowser({ phase = 'ready', hangs = false, says = [] } = {}) {
       evaluate: async (run, argument) => {
         if (run === mount) return void seen.mounted.push(argument);
         assert.equal(run, capture);
+        if (stuck) return new Promise(() => {});
         for (const text of says) listeners.console({ type: () => 'error', text: () => text });
         return pictureOf(argument);
       },
@@ -81,6 +94,21 @@ test('a request needs the viewer, the host page, a scene and one to four shots o
       JSON.stringify(body)?.slice(0, 80),
     );
   }
+});
+
+test('a warm-up needs the viewer, the host page and a scene, and no shot', () => {
+  const view = { viewer: VIEWER, host: HOST, scene: { contract: 1 } };
+  assert.deepEqual(checkedView({ ...view, more: 1 }), view);
+  assert.deepEqual(checkedView(request()), view);
+  for (const body of [
+    null,
+    { ...view, viewer: 'no page' },
+    { ...view, host: '' },
+    { ...view, scene: null },
+  ]) {
+    assert.throws(() => checkedView(body), problem('invalid'));
+  }
+  assert.ok(LIMITS.openMs > LIMITS.waitMs && LIMITS.waitMs > LIMITS.timeoutMs);
 });
 
 test('the queue runs one capture at a time, in order, and goes on after a failure', async () => {
@@ -179,7 +207,7 @@ test('a view that shows a problem, logs an error or asks the network fails the c
 });
 
 test('a capture over its time fails, closes the browser and the next one starts a new browser', async () => {
-  const stuck = standInBrowser({ hangs: true });
+  const stuck = standInBrowser({ stuck: true });
   const fine = standInBrowser();
   const browsers = [stuck.browser, fine.browser];
   const capturer = createCapturer({ launch: async () => browsers.shift(), timeoutMs: 20 });
@@ -187,6 +215,81 @@ test('a capture over its time fails, closes the browser and the next one starts 
   assert.equal(stuck.seen.closed, 1);
   assert.equal((await capturer.shots(request())).length, 1);
   assert.equal(browsers.length, 0);
+  await capturer.close();
+});
+
+test('a view that is slow to open says it is starting, goes on opening, and the next call finds it open', async () => {
+  let open;
+  const slow = standInBrowser({ opens: new Promise((resolve) => (open = resolve)) });
+  let launched = 0;
+  const capturer = createCapturer({
+    launch: async () => (launched += 1) && slow.browser,
+    waitMs: 20,
+  });
+  await assert.rejects(
+    capturer.shots(request()),
+    (error) => problem('starting')(error) && error.message === 'The view is still starting',
+  );
+  await assert.rejects(capturer.shots(request()), problem('starting'));
+  assert.deepEqual(
+    [launched, slow.seen.contexts, slow.seen.closedContexts, slow.seen.closed],
+    [1, 1, 0, 0],
+  );
+  open();
+  assert.deepEqual(await capturer.shots(request()), [pictureOf(shot())]);
+  assert.deepEqual([launched, slow.seen.contexts, slow.seen.closed], [1, 1, 0]);
+  await capturer.close();
+});
+
+test('a view that never opens is given up after its own, longer time, with its browser', async () => {
+  const never = standInBrowser({ opens: new Promise(() => {}) });
+  const fine = standInBrowser();
+  const browsers = [never.browser, fine.browser];
+  const capturer = createCapturer({
+    launch: async () => browsers.shift(),
+    waitMs: 500,
+    openMs: 30,
+  });
+  await assert.rejects(
+    capturer.shots(request()),
+    (error) => problem('timeout')(error) && /did not open within/.test(error.message),
+  );
+  assert.equal(never.seen.closed, 1);
+  assert.equal((await capturer.shots(request())).length, 1);
+  await capturer.close();
+});
+
+test('a warm-up opens the view without a picture, and the capture that follows uses it', async () => {
+  let open;
+  const { browser, seen } = standInBrowser({ opens: new Promise((resolve) => (open = resolve)) });
+  let launched = 0;
+  const capturer = createCapturer({ launch: async () => (launched += 1) && browser });
+  assert.equal(capturer.warm(request()), undefined);
+  capturer.warm(request());
+  const taking = capturer.shots(request());
+  open();
+  assert.equal((await taking).length, 1);
+  assert.deepEqual(
+    [launched, seen.contexts, seen.mounted.length, seen.closedContexts],
+    [1, 1, 1, 0],
+  );
+  capturer.warm({ ...request(), scene: { contract: 1, moved: true } });
+  assert.equal(
+    (await capturer.shots({ ...request(), scene: { contract: 1, moved: true } })).length,
+    1,
+  );
+  assert.deepEqual([launched, seen.contexts, seen.closedContexts], [1, 2, 1]);
+  await capturer.close();
+});
+
+test('a warm-up of a view that shows a problem leaves nothing behind', async () => {
+  const outdated = standInBrowser({ phase: 'problem' });
+  const capturer = createCapturer({ launch: async () => outdated.browser });
+  capturer.warm(request());
+  await new Promise((resolve) => setImmediate(resolve));
+  await assert.rejects(capturer.shots(request()), problem('view'));
+  assert.equal(outdated.seen.closed, 0);
+  await capturer.close();
 });
 
 test('a browser that does not start, or that went away, is started again', async () => {

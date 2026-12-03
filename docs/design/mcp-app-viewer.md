@@ -685,7 +685,7 @@ its crashes stay away from the api.
   after every call). With software rendering the first frame of a page is the costly part: the shaders are
   compiled and the scene is built. So the service keeps the browser, and the page as long as the next call
   brings the same viewer and the same scene, and a further picture only moves the camera. Another viewer
-  or scene gets a new page in a new browser context. After five minutes without a call it closes the
+  or scene gets a new page in a new browser context. After thirty minutes without a call it closes the
   browser: at rest it holds none. A capture over its time, or a failure that is not the view's own report,
   closes the browser at once. What it holds meanwhile is the scene of § 6 in the page's memory, in a pod
   that reaches nothing; nothing is written.
@@ -713,16 +713,26 @@ its crashes stay away from the api.
   policy is in the project's chart, rendered only with the render service: it selects the render pod, lets
   in the api's pods and lets nothing out. It is the chart's one policy; the namespace's own rules stay
   where they are, outside this repository.
-- **One capture at a time,** three more may wait, and a call ends after 20 seconds.
+- **One capture at a time,** three more may wait.
+- **Three times, not one** (found on staging, where no picture ever came). The first plan gave a call 20
+  seconds for everything and closed the browser when they were over. Opening the view takes 7 seconds on a
+  GitHub runner and 21 to 23 on staging's machine held to two processors, so there every call was cold, ran
+  out of time by a second, threw its warm-up away with the browser, and left the next call as cold. Now the
+  view has 90 seconds to open and goes on opening when a call stops waiting; a call waits 50 seconds for it
+  and then answers that the view is still starting; each picture has 20 seconds of its own, so four angles
+  are not one budget. The api warms the service when a viewer loads its scene, and the page is kept for
+  thirty minutes.
 - **Cost:** an image with a headless browser, a limit of 2 processors and 1.5 GiB of memory. The aim is one
   image within 8 seconds and four within 15. First measured in CI's image smoke, on a GitHub runner with
   software rendering: the first picture after a start 6.7 s, one more 1.2 s, four angles 3.7 s, each picture
-  20 to 28 kB. If staging misses the aims by much, the fallback is option A for the three 3D tools.
+  20 to 28 kB. On staging's machine, held to two processors as the pod is: the first picture 21 to 23 s, one
+  more 3.3 to 3.6 s, four angles 15 s. The aims hold for a warm view there, and not for a cold one.
 - **Settings:** `RENDER_URL` in the api (chart: `render.enabled`, per environment). Without it the three 3D
   tools and the plan's `render` style are not listed, and the drawing still works.
 - **Where the times are measured:** CI's image smoke calls each 3D tool through the real render image and
   writes the times into the run's summary, and the check `mcp-app` does the same on the preview and on
-  staging and fails over the aims (the first picture within 20 s, one more within 8 s, four within 15 s).
+  staging after every merge, and fails over the service's limits (the first picture within 60 s, one more
+  within 20 s, four within 60 s). The preview alone had hidden staging's cold start: its runners are faster.
 - **The drawing needs a font** for its labels, and the api's base image has none: the api image gets
   `fontconfig` and DejaVu (a free font), and the `docker` job checks that the font is found and that the
   labelled plan differs from the plain one. The staging check counts the pixels the labels add.

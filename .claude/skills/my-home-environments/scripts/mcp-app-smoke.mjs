@@ -71,9 +71,9 @@ const browser = await launch();
 const MAX_IMAGE_BYTES = 300_000;
 const CAPTURE_MS = 5000;
 const ANSWER_BYTES = 1_000_000;
-const FIRST_RENDER_MS = 20_000;
-const RENDER_MS = 8000;
-const ANGLES_MS = 15_000;
+const FIRST_RENDER_MS = 60_000;
+const RENDER_MS = 20_000;
+const ANGLES_MS = 60_000;
 const measure = async (page, data, mimeType = 'image/png') => {
   const read = async (url, spreadOf) => {
     const image = new Image();
