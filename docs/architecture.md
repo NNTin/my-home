@@ -16,25 +16,25 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `apps/web`
 
-| Layer | Folders                                                                 | What is there                                                                                                                                                |
-| ----- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0     | `scope`, `published`                                                    | the one owner of "is this still wanted": scopes, timers, latest wins (`docs/scope.md`); the states the app publishes for a test (`docs/published-states.md`) |
-| 1     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `storage`     | leaves: vectors and plan maths, the api client, the addresses, a write to the browser's storage that may fail                                                |
-| 2     | `save`                                                                  | the one way to save from the page: the queue, the retry, what a failure means (`docs/userdata.md`)                                                           |
-| 3     | `hud`                                                                   | the Sakuga wrappers                                                                                                                                          |
-| 4     | `catalog`                                                               | the piece modules                                                                                                                                            |
-| 5     | `builder`                                                               | home model to draw list                                                                                                                                      |
-| 6     | `editor`                                                                | the furniture editor's maths                                                                                                                                 |
-| 7     | `finishes`, `lighting`                                                  | materials and textures; lamps and the light rig                                                                                                              |
-| 8     | `placements`, `editMode`, `quality`, `compass`, `measure`               |                                                                                                                                                              |
-| 9     | `photos`                                                                |                                                                                                                                                              |
-| 10    | `walk`                                                                  |                                                                                                                                                              |
-| 11    | `overlay`                                                               | the viewer's HUD                                                                                                                                             |
-| 12    | `scene`                                                                 | composes the 3D view                                                                                                                                         |
-| 13    | `views`                                                                 | the named views (lazy)                                                                                                                                       |
-| 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`, `mcp-app` | lazy pages and render mode; the MCP App's viewer, a page of its own                                                                                          |
-| 15    | `piece-page`                                                            | lazy                                                                                                                                                         |
-| 16    | `(root)`                                                                | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                                                                          |
+| Layer | Folders                                                                                    | What is there                                                                                                                                                |
+| ----- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | `scope`, `published`                                                                       | the one owner of "is this still wanted": scopes, timers, latest wins (`docs/scope.md`); the states the app publishes for a test (`docs/published-states.md`) |
+| 1     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `storage`, `native`              | leaves: vectors and plan maths, the api client, the addresses, a write to the browser's storage that may fail, the page's end of the Android app's channel   |
+| 2     | `save`                                                                                     | the one way to save from the page: the queue, the retry, what a failure means (`docs/userdata.md`)                                                           |
+| 3     | `hud`                                                                                      | the Sakuga wrappers                                                                                                                                          |
+| 4     | `catalog`                                                                                  | the piece modules                                                                                                                                            |
+| 5     | `builder`                                                                                  | home model to draw list                                                                                                                                      |
+| 6     | `editor`                                                                                   | the furniture editor's maths                                                                                                                                 |
+| 7     | `finishes`, `lighting`                                                                     | materials and textures; lamps and the light rig                                                                                                              |
+| 8     | `placements`, `editMode`, `quality`, `compass`, `measure`                                  |                                                                                                                                                              |
+| 9     | `photos`                                                                                   |                                                                                                                                                              |
+| 10    | `walk`                                                                                     |                                                                                                                                                              |
+| 11    | `overlay`                                                                                  | the viewer's HUD                                                                                                                                             |
+| 12    | `scene`                                                                                    | composes the 3D view                                                                                                                                         |
+| 13    | `views`                                                                                    | the named views (lazy)                                                                                                                                       |
+| 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`, `mcp-app`, `android-measure` | lazy pages and render mode; the MCP App's viewer, a page of its own; the Android measurement page                                                            |
+| 15    | `piece-page`                                                                               | lazy                                                                                                                                                         |
+| 16    | `(root)`                                                                                   | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                                                                          |
 
 ### `apps/api`
 
@@ -52,13 +52,13 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `packages/shared`
 
-| Layer | Folders              | What is there                                                            |
-| ----- | -------------------- | ------------------------------------------------------------------------ |
-| 0     | `finishes`, `access` | the finish library; the scopes of an AI's access (the entry `./access`)  |
-| 1     | `catalog`            | the catalogue types                                                      |
-| 2     | `model`              | the home model, the seed, the api's shapes                               |
-| 3     | `viewer`             | the scene the MCP App's viewer loads (the entry `./viewer`)              |
-| 4     | `(root)`             | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others) |
+| Layer | Folders                         | What is there                                                                                                                            |
+| ----- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | `finishes`, `access`, `android` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`) |
+| 1     | `catalog`                       | the catalogue types                                                                                                                      |
+| 2     | `model`                         | the home model, the seed, the api's shapes                                                                                               |
+| 3     | `viewer`                        | the scene the MCP App's viewer loads (the entry `./viewer`)                                                                              |
+| 4     | `(root)`                        | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                 |
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
 
@@ -74,17 +74,18 @@ no `package.json`, and no import to or from a package of this repository.
 These modules are loaded with `import()`, and each is the entry of a chunk of its own (`docs/views.md`,
 `docs/render-mode.md`, `docs/catalog.md`, `docs/hud.md`):
 
-| Entry                        | Loaded by               |
-| ---------------------------- | ----------------------- |
-| `beautiful/render-beautiful` | `scene/Frame.tsx`       |
-| `views/render-views`         | `Viewer.tsx`            |
-| `render-mode/render-path`    | `views/RenderMode.tsx`  |
-| `render-mode/render-denoise` | `render-mode/tracer.ts` |
-| `catalog-page/CatalogPage`   | `App.tsx`               |
-| `hud-measure/hud-measure`    | `scene/Scene.tsx`       |
-| `piece-page/PiecePage`       | `App.tsx`               |
-| `connect-page/ConnectPage`   | `App.tsx`               |
-| `mcp-app/main`               | `mcp-app.html`          |
+| Entry                             | Loaded by               |
+| --------------------------------- | ----------------------- |
+| `beautiful/render-beautiful`      | `scene/Frame.tsx`       |
+| `views/render-views`              | `Viewer.tsx`            |
+| `render-mode/render-path`         | `views/RenderMode.tsx`  |
+| `render-mode/render-denoise`      | `render-mode/tracer.ts` |
+| `catalog-page/CatalogPage`        | `App.tsx`               |
+| `hud-measure/hud-measure`         | `scene/Scene.tsx`       |
+| `piece-page/PiecePage`            | `App.tsx`               |
+| `connect-page/ConnectPage`        | `App.tsx`               |
+| `mcp-app/main`                    | `mcp-app.html`          |
+| `android-measure/android-measure` | `App.tsx`               |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.
@@ -95,7 +96,7 @@ that the same rules hold for it: nothing of the main chunk imports it, and it ma
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`). What the main chunk does read of such a module gets
+(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`). What the main chunk does read of such a module gets
 an entry of its own again: the Tools badge reads `@my-home/shared/access-status`, not the whole of `access`.
 
 ## The rules
@@ -106,7 +107,7 @@ an entry of its own again: the Tools badge reads `@my-home/shared/access-status`
    `packages/shared/test-fixtures/`, nothing else. A file beside `src` in the same package (`bundle-budget.json`)
    is inside.
 2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access`,
-   `@my-home/shared/access-status`, `@my-home/shared/finish-listing` and `@my-home/shared/viewer`. The apps
+   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing` and `@my-home/shared/viewer`. The apps
    never import each other.
 3. **No production file imports a test file** (`*.test.ts`, `src/test/`, `test-setup.ts`, a package's `test/`).
 

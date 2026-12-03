@@ -1,0 +1,273 @@
+import {
+  AppInfo,
+  CaptureList,
+  EchoResult,
+  PreparedOperation,
+  Thermal,
+  type FeasibilityCapture,
+} from '@my-home/shared/android';
+import { LiveResponse } from '@my-home/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PROBE_PATH } from '../api/session';
+import { SkButton } from '../hud/SkButton';
+import { stopLoading } from '../loading/loading';
+import { nativePort } from '../native/port';
+import { chunkLoaded } from '../published/states';
+import { useDocumentTitle } from '../routing';
+import { createScope, inScope } from '../scope/scope';
+import { NativeFailure, nativeClient } from './client';
+import { androidReport, type Echo, type MeasureData, type Probe, type XrResult } from './report';
+import { measureXr } from './xr';
+import './android-measure.css';
+
+chunkLoaded('android-measure');
+
+const ECHO_BYTES = [1024, 16 * 1024, 96 * 1024, 128 * 1024];
+const ECHO_RUNS = 5;
+
+const failure = (error: unknown) =>
+  error instanceof NativeFailure
+    ? `${error.code}: ${error.message}`
+    : error instanceof Error
+      ? error.message
+      : String(error);
+
+const clock = () => new Date().toISOString().slice(11, 19);
+
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function commitOfThePage(): Promise<string | undefined> {
+  try {
+    const live = LiveResponse.safeParse(await (await fetch('/api/health/live')).json());
+    return live.success ? (live.data.commit ?? undefined) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export default function AndroidMeasurePage() {
+  useDocumentTitle('Android measurement');
+  const scope = useMemo(() => createScope(), []);
+  const app = useMemo(() => nativeClient(nativePort, scope), [scope]);
+  const overlay = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState<string>();
+  const [copied, setCopied] = useState(false);
+  const [launchUrl, setLaunchUrl] = useState<string>();
+  const [state, setState] = useState(nativePort.state());
+  const [commit, setCommit] = useState<string>();
+  const [info, setInfo] = useState<AppInfo>();
+  const [channelError, setChannelError] = useState<string>();
+  const [echoes, setEchoes] = useState<Echo[]>([]);
+  const [checks, setChecks] = useState<{ at: string; outcome: string }[]>([]);
+  const [thermal, setThermal] = useState<string>();
+  const [prepare, setPrepare] = useState<MeasureData['prepare']>();
+  const [captures, setCaptures] = useState<FeasibilityCapture[]>();
+  const [probes, setProbes] = useState<Probe[]>([]);
+  const [xr, setXr] = useState<XrResult>();
+
+  useEffect(() => {
+    stopLoading();
+    const unsubscribe = nativePort.onChange(() => setState(nativePort.state()));
+    const reading = inScope(async (own) => {
+      const found = await commitOfThePage();
+      if (!own.ended) setCommit(found);
+    });
+    return () => {
+      reading();
+      unsubscribe();
+      scope.end();
+    };
+  }, [scope]);
+
+  const doing = async (what: string, run: () => Promise<void>) => {
+    setBusy(what);
+    try {
+      await run();
+    } finally {
+      setBusy(undefined);
+      setState(nativePort.state());
+    }
+  };
+
+  const readApp = () =>
+    doing('Asking the app…', async () => {
+      try {
+        setInfo(await app.request('app.info', {}, AppInfo));
+        setThermal((await app.request('device.thermal', {}, Thermal)).status);
+        setCaptures((await app.request('captures.list', {}, CaptureList)).captures);
+        setChannelError(undefined);
+      } catch (error) {
+        setChannelError(failure(error));
+      }
+    });
+
+  const roundTrips = () =>
+    doing('Measuring round trips…', async () => {
+      const measured: Echo[] = [];
+      for (const bytes of ECHO_BYTES) {
+        const payload = 'A'.repeat(bytes);
+        const expected = await sha256(payload);
+        const echo: Echo = { bytes, ms: [], intact: true };
+        for (let run = 0; run < ECHO_RUNS; run++) {
+          const from = performance.now();
+          try {
+            const answer = await app.request('measure.echo', { payload }, EchoResult, 10_000);
+            echo.ms.push(performance.now() - from);
+            if (answer.length !== bytes || answer.sha256 !== expected) echo.intact = false;
+          } catch {
+            echo.intact = false;
+            break;
+          }
+        }
+        measured.push(echo);
+        setEchoes([...measured]);
+      }
+    });
+
+  const checkChannel = () =>
+    doing('Checking the channel…', async () => {
+      const from = performance.now();
+      let outcome: string;
+      try {
+        await app.request('app.info', {}, AppInfo, 3000);
+        outcome = `answered in ${(performance.now() - from).toFixed(1)} ms`;
+      } catch (error) {
+        outcome = `no answer (${failure(error)}); state ${nativePort.state()}`;
+      }
+      setChecks((all) => [...all, { at: clock(), outcome }]);
+    });
+
+  const prepareCamera = () =>
+    doing('Preparing the camera…', async () => {
+      const from = performance.now();
+      try {
+        const prepared = await app.request(
+          'operations.prepare',
+          { kind: 'capture' },
+          PreparedOperation,
+        );
+        setPrepare({ ms: performance.now() - from });
+        setLaunchUrl(prepared.launchUrl);
+      } catch (error) {
+        setPrepare({ error: failure(error) });
+        setLaunchUrl(undefined);
+      }
+    });
+
+  const probe = () =>
+    doing('Asking the API…', async () => {
+      const what = `GET ${PROBE_PATH}, redirect manual`;
+      try {
+        const response = await fetch(PROBE_PATH, { redirect: 'manual', cache: 'no-store' });
+        setProbes((all) => [...all, { what, type: response.type, status: response.status }]);
+      } catch (error) {
+        setProbes((all) => [...all, { what, type: `failed: ${failure(error)}`, status: -1 }]);
+      }
+    });
+
+  const startXr = async () => {
+    if (!overlay.current || !end.current) return;
+    setBusy('In AR…');
+    try {
+      setXr(await measureXr(overlay.current, end.current, scope));
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  const report = androidReport({
+    when: new Date().toISOString(),
+    userAgent: navigator.userAgent,
+    origin: window.location.origin,
+    commit,
+    standalone: window.matchMedia('(display-mode: standalone)').matches,
+    channel: { state, arrival: nativePort.arrival(), error: channelError },
+    info,
+    echoes,
+    checks,
+    thermal,
+    prepare,
+    captures,
+    probes,
+    xr,
+  });
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(report);
+    setCopied(true);
+    scope.after(2000, () => setCopied(false));
+  };
+
+  const native = state === 'bound' || state === 'binding' || state === 'lost';
+
+  return (
+    <main className="android-measure">
+      <h1>Android measurement</h1>
+      <p>
+        Channel: <strong>{state}</strong>
+        {busy ? ` · ${busy}` : ''}
+      </p>
+
+      <h2>1. The app</h2>
+      <div className="actions">
+        <SkButton variant="primary" disabled={!native || !!busy} onClick={() => void readApp()}>
+          Read the app
+        </SkButton>
+        <SkButton disabled={!native || !!busy} onClick={() => void roundTrips()}>
+          Round trips
+        </SkButton>
+        <SkButton disabled={!native || !!busy} onClick={() => void checkChannel()}>
+          Check the channel
+        </SkButton>
+      </div>
+
+      <h2>2. The native camera</h2>
+      <p>Prepare, open the camera within a minute, take one photo, close it, then read the app.</p>
+      <div className="actions">
+        <SkButton disabled={!native || !!busy} onClick={() => void prepareCamera()}>
+          Prepare
+        </SkButton>
+        {launchUrl && (
+          <SkButton variant="primary" href={launchUrl} onClick={() => setLaunchUrl(undefined)}>
+            Open the camera
+          </SkButton>
+        )}
+      </div>
+
+      <h2>3. Sign-in</h2>
+      <p>Once signed in, and once more after signing out in another tab.</p>
+      <div className="actions">
+        <SkButton disabled={!!busy} onClick={() => void probe()}>
+          Ask the API
+        </SkButton>
+      </div>
+
+      <h2>4. AR</h2>
+      <p>Look around for a few seconds, tap the note twice, then End.</p>
+      <div className="actions">
+        <SkButton variant="primary" disabled={!!busy} onClick={() => void startXr()}>
+          Start AR
+        </SkButton>
+      </div>
+
+      <h2>Result</h2>
+      <textarea readOnly value={report} aria-label="Measurement as Markdown" />
+      <div className="actions">
+        <SkButton variant="primary" onClick={() => void copy()}>
+          {copied ? 'Copied' : 'Copy'}
+        </SkButton>
+      </div>
+
+      <div className="android-measure-overlay" ref={overlay}>
+        <p>Camera with a Sakuga overlay. Tap here twice.</p>
+        <div ref={end}>
+          <SkButton variant="primary">End</SkButton>
+        </div>
+      </div>
+    </main>
+  );
+}

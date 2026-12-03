@@ -1,0 +1,67 @@
+.android-measure {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: max(12px, env(safe-area-inset-top)) 14px 24px;
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  font:
+    500 15px/1.45 system-ui,
+    sans-serif;
+}
+.android-measure h1 {
+  margin: 0 0 8px;
+  font:
+    italic 800 20px/1.2 system-ui,
+    sans-serif;
+}
+.android-measure h2 {
+  margin: 18px 0 6px;
+  font:
+    800 16px/1.2 system-ui,
+    sans-serif;
+}
+.android-measure p {
+  margin: 6px 0;
+}
+.android-measure .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0;
+}
+.android-measure textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 260px;
+  border: var(--sk-bw) solid var(--sk-ink);
+  border-radius: var(--sk-r, 15px);
+  padding: 10px;
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+}
+.android-measure-overlay {
+  display: none;
+}
+.android-measure-overlay:xr-overlay {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+  background: transparent;
+}
+.android-measure-overlay p {
+  margin: 0;
+  padding: 8px 12px;
+  border: var(--sk-bw) solid var(--sk-ink);
+  border-radius: var(--sk-r, 15px);
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  font:
+    600 15px/1.35 system-ui,
+    sans-serif;
+}

@@ -4,6 +4,7 @@ import {
   apkProblems,
   fingerprintOf,
   flavourTask,
+  githubChecksum,
   keyFiles,
   loadApps,
   plan,
@@ -67,6 +68,9 @@ describe('the two apps', () => {
     const plain = copy();
     plain.staging.origin = 'http://home-staging.nntin.xyz';
     assert.throws(() => validApps(plain), /origin/);
+    const scheme = copy();
+    scheme.staging.intentScheme = 'https';
+    assert.throws(() => validApps(scheme), /intentScheme/);
   });
 
   it("states each app's package and key, and nothing of the other's", () => {
@@ -156,11 +160,21 @@ describe('the check of a built APK', () => {
 
   it('reports another host or start address', () => {
     assert.deepEqual(problems({ manifest: manifest('home.nntin.xyz') }), [
+      'the manifest verifies no host',
       'the manifest names the host home.nntin.xyz, not home-staging.nntin.xyz',
     ]);
     assert.deepEqual(problems({ manifest: manifest(undefined, 'https://example.org/') }), [
       'the manifest does not start at https://home-staging.nntin.xyz/',
       'the manifest names the address https://example.org/',
+    ]);
+    assert.deepEqual(
+      problems({
+        manifest: `${manifest()}\n${manifest('capture').replace('"https"', '"myhome-staging"').replace('(Raw: "https")', '')}`,
+      }),
+      [],
+    );
+    assert.deepEqual(problems({ manifest: manifest().replace('="https"', '="http"') }), [
+      'the manifest names the scheme http',
     ]);
     assert.deepEqual(problems({ manifest: '' }), [
       'the manifest verifies no host',
@@ -170,7 +184,13 @@ describe('the check of a built APK', () => {
 
   it('finds a credential in the bytes of an APK', () => {
     assert.deepEqual(secretsIn('classes.dex xyz.nntin.myhome https://home.nntin.xyz'), []);
-    assert.deepEqual(secretsIn(`a ${'ghp_'}${'a1'.repeat(18)} b`), ['a GitHub token']);
+    const entropy = 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5';
+    const token = `${'ghp_'}${entropy}${githubChecksum(entropy)}`;
+    assert.equal(token.length, 40);
+    assert.deepEqual(secretsIn(`a ${token} b`), ['a GitHub token']);
+    assert.deepEqual(secretsIn(`\u0000${token.slice(0, 20)}${token}\u00ff`), ['a GitHub token']);
+    assert.deepEqual(secretsIn(`a ${'ghp_'}${'a1'.repeat(18)} b`), []);
+    assert.equal(githubChecksum('123456789'), '3jZRME');
     assert.deepEqual(secretsIn(`-----BEGIN ${'PRIVATE'} KEY-----`), ['a private key']);
   });
 });

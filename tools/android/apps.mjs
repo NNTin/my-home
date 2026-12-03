@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 export const ENVIRONMENTS = ['production', 'staging'];
 export const ALLOWED_PERMISSIONS = ['android.permission.CAMERA', 'android.permission.VIBRATE'];
 export const MIN_SDK = 35;
+export const CAMERA_HOST = 'capture';
 
 const FINGERPRINT = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 const APPLICATION_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/;
@@ -14,15 +15,16 @@ export const validApps = (apps) => {
   if (names.join() !== ENVIRONMENTS.join())
     throw new Error(`apps.json names ${names.join(', ')}, not ${ENVIRONMENTS.join(', ')}`);
   for (const name of names) {
-    const { applicationId, origin, certificateSha256, ...rest } = apps[name];
+    const { applicationId, origin, intentScheme, certificateSha256, ...rest } = apps[name];
     if (Object.keys(rest).length > 0)
       throw new Error(`${name}: unknown ${Object.keys(rest).join(', ')}`);
     if (!APPLICATION_ID.test(applicationId ?? '')) throw new Error(`${name}: applicationId`);
     if (new URL(origin).origin !== origin || !origin.startsWith('https://'))
       throw new Error(`${name}: origin`);
+    if (!/^myhome(?:-[a-z]+)?$/.test(intentScheme ?? '')) throw new Error(`${name}: intentScheme`);
     if (!FINGERPRINT.test(certificateSha256 ?? '')) throw new Error(`${name}: certificateSha256`);
   }
-  for (const key of ['applicationId', 'origin', 'certificateSha256'])
+  for (const key of ['applicationId', 'origin', 'intentScheme', 'certificateSha256'])
     if (new Set(names.map((name) => apps[name][key])).size !== names.length)
       throw new Error(`two environments share one ${key}`);
   return apps;
@@ -97,9 +99,13 @@ export const apkProblems = ({ badging, manifest, app, versionName, versionCode }
     if (!allowed.has(match[1])) problems.push(`the permission ${match[1]} is not allowed`);
   const host = new URL(app.origin).host;
   const hosts = attribute(manifest, 'host');
-  if (hosts.length === 0) problems.push('the manifest verifies no host');
+  if (!hosts.includes(host)) problems.push('the manifest verifies no host');
   for (const found of hosts)
-    if (found !== host) problems.push(`the manifest names the host ${found}, not ${host}`);
+    if (found !== host && found !== CAMERA_HOST)
+      problems.push(`the manifest names the host ${found}, not ${host}`);
+  for (const scheme of attribute(manifest, 'scheme'))
+    if (scheme !== 'https' && scheme !== app.intentScheme)
+      problems.push(`the manifest names the scheme ${scheme}`);
   const urls = attribute(manifest, 'value').filter((value) =>
     /^[a-z][a-z0-9+.-]*:\/\//i.test(value),
   );
@@ -110,14 +116,42 @@ export const apkProblems = ({ badging, manifest, app, versionName, versionCode }
   return problems;
 };
 
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+export const githubChecksum = (entropy) => {
+  let crc = 0xffffffff;
+  for (let i = 0; i < entropy.length; i++)
+    crc = CRC_TABLE[(crc ^ entropy.charCodeAt(i)) & 0xff] ^ (crc >>> 8);
+  let rest = (crc ^ 0xffffffff) >>> 0;
+  let out = '';
+  while (rest > 0) {
+    out = BASE62[rest % 62] + out;
+    rest = Math.floor(rest / 62);
+  }
+  return out.padStart(6, '0');
+};
+
+const githubToken = (content) =>
+  [...content.matchAll(/gh[pousr]_(?=([A-Za-z0-9]{30})([A-Za-z0-9]{6}))/g)].some(
+    (match) => githubChecksum(match[1]) === match[2],
+  ) || /github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}/.test(content);
+
 const SECRETS = [
-  ['a GitHub token', /gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,}/],
-  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
-  ['a JSON web token', /eyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/],
+  ['a GitHub token', githubToken],
+  ['a private key', (content) => /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(content)],
+  [
+    'a JSON web token',
+    (content) => /eyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/.test(content),
+  ],
 ];
 
 export const secretsIn = (content) =>
-  SECRETS.filter(([, pattern]) => pattern.test(content)).map(([name]) => name);
+  SECRETS.filter(([, found]) => found(content)).map(([name]) => name);
 
 export const KEY_FILE =
   /\.(?:jks|keystore|p12|pfx)$|(?:^|\/)(?:keystore|signing|key|release)\.properties$/i;

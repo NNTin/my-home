@@ -2,11 +2,13 @@
   "production": {
     "applicationId": "xyz.nntin.myhome",
     "origin": "https://home.nntin.xyz",
+    "intentScheme": "myhome",
     "certificateSha256": "58:A5:71:7F:CD:6F:89:3A:55:0E:05:F5:02:54:1B:6E:45:B5:A1:2C:7A:2E:73:77:EF:24:6C:62:AF:F5:98:C8"
   },
   "staging": {
     "applicationId": "xyz.nntin.myhome.staging",
     "origin": "https://home-staging.nntin.xyz",
+    "intentScheme": "myhome-staging",
     "certificateSha256": "38:DB:57:F6:B3:8C:F9:2E:F9:1A:BA:22:EB:23:23:E7:04:A8:D8:B0:C2:76:3B:EC:DB:A5:A6:CD:F2:AE:EF:5D"
   }
 }
