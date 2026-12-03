@@ -200,7 +200,14 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
               state.at = [f.x, f.z];
               state.since = now;
             }
-            return Math.hypot(f.x - x, f.z - z) >= far || now - state.since >= quietMs;
+            const done = Math.hypot(f.x - x, f.z - z) >= far || now - state.since >= quietMs;
+            if (done)
+              document
+                .querySelector('.joystick')
+                ?.dispatchEvent(
+                  new window.PointerEvent('pointercancel', { pointerId: 1, bubbles: true }),
+                );
+            return done;
           },
           [last.x, last.z, far, QUIET_MS],
         ),

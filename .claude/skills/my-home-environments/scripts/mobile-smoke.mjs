@@ -1379,13 +1379,14 @@ async function smoke(out, homeId) {
       const angle = (fraction * Math.PI) / 2;
       await touch('touchMove', cx + Math.sin(angle) * radius, cy - Math.cos(angle) * radius);
     }
-    await touch('touchEnd', 0, 0);
     const shown = (locator, state = 'visible') =>
       locator.waitFor({ state, timeout: TIMEOUT.REACTS }).then(
         () => true,
         () => false,
       );
     const scrubbed = await shown(clock.locator('[aria-label="Scene minute"][aria-valuenow="15"]'));
+    await touch('touchMove', cx + radius, cy);
+    await touch('touchEnd', 0, 0);
     const scrubbedTo = await clockField.inputValue();
     check(
       'the phone clock scrubs fifteen minutes with a quarter-turn',
@@ -1393,9 +1394,11 @@ async function smoke(out, homeId) {
       scrubbedTo,
     );
     await clock.getByRole('button', { name: 'Back to live' }).tap();
+    const backLive = await shown(page.getByRole('button', liveClock));
     check(
       'returning to live restores the home time',
-      await shown(page.getByRole('button', liveClock)),
+      backLive,
+      backLive ? '' : String(await page.locator('.scene-clock-trigger').getAttribute('aria-label')),
     );
     await page.keyboard.press('Escape');
     check('Escape closes the phone clock', await shown(clock, 'hidden'));
