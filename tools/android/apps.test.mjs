@@ -4,6 +4,7 @@ import {
   apkProblems,
   fingerprintOf,
   flavourTask,
+  githubChecksum,
   keyFiles,
   loadApps,
   plan,
@@ -183,7 +184,13 @@ describe('the check of a built APK', () => {
 
   it('finds a credential in the bytes of an APK', () => {
     assert.deepEqual(secretsIn('classes.dex xyz.nntin.myhome https://home.nntin.xyz'), []);
-    assert.deepEqual(secretsIn(`a ${'ghp_'}${'a1'.repeat(18)} b`), ['a GitHub token']);
+    const entropy = 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5';
+    const token = `${'ghp_'}${entropy}${githubChecksum(entropy)}`;
+    assert.equal(token.length, 40);
+    assert.deepEqual(secretsIn(`a ${token} b`), ['a GitHub token']);
+    assert.deepEqual(secretsIn(`\u0000${token.slice(0, 20)}${token}\u00ff`), ['a GitHub token']);
+    assert.deepEqual(secretsIn(`a ${'ghp_'}${'a1'.repeat(18)} b`), []);
+    assert.equal(githubChecksum('123456789'), '3jZRME');
     assert.deepEqual(secretsIn(`-----BEGIN ${'PRIVATE'} KEY-----`), ['a private key']);
   });
 });

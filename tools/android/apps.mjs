@@ -116,14 +116,42 @@ export const apkProblems = ({ badging, manifest, app, versionName, versionCode }
   return problems;
 };
 
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+export const githubChecksum = (entropy) => {
+  let crc = 0xffffffff;
+  for (let i = 0; i < entropy.length; i++)
+    crc = CRC_TABLE[(crc ^ entropy.charCodeAt(i)) & 0xff] ^ (crc >>> 8);
+  let rest = (crc ^ 0xffffffff) >>> 0;
+  let out = '';
+  while (rest > 0) {
+    out = BASE62[rest % 62] + out;
+    rest = Math.floor(rest / 62);
+  }
+  return out.padStart(6, '0');
+};
+
+const githubToken = (content) =>
+  [...content.matchAll(/gh[pousr]_(?=([A-Za-z0-9]{30})([A-Za-z0-9]{6}))/g)].some(
+    (match) => githubChecksum(match[1]) === match[2],
+  ) || /github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59}/.test(content);
+
 const SECRETS = [
-  ['a GitHub token', /gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,}/],
-  ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
-  ['a JSON web token', /eyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/],
+  ['a GitHub token', githubToken],
+  ['a private key', (content) => /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(content)],
+  [
+    'a JSON web token',
+    (content) => /eyJ[A-Za-z0-9_-]{16,}\.eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/.test(content),
+  ],
 ];
 
 export const secretsIn = (content) =>
-  SECRETS.filter(([, pattern]) => pattern.test(content)).map(([name]) => name);
+  SECRETS.filter(([, found]) => found(content)).map(([name]) => name);
 
 export const KEY_FILE =
   /\.(?:jks|keystore|p12|pfx)$|(?:^|\/)(?:keystore|signing|key|release)\.properties$/i;
