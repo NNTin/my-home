@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Camera</title>
+    <link rel="stylesheet" href="surface.css" />
+  </head>
+  <body data-surface="waiting">
+    <p id="status" role="status">Starting the camera</p>
+    <div id="controls" role="group" aria-label="Camera">
+      <sakuga-slider id="zoom" label="Zoom" min="0" max="100" value="0" hidden></sakuga-slider>
+      <sakuga-toggle id="torch" label="Light" hidden>Light</sakuga-toggle>
+      <button id="shutter" type="button" aria-label="Take photo" disabled>
+        <sakuga-shutter id="shutter-mark" aria-hidden="true"></sakuga-shutter>
+      </button>
+      <sakuga-button id="close" variant="secondary">Close</sakuga-button>
+    </div>
+    <script src="sakuga.js"></script>
+    <script src="surface.js"></script>
+  </body>
+</html>

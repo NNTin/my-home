@@ -13,6 +13,7 @@ const empty: MeasureData = {
   checks: [],
   thermal: undefined,
   binding: undefined,
+  surface: undefined,
   prepare: undefined,
   captures: undefined,
   probes: [],
@@ -22,7 +23,7 @@ const empty: MeasureData = {
 describe('the Android measurement report', () => {
   it('says "not measured" for everything that was not', () => {
     const report = androidReport(empty);
-    expect(report.match(/not measured/g)?.length).toBe(9);
+    expect(report.match(/not measured/g)?.length).toBe(10);
     expect(report).toContain('- state: `absent`');
     expect(report).toContain('- the port: none arrived');
   });
@@ -51,6 +52,7 @@ describe('the Android measurement report', () => {
       checks: [{ at: '10:01:00', outcome: 'answered in 4.0 ms' }],
       thermal: 'none',
       binding: 'bound for 300 s, signed by key staging-1',
+      surface: 'bundle 0123456789ab, protocol 1, in 420 ms',
       prepare: { ms: 3.2 },
       captures: [
         {

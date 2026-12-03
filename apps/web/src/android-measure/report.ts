@@ -52,6 +52,7 @@ export interface MeasureData {
   checks: { at: string; outcome: string }[];
   thermal: string | undefined;
   binding: string | undefined;
+  surface: string | undefined;
   prepare: { ms: number } | { error: string } | undefined;
   captures: FeasibilityCapture[] | undefined;
   probes: Probe[];
@@ -164,6 +165,7 @@ export function androidReport(data: MeasureData): string {
   lines.push(
     `- thermal status: ${data.thermal ?? NOT}`,
     `- binding to the signed-in principal: ${data.binding ?? NOT}`,
+    `- camera surface handed to the app: ${data.surface ?? NOT}`,
     '',
     '### Round trips',
     '',

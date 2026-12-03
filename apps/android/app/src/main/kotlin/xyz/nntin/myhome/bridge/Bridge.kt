@@ -26,6 +26,7 @@ class Bridge(
     private val session: Session,
     private val transfers: FileTransfers,
     private val drafts: Drafts,
+    private val surfaces: SurfaceBundles,
 ) {
     fun answer(text: String): String? {
         if (text.length > MAX_ENVELOPE_CHARS) return null
@@ -73,6 +74,8 @@ class Bridge(
             "captures.acknowledge" -> capturesAcknowledge(params)
             "captures.discard" -> captured(params, drafts::discard)
             "device.thermal" -> host.thermal()
+            "surfaces.prepare" -> surfacesPrepare(params)
+            "surfaces.current" -> surfaces.state()
             "session.challenge" -> session.challenge()
             "session.bind" -> sessionBind(params)
             "session.clear" -> session.clear()
@@ -208,6 +211,33 @@ class Bridge(
         return drafts.acknowledge(session.requirePrincipal(), captureId, receipt)
     }
 
+    private fun surfacesPrepare(params: JSONObject): JSONObject {
+        exactly(params, "manifest", "files")
+        val manifest = objectOf(params, "manifest")
+        val handles = objectOf(params, "files")
+        val principal = session.requirePrincipal()
+        val state =
+            surfaces.install(manifest) { name ->
+                val handle = handles.opt(name) as? String
+                if (handle == null || !UUID.matches(handle)) invalid("$name has no handle")
+                transfers.bytes(principal, handle, SurfaceBundles.MAX_BYTES)
+            }
+        handles.keys().forEach { name -> released(principal, handles.opt(name) as? String) }
+        return state
+    }
+
+    private fun released(
+        principal: String,
+        handle: String?,
+    ) {
+        if (handle == null || !UUID.matches(handle)) return
+        try {
+            transfers.release(principal, handle)
+        } catch (_: BridgeFailure) {
+            return
+        }
+    }
+
     private fun sessionBind(params: JSONObject): JSONObject {
         val context = only(params, "context") as? JSONObject ?: invalid("context is no object")
         return session.bind(context)
@@ -267,6 +297,8 @@ class Bridge(
                 "captures.acknowledge",
                 "captures.discard",
                 "device.thermal",
+                "surfaces.prepare",
+                "surfaces.current",
                 "session.challenge",
                 "session.bind",
                 "session.clear",

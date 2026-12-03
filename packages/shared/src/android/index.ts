@@ -28,6 +28,8 @@ export const NATIVE_METHODS = [
   'captures.acknowledge',
   'captures.discard',
   'device.thermal',
+  'surfaces.prepare',
+  'surfaces.current',
   'session.challenge',
   'session.bind',
   'session.clear',
@@ -368,3 +370,61 @@ export const CaptureAcknowledgeParams = z.strictObject({
   captureId: Uuid,
   receipt: CaptureReceipt,
 });
+
+export const SURFACE_PROTOCOL = 1;
+export const SURFACE_PATH = '/camera-surface/';
+export const MAX_SURFACE_BYTES = 4 * 1024 * 1024;
+export const MAX_SURFACE_FILES = 16;
+const SurfaceFileName = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,63}\.(?:html|css|js)$/);
+
+export const SurfaceFile = z.strictObject({
+  name: SurfaceFileName,
+  size: z.number().int().min(1).max(MAX_SURFACE_BYTES),
+  sha256: Sha256,
+});
+export type SurfaceFile = z.infer<typeof SurfaceFile>;
+
+export const SurfaceManifest = z
+  .strictObject({
+    surfaceProtocol: z.number().int().min(1).max(100),
+    bundle: Sha256,
+    entry: SurfaceFileName,
+    files: z.array(SurfaceFile).min(1).max(MAX_SURFACE_FILES),
+  })
+  .refine((manifest) => manifest.files.some((file) => file.name === manifest.entry), {
+    message: 'The entry is one of the files',
+    path: ['entry'],
+  })
+  .refine(
+    (manifest) => new Set(manifest.files.map((file) => file.name)).size === manifest.files.length,
+    { message: 'A file is listed once', path: ['files'] },
+  )
+  .refine(
+    (manifest) => manifest.files.reduce((sum, file) => sum + file.size, 0) <= MAX_SURFACE_BYTES,
+    { message: 'A surface is at most 4 MiB', path: ['files'] },
+  );
+export type SurfaceManifest = z.infer<typeof SurfaceManifest>;
+
+export const surfaceBundleText = (files: readonly SurfaceFile[]): string =>
+  [...files]
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .map((file) => `${file.name} ${file.size} ${file.sha256}\n`)
+    .join('');
+
+export const SurfacePrepareParams = z.strictObject({
+  manifest: SurfaceManifest,
+  files: z.record(SurfaceFileName, Uuid),
+});
+export const SurfaceState = z.strictObject({
+  bundle: Sha256.nullable(),
+  surfaceProtocol: z.number().int().min(1).max(100).nullable(),
+});
+export type SurfaceState = z.infer<typeof SurfaceState>;
+
+export const SURFACE_METHODS = [
+  'camera.capabilities',
+  'camera.capture',
+  'camera.zoom',
+  'camera.torch',
+  'camera.close',
+] as const;
