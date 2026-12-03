@@ -1,4 +1,6 @@
 {
   "production": {},
-  "staging": {}
+  "staging": {
+    "staging-1": "MCowBQYDK2VwAyEAtdIPEEVQONZ+dXj1nuK0S4cI/RWPw8lwoqXr36L1pi8="
+  }
 }

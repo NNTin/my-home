@@ -114,8 +114,9 @@ the signed fixture):
   nonce that is not the challenge is `not-authorized`; a late one is `expired-operation`.
 - **The accepted keys** are `apps/android/accepted-keys.json`: per environment, Ed25519 public
   keys (SPKI, base64) by key id. `pnpm lint` fails if an entry is anything but such a public key
-  or if two environments share one. Both lists are empty until the environment's key exists, and
-  an app with an empty list binds nothing. A key that cannot be read accepts nothing and never
+  or if two environments share one. Staging accepts `staging-1`, the key of the staging api; production's list is
+  empty until its key exists with the production release, and an app with an empty list binds
+  nothing. A key that cannot be read accepts nothing and never
   stops the app from starting.
 - The measurement page has a **Bind** step that runs the three steps above and prints the outcome,
   so the first device run with a staging key also shows that the phone verifies Ed25519.
