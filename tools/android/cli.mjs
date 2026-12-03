@@ -13,6 +13,7 @@ import {
   releaseSet,
   secretsIn,
   stampedValues,
+  validAcceptedKeys,
   statements,
 } from './apps.mjs';
 
@@ -70,7 +71,12 @@ const commands = {
     const found = keyFiles(run('git', ['ls-files', '-z']).split('\0'));
     if (found.length > 0)
       throw new Error(`a signing key never goes into git:\n  ${found.join('\n  ')}`);
-    return 'android: no keystore or signing property file in the tree.\n';
+    validAcceptedKeys(
+      JSON.parse(
+        readFileSync(new URL('../../apps/android/accepted-keys.json', import.meta.url), 'utf8'),
+      ),
+    );
+    return 'android: no keystore or signing property file in the tree; the accepted context keys are public keys.\n';
   },
   'stamp-chart': ([values, environment, digest]) => {
     writeFileSync(values, stampedValues(readFileSync(values, 'utf8'), { environment, digest }));

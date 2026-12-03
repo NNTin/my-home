@@ -96,7 +96,57 @@ asserts could be any text. So the api signs it:
   `packages/shared/test-fixtures/android/context.json` holds a signed context with its public key,
   for the app's verification tests.
 
-The app does not verify a context yet: that comes with the capture ledger.
+### The app's side: binding
+
+The app binds a principal only from a context it can verify (`Session`, with its unit tests on
+the signed fixture):
+
+1. `session.challenge` answers a 128-bit nonce, valid for a minute on the app's own monotonic
+   clock. A new challenge replaces the one before.
+2. The page fetches the context for that nonce and calls `session.bind` with it.
+3. The app accepts it only if its `keyId` names one of the flavour's accepted keys, the Ed25519
+   signature verifies over the canonical form (`CanonicalJson`, the same text the api signed), the
+   environment is the app's own, and the nonce is the outstanding challenge, which is then used
+   up. The binding ends `lifetimeSeconds` after the app received it; the phone's wall clock plays
+   no part. `session.clear` ends it at once.
+
+- An unsigned context is `unsupported`; another key, a changed context, another environment or a
+  nonce that is not the challenge is `not-authorized`; a late one is `expired-operation`.
+- **The accepted keys** are `apps/android/accepted-keys.json`: per environment, Ed25519 public
+  keys (SPKI, base64) by key id. `pnpm lint` fails if an entry is anything but such a public key
+  or if two environments share one. Both lists are empty until the environment's key exists, and
+  an app with an empty list binds nothing. A key that cannot be read accepts nothing and never
+  stops the app from starting.
+- The measurement page has a **Bind** step that runs the three steps above and prints the outcome,
+  so the first device run with a staging key also shows that the phone verifies Ed25519.
+
+### Files between the page and the app
+
+A photo never crosses the channel in one message. A bound page moves a file in chunks
+(`FileTransfers`, with its unit tests):
+
+| Method          | What it does                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| `files.begin`   | announces a file by size (at most 64 MiB) and SHA-256, and answers a handle                  |
+| `files.append`  | adds a chunk of at most 96 KiB (base64) at an offset, and answers how much the app now holds |
+| `files.commit`  | publishes the file only if it is complete and its SHA-256 is the announced one               |
+| `files.read`    | answers a chunk of a committed file                                                          |
+| `files.release` | deletes the file                                                                             |
+
+- A chunk sent again is accepted when it holds the same bytes and refused (`integrity-failed`)
+  when it does not; a chunk past what the app holds is refused. So a lost answer is repaired by
+  sending the chunk again.
+- A handle belongs to the principal that began it: another principal, or an unbound page, gets
+  `not-authorized`. A handle is an identifier, never a path.
+- The app keeps at most 256 MiB of files not yet committed and refuses a new one beyond that or
+  beyond the free space (`storage-full`).
+- In this part the list of open transfers lives in the app's memory: a transfer does not survive
+  the app's process, and the page begins it again. A file is reachable only through its handle,
+  so when the transfers start again they start from an empty directory: nothing an earlier
+  process left behind stays on the phone. The durable ledger of drafts builds on it.
+- The feasibility methods (`operations.prepare`, `captures.list`) still answer an unbound page:
+  they expose measurements only, and the device run must not depend on a key that does not exist
+  yet. They are bound with the drafts.
 
 ## Receipts: a write that is made once
 

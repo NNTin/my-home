@@ -4,11 +4,16 @@ import {
   AppInfo,
   CaptureList,
   EchoParams,
+  FileAppendParams,
+  FileBeginParams,
+  FileHandle,
+  FileReadParams,
   NATIVE_METHODS,
   NativeRequest,
   NativeResponse,
   PrepareParams,
   PreparedOperation,
+  SessionBindParams,
 } from './index';
 
 const fixtures = JSON.parse(
@@ -21,6 +26,12 @@ const fixtures = JSON.parse(
 const PARAMS: Record<string, { safeParse(value: unknown): { success: boolean } }> = {
   'measure.echo': EchoParams,
   'operations.prepare': PrepareParams,
+  'session.bind': SessionBindParams,
+  'files.begin': FileBeginParams,
+  'files.append': FileAppendParams,
+  'files.commit': FileHandle,
+  'files.read': FileReadParams,
+  'files.release': FileHandle,
 };
 
 const accepted = (value: unknown) => {

@@ -18,6 +18,14 @@ export const NATIVE_METHODS = [
   'operations.prepare',
   'captures.list',
   'device.thermal',
+  'session.challenge',
+  'session.bind',
+  'session.clear',
+  'files.begin',
+  'files.append',
+  'files.commit',
+  'files.read',
+  'files.release',
 ] as const;
 export const NativeMethod = z.enum(NATIVE_METHODS);
 export type NativeMethod = z.infer<typeof NativeMethod>;
@@ -259,3 +267,38 @@ export const CaptureReceiptLookup = lookup(CaptureReceipt);
 export type CaptureReceiptLookup = z.infer<typeof CaptureReceiptLookup>;
 export const PlacementCommandReceiptLookup = lookup(PlacementCommandReceipt);
 export type PlacementCommandReceiptLookup = z.infer<typeof PlacementCommandReceiptLookup>;
+
+export const MAX_CHUNK_BYTES = 96 * 1024;
+export const MAX_FILE_BYTES = 64 * 1024 * 1024;
+const Base64Chunk = z
+  .string()
+  .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)
+  .min(4)
+  .max(Math.ceil(MAX_CHUNK_BYTES / 3) * 4);
+const Offset = z.number().int().min(0).max(MAX_FILE_BYTES);
+
+export const SessionChallenge = z.strictObject({
+  nonce: Nonce,
+  expiresInMs: z.literal(PREPARED_OPERATION_MS),
+});
+export const SessionBindParams = z.strictObject({ context: AndroidContext });
+export const SessionState = z.strictObject({
+  bound: z.boolean(),
+  expiresInMs: z.number().int().positive().optional(),
+});
+export type SessionState = z.infer<typeof SessionState>;
+
+export const FileBeginParams = z.strictObject({
+  size: z.number().int().min(1).max(MAX_FILE_BYTES),
+  sha256: Sha256,
+});
+export const FileHandle = z.strictObject({ handle: Uuid });
+export const FileAppendParams = z.strictObject({ handle: Uuid, offset: Offset, data: Base64Chunk });
+export const FileAppended = z.strictObject({ received: Offset });
+export const FileCommitted = z.strictObject({ size: Offset });
+export const FileReadParams = z.strictObject({
+  handle: Uuid,
+  offset: Offset,
+  length: z.number().int().min(1).max(MAX_CHUNK_BYTES),
+});
+export const FileChunk = z.strictObject({ offset: Offset, data: Base64Chunk });

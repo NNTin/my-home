@@ -13,6 +13,7 @@ import {
   secretsIn,
   stampedValues,
   statements,
+  validAcceptedKeys,
   validApps,
 } from './apps.mjs';
 
@@ -307,5 +308,38 @@ describe('the releases a distribution image holds', () => {
       latestRedirect(release(5)),
       'return 302 /downloads/android/my-home-staging-0.0.5.apk;\n',
     );
+  });
+});
+
+describe('the context keys an app accepts', () => {
+  const key = `MCowBQYDK2VwAyEA${'A'.repeat(43)}=`;
+
+  it('are Ed25519 public keys by id, per environment, and may be none', () => {
+    assert.deepEqual(validAcceptedKeys({ production: {}, staging: {} }), {
+      production: {},
+      staging: {},
+    });
+    validAcceptedKeys({ production: {}, staging: { 'staging-1': key } });
+  });
+
+  it('are never a private key, another kind of key, or shared between environments', () => {
+    const pkcs8 = `MC4CAQAwBQYDK2VwBCIEI${'A'.repeat(42)}=`;
+    assert.throws(
+      () => validAcceptedKeys({ production: {}, staging: { k: pkcs8 } }),
+      /no Ed25519 public key/,
+    );
+    assert.throws(
+      () => validAcceptedKeys({ production: {}, staging: { k: 'AAAA' } }),
+      /no Ed25519 public key/,
+    );
+    assert.throws(
+      () => validAcceptedKeys({ production: {}, staging: { 'Bad Id': key } }),
+      /no key id/,
+    );
+    assert.throws(
+      () => validAcceptedKeys({ production: { p: key }, staging: { s: key } }),
+      /other environment/,
+    );
+    assert.throws(() => validAcceptedKeys({ staging: {} }), /names/);
   });
 });

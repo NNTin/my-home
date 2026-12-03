@@ -51,6 +51,7 @@ export interface MeasureData {
   echoes: Echo[];
   checks: { at: string; outcome: string }[];
   thermal: string | undefined;
+  binding: string | undefined;
   prepare: { ms: number } | { error: string } | undefined;
   captures: FeasibilityCapture[] | undefined;
   probes: Probe[];
@@ -160,7 +161,13 @@ export function androidReport(data: MeasureData): string {
       `- methods: ${info.methods.join(', ')}`,
     );
   else lines.push(`- app: ${NOT}`);
-  lines.push(`- thermal status: ${data.thermal ?? NOT}`, '', '### Round trips', '');
+  lines.push(
+    `- thermal status: ${data.thermal ?? NOT}`,
+    `- binding to the signed-in principal: ${data.binding ?? NOT}`,
+    '',
+    '### Round trips',
+    '',
+  );
   if (data.echoes.length === 0) lines.push(`- ${NOT}`);
   else {
     lines.push(

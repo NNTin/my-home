@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.nio.file.Files
 
 class BridgeTest {
     private val fixtures = JSONObject(File("../../../packages/shared/test-fixtures/android/bridge.json").readText())
@@ -27,7 +28,9 @@ class BridgeTest {
             override fun thermal() = JSONObject().put("status", "none")
         }
 
-    private val bridge = Bridge(host)
+    private val session = Session("staging", emptyMap(), { 0L }) { "0123456789abcdef0123456789abcdef" }
+    private val transfers = FileTransfers(Files.createTempDirectory("bridge").toFile()) { "unused" }
+    private val bridge = Bridge(host, session, transfers)
 
     private fun answered(request: Any): JSONObject = JSONObject(bridge.answer(request.toString())!!)
 
@@ -95,6 +98,30 @@ class BridgeTest {
                 "package=xyz.nntin.myhome.staging;end",
             Rules.launchUrl("0123456789abcdef0123456789abcdef", "myhome-staging", "xyz.nntin.myhome.staging"),
         )
+    }
+
+    @Test
+    fun aFileMethodNeedsABoundPrincipal() {
+        val id = "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e21"
+        val page = "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a"
+        val request =
+            JSONObject()
+                .put("protocol", 1)
+                .put("id", id)
+                .put("pageInstanceId", page)
+                .put("method", "files.begin")
+                .put("params", JSONObject().put("size", 10).put("sha256", "a".repeat(64)))
+        val response = answered(request)
+        assertFalse(response.getBoolean("ok"))
+        assertEquals("not-authorized", response.getJSONObject("error").getString("code"))
+    }
+
+    @Test
+    fun aChallengeIsAnsweredWithItsNonce() {
+        val request = fixtures.getJSONArray("validRequests").getJSONObject(0).put("method", "session.challenge")
+        val result = answered(request).getJSONObject("result")
+        assertEquals("0123456789abcdef0123456789abcdef", result.getString("nonce"))
+        assertEquals(60_000L, result.getLong("expiresInMs"))
     }
 
     @Test

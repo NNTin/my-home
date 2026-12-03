@@ -1,5 +1,15 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 plugins {
     alias(libs.plugins.android.application)
+}
+
+val acceptedKeys = JsonSlurper().parse(rootProject.file("accepted-keys.json")) as Map<*, *>
+
+fun acceptedKeysOf(environment: String): String {
+    val keys = acceptedKeys[environment] ?: emptyMap<String, String>()
+    return JsonOutput.toJson(JsonOutput.toJson(keys))
 }
 
 val releaseVersionName = providers.gradleProperty("releaseVersionName").orElse("0.0.0-dev")
@@ -31,6 +41,7 @@ android {
             manifestPlaceholders["hostName"] = "home.nntin.xyz"
             manifestPlaceholders["intentScheme"] = "myhome"
             buildConfigField("String", "INTENT_SCHEME", "\"myhome\"")
+            buildConfigField("String", "ACCEPTED_CONTEXT_KEYS", acceptedKeysOf("production"))
             buildConfigField("String", "ENVIRONMENT", "\"production\"")
             buildConfigField("String", "ORIGIN", "\"https://home.nntin.xyz\"")
         }
@@ -40,6 +51,7 @@ android {
             manifestPlaceholders["hostName"] = "home-staging.nntin.xyz"
             manifestPlaceholders["intentScheme"] = "myhome-staging"
             buildConfigField("String", "INTENT_SCHEME", "\"myhome-staging\"")
+            buildConfigField("String", "ACCEPTED_CONTEXT_KEYS", acceptedKeysOf("staging"))
             buildConfigField("String", "ENVIRONMENT", "\"staging\"")
             buildConfigField("String", "ORIGIN", "\"https://home-staging.nntin.xyz\"")
         }

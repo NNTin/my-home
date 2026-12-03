@@ -12,6 +12,7 @@ const empty: MeasureData = {
   echoes: [],
   checks: [],
   thermal: undefined,
+  binding: undefined,
   prepare: undefined,
   captures: undefined,
   probes: [],
@@ -21,7 +22,7 @@ const empty: MeasureData = {
 describe('the Android measurement report', () => {
   it('says "not measured" for everything that was not', () => {
     const report = androidReport(empty);
-    expect(report.match(/not measured/g)?.length).toBe(8);
+    expect(report.match(/not measured/g)?.length).toBe(9);
     expect(report).toContain('- state: `absent`');
     expect(report).toContain('- the port: none arrived');
   });
@@ -49,6 +50,7 @@ describe('the Android measurement report', () => {
       echoes: [{ bytes: 98304, ms: [12, 10, 30], intact: true }],
       checks: [{ at: '10:01:00', outcome: 'answered in 4.0 ms' }],
       thermal: 'none',
+      binding: 'bound for 300 s, signed by key staging-1',
       prepare: { ms: 3.2 },
       captures: [
         {
@@ -107,6 +109,9 @@ describe('the Android measurement report', () => {
     });
     expect(report).toContain('xyz.nntin.myhome.staging 0.2.0 (7)');
     expect(report).toContain('network permission in the app: none');
+    expect(report).toContain(
+      '- binding to the signed-in principal: bound for 300 s, signed by key staging-1',
+    );
     expect(report).toContain('| 98304 bytes | 3 | 12.0 ms | 30.0 ms | yes |');
     expect(report).toContain('saved image: 4000 × 3000 px, 3456789 bytes, rotation 90°');
     expect(report).toContain('inference: median 18.4 ms, 95th percentile 31.0 ms');

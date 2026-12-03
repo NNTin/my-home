@@ -205,3 +205,22 @@ export const releaseSet = (current, previous) => {
 };
 
 export const latestRedirect = (release) => `return 302 /downloads/android/${release.apk.path};\n`;
+
+const ED25519_SPKI = /^MCowBQYDK2VwAyEA[A-Za-z0-9+/]{43}=$/;
+
+export const validAcceptedKeys = (keys) => {
+  const names = Object.keys(keys).sort();
+  if (names.join() !== ENVIRONMENTS.join())
+    throw new Error(`accepted-keys.json names ${names.join(', ')}, not ${ENVIRONMENTS.join(', ')}`);
+  const seen = new Set();
+  for (const name of names)
+    for (const [keyId, key] of Object.entries(keys[name])) {
+      if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(keyId))
+        throw new Error(`${name}: "${keyId}" is no key id`);
+      if (!ED25519_SPKI.test(key))
+        throw new Error(`${name}: ${keyId} is no Ed25519 public key (SPKI, base64)`);
+      if (seen.has(key)) throw new Error(`${name}: ${keyId} is a key of the other environment too`);
+      seen.add(key);
+    }
+  return keys;
+};

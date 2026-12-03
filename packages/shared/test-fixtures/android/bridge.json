@@ -12,14 +12,32 @@
       "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e02",
       "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
       "method": "measure.echo",
-      "params": { "payload": "aGVsbG8=" }
+      "params": {
+        "payload": "aGVsbG8="
+      }
     },
     {
       "protocol": 1,
       "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e03",
       "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
       "method": "operations.prepare",
-      "params": { "kind": "capture" }
+      "params": {
+        "kind": "capture"
+      }
+    },
+    {
+      "protocol": 1,
+      "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e31",
+      "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+      "method": "session.challenge",
+      "params": {}
+    },
+    {
+      "protocol": 1,
+      "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e32",
+      "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+      "method": "session.clear",
+      "params": {}
     }
   ],
   "echo": {
@@ -80,7 +98,9 @@
         "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e08",
         "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
         "method": "measure.echo",
-        "params": { "payload": 7 }
+        "params": {
+          "payload": 7
+        }
       }
     },
     {
@@ -91,7 +111,107 @@
         "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e09",
         "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
         "method": "operations.prepare",
-        "params": { "kind": "ar" }
+        "params": {
+          "kind": "ar"
+        }
+      }
+    },
+    {
+      "name": "a file without a digest",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e41",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "files.begin",
+        "params": {
+          "size": 10
+        }
+      }
+    },
+    {
+      "name": "a file with a path",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e42",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "files.begin",
+        "params": {
+          "size": 10,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": "/sdcard/x.jpg"
+        }
+      }
+    },
+    {
+      "name": "a chunk that is no base64",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e43",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "files.append",
+        "params": {
+          "handle": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e99",
+          "offset": 0,
+          "data": "not base64!"
+        }
+      }
+    },
+    {
+      "name": "a chunk at a fractional offset",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e44",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "files.append",
+        "params": {
+          "handle": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e99",
+          "offset": 0.5,
+          "data": "AAAA"
+        }
+      }
+    },
+    {
+      "name": "a read of a path",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e45",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "files.read",
+        "params": {
+          "handle": "../../etc/passwd",
+          "offset": 0,
+          "length": 10
+        }
+      }
+    },
+    {
+      "name": "a bind without a context",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e46",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "session.bind",
+        "params": {}
+      }
+    },
+    {
+      "name": "a commit with a path beside its handle",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e47",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "files.commit",
+        "params": {
+          "handle": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e99",
+          "path": "/sdcard/x.jpg"
+        }
       }
     }
   ],

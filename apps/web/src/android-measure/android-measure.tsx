@@ -1,8 +1,11 @@
 import {
+  AndroidContext,
   AppInfo,
   CaptureList,
   EchoResult,
   PreparedOperation,
+  SessionChallenge,
+  SessionState,
   Thermal,
   type FeasibilityCapture,
 } from '@my-home/shared/android';
@@ -64,6 +67,7 @@ export default function AndroidMeasurePage() {
   const [echoes, setEchoes] = useState<Echo[]>([]);
   const [checks, setChecks] = useState<{ at: string; outcome: string }[]>([]);
   const [thermal, setThermal] = useState<string>();
+  const [binding, setBinding] = useState<string>();
   const [prepare, setPrepare] = useState<MeasureData['prepare']>();
   const [captures, setCaptures] = useState<FeasibilityCapture[]>();
   const [probes, setProbes] = useState<Probe[]>([]);
@@ -102,6 +106,38 @@ export default function AndroidMeasurePage() {
         setChannelError(undefined);
       } catch (error) {
         setChannelError(failure(error));
+      }
+    });
+
+  const bind = () =>
+    doing('Binding…', async () => {
+      try {
+        const challenge = await app.request('session.challenge', {}, SessionChallenge);
+        const answered = await fetch(`/api/android/context?nonce=${challenge.nonce}`, {
+          redirect: 'manual',
+          cache: 'no-store',
+        });
+        if (!answered.ok) {
+          setBinding(`the api answered the context with ${answered.type} ${answered.status}`);
+          return;
+        }
+        const context = AndroidContext.safeParse(await answered.json());
+        if (!context.success) {
+          setBinding('the api answered a context of another shape');
+          return;
+        }
+        if (context.data.keyId === undefined) {
+          setBinding('the api has no signing key: the context is unsigned');
+          return;
+        }
+        const state = await app.request('session.bind', { context: context.data }, SessionState);
+        setBinding(
+          state.bound
+            ? `bound for ${(state.expiresInMs ?? 0) / 1000} s, signed by key ${context.data.keyId}`
+            : 'not bound',
+        );
+      } catch (error) {
+        setBinding(`refused, ${failure(error)}`);
       }
     });
 
@@ -190,6 +226,7 @@ export default function AndroidMeasurePage() {
     echoes,
     checks,
     thermal,
+    binding,
     prepare,
     captures,
     probes,
@@ -222,6 +259,9 @@ export default function AndroidMeasurePage() {
         </SkButton>
         <SkButton disabled={!native || !!busy} onClick={() => void checkChannel()}>
           Check the channel
+        </SkButton>
+        <SkButton disabled={!native || !!busy} onClick={() => void bind()}>
+          Bind
         </SkButton>
       </div>
 
