@@ -1367,8 +1367,18 @@ async function smoke(out, homeId) {
     const clockField = clock.getByRole('textbox', { name: 'Scene time in 24-hour format' });
     await clockField.fill('12:00');
     await clockField.press('Enter');
-    const face = await clock.locator('.scene-clock-face').elementHandle();
-    await face.waitForElementState('stable');
+    await until(
+      page,
+      'the scene clock dial to finish springing open',
+      () => {
+        const dial = document
+          .querySelector('sakuga-scene-clock')
+          ?.shadowRoot?.querySelector('.dial');
+        return dial !== null && dial !== undefined && !dial.hidden && dial.style.transform === '';
+      },
+      undefined,
+      { timeout: TIMEOUT.REACTS },
+    );
     const minuteHand = await clock.getByRole('slider', { name: 'Scene minute' }).boundingBox();
     const clockFace = await box('.scene-clock-face');
     const cx = clockFace.x + clockFace.width / 2;
