@@ -5,7 +5,7 @@ import org.json.JSONObject
 import xyz.nntin.myhome.bridge.BridgeFailure
 
 interface CameraControls {
-    fun capabilities(): JSONObject
+    fun capabilities(done: (JSONObject?, BridgeFailure?) -> Unit)
 
     fun capture(done: (BridgeFailure?) -> Unit)
 
@@ -45,13 +45,23 @@ class SurfaceProtocol(
         if (message.opt("surface") != PROTOCOL) throw BridgeFailure("unsupported", "this camera speaks protocol 1")
         val params = message.opt("params") as? JSONObject ?: invalid("params is no object")
         when (message.opt("method")) {
-            "camera.capabilities" -> accept(id, exactly(params).let { camera.capabilities() })
+            "camera.capabilities" -> exactly(params).let { asked(id) }
             "camera.capture" -> exactly(params).let { camera.capture { failure -> finished(id, failure) } }
             "camera.zoom" -> accept(id, zoomed(params))
             "camera.torch" -> accept(id, lit(params))
             "camera.close" -> accept(id, exactly(params).let { closed() })
             else -> throw BridgeFailure("unsupported", "this camera has no such method")
         }
+    }
+
+    private fun asked(id: Int) = camera.capabilities { has, failure -> known(id, has, failure) }
+
+    private fun known(
+        id: Int,
+        has: JSONObject?,
+        failure: BridgeFailure?,
+    ) {
+        if (has != null) accept(id, has) else refuse(id, failure ?: BridgeFailure("camera-unavailable", "no camera"))
     }
 
     private fun finished(

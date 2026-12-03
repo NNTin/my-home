@@ -55,6 +55,7 @@ class CameraActivity :
     private var operationId: String? = null
     private var principal: String? = null
     private var camera: Camera? = null
+    private val started = Awaited<Camera>()
     private var imageCapture: ImageCapture? = null
     private var port: WebMessagePortCompat? = null
     private var turning: OrientationEventListener? = null
@@ -109,9 +110,10 @@ class CameraActivity :
         }
     }
 
-    override fun capabilities(): JSONObject {
-        val bound = camera ?: throw BridgeFailure("camera-unavailable", "the camera has not started")
-        return JSONObject().put("zoom", true).put("torch", bound.cameraInfo.hasFlashUnit())
+    override fun capabilities(done: (JSONObject?, BridgeFailure?) -> Unit) {
+        started.whenKnown { bound, failure ->
+            done(bound?.let { JSONObject().put("zoom", true).put("torch", it.cameraInfo.hasFlashUnit()) }, failure)
+        }
     }
 
     override fun capture(done: (BridgeFailure?) -> Unit) {
@@ -256,9 +258,12 @@ class CameraActivity :
                 analysis.setAnalyzer(worker, meter)
                 try {
                     provider.unbindAll()
-                    camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, view, capture, analysis)
+                    val back = CameraSelector.DEFAULT_BACK_CAMERA
+                    val bound = provider.bindToLifecycle(this, back, view, capture, analysis)
+                    camera = bound
                     imageCapture = capture
                     follow(capture)
+                    started.ready(bound)
                 } catch (_: IllegalArgumentException) {
                     failWith("camera-unavailable")
                 } catch (_: IllegalStateException) {
@@ -359,6 +364,7 @@ class CameraActivity :
     }
 
     private fun failWith(code: String) {
+        started.failed(BridgeFailure(code, "the camera did not start"))
         val id = operationId
         if (id != null) services.ledger.fail(id, code)
         settled = true

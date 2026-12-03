@@ -61,6 +61,8 @@ object ChannelHost {
             return
         }
         val services = Services.of(app)
+        val accepted = services.acceptedKeys.keys.sorted()
+        note("context keys accepted: ${if (accepted.isEmpty()) "none" else accepted.joinToString(", ")}")
         val host = AppHost(app, provider, services.ledger, log::lines)
         val bridge = Bridge(host, services.session, services.transfers, services.drafts, services.surfaces)
         val made =

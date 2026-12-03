@@ -12,7 +12,9 @@ class SurfaceProtocolTest {
         val calls = ArrayList<String>()
         var finish: ((BridgeFailure?) -> Unit)? = null
 
-        override fun capabilities(): JSONObject = JSONObject().put("zoom", true).put("torch", false)
+        val started = Awaited<JSONObject>()
+
+        override fun capabilities(done: (JSONObject?, BridgeFailure?) -> Unit) = started.whenKnown(done)
 
         override fun capture(done: (BridgeFailure?) -> Unit) {
             calls.add("capture")
@@ -47,13 +49,39 @@ class SurfaceProtocolTest {
 
     private fun code(reply: JSONObject) = reply.getJSONObject("error").getString("code")
 
+    private val has = JSONObject().put("zoom", true).put("torch", false)
+
     @Test
     fun theCameraSaysWhatItHas() {
+        camera.started.ready(has)
         send(1, "camera.capabilities")
         assertTrue(replies[0].getBoolean("ok"))
         assertEquals(1, replies[0].getInt("id"))
         assertTrue(replies[0].getJSONObject("result").getBoolean("zoom"))
         assertFalse(replies[0].getJSONObject("result").getBoolean("torch"))
+    }
+
+    @Test
+    fun aSurfaceThatAsksBeforeTheCameraStartedIsAnsweredOnceItHas() {
+        send(1, "camera.capabilities")
+        send(2, "camera.capabilities")
+        assertEquals(0, replies.size)
+        camera.started.ready(has)
+        assertEquals(listOf(1, 2), replies.map { it.getInt("id") })
+        assertTrue(replies.all { it.getBoolean("ok") })
+        send(3, "camera.capabilities")
+        assertEquals(3, replies[2].getInt("id"))
+    }
+
+    @Test
+    fun aSurfaceThatWaitedIsToldWhenTheCameraDidNotStart() {
+        send(1, "camera.capabilities")
+        camera.started.failed(BridgeFailure("permission-denied", "the camera did not start"))
+        assertFalse(replies[0].getBoolean("ok"))
+        assertEquals("permission-denied", code(replies[0]))
+        camera.started.ready(has)
+        send(2, "camera.capabilities")
+        assertEquals("permission-denied", code(replies[1]))
     }
 
     @Test

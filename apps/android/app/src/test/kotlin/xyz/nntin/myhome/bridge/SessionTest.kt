@@ -19,7 +19,7 @@ class SessionTest {
 
     private fun session(
         environment: String = "staging",
-        accepted: Map<String, java.security.PublicKey> = keys,
+        accepted: Map<String, ByteArray> = keys,
     ) = Session(environment, accepted, { now }) { context().getString("nonce") }
 
     private fun refused(
@@ -135,6 +135,45 @@ class SessionTest {
     fun keysThatCannotBeReadAcceptNothing() {
         assertTrue(Session.keysOf("{}").isEmpty())
         assertTrue(Session.keysOf("""{"k":"not a key"}""").isEmpty())
+        assertTrue(Session.keysOf("""{"k":7}""").isEmpty())
         assertTrue(Session.keysOf("nonsense").isEmpty())
+    }
+
+    @Test
+    fun oneKeyThatCannotBeReadDoesNotTakeTheOthersWithIt() {
+        val listed = JSONObject(fixture.getJSONObject("publicKeys").toString()).put("broken", "not a key")
+        assertEquals(keys.keys, Session.keysOf(listed.toString()).keys)
+    }
+
+    @Test
+    fun aRefusedKeyIsNamedWithTheKeysTheAppAccepts() {
+        val other = context().put("keyId", "staging-2")
+        val session = session()
+        session.challenge()
+        try {
+            session.bind(other)
+            fail("bound a context of a key the app does not accept")
+        } catch (failure: BridgeFailure) {
+            assertEquals("not-authorized", failure.code)
+            val accepted = keys.keys.sorted().joinToString(", ")
+            assertEquals(
+                "this app does not accept the context's key \"staging-2\": it accepts $accepted",
+                failure.message,
+            )
+        }
+        val none = session(accepted = emptyMap())
+        none.challenge()
+        try {
+            none.bind(context())
+            fail("bound without any key")
+        } catch (failure: BridgeFailure) {
+            assertTrue(failure.message.orEmpty().endsWith("it accepts no key"))
+        }
+    }
+
+    @Test
+    fun theKeyOfStagingIsReadWithoutThePlatformsKeyFactory() {
+        val staging = Ed25519.publicKeyOfSpki("MCowBQYDK2VwAyEAtdIPEEVQONZ+dXj1nuK0S4cI/RWPw8lwoqXr36L1pi8=")
+        assertEquals(Ed25519.KEY_BYTES, staging?.size)
     }
 }

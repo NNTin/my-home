@@ -1,6 +1,11 @@
 import type { AppInfo, FeasibilityCapture } from '@my-home/shared/android';
 import type { NativeArrival } from '../native/port';
 
+export const DISPLAY_MODES = ['fullscreen', 'standalone', 'minimal-ui', 'browser'] as const;
+
+export const displayModeOf = (matches: (query: string) => boolean): string =>
+  DISPLAY_MODES.find((mode) => matches(`(display-mode: ${mode})`)) ?? 'unknown';
+
 export interface Echo {
   bytes: number;
   ms: number[];
@@ -45,7 +50,7 @@ export interface MeasureData {
   userAgent: string;
   origin: string;
   commit: string | undefined;
-  standalone: boolean;
+  displayMode: string;
   channel: { state: string; arrival: NativeArrival | undefined; error: string | undefined };
   info: AppInfo | undefined;
   echoes: Echo[];
@@ -142,7 +147,7 @@ export function androidReport(data: MeasureData): string {
     '## Android feasibility measurement',
     '',
     `- when: ${data.when}`,
-    `- page: ${data.origin}, commit ${data.commit ?? 'unknown'}, ${data.standalone ? 'without' : 'with'} browser bars`,
+    `- page: ${data.origin}, commit ${data.commit ?? 'unknown'}, display mode \`${data.displayMode}\``,
     `- browser: ${data.userAgent}`,
     '',
     '### Channel',

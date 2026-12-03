@@ -139,8 +139,15 @@ the signed fixture):
   empty until its key exists with the production release, and an app with an empty list binds
   nothing. A key that cannot be read accepts nothing and never
   stops the app from starting.
-- The measurement page has a **Bind** step that runs the three steps above and prints the outcome,
-  so the first device run with a staging key also shows that the phone verifies Ed25519.
+- **The app verifies Ed25519 itself** (`bridge/Ed25519.kt`, with the standard's test vectors and
+  what the JDK signs as its tests), and reads a key from its SPKI bytes without the platform's key
+  factory. The first device run refused every context as "not accepted": the key list was built
+  with the platform's factory, a failure there was taken for an empty list, and the tests ran on a
+  JDK that has the algorithm. Whether the phone lacks it was not established; the app no longer
+  depends on the answer.
+- A refused key is named with the keys the app accepts ("…key "staging-2": it accepts staging-1"),
+  and the channel log lists the accepted key ids at each start.
+- The measurement page has a **Bind** step that runs the three steps above and prints the outcome.
 
 ### Files between the page and the app
 
@@ -303,6 +310,10 @@ shows it comes next.
   `camera.capture`, `camera.zoom`, `camera.torch` and `camera.close`, over a message port the
   camera activity gives it. A test fails when the surface's script calls anything else. A new
   camera method still needs a new APK; the controls and their look do not.
+- The surface asks for `camera.capabilities` as soon as it has its port, which can be before the
+  camera has started: the permission dialog of a first open is still up, or CameraX is still
+  binding. The camera answers once it has started, or refuses once it could not (`Awaited`); it
+  does not answer "unavailable" for "not yet".
 - The measurement page has a **Camera surface** step that hands the bundle over and prints the
   bundle the app then holds.
 

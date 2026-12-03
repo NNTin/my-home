@@ -2,16 +2,11 @@ package xyz.nntin.myhome.bridge
 
 import org.json.JSONException
 import org.json.JSONObject
-import java.security.GeneralSecurityException
-import java.security.KeyFactory
-import java.security.PublicKey
-import java.security.Signature
-import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
 class Session(
     private val environment: String,
-    private val keys: Map<String, PublicKey>,
+    private val keys: Map<String, ByteArray>,
     private val nowMs: () -> Long,
     private val newNonce: () -> String,
 ) {
@@ -32,7 +27,7 @@ class Session(
         if (keyId == null || signature == null) {
             throw BridgeFailure("unsupported", "the context is not signed: this site cannot bind the app yet")
         }
-        val key = keys[keyId] ?: throw BridgeFailure("not-authorized", "this app does not accept the context's key")
+        val key = keys[keyId] ?: throw BridgeFailure("not-authorized", notAccepted(keyId))
         if (!verified(context, signature, key)) {
             throw BridgeFailure("not-authorized", "the context's signature does not verify")
         }
@@ -77,20 +72,22 @@ class Session(
 
     fun requirePrincipal(): String = principal() ?: throw BridgeFailure("not-authorized", "bind a signed context first")
 
+    private fun notAccepted(keyId: String): String {
+        val named = keyId.filter { it.isLetterOrDigit() || it == '-' }.take(MAX_KEY_ID)
+        val accepted = if (keys.isEmpty()) "no key" else keys.keys.sorted().joinToString(", ")
+        return "this app does not accept the context's key \"$named\": it accepts $accepted".take(MAX_MESSAGE)
+    }
+
     private fun verified(
         context: JSONObject,
         signature: String,
-        key: PublicKey,
+        key: ByteArray,
     ): Boolean =
         try {
             val unsigned = JSONObject(context.toString())
             unsigned.remove("signature")
-            val verifier = Signature.getInstance("Ed25519")
-            verifier.initVerify(key)
-            verifier.update(CanonicalJson.of(unsigned).toByteArray(Charsets.UTF_8))
-            verifier.verify(Base64.getDecoder().decode(signature))
-        } catch (_: GeneralSecurityException) {
-            false
+            val message = CanonicalJson.of(unsigned).toByteArray(Charsets.UTF_8)
+            Ed25519.verifies(key, message, Base64.getDecoder().decode(signature))
         } catch (_: IllegalArgumentException) {
             false
         } catch (_: JSONException) {
@@ -101,24 +98,22 @@ class Session(
         const val CHALLENGE_MS = 60_000L
         const val MAX_LIFETIME_SECONDS = 300
 
-        fun keysOf(json: String): Map<String, PublicKey> =
-            try {
-                val listed = JSONObject(json)
-                if (listed.length() == 0) {
-                    emptyMap()
-                } else {
-                    val factory = KeyFactory.getInstance("Ed25519")
-                    listed.keys().asSequence().associateWith { keyId ->
-                        val encoded = Base64.getDecoder().decode(listed.getString(keyId))
-                        factory.generatePublic(X509EncodedKeySpec(encoded))
-                    }
+        const val MAX_KEY_ID = 64
+        const val MAX_MESSAGE = 200
+
+        fun keysOf(json: String): Map<String, ByteArray> {
+            val listed =
+                try {
+                    JSONObject(json)
+                } catch (_: JSONException) {
+                    return emptyMap()
                 }
-            } catch (_: GeneralSecurityException) {
-                emptyMap()
-            } catch (_: IllegalArgumentException) {
-                emptyMap()
-            } catch (_: JSONException) {
-                emptyMap()
+            val keys = LinkedHashMap<String, ByteArray>()
+            for (keyId in listed.keys()) {
+                val key = (listed.opt(keyId) as? String)?.let(Ed25519::publicKeyOfSpki) ?: continue
+                keys[keyId] = key
             }
+            return keys
+        }
     }
 }
