@@ -15,6 +15,7 @@ import xyz.nntin.myhome.bridge.Bridge
 import xyz.nntin.myhome.bridge.FileTransfers
 import xyz.nntin.myhome.bridge.Ledger
 import xyz.nntin.myhome.bridge.Session
+import xyz.nntin.myhome.bridge.SurfaceBundles
 import xyz.nntin.myhome.drafts.Drafts
 import xyz.nntin.myhome.drafts.SqliteDraftStore
 import java.io.File
@@ -56,7 +57,8 @@ object ChannelHost {
                 BuildConfig.ENVIRONMENT,
                 System::currentTimeMillis,
             )
-        val bridge = Bridge(AppHost(app, provider), session, transfers, drafts)
+        val surfaces = SurfaceBundles(File(app.filesDir, "surfaces"))
+        val bridge = Bridge(AppHost(app, provider), session, transfers, drafts, surfaces)
         val made =
             object : CustomTabsServiceConnection() {
                 override fun onCustomTabsServiceConnected(

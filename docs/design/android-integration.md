@@ -1523,9 +1523,14 @@ continues with everything that does not depend on it.
 
 4. **Distribution and Tools.** APKs and `release.json` in the distribution image, and the Tools
    download, version and update entries. The uninstall warning comes with the drafts it is about. From here a staging tag also updates what Tools offers.
-5. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
-   CameraX controls, orientation, review/export/share, haptics, thermal state and every recovery row
-   of § 6, with account isolation.
+5. **Native capture,** in parts that each stand on their own tests:
+   - the binding to a signed context and the chunked file transfer;
+   - the durable, principal-owned drafts and the rules of their upload;
+   - the camera-control surface as a bundle the web builds and the app verifies and installs;
+   - the camera activity that shows that surface over CameraX, with its controls, orientation,
+     the camera's own drafts and every recovery row of § 6, and the factory surface the APK
+     carries for a phone that has not been handed one;
+   - review, export and share, haptics and thermal state in the page.
 6. **On-device vision.** The `vision` methods and schemas, the stream with its outlines and
    selection in the control surface, the analysis of stills and imported photos, the allow-list and
    the suggestions in the review sheet, and the tests of § 9a.

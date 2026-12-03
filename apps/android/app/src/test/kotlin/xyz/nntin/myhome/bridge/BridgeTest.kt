@@ -44,7 +44,8 @@ class BridgeTest {
             override fun all(): List<Draft> = emptyList()
         }
     private val drafts = Drafts(store, Files.createTempDirectory("bridge-drafts").toFile(), transfers, "staging") { 0L }
-    private val bridge = Bridge(host, session, transfers, drafts)
+    private val surfaces = SurfaceBundles(Files.createTempDirectory("bridge-surfaces").toFile())
+    private val bridge = Bridge(host, session, transfers, drafts, surfaces)
 
     private fun answered(request: Any): JSONObject = JSONObject(bridge.answer(request.toString())!!)
 

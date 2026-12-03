@@ -247,6 +247,36 @@ optional `Idempotency-Key` header, a lowercase UUID, from a signed-in principal:
 The context also advertises `photoCaptureMetadata` and `photoRollProjection`: an upload may carry
 the photo's roll, projection mode and provenance ([photos.md](photos.md#roll-projection-and-provenance)).
 
+## The camera's control surface
+
+The controls over the native camera are a small web page, so they follow web deployments like the
+rest of the HUD. This part builds that page and gets it onto the phone; the camera activity that
+shows it comes next.
+
+- **The bundle** is built with the website (`apps/web/camera-surface-plugin.ts`) into
+  `/camera-surface/`: `index.html`, `surface.css`, `surface.js`, one `sakuga.js` (the Sakuga core
+  once, with the button, slider, toggle and shutter) and `manifest.json`. The sources are
+  `apps/web/camera-surface/`. It holds no home data and no photo, calls no api and loads nothing
+  from a network; the build fails on a page that names a file outside the bundle, and on a bundle
+  over 4 MiB.
+- **The manifest** names the surface protocol, the entry and every file with its size and
+  SHA-256. The bundle's identity is the SHA-256 of that list (`surfaceBundleText`), computed the
+  same way by the build, the shared package and the app; a shared fixture holds them to it.
+- **Handing it over.** A bound page fetches the manifest and each file, checks each against the
+  manifest (a deployment in between shows here), sends them with `files.*` and calls
+  `surfaces.prepare`. The app (`SurfaceBundles`) accepts only plain file names ending in `.html`,
+  `.css` or `.js`, at most 16 files and 4 MiB, a protocol it knows, and a bundle whose identity
+  is the one its files make; it checks every file's size and hash again, writes the bundle beside
+  the working one and only then makes it the current one. An update that stops halfway, or holds
+  one wrong file, leaves the working bundle as it is. `surfaces.current` says which one the app
+  holds.
+- **What the surface asks of the camera** is a fixed list, `camera.capabilities`,
+  `camera.capture`, `camera.zoom`, `camera.torch` and `camera.close`, over a message port the
+  camera activity gives it. A test fails when the surface's script calls anything else. A new
+  camera method still needs a new APK; the controls and their look do not.
+- The measurement page has a **Camera surface** step that hands the bundle over and prints the
+  bundle the app then holds.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

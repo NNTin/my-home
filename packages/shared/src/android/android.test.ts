@@ -21,6 +21,9 @@ import {
   PrepareParams,
   PreparedOperation,
   SessionBindParams,
+  SurfaceManifest,
+  SurfacePrepareParams,
+  surfaceBundleText,
 } from './index';
 
 const fixtures = JSON.parse(
@@ -48,6 +51,7 @@ const PARAMS: Record<string, { safeParse(value: unknown): { success: boolean } }
   'captures.retry': CaptureIdParams,
   'captures.acknowledge': CaptureAcknowledgeParams,
   'captures.discard': CaptureIdParams,
+  'surfaces.prepare': SurfacePrepareParams,
 };
 
 const accepted = (value: unknown) => {
@@ -219,5 +223,42 @@ describe('a receipt lookup', () => {
     ).toBe(true);
     expect(CaptureReceiptLookup.safeParse({ status: 'committed', receipt }).success).toBe(false);
     expect(CaptureReceiptLookup.safeParse({ status: 'none', receipt }).success).toBe(false);
+  });
+});
+
+describe('the surface fixture Kotlin installs too', () => {
+  it('is a manifest whose bundle is the hash of its files, by the shared rule', async () => {
+    const { createHash } = await import('node:crypto');
+    const fixture = JSON.parse(
+      readFileSync(new URL('../../test-fixtures/android/surface.json', import.meta.url), 'utf8'),
+    ) as { manifest: unknown; bundleText: string; contents: Record<string, string> };
+    const manifest = SurfaceManifest.parse(fixture.manifest);
+    expect(surfaceBundleText(manifest.files)).toBe(fixture.bundleText);
+    expect(manifest.bundle).toBe(createHash('sha256').update(fixture.bundleText).digest('hex'));
+    for (const file of manifest.files)
+      expect(createHash('sha256').update(fixture.contents[file.name]!).digest('hex')).toBe(
+        file.sha256,
+      );
+  });
+
+  it('refuses a path, another kind of file, a missing entry and a file listed twice', () => {
+    const fixture = JSON.parse(
+      readFileSync(new URL('../../test-fixtures/android/surface.json', import.meta.url), 'utf8'),
+    ) as { manifest: { files: { name: string }[]; entry: string } };
+    const withFirst = (name: string) => ({
+      ...fixture.manifest,
+      files: [{ ...fixture.manifest.files[0], name }, ...fixture.manifest.files.slice(1)],
+    });
+    for (const name of ['../x.js', 'a/b.js', 'manifest.json', 'photo.png', '.hidden.js'])
+      expect(SurfaceManifest.safeParse(withFirst(name)).success, name).toBe(false);
+    expect(SurfaceManifest.safeParse({ ...fixture.manifest, entry: 'missing.html' }).success).toBe(
+      false,
+    );
+    expect(
+      SurfaceManifest.safeParse({
+        ...fixture.manifest,
+        files: [...fixture.manifest.files, fixture.manifest.files[0]],
+      }).success,
+    ).toBe(false);
   });
 });

@@ -142,6 +142,17 @@ class FileTransfers(
         transfers.remove(handle)
     }
 
+    @Synchronized
+    fun bytes(
+        owner: String,
+        handle: String,
+        most: Long,
+    ): ByteArray {
+        val transfer = committed(owner, handle)
+        if (transfer.size > most) throw BridgeFailure("invalid-request", "the file is larger than $most bytes")
+        return transfer.file.readBytes()
+    }
+
     private fun committed(
         owner: String,
         handle: String,

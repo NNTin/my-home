@@ -1,0 +1,30 @@
+{
+  "manifest": {
+    "surfaceProtocol": 1,
+    "bundle": "64ce49023733d440a66201a2b249808c298b39d0677ade107c94787ee9e3a380",
+    "entry": "index.html",
+    "files": [
+      {
+        "name": "index.html",
+        "size": 71,
+        "sha256": "bf5a2ebad539e09dcb7ed5bc8fe14ea37cdf0d340562f3892707c95afdfbfd95"
+      },
+      {
+        "name": "surface.css",
+        "size": 20,
+        "sha256": "eac0e790573fb6424e6008c9f3a1bdf262add6bb2460a001bb89549fb1ddf482"
+      },
+      {
+        "name": "surface.js",
+        "size": 47,
+        "sha256": "40c7bbf3e1af5b2b060816656aa8b223496f117ab31e76f4ef6417b1297c1814"
+      }
+    ]
+  },
+  "bundleText": "index.html 71 bf5a2ebad539e09dcb7ed5bc8fe14ea37cdf0d340562f3892707c95afdfbfd95\nsurface.css 20 eac0e790573fb6424e6008c9f3a1bdf262add6bb2460a001bb89549fb1ddf482\nsurface.js 47 40c7bbf3e1af5b2b060816656aa8b223496f117ab31e76f4ef6417b1297c1814\n",
+  "contents": {
+    "index.html": "<!doctype html><title>Camera</title><script src=\"surface.js\"></script>\n",
+    "surface.js": "(function () { document.title = \"ready\"; })();\n",
+    "surface.css": "body { margin: 0; }\n"
+  }
+}

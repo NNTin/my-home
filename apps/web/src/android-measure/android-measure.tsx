@@ -20,6 +20,7 @@ import { useDocumentTitle } from '../routing';
 import { createScope, inScope } from '../scope/scope';
 import { NativeFailure, nativeClient } from './client';
 import { androidReport, type Echo, type MeasureData, type Probe, type XrResult } from './report';
+import { prepareSurface } from './surface';
 import { measureXr } from './xr';
 import './android-measure.css';
 
@@ -68,6 +69,7 @@ export default function AndroidMeasurePage() {
   const [checks, setChecks] = useState<{ at: string; outcome: string }[]>([]);
   const [thermal, setThermal] = useState<string>();
   const [binding, setBinding] = useState<string>();
+  const [surface, setSurface] = useState<string>();
   const [prepare, setPrepare] = useState<MeasureData['prepare']>();
   const [captures, setCaptures] = useState<FeasibilityCapture[]>();
   const [probes, setProbes] = useState<Probe[]>([]);
@@ -142,6 +144,19 @@ export default function AndroidMeasurePage() {
         );
       } catch (error) {
         setBinding(`refused, ${failure(error)}`);
+      }
+    });
+
+  const installSurface = () =>
+    doing('Handing over the camera surface…', async () => {
+      const from = performance.now();
+      try {
+        const state = await prepareSurface(app);
+        setSurface(
+          `bundle ${state.bundle?.slice(0, 12) ?? 'none'}, protocol ${state.surfaceProtocol ?? 'none'}, in ${(performance.now() - from).toFixed(0)} ms`,
+        );
+      } catch (error) {
+        setSurface(`refused, ${failure(error)}`);
       }
     });
 
@@ -231,6 +246,7 @@ export default function AndroidMeasurePage() {
     checks,
     thermal,
     binding,
+    surface,
     prepare,
     captures,
     probes,
@@ -266,6 +282,9 @@ export default function AndroidMeasurePage() {
         </SkButton>
         <SkButton disabled={!native || !!busy} onClick={() => void bind()}>
           Bind
+        </SkButton>
+        <SkButton disabled={!native || !!busy} onClick={() => void installSurface()}>
+          Camera surface
         </SkButton>
       </div>
 
