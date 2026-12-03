@@ -1367,6 +1367,8 @@ async function smoke(out, homeId) {
     const clockField = clock.getByRole('textbox', { name: 'Scene time in 24-hour format' });
     await clockField.fill('12:00');
     await clockField.press('Enter');
+    const face = await clock.locator('.scene-clock-face').elementHandle();
+    await face.waitForElementState('stable');
     const minuteHand = await clock.getByRole('slider', { name: 'Scene minute' }).boundingBox();
     const clockFace = await box('.scene-clock-face');
     const cx = clockFace.x + clockFace.width / 2;
