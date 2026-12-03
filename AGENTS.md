@@ -23,8 +23,8 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 ## This machine
 
-- Run locally only the commit hook, `tsc` of the package and the test files you touched.
-- Leave `pnpm test`, `pnpm build`, `pnpm check:bundle`, Docker, real Postgres and browser runs to CI.
+- Run locally only the commit hook, `tsc` of the package you touched and the test files you touched.
+- Leave the whole `pnpm test`, `pnpm build`, `pnpm check:bundle`, Docker, real Postgres and browser runs to CI.
 - Run one heavy command at a time, through the shared queue.
 - Start a dev server directly through its node entry.
 - Shoot overlays a few poses at a time.
@@ -33,11 +33,11 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 ## CI
 
-- Read CI instead of repeating it: `gh pr checks`, `gh run view --job <id> --log-failed`.
-- Find a failure's cause in its log before changing anything, and before a re-run.
-- Fix flaky tests and similar failures when found, even outside scope. Never use a rerun as the fix.
-- A cause at GitHub or Cloudflare (outage, incident, region): name it, wait or re-run, no workaround, work elsewhere meanwhile.
-- Push once: every push to a pull request builds a preview.
+- Read CI instead of repeating it: `gh pr checks`, `gh run view`, `gh run view --job <id> --log-failed`.
+- Find a failure's cause in its log before changing anything; read every log you need before a re-run.
+- Fix flaky tests and similar failures when found, even outside the issue or PR scope. Never use a rerun as the fix.
+- A cause at GitHub or Cloudflare (outage, incident, region): name it, wait or re-run, build no workaround, work elsewhere meanwhile.
+- Collect your commits and push once: every push to a pull request builds its own preview.
 - Treat a job that finished in seconds as skipped: read its warning.
 - Add a check you need to CI, with an offline test, instead of running it by hand.
 - Read the staging checks with `docs/deployment.md` § Checks on staging: a browser error is root-caused and fixed, never patched or deferred.

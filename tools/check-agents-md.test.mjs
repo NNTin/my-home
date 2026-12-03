@@ -54,7 +54,7 @@ describe('the check', () => {
     const found = problems(repo({ lines: 265, words: 3370 }));
     assert.equal(found.length, 2);
     assert.match(found[0], /AGENTS\.md has 265 lines, more than 80/);
-    assert.match(found[1], /AGENTS\.md has 3370 words, more than 650/);
+    assert.match(found[1], /AGENTS\.md has 3370 words, more than 671/);
     assert.match(found[0], /docs\/.*\.claude\/skills\/.*check/);
   });
 
