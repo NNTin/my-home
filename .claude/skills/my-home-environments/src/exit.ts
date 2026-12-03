@@ -8,7 +8,7 @@ export const EXIT = {
   refused: 3,
   broken: 4,
   differs: 5,
-  moved: 6,
+  rejected: 6,
   login: 7,
   http: 22,
   later: 75,
@@ -26,7 +26,8 @@ export const EXIT_MEANING: Record<Outcome, string> = {
   refused: 'the command declined to act',
   broken: 'the environment checked is broken',
   differs: 'what was compared differs',
-  moved: 'the environment changed under the check',
+  rejected:
+    'what was checked was rejected: it changed under the check, or breaks a rule (a seed that fails the geometry check)',
   login: 'the edge asks for a login',
   http: 'the request answered HTTP 400 or more',
   later: 'blocked or capped for now: try again later',
@@ -35,6 +36,15 @@ export const EXIT_MEANING: Record<Outcome, string> = {
 export class UsageError extends Error {}
 
 export class CheckError extends Error {}
+
+export class HttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
 
 export interface Io {
   readonly out: (text: string) => void;
@@ -53,7 +63,8 @@ export function exitCode(result: Result): number {
 }
 
 export function outcomeOfError(error: unknown): Outcome {
-  return error instanceof UsageError ? 'usage' : 'error';
+  if (error instanceof UsageError) return 'usage';
+  return error instanceof HttpError ? 'http' : 'error';
 }
 
 const processIo: Io = {

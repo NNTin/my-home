@@ -25,7 +25,21 @@ export interface SiteResponse {
   readonly kind: 'response';
   readonly status: number;
   readonly location: string | null;
+  readonly bytes: Buffer;
   readonly body: string;
+}
+
+export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+export interface SiteRequest {
+  readonly method?: Method;
+  readonly headers?: Record<string, string>;
+  readonly body?: string | FormData;
+}
+
+async function bodyOf(response: Response): Promise<{ bytes: Buffer; body: string }> {
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return { bytes, body: bytes.toString('utf8') };
 }
 
 export function isFailure<T extends { readonly kind: string }>(
@@ -365,13 +379,15 @@ export class SiteClient {
     return again;
   }
 
-  async get(pathname: string): Promise<SiteResponse | Failure> {
+  async request(pathname: string, init: SiteRequest = {}): Promise<SiteResponse | Failure> {
     const url = `${this.site.base}${pathname.startsWith('/') ? '' : '/'}${pathname}`;
     return this.withToken(
       async (token): Promise<SiteResponse | Failure> => {
         try {
           const response = await this.deps.fetch(url, {
-            headers: { authorization: `Bearer ${token}` },
+            method: init.method ?? 'GET',
+            headers: { ...init.headers, authorization: `Bearer ${token}` },
+            body: init.body,
             redirect: 'manual',
             signal: AbortSignal.timeout(this.settings.requestSeconds * 1000),
           });
@@ -379,7 +395,7 @@ export class SiteClient {
             kind: 'response',
             status: response.status,
             location: response.headers.get('location'),
-            body: await response.text(),
+            ...(await bodyOf(response)),
           };
         } catch (error) {
           return {
@@ -392,6 +408,10 @@ export class SiteClient {
     );
   }
 
+  async get(pathname: string): Promise<SiteResponse | Failure> {
+    return this.request(pathname);
+  }
+
   async getPublic(pathname: string): Promise<SiteResponse | Failure> {
     try {
       const response = await this.deps.fetch(`${this.site.base}${pathname}`, {
@@ -402,7 +422,7 @@ export class SiteClient {
         kind: 'response',
         status: response.status,
         location: response.headers.get('location'),
-        body: await response.text(),
+        ...(await bodyOf(response)),
       };
     } catch (error) {
       return { kind: 'unreachable', message: `${causeOf(error)}` };
