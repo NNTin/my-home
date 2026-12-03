@@ -26,12 +26,13 @@ set_dir=apps/android/distribution/release-set/downloads/android
 base=http://127.0.0.1:18080/downloads/android
 curl -fsS -D "$work/headers" -o "$work/release.json" "$base/release.json"
 grep -qi '^content-type: application/json' "$work/headers" || fail 'release.json is not served as JSON'
-grep -qi '^cache-control: no-cache' "$work/headers" || fail 'release.json may be cached without asking'
+grep -qi '^cache-control: no-store'$'\r''$' "$work/headers" || fail 'release.json may be kept by a cache'
 cmp "$work/release.json" "$set_dir/release.json" || fail 'the image does not serve its release.json'
 apk=$(jq -r .apk.path "$work/release.json")
 [ "$(jq -r .environment "$work/release.json")" = "$environment" ] || fail "the release is not $environment's"
 curl -sS -o /dev/null -D "$work/headers" "$base/latest.apk"
 grep -q '^HTTP/1.1 302' "$work/headers" || fail 'latest.apk does not redirect'
+grep -qi '^cache-control: no-store'$'\r''$' "$work/headers" || fail 'the redirect of latest.apk may be kept by a cache, and would then name an older file'
 grep -qi "^location: /downloads/android/$apk"$'\r''$' "$work/headers" || fail "latest.apk does not redirect to $apk on the same origin"
 curl -fsS -D "$work/headers" -o "$work/served.apk" "$base/$apk"
 grep -qi '^content-type: application/vnd.android.package-archive' "$work/headers" || fail 'the APK has another content type'

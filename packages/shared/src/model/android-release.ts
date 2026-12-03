@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const ANDROID_RELEASE_PATH = '/downloads/android/release.json';
-export const ANDROID_LATEST_PATH = '/downloads/android/latest.apk';
+const ANDROID_DOWNLOADS = '/downloads/android/';
 
 export const AndroidRelease = z.strictObject({
   environment: z.enum(['production', 'staging']),
@@ -28,3 +28,6 @@ export const AndroidReleaseAnswer = z.union([
   z.strictObject({ status: z.literal('unavailable') }),
 ]);
 export type AndroidReleaseAnswer = z.infer<typeof AndroidReleaseAnswer>;
+
+export const androidApkPath = (release: AndroidRelease) =>
+  `${ANDROID_DOWNLOADS}${release.apk.path}`;

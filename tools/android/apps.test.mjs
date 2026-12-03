@@ -306,6 +306,22 @@ describe('the releases a distribution image holds', () => {
     );
   });
 
+  it('never let a cache keep what names the current file: the redirect of latest.apk and release.json', () => {
+    const conf = readFileSync(
+      new URL('../../apps/android/distribution/nginx.conf', import.meta.url),
+      'utf8',
+    );
+    const location = (path) => conf.slice(conf.indexOf(`location = ${path} {`)).split('\n  }')[0];
+    for (const path of ['/downloads/android/latest.apk', '/downloads/android/release.json']) {
+      assert.match(location(path), /add_header Cache-Control "no-store" always;/, path);
+      assert.doesNotMatch(location(path), /no-cache|max-age|immutable/, path);
+    }
+    assert.match(
+      conf.slice(conf.indexOf('location ~ ')).split('\n  }')[0],
+      /add_header Cache-Control "private, max-age=31536000, immutable" always;/,
+    );
+  });
+
   it('send latest.apk to the exact current file, on the same origin', () => {
     assert.equal(
       latestRedirect(release(5)),

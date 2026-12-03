@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AndroidRelease, AndroidReleaseAnswer } from './android-release';
+import { AndroidRelease, AndroidReleaseAnswer, androidApkPath } from './android-release';
 
 const release = {
   environment: 'staging',
@@ -20,6 +20,21 @@ describe('what an environment says about its Android app', () => {
     expect(AndroidReleaseAnswer.parse({ status: 'unavailable' })).toEqual({
       status: 'unavailable',
     });
+  });
+
+  it('names the exact file of the release, which no later release replaces', () => {
+    expect(androidApkPath(AndroidRelease.parse(release))).toBe(
+      '/downloads/android/my-home-staging-0.2.0.apk',
+    );
+    expect(
+      androidApkPath(
+        AndroidRelease.parse({
+          ...release,
+          versionName: '0.4.1',
+          apk: { ...release.apk, path: 'my-home-staging-0.4.1.apk' },
+        }),
+      ),
+    ).toBe('/downloads/android/my-home-staging-0.4.1.apk');
   });
 
   it('is nothing else: no other file, no other field, no page of the app', () => {

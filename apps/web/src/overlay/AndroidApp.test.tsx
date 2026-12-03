@@ -33,7 +33,10 @@ describe('what Tools says about the Android app', () => {
     expect(megabytes(release.apk.size)).toBe('20.0 MB');
     expect(androidAppLines(release, undefined)).toEqual({
       status: 'Android app: my-home Staging 0.2.0, 20.0 MB',
-      download: 'Download Android APK',
+      download: {
+        label: 'Download Android APK',
+        href: '/downloads/android/my-home-staging-0.2.0.apk',
+      },
     });
     expect(androidAppLines({ ...release, environment: 'production' }, undefined).status).toBe(
       'Android app: my-home 0.2.0, 20.0 MB',
@@ -43,7 +46,10 @@ describe('what Tools says about the Android app', () => {
   it('offers an update only when the installed app is older', () => {
     expect(androidAppLines(release, { versionCode: 6, versionName: '0.1.0' })).toEqual({
       status: 'Installed: 0.1.0 (6). Newer: my-home Staging 0.2.0, 20.0 MB',
-      download: 'Download the update',
+      download: {
+        label: 'Download the update',
+        href: '/downloads/android/my-home-staging-0.2.0.apk',
+      },
     });
     expect(androidAppLines(release, { versionCode: 15, versionName: '0.2.0' })).toEqual({
       status: 'Installed: 0.2.0 (15), the newest',
@@ -63,11 +69,11 @@ describe('what Tools says about the Android app', () => {
 });
 
 describe('the Android entry of Tools', () => {
-  it('is a real link the browser follows itself, to the latest APK of this site', async () => {
+  it('is a real link the browser follows itself, to the exact file of the release it just read', async () => {
     const fetched = answering(release);
     render(<AndroidApp />);
     const link = await screen.findByRole('link', { name: 'Download Android APK' });
-    expect(link.getAttribute('href')).toBe('/downloads/android/latest.apk');
+    expect(link.getAttribute('href')).toBe('/downloads/android/my-home-staging-0.2.0.apk');
     expect(screen.getByRole('status').textContent).toBe(
       'Android app: my-home Staging 0.2.0, 20.0 MB',
     );
