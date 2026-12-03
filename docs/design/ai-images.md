@@ -260,7 +260,7 @@ flowchart TD
   TX --> TEX[texture<br/>square, tileable]
   GEO & PER & CLE & TEX --> CHK{A size or position<br/>is needed?}
   CHK -->|yes, no photo shows it| REQ[photo request<br/>photo-requests.sh:<br/>measure on a real photo]
-  CHK -->|no, or a photo or image shows it| USE[use the approved image]
+  CHK -->|no, or a photo shows it| USE[use the approved image]
 ```
 
 ### 5.1 Geometry
