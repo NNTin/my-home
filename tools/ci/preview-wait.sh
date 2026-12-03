@@ -9,7 +9,9 @@ preview-wait.sh <host> [<commit> <release>]
 Waits until a pull request's preview answers on its public host, so that no check starts before it does:
 1. the host has its DNS record. Cloudflare's resolver is asked over HTTPS: the runner's own resolver must not
    be asked before the record exists, or it remembers that the name is missing;
-2. with <commit> and <release>: https://<host>/api/health/live (public) states both, through the tunnel;
+2. with <commit> and <release>: https://<host>/api/health/live (public) states both, through the tunnel,
+   PREVIEW_WAIT_STEADY (15) times in a row: a tunnel a few seconds old answers from one of Cloudflare's
+   locations while another still answers 530, and one good answer would let a check start into that;
 3. and, with a GitHub token for the site (GH_TOKEN), the page states both too, in /commit.txt and /release.txt,
    asked as a check asks (site-curl.sh preview).
 Every step is a poll with one deadline for all of them, PREVIEW_WAIT_SECONDS (600) from the start, a try every
@@ -47,6 +49,23 @@ until_true() {
   echo "time  preview/$step $(($(date +%s) - from)) s"
 }
 
+steady=${PREVIEW_WAIT_STEADY:-15}
+until_steady() {
+  local what=$1 step=$2 from streak=0
+  shift 2
+  from=$(date +%s)
+  while :; do
+    if "$@"; then streak=$((streak + 1)); else streak=0; fi
+    ((streak < steady)) || break
+    if (($(date +%s) - started >= limit)); then
+      echo "::error::$host: $what after $limit s. Last seen: ${seen:-nothing}. It has to answer $steady times in a row. See the preview job of this run."
+      exit 1
+    fi
+    sleep "$interval"
+  done
+  echo "time  preview/$step $(($(date +%s) - from)) s"
+}
+
 seen=''
 resolves() {
   local answers
@@ -72,7 +91,7 @@ page_runs() {
 
 until_true 'has no DNS record' dns resolves
 if [[ -n $commit ]]; then
-  until_true "its api does not state $commit as $release" api api_runs
+  until_steady "its api does not state $commit as $release" api api_runs
   if [[ -n ${GH_TOKEN:-} ]]; then
     until_true "its page does not state $commit as $release" page page_runs
   fi

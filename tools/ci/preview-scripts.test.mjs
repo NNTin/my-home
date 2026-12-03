@@ -290,6 +290,7 @@ answer=\${answers[$((n / 2 < \${#answers[@]} ? n / 2 : \${#answers[@]} - 1))]}
     chmodSync(path.join(bin, 'site-curl'), 0o755);
     const result = run('preview-wait.sh', args, bin, {
       PREVIEW_WAIT_INTERVAL: '0',
+      PREVIEW_WAIT_STEADY: '1',
       SITE_CURL: path.join(bin, 'site-curl'),
       STUB_DNS: dns.join('|'),
       STUB_LIVE: live.join('|'),
@@ -351,6 +352,28 @@ answer=\${answers[$((n / 2 < \${#answers[@]} ? n / 2 : \${#answers[@]} - 1))]}
       wrong.out,
       /its api does not state abc as r1 after 0 s\. Last seen: the api stated \{"commit":"old","release":"r0"\}/,
     );
+  });
+
+  it('starts no check on one good answer: the api answers several times in a row', () => {
+    const good = stating('abc', 'r1');
+    const waited = wait([host, 'abc', 'r1'], {
+      dns: [resolved],
+      live: [good, good, 'down', good, stating('abc', 'r0'), good, good, good],
+      env: { PREVIEW_WAIT_STEADY: '3' },
+    });
+    assert.equal(waited.code, 0);
+    assert.equal(waited.asked.split('\n').filter((line) => line.startsWith('live ')).length, 8);
+  });
+
+  it('fails when the api never answers steadily within the deadline', () => {
+    const good = stating('abc', 'r1');
+    const waited = wait([host, 'abc', 'r1'], {
+      dns: [resolved],
+      live: [good, 'down', good, 'down', good, 'down', good, 'down'],
+      env: { PREVIEW_WAIT_STEADY: '2', PREVIEW_WAIT_SECONDS: '0' },
+    });
+    assert.equal(waited.code, 1);
+    assert.match(waited.out + waited.err, /2 times in a row/);
   });
 
   it('needs the host, and the commit with its release', () => {
