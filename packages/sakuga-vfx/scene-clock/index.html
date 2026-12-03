@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sakuga Scene Clock</title>
+<script src="./scene-clock.js" defer></script>
+<style>
+  body { margin: 2rem; background: #e9e7f2; }
+  button, .face { background: white; color: #1d1a4a; border: 2px solid currentColor; box-shadow: 3px 4px #b8b3ff; }
+  button { border-radius: 20px; padding: 0.4rem 0.75rem; cursor: pointer; }
+  sakuga-scene-clock { position: absolute; top: 2rem; right: 2rem; }
+  .face { display: grid; width: 10.5rem; aspect-ratio: 1; place-items: center; border-radius: 50%; }
+  .grip { padding: 0.3rem; background: #ff5fa8; border-radius: 50%; }
+</style>
+<sakuga-scene-clock>
+  <button slot="trigger" type="button" aria-expanded="false">Scene clock</button>
+  <div class="face"><button type="button" aria-label="Clock hand" class="grip"></button></div>
+</sakuga-scene-clock>
+<script type="module">
+  const clock = document.querySelector('sakuga-scene-clock');
+  const chip = clock.querySelector('[slot=trigger]');
+  const face = clock.querySelector('.face');
+  const grip = clock.querySelector('.grip');
+  chip.onclick = () => chip.setAttribute('aria-expanded', String(clock.toggleAttribute('open')));
+  grip.onpointerdown = () => clock.grip(grip, true, 250, 40);
+  grip.onpointercancel = () => clock.grip(grip, false);
+  grip.onpointerup = () => {
+    clock.grip(grip, false);
+    clock.release(face, -0.5, 250);
+  };
+</script>

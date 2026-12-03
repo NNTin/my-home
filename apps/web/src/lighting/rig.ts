@@ -1,4 +1,6 @@
+import { Color } from 'three';
 import type { Vec3 } from '../geom/types';
+import { solarDirection, type SceneTime } from './sceneTime';
 
 export const BACKDROPS = ['sky', 'studio-light', 'studio-dark'] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
@@ -17,6 +19,7 @@ export interface LightRig {
   };
   backdrop: Backdrop;
   exposure: number;
+  skyLight?: number;
 }
 
 export type Look = 'north' | 'east' | 'south' | 'west';
@@ -63,6 +66,38 @@ export function rigFor(view: RigView): LightRig {
   }
 }
 
+const mix = (night: number, day: number, fraction: number) => night + (day - night) * fraction;
+const smooth = (fraction: number) => {
+  const t = Math.max(0, Math.min(1, fraction));
+  return t * t * (3 - 2 * t);
+};
+
+export function withSceneTime(rig: LightRig, time: SceneTime, northBearing: number): LightRig {
+  const direction = solarDirection(time, northBearing);
+  const [, altitude] = direction;
+  const skyLight = smooth((altitude + 0.13) / 0.25);
+  const sunLight = smooth(altitude / 0.2);
+  const sun =
+    altitude >= 0
+      ? {
+          direction,
+          color: new Color('#ffc084').lerp(new Color(rig.sun.color), sunLight).getStyle(),
+          intensity: rig.sun.intensity * sunLight,
+        }
+      : {
+          direction: direction.map((axis) => -axis) as Vec3,
+          color: '#b2c9ff',
+          intensity: 0.16 * smooth(-altitude / 0.2),
+        };
+  return {
+    ...rig,
+    sun,
+    skyLight,
+    environment: rig.environment * mix(0.18, 1, skyLight),
+    lamps: { ...rig.lamps, intensity: rig.lamps.intensity * mix(1.7, 1, skyLight) },
+  };
+}
+
 export const environmentIntensity = (rig: LightRig, underCeiling: boolean): number =>
   rig.environment * (underCeiling ? rig.interior : 1);
 
@@ -91,3 +126,12 @@ const EYE: Record<Backdrop, BackdropColors> = {
 
 export const backdropColors = (backdrop: Backdrop, eye: boolean): BackdropColors =>
   eye ? EYE[backdrop] : { top: FLAT[backdrop], bottom: FLAT[backdrop] };
+
+export function rigBackdrop(rig: LightRig, eye: boolean): BackdropColors {
+  const base = backdropColors(rig.backdrop, eye);
+  if (rig.backdrop !== 'sky' || rig.skyLight === undefined) return base;
+  return {
+    top: new Color('#191f3d').lerp(new Color(base.top), rig.skyLight).getStyle(),
+    bottom: new Color('#343c62').lerp(new Color(base.bottom), rig.skyLight).getStyle(),
+  };
+}

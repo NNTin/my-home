@@ -6,7 +6,8 @@ import type { HomeScene } from '../builder/buildHome';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
 import { lampRooms, sceneEmitters } from '../lighting/lamps';
-import { rigFor, type Backdrop, type RigView } from '../lighting/rig';
+import type { SceneTime } from '../lighting/sceneTime';
+import { rigFor, withSceneTime, type Backdrop, type RigView } from '../lighting/rig';
 import type { FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import type { FrameRequest } from '../placements/focus';
 import { FrameGovernor } from '../quality/governor';
@@ -235,6 +236,8 @@ export interface SceneCanvasProps {
   governor: FrameGovernor;
   rigView?: RigView | undefined;
   backdrop?: Backdrop | undefined;
+  sceneTime?: SceneTime | undefined;
+  northBearing?: number;
   eye?: boolean;
   touch?: boolean;
   editable?: boolean;
@@ -257,6 +260,8 @@ export function SceneCanvas({
   governor,
   rigView,
   backdrop,
+  sceneTime,
+  northBearing = 0,
   eye = false,
   touch = false,
   editable = true,
@@ -276,8 +281,9 @@ export function SceneCanvas({
     const chosen = rigFor(
       rigKind === 'section' ? { kind: rigKind, look: look! } : { kind: rigKind },
     );
-    return backdrop ? { ...chosen, backdrop } : chosen;
-  }, [rigKind, look, backdrop]);
+    const base = backdrop ? { ...chosen, backdrop } : chosen;
+    return sceneTime ? withSceneTime(base, sceneTime, northBearing) : base;
+  }, [rigKind, look, backdrop, sceneTime, northBearing]);
   const rooms = useMemo(() => lampRooms(scene), [scene]);
   const emitters = useMemo(() => sceneEmitters(furniture, rooms), [furniture, rooms]);
   const dragHandlers = useMemo(

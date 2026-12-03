@@ -8,7 +8,7 @@ import { hint, useBindings } from '../keys/bindings';
 import { LevelControl } from './LevelControl';
 import { StatusBadge, type StageStatus } from './StageTools';
 
-export type Surface = 'views' | 'tools' | 'add' | 'furniture' | 'inspector' | 'map';
+export type Surface = 'views' | 'tools' | 'add' | 'furniture' | 'inspector' | 'map' | 'clock';
 
 export function HudCorners({
   scene,

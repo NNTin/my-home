@@ -130,6 +130,7 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
       ],
     );
     const page = await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-06-15T11:00:00Z'));
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });

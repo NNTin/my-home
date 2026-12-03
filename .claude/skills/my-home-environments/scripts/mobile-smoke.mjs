@@ -35,6 +35,7 @@ const check = (name, ok, detail = '') => {
 const PORTRAIT = { width: 390, height: 844 };
 const LANDSCAPE = { width: 844, height: 390 };
 const TOUCH = 44;
+const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 
 const IDLE_MS = 2000;
 const QUIET_MS = 1500;
@@ -121,6 +122,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
   const page = await context.newPage();
+  await page.clock.setFixedTime(REFERENCE_TIME);
   const draws = () => page.evaluate(() => window.__draws);
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) => settledIn(page, tier);
@@ -1227,6 +1229,7 @@ async function smoke(out, homeId) {
       return route.abort();
     });
     page = await context.newPage();
+    await page.clock.setFixedTime(REFERENCE_TIME);
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     page.on('console', (message) => {
@@ -1353,6 +1356,40 @@ async function smoke(out, homeId) {
     await hints.getByRole('button', { name: 'Got it' }).tap();
     await hints.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).catch(() => {});
     check('"Got it" dismisses the hints', (await hints.count()) === 0);
+
+    const liveClock = { name: 'Scene clock, 13:00, Live', exact: true };
+    await page.getByRole('button', { name: 'Tools', exact: true }).tap();
+    await page
+      .getByRole('region', { name: 'Tools', exact: true })
+      .getByRole('button', liveClock)
+      .tap();
+    const clock = page.getByRole('region', { name: 'Scene clock', exact: true });
+    const clockField = clock.getByRole('textbox', { name: 'Scene time in 24-hour format' });
+    await clockField.fill('12:00');
+    await clockField.press('Enter');
+    const minuteHand = await clock.getByRole('slider', { name: 'Scene minute' }).boundingBox();
+    const clockFace = await box('.scene-clock-face');
+    const cx = clockFace.x + clockFace.width / 2;
+    const cy = clockFace.y + clockFace.height / 2;
+    const radius = cy - minuteHand.y - minuteHand.height / 2;
+    await touch('touchStart', cx, cy - radius);
+    for (const fraction of [0.25, 0.5, 0.75, 1]) {
+      const angle = (fraction * Math.PI) / 2;
+      await touch('touchMove', cx + Math.sin(angle) * radius, cy - Math.cos(angle) * radius);
+    }
+    await touch('touchEnd', 0, 0);
+    check(
+      'the phone clock scrubs fifteen minutes with a quarter-turn',
+      (await clockField.inputValue()) === '12:15',
+    );
+    await clock.getByRole('button', { name: 'Back to live' }).tap();
+    check(
+      'returning to live restores the home time',
+      await page.getByRole('button', liveClock).isVisible(),
+    );
+    await page.keyboard.press('Escape');
+    check('Escape closes the phone clock', !(await clock.isVisible()));
+    await atRest();
 
     check(
       'the phone layout is used',

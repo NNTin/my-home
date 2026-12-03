@@ -6,7 +6,7 @@ import type { Vec3 } from '../geom/types';
 import { finishMaterials, releaseOtherDevices } from '../finishes/materials';
 import { studioEnvironment } from '../lighting/environment';
 import type { Emitter } from '../lighting/lamps';
-import { backdropColors, environmentIntensity, type LightRig } from '../lighting/rig';
+import { environmentIntensity, rigBackdrop, type LightRig } from '../lighting/rig';
 import { SceneLights } from '../lighting/sceneLights';
 import type { FrameGovernor, Tier } from '../quality/governor';
 import { FrameOutput, gpuIdle } from './output';
@@ -253,7 +253,7 @@ export function FrameLoop({
   useLayoutEffect(() => {
     lights.setRig(rig);
     output.setExposure(rig.exposure);
-    const { top, bottom } = backdropColors(rig.backdrop, eye);
+    const { top, bottom } = rigBackdrop(rig, eye);
     output.setBackdrop(top, bottom);
     pending.current.shadow = true;
     invalidate();

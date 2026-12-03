@@ -93,6 +93,9 @@ import { useKeyboardViewport } from './overlay/useKeyboardViewport';
 import { useLayoutMode } from './hud/useLayoutMode';
 import { ViewPanel } from './overlay/ViewPanel';
 import { backdropRequested, rigFor, type Backdrop } from './lighting/rig';
+import { clockText, solarDirection } from './lighting/sceneTime';
+import { useSceneTime } from './lighting/useSceneTime';
+import { SceneClock } from './overlay/SceneClock';
 import { filterPhotos, NO_FILTERS } from './photos/filters';
 import { usePlanColours } from './quality/planColours';
 import { useQuality } from './quality/setting';
@@ -262,6 +265,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     initial.panel === 'view' ? 'views' : initial.panel === 'furniture' ? 'furniture' : undefined,
   );
   const [phoneTools, setPhoneTools] = useState(false);
+  const [phoneClock, setPhoneClock] = useState(false);
+  const [scrubbingClock, setScrubbingClock] = useState(false);
+  const sceneClock = useSceneTime();
   const [levelOpen, setLevelOpen] = useState(false);
   const [helpAsked, setHelpAsked] = useState(0);
   const [phoneMap, setPhoneMap] = useState(false);
@@ -890,6 +896,20 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     openRequests: openRequests(photos.requests).length,
   };
   const shown: Surface | 'photos' | undefined = photosOpen ? 'photos' : surface;
+  const clockOpen = mobile ? phoneClock : shown === 'clock';
+  const dismissClock = () => {
+    setScrubbingClock(false);
+    if (mobile) setPhoneClock(false);
+    else setSurface(undefined);
+  };
+  const toggleClock = () => {
+    if (clockOpen) return closeSurface();
+    if (!mobile) return toggleSurface('clock');
+    setLevelOpen(false);
+    setPhoneMap(false);
+    setPhoneTools(false);
+    setPhoneClock(true);
+  };
   const toggleLevel = () => {
     if (!levelOpen) {
       setPhoneTools(false);
@@ -939,21 +959,27 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     setSurface('furniture');
   };
   const closeSurface = () => {
-    const trigger = mobile
-      ? phoneMap
-        ? '.map-entry'
-        : '.stage-tools .hud-tools'
-      : shown === 'views'
-        ? '.hud-views'
-        : shown === 'map'
+    if (clockOpen) setScrubbingClock(false);
+    const trigger = clockOpen
+      ? mobile && !walking
+        ? '.stage-tools .hud-tools'
+        : '.scene-clock-trigger'
+      : mobile
+        ? phoneMap
           ? '.map-entry'
-          : (shown === 'furniture' || shown === 'inspector') &&
-              document.querySelector('.selection-label')
-            ? '.selection-label'
-            : '.hud-tools';
+          : '.stage-tools .hud-tools'
+        : shown === 'views'
+          ? '.hud-views'
+          : shown === 'map'
+            ? '.map-entry'
+            : (shown === 'furniture' || shown === 'inspector') &&
+                document.querySelector('.selection-label')
+              ? '.selection-label'
+              : '.hud-tools';
     if (mobile) {
       setPhoneTools(false);
       setPhoneMap(false);
+      setPhoneClock(false);
     } else {
       closePhotos();
       setSurface(undefined);
@@ -989,6 +1015,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     const editingItem = editing && selectedItem !== undefined;
     switch (id) {
       case 'escape': {
+        if (clockOpen) return (closeSurface(), true);
         const bigMap = document.querySelector<HTMLElement>(
           '.walk-map-large [label="Close the map"]',
         );
@@ -1128,6 +1155,15 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       onViewPanel={mobile ? () => openPhonePanel('view') : undefined}
       onRequests={mobile ? () => openPhonePanel('requests') : undefined}
       className={mobile ? 'tools-popover' : undefined}
+      clock={
+        mobile
+          ? {
+              text: clockText(sceneClock.time.minute),
+              simulated: sceneClock.simulated,
+              open: toggleClock,
+            }
+          : undefined
+      }
       photosOpen={mobile ? panel === 'photos' && snap !== 'collapsed' : photosOpen}
       onPhotos={() => {
         if (mobile) {
@@ -1206,7 +1242,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   );
   const backdrop = chosenBackdrop ?? (presented ? views?.VIEW_BACKDROP : undefined);
   const shownBackdrop = backdrop ?? rigFor({ kind: 'free' }).backdrop;
-  const hudTone = shownBackdrop === 'studio-dark' ? 'light' : 'dark';
+  const nightSky =
+    shownBackdrop === 'sky' && solarDirection(sceneClock.time, northBearing)[1] < -0.07;
+  const hudTone = shownBackdrop === 'studio-dark' || nightSky ? 'light' : 'dark';
   const viewsControl = views && (
     <views.ViewsControl
       scene={scene}
@@ -1312,6 +1350,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             labels={named ? NONE : labels}
             rigView={presented && views?.viewRig(presented.view)}
             backdrop={backdrop}
+            sceneTime={sceneClock.time}
             stage={
               views && (
                 <>
@@ -1329,7 +1368,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               )
             }
             onOrbit={leaveView}
-            busy={viewAsked && !walking}
+            busy={(viewAsked && !walking) || (clockOpen && scrubbingClock)}
             walk={walkView && { figure: walk.figureRef, view: walkView }}
             photoMarkers={photoMarkers}
             onSelectPhoto={(id) => {
@@ -1385,6 +1424,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               furniture={shownFurniture}
               view={presented?.view}
               backdrop={shownBackdrop}
+              sceneTime={sceneClock.time}
+              northBearing={northBearing}
               camera={viewCamera}
               saveRef={saveRender}
               onClose={() => setRendering(false)}
@@ -1431,6 +1472,18 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               }
             />
           )}
+          <SceneClock
+            minute={sceneClock.time.minute}
+            simulated={sceneClock.simulated}
+            open={clockOpen}
+            showChip={!mobile || walking || clockOpen}
+            focusOnOpen={mobile && !walking}
+            onToggle={toggleClock}
+            onDismiss={dismissClock}
+            onMinute={sceneClock.setMinute}
+            onReset={sceneClock.reset}
+            onScrub={setScrubbingClock}
+          />
           {!walking && overviewMap}
           {viewed && overlay.on && (
             <img
@@ -1555,7 +1608,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                 onResetView={viewed ? undefined : closeView}
                 tone={hudTone}
               />
-              {shown && shown !== 'map' && (
+              {shown && shown !== 'map' && shown !== 'clock' && (
                 <div
                   className={`hud-surface hud-surface--${compactInspector ? 'inspector' : shown}`}
                 >

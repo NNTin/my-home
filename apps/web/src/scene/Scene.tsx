@@ -7,6 +7,7 @@ import { roofIndex, type RoomLabel, type Visibility } from '../builder/visibilit
 import type { CompassMarker } from '../compass/compass';
 import { CompassMarkers, CompassRose, CompassTracker } from '../compass/Compass';
 import type { FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
+import type { SceneTime } from '../lighting/sceneTime';
 import type { Backdrop, RigView } from '../lighting/rig';
 import { hudMeasureRequested } from '../routing/hudMeasureRequested';
 import { PerfReadout } from '../quality/PerfReadout';
@@ -58,6 +59,7 @@ export interface SceneProps {
   planColours?: boolean;
   rigView?: RigView | undefined;
   backdrop?: Backdrop | undefined;
+  sceneTime?: SceneTime | undefined;
   stage?: ReactNode;
   onOrbit?: (() => void) | undefined;
   busy?: boolean;
@@ -112,6 +114,7 @@ export function Scene({
   planColours = false,
   rigView,
   backdrop,
+  sceneTime,
   stage,
   onOrbit,
   busy = false,
@@ -139,6 +142,8 @@ export function Scene({
         governor={governor}
         rigView={rigView}
         backdrop={backdrop}
+        sceneTime={sceneTime}
+        northBearing={northBearing}
         eye={eye}
         touch={touch}
         editable={editable}
