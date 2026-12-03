@@ -29,6 +29,9 @@ import { SkField } from '../hud/SkField';
 import { SkPanel } from '../hud/SkPanel';
 import { SkSlider } from '../hud/SkSlider';
 import { SkTabs } from '../hud/SkTabs';
+import { chunkLoaded } from '../published/states';
+
+chunkLoaded('photos-panel');
 
 export interface OverlaySettings {
   on: boolean;

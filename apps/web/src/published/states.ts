@@ -15,6 +15,7 @@ export type StateName = keyof AppStates;
 export const LAZY_CHUNKS = [
   'render-beautiful',
   'render-views',
+  'photos-panel',
   'render-path',
   'render-denoise',
   'catalog-page',
