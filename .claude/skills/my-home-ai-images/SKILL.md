@@ -76,6 +76,8 @@ work from the photos alone, as before this skill existed.
 
 ## What a generated image is good for
 
+- **Review each perspective sheet** against the originals before using it or handing it off. Record the findings
+  with the [perspective review checklist](../my-home-photo-modelling/SKILL.md#perspective-review-checklist).
 - **A generated image may be measured from.** It refines an image, helps understand an object, and gives sizes and
   positions for [measuring.md](../my-home-photo-modelling/references/measuring.md). Codex redraws the whole picture:
   in the experiments a cleaned-up bed and a geometry line sat close to the photo's, not on it. A point found on a
