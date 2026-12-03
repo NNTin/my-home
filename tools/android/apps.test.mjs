@@ -33,8 +33,14 @@ const badging = (lines = []) =>
     "application-label:'my-home Staging'",
   ].join('\n');
 
-const manifest = (host = 'home-staging.nntin.xyz', start = 'https://home-staging.nntin.xyz/') =>
+const manifest = (
+  host = 'home-staging.nntin.xyz',
+  start = 'https://home-staging.nntin.xyz/',
+  service = 'androidx.browser.customtabs.PostMessageService',
+) =>
   [
+    '      E: service (line=70)',
+    `        A: http://schemas.android.com/apk/res/android:name(0x01010003)="${service}" (Raw: "${service}")`,
     '      E: meta-data (line=30)',
     '        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.support.customtabs.trusted.DEFAULT_URL" (Raw: "android.support.customtabs.trusted.DEFAULT_URL")',
     `        A: http://schemas.android.com/apk/res/android:value(0x01010024)="${start}" (Raw: "${start}")`,
@@ -183,9 +189,19 @@ describe('the check of a built APK', () => {
       'the manifest names the scheme http',
     ]);
     assert.deepEqual(problems({ manifest: '' }), [
+      'the manifest declares no androidx.browser.customtabs.PostMessageService: the browser hands the page its channel through it',
       'the manifest verifies no host',
       'the manifest does not start at https://home-staging.nntin.xyz/',
     ]);
+  });
+
+  it('refuses an APK without the service the browser hands the channel through', () => {
+    assert.deepEqual(
+      problems({ manifest: manifest(undefined, undefined, 'xyz.nntin.myhome.OtherService') }),
+      [
+        'the manifest declares no androidx.browser.customtabs.PostMessageService: the browser hands the page its channel through it',
+      ],
+    );
   });
 
   it('finds a credential in the bytes of an APK', () => {
@@ -379,10 +395,18 @@ describe('the launcher shortcut to the measurement page', () => {
     assert.deepEqual(shortcutProblems(shortcuts('staging'), apps.production), [
       'a shortcut opens https://home-staging.nntin.xyz/?android=measure, not https://home.nntin.xyz/?android=measure',
       'a shortcut starts xyz.nntin.myhome.staging, not xyz.nntin.myhome',
+      'a shortcut starts xyz.nntin.myhome.staging, not xyz.nntin.myhome',
     ]);
     assert.deepEqual(shortcutProblems('<shortcuts />', apps.staging), [
-      'the shortcuts are not the one shortcut to the measurement page',
+      'the shortcuts do not hold the one shortcut to the measurement page',
     ]);
+    assert.deepEqual(
+      shortcutProblems(
+        shortcuts('staging').replace('android:targetPackage="xyz.nntin.myhome.staging" />', '/>'),
+        apps.staging,
+      ),
+      ['a shortcut does not name the application it starts'],
+    );
   });
 });
 

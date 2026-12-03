@@ -11,4 +11,14 @@
             android:targetClass="xyz.nntin.myhome.LauncherActivity"
             android:targetPackage="xyz.nntin.myhome" />
     </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:shortcutId="log"
+        android:shortcutLongLabel="@string/shortcut_log_long"
+        android:shortcutShortLabel="@string/shortcut_log">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="xyz.nntin.myhome.LogActivity"
+            android:targetPackage="xyz.nntin.myhome" />
+    </shortcut>
 </shortcuts>

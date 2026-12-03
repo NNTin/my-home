@@ -1,7 +1,6 @@
-import { spawn } from 'node:child_process';
-import { constants } from 'node:os';
 import { type ClientDeps, isFailure, processDeps, SiteClient } from '../client/site';
-import { parseEnvironment } from '../environment';
+import { type Spawn, spawnInherit } from '../client/tool';
+import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
 
 const USAGE = `with-site-token.sh <staging|production|preview> -- <command...>
@@ -12,20 +11,22 @@ SITE_TOKEN_MIN_TTL seconds (default 600) after start; long jobs should handle th
 Exits with the command's own code, 1 when no token could be had, 2 on usage errors.
 Example: with-site-token.sh staging -- sh -c 'curl -fsS -H "Authorization: Bearer $SITE_TOKEN" "$SITE_BASE/api/homes"'`;
 
-export type Spawn = (
-  command: string,
-  args: readonly string[],
+export async function siteTokenEnv(
+  site: Site,
+  deps: ClientDeps,
   env: NodeJS.ProcessEnv,
-) => Promise<number>;
-
-export const spawnInherit: Spawn = (command, args, env) =>
-  new Promise((resolve, reject) => {
-    const child = spawn(command, [...args], { stdio: 'inherit', env });
-    child.on('error', (error) => reject(new CheckError(`cannot run ${command}: ${error.message}`)));
-    child.on('close', (code, signal) =>
-      resolve(code ?? 128 + (signal ? (constants.signals[signal] ?? 0) : 0)),
-    );
-  });
+): Promise<NodeJS.ProcessEnv> {
+  const minSeconds = Number(env.SITE_TOKEN_MIN_TTL || 600);
+  const token = await new SiteClient(site, deps).token({ minSeconds });
+  if (isFailure(token)) throw new CheckError(token.message);
+  return {
+    ...env,
+    SITE_TOKEN: token.token,
+    SITE_BASE: site.base,
+    SITE_HOST: site.host,
+    SITE_TOKEN_EXPIRES_AT: String(token.expiresAt),
+  };
+}
 
 export function withSiteToken(
   deps: () => ClientDeps = processDeps,
@@ -40,16 +41,7 @@ export function withSiteToken(
         throw new UsageError('the command goes after --');
       }
       const site = parseEnvironment(envArg, ['staging', 'production', 'preview']);
-      const minSeconds = Number(process.env.SITE_TOKEN_MIN_TTL || 600);
-      const token = await new SiteClient(site, deps()).token({ minSeconds });
-      if (isFailure(token)) throw new CheckError(token.message);
-      const code = await run(command, rest, {
-        ...process.env,
-        SITE_TOKEN: token.token,
-        SITE_BASE: site.base,
-        SITE_HOST: site.host,
-        SITE_TOKEN_EXPIRES_AT: String(token.expiresAt),
-      });
+      const code = await run(command, rest, await siteTokenEnv(site, deps(), process.env));
       return { code };
     },
   };

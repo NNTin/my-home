@@ -55,6 +55,7 @@ export interface MeasureData {
   surface: string | undefined;
   prepare: { ms: number } | { error: string } | undefined;
   captures: FeasibilityCapture[] | undefined;
+  appLog: string[] | undefined;
   probes: Probe[];
   xr: XrResult | undefined;
 }
@@ -151,6 +152,10 @@ export function androidReport(data: MeasureData): string {
       ? `- the port came with origin \`${channel.arrival.origin}\`, source ${channel.arrival.source}, ${channel.arrival.ports} port, data \`${channel.arrival.data || 'empty'}\``
       : `- the port: none arrived`,
   ];
+  if (!channel.arrival)
+    lines.push(
+      '- without a port the page cannot ask the app: long-press the app\'s icon, open "Channel log", press "Copy the log" and paste it below this report',
+    );
   if (info)
     lines.push(
       `- app: ${info.applicationId} ${info.versionName} (${info.versionCode}), ${info.environment}, protocol ${info.protocol.min} to ${info.protocol.max}`,
@@ -187,6 +192,9 @@ export function androidReport(data: MeasureData): string {
         ),
       );
   }
+  lines.push('', '### Channel log of the app', '');
+  if (data.appLog === undefined) lines.push(`- ${NOT}`);
+  else lines.push('```', ...data.appLog, '```');
   lines.push('', '### Channel checks', '');
   if (data.checks.length === 0) lines.push(`- ${NOT}`);
   for (const check of data.checks) lines.push(`- ${check.at}: ${check.outcome}`);

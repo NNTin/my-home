@@ -1,6 +1,7 @@
 import {
   AndroidContext,
   AppInfo,
+  AppLog,
   CaptureList,
   EchoResult,
   PreparedOperation,
@@ -72,6 +73,7 @@ export default function AndroidMeasurePage() {
   const [surface, setSurface] = useState<string>();
   const [prepare, setPrepare] = useState<MeasureData['prepare']>();
   const [captures, setCaptures] = useState<FeasibilityCapture[]>();
+  const [appLog, setAppLog] = useState<string[]>();
   const [probes, setProbes] = useState<Probe[]>([]);
   const [xr, setXr] = useState<XrResult>();
 
@@ -109,6 +111,8 @@ export default function AndroidMeasurePage() {
           ? 'measure.captures'
           : 'captures.list';
         setCaptures((await app.request(listing, {}, CaptureList)).captures);
+        if (read.methods.includes('app.log'))
+          setAppLog((await app.request('app.log', {}, AppLog)).lines);
         setChannelError(undefined);
       } catch (error) {
         setChannelError(failure(error));
@@ -249,6 +253,7 @@ export default function AndroidMeasurePage() {
     surface,
     prepare,
     captures,
+    appLog,
     probes,
     xr,
   });

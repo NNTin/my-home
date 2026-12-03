@@ -16,6 +16,7 @@ const empty: MeasureData = {
   surface: undefined,
   prepare: undefined,
   captures: undefined,
+  appLog: undefined,
   probes: [],
   xr: undefined,
 };
@@ -23,9 +24,11 @@ const empty: MeasureData = {
 describe('the Android measurement report', () => {
   it('says "not measured" for everything that was not', () => {
     const report = androidReport(empty);
-    expect(report.match(/not measured/g)?.length).toBe(10);
+    expect(report.match(/not measured/g)?.length).toBe(11);
     expect(report).toContain('- state: `absent`');
     expect(report).toContain('- the port: none arrived');
+    expect(report).toContain('open "Channel log", press "Copy the log"');
+    expect(report).toContain('### Channel log of the app\n\n- not measured');
   });
 
   it('prints the app, the round trips, a capture and the XR readback', () => {
@@ -54,6 +57,11 @@ describe('the Android measurement report', () => {
       binding: 'bound for 300 s, signed by key staging-1',
       surface: 'bundle 0123456789ab, protocol 1, in 420 ms',
       prepare: { ms: 3.2 },
+      appLog: [
+        '+0 ms launch: app 0.4.2 (40)',
+        '+2480 ms channel: ready',
+        '3 × message from the page',
+      ],
       captures: [
         {
           operationId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01',
@@ -109,6 +117,9 @@ describe('the Android measurement report', () => {
         error: null,
       },
     });
+    expect(report).toContain(
+      '### Channel log of the app\n\n```\n+0 ms launch: app 0.4.2 (40)\n+2480 ms channel: ready\n3 × message from the page\n```',
+    );
     expect(report).toContain('xyz.nntin.myhome.staging 0.2.0 (7)');
     expect(report).toContain('network permission in the app: none');
     expect(report).toContain(
