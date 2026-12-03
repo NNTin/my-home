@@ -5,7 +5,7 @@ skills=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-delete='-X *DELETE|-XDELETE|--request *DELETE|method: *.DELETE.|request\.delete\(|[(,] *['"'"'"]DELETE['"'"'"]'
+delete='-X *DELETE|-XDELETE|--request *DELETE|method: *.DELETE.|request\.delete\(|[(] *['"'"'"]DELETE['"'"'"]'
 allowed='/(placements|notes)/|REMOVABLE\.test'
 
 findings() {

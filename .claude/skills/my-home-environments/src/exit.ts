@@ -29,7 +29,7 @@ export const EXIT_MEANING: Record<Outcome, string> = {
   rejected:
     'what was checked was rejected: it changed under the check, or breaks a rule (a seed that fails the geometry check)',
   login: 'the edge asks for a login',
-  http: 'the request answered HTTP 400 or more',
+  http: 'the request was refused: HTTP 400 or more, or a tool error',
   later: 'blocked or capped for now: try again later',
 };
 

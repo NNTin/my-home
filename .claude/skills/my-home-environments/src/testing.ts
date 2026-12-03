@@ -10,6 +10,7 @@ export interface Reply {
   readonly status: number;
   readonly body?: unknown;
   readonly location?: string;
+  readonly headers?: Record<string, string>;
 }
 
 export type Route = (url: string, init: RequestInit | undefined) => Reply | 'network-error';
@@ -35,7 +36,7 @@ export function fakeFetch(route: Route): FakeFetch {
           : JSON.stringify(reply.body);
     return new Response([204, 304].includes(reply.status) ? null : body, {
       status: reply.status,
-      headers: reply.location ? { location: reply.location } : {},
+      headers: { ...reply.headers, ...(reply.location ? { location: reply.location } : {}) },
     });
   };
   return { fetch: fetch as typeof globalThis.fetch, calls };
