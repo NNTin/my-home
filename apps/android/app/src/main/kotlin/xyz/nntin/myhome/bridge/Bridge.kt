@@ -132,11 +132,13 @@ class Bridge(
     }
 
     private fun filesCommit(params: JSONObject): JSONObject {
+        exactly(params, "handle")
         val handle = handleOf(params)
         return JSONObject().put("size", transfers.commit(session.requirePrincipal(), handle))
     }
 
     private fun filesRelease(params: JSONObject): JSONObject {
+        exactly(params, "handle")
         val handle = handleOf(params)
         transfers.release(session.requirePrincipal(), handle)
         return JSONObject()

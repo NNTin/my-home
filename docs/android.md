@@ -141,7 +141,9 @@ A photo never crosses the channel in one message. A bound page moves a file in c
 - The app keeps at most 256 MiB of files not yet committed and refuses a new one beyond that or
   beyond the free space (`storage-full`).
 - In this part the list of open transfers lives in the app's memory: a transfer does not survive
-  the app's process, and the page begins it again. The durable ledger of drafts builds on it.
+  the app's process, and the page begins it again. A file is reachable only through its handle,
+  so when the transfers start again they start from an empty directory: nothing an earlier
+  process left behind stays on the phone. The durable ledger of drafts builds on it.
 - The feasibility methods (`operations.prepare`, `captures.list`) still answer an unbound page:
   they expose measurements only, and the device run must not depend on a key that does not exist
   yet. They are bound with the drafts.

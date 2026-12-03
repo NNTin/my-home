@@ -19,6 +19,10 @@ class FileTransfers(
 
     private val transfers = HashMap<String, Transfer>()
 
+    init {
+        directory.listFiles()?.forEach { it.delete() }
+    }
+
     @Synchronized
     fun begin(
         owner: String,

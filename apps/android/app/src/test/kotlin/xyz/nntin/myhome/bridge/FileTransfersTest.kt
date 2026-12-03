@@ -85,6 +85,20 @@ class FileTransfersTest {
     }
 
     @Test
+    fun filesLeftByAnEarlierProcessAreGoneWhenTransfersStartAgain() {
+        val committed = transfers.begin("owner", bytes.size.toLong(), digest)
+        sent(committed)
+        val open = transfers.begin("owner", bytes.size.toLong(), digest)
+        transfers.append("owner", open, 0, bytes.copyOfRange(0, 1000))
+        assertEquals(2, directory.listFiles()!!.size)
+        val restarted = FileTransfers(directory) { "handle-after-restart" }
+        assertEquals(0, directory.listFiles()!!.size)
+        refused("not-authorized") { restarted.read("owner", committed, 0, 10) }
+        val again = restarted.begin("owner", 4, digest)
+        assertEquals(4L, restarted.append("owner", again, 0, byteArrayOf(1, 2, 3, 4)))
+    }
+
+    @Test
     fun aFileHasASizeWithinTheBoundsAndADigest() {
         refused("invalid-request") { transfers.begin("owner", 0, digest) }
         refused("invalid-request") { transfers.begin("owner", FileTransfers.MAX_FILE_BYTES + 1, digest) }
