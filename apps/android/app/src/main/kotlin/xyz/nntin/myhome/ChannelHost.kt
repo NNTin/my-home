@@ -16,6 +16,7 @@ object ChannelHost {
     private val origin: Uri = Uri.parse(BuildConfig.ORIGIN)
     private var connection: CustomTabsServiceConnection? = null
     private var session: CustomTabsSession? = null
+
     @Volatile private var gate = ChannelGate()
 
     @Synchronized
