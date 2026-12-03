@@ -212,7 +212,7 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect(isViewerUri(PICTURE_URI)).toBe(false);
   });
 
-  it('answers a capture in the shape a client shows: the picture as image content, then the JSON, and the picture view named', async () => {
+  it('answers a capture in the shape a model and a client take: what the picture shows as text, then the picture, and the picture view named', async () => {
     const { tools } = (await rpc('tools/list')).result as { tools: ToolDescriptor[] };
     expect(tools.find((t) => t.name === 'capture_top_down')!._meta).toEqual({
       ui: { resourceUri: PICTURE_URI },
@@ -226,7 +226,7 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
       'my-home/pictures': [
         {
           mimeType: 'image/png',
-          data: (result.content as { data?: string }[])[0]!.data,
+          data: (result.content as { data?: string }[])[1]!.data,
         },
       ],
     });
@@ -234,13 +234,36 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect(Object.keys(plain).sort()).toEqual(['content', 'structuredContent']);
     const content = result.content as Record<string, unknown>[];
     expect(content.map((block) => Object.keys(block).sort())).toEqual([
-      ['data', 'mimeType', 'type'],
       ['text', 'type'],
+      ['data', 'mimeType', 'type'],
     ]);
-    expect(content[0]).toMatchObject({ type: 'image', mimeType: 'image/png' });
-    expect(Buffer.from(content[0]!.data as string, 'base64').toString('base64')).toBe(
-      content[0]!.data,
+    const stated = (
+      result.structuredContent as {
+        images: {
+          label: string;
+          taken: {
+            metresPerPixel: number;
+            rectangle: { minX: number; minZ: number; maxX: number; maxZ: number };
+          };
+        }[];
+      }
+    ).images[0]!;
+    const { rectangle, metresPerPixel } = stated.taken;
+    expect(content[0]).toEqual({
+      type: 'text',
+      text: `Plan of the Souterrain from above: x ${rectangle.minX} to ${rectangle.maxX} m, z ${rectangle.minZ} to ${rectangle.maxZ} m, ${metresPerPixel} m per pixel`,
+    });
+    expect(String(content[0]!.text)).toMatch(
+      /^Plan of the Souterrain from above: x -?[\d.]+ to -?[\d.]+ m, z -?[\d.]+ to -?[\d.]+ m, 0\.\d+ m per pixel$/,
     );
+    expect(content[1]).toMatchObject({ type: 'image', mimeType: 'image/png' });
+    expect(Buffer.from(content[1]!.data as string, 'base64').toString('base64')).toBe(
+      content[1]!.data,
+    );
+    expect(String(content[0]!.text).startsWith(`${stated.label}: `)).toBe(true);
+    expect(
+      content.some((block) => block.type === 'text' && String(block.text).startsWith('{')),
+    ).toBe(false);
     expect(JSON.stringify(result.structuredContent)).not.toContain('base64');
     expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2000);
   });
@@ -322,12 +345,14 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect((await failure('get_viewer_scene', { roomId: KITCHEN })).code).toBe('invalid');
   });
 
-  it('capture_top_down: the plan as a PNG, then the JSON that says what the picture covers', async () => {
+  it('capture_top_down: what the plan shows, then the plan as a PNG, and beside them what the picture covers', async () => {
     const result = await call('capture_top_down');
     expect(result.isError).toBeUndefined();
-    expect(result.content.map((c) => c.type)).toEqual(['image', 'text']);
+    expect(result.content.map((c) => c.type)).toEqual(['text', 'image']);
     const plan = CapturedPlan.parse(result.structuredContent);
-    expect(JSON.parse(result.content[1]!.text)).toEqual(result.structuredContent);
+    expect(result.content[0]!.text).toMatch(
+      /^Plan of the Souterrain from above: x .* m per pixel$/,
+    );
     expect(plan).toMatchObject({ level: { id: 'souterrain' }, room: null });
     const [image] = plan.images;
     expect(image).toMatchObject({
@@ -336,18 +361,18 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
       mimeType: 'image/png',
       taken: { kind: 'plan', labels: true },
     });
-    const png = Buffer.from(result.content[0]!.data!, 'base64');
-    expect(result.content[0]!.mimeType).toBe('image/png');
+    const png = Buffer.from(result.content[1]!.data!, 'base64');
+    expect(result.content[1]!.mimeType).toBe('image/png');
     expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([image!.width, image!.height]);
     expect(Math.max(image!.width, image!.height)).toBe(1024);
     expect(png.length).toBeLessThan(300_000);
     expect(JSON.stringify(result.structuredContent)).not.toContain(
-      result.content[0]!.data!.slice(0, 40),
+      result.content[1]!.data!.slice(0, 40),
     );
     const { rectangle, metresPerPixel } = image!.taken;
     expect((rectangle.maxX - rectangle.minX) / metresPerPixel).toBeCloseTo(image!.width, 0);
-    expect((await call('capture_top_down')).content[0]!.data).toBe(result.content[0]!.data);
+    expect((await call('capture_top_down')).content[1]!.data).toBe(result.content[1]!.data);
   });
 
   it('capture_top_down: one room, a smaller picture, without labels', async () => {

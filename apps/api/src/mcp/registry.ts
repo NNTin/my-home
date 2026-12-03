@@ -31,6 +31,7 @@ export interface ToolContext {
 export interface ToolImage {
   data: Buffer;
   mimeType: 'image/png' | 'image/jpeg';
+  says: string;
 }
 
 export class Pictured<T> {
@@ -234,10 +235,13 @@ export function createRegistry(tools: readonly Tool[]) {
         data: image.data.toString('base64'),
       }));
       return {
-        content: [
-          ...pictures.map((picture): ToolContent => ({ type: 'image', ...picture })),
-          { type: 'text', text: JSON.stringify(structured) },
-        ],
+        content:
+          pictures.length === 0
+            ? [{ type: 'text', text: JSON.stringify(structured) }]
+            : pictures.flatMap((picture, index): ToolContent[] => [
+                { type: 'text', text: images[index]!.says },
+                { type: 'image', ...picture },
+              ]),
         structuredContent: structured,
         ...(tool.ui?.resourceUri !== undefined &&
           pictures.length > 0 && { _meta: { [PICTURES_META]: pictures } }),

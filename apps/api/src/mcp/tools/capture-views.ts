@@ -19,7 +19,7 @@ import {
   type ToolImage,
 } from '../registry';
 import { PICTURE_UI } from '../viewer';
-import { DRAWING_LIMIT } from './capture-top-down';
+import { DRAWING_LIMIT, planLine } from './capture-top-down';
 import { HomeIdInput } from './inputs';
 
 export const RENDER_LIMIT = { group: 'render', perMinute: 6, perHour: 60 } as const;
@@ -47,6 +47,9 @@ const rounded = (camera: Captured['camera']) => ({
   target: camera.target.map(hundredths) as [number, number, number],
   fov: Math.round(camera.fov * 10) / 10,
 });
+
+export const viewLine = (label: string, camera: ReturnType<typeof rounded>) =>
+  `${label}: camera at [${camera.position.join(', ')}] m, looking at [${camera.target.join(', ')}] m, fov ${camera.fov}°`;
 
 const fourToThree = (width: number) => ({ width, height: Math.round((width * 3) / 4) });
 
@@ -100,10 +103,11 @@ async function pictures(
   labels: string[],
 ): Promise<{ images: ToolImage[]; listed: z.input<typeof CapturedViews>['images'] }> {
   const images: ToolImage[] = [];
-  for (const one of captured) {
+  for (const [index, one] of captured.entries()) {
     images.push({
       data: await jpegWithin(Buffer.from(one.data, 'base64'), MAX_IMAGE_BYTES),
       mimeType: 'image/jpeg',
+      says: viewLine(labels[index]!, rounded(one.camera)),
     });
   }
   return {
@@ -268,6 +272,7 @@ export const captureTopDownOrRender = defineTool({
     if (style !== 'render') {
       const drawing = await context.reader.planDrawing(homeId, { roomId, labels, width });
       const image = await rasterize(planSvg(drawing));
+      const label = `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`;
       return new Pictured(
         {
           level: drawing.level,
@@ -275,7 +280,7 @@ export const captureTopDownOrRender = defineTool({
           images: [
             {
               index: 0,
-              label: `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`,
+              label,
               mimeType: image.mimeType,
               width: image.width,
               height: image.height,
@@ -288,7 +293,7 @@ export const captureTopDownOrRender = defineTool({
             },
           ],
         },
-        [image],
+        [{ ...image, says: planLine(label, drawing) }],
       );
     }
     const scene = await context.reader.viewerScene(homeId);

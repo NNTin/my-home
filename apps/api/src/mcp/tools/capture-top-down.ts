@@ -1,10 +1,21 @@
 import { z } from 'zod';
 import { rasterize } from '../../photos/draw';
-import { DEFAULT_PLAN_WIDTH, PLAN_WIDTHS, planSvg } from '../../read/plan-drawing';
+import {
+  DEFAULT_PLAN_WIDTH,
+  PLAN_WIDTHS,
+  planSvg,
+  type PlanDrawing,
+} from '../../read/plan-drawing';
 import { CapturedPlan } from '../../read/shapes';
 import { defineTool, Pictured } from '../registry';
 import { PICTURE_UI } from '../viewer';
 import { HomeIdInput } from './inputs';
+
+export const planLine = (
+  label: string,
+  { rectangle, metresPerPixel }: Pick<PlanDrawing, 'rectangle' | 'metresPerPixel'>,
+) =>
+  `${label}: x ${rectangle.minX} to ${rectangle.maxX} m, z ${rectangle.minZ} to ${rectangle.maxZ} m, ${metresPerPixel} m per pixel`;
 
 export const DRAWING_LIMIT = { group: 'drawing', perMinute: 30 } as const;
 
@@ -37,6 +48,7 @@ export const captureTopDown = defineTool({
   async run({ reader }, { homeId, roomId, labels, width }) {
     const drawing = await reader.planDrawing(homeId, { roomId, labels, width });
     const image = await rasterize(planSvg(drawing));
+    const label = `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`;
     return new Pictured(
       {
         level: drawing.level,
@@ -44,7 +56,7 @@ export const captureTopDown = defineTool({
         images: [
           {
             index: 0,
-            label: `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`,
+            label,
             mimeType: image.mimeType,
             width: image.width,
             height: image.height,
@@ -57,7 +69,7 @@ export const captureTopDown = defineTool({
           },
         ],
       },
-      [image],
+      [{ ...image, says: planLine(label, drawing) }],
     );
   },
 });

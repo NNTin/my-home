@@ -269,12 +269,15 @@ jobs:
                 and (.text | length > 500000) and (.text | test("<html[^>]* data-view=\"pictures\""))'
           plan() { rpc "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"capture_top_down\",\"arguments\":{\"labels\":$1}}}"; }
           plan true > plan.json
-          jq -e '.result | (keys == ["_meta", "content", "structuredContent"]) and (._meta["my-home/pictures"][0].data == .content[0].data) and (.content | length == 2)
-              and (.content[0] | keys == ["data", "mimeType", "type"]) and .content[1].type == "text"
-              and .content[0].type == "image" and .content[0].mimeType == "image/png"
+          jq -e '.result | (keys == ["_meta", "content", "structuredContent"]) and (._meta["my-home/pictures"][0].data == .content[1].data) and (.content | map(.type) == ["text", "image"])
+              and (.content[1] | keys == ["data", "mimeType", "type"]) and (.content[0] | keys == ["text", "type"])
+              and (.structuredContent.images[0].label as $named | .content[0].text | startswith($named + ": x "))
+              and (.content[0].text | test(": x -?[0-9.]+ to -?[0-9.]+ m, z -?[0-9.]+ to -?[0-9.]+ m, [0-9.]+ m per pixel$"))
+              and .content[1].mimeType == "image/png"
+              and (.structuredContent | tostring | length < 2000 and (test("base64|/9j/|iVBOR") | not))
               and (.structuredContent.images[0] | .width == 1024 and .taken.kind == "plan")' plan.json
-          jq -r '.result.content[0].data' plan.json | base64 -d > plan.png
-          plan false | jq -r '.result.content[0].data' | base64 -d > plan-plain.png
+          jq -r '.result.content[1].data' plan.json | base64 -d > plan.png
+          plan false | jq -r '.result.content[1].data' | base64 -d > plan-plain.png
           file plan.png | grep -q 'PNG image data, 1024 x'
           test "$(stat -c %s plan.png)" -gt "$(( $(stat -c %s plan-plain.png) + 3000 ))"
           docker compose exec -T api fc-match 'DejaVu Sans' | grep -q DejaVu
@@ -295,17 +298,23 @@ jobs:
           }
           printf '### The 3D pictures in the image smoke\n\n| Call | Time | Pictures |\n| --- | --- | --- |\n' > times.md
           shot capture_current_view '{}' first
-          jq -e '.result | (keys == ["_meta", "content", "structuredContent"]) and (._meta["my-home/pictures"][0].data == .content[0].data) and (.content[0] | keys == ["data", "mimeType", "type"])
-              and .content[0].type == "image" and .content[0].mimeType == "image/jpeg" and .content[1].type == "text"
+          jq -e '.result | (keys == ["_meta", "content", "structuredContent"]) and (._meta["my-home/pictures"][0].data == .content[1].data) and (.content | map(.type) == ["text", "image"])
+              and (.content[1] | keys == ["data", "mimeType", "type"]) and .content[1].mimeType == "image/jpeg"
+              and (.content[0].text | test(": camera at \\[.+\\] m, looking at \\[.+\\] m, fov [0-9.]+°$"))
+              and (.structuredContent | tostring | length < 2000 and (test("base64|/9j/|iVBOR") | not))
               and (.structuredContent.images[0] | .width == 768 and .height == 576 and .taken.kind == "camera")' first.json
-          jq -r '.result.content[0].data' first.json | base64 -d > first.jpg
+          jq -r '.result.content[1].data' first.json | base64 -d > first.jpg
           file first.jpg | grep -q 'JPEG image data.*768x576'
           test "$(stat -c %s first.jpg)" -gt 8000
           shot capture_current_view '{"roomId":"souterrain-kitchen"}' room
-          test "$(jq -r '.result.content[0].data' room.json)" != "$(jq -r '.result.content[0].data' first.json)"
+          test "$(jq -r '.result.content[1].data' room.json)" != "$(jq -r '.result.content[1].data' first.json)"
           shot capture_multiple_angles '{}' angles
           jq -e '.result | ([.content[] | select(.type == "image")] | length == 4 and (map(.data) | unique | length == 4))
-              and (.structuredContent.images | length == 4)' angles.json
+              and (.content | map(.type) == ["text", "image", "text", "image", "text", "image", "text", "image"])
+              and ([.content[] | select(.type == "text") | .text | sub(": camera at .*$"; "")] == (.structuredContent.images | map(.label)))
+              and (.content[0].text | test("angle 1 of 4: camera at "))
+              and (.structuredContent.images | length == 4)
+              and (.structuredContent | tostring | length < 4000)' angles.json
           piece=$(curl -fsS -H "authorization: Bearer $key" -H 'content-type: application/json' \
             -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_viewer_scene","arguments":{}}}' \
             "$base/api/mcp" | jq -r '.result.structuredContent.home.openings[0].id')
