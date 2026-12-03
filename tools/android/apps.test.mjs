@@ -6,8 +6,10 @@ import {
   flavourTask,
   githubChecksum,
   keyFiles,
+  latestRedirect,
   loadApps,
   plan,
+  releaseSet,
   secretsIn,
   stampedValues,
   statements,
@@ -246,5 +248,64 @@ describe('the stamp of the distribution chart', () => {
     assert.throws(() => stampedValues(values, { environment: 'preview', digest }));
     const stamped = stampedValues(values, { environment: 'staging', digest });
     assert.throws(() => stampedValues(stamped, { environment: 'staging', digest }), /no empty/);
+  });
+});
+
+describe('the releases a distribution image holds', () => {
+  const release = (versionCode, change = {}) => ({
+    environment: 'staging',
+    applicationId: staging.applicationId,
+    versionCode,
+    versionName: `0.0.${versionCode}`,
+    apk: { path: `my-home-staging-0.0.${versionCode}.apk`, size: 10 },
+    apkSha256: 'a'.repeat(64),
+    certificateSha256: staging.certificateSha256,
+    ...change,
+  });
+  const codes = (set) => set.map((kept) => kept.versionCode);
+
+  it('are the new one and the two before it, newest first', () => {
+    assert.deepEqual(codes(releaseSet(release(1), [])), [1]);
+    assert.deepEqual(
+      codes(releaseSet(release(5), [release(2), release(4), release(3)])),
+      [5, 4, 3],
+    );
+  });
+
+  it('never hold a version code that is not above every published one', () => {
+    assert.throws(() => releaseSet(release(3), [release(3)]), /not above/);
+    assert.throws(() => releaseSet(release(2), [release(4)]), /not above/);
+  });
+
+  it("never hold another environment's app, another key's, or a file that is no APK of ours", () => {
+    assert.throws(
+      () => releaseSet(release(2), [release(1, { environment: 'production' })]),
+      /production release in the staging set/,
+    );
+    assert.throws(
+      () =>
+        releaseSet(release(2), [
+          release(1, { certificateSha256: apps.production.certificateSha256 }),
+        ]),
+      /another key/,
+    );
+    assert.throws(
+      () => releaseSet(release(2, { apk: { path: '../../etc/passwd', size: 1 } }), []),
+      /no APK file/,
+    );
+    assert.throws(
+      () =>
+        releaseSet(release(2), [
+          release(1, { apk: { path: 'my-home-staging-0.0.2.apk', size: 1 } }),
+        ]),
+      /same APK file/,
+    );
+  });
+
+  it('send latest.apk to the exact current file, on the same origin', () => {
+    assert.equal(
+      latestRedirect(release(5)),
+      'return 302 /downloads/android/my-home-staging-0.0.5.apk;\n',
+    );
   });
 });

@@ -178,3 +178,30 @@ export const stampedValues = (values, { environment, digest }) => {
   set('digest', digest);
   return lines.join('\n');
 };
+
+export const KEPT_RELEASES = 3;
+const APK_PATH = /^my-home-(production|staging)-\d+\.\d+\.\d+\.apk$/;
+
+export const releaseSet = (current, previous) => {
+  for (const release of [current, ...previous]) {
+    if (!APK_PATH.test(release?.apk?.path ?? '')) throw new Error('a release names no APK file');
+    if (release.environment !== current.environment)
+      throw new Error(`a ${release.environment} release in the ${current.environment} set`);
+    if (
+      release.applicationId !== current.applicationId ||
+      release.certificateSha256 !== current.certificateSha256
+    )
+      throw new Error(`${release.apk.path} is another app or is signed by another key`);
+  }
+  const older = previous
+    .filter((release) => release.versionCode < current.versionCode)
+    .sort((a, b) => b.versionCode - a.versionCode);
+  if (older.length !== previous.length)
+    throw new Error(`version code ${current.versionCode} is not above every published one`);
+  const kept = [current, ...older].slice(0, KEPT_RELEASES);
+  if (new Set(kept.map((release) => release.apk.path)).size !== kept.length)
+    throw new Error('two releases name the same APK file');
+  return kept;
+};
+
+export const latestRedirect = (release) => `return 302 /downloads/android/${release.apk.path};\n`;

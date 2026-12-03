@@ -18,8 +18,9 @@ Both install side by side. Each is fixed to its origin at build time and signed 
 - `apps/android/apps.json`: each app's package, origin and the SHA-256 fingerprint of its signing
   certificate. Nothing in it is a secret. The asset-link statements are made from it, and CI checks
   every built APK against it.
-- `apps/android/distribution`: the image of the distribution service. It serves
-  `/.well-known/assetlinks.json` for one environment and answers 404 for everything else.
+- `apps/android/distribution`: the image of the distribution service. It serves one environment's
+  `/.well-known/assetlinks.json` and its APKs under `/downloads/android/`, and answers 404 for
+  everything else.
 - `charts/my-home-android-distribution`: the chart of that service.
 - `tools/android`: the release tools (`cli.mjs` and its functions in `apps.mjs`, with their tests) and
   the scripts that install the pinned build-tools, ktlint and cosign, sign an APK and try the
@@ -178,7 +179,36 @@ git tag android-staging-v0.1.0 <commit on main> && git push origin android-stagi
 - A staging tag is pushed after a merge that needs a new APK. A production tag is pushed only when
   the owner has authorized that release.
 - The signed APK and its `release.json` are the artifact `my-home-<environment>-<version>` of the
-  run. Tools does not offer the APK yet.
+  run, and they go into the distribution image, which Tools reads (next section).
+
+## The download in Tools
+
+The distribution image of a release holds the new APK and the two releases before it:
+
+| Path                                                     | Answer                                                                                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `/downloads/android/release.json`                        | the current release: environment, package, version, APK file, size and SHA-256, certificate, commit; always revalidated |
+| `/downloads/android/latest.apk`                          | 302 to the current file, on the same origin                                                                             |
+| `/downloads/android/my-home-<environment>-<version>.apk` | the APK: `application/vnd.android.package-archive`, an attachment, immutable, fetched in ranges                         |
+| anything else                                            | 404, never a page of the app                                                                                            |
+
+- **The set.** The release job takes the APKs of the image tagged `<environment>-current`, adds the
+  new one and keeps three (`release-set` in `tools/android/cli.mjs`). It refuses a version code
+  that is not above every published one, another environment's or another key's release, and a
+  file whose SHA-256 is not the one its release names; then it checks every APK's signing
+  certificate again. The two older APKs are for a phone without the app; Android refuses to
+  install them over a newer version.
+- **Tools** (`apps/web/src/overlay/AndroidApp.tsx`) reads `release.json` and shows the
+  environment's app, its version and size with a Sakuga link to `latest.apk` that the browser
+  follows itself (`navigation="document"`), so Chrome downloads the file and Android asks to
+  install it. Inside the app it shows the installed version, and offers the download only when
+  the release is newer. When the metadata cannot be read it says so and offers to read again; it
+  never shows a version it did not read.
+- **Where no distribution service answers** (a pull request's preview, a local run, an
+  environment whose edge does not route the path yet), the website's own nginx answers
+  `release.json` with `{"status":"unavailable"}` and every other download path with 404, and
+  Tools shows nothing.
+- The APK holds native libraries for `arm64-v8a` only, the reference phone's kind.
 
 ### The keys
 
@@ -196,14 +226,14 @@ which rules the owner can add ([design](design/android-integration.md#signing-se
 
 The distribution service is deployed from the infrastructure repository, per environment:
 
-| What         | Value                                                                                                                                  |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Chart        | `oci://ghcr.io/nntin/charts/my-home-android-distribution`, versions `0.1.0-android-staging.<run>` and `0.1.0-android-production.<run>` |
-| Image        | `ghcr.io/nntin/my-home-android-distribution`, pinned by digest in the chart                                                            |
-| Values       | none to set: the release stamps `environment` and `image.digest`; `imagePullSecrets` as for the website                                |
-| Service      | `<release name>`, port 8080                                                                                                            |
-| Public route | exactly `/.well-known/assetlinks.json` on the environment's host, without sign-in and without a redirect                               |
-| Later route  | `/downloads/android/` behind the sign-in, once the image holds APKs                                                                    |
+| What           | Value                                                                                                                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chart          | `oci://ghcr.io/nntin/charts/my-home-android-distribution`, versions `0.1.0-android-staging.<run>` and `0.1.0-android-production.<run>`                                                                                  |
+| Image          | `ghcr.io/nntin/my-home-android-distribution`, pinned by digest in the chart                                                                                                                                             |
+| Values         | none to set: the release stamps `environment` and `image.digest`; `imagePullSecrets` as for the website                                                                                                                 |
+| Service        | `<release name>`, port 8080                                                                                                                                                                                             |
+| Public route   | exactly `/.well-known/assetlinks.json` on the environment's host, without sign-in and without a redirect                                                                                                                |
+| Download route | `/downloads/android/` on the environment's host to the same service, behind the sign-in. Only once the deployed image holds APKs: an image from before answers 404 for `release.json`, which a browser logs as an error |
 
 Staging follows the newest `0.1.0-android-staging.*` chart and verifies its cosign signature:
 issuer `https://token.actions.githubusercontent.com`, subject

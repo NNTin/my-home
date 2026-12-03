@@ -891,6 +891,9 @@ body {
 .tools-generation-limit {
   margin-bottom: 0.5rem;
 }
+.tools-android {
+  margin-bottom: 0.5rem;
+}
 
 .request-list li.cancelled strong,
 .request-list li.fulfilled strong {

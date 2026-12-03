@@ -1522,7 +1522,7 @@ continues with everything that does not depend on it.
    and native features stay off.
 
 4. **Distribution and Tools.** APKs and `release.json` in the distribution image, and the Tools
-   download, version and update entries. From here a staging tag also updates what Tools offers.
+   download, version and update entries. The uninstall warning comes with the drafts it is about. From here a staging tag also updates what Tools offers.
 5. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
    CameraX controls, orientation, review/export/share, haptics, thermal state and every recovery row
    of § 6, with account isolation.

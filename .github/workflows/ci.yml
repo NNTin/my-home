@@ -184,6 +184,11 @@ jobs:
             grep -qi '^cache-control: no-cache' page.headers
           done
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080/api/nope)" = 404
+          curl -fsS -D downloads.headers http://localhost:8080/downloads/android/release.json | jq -e '. == {status: "unavailable"}'
+          grep -qi '^content-type: application/json' downloads.headers
+          for path in /downloads/android/latest.apk /downloads/android/ /downloads/anything; do
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "http://localhost:8080$path")" = 404
+          done
           for path in /connect /connect/allow; do
             curl -fsS -D page.headers "http://localhost:8080$path" | grep -q '<div id="root">'
             grep -qi "^content-security-policy: frame-ancestors 'none'" page.headers
