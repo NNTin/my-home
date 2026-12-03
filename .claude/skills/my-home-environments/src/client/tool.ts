@@ -1,5 +1,9 @@
 import { spawn } from 'node:child_process';
+import { accessSync, constants as fs, createWriteStream } from 'node:fs';
+import { constants } from 'node:os';
+import path from 'node:path';
 import { Writable } from 'node:stream';
+import { CheckError } from '../exit';
 
 export type ToolResult = { readonly code: number } | { readonly missing: string };
 
@@ -37,4 +41,63 @@ class WritableText extends Writable {
     this.sink(chunk.toString());
     done();
   }
+}
+
+export type Spawn = (
+  command: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv,
+) => Promise<number>;
+
+function codeOf(code: number | null, signal: NodeJS.Signals | null): number {
+  return code ?? 128 + (signal ? (constants.signals[signal] ?? 0) : 0);
+}
+
+export const spawnInherit: Spawn = (command, args, env) =>
+  new Promise((resolve, reject) => {
+    const child = spawn(command, [...args], { stdio: 'inherit', env });
+    child.on('error', (error) => reject(new CheckError(`cannot run ${command}: ${error.message}`)));
+    child.on('close', (code, signal) => resolve(codeOf(code, signal)));
+  });
+
+export type SpawnToFile = (
+  command: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv,
+  log: string,
+  errorLog?: string,
+) => Promise<number>;
+
+export const spawnToFile: SpawnToFile = (command, args, env, log, errorLog) =>
+  new Promise((resolve, reject) => {
+    const file = createWriteStream(log, { flags: 'a' });
+    const errors = errorLog ? createWriteStream(errorLog, { flags: 'a' }) : file;
+    const child = spawn(command, [...args], { stdio: ['ignore', 'pipe', 'pipe'], env });
+    child.stdout.pipe(file, { end: false });
+    child.stderr.pipe(errors, { end: false });
+    const done = (then: () => void) => {
+      if (errors !== file) errors.end();
+      file.end(then);
+    };
+    child.on('error', (error) =>
+      done(() => reject(new CheckError(`cannot run ${command}: ${error.message}`))),
+    );
+    child.on('close', (code, signal) => done(() => resolve(codeOf(code, signal))));
+  });
+
+export function onPath(command: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.PATH ?? '').split(path.delimiter).some((dir) => {
+    try {
+      accessSync(path.join(dir, command), fs.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+export function heavy(command: readonly string[], env: NodeJS.ProcessEnv = process.env): string[] {
+  return onPath('ao-heavy', env) && env.AO_HEAVY_ACTIVE !== '1'
+    ? ['ao-heavy', ...command]
+    : [...command];
 }

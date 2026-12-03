@@ -1,0 +1,201 @@
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { LiveResponse } from '@my-home/shared';
+import { all, last, parseOptions } from '../args';
+import { parseAnswer } from '../client/api';
+import { heavy, spawnInherit, type SpawnToFile, spawnToFile } from '../client/tool';
+import { ensurePlaywright, type PlaywrightDeps } from '../browser/playwright';
+import { parseEnvironment } from '../environment';
+import { CheckError, type Command, type Io, UsageError } from '../exit';
+import {
+  Manifest,
+  screenshotErrors,
+  seconds,
+  shotAt,
+  timeLines,
+  viewArgs,
+  VIEWS,
+} from '../visual-diff/views';
+import { type Connect, connector } from './context';
+import { SCRIPTS } from './screenshot';
+
+const USAGE = `visual-diff.sh <staging|production> shoot --out DIR [--only VIEW]... [--shard I/N]
+visual-diff.sh compare DIR_A DIR_B
+
+Pixel-exact visual regression of the 3D view, read-only. \`shoot\` takes canvas-only screenshots
+(screenshot.sh --canvas) of a fixed set of views and writes DIR/<view>.png plus DIR/manifest.json (deployed
+commit, view arguments). \`--only\` shoots just the named views, \`--shard I/N\` one shard of them (parts.mjs). Desktop 1440x900: default, the cutaway to each
+level, the default view orbited 180 degrees, a steep view; phone 390x844: default. Those pin ?quality=fast.
+The tiers (docs/design/realistic-render.md §11.3): default-beautiful (desktop) and phone-auto (the refined
+frame). The named views (§7.1), each in fast and in beautiful: cutaway-fast and cutaway-beautiful
+(?view=cutaway), section-fast and section-beautiful (?view=section, looking north through the middle),
+eye-fast and eye-beautiful (?view=eye in the kitchen, or the first room of a home without
+one). walk-fast is eye level in the first room of walk mode. All of these turn stepping down off
+(?stepdown=off): a software renderer is slow, and the tier asked for must be the tier shot. Every shot waits
+for the settled frame.
+The deployed commit is read before and after: a deploy in between fails the shoot (exit 1), shoot again.
+\`compare\` reports per view whether the PNGs are identical (sha256) or how many pixels differ, and writes
+DIR_B/diff-<view>.png for those (differing pixels red over a faded copy of A). The diff runs in headless
+Chromium, so no npm package is needed. Exit 0 all identical, 5 some differ, 1 on an error, 2 on usage errors.`;
+
+export interface VisualDiffDeps extends PlaywrightDeps {
+  readonly connect: Connect;
+  readonly spawnToFile: SpawnToFile;
+  readonly scripts: string;
+  readonly now: () => Date;
+  readonly clock: () => number;
+}
+
+export function processVisualDiffDeps(): VisualDiffDeps {
+  return {
+    connect: connector(),
+    spawn: spawnInherit,
+    spawnToFile,
+    warn: (message) => process.stderr.write(`${message}\n`),
+    env: process.env,
+    scripts: SCRIPTS,
+    now: () => new Date(),
+    clock: () => performance.now(),
+  };
+}
+
+async function captured(
+  spawn: SpawnToFile,
+  command: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv,
+): Promise<{ code: number; text: string }> {
+  const dir = await mkdtemp(path.join(tmpdir(), 'visual-diff-'));
+  try {
+    const log = path.join(dir, 'log');
+    const code = await spawn(command, args, env, log);
+    return { code, text: existsSync(log) ? await readFile(log, 'utf8') : '' };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+async function shoot(deps: VisualDiffDeps, envArg: string, rest: readonly string[], io: Io) {
+  const site = parseEnvironment(envArg, ['staging', 'production', 'preview'], deps.env);
+  const options = parseOptions(rest, { out: 'value', only: 'value', shard: 'value' });
+  if (options.positionals.length) throw new UsageError(`unexpected '${options.positionals[0]}'`);
+  const outArg = last(options, 'out');
+  if (!outArg) throw new UsageError('shoot needs --out DIR');
+  const out = path.resolve(outArg);
+  await mkdir(out, { recursive: true });
+  const only = all(options, 'only');
+  for (const view of only) viewArgs(view);
+  let selected: string[] = only.length ? only : [...VIEWS];
+  const shard = last(options, 'shard');
+  if (shard !== undefined) {
+    const total = selected.length;
+    const picked = await captured(
+      deps.spawnToFile,
+      'node',
+      [path.join(deps.scripts, 'parts.mjs'), 'shard', 'visual-diff', shard, ...selected],
+      deps.env,
+    );
+    if (picked.code !== 0) throw new UsageError('--shard must be I/N with 1 <= I <= N');
+    selected = picked.text.split('\n').filter(Boolean);
+    if (!selected.length) throw new CheckError(`shard ${shard} has no view`);
+    io.out(
+      `shard  visual-diff ${shard}: ${selected.length} of ${total} parts: ${selected.join(', ')}\n`,
+    );
+  }
+
+  const api = deps.connect(site);
+  const commit = async () => {
+    const live = parseAnswer(
+      '/api/health/live',
+      (await api.send('GET', '/api/health/live')).body,
+      LiveResponse,
+    );
+    return live.value.commit ?? '';
+  };
+  const before = await commit();
+  if (!before) throw new CheckError(`no commit from /api/health/live on ${site.env}`);
+  io.out(`shooting ${selected.length} views of ${site.env} at commit ${before} into ${out}\n`);
+  const views: Manifest['views'] = [];
+  for (const view of selected) {
+    const args = viewArgs(view);
+    const start = deps.clock();
+    const png = path.join(out, `${view}.png`);
+    const shot = await captured(
+      deps.spawnToFile,
+      path.join(deps.scripts, 'screenshot.sh'),
+      [site.env, '--canvas', '--out', png, ...args],
+      deps.env,
+    );
+    if (shot.code !== 0) throw new CheckError(`screenshot of ${view} failed: ${shot.text.trim()}`);
+    const errors = screenshotErrors(shot.text);
+    if (errors !== null)
+      io.err(`visual-diff.sh: ${view} logged errors:\n${errors ? `${errors}\n` : ''}`);
+    const sha256 = createHash('sha256')
+      .update(await readFile(png))
+      .digest('hex');
+    views.push({ view, args, sha256 });
+    io.out(`  ${view}\ntime  ${view} ${seconds(start, deps.clock())} s\n`);
+    for (const line of timeLines(shot.text, view)) io.out(`${line}\n`);
+  }
+  const after = await commit();
+  if (before !== after) {
+    throw new CheckError(
+      `${site.env} changed from ${before} to ${after} during the shoot; shoot again`,
+    );
+  }
+  const manifest: Manifest = { env: site.env, commit: before, shotAt: shotAt(deps.now()), views };
+  await writeFile(path.join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  io.out(`manifest ${path.join(out, 'manifest.json')}\n`);
+  return 'ok' as const;
+}
+
+async function readManifest(dir: string): Promise<Manifest> {
+  const file = path.join(dir, 'manifest.json');
+  if (!existsSync(file))
+    throw new CheckError('both directories need a manifest.json (shoot first)');
+  return parseAnswer(file, await readFile(file, 'utf8'), Manifest).value;
+}
+
+async function compare(deps: VisualDiffDeps, dirs: readonly string[], io: Io) {
+  const [a, b] = dirs;
+  if (dirs.length !== 2 || !a || !b) throw new UsageError('compare takes two directories');
+  const [first, second] = [await readManifest(a), await readManifest(b)];
+  io.out(
+    `A: ${first.env} ${first.commit} (${first.shotAt})\nB: ${second.env} ${second.commit} (${second.shotAt})\n`,
+  );
+  const pairs = first.views.map(({ view }) => {
+    const pair = {
+      view,
+      a: path.join(a, `${view}.png`),
+      b: path.join(b, `${view}.png`),
+      diff: path.join(b, `diff-${view}.png`),
+    };
+    if (!existsSync(pair.a) || !existsSync(pair.b))
+      throw new CheckError(`${view}.png is missing in ${a} or ${b}`);
+    return pair;
+  });
+  const dir = await ensurePlaywright(deps);
+  const env = { ...deps.env, MY_HOME_PLAYWRIGHT_DIR: dir };
+  const [program = 'node', ...args] = heavy(
+    ['node', path.join(deps.scripts, 'visual-diff.mjs'), JSON.stringify(pairs)],
+    env,
+  );
+  return { code: await deps.spawn(program, args, env) };
+}
+
+export function visualDiff(deps: () => VisualDiffDeps = processVisualDiffDeps): Command {
+  return {
+    name: 'visual-diff.sh',
+    usage: USAGE,
+    async main(args, io) {
+      const [first, second, ...rest] = args;
+      if (first === 'compare') return compare(deps(), args.slice(1), io);
+      if (second !== 'shoot' || first === undefined)
+        throw new UsageError('compare, or <env> shoot');
+      return shoot(deps(), first, rest, io);
+    },
+  };
+}
