@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -50,7 +50,7 @@ import {
   type Lock,
   type Exec,
 } from '../client/codex';
-import { moveFile } from '../files';
+import { moveFile, type Rename } from '../files';
 import { fill, operatorRequest, readTemplate, viewList } from '../prompts';
 import {
   AI_ID,
@@ -143,6 +143,7 @@ export interface AiDeps {
   readonly render: (args: string[], io: Io) => Promise<number>;
   readonly structure: (source: string, result: string) => Promise<Structure>;
   readonly now: () => number;
+  readonly move: Rename;
 }
 
 export function processAiDeps(): AiDeps {
@@ -157,6 +158,7 @@ export function processAiDeps(): AiDeps {
     render: (args, io) => execute(overlayShots(), args, io),
     structure: (source, result) => checkStructure(images, source, result),
     now: () => Math.floor(Date.now() / 1000),
+    move: rename,
   };
 }
 
@@ -269,7 +271,10 @@ class Run {
     }
   }
 
+  recorded = false;
+
   async recordAttempt(skill: Kind, outcome: string, id = ''): Promise<void> {
+    this.recorded = true;
     try {
       await this.api.send('POST', '/api/image-generation/attempts', {
         json: { skill, outcome, ...(id ? { generatedImageId: id } : {}) },
@@ -763,132 +768,140 @@ async function generate(
       events,
       stderr,
     });
-    const read = (file: string) =>
-      existsSync(file) ? readFile(file, 'utf8') : Promise.resolve('');
-    const [eventsText, stderrText, lastText] = [
-      await read(events),
-      await read(stderr),
-      await read(lastFile),
-    ];
-    const output = `${eventsText}${stderrText}${lastText}`;
-    const lastLine = lastText.replace(/\n+$/, '');
-    const thread =
-      eventsText
-        .split('\n')
-        .map((line) => {
-          try {
-            return JSON.parse(line) as { type?: string; thread_id?: string };
-          } catch {
-            return {};
-          }
-        })
-        .find((event) => event.type === 'thread.started')?.thread_id ?? '';
-    const threadDir = path.join(state.settings.codexHome, 'generated_images', thread);
-    let made = '';
-    if (
-      /^[0-9a-zA-Z-]+$/.test(thread) &&
-      existsSync(threadDir) &&
-      statSync(threadDir).isDirectory()
-    ) {
-      made =
-        readdirSync(threadDir)
-          .filter((name) => name.endsWith('.png'))
-          .sort()
-          .map((name) => path.join(threadDir, name))[0] ?? '';
-    }
-    const dropCodexCopy = () =>
-      made ? rm(threadDir, { recursive: true, force: true }) : Promise.resolve();
-
-    if (!made && mentionsLimit(output)) {
-      await state.blockAfterLimit(output);
-      await state.recordAttempt(kind, 'rate_limited');
-      await state.stopIfBlocked();
-      throw new Stop('later', 'Codex reports its usage limit as reached');
-    }
-    if (lastLine.startsWith('REFUSED')) {
-      await dropCodexCopy();
-      await state.recordAttempt(kind, 'refused');
-      throw new Stop('refused', `Codex refused: ${lastLine.replace(/^REFUSED: /, '')}`);
-    }
-    if (!made) {
-      await state.recordAttempt(kind, 'error');
-      throw new CheckError(
-        `Codex made no image (exit ${exitCode}): ${lastLine || stderrText.trim().split('\n').slice(-3).join(' ')}`,
-      );
-    }
-
-    const kept = await mkdtemp(path.join(env.TMPDIR || tmpdir(), 'my-home-ai-images.'));
-    const base = path.join(kept, `${kind}-${stamp(state.deps.now())}`);
+    let unkept: string | null = null;
     try {
-      await moveFile(made, `${base}.png`);
-    } catch (error) {
-      await state.recordAttempt(kind, 'error');
-      await rm(kept, { recursive: true, force: true });
-      throw new CheckError(
-        `the image Codex made could not be moved out of ${made}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-    await dropCodexCopy();
-    const images = { tool: state.deps.tool, env };
-    const size = await sizeOf(images, `${base}.png`);
-    let problem: string | null = null;
-    const params: Record<string, unknown> = { ...plan.params };
-    if (kind === 'cleanup' || kind === 'geometry') {
-      problem = shapeProblem(size, await sizeOf(images, sources[0] ?? ''));
-      if (!problem && kind === 'cleanup') {
-        let verdict: Structure;
-        try {
-          verdict = await state.deps.structure(sources[0] ?? '', `${base}.png`);
-        } catch {
-          await state.recordAttempt(kind, 'error');
-          await rm(kept, { recursive: true, force: true });
-          throw new CheckError('the structure check failed to run: the image was deleted');
-        }
-        if (verdict.kept) params.structure = scoreOf(verdict.line);
-        else problem = `the room's structure moved: ${verdict.line}`;
+      const read = (file: string) =>
+        existsSync(file) ? readFile(file, 'utf8') : Promise.resolve('');
+      const [eventsText, stderrText, lastText] = [
+        await read(events),
+        await read(stderr),
+        await read(lastFile),
+      ];
+      const output = `${eventsText}${stderrText}${lastText}`;
+      const lastLine = lastText.replace(/\n+$/, '');
+      const thread =
+        eventsText
+          .split('\n')
+          .map((line) => {
+            try {
+              return JSON.parse(line) as { type?: string; thread_id?: string };
+            } catch {
+              return {};
+            }
+          })
+          .find((event) => event.type === 'thread.started')?.thread_id ?? '';
+      const threadDir = path.join(state.settings.codexHome, 'generated_images', thread);
+      let made = '';
+      if (
+        /^[0-9a-zA-Z-]+$/.test(thread) &&
+        existsSync(threadDir) &&
+        statSync(threadDir).isDirectory()
+      ) {
+        made =
+          readdirSync(threadDir)
+            .filter((name) => name.endsWith('.png'))
+            .sort()
+            .map((name) => path.join(threadDir, name))[0] ?? '';
       }
-    } else if (kind === 'texture') {
-      problem = squareProblem(size);
-      if (!problem) params.tileSize = size.width;
-    }
-    if (problem) {
-      await rm(kept, { recursive: true, force: true });
-      await state.recordAttempt(kind, 'rejected-by-check');
-      throw new Stop('broken', `rejected: ${problem}`);
-    }
+      const dropCodexCopy = () =>
+        made ? rm(threadDir, { recursive: true, force: true }) : Promise.resolve();
 
-    const meta = {
-      id: await state.deps.newId(state.settings.uuidSource),
-      kind: kind.replace(/s$/, ''),
-      generator: 'codex',
-      template: template.id,
-      model: state.settings.model || 'codex default',
-      generatorVersion: await state.deps.codex.version(state.settings.bin),
-      sources: ids.map((id) => ({ kind: 'photo', id, role: plan.role })),
-      params,
-      prompt: plan.prompt,
-      ...(supersedes ? { supersedesId: supersedes } : {}),
-      ...(subjects.length ? { subjects } : {}),
-    };
-    await writeFile(`${base}.json`, JSON.stringify(meta, null, 2));
-    if (renderMeta) {
-      await writeFile(`${base}.render.json`, JSON.stringify(renderMeta));
-      await moveFile(renderPng, `${base}.render.png`);
-    }
-    const id = await state.uploadSaved(base);
-    if (!id) {
-      await state.recordAttempt(kind, 'ok');
-      throw new CheckError(
-        `the image was generated but not uploaded. It is kept in ${kept}: when staging answers again, run 'ai-image.sh staging upload ${base}.png' (no new Codex call), or delete the directory`,
+      if (!made && mentionsLimit(output)) {
+        await state.blockAfterLimit(output);
+        await state.recordAttempt(kind, 'rate_limited');
+        await state.stopIfBlocked();
+        throw new Stop('later', 'Codex reports its usage limit as reached');
+      }
+      if (lastLine.startsWith('REFUSED')) {
+        await dropCodexCopy();
+        await state.recordAttempt(kind, 'refused');
+        throw new Stop('refused', `Codex refused: ${lastLine.replace(/^REFUSED: /, '')}`);
+      }
+      if (!made) {
+        await state.recordAttempt(kind, 'error');
+        throw new CheckError(
+          `Codex made no image (exit ${exitCode}): ${lastLine || stderrText.trim().split('\n').slice(-3).join(' ')}`,
+        );
+      }
+
+      const kept = await mkdtemp(path.join(env.TMPDIR || tmpdir(), 'my-home-ai-images.'));
+      unkept = kept;
+      const base = path.join(kept, `${kind}-${stamp(state.deps.now())}`);
+      try {
+        await moveFile(made, `${base}.png`, state.deps.move);
+      } catch (error) {
+        await rm(kept, { recursive: true, force: true });
+        throw new CheckError(
+          `the image Codex made could not be moved out of ${made}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+      await dropCodexCopy();
+      const images = { tool: state.deps.tool, env };
+      const size = await sizeOf(images, `${base}.png`);
+      let problem: string | null = null;
+      const params: Record<string, unknown> = { ...plan.params };
+      if (kind === 'cleanup' || kind === 'geometry') {
+        problem = shapeProblem(size, await sizeOf(images, sources[0] ?? ''));
+        if (!problem && kind === 'cleanup') {
+          let verdict: Structure;
+          try {
+            verdict = await state.deps.structure(sources[0] ?? '', `${base}.png`);
+          } catch {
+            await state.recordAttempt(kind, 'error');
+            await rm(kept, { recursive: true, force: true });
+            throw new CheckError('the structure check failed to run: the image was deleted');
+          }
+          if (verdict.kept) params.structure = scoreOf(verdict.line);
+          else problem = `the room's structure moved: ${verdict.line}`;
+        }
+      } else if (kind === 'texture') {
+        problem = squareProblem(size);
+        if (!problem) params.tileSize = size.width;
+      }
+      if (problem) {
+        await rm(kept, { recursive: true, force: true });
+        await state.recordAttempt(kind, 'rejected-by-check');
+        throw new Stop('broken', `rejected: ${problem}`);
+      }
+
+      const meta = {
+        id: await state.deps.newId(state.settings.uuidSource),
+        kind: kind.replace(/s$/, ''),
+        generator: 'codex',
+        template: template.id,
+        model: state.settings.model || 'codex default',
+        generatorVersion: await state.deps.codex.version(state.settings.bin),
+        sources: ids.map((id) => ({ kind: 'photo', id, role: plan.role })),
+        params,
+        prompt: plan.prompt,
+        ...(supersedes ? { supersedesId: supersedes } : {}),
+        ...(subjects.length ? { subjects } : {}),
+      };
+      await writeFile(`${base}.json`, JSON.stringify(meta, null, 2));
+      if (renderMeta) {
+        await writeFile(`${base}.render.json`, JSON.stringify(renderMeta));
+        await moveFile(renderPng, `${base}.render.png`, state.deps.move);
+      }
+      const id = await state.uploadSaved(base);
+      if (!id) {
+        await state.recordAttempt(kind, 'ok');
+        unkept = null;
+        throw new CheckError(
+          `the image was generated but not uploaded. It is kept in ${kept}: when staging answers again, run 'ai-image.sh staging upload ${base}.png' (no new Codex call), or delete the directory`,
+        );
+      }
+      await rm(kept, { recursive: true, force: true });
+      await state.recordAttempt(kind, 'ok', id);
+      state.io.out(`${id}\n`);
+      state.say(
+        `uploaded as pending: look at it with 'ai-image.sh staging download ${id}'; the owner approves it in the app`,
       );
+      return 'ok';
+    } catch (error) {
+      if (unkept) await rm(unkept, { recursive: true, force: true });
+      if (!(error instanceof Stop) && !state.recorded) await state.recordAttempt(kind, 'error');
+      throw error;
     }
-    await rm(kept, { recursive: true, force: true });
-    await state.recordAttempt(kind, 'ok', id);
-    state.io.out(`${id}\n`);
-    state.say(
-      `uploaded as pending: look at it with 'ai-image.sh staging download ${id}'; the owner approves it in the app`,
-    );
-    return 'ok';
   } finally {
     held.release();
     await rm(work, { recursive: true, force: true });

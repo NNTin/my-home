@@ -7,6 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { GeneratedImage } from '@my-home/shared';
@@ -132,6 +133,7 @@ interface Scene {
   render?: 'ok' | 'down';
   cap?: string;
   block?: { until: string; estimated: boolean };
+  move?: (from: string, to: string) => Promise<void>;
 }
 
 function scene(setup: Scene = {}) {
@@ -291,6 +293,7 @@ function scene(setup: Scene = {}) {
           };
     },
     now: () => Math.floor(Date.now() / 1000),
+    move: setup.move ?? rename,
   };
   return {
     site,
@@ -627,6 +630,46 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       EXIT.error,
     );
     rmSync(path.dirname(saved), { recursive: true, force: true });
+  });
+
+  it('a generated image moved across filesystems (EXDEV) is copied and uploaded as before', async () => {
+    const s = scene({
+      move: async () => {
+        throw Object.assign(new Error('cross-device link not permitted'), { code: 'EXDEV' });
+      },
+    });
+    const { code, out } = await s.run('staging', 'cleanup', PHOTO);
+    expect([code, out]).toEqual([EXIT.ok, FIRST]);
+    expect(s.stored.get(FIRST)?.image).toBe('png');
+    expect(s.attempts).toEqual([{ skill: 'cleanup', outcome: 'ok', generatedImageId: FIRST }]);
+    expect(existsSync(path.join(work, 'codex-home/generated_images/thread-1'))).toBe(false);
+    expect(leftovers()).toEqual([]);
+  });
+
+  it('a move that fails anyway is recorded as an error, and the image stays where Codex put it', async () => {
+    const s = scene({
+      move: async () => {
+        throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+      },
+    });
+    const { code, err } = await s.run('staging', 'cleanup', PHOTO);
+    expect(code).toBe(EXIT.error);
+    expect(err).toContain('could not be moved out of');
+    expect(s.attempts).toEqual([{ skill: 'cleanup', outcome: 'error' }]);
+    expect(existsSync(path.join(work, 'codex-home/generated_images/thread-1/exec-1.png'))).toBe(
+      true,
+    );
+    expect(leftovers()).toEqual([]);
+    rmSync(path.join(work, 'codex-home/generated_images/thread-1'), {
+      recursive: true,
+      force: true,
+    });
+  });
+
+  it('any failure after the Codex call records the call as an error, so the cap counts it', async () => {
+    const s = scene({ resultSize: 'unreadable' });
+    expect((await s.run('staging', 'cleanup', PHOTO)).code).toBe(EXIT.error);
+    expect(s.attempts).toEqual([{ skill: 'cleanup', outcome: 'error' }]);
   });
 
   it('an upload whose answer is lost counts as uploaded, once', async () => {
