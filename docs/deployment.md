@@ -232,12 +232,8 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
 - **Staging is shared and the latest deploy wins.** A check on staging counts only if staging ran the commit before and
   after it. If another deploy came first, the job fails and says so: run it again once the commit is deployed
   (`gh run rerun <run-id> --failed`, or push again).
-- Cloudflare adds its analytics beacon to pages it serves to GitHub's runners: a script from its own host
-  (`static.cloudflareinsights.com/beacon.min.js`) and a `POST /cdn-cgi/rum`. The scripts handle both inside
-  the browser: the `POST` is answered with nothing, and the script is cancelled, because its tag has an
-  `integrity` attribute that only Cloudflare's own bytes satisfy, so another answer would be an error of the
-  page. It is no write to my-home, no error of the page, and no check waits on a host that is not the
-  deployment's.
+- Cloudflare adds its analytics beacon (`POST /cdn-cgi/rum`) to pages it serves to GitHub's runners. The
+  scripts answer `/cdn-cgi/*` inside the browser: it is no write to my-home and no error of the page.
 - **Which of Cloudflare's locations serves the runner** is in every check's log
   (`edge  preview is served to this machine by Cloudflare's location DFW`, read from `/cdn-cgi/trace`), and
   again in "where it stopped". GitHub picks a runner's region for each job, and with it the location. When a

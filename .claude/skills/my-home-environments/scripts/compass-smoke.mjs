@@ -63,8 +63,8 @@ async function open(browser, initScript) {
   });
   await context.route('**/*', (route) => {
     const request = route.request();
-    if (answeredInfrastructure(route, host)) return;
     if (new URL(request.url()).host !== host) return route.continue();
+    if (answeredInfrastructure(route, host)) return;
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), ...auth } });
   });

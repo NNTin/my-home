@@ -42,8 +42,8 @@ async function smoke(out) {
     });
     await context.route('**/*', (route) => {
       const request = route.request();
-      if (answeredInfrastructure(route, host)) return;
       if (new URL(request.url()).host !== host) return route.continue();
+      if (answeredInfrastructure(route, host)) return;
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
       return route.continue({
         headers: { ...request.headers(), authorization: `Bearer ${token}` },
@@ -514,8 +514,8 @@ async function perfReadoutSideways(browser, { base, host }) {
   try {
     await context.route('**/*', (route) => {
       const request = route.request();
-      if (answeredInfrastructure(route, host)) return;
       if (new URL(request.url()).host !== host) return route.continue();
+      if (answeredInfrastructure(route, host)) return;
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
       return route.continue({
         headers: { ...request.headers(), authorization: `Bearer ${token}` },
