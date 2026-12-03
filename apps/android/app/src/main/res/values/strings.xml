@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shortcut_measure" translatable="false">Measurement</string>
+    <string name="shortcut_measure" translatable="false">Measure</string>
     <string name="shortcut_measure_long" translatable="false">Android measurement</string>
+    <string name="shortcut_log" translatable="false">Log</string>
+    <string name="shortcut_log_long" translatable="false">Channel log</string>
+    <string name="log_copy" translatable="false">Copy the log</string>
 </resources>

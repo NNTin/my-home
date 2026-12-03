@@ -29,6 +29,8 @@ class BridgeTest {
             override fun captures() = JSONObject().put("captures", 0)
 
             override fun thermal() = JSONObject().put("status", "none")
+
+            override fun log() = JSONObject().put("lines", 0)
         }
 
     private val session = Session("staging", emptyMap(), { 0L }) { "0123456789abcdef0123456789abcdef" }

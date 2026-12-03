@@ -5,6 +5,7 @@ export const ENVIRONMENTS = ['production', 'staging'];
 export const ALLOWED_PERMISSIONS = ['android.permission.CAMERA', 'android.permission.VIBRATE'];
 export const MIN_SDK = 35;
 export const CAMERA_HOST = 'capture';
+export const CHANNEL_SERVICE = 'androidx.browser.customtabs.PostMessageService';
 
 const FINGERPRINT = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 const APPLICATION_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/;
@@ -97,6 +98,10 @@ export const apkProblems = ({ badging, manifest, app, versionName, versionCode }
   ]);
   for (const match of badging.matchAll(/^uses-permission(?:-sdk-\d+)?: name='([^']*)'/gm))
     if (!allowed.has(match[1])) problems.push(`the permission ${match[1]} is not allowed`);
+  if (!attribute(manifest, 'name').includes(CHANNEL_SERVICE))
+    problems.push(
+      `the manifest declares no ${CHANNEL_SERVICE}: the browser hands the page its channel through it`,
+    );
   const host = new URL(app.origin).host;
   const hosts = attribute(manifest, 'host');
   if (!hosts.includes(host)) problems.push('the manifest verifies no host');
@@ -237,7 +242,9 @@ export const shortcutProblems = (xml, app) => {
   for (const target of attribute('targetPackage'))
     if (target !== app.applicationId)
       problems.push(`a shortcut starts ${target}, not ${app.applicationId}`);
-  if (attribute('data').length !== 1 || attribute('targetPackage').length !== 1)
-    problems.push('the shortcuts are not the one shortcut to the measurement page');
+  if (attribute('data').length !== 1)
+    problems.push('the shortcuts do not hold the one shortcut to the measurement page');
+  if (attribute('targetPackage').length !== attribute('targetClass').length)
+    problems.push('a shortcut does not name the application it starts');
   return problems;
 };

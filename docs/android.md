@@ -57,6 +57,23 @@ them. They are not the finished features of the design.
   own origin or the app, and publishes `data-app-native`. Requests and answers are the versioned
   JSON of `@my-home/shared/android`; `packages/shared/test-fixtures/android/bridge.json` is read by
   the TypeScript and the Kotlin tests alike.
+- **The service the channel comes through.** Chrome hands the page its port by binding to
+  `androidx.browser.customtabs.PostMessageService` in the app, so the manifest declares it. An APK
+  without it opens full screen and never gets a channel, with nothing said anywhere: the releases
+  up to 0.4.1 were built so. `check-apk` now refuses such an APK.
+- **Which browser.** The app opens in Chrome whenever Chrome offers a Trusted Web Activity,
+  whatever the phone's default browser is: the channel is Chrome's, and another browser (Samsung
+  Internet on the reference phone) may open the page full screen and hand it no port. Only where
+  Chrome is missing or cannot do it is the default browser used, as a Trusted Web Activity, a
+  custom tab or a plain page, in that order; a plain page has no channel (`Providers`, with its
+  tests). The sign-in is Chrome's too: the page shares Chrome's cookies, not the default
+  browser's.
+- **The channel log.** The app records each step of a start: the default browser and the one it
+  chose, the service connection, the session, the verification asked and its result, each
+  navigation event, the channel asked and ready, and counts of the messages (never their content).
+  It keeps the last 200 steps in memory and in a file of its own. The page reads it with `app.log`
+  and prints it in the measurement; when there is no channel to ask through, the launcher shortcut
+  "Channel log" (a long press on the app's icon) shows the same text with a button that copies it.
 - **The methods:** `app.info`, `measure.echo`, `operations.prepare`, `captures.list`,
   `device.thermal`. Nothing is bound to an account yet: the signed context comes with the server
   contracts, and until then the app keeps nothing but measurements.

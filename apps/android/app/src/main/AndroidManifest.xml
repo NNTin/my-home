@@ -64,6 +64,16 @@
         </activity>
 
         <activity
+            android:name=".LogActivity"
+            android:exported="true"
+            android:label="@string/shortcut_log_long"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <service
+            android:name="androidx.browser.customtabs.PostMessageService"
+            android:exported="true" />
+
+        <activity
             android:name=".camera.CameraActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true"
