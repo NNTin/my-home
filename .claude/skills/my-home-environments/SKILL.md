@@ -190,7 +190,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   and fails the part. Read-only: every
   placement write is **answered inside the browser** (as the api would, merged into the placement reads), every
   other write is refused there.
-- `catalog-smoke.sh <env> [--out file.png] [--home ID]`: the catalogue pages (`docs/catalog.md`) at 1440x900 and
+- `catalog-smoke.sh <staging|preview> [--out file.png] [--home ID]`: the catalogue pages (`docs/catalog.md`) at 1440x900 and
   at 390x844 with touch. The control-panel or top-bar entry opens `/catalog`; both kinds are shown, every card
   has its number of uses, the finishes are listed (each textured one with a CC0 source), thumbnails are rendered
   and kept in the Cache Storage, and search filters. A card
@@ -295,7 +295,10 @@ Every command that has moved into the typed modules answers with these codes, an
 
 The table is `EXIT` in `src/exit.ts`; a test keeps the two equal. Those commands are `site-curl.sh`,
 `with-site-token.sh` (or the code of its command), `env-status.sh`, `raise-env-issue.sh`, `photos.sh`,
-`photo-requests.sh`, `photos-copy.sh`, `uses.sh` and `seed.sh`. Wrong arguments, and a write refused for want of
+`photo-requests.sh`, `photos-copy.sh`, `uses.sh`, `seed.sh`, `staging-checks.sh`, `visual-diff.sh`, `screenshot.sh`
+and the smokes' launchers (`walk`, `camera`, `compass`, `light`, `mobile`, `catalog`, `mcp-app`, and
+`mcp-app-host.sh`; a smoke or `screenshot.sh` exits with its browser program's code). Each smoke declares the
+environments it runs on in `src/smokes/table.ts`: `catalog-smoke.sh` takes staging and the preview only. Wrong arguments, and a write refused for want of
 `--allow-write`, are exit 2; an API answer of HTTP 400 or more is exit 22, and one of another shape than the
 `@my-home/shared` schema is exit 1 naming the field. Their logic is
 TypeScript under `src/` with unit tests beside it, run by `scripts/node.sh` with the workspace package

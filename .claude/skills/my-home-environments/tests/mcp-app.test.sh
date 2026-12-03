@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2317,SC2329 # the helpers below are invoked through check()
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 
 SCRIPTS_DIR=$scripts node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
@@ -115,81 +112,3 @@ await check('the host page holds the host, the view and the answers, and neither
 console.log(`${passed} passed, 0 failed`);
 JS
 
-cat >"$work/site-curl" <<'STUB'
-#!/usr/bin/env bash
-set -euo pipefail
-echo "$*" >>"$STUB_DIR/site-calls"
-case "$2" in
-  /api/access/keys)
-    [[ ${STUB_KEYS:-on} == on ]] || exit 22
-    made='{"key":"mhk_key1","grant":{"id":"grant-1"}}'
-    printf '%s\n' "${STUB_MADE:-$made}"
-    ;;
-  /api/access/grants/*/revoke) echo '{}' ;;
-  *) exit 22 ;;
-esac
-STUB
-cat >"$work/program.mjs" <<'STUB'
-import { appendFileSync, writeFileSync } from 'node:fs';
-const [out, room] = process.argv.slice(2);
-appendFileSync(`${process.env.STUB_DIR}/program`, `${process.env.MCP_KEY} ${process.env.SITE_BASE} [${room}]\n`);
-if (process.env.STUB_PROGRAM === 'fails') process.exit(7);
-writeFileSync(out, '<html></html>');
-console.log(out);
-STUB
-chmod +x "$work/site-curl"
-export SITE_CURL="$work/site-curl" STUB_DIR="$work" MCP_APP_HOST_PROGRAM="$work/program.mjs" TMPDIR="$work"
-
-pass=0 fail=0
-check() {
-  local name=$1
-  shift
-  if "$@"; then
-    pass=$((pass + 1))
-    echo "ok    $name"
-  else
-    fail=$((fail + 1))
-    echo "FAIL  $name"
-  fi
-}
-run() {
-  rm -f "$work/site-calls" "$work/program"
-  code=0
-  "$scripts/mcp-app-host.sh" "$@" >"$work/out" 2>"$work/err" || code=$?
-}
-
-run staging --room Kitchen --out "$work/view.html"
-check 'mcp-app-host.sh writes the page and prints where' test "$(cat "$work/out")" = "$work/view.html"
-check 'it made a key of one hour under its own name, for reading' grep -q -- '/api/access/keys -X POST .*"name":"mcp-app-host.sh","scopes":\["home:read"\],"expiresIn":"1h"' "$work/site-calls"
-check 'gave it and the address to the program, with the room' grep -qx 'mhk_key1 https://home-staging.nntin.xyz \[Kitchen\]' "$work/program"
-check 'and revoked it at the end' grep -q -- '/api/access/grants/grant-1/revoke -X POST' "$work/site-calls"
-check 'the key is in no output' test "$(cat "$work/out" "$work/err" | grep -c mhk_ || true)" -eq 0
-
-run staging
-check 'without --out the page goes to the temp directory' grep -qE "^$work/my-home-staging-mcp-app-[0-9-]+\.html$" "$work/out"
-check 'and without --room the whole apartment is shown' grep -q '\[\]$' "$work/program"
-
-STUB_PROGRAM=fails run staging --out "$work/view.html"
-check 'the script preserves the exit status of the program' test "$code" -eq 7
-check 'and the key is revoked all the same' grep -q -- '/api/access/grants/grant-1/revoke -X POST' "$work/site-calls"
-
-repo=$(cd "$scripts/../../../.." && pwd)
-run staging --out "$repo/view.html"
-check 'a page inside the repository is refused' test "$code" -eq 1
-check 'before any key is made' test ! -e "$work/site-calls"
-run staging --out "$work/view.txt"
-check 'so is a file that is no .html' test "$code" -eq 1
-
-STUB_KEYS=off run staging --out "$work/view.html"
-check 'without a key there is nothing to show' test "$code" -eq 1
-check 'and the program does not run' test ! -e "$work/program"
-STUB_MADE='{"key":"something else"}' run staging --out "$work/view.html"
-check 'an answer that is no key is refused' test "$code" -eq 1
-
-run
-check 'no environment is a usage error' test "$code" -eq 2
-run staging --room
-check 'so is an option without its value' test "$code" -eq 2
-
-echo "$pass passed, $fail failed"
-[[ $fail -eq 0 ]]

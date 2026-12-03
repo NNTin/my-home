@@ -1,0 +1,269 @@
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { spawnToFile } from '../client/tool';
+import { SCRIPTS } from '../commands/screenshot';
+import { visualDiff, type VisualDiffDeps } from '../commands/visual-diff';
+import { EXIT, execute } from '../exit';
+import { fakeSite } from '../fixtures';
+import { captureIo } from '../testing';
+import { Manifest, screenshotErrors, timeLines, viewArgs, VIEWS } from './views';
+
+const SCREENSHOT = `#!/usr/bin/env bash
+echo "$*" >>"$STUB_DIR/shots"
+out=''
+while [[ $# -gt 0 ]]; do [[ $1 == --out ]] && out=$2; shift; done
+printf 'png of %s' "$out" >"$out"
+[[ \${STUB_ERRORS:-} == yes ]] && { echo "errors "; echo "  console: boom"; echo "screenshot $out"; } || echo "errors none"
+echo "time  settle 2.0 s"
+[[ "$out" != *steep.png ]] || exit "\${STUB_STEEP_EXIT:-0}"
+`;
+
+function world(commits: string[] = ['abc', 'abc'], env: Record<string, string> = {}) {
+  const scripts = mkdtempSync(path.join(tmpdir(), 'visual-diff-test-'));
+  writeFileSync(path.join(scripts, 'screenshot.sh'), SCREENSHOT, { mode: 0o755 });
+  copyFileSync(path.join(SCRIPTS, 'parts.mjs'), path.join(scripts, 'parts.mjs'));
+  copyFileSync(path.join(SCRIPTS, 'shard-weights.json'), path.join(scripts, 'shard-weights.json'));
+  let reads = 0;
+  const site = fakeSite(() => ({
+    status: 'ok',
+    uptime: 1,
+    commit: commits[Math.min(reads++, commits.length - 1)],
+  }));
+  const spawned: { command: string; args: readonly string[]; env: NodeJS.ProcessEnv }[] = [];
+  const playwright = mkdtempSync(path.join(tmpdir(), 'playwright-'));
+  mkdirSync(path.join(playwright, 'node_modules/playwright'), { recursive: true });
+  writeFileSync(
+    path.join(playwright, 'node_modules/playwright/package.json'),
+    '{"version":"1.65.1"}',
+  );
+  const deps: VisualDiffDeps = {
+    connect: site.connect,
+    spawn: async (command, args, childEnv) => {
+      spawned.push({ command, args, env: childEnv });
+      return command === 'sh' ? 0 : 5;
+    },
+    spawnToFile,
+    warn: () => {},
+    env: {
+      ...process.env,
+      STUB_DIR: scripts,
+      MY_HOME_PLAYWRIGHT_DIR: playwright,
+      PATH: process.env.PATH,
+      ...env,
+    },
+    scripts,
+    now: () => new Date('2026-12-03T12:00:00.123Z'),
+    clock: () => 0,
+  };
+  const shots = () => readFileSync(path.join(scripts, 'shots'), 'utf8').trim().split('\n');
+  return { deps, scripts, shots, spawned, site };
+}
+
+async function run(deps: VisualDiffDeps, args: string[]) {
+  const io = captureIo();
+  const code = await execute(
+    visualDiff(() => deps),
+    args,
+    io,
+  );
+  return { code, io };
+}
+
+describe('visual-diff.sh shoot', () => {
+  it('shoots every view with its arguments into DIR and writes the manifest of the commit', async () => {
+    const w = world();
+    const out = path.join(w.scripts, 'out');
+    const { code, io } = await run(w.deps, ['staging', 'shoot', '--out', out]);
+    expect(code).toBe(EXIT.ok);
+    expect(w.shots()).toHaveLength(VIEWS.length);
+    expect(w.shots()[0]).toBe(
+      `staging --canvas --out ${out}/default.png --viewport 1440x900 --path /?hints=off&quality=fast`,
+    );
+    const manifest = Manifest.parse(
+      JSON.parse(readFileSync(path.join(out, 'manifest.json'), 'utf8')),
+    );
+    expect([manifest.env, manifest.commit, manifest.shotAt]).toEqual([
+      'staging',
+      'abc',
+      '2026-12-03T12:00:00Z',
+    ]);
+    expect(manifest.views.map((view) => view.view)).toEqual([...VIEWS]);
+    expect(manifest.views[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(io.output()).toContain('shooting 16 views of staging at commit abc into');
+    expect(io.output()).toContain('time  default/settle 2.0 s');
+    expect(io.output()).toContain(`manifest ${out}/manifest.json`);
+  });
+
+  it('--only shoots the named views; an unknown one is a usage error', async () => {
+    const w = world();
+    const out = path.join(w.scripts, 'out');
+    await run(w.deps, [
+      'staging',
+      'shoot',
+      '--out',
+      out,
+      '--only',
+      'steep',
+      '--only',
+      'eye-beautiful',
+    ]);
+    expect(w.shots().map((line) => line.split(' ')[3])).toEqual([
+      `${out}/steep.png`,
+      `${out}/eye-beautiful.png`,
+    ]);
+    expect((await run(w.deps, ['staging', 'shoot', '--out', out, '--only', 'gallery'])).code).toBe(
+      EXIT.usage,
+    );
+  });
+
+  it('--shard shoots the views parts.mjs gives that shard, and names them', async () => {
+    const w = world();
+    const out = path.join(w.scripts, 'out');
+    const { io } = await run(w.deps, ['staging', 'shoot', '--out', out, '--shard', '1/4']);
+    const line = io
+      .output()
+      .split('\n')
+      .find((text) => text.startsWith('shard  visual-diff 1/4: '));
+    expect(line).toMatch(/^shard {2}visual-diff 1\/4: \d+ of 16 parts: /);
+    expect(w.shots().length).toBeGreaterThan(0);
+    expect((await run(w.deps, ['staging', 'shoot', '--out', out, '--shard', '5/4'])).code).toBe(
+      EXIT.usage,
+    );
+  });
+
+  it('a deploy during the shoot fails it; a failed screenshot fails it; errors a view logged are shown', async () => {
+    const moved = world(['abc', 'def']);
+    const out = path.join(moved.scripts, 'out');
+    const { code, io } = await run(moved.deps, [
+      'staging',
+      'shoot',
+      '--out',
+      out,
+      '--only',
+      'default',
+    ]);
+    expect(code).toBe(EXIT.error);
+    expect(io.errors()).toContain('staging changed from abc to def during the shoot; shoot again');
+    const failed = world(['abc'], { STUB_STEEP_EXIT: '3' });
+    expect(
+      (await run(failed.deps, ['staging', 'shoot', '--out', out, '--only', 'steep'])).code,
+    ).toBe(EXIT.error);
+    const noisy = world(['abc'], { STUB_ERRORS: 'yes' });
+    const logged = await run(noisy.deps, ['staging', 'shoot', '--out', out, '--only', 'default']);
+    expect(logged.io.errors()).toContain('default logged errors:');
+    expect(logged.io.errors()).toContain('  console: boom');
+  });
+
+  it('needs --out', async () => {
+    expect((await run(world().deps, ['staging', 'shoot'])).code).toBe(EXIT.usage);
+  });
+});
+
+describe('visual-diff.sh compare', () => {
+  function shot(dir: string, views: string[]) {
+    mkdirSync(dir, { recursive: true });
+    for (const view of views) writeFileSync(path.join(dir, `${view}.png`), view);
+    writeFileSync(
+      path.join(dir, 'manifest.json'),
+      JSON.stringify({
+        env: 'staging',
+        commit: 'abc',
+        shotAt: '2026-12-03T12:00:00Z',
+        views: views.map((view) => ({ view, args: [], sha256: 'x' })),
+      }),
+    );
+  }
+
+  it('hands the pairs to visual-diff.mjs and returns its code', async () => {
+    const w = world();
+    const [a, b] = [path.join(w.scripts, 'a'), path.join(w.scripts, 'b')];
+    shot(a, ['default', 'steep']);
+    shot(b, ['default', 'steep']);
+    const { code, io } = await run(w.deps, ['compare', a, b]);
+    expect(code).toBe(EXIT.differs);
+    expect(io.output()).toBe(
+      'A: staging abc (2026-12-03T12:00:00Z)\nB: staging abc (2026-12-03T12:00:00Z)\n',
+    );
+    const program = w.spawned.find((call) => call.command !== 'sh');
+    expect(JSON.parse(program?.args.at(-1) ?? '[]')).toEqual([
+      {
+        view: 'default',
+        a: `${a}/default.png`,
+        b: `${b}/default.png`,
+        diff: `${b}/diff-default.png`,
+      },
+      { view: 'steep', a: `${a}/steep.png`, b: `${b}/steep.png`, diff: `${b}/diff-steep.png` },
+    ]);
+  });
+
+  it('needs both manifests and every picture', async () => {
+    const w = world();
+    const [a, b] = [path.join(w.scripts, 'a'), path.join(w.scripts, 'b')];
+    shot(a, ['default']);
+    expect((await run(w.deps, ['compare', a, b])).code).toBe(EXIT.error);
+    shot(b, []);
+    writeFileSync(path.join(b, 'manifest.json'), readFileSync(path.join(a, 'manifest.json')));
+    const missing = await run(w.deps, ['compare', a, b]);
+    expect([missing.code, missing.io.errors()]).toEqual([
+      EXIT.error,
+      expect.stringContaining('default.png is missing'),
+    ]);
+    expect((await run(w.deps, ['compare', a])).code).toBe(EXIT.usage);
+  });
+});
+
+describe('the views', () => {
+  it('are the views shard-weights.json weighs', () => {
+    const table = JSON.parse(
+      readFileSync(path.join(SCRIPTS, 'shard-weights.json'), 'utf8'),
+    ) as Record<string, object>;
+    expect(Object.keys(table['visual-diff'] ?? {}).sort()).toEqual([...VIEWS].sort());
+  });
+
+  it('give each view the arguments it had', () => {
+    expect(viewArgs('souterrain')).toEqual([
+      '--viewport',
+      '1440x900',
+      '--path',
+      '/?hints=off&quality=fast',
+      '--click-if-present',
+      '.hud-level-trigger',
+      '--click',
+      'role=radio[name="Souterrain"s]',
+    ]);
+    expect(viewArgs('eye-beautiful')).toEqual([
+      '--viewport',
+      '1440x900',
+      '--path',
+      '/?view=eye&room=souterrain-kitchen&hints=off&quality=beautiful&stepdown=off',
+    ]);
+    expect(viewArgs('section-fast')[3]).toBe('/?view=section&hints=off&quality=fast&stepdown=off');
+    expect(viewArgs('phone')).toEqual([
+      '--viewport',
+      '390x844',
+      '--touch',
+      '--path',
+      '/?hints=off&quality=fast',
+    ]);
+  });
+
+  it('read the errors and the times of a screenshot', () => {
+    expect(screenshotErrors('host x\nerrors none\n')).toBeNull();
+    expect(screenshotErrors('errors \n  console: a\nscreenshot /x.png\nmore')).toBe(
+      'errors \n  console: a\nscreenshot /x.png',
+    );
+    expect(timeLines('time  settle 1.0 s\nother', 'default')).toEqual([
+      'time  default/settle 1.0 s',
+    ]);
+    expect(existsSync(SCRIPTS)).toBe(true);
+  });
+});

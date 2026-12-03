@@ -1,17 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)
-views=$(sed -n "/^views() {/,/^EOF/p" "$scripts/visual-diff.sh" | sed '1,2d;$d' | paste -sd, -)
-
-code=0
-said=$("$scripts/visual-diff.sh" staging shoot --out "$(mktemp -d)" --shard 5/4 2>&1) || code=$?
-[[ $code -eq 1 && $said == *'--shard must be I/N'* ]] || {
-  echo "FAIL  visual-diff.sh --shard 5/4 exits $code: $said"
-  exit 1
-}
-echo "ok    visual-diff.sh refuses the shard 5/4"
-
-SCRIPTS_DIR=$scripts VIEWS=$views node --input-type=module <<'JS'
+SCRIPTS_DIR=$scripts node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -119,7 +109,7 @@ check('a shard prints what it runs, of how many', () => {
 });
 
 check('the command line splits as the module does', () => {
-  const parts = process.env.VIEWS.split(',');
+  const parts = Object.keys(table['visual-diff']);
   for (let index = 1; index <= 4; index++) {
     const out = execFileSync('node', [path.join(dir, 'parts.mjs'), 'shard', 'visual-diff', `${index}/4`, ...parts], {
       encoding: 'utf8',
@@ -131,8 +121,7 @@ check('the command line splits as the module does', () => {
   );
 });
 
-check("the weights name visual-diff.sh's views, mobile's parts and both screens of the catalogue", () => {
-  assert.deepEqual(Object.keys(table['visual-diff']).sort(), process.env.VIEWS.split(',').sort());
+check("the weights name mobile's parts and both screens of the catalogue", () => {
   const devices = ['phone', 'desktop'];
   assert.deepEqual(
     Object.keys(table.mobile).sort(),

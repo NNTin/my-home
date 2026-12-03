@@ -1,0 +1,270 @@
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { HomeSeed, LiveResponse } from '@my-home/shared';
+import { last, parseOptions } from '../args';
+import { type SpawnToFile, spawnToFile } from '../client/tool';
+import {
+  anotherDeploy,
+  checkOf,
+  compareFails,
+  type Counted,
+  dataEdited,
+  pageText,
+  prefixTimes,
+  runs,
+  type Seen,
+  shardOf,
+  stepOf,
+  summaryOf,
+} from '../checks/decide';
+import { parseEnvironment, type Site } from '../environment';
+import { CheckError, type Command, UsageError } from '../exit';
+import { type Connect, connector } from './context';
+import { SCRIPTS } from './screenshot';
+
+const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app> <commit> [--out DIR] [--shard I/N]
+
+One of the checks of a pull request on staging, as CI runs them after the deploy (the \`staging-checks\`
+job of .github/workflows/ci.yml). All but mcp are browser checks and read-only; mcp uses no browser, and
+creates an access key and revokes it, as mcp-app does for its browser. Staging is shared and the latest deploy wins, so the check only
+counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
+the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page
+is served beside the new api. With STAGING_RELEASE set (the chart version the deploy published), "ran" also
+means that release (the chart version and its digest), in the api's /api/health/live and the page's /release.txt: a deploy of a commit staging
+already ran is a rollout of its own. Before the check the script waits for all of it, at most
+STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
+  walk         walk-smoke.sh
+  camera       camera-smoke.sh (taking a photo in walk mode on a phone, with a fake camera; nothing is stored)
+  compass      compass-smoke.sh (Sensors and Manual with mocked sensor events; nothing is stored)
+  light        light-smoke.sh (walking through an inner door and out of the apartment, on a phone and a desktop
+               screen: the picture's brightness and the light state at every stop)
+  mobile       mobile-smoke.sh (phone layout, frame loop and budgets, named views, section, "Save image")
+  catalog      catalog-smoke.sh (the catalogue, every piece page in 3D with its dimensions, sections, thumbnails,
+               the playground; its screenshots can show photos and stay on the runner)
+  mcp          mcp.sh check (no browser, seconds: the edge lets /api/mcp through, initialize, tools/list against
+               the contract golden of the commit, get_home, and the access key it made for that is revoked; skipped with a
+               warning while the edge still asks for a login there, failed for that with MCP_EDGE=required)
+  mcp-app      mcp-app-smoke.sh (the MCP App's viewer in a sandboxed frame that plays the AI client's host, at a
+               desktop's and a phone's size: it settles on the kitchen, a room button moves it and tells the
+               model, the frame makes no request; it makes an access key and revokes it)
+  visual-diff  visual-diff.sh shoot, twice, and compare: every view must come out byte-identical both times,
+               except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
+               if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
+--shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
+part is in exactly one shard), with its own reads of the commit and the data before and after.
+CHECK_ENV=preview runs it on a pull request's own cluster (PREVIEW_HOST; docs/deployment.md § The preview of a
+pull request) instead of staging: the same checks, the same counting.
+The canvas shots and the smoke's screenshot go to DIR (default: a new temp directory), and the result and name
+of every check to DIR/<check>.names; with GITHUB_STEP_SUMMARY set, the result is appended to it as Markdown.
+Exit 0 passed, 1 the check failed or could not run, 2 on usage errors, 6 not counted: staging ran another
+commit before or after, or its data was edited during a visual-diff.`;
+
+export interface Reads {
+  readonly live: () => Promise<{ commit: string; release: string } | null>;
+  readonly page: (file: string) => Promise<string>;
+  readonly dataMark: () => Promise<string>;
+}
+
+export function siteReads(connect: Connect, site: Site): Reads {
+  const api = connect(site);
+  const agent = connect(site, { 'X-My-Home-Actor': 'agent' });
+  return {
+    live: async () => {
+      try {
+        const live = await api.get(LiveResponse, '/api/health/live');
+        return { commit: live.value.commit ?? '', release: live.value.release ?? '' };
+      } catch {
+        return null;
+      }
+    },
+    page: async (file) => {
+      try {
+        return pageText((await api.send('GET', file)).body);
+      } catch {
+        return '';
+      }
+    },
+    dataMark: async () => {
+      const home = await agent.defaultHome();
+      const seed = await agent.get(HomeSeed, `/api/homes/${home}/seed`);
+      return createHash('sha256').update(seed.text).digest('hex');
+    },
+  };
+}
+
+export interface ChecksDeps {
+  readonly reads: (site: Site) => Reads;
+  readonly spawnToFile: SpawnToFile;
+  readonly scripts: string;
+  readonly env: NodeJS.ProcessEnv;
+  readonly sleep: (ms: number) => Promise<void>;
+  readonly clock: () => number;
+}
+
+export function processChecksDeps(): ChecksDeps {
+  const connect = connector();
+  return {
+    reads: (site) => siteReads(connect, site),
+    spawnToFile,
+    scripts: process.env.STAGING_CHECKS_SCRIPTS || SCRIPTS,
+    env: process.env,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    clock: () => performance.now(),
+  };
+}
+
+class NotCounted extends Error {}
+
+async function readText(file: string): Promise<string> {
+  return existsSync(file) ? readFile(file, 'utf8') : '';
+}
+
+export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Command {
+  return {
+    name: 'staging-checks.sh',
+    usage: USAGE,
+    async main(args, io) {
+      const run = deps();
+      const [checkArg, commitArg, ...rest] = args;
+      const check = checkOf(checkArg);
+      const commit = commitArg ?? '';
+      const options = parseOptions(rest, { out: 'value', shard: 'value' });
+      if (options.positionals.length || !commit)
+        throw new UsageError('a check and a commit are needed');
+      const shard = shardOf(check, last(options, 'shard'));
+      const site = parseEnvironment(
+        run.env.CHECK_ENV || 'staging',
+        ['staging', 'preview'],
+        run.env,
+      );
+      const out = path.resolve(
+        last(options, 'out') ?? (await mkdtemp(path.join(tmpdir(), 'staging-checks-'))),
+      );
+      await mkdir(out, { recursive: true });
+      const at: Counted = {
+        name: `${check}${shard ? ` ${shard}` : ''}`,
+        where: site.env,
+        commit,
+        release: run.env.STAGING_RELEASE ?? '',
+      };
+      const summary = async (text: string) => {
+        if (run.env.GITHUB_STEP_SUMMARY) await appendFile(run.env.GITHUB_STEP_SUMMARY, text);
+      };
+      const reads = run.reads(site);
+      const tries = Number(run.env.STAGING_SETTLE_TRIES || 60);
+      const pause = Number(run.env.STAGING_SETTLE_SLEEP || 5) * 1000;
+
+      const sameCommit = async (when: 'before' | 'after') => {
+        let seen: Seen = { commit: '', page: '', apiRelease: '', pageRelease: '' };
+        const attempts = when === 'before' ? tries : 1;
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+          const live = await reads.live();
+          const page = await reads.page('/commit.txt');
+          const pageRelease = at.release ? await reads.page('/release.txt') : '';
+          seen = { commit: live?.commit ?? '', page, apiRelease: live?.release ?? '', pageRelease };
+          if (runs(seen, commit, at.release)) return;
+          if (attempt < attempts) await run.sleep(pause);
+        }
+        const told = anotherDeploy(at, seen, when);
+        await summary(told.summary);
+        io.err(`staging-checks.sh: ${told.warning}\n`);
+        throw new NotCounted();
+      };
+
+      try {
+        await sameCommit('before');
+        let mark = '';
+        if (check === 'visual-diff') {
+          mark = await reads.dataMark().catch((error: unknown) => {
+            throw new CheckError(
+              `could not read the seed of ${site.env}: ${error instanceof Error ? error.message : String(error)}`,
+            );
+          });
+        }
+        const log = path.join(out, `${check}.log`);
+        await writeFile(log, '');
+        const names = path.join(out, `${check}.names`);
+        await writeFile(names, '');
+        const env = { ...run.env, CHECK_NAMES: names };
+        const started = run.clock();
+        let status = 0;
+        let compare: string | null = null;
+        if (check === 'visual-diff') {
+          ({ status, compare } = await visualDiffTwice(run, env, site.env, out, shard, log));
+        } else {
+          const step = stepOf(check, site.env, out, shard, run.env);
+          status = await run.spawnToFile(
+            path.join(run.scripts, step.script),
+            step.args,
+            { ...env, ...step.env },
+            log,
+          );
+        }
+        await appendFile(
+          log,
+          `time  ${check}${shard ? `/${shard}` : ''} ${((run.clock() - started) / 1000).toFixed(1)} s\n`,
+        );
+        const text = await readText(log);
+        io.out(text);
+        await sameCommit('after');
+        if (mark) {
+          const now = await reads.dataMark().catch(() => '');
+          if (now !== mark) {
+            const told = dataEdited(at);
+            await summary(told.summary);
+            io.err(`staging-checks.sh: ${told.warning}\n`);
+            throw new NotCounted();
+          }
+        }
+        await summary(summaryOf({ at, passed: status === 0, log: text, compare }));
+        return status === 0 ? 'ok' : 'error';
+      } catch (error) {
+        if (error instanceof NotCounted) return 'rejected';
+        throw error;
+      }
+    },
+  };
+}
+
+async function visualDiffTwice(
+  run: ChecksDeps,
+  env: NodeJS.ProcessEnv,
+  where: string,
+  out: string,
+  shard: string,
+  log: string,
+): Promise<{ status: number; compare: string | null }> {
+  const script = path.join(run.scripts, 'visual-diff.sh');
+  const shardArgs = shard ? ['--shard', shard] : [];
+  const work = await mkdtemp(path.join(tmpdir(), 'staging-checks-'));
+  try {
+    for (const shoot of ['first', 'second']) {
+      const part = path.join(work, shoot);
+      const code = await run.spawnToFile(
+        script,
+        [where, 'shoot', '--out', path.join(out, shoot), ...shardArgs],
+        env,
+        part,
+      );
+      await appendFile(log, prefixTimes(await readText(part), shoot));
+      if (code !== 0) return { status: code, compare: null };
+    }
+    const table = path.join(work, 'compare');
+    await run.spawnToFile(
+      script,
+      ['compare', path.join(out, 'first'), path.join(out, 'second')],
+      env,
+      table,
+      log,
+    );
+    const compare = await readText(table);
+    await writeFile(path.join(out, 'compare.md'), compare);
+    await appendFile(log, compare);
+    return { status: compareFails(compare) ? 1 : 0, compare: compare.length ? compare : null };
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
