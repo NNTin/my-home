@@ -4,7 +4,7 @@ import { useListeners } from './useElement';
 export function useLink(
   host: HTMLElement | null,
   href: string | undefined,
-  { replace = false }: { replace?: boolean } = {},
+  { replace = false, document = false }: { replace?: boolean; document?: boolean } = {},
 ) {
   useListeners(host, {
     click:
@@ -21,7 +21,7 @@ export function useLink(
               e.altKey
             )
               return;
-            if (host?.hasAttribute('disabled')) return;
+            if (document || host?.hasAttribute('disabled')) return;
             const target = new URL(href, window.location.href);
             if (target.origin !== window.location.origin) return;
             e.preventDefault();

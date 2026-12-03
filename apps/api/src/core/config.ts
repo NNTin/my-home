@@ -1,3 +1,4 @@
+import { createPrivateKey, type KeyObject } from 'node:crypto';
 import { z } from 'zod';
 
 const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value);
@@ -35,6 +36,12 @@ const EnvSchema = z.object({
     z.coerce.number().positive().default(30),
   ),
   AGENT_USERNAMES: z.preprocess(emptyToUndefined, z.string().default('nntin-bot')),
+  ANDROID_PRINCIPAL_HEADER: z.preprocess(
+    emptyToUndefined,
+    z.enum(['username', 'uid']).default('username'),
+  ),
+  ANDROID_CONTEXT_KEY_ID: z.preprocess(emptyToUndefined, z.string().min(1).max(64).optional()),
+  ANDROID_CONTEXT_SIGNING_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
   MCP_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().optional()),
   MCP_APP_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().optional()),
   RENDER_URL: z.preprocess(emptyToUndefined, z.url().optional()),
@@ -65,6 +72,8 @@ export type Config = {
   photoTrashRetentionDays: number;
   userdataTrashRetentionDays: number;
   agentUsernames: string[];
+  androidPrincipalHeader: 'username' | 'uid';
+  androidContextKey: { keyId: string; privateKey: KeyObject } | undefined;
   mcpEnabled: boolean;
   mcpAppEnabled: boolean;
   renderUrl: string | undefined;
@@ -86,6 +95,28 @@ function publicOrigin(value: string | undefined, mcpEnabled: boolean, production
     throw new Error('Invalid environment:\nPUBLIC_ORIGIN must be https, or http on localhost');
   }
   return url.origin;
+}
+
+function contextKey(
+  keyId: string | undefined,
+  pem: string | undefined,
+): Config['androidContextKey'] {
+  if (keyId === undefined && pem === undefined) return undefined;
+  if (keyId === undefined || pem === undefined) {
+    throw new Error(
+      'Invalid environment:\nANDROID_CONTEXT_KEY_ID and ANDROID_CONTEXT_SIGNING_KEY are set together',
+    );
+  }
+  let privateKey: KeyObject;
+  try {
+    privateKey = createPrivateKey(pem);
+  } catch {
+    throw new Error('Invalid environment:\nANDROID_CONTEXT_SIGNING_KEY is no private key in PEM');
+  }
+  if (privateKey.asymmetricKeyType !== 'ed25519') {
+    throw new Error('Invalid environment:\nANDROID_CONTEXT_SIGNING_KEY must be an Ed25519 key');
+  }
+  return { keyId, privateKey };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -122,6 +153,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     agentUsernames: e.AGENT_USERNAMES.split(',')
       .map((name) => name.trim())
       .filter((name) => name !== ''),
+    androidPrincipalHeader: e.ANDROID_PRINCIPAL_HEADER,
+    androidContextKey: contextKey(e.ANDROID_CONTEXT_KEY_ID, e.ANDROID_CONTEXT_SIGNING_KEY),
     mcpEnabled,
     mcpAppEnabled: mcpEnabled && (e.MCP_APP_ENABLED ?? e.NODE_ENV !== 'production'),
     renderUrl: e.RENDER_URL?.replace(/\/+$/, ''),

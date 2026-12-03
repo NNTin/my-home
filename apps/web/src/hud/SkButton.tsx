@@ -22,6 +22,7 @@ export interface SkButtonProps {
   pressed?: boolean;
   expanded?: boolean;
   href?: string;
+  navigation?: 'app' | 'document';
   title?: string;
   'aria-label'?: string;
   className?: string;
@@ -41,6 +42,7 @@ export function SkButton({
   pressed,
   expanded,
   href,
+  navigation,
   title,
   'aria-label': ariaLabel,
   className,
@@ -49,7 +51,7 @@ export function SkButton({
 }: SkButtonProps) {
   const [host, setHost] = useHost<ButtonElement>();
   useListeners(host, { click: onClick && (() => onClick()) });
-  useLink(host, href);
+  useLink(host, href, { document: navigation === 'document' });
   useImperativeHandle(ref, () => ({ done: (hold) => host?.done(hold) }), [host]);
   return createElement(
     'sakuga-button',

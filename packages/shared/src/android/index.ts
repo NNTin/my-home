@@ -161,3 +161,57 @@ export const THERMAL_STATES = [
 ] as const;
 export const Thermal = z.strictObject({ status: z.enum(THERMAL_STATES) });
 export type Thermal = z.infer<typeof Thermal>;
+
+const sorted = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(sorted);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, sorted((value as Record<string, unknown>)[key])]),
+  );
+};
+
+export const canonicalJson = (value: unknown): string => JSON.stringify(sorted(value));
+
+export const CONTEXT_LIFETIME_SECONDS = 300;
+const Nonce = z.string().regex(/^[0-9a-f]{32}$/);
+
+export const AndroidContextQuery = z.strictObject({
+  nonce: Nonce,
+  homeId: z.string().min(1).max(100).optional(),
+});
+export type AndroidContextQuery = z.infer<typeof AndroidContextQuery>;
+
+export const AndroidCapabilities = z.looseObject({
+  signedContext: z.literal(1).optional(),
+  captureIdempotency: z.literal(1).optional(),
+  photoCaptureMetadata: z.literal(1).optional(),
+  photoRollProjection: z.literal(1).optional(),
+  placementCommandIdempotency: z.literal(1).optional(),
+});
+
+export const AndroidContext = z.strictObject({
+  environment: z.enum(['development', 'staging', 'production']),
+  principalId: z.string().min(1).max(200),
+  nonce: Nonce,
+  lifetimeSeconds: z.literal(CONTEXT_LIFETIME_SECONDS),
+  issuedAt: z.iso.datetime(),
+  keyId: z.string().min(1).max(64).optional(),
+  signature: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]{86}==$/)
+    .optional(),
+  homeId: z.string().nullable(),
+  homeRevision: Sha256.nullable(),
+  homeSchemaVersion: z.number().int().positive(),
+  maxUploadBytes: z.number().int().positive(),
+  capabilities: AndroidCapabilities,
+});
+export type AndroidContext = z.infer<typeof AndroidContext>;
+
+export const contextToSign = (context: AndroidContext): string => {
+  const rest: Partial<AndroidContext> = { ...context };
+  delete rest.signature;
+  return canonicalJson(rest);
+};

@@ -1,0 +1,22 @@
+{
+  "publicKeys": {
+    "fixture-1": "MCowBQYDK2VwAyEAeDUgOH06Qq/QMZqh8V0356XQltNIi5bUg+ksj+nLQKU="
+  },
+  "canonical": "{\"capabilities\":{\"signedContext\":1},\"environment\":\"staging\",\"homeId\":\"home\",\"homeRevision\":\"abababababababababababababababababababababababababababababababab\",\"homeSchemaVersion\":1,\"issuedAt\":\"2026-12-03T10:00:00.000Z\",\"keyId\":\"fixture-1\",\"lifetimeSeconds\":300,\"maxUploadBytes\":26214400,\"nonce\":\"0123456789abcdef0123456789abcdef\",\"principalId\":\"the-owner\"}",
+  "context": {
+    "environment": "staging",
+    "principalId": "the-owner",
+    "nonce": "0123456789abcdef0123456789abcdef",
+    "lifetimeSeconds": 300,
+    "issuedAt": "2026-12-03T10:00:00.000Z",
+    "keyId": "fixture-1",
+    "homeId": "home",
+    "homeRevision": "abababababababababababababababababababababababababababababababab",
+    "homeSchemaVersion": 1,
+    "maxUploadBytes": 26214400,
+    "capabilities": {
+      "signedContext": 1
+    },
+    "signature": "7BzLwQjfdElT0TD26QG49LRgsrwOZ7vZBzGoO0yzbg+AyTR3CMhDzgWMc6rtyKx54Im8/hfeaxLYYqRUJFoGAw=="
+  }
+}

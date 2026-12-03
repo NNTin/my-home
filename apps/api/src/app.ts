@@ -22,6 +22,7 @@ import { oauthRoutes, wellKnownRoutes } from './routes/oauth';
 import { openingOverrideRoutes } from './routes/opening-overrides';
 import { photoRoutes } from './routes/photos';
 import { placementRoutes } from './routes/placements';
+import { androidRoutes } from './routes/android';
 import { seedRoutes } from './routes/seed';
 import { useRoutes } from './routes/uses';
 
@@ -70,6 +71,7 @@ export async function buildApp(
       await api.register(openingOverrideRoutes(database.db, config));
       await api.register(noteRoutes(database.db, config));
       await api.register(seedRoutes(database.db, config));
+      await api.register(androidRoutes(database.db, config, deps.now));
       if (!config.mcpEnabled) await api.register(accessOffRoutes);
       if (config.mcpEnabled) {
         const viewer = config.mcpAppEnabled && (deps.viewer ?? readViewer)() !== undefined;

@@ -37,9 +37,12 @@ const frameOf = (stack = '') =>
     .find((line) => line.startsWith('at '))
     ?.slice(3) ?? 'no stack';
 
-export function browserErrors() {
+export const SLOW_REQUEST_MS = 20_000;
+
+export function browserErrors(now = () => Date.now()) {
   const errors = [];
   const answered = new Set();
+  const pending = new Map();
   const pageUrl = (page) => {
     try {
       return page.url();
@@ -63,7 +66,13 @@ export function browserErrors() {
       add(page, 'console', message.text(), at(location));
     });
     page.on('pageerror', (error) => add(page, 'pageerror', error.message, frameOf(error.stack)));
+    page.on('request', (request) => pending.set(request, { page, since: now() }));
+    page.on('requestfinished', (request) => pending.delete(request));
+    page.on('close', () => {
+      for (const [request, held] of pending) if (held.page === page) pending.delete(request);
+    });
     page.on('requestfailed', (request) => {
+      pending.delete(request);
       const failure = request.failure()?.errorText ?? 'failed';
       if (failure === 'net::ERR_ABORTED') return;
       add(page, 'request', `${request.method()} ${failure}`, request.url());
@@ -85,6 +94,16 @@ export function browserErrors() {
     return [...counted].map(([line, n]) => (n > 1 ? `${line} (${n} times)` : line));
   };
 
+  const unanswered = () =>
+    [...pending]
+      .map(([request, { page, since }]) => ({ request, page, seconds: (now() - since) / 1000 }))
+      .filter(({ seconds }) => seconds * 1000 >= SLOW_REQUEST_MS)
+      .sort((a, b) => b.seconds - a.seconds)
+      .map(
+        ({ request, page, seconds }) =>
+          `${request.method()} ${redact(request.url())}, ${seconds.toFixed(0)} s | page ${redact(pageUrl(page))}`,
+      );
+
   let reported = false;
   const report = (log = console.log) => {
     if (reported) return errors.length === 0;
@@ -96,6 +115,9 @@ export function browserErrors() {
     for (const line of all.slice(0, SHOWN)) log(`      browser error  ${line}`);
     if (all.length > SHOWN) log(`      … and ${all.length - SHOWN} more`);
     if (!ok) log(`      ${TEACHES}`);
+    const waiting = unanswered();
+    for (const line of waiting.slice(0, SHOWN)) log(`      still unanswered  ${line}`);
+    if (waiting.length > SHOWN) log(`      … and ${waiting.length - SHOWN} more unanswered`);
     return ok;
   };
 
