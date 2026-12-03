@@ -11,6 +11,7 @@ import { EffectsSwitch } from './QualityControl';
 import { stageStatusText, type StageStatus } from './StageTools';
 import { hint, useBindings } from '../keys/bindings';
 import { AndroidApp } from './AndroidApp';
+import { MeasureLinks } from './MeasureLinks';
 import { ConnectAiButton } from './ConnectAi';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { ToolsHelp } from './ToolsHelp';
@@ -145,10 +146,7 @@ export function ToolsMenu({
         >
           Performance readout
         </SkToggle>
-        <p className="tools-links">
-          <a href="/?hud=measure">Measure the HUD</a> ·{' '}
-          <a href="/?render=measure">Measure render mode</a>
-        </p>
+        <MeasureLinks />
       </fieldset>
     </SkPanel>
   );
