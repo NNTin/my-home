@@ -71,6 +71,32 @@ them. They are not the finished features of the design.
   and runs a WebXR session that reads the camera image back under a Sakuga DOM overlay. It prints
   paste-ready Markdown: versions, timings, sizes and counts; no photo, path, digest or label.
 
+## Who the app serves: the signed context
+
+The app makes no request to the api and cannot ask who is signed in, and a principal the page merely
+asserts could be any text. So the api signs it:
+
+- `GET /api/android/context?nonce=…&homeId=…` answers the `AndroidContext` of
+  `@my-home/shared/android`: the environment, the principal, the nonce it was asked with, a lifetime
+  of 300 s, the selected home with the SHA-256 of its model, the upload limit and the capabilities.
+  It is never cached (`no-store`).
+- It answers only a signed-in owner: a request whose actor does not come from the edge's identity
+  header, or is an agent, is refused (`forbidden`).
+- The principal is read from one header, chosen by `ANDROID_PRINCIPAL_HEADER`: `username`
+  (`X-Authentik-Username`, the default) or `uid` (`X-Authentik-Uid`). The other header is never
+  read, whatever a request carries. `uid` is chosen only once the edge sets and replaces that
+  header on both hosts, and before a release binds drafts to principals.
+- With `ANDROID_CONTEXT_KEY_ID` and `ANDROID_CONTEXT_SIGNING_KEY` (an Ed25519 private key in PEM),
+  the context carries `keyId` and an Ed25519 `signature` over its canonical form: the JSON of the
+  context without `signature`, keys sorted at every depth, no spaces (`contextToSign`). Without the
+  two it answers unsigned and without the `signedContext` capability, never with an error.
+- The chart reads both from the optional secret `my-home-android-context` (keys `keyId`,
+  `privateKey`); an environment without that secret runs as before.
+  `packages/shared/test-fixtures/android/context.json` holds a signed context with its public key,
+  for the app's verification tests.
+
+The app does not verify a context yet: that comes with the capture ledger.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

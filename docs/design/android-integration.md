@@ -381,8 +381,8 @@ installs it, and why the production APK binds only production's origin and key.
 
 Context refreshes use the same authenticated home read that supplies the scene. Return a SHA-256
 revision of the canonical home model from git, without media, user drafts or home settings, so a
-changed magnetic declination does not invalidate an alignment; include catalogue schema version
-separately. Recheck it before a photo upload or placement Save. If the user has left the selected home,
+changed magnetic declination does not invalidate an alignment; include the home model's schema
+version separately (the catalogue has no version of its own: its types are part of the web release). Recheck it before a photo upload or placement Save. If the user has left the selected home,
 keep that capture tied to its original home instead of silently moving it to the current one.
 
 Use an explicit same-origin fetch with `redirect: 'manual'` for the context fetch. A redirect response
@@ -466,7 +466,7 @@ interface AndroidContextQuery {
 }
 
 interface AndroidContext {
-  environment: 'production' | 'staging';
+  environment: 'production' | 'staging' | 'development'; // the app accepts only its own
   principalId: string;
   nonce: string; // echoed from the query
   lifetimeSeconds: number; // 300; native expiry counts from its own receipt time
@@ -475,7 +475,7 @@ interface AndroidContext {
   signature?: string; // Ed25519 over the canonical context without this field
   homeId: string | null;
   homeRevision: string | null;
-  catalogueSchemaVersion: number;
+  homeSchemaVersion: number; // of the home model; the catalogue has no version of its own
   maxUploadBytes: number;
   capabilities: {
     // absent means unsupported; unknown keys are ignored
@@ -1504,13 +1504,19 @@ continues with everything that does not depend on it.
    the reconnect after a companion process kill, the edge's answer to an expired API request, the
    XR readback, the app working without a network permission, and ML Kit's timings. A failing
    capability revises this specification before the pull requests that depend on it.
-3. **Server and web contracts.** `@my-home/shared/android`, the principal in the actor resolver, the
-   signed context endpoint, photo ingest and placement command receipts in the write module, roll/projection/
-   provenance migrations, `signed-out` in `failureOf`, reconcile-before-retry in the save path, the new
-   published states, the neutral sign-in probe, and the document/download link mode. Testable in CI
-   without a device. **Owner:** creates the staging context-signing key secret in the
-   infrastructure repository; its public key goes into the staging accepted-keys file. Until then
-   the endpoint answers unsigned and native features stay off.
+3. **Server and web contracts,** in two pull requests, both testable in CI without a device:
+   - **The context.** `@my-home/shared/android`'s context shapes and canonical form, the principal
+     in the actor resolver, the signed context endpoint, the chart's optional key secret, and the
+     document/download link mode.
+   - **The receipts.** Photo ingest and placement command receipts in the write module, the
+     roll/projection/provenance migrations, reconcile-before-retry in the save path and the
+     remaining published states. (`signed-out` in `failureOf` and the neutral sign-in probe exist
+     already.)
+
+   **Owner:** creates the staging context-signing key secret in the infrastructure repository; its
+   public key goes into the staging accepted-keys file. Until then the endpoint answers unsigned
+   and native features stay off.
+
 4. **Distribution and Tools.** APKs and `release.json` in the distribution image, and the Tools
    download, version and update entries. From here a staging tag also updates what Tools offers.
 5. **Native capture.** The full ledger and file transfer, the camera-control surface and its budget,
@@ -1523,7 +1529,7 @@ continues with everything that does not depend on it.
    the analysis and placement suggestion of an AR photo, and AR Save through receipts, with
    web/API/APK rollback tests.
 
-Pull requests 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
+Steps 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
 build on what it proves.
 
 Then **owner** runs the S23 acceptance matrix on staging and records it. A production release

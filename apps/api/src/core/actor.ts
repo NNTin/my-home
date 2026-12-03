@@ -14,6 +14,13 @@ const header = (headers: IncomingHttpHeaders, name: string): string | undefined 
   return first ? first : undefined;
 };
 
+const PRINCIPAL_HEADER = { username: 'x-authentik-username', uid: 'x-authentik-uid' } as const;
+
+export const principalOf = (
+  headers: IncomingHttpHeaders,
+  config: Pick<Config, 'androidPrincipalHeader'>,
+): string | undefined => header(headers, PRINCIPAL_HEADER[config.androidPrincipalHeader]);
+
 export function resolveActor(
   headers: IncomingHttpHeaders,
   config: Pick<Config, 'agentUsernames'>,

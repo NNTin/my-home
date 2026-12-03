@@ -27,6 +27,9 @@ api:
   replicas: 1
   logLevel: info
   agentUsernames: nntin-bot
+  android:
+    principalHeader: username
+    contextSecretName: my-home-android-context
   publicOrigin:
     staging: https://home-staging.nntin.xyz
     production: https://home.nntin.xyz

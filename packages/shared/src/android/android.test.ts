@@ -118,3 +118,58 @@ describe('the bridge shapes', () => {
     ).toBe(false);
   });
 });
+
+describe('the canonical form a context is signed in', () => {
+  it('sorts keys at every depth and keeps the order of arrays', async () => {
+    const { canonicalJson } = await import('./index');
+    expect(canonicalJson({ b: 1, a: { d: [3, { z: 1, y: 2 }], c: null } })).toBe(
+      '{"a":{"c":null,"d":[3,{"y":2,"z":1}]},"b":1}',
+    );
+  });
+
+  it('leaves the signature out, and nothing else', async () => {
+    const { AndroidContext, contextToSign } = await import('./index');
+    const context = AndroidContext.parse({
+      environment: 'staging',
+      principalId: 'the-owner',
+      nonce: 'a'.repeat(32),
+      lifetimeSeconds: 300,
+      issuedAt: '2026-12-03T10:00:00.000Z',
+      keyId: 'staging-1',
+      signature: `${'A'.repeat(86)}==`,
+      homeId: null,
+      homeRevision: null,
+      homeSchemaVersion: 1,
+      maxUploadBytes: 1000,
+      capabilities: { signedContext: 1 },
+    });
+    const text = contextToSign(context);
+    expect(text).not.toContain('signature');
+    expect(text).toContain('"keyId":"staging-1"');
+    expect(text.startsWith('{"capabilities":{"signedContext":1},"environment":"staging"')).toBe(
+      true,
+    );
+  });
+});
+
+describe('the signed context fixture Kotlin verifies too', () => {
+  it('is a context whose signature verifies over its canonical form', async () => {
+    const { createPublicKey, verify } = await import('node:crypto');
+    const { AndroidContext, contextToSign } = await import('./index');
+    const fixture = JSON.parse(
+      readFileSync(new URL('../../test-fixtures/android/context.json', import.meta.url), 'utf8'),
+    ) as { publicKeys: Record<string, string>; canonical: string; context: unknown };
+    const context = AndroidContext.parse(fixture.context);
+    expect(contextToSign(context)).toBe(fixture.canonical);
+    const key = createPublicKey({
+      key: Buffer.from(fixture.publicKeys[context.keyId!]!, 'base64'),
+      format: 'der',
+      type: 'spki',
+    });
+    const signature = Buffer.from(context.signature!, 'base64');
+    expect(verify(null, Buffer.from(fixture.canonical), key, signature)).toBe(true);
+    expect(
+      verify(null, Buffer.from(fixture.canonical.replace('the-owner', 'another')), key, signature),
+    ).toBe(false);
+  });
+});

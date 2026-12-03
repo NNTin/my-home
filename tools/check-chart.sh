@@ -25,6 +25,9 @@ grep -A1 'name: MIGRATE_ON_START' <<<"$rendered" | grep -q '"false"' || fail 'ap
 grep -A1 'name: AGENT_USERNAMES' <<<"$rendered" | grep -q '"nntin-bot"' || fail 'agent usernames not rendered'
 grep -A1 'livenessProbe:' <<<"$rendered" | grep -q '/api/health/live' || fail 'api liveness must use /api/health/live'
 grep -A1 'readinessProbe:' <<<"$rendered" | grep -q 'path: /api/health,' || fail 'api readiness must use /api/health'
+grep -A1 'name: ANDROID_PRINCIPAL_HEADER' <<<"$rendered" | grep -q 'value: "username"' || fail 'the Android principal header is not the username by default'
+[[ $(grep -A5 'name: ANDROID_CONTEXT_SIGNING_KEY' <<<"$rendered" | grep -c 'optional: true') -eq $(grep -c 'name: AGENT_USERNAMES' <<<"$rendered") ]] || fail 'an api pod must start without the Android context key'
+! grep -A2 'name: ANDROID_CONTEXT_SIGNING_KEY' <<<"$rendered" | grep -q 'value:' || fail 'the Android context key is written into the chart'
 ! grep -qE 'name: (MCP_ENABLED|MCP_APP_ENABLED|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL)' <<<"$rendered" || fail 'a chart without an environment sets MCP'
 ! grep -q 'my-home-render' <<<"$rendered" || fail 'a chart without an environment runs the render service'
 for environment in staging production; do

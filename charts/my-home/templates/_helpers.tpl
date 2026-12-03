@@ -52,6 +52,20 @@ capabilities:
 - name: RENDER_URL
   value: "http://{{ .Release.Name }}-render:3100"
 {{- end }}
+- name: ANDROID_PRINCIPAL_HEADER
+  value: {{ .Values.api.android.principalHeader | quote }}
+- name: ANDROID_CONTEXT_KEY_ID
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.api.android.contextSecretName }}
+      key: keyId
+      optional: true
+- name: ANDROID_CONTEXT_SIGNING_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ .Values.api.android.contextSecretName }}
+      key: privateKey
+      optional: true
 - name: DATABASE_URL
   valueFrom:
     secretKeyRef:

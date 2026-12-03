@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FALLBACKS, installFallback } from './fallback';
+import { createScope } from '../scope/scope';
 import { pass, fakeTime } from '../test/time';
 import { SkBadge } from './SkBadge';
 import { SkButton, type SkButtonHandle } from './SkButton';
@@ -62,6 +63,27 @@ describe('SkButton, made here: label, pressed, href', () => {
     );
     fireEvent.click(screen.getByRole('link', { name: 'Catalogue' }));
     expect(window.location.pathname).toBe('/catalog');
+  });
+
+  it('with document navigation leaves the click to the browser: a download is no page of the app', () => {
+    render(
+      <SkButton href="/downloads/android/latest.apk" navigation="document">
+        Download
+      </SkButton>,
+    );
+    const link = screen.getByRole('link', { name: 'Download' });
+    expect(link.getAttribute('href')).toBe('/downloads/android/latest.apk');
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    const stay = createScope();
+    let takenByTheApp: boolean | undefined;
+    stay.listen(window, 'click', (event) => {
+      takenByTheApp = event.defaultPrevented;
+      event.preventDefault();
+    });
+    link.dispatchEvent(click);
+    stay.end();
+    expect(takenByTheApp).toBe(false);
+    expect(window.location.pathname).toBe('/');
   });
 });
 
