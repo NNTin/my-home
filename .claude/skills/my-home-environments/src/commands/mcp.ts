@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { appendFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { parseAnswer } from '../client/api';
+import { jsonOf } from '../client/json';
 import { KeyStore, type McpAnswer, type McpMethod, mcpRequest } from '../client/mcp';
 import { type ClientDeps, isLoginRedirect, processDeps } from '../client/site';
 import { parseEnvironment, type Site } from '../environment';
@@ -302,13 +303,8 @@ export function mcp(deps: () => McpDeps = processMcpDeps): Command {
             const [tool, argumentsText = '{}', ...extra] = rest;
             if (!tool || extra.length)
               throw new UsageError('call takes a tool and its JSON arguments');
-            let parsed: unknown;
-            try {
-              parsed = JSON.parse(argumentsText);
-            } catch {
-              parsed = null;
-            }
-            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            const parsed = jsonOf(z.record(z.string(), z.unknown()), argumentsText);
+            if (!parsed) {
               throw new CheckError(`the arguments must be a JSON object: ${argumentsText}`);
             }
             const answer = await session.rpc(

@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import { all, has, last, parseOptions } from '../../../my-home-environments/src/args';
 import { type Api, parseAnswer, pretty, query } from '../../../my-home-environments/src/client/api';
+import { jsonOf } from '../../../my-home-environments/src/client/json';
 import { capture, locate, runTool, type Tool } from '../../../my-home-environments/src/client/tool';
 import { type Connect, connector } from '../../../my-home-environments/src/commands/context';
 import { photos } from '../../../my-home-environments/src/commands/photos';
@@ -64,6 +65,8 @@ import {
   VIEWS,
 } from '../rules';
 import { checkStructure, processImageDeps, sizeOf } from './structure-check';
+
+const CodexEvent = z.object({ type: z.string().optional(), thread_id: z.string().optional() });
 
 const USAGE = `ai-image.sh staging <command> ...
 
@@ -352,7 +355,11 @@ class Run {
     if (existsSync(`${base}.render.json`)) {
       const renderId = await this.uploadFile(`${base}.render.json`, `${base}.render.png`);
       if (!renderId) return null;
-      const meta = JSON.parse(await readFile(`${base}.json`, 'utf8')) as { sources: unknown[] };
+      const meta = jsonOf(
+        z.looseObject({ sources: z.array(z.unknown()) }),
+        await readFile(`${base}.json`, 'utf8'),
+      );
+      if (!meta) throw new CheckError(`${base}.json does not list the image's sources`);
       meta.sources.push({ kind: 'generated', id: renderId, role: 'geometry' });
       await writeFile(`${base}.json`, JSON.stringify(meta));
       await rm(`${base}.render.json`, { force: true });
@@ -782,13 +789,7 @@ async function generate(
       const thread =
         eventsText
           .split('\n')
-          .map((line) => {
-            try {
-              return JSON.parse(line) as { type?: string; thread_id?: string };
-            } catch {
-              return {};
-            }
-          })
+          .map((line) => jsonOf(CodexEvent, line) ?? {})
           .find((event) => event.type === 'thread.started')?.thread_id ?? '';
       const threadDir = path.join(state.settings.codexHome, 'generated_images', thread);
       let made = '';
