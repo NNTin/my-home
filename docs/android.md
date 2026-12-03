@@ -31,7 +31,8 @@ Both install side by side. Each is fixed to its origin at build time and signed 
 `cli.mjs check-apk` reads each built APK and fails the build when:
 
 - its package, version or minimum Android version is not the one planned;
-- it asks for a permission other than the camera and vibration. In particular it has **no network
+- it asks for a permission other than the camera and vibration, or names a scheme other than
+  `https` and its own camera scheme. In particular it has **no network
   permission**: Chrome does the viewer's networking, and nothing in the app's own process can send
   anything;
 - its manifest names a host or an address other than its own origin;
@@ -41,6 +42,33 @@ The launcher opens only the viewer, the catalogue and a catalogue page, and keep
 link's query (`LaunchRoute`, with its tests): a link to any other path or origin opens the viewer.
 
 The app is excluded from Android's cloud backup and device transfer.
+
+## The feasibility slice
+
+The first device features exist to be measured on the reference phone, before the rest is built on
+them. They are not the finished features of the design.
+
+- **The channel.** The launcher opens the viewer as a Trusted Web Activity on a Custom Tabs session
+  it keeps (`ChannelHost`), and once Chrome has verified the app for the origin it opens a message
+  channel to the page. The page's end is `apps/web/src/native/port.ts`: it takes one port, from its
+  own origin or the app, and publishes `data-app-native`. Requests and answers are the versioned
+  JSON of `@my-home/shared/android`; `packages/shared/test-fixtures/android/bridge.json` is read by
+  the TypeScript and the Kotlin tests alike.
+- **The methods:** `app.info`, `measure.echo`, `operations.prepare`, `captures.list`,
+  `device.thermal`. Nothing is bound to an account yet: the signed context comes with the server
+  contracts, and until then the app keeps nothing but measurements.
+- **The camera.** `operations.prepare` gives a one-use nonce, valid for a minute, inside an
+  `intent:` address for the app's own scheme (`myhome`, `myhome-staging`). The page shows it as a
+  link the user presses; `CameraActivity` consumes the nonce from its ledger and opens CameraX, or
+  closes at once for an unknown, used or expired one. A photo goes to a private file; the ledger
+  keeps its size, digest and timings.
+- **ML Kit.** While that camera is open, the bundled object detector runs in stream mode on
+  640 × 480 analysis frames, at most ten a second; after the photo, the labeler and the detector run
+  once on the still. The ledger keeps counts and timings, never a label, a box or a frame.
+- **The measurement page,** `/?android=measure`: a lazy page that asks the app, measures round
+  trips of several payload sizes, prepares the camera, asks the API without following a redirect,
+  and runs a WebXR session that reads the camera image back under a Sakuga DOM overlay. It prints
+  paste-ready Markdown: versions, timings, sizes and counts; no photo, path, digest or label.
 
 ## The build
 
@@ -111,7 +139,9 @@ The distribution service is deployed from the infrastructure repository, per env
 Staging follows the newest `0.1.0-android-staging.*` chart and verifies its cosign signature:
 issuer `https://token.actions.githubusercontent.com`, subject
 `https://github.com/NNTin/my-home/.github/workflows/android.yml@refs/tags/android-staging-v…`. A
-chart pushed by anything else is not deployed. Production is pinned to one chart digest by the
+chart pushed by anything else is not deployed. If such a chart has a higher version and the source
+picks the newest version before it verifies, staging stops following until that version is deleted
+from the registry. Production is pinned to one chart digest by the
 owner, who first verifies its attestation:
 
 ```sh

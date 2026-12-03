@@ -16,6 +16,8 @@ android {
         versionCode = releaseVersionCode.get()
         versionName = releaseVersionName.get()
         buildConfigField("int", "BRIDGE_PROTOCOL", bridgeProtocol.toString())
+        buildConfigField("String", "MLKIT_DETECTOR", "\"${libs.versions.mlkit.detection.get()}\"")
+        buildConfigField("String", "MLKIT_LABELER", "\"${libs.versions.mlkit.labeling.get()}\"")
     }
 
     flavorDimensions += "environment"
@@ -24,6 +26,8 @@ android {
             dimension = "environment"
             applicationId = "xyz.nntin.myhome"
             manifestPlaceholders["hostName"] = "home.nntin.xyz"
+            manifestPlaceholders["intentScheme"] = "myhome"
+            buildConfigField("String", "INTENT_SCHEME", "\"myhome\"")
             buildConfigField("String", "ENVIRONMENT", "\"production\"")
             buildConfigField("String", "ORIGIN", "\"https://home.nntin.xyz\"")
         }
@@ -31,6 +35,8 @@ android {
             dimension = "environment"
             applicationId = "xyz.nntin.myhome.staging"
             manifestPlaceholders["hostName"] = "home-staging.nntin.xyz"
+            manifestPlaceholders["intentScheme"] = "myhome-staging"
+            buildConfigField("String", "INTENT_SCHEME", "\"myhome-staging\"")
             buildConfigField("String", "ENVIRONMENT", "\"staging\"")
             buildConfigField("String", "ORIGIN", "\"https://home-staging.nntin.xyz\"")
         }
@@ -59,5 +65,14 @@ android {
 
 dependencies {
     implementation(libs.androidbrowserhelper)
+    implementation(libs.androidx.activity)
+    implementation(libs.androidx.browser)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.core)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.detection)
+    implementation(libs.mlkit.labeling)
+    testImplementation(libs.json)
     testImplementation(libs.junit)
 }

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 export const ENVIRONMENTS = ['production', 'staging'];
 export const ALLOWED_PERMISSIONS = ['android.permission.CAMERA', 'android.permission.VIBRATE'];
 export const MIN_SDK = 35;
+export const CAMERA_HOST = 'capture';
 
 const FINGERPRINT = /^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 const APPLICATION_ID = /^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/;
@@ -14,15 +15,16 @@ export const validApps = (apps) => {
   if (names.join() !== ENVIRONMENTS.join())
     throw new Error(`apps.json names ${names.join(', ')}, not ${ENVIRONMENTS.join(', ')}`);
   for (const name of names) {
-    const { applicationId, origin, certificateSha256, ...rest } = apps[name];
+    const { applicationId, origin, intentScheme, certificateSha256, ...rest } = apps[name];
     if (Object.keys(rest).length > 0)
       throw new Error(`${name}: unknown ${Object.keys(rest).join(', ')}`);
     if (!APPLICATION_ID.test(applicationId ?? '')) throw new Error(`${name}: applicationId`);
     if (new URL(origin).origin !== origin || !origin.startsWith('https://'))
       throw new Error(`${name}: origin`);
+    if (!/^myhome(?:-[a-z]+)?$/.test(intentScheme ?? '')) throw new Error(`${name}: intentScheme`);
     if (!FINGERPRINT.test(certificateSha256 ?? '')) throw new Error(`${name}: certificateSha256`);
   }
-  for (const key of ['applicationId', 'origin', 'certificateSha256'])
+  for (const key of ['applicationId', 'origin', 'intentScheme', 'certificateSha256'])
     if (new Set(names.map((name) => apps[name][key])).size !== names.length)
       throw new Error(`two environments share one ${key}`);
   return apps;
@@ -97,9 +99,13 @@ export const apkProblems = ({ badging, manifest, app, versionName, versionCode }
     if (!allowed.has(match[1])) problems.push(`the permission ${match[1]} is not allowed`);
   const host = new URL(app.origin).host;
   const hosts = attribute(manifest, 'host');
-  if (hosts.length === 0) problems.push('the manifest verifies no host');
+  if (!hosts.includes(host)) problems.push('the manifest verifies no host');
   for (const found of hosts)
-    if (found !== host) problems.push(`the manifest names the host ${found}, not ${host}`);
+    if (found !== host && found !== CAMERA_HOST)
+      problems.push(`the manifest names the host ${found}, not ${host}`);
+  for (const scheme of attribute(manifest, 'scheme'))
+    if (scheme !== 'https' && scheme !== app.intentScheme)
+      problems.push(`the manifest names the scheme ${scheme}`);
   const urls = attribute(manifest, 'value').filter((value) =>
     /^[a-z][a-z0-9+.-]*:\/\//i.test(value),
   );

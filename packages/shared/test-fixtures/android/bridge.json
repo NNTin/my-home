@@ -1,0 +1,105 @@
+{
+  "validRequests": [
+    {
+      "protocol": 1,
+      "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01",
+      "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+      "method": "app.info",
+      "params": {}
+    },
+    {
+      "protocol": 1,
+      "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e02",
+      "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+      "method": "measure.echo",
+      "params": { "payload": "aGVsbG8=" }
+    },
+    {
+      "protocol": 1,
+      "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e03",
+      "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+      "method": "operations.prepare",
+      "params": { "kind": "capture" }
+    }
+  ],
+  "echo": {
+    "payload": "aGVsbG8=",
+    "length": 8,
+    "sha256": "333d6b3a3c1f5db6c9bdda5939b136986d170f4649172a68368d54ecb44c2ff2"
+  },
+  "invalidRequests": [
+    {
+      "name": "another protocol",
+      "code": "unsupported",
+      "request": {
+        "protocol": 2,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e04",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "app.info",
+        "params": {}
+      }
+    },
+    {
+      "name": "an unknown method",
+      "code": "unsupported",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e05",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "files.readAnything",
+        "params": {}
+      }
+    },
+    {
+      "name": "no page instance",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e06",
+        "method": "app.info",
+        "params": {}
+      }
+    },
+    {
+      "name": "an unknown key",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e07",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "app.info",
+        "params": {},
+        "principal": "someone"
+      }
+    },
+    {
+      "name": "an echo without a payload",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e08",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "measure.echo",
+        "params": { "payload": 7 }
+      }
+    },
+    {
+      "name": "another kind of operation",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e09",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "operations.prepare",
+        "params": { "kind": "ar" }
+      }
+    }
+  ],
+  "unanswerable": [
+    "",
+    "not json",
+    "[]",
+    "{\"protocol\":1,\"method\":\"app.info\"}",
+    "{\"protocol\":1,\"id\":\"1\",\"method\":\"app.info\"}"
+  ]
+}

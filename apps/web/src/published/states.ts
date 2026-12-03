@@ -7,6 +7,7 @@ export interface AppStates {
   map: 'open' | 'closed';
   sheet: 'collapsed' | 'half' | 'full' | 'moving';
   session: 'signed-in' | 'signed-out';
+  native: 'absent' | 'binding' | 'bound' | 'lost';
 }
 
 export type StateName = keyof AppStates;
@@ -21,6 +22,7 @@ export const LAZY_CHUNKS = [
   'piece-page',
   'connect-page',
   'mcp-app',
+  'android-measure',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

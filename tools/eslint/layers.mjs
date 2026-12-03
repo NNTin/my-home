@@ -3,7 +3,7 @@ export const packages = [
     root: 'apps/web',
     layers: [
       ['scope', 'published'],
-      ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'storage'],
+      ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'storage', 'native'],
       ['save'],
       ['hud'],
       ['catalog'],
@@ -16,7 +16,7 @@ export const packages = [
       ['overlay'],
       ['scene'],
       ['views'],
-      ['render-mode', 'catalog-page', 'hud-measure', 'connect-page', 'mcp-app'],
+      ['render-mode', 'catalog-page', 'hud-measure', 'connect-page', 'mcp-app', 'android-measure'],
       ['piece-page'],
       ['(root)'],
     ],
@@ -30,6 +30,7 @@ export const packages = [
       'piece-page/PiecePage',
       'connect-page/ConnectPage',
       'mcp-app/main',
+      'android-measure/android-measure',
     ],
   },
   {
@@ -46,7 +47,7 @@ export const packages = [
   },
   {
     root: 'packages/shared',
-    layers: [['finishes', 'access'], ['catalog'], ['model'], ['viewer'], ['(root)']],
+    layers: [['finishes', 'access', 'android'], ['catalog'], ['model'], ['viewer'], ['(root)']],
     lazy: [],
   },
 ];
@@ -55,6 +56,7 @@ export const sharedEntries = [
   '@my-home/shared',
   '@my-home/shared/access',
   '@my-home/shared/access-status',
+  '@my-home/shared/android',
   '@my-home/shared/finish-listing',
   '@my-home/shared/viewer',
 ];

@@ -5,6 +5,7 @@ import { fetchHome, fetchHomes } from './api';
 import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress } from './loading/loading';
 import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
+import { androidMeasureRequested } from './routing/androidMeasureRequested';
 import { Viewer } from './Viewer';
 import { saveWalkSession } from './walk/walkSession';
 
@@ -29,6 +30,7 @@ async function shownOnTheLoadingScreen(chunk: Promise<unknown>) {
 const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
 const PiecePage = lazy(loadPage(() => import('./piece-page/PiecePage')));
 const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
+const AndroidMeasurePage = lazy(loadPage(() => import('./android-measure/android-measure')));
 
 type State =
   | { status: 'loading' }
@@ -136,6 +138,12 @@ function Page() {
     if (route.page !== 'viewer') saveWalkSession(undefined);
   }, [route.page]);
 
+  if (route.page === 'viewer' && androidMeasureRequested(window.location.search))
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <AndroidMeasurePage />
+      </Suspense>
+    );
   if (route.page === 'viewer') return <HomeViewer />;
   return (
     <Suspense fallback={<PageLoading />}>

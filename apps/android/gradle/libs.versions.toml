@@ -1,11 +1,26 @@
 [versions]
 agp = "9.5.3"
 androidbrowserhelper = "2.8.0"
+androidx-activity = "1.13.0"
+androidx-browser = "1.10.0"
+camerax = "1.7.0"
+json = "20260814"
 junit = "4.13.2"
+mlkit-labeling = "17.0.9"
+mlkit-detection = "17.0.2"
 
 [libraries]
 androidbrowserhelper = { module = "com.google.androidbrowserhelper:androidbrowserhelper", version.ref = "androidbrowserhelper" }
+androidx-activity = { module = "androidx.activity:activity", version.ref = "androidx-activity" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+json = { module = "org.json:json", version.ref = "json" }
 junit = { module = "junit:junit", version.ref = "junit" }
+mlkit-labeling = { module = "com.google.mlkit:image-labeling", version.ref = "mlkit-labeling" }
+mlkit-detection = { module = "com.google.mlkit:object-detection", version.ref = "mlkit-detection" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
