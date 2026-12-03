@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { ensurePlaywright, PLAYWRIGHT_VERSION } from '../browser/playwright';
+import { ensurePlaywright } from '../browser/playwright';
 import { actionsOf, SCREENSHOT_OPTIONS } from '../browser/screenshot';
 import { parseOptions } from '../args';
 import { screenshot } from '../commands/screenshot';
@@ -17,16 +17,6 @@ interface Spawned {
   readonly command: string;
   readonly args: readonly string[];
   readonly env: NodeJS.ProcessEnv;
-}
-
-function playwrightDir(version = PLAYWRIGHT_VERSION): string {
-  const dir = mkdtempSync(path.join(tmpdir(), 'playwright-test-'));
-  mkdirSync(path.join(dir, 'node_modules/playwright'), { recursive: true });
-  writeFileSync(
-    path.join(dir, 'node_modules/playwright/package.json'),
-    JSON.stringify({ version }),
-  );
-  return dir;
 }
 
 function world(
@@ -71,10 +61,10 @@ function world(
       return command === 'sh' ? 0 : (options.code ?? 0);
     },
     warn: (message) => warnings.push(message),
+    resolve: () => import.meta.filename,
     env: {
       PATH: '/usr/bin:/bin',
       TMPDIR: '/tmp/smokes',
-      MY_HOME_PLAYWRIGHT_DIR: playwrightDir(),
       ...options.env,
     },
     client: () => clientDeps(fetch),
@@ -281,7 +271,6 @@ describe('the smoke launchers', () => {
     );
     expect(w.spawned[0]?.command).toBe('sh');
     expect(w.programs()[0]?.env.MCP_KEY).toBe('mhk_key1');
-    expect(w.programs()[0]?.env.MY_HOME_PLAYWRIGHT_DIR).toBe(w.deps.env.MY_HOME_PLAYWRIGHT_DIR);
   });
 
   it.each([[[]], [['--room']]])('mcp-app-host %j is a usage error', async (args) => {
@@ -377,31 +366,40 @@ describe('screenshot.sh (screenshot.test.sh)', () => {
 });
 
 describe('ensurePlaywright', () => {
-  it('installs the pinned version when another one is there, through the heavy queue', async () => {
+  const present = () => import.meta.filename;
+
+  it('stops at once with one line when the package is not installed', async () => {
     const calls: string[][] = [];
-    const dir = playwrightDir('1.0.0');
+    await expect(
+      ensurePlaywright({
+        spawn: async (_command, args) => {
+          calls.push([...args]);
+          return 0;
+        },
+        warn: () => {},
+        env: { PATH: '' },
+        resolve: () => null,
+      }),
+    ).rejects.toThrow('the playwright package is not installed');
+    expect(calls).toEqual([]);
+  });
+
+  it('downloads nothing when Chromium is there', async () => {
+    const calls: string[][] = [];
     await ensurePlaywright({
       spawn: async (_command, args) => {
         calls.push([...args]);
         return 0;
       },
       warn: () => {},
-      env: { MY_HOME_PLAYWRIGHT_DIR: dir, PATH: '' },
+      env: { PATH: '' },
+      resolve: present,
     });
-    expect(calls[0]?.slice(3)).toEqual([
-      'npm',
-      'install',
-      '--save-exact',
-      '--no-audit',
-      '--no-fund',
-      `playwright@${PLAYWRIGHT_VERSION}`,
-    ]);
-    expect(existsSync(path.join(dir, 'package.json'))).toBe(true);
+    expect(calls.map((call) => call[3])).toEqual(['node']);
   });
 
   it('installs Chromium when it is missing, and fails when that fails', async () => {
     const calls: string[][] = [];
-    const env = { MY_HOME_PLAYWRIGHT_DIR: playwrightDir(), PATH: '' };
     await expect(
       ensurePlaywright({
         spawn: async (_command, args) => {
@@ -409,7 +407,8 @@ describe('ensurePlaywright', () => {
           return 1;
         },
         warn: () => {},
-        env,
+        env: { PATH: '' },
+        resolve: present,
       }),
     ).rejects.toThrow('installing Chromium failed');
     expect(calls.map((call) => call[3])).toEqual(['node', 'node_modules/.bin/playwright']);

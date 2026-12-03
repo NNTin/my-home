@@ -293,12 +293,21 @@ jobs:
           node-version-file: .nvmrc
       - uses: ./.github/actions/skills
         if: steps.token.outputs.present == 'true'
-      - name: Install Playwright and Chromium (the version the skill pins)
+      - name: The Playwright version of the lockfile
+        id: playwright
+        if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
+        run: echo "version=$(node -p "require('./.claude/skills/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Chromium for the workspace's Playwright
         if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
         run: |
           set -euo pipefail
           if ! "$SCRIPTS/screenshot.sh" --check; then
-            (cd "$HOME/.cache/my-home-environments/playwright" && node_modules/.bin/playwright install-deps chromium)
+            (cd .claude/skills && node_modules/.bin/playwright install-deps chromium)
             "$SCRIPTS/screenshot.sh" --check
           fi
       - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on ${{ inputs.target == 'preview' && 'the preview' || 'staging' }}

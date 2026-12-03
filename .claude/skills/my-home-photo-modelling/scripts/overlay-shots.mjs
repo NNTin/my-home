@@ -5,7 +5,7 @@ import { loadingScreenGone, SCENE } from '../../my-home-environments/scripts/sce
 import { TIMEOUT } from '../../my-home-environments/scripts/timeouts.mjs';
 import { settled, until } from '../../my-home-environments/scripts/waits.mjs';
 
-const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
+const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const { SITE_BASE, SITE_HOST, SITE_TOKEN = '' } = process.env;

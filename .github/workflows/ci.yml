@@ -681,11 +681,18 @@ jobs:
             exit 1
           fi
           "$SCRIPTS/staging-checks.sh" mcp "$REVISION" --out staging-checks
-      - name: Install Playwright and Chromium (the version the skill pins)
+      - name: The Playwright version of the lockfile
+        id: playwright
+        run: echo "version=$(node -p "require('./.claude/skills/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Chromium for the workspace's Playwright
         run: |
           set -euo pipefail
           if ! "$SCRIPTS/screenshot.sh" --check; then
-            (cd "$HOME/.cache/my-home-environments/playwright" && node_modules/.bin/playwright install-deps chromium)
+            (cd .claude/skills && node_modules/.bin/playwright install-deps chromium)
             "$SCRIPTS/screenshot.sh" --check
           fi
       - name: The MCP App and its pictures on staging, drawn by staging's own render service

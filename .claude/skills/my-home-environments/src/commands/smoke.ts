@@ -99,7 +99,7 @@ export function smoke(name: SmokeName, deps: () => SmokeDeps = processSmokeDeps)
       const home = last(options, 'home');
 
       let env: NodeJS.ProcessEnv = { ...run.env };
-      if (isBrowserSmoke(declared)) env.MY_HOME_PLAYWRIGHT_DIR = await ensurePlaywright(run);
+      if (isBrowserSmoke(declared)) await ensurePlaywright(run);
       if (declared.shard) env.SMOKE_SHARD = shard;
       if (declared.minTtlSeconds)
         env.SITE_TOKEN_MIN_TTL = env.SITE_TOKEN_MIN_TTL || String(declared.minTtlSeconds);

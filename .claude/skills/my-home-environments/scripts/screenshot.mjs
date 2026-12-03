@@ -18,7 +18,7 @@ const redact = (text) => {
 };
 
 async function check() {
-  console.log(`playwright ${playwrightVersion()} in ${process.env.MY_HOME_PLAYWRIGHT_DIR}`);
+  console.log(`playwright ${playwrightVersion()}`);
   console.log(`chromium ${playwright().chromium.executablePath()}`);
   const browser = await launch();
   console.log(`headless launch ok: chromium ${browser.version()}`);

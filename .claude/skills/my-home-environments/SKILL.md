@@ -265,9 +265,10 @@ With `S=.claude/skills/my-home-environments/scripts`:
   minimap tracks the figure, and, after putting the figure at the stair from the enlarged map, that the pad
   walks it up and the minimap switches level; and in `auto` walking draws fast frames and one beautiful frame
   follows when the figure stops; and held sideways (844x390) the `?perf=1` readout starts folded, covers no
-  walk control folded or open, and its Copy answers a tap; nothing may log an error. Read-only. Playwright (pinned) is installed outside the repository in
-  `${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright`, Chromium in `~/.cache/ms-playwright`;
-  `screenshot.sh --check` installs them if missing and verifies a headless launch.
+  walk control folded or open, and its Copy answers a tap; nothing may log an error. Read-only. Playwright is a dependency of the workspace
+  package `@my-home/skills` (`pnpm install`; its version is the one in `pnpm-lock.yaml`), Chromium is in
+  `~/.cache/ms-playwright`; `screenshot.sh --check` installs Chromium if missing and verifies a headless launch, and
+  stops with one line when the package is not installed.
 - `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
   job runs. One check, or one shard of it (`--shard`; the scripts take it too: `parts.mjs` splits the parts, balanced
   by their measured seconds in `shard-weights.json`, every part in exactly one shard), counted only if staging ran `<commit>` (full sha) before and after it (exit 6 otherwise). `visual-diff`
