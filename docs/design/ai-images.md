@@ -282,8 +282,9 @@ flowchart TD
   `params.views`), the object alone on a neutral background, orthographic-looking, without inventing parts the
   photos do not suggest. Phase 0 changed this from one image per view: a sheet is one Codex call instead of
   four, and its views agree with each other.
-- **Use:** identify the object's parts, proportions and construction for a catalogue type. Dimensions come from
-  real photos with a scale reference ([measuring.md](../../.claude/skills/my-home-photo-modelling/references/measuring.md)).
+- **Use:** identify the object's parts, proportions and construction for a catalogue type. Sizes may be read from
+  the sheet, but its unseen sides are guesses (§ 7). A real photo with a scale reference is preferred and checks
+  every size the photos show ([measuring.md](../../.claude/skills/my-home-photo-modelling/references/measuring.md)).
 
 ### 5.3 Cleanup
 
