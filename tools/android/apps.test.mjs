@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   apkProblems,
+  ENVIRONMENTS,
   fingerprintOf,
   flavourTask,
   githubChecksum,
@@ -12,6 +13,7 @@ import {
   plan,
   releaseSet,
   secretsIn,
+  shortcutProblems,
   stampedValues,
   statements,
   validAcceptedKeys,
@@ -342,6 +344,29 @@ describe('the context keys an app accepts', () => {
       /other environment/,
     );
     assert.throws(() => validAcceptedKeys({ staging: {} }), /names/);
+  });
+});
+
+describe('the launcher shortcut to the measurement page', () => {
+  const shortcuts = (environment) =>
+    readFileSync(
+      new URL(`../../apps/android/app/src/${environment}/res/xml/shortcuts.xml`, import.meta.url),
+      'utf8',
+    );
+
+  it('opens the measurement page of its own app, in each environment', () => {
+    for (const environment of ENVIRONMENTS)
+      assert.deepEqual(shortcutProblems(shortcuts(environment), apps[environment]), []);
+  });
+
+  it('is refused when it names the other app or another address', () => {
+    assert.deepEqual(shortcutProblems(shortcuts('staging'), apps.production), [
+      'a shortcut opens https://home-staging.nntin.xyz/?android=measure, not https://home.nntin.xyz/?android=measure',
+      'a shortcut starts xyz.nntin.myhome.staging, not xyz.nntin.myhome',
+    ]);
+    assert.deepEqual(shortcutProblems('<shortcuts />', apps.staging), [
+      'the shortcuts are not the one shortcut to the measurement page',
+    ]);
   });
 });
 

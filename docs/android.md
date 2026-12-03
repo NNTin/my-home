@@ -40,7 +40,8 @@ Both install side by side. Each is fixed to its origin at build time and signed 
 - its bytes hold a token or a private key.
 
 The launcher opens only the viewer, the catalogue and a catalogue page, and keeps only `home` of a
-link's query (`LaunchRoute`, with its tests): a link to any other path or origin opens the viewer.
+link's query, and `android=measure` on the viewer (`LaunchRoute`, with its tests): a link to any
+other path or origin opens the viewer.
 
 The app is excluded from Android's cloud backup and device transfer.
 
@@ -71,6 +72,9 @@ them. They are not the finished features of the design.
   trips of several payload sizes, prepares the camera, asks the API without following a redirect,
   and runs a WebXR session that reads the camera image back under a Sakuga DOM overlay. It prints
   paste-ready Markdown: versions, timings, sizes and counts; no photo, path, digest or label.
+  The app has no address bar, so the page is reached in two ways: Tools → Diagnostics → "Measure the
+  Android app", and the launcher shortcut "Android measurement" (a long press on the app's icon),
+  which also works when the viewer itself does not load.
 
 ## Who the app serves: the signed context
 

@@ -224,3 +224,20 @@ export const validAcceptedKeys = (keys) => {
     }
   return keys;
 };
+
+export const MEASURE_ADDRESS = '/?android=measure';
+
+export const shortcutProblems = (xml, app) => {
+  const attribute = (name) =>
+    [...xml.matchAll(new RegExp(`android:${name}="([^"]*)"`, 'g'))].map((match) => match[1]);
+  const problems = [];
+  for (const data of attribute('data'))
+    if (data !== `${app.origin}${MEASURE_ADDRESS}`)
+      problems.push(`a shortcut opens ${data}, not ${app.origin}${MEASURE_ADDRESS}`);
+  for (const target of attribute('targetPackage'))
+    if (target !== app.applicationId)
+      problems.push(`a shortcut starts ${target}, not ${app.applicationId}`);
+  if (attribute('data').length !== 1 || attribute('targetPackage').length !== 1)
+    problems.push('the shortcuts are not the one shortcut to the measurement page');
+  return problems;
+};

@@ -31,6 +31,18 @@ class LaunchRouteTest {
     }
 
     @Test
+    fun theMeasurementPageIsKeptOnTheViewerOnly() {
+        assertEquals("$origin/?android=measure", resolved("$origin/?android=measure"))
+        assertEquals("$origin/?android=measure", resolved("$origin?android=measure"))
+        assertEquals("$origin/?home=home&android=measure", resolved("$origin/?android=measure&home=home&x=1"))
+        assertEquals("$origin/catalog", resolved("$origin/catalog?android=measure"))
+        assertEquals("$origin/", resolved("$origin/?android=other"))
+        assertEquals("$origin/", resolved("$origin/?android=measure2"))
+        assertEquals("$origin/", resolved("$origin/?render=measure"))
+        assertEquals("$origin/", resolved("https://home.nntin.xyz/?android=measure"))
+    }
+
+    @Test
     fun anotherOriginOpensTheViewer() {
         assertEquals("$origin/", resolved("https://home.nntin.xyz/catalog"))
         assertEquals("$origin/", resolved("http://home-staging.nntin.xyz/catalog"))

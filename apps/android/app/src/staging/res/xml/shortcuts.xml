@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:shortcutId="measure"
+        android:shortcutLongLabel="@string/shortcut_measure_long"
+        android:shortcutShortLabel="@string/shortcut_measure">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://home-staging.nntin.xyz/?android=measure"
+            android:targetClass="xyz.nntin.myhome.LauncherActivity"
+            android:targetPackage="xyz.nntin.myhome.staging" />
+    </shortcut>
+</shortcuts>

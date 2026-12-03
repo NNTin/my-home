@@ -5,6 +5,7 @@ import java.net.URISyntaxException
 
 object LaunchRoute {
     private const val MAX_LENGTH = 2048
+    private const val MEASURE = "android=measure"
     private val segment = Regex("[A-Za-z0-9][A-Za-z0-9._~-]{0,63}")
     private val homeId = Regex("[A-Za-z0-9._-]{1,64}")
 
@@ -22,8 +23,8 @@ object LaunchRoute {
             }
         if ("${uri.scheme}://${uri.rawAuthority}" != origin) return start
         val path = pathOf(uri.rawPath ?: "") ?: return start
-        val home = homeOf(uri.rawQuery)
-        return if (home == null) "$origin$path" else "$origin$path?home=$home"
+        val kept = listOfNotNull(homeOf(uri.rawQuery), measureOf(path, uri.rawQuery))
+        return if (kept.isEmpty()) "$origin$path" else "$origin$path?${kept.joinToString("&")}"
     }
 
     private fun pathOf(raw: String): String? {
@@ -41,4 +42,10 @@ object LaunchRoute {
             ?.firstOrNull { it.startsWith("home=") }
             ?.removePrefix("home=")
             ?.takeIf(homeId::matches)
+            ?.let { "home=$it" }
+
+    private fun measureOf(
+        path: String,
+        rawQuery: String?,
+    ): String? = MEASURE.takeIf { path == "/" && rawQuery?.split("&")?.contains(MEASURE) == true }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_measure" translatable="false">Measurement</string>
+    <string name="shortcut_measure_long" translatable="false">Android measurement</string>
+</resources>
