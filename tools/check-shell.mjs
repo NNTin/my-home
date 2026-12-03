@@ -61,6 +61,37 @@ export function problems(file, text) {
   return found;
 }
 
+export const OTHER_DELETES =
+  /-X *DELETE|-XDELETE|--request *DELETE|method *[:=] *.DELETE.|request\.delete\(|[(] *['"]DELETE['"]/;
+export const OTHER_ALLOWED = /\/(?:placements|notes)\/|REMOVABLE\.test/;
+
+/**
+ * @param {string} file
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function otherRemovals(file, text) {
+  return text.split('\n').flatMap((line, index) => {
+    if (ROUTES.test(line)) return [`${file}:${index + 1}: names a purge or trash route: ${NEVER}`];
+    if (OTHER_DELETES.test(line) && !OTHER_ALLOWED.test(line))
+      return [`${file}:${index + 1}: sends a DELETE: ${NEVER}`];
+    return [];
+  });
+}
+
+export const OTHER = /^\.claude\/skills\/[^/]+\/(?:scripts|src)\/[^]*$/;
+const LINTED = /\.(?:sh|mjs|ts)$/;
+
+/** @param {string} root */
+export function otherFiles(root) {
+  return execFileSync('git', ['ls-files', '-z', '--', '.claude/skills'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\0')
+    .filter((file) => OTHER.test(file) && !LINTED.test(file));
+}
+
 /** @param {string} root */
 export function heldFiles(root) {
   return execFileSync('git', ['ls-files', '-z', '--', '*.sh'], { cwd: root, encoding: 'utf8' })
@@ -70,9 +101,14 @@ export function heldFiles(root) {
 
 /** @param {string} root */
 export function main(root) {
-  const found = heldFiles(root).flatMap((file) =>
-    problems(file, readFileSync(path.join(root, file), 'utf8')),
-  );
+  const found = [
+    ...heldFiles(root).flatMap((file) =>
+      problems(file, readFileSync(path.join(root, file), 'utf8')),
+    ),
+    ...otherFiles(root).flatMap((file) =>
+      otherRemovals(file, readFileSync(path.join(root, file), 'utf8')),
+    ),
+  ];
   for (const line of found) console.error(line);
   return found.length > 0 ? 1 : 0;
 }

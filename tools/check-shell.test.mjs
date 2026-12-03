@@ -4,7 +4,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { HELD, heldFiles, LIMIT, problems } from './check-shell.mjs';
+import {
+  HELD,
+  heldFiles,
+  LIMIT,
+  OTHER,
+  otherFiles,
+  otherRemovals,
+  problems,
+} from './check-shell.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -98,6 +106,38 @@ describe('the shell check', () => {
       '# never curl -X DELETE a photo',
     ])
       assert.deepEqual(problems('a.sh', `${line}\n`), [], line);
+  });
+
+  it('fails a file of any other type in a skill that deletes or purges a photo, as the grep of main did', () => {
+    for (const line of [
+      'urllib.request.Request(f"{base}/api/photos/{photo}", method="DELETE")',
+      "requests.request('DELETE', f'{base}/api/photo-requests/{id}')",
+      'urlopen(f"{base}/api/photos/{photo}/purge")',
+      '{ "route": "/api/homes/home/trash/empty" }',
+    ]) {
+      const found = otherRemovals('measure.py', `${line}\n`);
+      assert.equal(found.length, 1, line);
+      assert.match(found[0] ?? '', /^measure\.py:1: .*the only removal is Api\.remove/);
+    }
+    for (const line of [
+      'urllib.request.Request(f"{base}/api/notes/{note}", method="DELETE")',
+      'removed = method == "DELETE"',
+      '{"visual-diff": 4}',
+    ])
+      assert.deepEqual(otherRemovals('measure.py', `${line}\n`), [], line);
+  });
+
+  it('scans every non-shell, non-linted file of the skills, and finds nothing in them as they are', () => {
+    assert.ok(OTHER.test('.claude/skills/my-home-photo-modelling/scripts/measure.py'));
+    assert.ok(!OTHER.test('.claude/skills/my-home-environments/tests/measure.test.sh'));
+    const files = otherFiles(root);
+    assert.ok(files.includes('.claude/skills/my-home-photo-modelling/scripts/measure.py'));
+    assert.ok(files.includes('.claude/skills/my-home-environments/scripts/shard-weights.json'));
+    assert.ok(!files.some((file) => /\.(?:sh|mjs|ts)$/.test(file)));
+    assert.deepEqual(
+      files.flatMap((file) => otherRemovals(file, readFileSync(path.join(root, file), 'utf8'))),
+      [],
+    );
   });
 
   it('holds the scripts of the skills and of tools/, not the shell tests', () => {
