@@ -822,8 +822,8 @@ from the view's update in the browser part and passes it to `capture_current_vie
 - **The address is `ui://my-home/viewer/v1.html`.** It does not carry the commit: a client keeps a tool's
   metadata until it is refreshed, so an address that changed with every deploy would point at nothing. `v2`
   comes with a break of the contract between view and scene.
-- **Settings.** `MCP_APP_ENABLED` (chart: `api.mcp.app.enabled`): `true` on staging, `false` on production
-  until the owner switches it on by pull request, as MCP itself was. Off, the tool list is the one of today.
+- **Settings.** `MCP_APP_ENABLED` (chart: `api.mcp.app.enabled`): `true` on staging first, and on production
+  since the owner switched it on by pull request, as MCP itself was. Off, the tool list is the one of today.
   Outside production the api's default is on, so a development stack and the compose stack have the app.
 - **The contract.** The two tools with their `_meta` are a golden of their own (`mcp-app-tools.json`), and
   another holds `resources/list`; the golden of the nine tools stays as it is, since an environment with the
@@ -938,7 +938,8 @@ One worker, sequential pull requests, each green in CI on its own:
 10. **After the owner's trial on staging:** what § 17 turns up, the ChatGPT extras that proved useful, and the
     inlined textures if they fit. The trial showed the kitchen and switched rooms in ChatGPT and turned up
     nothing to change; the floors' colour maps fit and are inlined (§ 9).
-11. **Production:** `api.mcp.app.enabled` and `render.enabled` for production, when the owner says so.
+11. **Production:** `api.mcp.app.enabled` and `render.enabled` for production, when the owner says so. Done:
+    both are on, after the trial on staging.
 
 ## 17. To settle on staging, with real clients
 

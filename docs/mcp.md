@@ -341,7 +341,7 @@ A tool is a declaration and one call (`defineTool`): its name, title, descriptio
 
 They come from the chart's values (`api.mcp.enabled`, `api.mcp.app.enabled`, `api.publicOrigin`), keyed by the
 environment the deploy job stamps into the chart ([deployment.md](deployment.md#how-a-deploy-happens)). The
-app is off on production until the owner switches it on by pull request. Outside production the api's own
+app and the render service are on in both. Outside production the api's own
 default is on, and `MCP_APP_ENABLED` is ignored while `MCP_ENABLED` is off.
 
 ## Trying it
