@@ -29,6 +29,9 @@ With `A=.claude/skills/my-home-ai-images/scripts`:
 - `$A/ai-image.sh staging list [--source photo:<id>] [--kind cleanup] [--status approved] [--subject type:<id>]`
 - `$A/ai-image.sh staging download [--dir DIR] [--thumbnail] <ai-id>...`
 
+The scripts start TypeScript commands in `src/` (the workspace package `.claude/skills`, so `pnpm install` first);
+wrong arguments are exit 2, as in my-home-environments' SKILL.md § Exit codes.
+
 Each of the four kinds makes **one image** in about a minute, uploads it to staging and prints its id,
 `ai-<uuid>`. Nothing stays on this machine. To look at it, `download` saves `<ai-id>.webp` and `<ai-id>.json`
 into a new temp directory (or `--dir`, never inside the repository): convert it
