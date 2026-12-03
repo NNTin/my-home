@@ -2,9 +2,9 @@ import type { GeneratedImage, Photo } from '@my-home/shared';
 import { generatedImagesApi } from '../api';
 import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
-import { roomLabel } from './filters';
-import { generatedLabel, kindLabel, madeBy, shortMark } from './generated';
-import type { GeneratedImages } from './useGeneratedImages';
+import { roomLabel } from '../photos/filters';
+import { generatedLabel, kindLabel, madeBy, shortMark } from '../photos/generated';
+import type { GeneratedImages } from '../photos/useGeneratedImages';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

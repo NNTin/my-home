@@ -28,7 +28,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 7     | `finishes`, `lighting`                                                                     | materials and textures; lamps and the light rig                                                                                                              |
 | 8     | `placements`, `editMode`, `quality`, `compass`, `measure`                                  |                                                                                                                                                              |
 | 9     | `photos`                                                                                   |                                                                                                                                                              |
-| 10    | `walk`                                                                                     |                                                                                                                                                              |
+| 10    | `walk`, `photos-panel`                                                                     | the photos panel (lazy)                                                                                                                                      |
 | 11    | `overlay`                                                                                  | the viewer's HUD                                                                                                                                             |
 | 12    | `scene`                                                                                    | composes the 3D view                                                                                                                                         |
 | 13    | `views`                                                                                    | the named views (lazy)                                                                                                                                       |
@@ -78,6 +78,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | --------------------------------- | ----------------------- |
 | `beautiful/render-beautiful`      | `scene/Frame.tsx`       |
 | `views/render-views`              | `Viewer.tsx`            |
+| `photos-panel/PhotosPanel`        | `Viewer.tsx`            |
 | `render-mode/render-path`         | `views/RenderMode.tsx`  |
 | `render-mode/render-denoise`      | `render-mode/tracer.ts` |
 | `catalog-page/CatalogPage`        | `App.tsx`               |

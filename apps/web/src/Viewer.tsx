@@ -109,7 +109,7 @@ import {
 import { useOpeningOverrides } from './placements/useOpeningOverrides';
 import { usePlacements, useVisibleAgain } from './placements/usePlacements';
 import { aspectOf, fovHOf, frustumCorners } from './photos/frustum';
-import { PhotosPanel, type OverlaySettings, type PhotosTab } from './photos/PhotosPanel';
+import type { OverlaySettings, PhotosTab } from './photos-panel/PhotosPanel';
 import { openRequests } from './photos/requests';
 import { useGeneratedImages } from './photos/useGeneratedImages';
 import { usePhotos } from './photos/usePhotos';
@@ -167,6 +167,7 @@ const ignoredParams = (item: EditorItem) => {
 };
 
 type Views = typeof import('./views/render-views');
+type Photos = typeof import('./photos-panel/PhotosPanel');
 const NONE: never[] = [];
 
 const HIGHLIGHT_MS = 2000;
@@ -236,6 +237,20 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         }
         if (chunk && !scope.ended) setViews(chunk);
         loadingProgress('views');
+      }),
+    [],
+  );
+  const [photosChunk, setPhotosChunk] = useState<Photos>();
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        let chunk;
+        try {
+          chunk = await import('./photos-panel/PhotosPanel');
+        } catch {
+          return;
+        }
+        if (!scope.ended) setPhotosChunk(chunk);
       }),
     [],
   );
@@ -1181,8 +1196,8 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       }}
     />
   );
-  const photosPanel = (
-    <PhotosPanel
+  const photosPanel = photosChunk && (
+    <photosChunk.PhotosPanel
       photos={photos}
       generated={generated}
       levels={scene.levels}

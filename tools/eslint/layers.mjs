@@ -12,7 +12,7 @@ export const packages = [
       ['finishes', 'lighting'],
       ['placements', 'editMode', 'quality', 'compass', 'measure'],
       ['photos'],
-      ['walk'],
+      ['walk', 'photos-panel'],
       ['overlay'],
       ['scene'],
       ['views'],
@@ -23,6 +23,7 @@ export const packages = [
     lazy: [
       'beautiful/render-beautiful',
       'views/render-views',
+      'photos-panel/PhotosPanel',
       'render-mode/render-path',
       'render-mode/render-denoise',
       'catalog-page/CatalogPage',

@@ -1,7 +1,7 @@
 import type { GeneratedImage, Photo, PhotoPose, PhotoRequest } from '@my-home/shared';
 import { useState } from 'react';
 import { photosApi } from '../api';
-import { PHOTO_TAGS } from './tags';
+import { PHOTO_TAGS } from '../photos/tags';
 import {
   filterOptions,
   filterPhotos,
@@ -9,14 +9,19 @@ import {
   OUTDOORS,
   roomLabel,
   type PhotoFilters,
-} from './filters';
-import { fovHOf, headingDegrees } from './frustum';
-import { filterGenerated, GENERATED_KINDS, generatedFrom, generatedLabel } from './generated';
+} from '../photos/filters';
+import { fovHOf, headingDegrees } from '../photos/frustum';
+import {
+  filterGenerated,
+  GENERATED_KINDS,
+  generatedFrom,
+  generatedLabel,
+} from '../photos/generated';
 import { GeneratedDetail, GeneratedFromPhoto, GeneratedThumbnail } from './GeneratedImages';
 import { PoseEditor } from './PoseEditor';
-import { openRequests } from './requests';
-import { NO_GENERATED_IMAGES, type GeneratedImages } from './useGeneratedImages';
-import type { Photos } from './usePhotos';
+import { openRequests } from '../photos/requests';
+import { NO_GENERATED_IMAGES, type GeneratedImages } from '../photos/useGeneratedImages';
+import type { Photos } from '../photos/usePhotos';
 import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
 import { SkCheckbox } from '../hud/SkCheckbox';
