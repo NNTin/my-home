@@ -187,7 +187,8 @@ class DraftsTest {
         val restarted = Drafts(store, directory, FileTransfers(File(root, "transfers")) { "after" }, "staging") { now }
         assertFalse(File(directory, "stray.jpg").exists())
         assertArrayEquals(image.copyOfRange(0, 50), restarted.read("owner", capture, false, 0, 50))
-        assertEquals("ready", restarted.list("owner").getJSONArray("captures").getJSONObject(0).getString("state"))
+        val listed = restarted.list("owner").getJSONArray("captures")
+        assertEquals("ready", listed.getJSONObject(0).getString("state"))
     }
 
     @Test

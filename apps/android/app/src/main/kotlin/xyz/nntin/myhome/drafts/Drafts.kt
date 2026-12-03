@@ -18,7 +18,8 @@ class Drafts(
 ) {
     init {
         directory.mkdirs()
-        val held = store.all().filter { it.state in DraftStates.holdingFiles }.map { it.captureId }.toSet()
+        val holding = store.all().filter { it.state in DraftStates.holdingFiles }
+        val held = holding.map { it.captureId }.toSet()
         directory.listFiles()?.filter { it.name.substringBefore('.') !in held }?.forEach { it.delete() }
     }
 
