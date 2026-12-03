@@ -15,7 +15,6 @@ class AppHost(
     private val browser: String?,
     private val ledger: Ledger,
 ) : BridgeHost {
-
     override fun appInfo(methods: List<String>): JSONObject {
         val network = context.checkSelfPermission(Manifest.permission.INTERNET) == PackageManager.PERMISSION_GRANTED
         val vision =
