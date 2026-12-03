@@ -1,6 +1,9 @@
 package xyz.nntin.myhome.drafts
 
 object DraftStates {
+    const val CAPTURING = "capturing"
+    const val PERSISTING = "persisting"
+    const val FAILED = "failed"
     const val READY = "ready"
     const val UPLOADING = "uploading"
     const val AUTH_REQUIRED = "auth-required"
@@ -15,5 +18,5 @@ object DraftStates {
     val outcomes = setOf(AUTH_REQUIRED, RETRYABLE, REFUSED, CONFLICTED)
     val retried = setOf(AUTH_REQUIRED, RETRYABLE)
     val discardable = setOf(READY, RETRYABLE, AUTH_REQUIRED, REFUSED, CONFLICTED)
-    val holdingFiles = setOf(READY, UPLOADING, AUTH_REQUIRED, RETRYABLE, REFUSED, CONFLICTED)
+    val holdingFiles = setOf(CAPTURING, PERSISTING, READY, UPLOADING, AUTH_REQUIRED, RETRYABLE, REFUSED, CONFLICTED)
 }

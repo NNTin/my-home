@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   apkProblems,
@@ -341,5 +342,33 @@ describe('the context keys an app accepts', () => {
       /other environment/,
     );
     assert.throws(() => validAcceptedKeys({ staging: {} }), /names/);
+  });
+});
+
+describe('the factory surface the APK carries', () => {
+  const web = new URL('../../apps/web/camera-surface/', import.meta.url);
+  const factory = new URL(
+    '../../apps/android/app/src/main/assets/factory-surface/',
+    import.meta.url,
+  );
+  const read = (base, name) => readFileSync(new URL(name, base), 'utf8');
+
+  it('runs the same script and layout as the surface the web builds', () => {
+    for (const name of ['surface.js', 'surface.css'])
+      assert.equal(
+        read(factory, name),
+        read(web, name),
+        `${name} differs: copy it from apps/web/camera-surface`,
+      );
+  });
+
+  it('has every element the script reaches for, and loads only its own files', () => {
+    const page = read(factory, 'index.html');
+    const script = read(factory, 'surface.js');
+    for (const [, id] of script.matchAll(/el\('([a-z-]+)'\)/g))
+      assert.match(page, new RegExp(`id="${id}"`), `the factory page has no #${id}`);
+    const loaded = [...page.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(loaded.sort(), ['factory.css', 'surface.css', 'surface.js']);
+    assert.doesNotMatch(page, /sakuga|https?:/);
   });
 });

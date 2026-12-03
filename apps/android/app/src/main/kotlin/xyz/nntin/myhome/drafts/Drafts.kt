@@ -18,6 +18,7 @@ class Drafts(
 ) {
     init {
         directory.mkdirs()
+        store.all().forEach(::reconciled)
         val holding = store.all().filter { it.state in DraftStates.holdingFiles }
         val held = holding.map { it.captureId }.toSet()
         directory.listFiles()?.filter { it.name.substringBefore('.') !in held }?.forEach { it.delete() }
@@ -48,6 +49,59 @@ class Drafts(
         val draft = Draft(captureId, principal, DraftStates.READY, text, size, sha256, createdAtMs = nowMs())
         store.save(draft)
         return summary(draft)
+    }
+
+    @Synchronized
+    fun begin(
+        principal: String,
+        captureId: String,
+        meta: JSONObject,
+    ): File {
+        val text = metaText(meta)
+        if (store.find(captureId) != null) refuse("invalid-request", "this capture was already begun")
+        val pending = store.all().filter { it.state in DraftStates.holdingFiles }.sumOf { it.bytes }
+        if (pending + CAPTURE_RESERVE_BYTES > MAX_PENDING_BYTES || directory.usableSpace < CAPTURE_RESERVE_BYTES) {
+            refuse("storage-full", "there is no room for another capture")
+        }
+        store.save(Draft(captureId, principal, DraftStates.CAPTURING, text, 0, "", createdAtMs = nowMs()))
+        return capturing(captureId)
+    }
+
+    @Synchronized
+    fun persisting(
+        captureId: String,
+        bytes: Long,
+        sha256: String,
+    ) {
+        val draft = store.find(captureId)
+        if (draft == null || draft.state != DraftStates.CAPTURING) {
+            refuse("invalid-request", "no capture is being taken")
+        }
+        store.save(draft.copy(state = DraftStates.PERSISTING, bytes = bytes, sha256 = sha256))
+    }
+
+    @Synchronized
+    fun published(captureId: String): JSONObject {
+        val draft = store.find(captureId)
+        if (draft == null || draft.state != DraftStates.PERSISTING) {
+            refuse("invalid-request", "no capture is being kept")
+        }
+        if (!capturing(captureId).renameTo(original(captureId))) refuse("storage-full", "the photo could not be kept")
+        val ready = draft.copy(state = DraftStates.READY)
+        store.save(ready)
+        return summary(ready)
+    }
+
+    @Synchronized
+    fun failed(
+        captureId: String,
+        code: String,
+    ) {
+        val draft = store.find(captureId) ?: return
+        if (draft.state != DraftStates.CAPTURING && draft.state != DraftStates.PERSISTING) return
+        store.save(draft.copy(state = DraftStates.FAILED, lastFailure = code))
+        capturing(captureId).delete()
+        deleteFiles(captureId)
     }
 
     @Synchronized
@@ -244,6 +298,43 @@ class Drafts(
         return text
     }
 
+    private fun reconciled(draft: Draft) {
+        val id = draft.captureId
+        when (draft.state) {
+            DraftStates.CAPTURING -> failed(id, "cancelled")
+            DraftStates.PERSISTING -> recovered(draft)
+            else -> Unit
+        }
+    }
+
+    private fun recovered(draft: Draft) {
+        val id = draft.captureId
+        val kept = original(id)
+        val taken = capturing(id)
+        if (!kept.isFile && taken.isFile && digestOf(taken) == draft.sha256) taken.renameTo(kept)
+        if (kept.isFile && kept.length() == draft.bytes && digestOf(kept) == draft.sha256) {
+            taken.delete()
+            store.save(draft.copy(state = DraftStates.READY))
+        } else {
+            failed(id, "integrity-failed")
+        }
+    }
+
+    private fun digestOf(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return Bridge.hex(digest.digest())
+    }
+
+    private fun capturing(captureId: String) = File(directory, "$captureId.capture")
+
     private fun original(captureId: String) = File(directory, "$captureId.jpg")
 
     private fun prepared(captureId: String) = File(directory, "$captureId.prepared.jpg")
@@ -264,5 +355,6 @@ class Drafts(
     companion object {
         const val MAX_META_BYTES = 32 * 1024
         const val MAX_PENDING_BYTES = 256L * 1024 * 1024
+        const val CAPTURE_RESERVE_BYTES = 32L * 1024 * 1024
     }
 }

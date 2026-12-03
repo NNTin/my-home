@@ -1,20 +1,24 @@
 package xyz.nntin.myhome.camera
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
-import android.media.ExifInterface
+import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Size
-import android.view.Gravity
+import android.view.OrientationEventListener
+import android.view.Surface
 import android.view.WindowManager
-import android.widget.Button
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
@@ -25,24 +29,35 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebMessagePortCompat
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import org.json.JSONObject
+import xyz.nntin.myhome.Services
 import xyz.nntin.myhome.bridge.AppHost
 import xyz.nntin.myhome.bridge.Bridge
-import xyz.nntin.myhome.bridge.Ledger
+import xyz.nntin.myhome.bridge.BridgeFailure
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class CameraActivity : ComponentActivity() {
-    private lateinit var ledger: Ledger
+class CameraActivity :
+    ComponentActivity(),
+    CameraControls {
+    private lateinit var services: Services
     private lateinit var preview: PreviewView
-    private lateinit var status: TextView
-    private lateinit var shutter: Button
+    private lateinit var surface: WebView
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private val meter = VisionMeter()
     private var operationId: String? = null
+    private var principal: String? = null
+    private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
+    private var port: WebMessagePortCompat? = null
+    private var turning: OrientationEventListener? = null
     private var thermalBefore = "unknown"
     private var settled = false
 
@@ -53,10 +68,15 @@ class CameraActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ledger = Ledger(applicationContext)
-        operationId =
-            savedInstanceState?.getString(OPERATION)
-                ?: ledger.consume(intent?.data?.getQueryParameter("nonce"), SystemClock.elapsedRealtime())
+        services = Services.of(this)
+        operationId = savedInstanceState?.getString(OPERATION)
+        principal = savedInstanceState?.getString(PRINCIPAL)
+        if (operationId == null) {
+            val nonce = intent?.data?.getQueryParameter("nonce")
+            val consumed = services.ledger.consume(nonce, SystemClock.elapsedRealtime())
+            operationId = consumed?.first
+            principal = consumed?.second
+        }
         if (operationId == null) {
             finish()
             return
@@ -64,6 +84,7 @@ class CameraActivity : ComponentActivity() {
         thermalBefore = AppHost.thermalNow(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(layout())
+        showSurface()
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             startCamera()
         } else {
@@ -74,47 +95,146 @@ class CameraActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(OPERATION, operationId)
+        outState.putString(PRINCIPAL, principal)
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        turning?.disable()
         if (isFinishing) {
             val id = operationId
-            if (id != null && !settled) ledger.cancel(id)
+            if (id != null && !settled) services.ledger.cancel(id)
             meter.close()
             worker.shutdown()
         }
     }
 
+    override fun capabilities(): JSONObject {
+        val bound = camera ?: throw BridgeFailure("camera-unavailable", "the camera has not started")
+        return JSONObject().put("zoom", true).put("torch", bound.cameraInfo.hasFlashUnit())
+    }
+
+    override fun capture(done: (BridgeFailure?) -> Unit) {
+        val capture = imageCapture
+        val id = operationId
+        if (capture == null || id == null) {
+            done(BridgeFailure("camera-unavailable", "the camera has not started"))
+            return
+        }
+        val target =
+            try {
+                targetOf(id)
+            } catch (failure: BridgeFailure) {
+                done(failure)
+                return
+            }
+        meter.pause()
+        val startedMs = SystemClock.elapsedRealtime()
+        capture.takePicture(
+            ImageCapture.OutputFileOptions.Builder(target).build(),
+            ContextCompat.getMainExecutor(this),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                    val captureMs = SystemClock.elapsedRealtime() - startedMs
+                    worker.execute { persist(id, target, captureMs, done) }
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    abandoned(id, "camera-unavailable", done)
+                }
+            },
+        )
+    }
+
+    override fun zoom(fraction: Double) {
+        camera?.cameraControl?.setLinearZoom(fraction.toFloat())
+    }
+
+    override fun torch(on: Boolean) {
+        camera?.cameraControl?.enableTorch(on)
+    }
+
+    override fun close() {
+        finish()
+    }
+
     private fun layout(): FrameLayout {
         val root = FrameLayout(this)
         preview = PreviewView(this)
-        status = TextView(this).apply { setPadding(32, 96, 32, 32) }
-        shutter =
-            Button(this).apply {
-                text = "Take photo"
-                isEnabled = false
-                setOnClickListener { takePhoto() }
-            }
-        val close =
-            Button(this).apply {
-                text = "Close"
-                setOnClickListener { finish() }
-            }
-        val bar =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-                setPadding(32, 32, 32, 96)
-                addView(shutter)
-                addView(close)
-            }
+        surface = WebView(this)
         val match = FrameLayout.LayoutParams.MATCH_PARENT
-        val wrap = FrameLayout.LayoutParams.WRAP_CONTENT
         root.addView(preview, FrameLayout.LayoutParams(match, match))
-        root.addView(status, FrameLayout.LayoutParams(match, wrap, Gravity.TOP))
-        root.addView(bar, FrameLayout.LayoutParams(match, wrap, Gravity.BOTTOM))
+        root.addView(surface, FrameLayout.LayoutParams(match, match))
         return root
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun showSurface() {
+        val installed = services.surfaces.current()
+        val builder = WebViewAssetLoader.Builder().setDomain(DOMAIN)
+        builder.addPathHandler("/factory/", WebViewAssetLoader.AssetsPathHandler(this))
+        if (installed != null) {
+            builder.addPathHandler("/surface/", WebViewAssetLoader.InternalStoragePathHandler(this, installed))
+        }
+        val loader = builder.build()
+        surface.setBackgroundColor(Color.TRANSPARENT)
+        surface.settings.javaScriptEnabled = true
+        surface.settings.allowFileAccess = false
+        surface.settings.allowContentAccess = false
+        surface.settings.blockNetworkLoads = true
+        surface.webViewClient =
+            object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): WebResourceResponse? = loader.shouldInterceptRequest(request.url)
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): Boolean = true
+
+                override fun onPageFinished(
+                    view: WebView,
+                    url: String,
+                ) {
+                    connect()
+                }
+            }
+        surface.loadUrl(if (installed != null) "$ORIGIN/surface/index.html" else "$ORIGIN/factory/$FACTORY")
+    }
+
+    private fun connect() {
+        if (port != null) return
+        val channel = WebViewFeature.isFeatureSupported(WebViewFeature.CREATE_WEB_MESSAGE_CHANNEL)
+        val posting = WebViewFeature.isFeatureSupported(WebViewFeature.POST_WEB_MESSAGE)
+        val answering = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_PORT_POST_MESSAGE)
+        val listening = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_PORT_SET_MESSAGE_CALLBACK)
+        if (!channel || !posting || !answering || !listening) {
+            failWith("unsupported")
+            return
+        }
+        open()
+    }
+
+    @SuppressLint("RequiresFeature")
+    private fun open() {
+        val ports = WebViewCompat.createWebMessageChannel(surface)
+        val mine = ports[0]
+        val protocol = SurfaceProtocol(this) { text -> runOnUiThread { mine.postMessage(WebMessageCompat(text)) } }
+        mine.setWebMessageCallback(
+            object : WebMessagePortCompat.WebMessageCallbackCompat() {
+                override fun onMessage(
+                    port: WebMessagePortCompat,
+                    message: WebMessageCompat?,
+                ) {
+                    val text = message?.data ?: return
+                    protocol.receive(text)
+                }
+            },
+        )
+        WebViewCompat.postWebMessage(surface, WebMessageCompat("", arrayOf(ports[1])), Uri.parse(ORIGIN))
+        port = mine
     }
 
     private fun startCamera() {
@@ -126,18 +246,19 @@ class CameraActivity : ComponentActivity() {
                 val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
                 val strategy =
                     ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+                val selector = ResolutionSelector.Builder().setResolutionStrategy(strategy).build()
                 val analysis =
                     ImageAnalysis
                         .Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                        .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(strategy).build())
+                        .setResolutionSelector(selector)
                         .build()
                 analysis.setAnalyzer(worker, meter)
                 try {
                     provider.unbindAll()
-                    provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, view, capture, analysis)
+                    camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, view, capture, analysis)
                     imageCapture = capture
-                    shutter.isEnabled = true
+                    follow(capture)
                 } catch (_: IllegalArgumentException) {
                     failWith("camera-unavailable")
                 } catch (_: IllegalStateException) {
@@ -148,43 +269,83 @@ class CameraActivity : ComponentActivity() {
         )
     }
 
-    private fun takePhoto() {
-        val capture = imageCapture ?: return
-        val id = operationId ?: return
-        shutter.isEnabled = false
-        status.text = "Saving"
-        val directory = File(filesDir, "captures").apply { mkdirs() }
-        val file = File(directory, "$id.jpg")
-        val startedMs = SystemClock.elapsedRealtime()
-        capture.takePicture(
-            ImageCapture.OutputFileOptions.Builder(file).build(),
-            ContextCompat.getMainExecutor(this),
-            object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                    val captureMs = SystemClock.elapsedRealtime() - startedMs
-                    meter.pause()
-                    worker.execute { persist(id, file, captureMs) }
+    private fun follow(capture: ImageCapture) {
+        val listener =
+            object : OrientationEventListener(this) {
+                override fun onOrientationChanged(orientation: Int) {
+                    if (orientation == ORIENTATION_UNKNOWN) return
+                    capture.targetRotation = rotationOf(orientation)
                 }
+            }
+        listener.enable()
+        turning = listener
+    }
 
-                override fun onError(exception: ImageCaptureException) {
-                    failWith("camera-unavailable")
-                }
-            },
-        )
+    private fun rotationOf(degrees: Int): Int =
+        when (degrees) {
+            in 45 until 135 -> Surface.ROTATION_270
+            in 135 until 225 -> Surface.ROTATION_180
+            in 225 until 315 -> Surface.ROTATION_90
+            else -> Surface.ROTATION_0
+        }
+
+    private fun targetOf(id: String): File {
+        val owner = principal
+        if (owner != null) return services.drafts.begin(owner, id, JSONObject().put("source", "android-camerax"))
+        val directory = File(filesDir, "captures").apply { mkdirs() }
+        return File(directory, "$id.jpg")
     }
 
     private fun persist(
         id: String,
         file: File,
         captureMs: Long,
+        done: (BridgeFailure?) -> Unit,
     ) {
         val startedMs = SystemClock.elapsedRealtime()
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            runOnUiThread { failWith("integrity-failed") }
+        val size = JpegNormalizer.upright(file)
+        if (size == null) {
+            abandoned(id, "integrity-failed", done)
             return
         }
+        val digest = digestOf(file)
+        val image =
+            JSONObject()
+                .put("widthPx", size.first)
+                .put("heightPx", size.second)
+                .put("bytes", file.length())
+                .put("sha256", digest)
+                .put("rotationDegrees", 0)
+                .put("captureMs", captureMs)
+        val still = StillVision.measure(applicationContext, file)
+        try {
+            if (principal != null) {
+                services.drafts.persisting(id, file.length(), digest)
+                services.drafts.published(id)
+            }
+        } catch (failure: BridgeFailure) {
+            abandoned(id, failure.code, done)
+            return
+        }
+        image.put("persistMs", SystemClock.elapsedRealtime() - startedMs)
+        val thermal = JSONObject().put("before", thermalBefore).put("after", AppHost.thermalNow(this))
+        services.ledger.complete(id, image, meter.measured(still), thermal)
+        settled = true
+        runOnUiThread { done(null) }
+    }
+
+    private fun abandoned(
+        id: String,
+        code: String,
+        done: (BridgeFailure?) -> Unit,
+    ) {
+        services.drafts.failed(id, code)
+        services.ledger.fail(id, code)
+        settled = true
+        runOnUiThread { done(BridgeFailure(code, "the photo was not kept")) }
+    }
+
+    private fun digestOf(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(64 * 1024)
@@ -194,40 +355,21 @@ class CameraActivity : ComponentActivity() {
                 digest.update(buffer, 0, read)
             }
         }
-        val image =
-            JSONObject()
-                .put("widthPx", bounds.outWidth)
-                .put("heightPx", bounds.outHeight)
-                .put("bytes", file.length())
-                .put("sha256", Bridge.hex(digest.digest()))
-                .put("rotationDegrees", rotationOf(file))
-                .put("captureMs", captureMs)
-        val still = StillVision.measure(applicationContext, file)
-        image.put("persistMs", SystemClock.elapsedRealtime() - startedMs)
-        val thermal = JSONObject().put("before", thermalBefore).put("after", AppHost.thermalNow(this))
-        ledger.complete(id, image, meter.measured(still), thermal)
-        settled = true
-        runOnUiThread { finish() }
-    }
-
-    private fun rotationOf(file: File): Int {
-        val exif = ExifInterface(file.path)
-        return when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270
-            else -> 0
-        }
+        return Bridge.hex(digest.digest())
     }
 
     private fun failWith(code: String) {
         val id = operationId
-        if (id != null) ledger.fail(id, code)
+        if (id != null) services.ledger.fail(id, code)
         settled = true
         finish()
     }
 
     companion object {
         private const val OPERATION = "operation"
+        private const val PRINCIPAL = "principal"
+        private const val DOMAIN = "appassets.androidplatform.net"
+        private const val ORIGIN = "https://$DOMAIN"
+        private const val FACTORY = "factory-surface/index.html"
     }
 }

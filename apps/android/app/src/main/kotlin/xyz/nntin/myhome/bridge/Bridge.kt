@@ -14,7 +14,7 @@ class BridgeFailure(
 interface BridgeHost {
     fun appInfo(methods: List<String>): JSONObject
 
-    fun prepareCapture(): JSONObject
+    fun prepareCapture(principal: String?): JSONObject
 
     fun captures(): JSONObject
 
@@ -273,7 +273,7 @@ class Bridge(
 
     private fun prepare(params: JSONObject): JSONObject {
         if (only(params, "kind") != "capture") invalid("kind is capture")
-        return host.prepareCapture()
+        return host.prepareCapture(session.principal())
     }
 
     companion object {

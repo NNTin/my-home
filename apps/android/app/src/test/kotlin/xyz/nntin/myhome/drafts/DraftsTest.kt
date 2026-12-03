@@ -184,11 +184,84 @@ class DraftsTest {
     fun draftsSurviveARestartWithTheirFilesAndStrayFilesDoNot() {
         put()
         File(directory, "stray.jpg").writeBytes(image)
-        val restarted = Drafts(store, directory, FileTransfers(File(root, "transfers")) { "after" }, "staging") { now }
+        val restarted = restarted()
         assertFalse(File(directory, "stray.jpg").exists())
         assertArrayEquals(image.copyOfRange(0, 50), restarted.read("owner", capture, false, 0, 50))
         val listed = restarted.list("owner").getJSONArray("captures")
         assertEquals("ready", listed.getJSONObject(0).getString("state"))
+    }
+
+    private fun restarted(): Drafts {
+        val again = FileTransfers(File(root, "transfers")) { "after" }
+        return Drafts(store, directory, again, "staging") { now }
+    }
+
+    private fun taken(recorded: ByteArray = image): File {
+        val file = drafts.begin("owner", capture, JSONObject().put("source", "android-camerax"))
+        file.writeBytes(image)
+        drafts.persisting(capture, recorded.size.toLong(), sha(recorded))
+        return file
+    }
+
+    @Test
+    fun aCameraCaptureIsReadyOnlyOnceItsFileIsKept() {
+        val file = drafts.begin("owner", capture, JSONObject())
+        assertEquals("capturing", state())
+        refused("invalid-request") { drafts.published(capture) }
+        file.writeBytes(image)
+        drafts.persisting(capture, image.size.toLong(), sha(image))
+        assertEquals("persisting", state())
+        assertEquals("ready", drafts.published(capture).getString("state"))
+        assertArrayEquals(image.copyOfRange(0, 10), drafts.read("owner", capture, false, 0, 10))
+        refused("invalid-request") { drafts.begin("owner", capture, JSONObject()) }
+    }
+
+    @Test
+    fun aCaptureThatFailedHoldsNoFileAndSaysWhy() {
+        val file = drafts.begin("owner", capture, JSONObject())
+        file.writeBytes(image)
+        drafts.failed(capture, "camera-unavailable")
+        assertEquals("failed", state())
+        assertEquals("camera-unavailable", store.rows[capture]!!.lastFailure)
+        assertEquals(0, directory.listFiles()!!.size)
+        refused("invalid-request") { drafts.discard("owner", capture) }
+    }
+
+    @Test
+    fun aProcessKilledBeforeTheImageArrivedLeavesAFailedCaptureAndNoFile() {
+        drafts.begin("owner", capture, JSONObject()).writeBytes(image.copyOfRange(0, 100))
+        restarted()
+        assertEquals("failed", state())
+        assertEquals(0, directory.listFiles()!!.size)
+    }
+
+    @Test
+    fun aProcessKilledAfterTheFileWasWrittenRecoversThePhoto() {
+        taken()
+        val again = restarted()
+        assertEquals("ready", state())
+        assertArrayEquals(image.copyOfRange(0, 50), again.read("owner", capture, false, 0, 50))
+        assertEquals(1, directory.listFiles()!!.size)
+    }
+
+    @Test
+    fun aProcessKilledAfterTheRenameRecoversThePhotoOnce() {
+        val file = taken()
+        assertTrue(file.renameTo(File(directory, "$capture.jpg")))
+        restarted()
+        assertEquals("ready", state())
+        restarted()
+        assertEquals("ready", state())
+        assertEquals(1, store.rows.size)
+    }
+
+    @Test
+    fun aWrittenFileThatIsNotTheRecordedOneIsNotPublished() {
+        taken(prepared)
+        restarted()
+        assertEquals("failed", state())
+        assertEquals("integrity-failed", store.rows[capture]!!.lastFailure)
+        assertEquals(0, directory.listFiles()!!.size)
     }
 
     @Test

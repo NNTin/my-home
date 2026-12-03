@@ -203,9 +203,13 @@ stateDiagram-v2
   files that belong to no draft still holding files are deleted.
 - **Bounds:** 32 KiB of metadata per draft, 256 MiB of draft files in all; beyond that a new
   capture is refused (`storage-full`) and nothing is evicted.
-- The native camera does not make drafts yet: in this part a draft comes from a file the page
-  transferred. The camera's own captures and the recovery of an interrupted one come with the
-  control surface.
+- **The camera's own captures** go through two more states before `ready`: `capturing` from the
+  shutter, `persisting` once the upright image is written and its size and SHA-256 are in the
+  ledger, and `ready` when the file has its final name. When the drafts start again after the
+  process was killed, a `capturing` draft has no complete image and becomes `failed`; a
+  `persisting` one is published if its file, under either name, is the recorded one, and `failed`
+  otherwise. So a photo is never lost after it was written, never published half written, and
+  never recovered twice.
 
 ## Receipts: a write that is made once
 
@@ -276,6 +280,27 @@ shows it comes next.
   camera method still needs a new APK; the controls and their look do not.
 - The measurement page has a **Camera surface** step that hands the bundle over and prints the
   bundle the app then holds.
+
+### The camera activity
+
+`CameraActivity` opens only for an unused, unexpired nonce of `operations.prepare`. It shows the
+CameraX preview with the control surface above it in a WebView:
+
+- The surface is loaded from a private origin of the app (`WebViewAssetLoader`), from the installed
+  bundle or, on a phone that was never handed one, from the factory surface in the APK: plain
+  controls running the same script and layout as the web's surface, which a test holds identical.
+  The WebView has no file or content access, no JavaScript interface, blocks every navigation and
+  network load, and speaks only over a message port to `SurfaceProtocol`, which accepts the five
+  `camera.*` methods with exact parameters and nothing else.
+- `camera.capture` is answered when the photo is kept, not when the shutter is pressed: the image
+  is written to the draft's file, made upright and re-encoded without any EXIF tag (no location,
+  device or date), hashed, and published by the states above. A prepare made while a principal was
+  bound makes a draft of that principal; an unbound one records measurements only, as in the
+  feasibility slice.
+- Zoom and the light go to CameraX; the capture's rotation follows the phone's orientation.
+- Not built yet, and listed in the design: tap to focus and exposure, the orientation preference,
+  the page's review, export and share, haptics. What the phone itself must show is unchanged: the
+  WebView over the preview, the port, and the controls in the hand.
 
 ## The build
 

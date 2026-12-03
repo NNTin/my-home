@@ -82,6 +82,7 @@ dependencies {
     implementation(libs.androidbrowserhelper)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.webkit)
     implementation(libs.camera.camera2)
     implementation(libs.camera.core)
     implementation(libs.camera.lifecycle)

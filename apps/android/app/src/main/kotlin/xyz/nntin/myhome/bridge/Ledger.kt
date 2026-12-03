@@ -11,7 +11,7 @@ import java.util.UUID
 
 class Ledger(
     context: Context,
-) : SQLiteOpenHelper(context, "ledger.db", null, 2) {
+) : SQLiteOpenHelper(context, "ledger.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -23,7 +23,8 @@ class Ledger(
               image TEXT,
               vision TEXT,
               thermal TEXT,
-              failure TEXT
+              failure TEXT,
+              principal TEXT
             )
             """.trimIndent(),
         )
@@ -36,9 +37,13 @@ class Ledger(
         newVersion: Int,
     ) {
         if (oldVersion < 2) db.execSQL(DRAFTS)
+        if (oldVersion < 3) db.execSQL("ALTER TABLE operations ADD COLUMN principal TEXT")
     }
 
-    fun prepare(nowMs: Long): Pair<String, String> {
+    fun prepare(
+        nowMs: Long,
+        principal: String?,
+    ): Pair<String, String> {
         val id = UUID.randomUUID().toString()
         val nonce = Bridge.hex(ByteArray(16).also { SecureRandom().nextBytes(it) })
         val row =
@@ -47,6 +52,7 @@ class Ledger(
                 put("nonce", nonce)
                 put("state", "prepared")
                 put("prepared_at", nowMs)
+                put("principal", principal)
             }
         writableDatabase.insertOrThrow("operations", null, row)
         return id to nonce
@@ -55,21 +61,21 @@ class Ledger(
     fun consume(
         nonce: String?,
         nowMs: Long,
-    ): String? {
+    ): Pair<String, String?>? {
         if (!Rules.nonceShaped(nonce)) return null
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val query = "SELECT id, state, prepared_at FROM operations WHERE nonce = ?"
+            val query = "SELECT id, state, prepared_at, principal FROM operations WHERE nonce = ?"
             val found =
                 db.rawQuery(query, arrayOf(nonce)).use { rows ->
                     if (!rows.moveToFirst()) return null
-                    Triple(rows.getString(0), rows.getString(1), rows.getLong(2))
+                    if (!Rules.launchable(rows.getString(1), rows.getLong(2), nowMs)) return null
+                    rows.getString(0) to rows.getString(3)
                 }
-            if (!Rules.launchable(found.second, found.third, nowMs)) return null
             setState(db, found.first, "capturing")
             db.setTransactionSuccessful()
-            return found.first
+            return found
         } finally {
             db.endTransaction()
         }

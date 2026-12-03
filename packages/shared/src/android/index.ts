@@ -316,6 +316,9 @@ export const FileReadParams = z.strictObject({
 export const FileChunk = z.strictObject({ offset: Offset, data: Base64Chunk });
 
 export const DRAFT_STATES = [
+  'capturing',
+  'persisting',
+  'failed',
   'ready',
   'uploading',
   'auth-required',
@@ -335,7 +338,7 @@ export const DraftSummary = z.strictObject({
   bytes: Count,
   sha256: Sha256,
   ageMs: z.number().int().min(0),
-  lastFailure: z.enum(UPLOAD_OUTCOMES).nullable(),
+  lastFailure: z.string().max(40).nullable(),
 });
 export type DraftSummary = z.infer<typeof DraftSummary>;
 export const DraftList = z.strictObject({ captures: z.array(DraftSummary).max(500) });
