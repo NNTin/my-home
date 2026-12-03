@@ -59,7 +59,7 @@ const route = (url, method = 'POST') => {
     done,
     request: () => ({ url: () => url, method: () => method }),
     fulfill: (answer) => done.push(['fulfill', answer]),
-    abort: () => done.push(['abort']),
+    abort: (reason) => done.push(reason ? ['abort', reason] : ['abort']),
     continue: (options) => done.push(['continue', options]),
   };
 };
@@ -82,10 +82,10 @@ check('a write of the app is left to the caller, untouched: the read-only guard 
   }
 });
 
-check("the injected script is answered inside the browser with an empty script, so no page waits on Cloudflare's host", () => {
+check("the injected script is cancelled inside the browser: its tag has an integrity attribute no other answer satisfies, and no page waits on Cloudflare's host", () => {
   const script = route('https://static.cloudflareinsights.com/beacon.min.js/vce70182', 'GET');
   assert.equal(answeredInfrastructure(script, host), true);
-  assert.deepEqual(script.done, [['fulfill', { status: 200, contentType: 'text/javascript', body: '' }]]);
+  assert.deepEqual(script.done, [['abort', 'aborted']]);
   const other = route('https://static.cloudflareinsights.com/other.js', 'GET');
   assert.equal(answeredInfrastructure(other, host), false);
   assert.deepEqual(other.done, []);

@@ -47,7 +47,7 @@ machine to verify a pull request: read the job instead.
 - "answered 504 for the page" (or another status of 400 and above): staging itself failed that request; the
   view was not looked at. It is a matter for `env-status.sh`, not for the pull request's code.
 - Cloudflare's own requests (`/cdn-cgi/*` on the environment's host, and the analytics script it injects
-  from `static.cloudflareinsights.com`, which GitHub's runners get on every page) are answered inside the
+  from `static.cloudflareinsights.com`, which GitHub's runners get on every page) are handled inside the
   browser by every script (`scripts/infrastructure.mjs`): they are no write and no error of the app. Every
   other write is still refused and reported.
 - "where it stopped … this machine's Cloudflare location: DFW" under a failed request, and

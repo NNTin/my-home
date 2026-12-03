@@ -12,10 +12,7 @@ export function isInfrastructure(url, host) {
 export function answeredInfrastructure(route, host) {
   const asked = new URL(route.request().url());
   if (!isInfrastructure(asked, host)) return false;
-  void route.fulfill(
-    isBeaconScript(asked)
-      ? { status: 200, contentType: 'text/javascript', body: '' }
-      : { status: 204, body: '' },
-  );
+  if (isBeaconScript(asked)) void route.abort('aborted');
+  else void route.fulfill({ status: 204, body: '' });
   return true;
 }
