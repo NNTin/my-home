@@ -75,6 +75,33 @@ await check('a console error, a page error and a failed request are errors, with
   assert.equal(lines.length, 5);
 });
 
+await check('a request that got no answer for a long time is named when the check reports, a quick or finished one is not', () => {
+  let clock = 0;
+  const watch = browserErrors(() => clock);
+  const page = fakePage('https://site.test/?quality=fast');
+  watch.watchPage(page);
+  const request = (url) => ({ method: () => 'GET', url: () => url, failure: () => null });
+  const hung = request('https://site.test/assets/wood.webp');
+  const finished = request('https://site.test/api/homes');
+  const failed = request('https://site.test/api/whoami');
+  page.emit('request', hung);
+  page.emit('request', finished);
+  page.emit('request', failed);
+  clock = 59_000;
+  page.emit('requestfinished', finished);
+  page.emit('requestfailed', Object.assign(failed, { failure: () => ({ errorText: 'net::ERR_ABORTED' }) }));
+  page.emit('request', request('https://site.test/assets/late.webp'));
+  clock = 61_000;
+  const lines = [];
+  assert.equal(watch.report((line) => lines.push(line)), true);
+  assert.equal(lines[0], `ok    ${BROWSER_CHECK}`);
+  assert.equal(
+    lines[1],
+    '      still unanswered  GET https://site.test/assets/wood.webp, 61 s | page https://site.test/?quality=fast',
+  );
+  assert.equal(lines.length, 2);
+});
+
 await check('only the failure status a check answered itself, for that url, is not an error', () => {
   const watch = browserErrors();
   const page = fakePage();
