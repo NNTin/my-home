@@ -301,9 +301,10 @@ export function SceneClock({
               event.preventDefault();
               commit();
             }
-            if (event.key === 'Escape' && draft !== undefined) {
+            if (event.key === 'Escape') {
               event.stopPropagation();
-              setDraft(undefined);
+              if (draft !== undefined) setDraft(undefined);
+              else onToggle();
             }
           }}
         />

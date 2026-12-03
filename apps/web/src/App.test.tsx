@@ -385,7 +385,7 @@ describe('App', () => {
     expect(lastScene?.sceneTime?.minute).toBe(startMinute + 1);
     fireEvent.click(within(dial).getByRole('button', { name: 'Back to live' }));
     expect(chip).toHaveAccessibleName(/Scene clock, .* Live/);
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(time, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Scene clock' })).toBeNull();
     expect(chip).toHaveFocus();
   });
