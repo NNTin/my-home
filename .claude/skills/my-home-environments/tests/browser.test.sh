@@ -109,6 +109,7 @@ await check('a request that got no answer for a long time is named when the chec
 
 await check('a request the network never answered is reported with where it stopped: the browser\'s last phase and a probe of the same origin', () => {
   process.env.SITE_TOKEN = 'secret-token-123';
+  process.env.SITE_EDGE_LOCATION = 'DFW';
   const asked = [];
   const watch = browserErrors(
     () => 0,
@@ -136,10 +137,18 @@ await check('a request the network never answered is reported with where it stop
   assert.equal(
     where[0],
     '      where it stopped  https://site.test/catalog: the browser got as far as: the TLS handshake started, 22 ms in; ' +
-      'curl from this machine, right after: edge 192.0.2.1 [redacted]',
+      "curl from this machine, right after: edge 192.0.2.1 [redacted] | this machine's Cloudflare location: DFW",
   );
   assert.match(where[1], /assets\/0\.js: the browser recorded no phase of this request; curl/);
   delete process.env.SITE_TOKEN;
+  delete process.env.SITE_EDGE_LOCATION;
+  const unknown = browserErrors(() => 0, () => 'curl from this machine, right after: nothing');
+  const other = fakePage();
+  unknown.watchPage(other);
+  other.emit('requestfailed', timedOut('https://site.test/catalog'));
+  const said = [];
+  unknown.report((line) => said.push(line));
+  assert.match(said.at(-1), /this machine's Cloudflare location: not known$/);
 });
 
 await check('which failures count as never answered, and what the probe says when curl fails or cannot start', () => {

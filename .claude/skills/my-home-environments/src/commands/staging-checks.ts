@@ -12,7 +12,9 @@ import {
   compareFails,
   type Counted,
   dataEdited,
+  edgeLocationOf,
   pageText,
+  servedBy,
   prefixTimes,
   runs,
   type Seen,
@@ -66,6 +68,7 @@ export interface Reads {
   readonly live: () => Promise<{ commit: string; release: string } | null>;
   readonly page: (file: string) => Promise<string>;
   readonly dataMark: () => Promise<string>;
+  readonly edgeLocation: () => Promise<string>;
 }
 
 export function siteReads(connect: Connect, site: Site): Reads {
@@ -83,6 +86,13 @@ export function siteReads(connect: Connect, site: Site): Reads {
     page: async (file) => {
       try {
         return pageText((await api.send('GET', file)).body);
+      } catch {
+        return '';
+      }
+    },
+    edgeLocation: async () => {
+      try {
+        return edgeLocationOf((await api.send('GET', '/cdn-cgi/trace')).body);
       } catch {
         return '';
       }
@@ -176,6 +186,8 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
 
       try {
         await sameCommit('before');
+        const location = await reads.edgeLocation();
+        io.out(servedBy(site.env, location));
         let mark = '';
         if (check === 'visual-diff') {
           mark = await reads.dataMark().catch((error: unknown) => {
@@ -188,7 +200,11 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
         await writeFile(log, '');
         const names = path.join(out, `${check}.names`);
         await writeFile(names, '');
-        const env = { ...run.env, CHECK_NAMES: names };
+        const env = {
+          ...run.env,
+          CHECK_NAMES: names,
+          SITE_EDGE_LOCATION: location || 'not known',
+        };
         const started = run.clock();
         let status = 0;
         let compare: string | null = null;

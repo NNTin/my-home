@@ -234,6 +234,12 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
   (`gh run rerun <run-id> --failed`, or push again).
 - Cloudflare adds its analytics beacon (`POST /cdn-cgi/rum`) to pages it serves to GitHub's runners. The
   scripts answer `/cdn-cgi/*` inside the browser: it is no write to my-home and no error of the page.
+- **Which of Cloudflare's locations serves the runner** is in every check's log
+  (`edge  preview is served to this machine by Cloudflare's location DFW`, read from `/cdn-cgi/trace`), and
+  again in "where it stopped". GitHub picks a runner's region for each job, and with it the location. When a
+  request gets no answer, compare the locations and regions of the jobs that failed with those that passed,
+  and read Cloudflare's status page for that location: a check that fails for this reason still fails, with
+  its cause named, and is run again.
 - **The data on staging is shared too.** `visual-diff` also counts only if the placements, overrides and notes
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.

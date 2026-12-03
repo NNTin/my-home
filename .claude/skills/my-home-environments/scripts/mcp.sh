@@ -112,6 +112,7 @@ mcp_request() {
 
 unanswered() {
   grep -E '^(curl: |\* +(Trying |Connected to |connect to |Failed to connect|Host .* was resolved|IPv[46]: |Immediate connect fail|ipv[46] connect timeout))' "$MCP_TRACE" >&2 || true
+  echo "this machine's Cloudflare location: ${SITE_EDGE_LOCATION:-not known}" >&2
   return 1
 }
 

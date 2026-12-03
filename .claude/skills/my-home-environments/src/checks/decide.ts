@@ -95,6 +95,14 @@ export function pageText(body: string): string {
   return body.replace(/\s/g, '').slice(0, 64);
 }
 
+export function edgeLocationOf(trace: string): string {
+  return /^colo=([A-Z]{3})\r?$/m.exec(trace)?.[1] ?? '';
+}
+
+export function servedBy(where: string, location: string): string {
+  return `edge  ${where} is served to this machine by Cloudflare's location ${location || 'not known'}\n`;
+}
+
 export interface Counted {
   readonly name: string;
   readonly where: string;

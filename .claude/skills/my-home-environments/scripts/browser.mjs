@@ -178,7 +178,9 @@ export function browserErrors(now = () => Date.now(), probe = probeOrigin) {
     for (const line of all.slice(0, SHOWN)) log(`      browser error  ${line}`);
     if (all.length > SHOWN) log(`      … and ${all.length - SHOWN} more`);
     if (!ok) log(`      ${TEACHES}`);
-    for (const line of stopped) log(`      where it stopped  ${line}`);
+    const location = process.env.SITE_EDGE_LOCATION ?? 'not known';
+    for (const line of stopped)
+      log(`      where it stopped  ${line} | this machine's Cloudflare location: ${location}`);
     const waiting = unanswered();
     for (const line of waiting.slice(0, SHOWN)) log(`      still unanswered  ${line}`);
     if (waiting.length > SHOWN) log(`      … and ${waiting.length - SHOWN} more unanswered`);

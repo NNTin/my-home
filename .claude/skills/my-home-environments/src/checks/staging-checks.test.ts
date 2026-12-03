@@ -6,10 +6,11 @@ import { spawnToFile } from '../client/tool';
 import { type ChecksDeps, type Reads, stagingChecks } from '../commands/staging-checks';
 import { EXIT, execute } from '../exit';
 import { captureIo } from '../testing';
-import { compareFails, runs, summaryOf } from './decide';
+import { compareFails, edgeLocationOf, runs, summaryOf } from './decide';
 
 const SMOKE = `#!/usr/bin/env bash
 echo "$*" >"$STUB_DIR/args"
+echo "\${SITE_EDGE_LOCATION-unset}" >"$STUB_DIR/edge"
 [[ $* != *--shard* ]] || echo "shard  mobile \${*: -1}: 2 of 7 parts: layout, views-phone"
 [[ -z \${CHECK_NAMES:-} ]] || printf 'ok\\tthe view is on screen\\n' >>"$CHECK_NAMES"
 echo "ok    the view is on screen"
@@ -47,6 +48,7 @@ interface Stub {
   seeds?: string;
   smokeExit?: number;
   table?: string;
+  location?: string;
   env?: Record<string, string>;
 }
 
@@ -88,6 +90,7 @@ function world(stub: Stub) {
       envs.push(site.env);
       return seeds.next();
     },
+    edgeLocation: async () => stub.location ?? 'FRA',
   });
   const out = path.join(dir, 'shots');
   const summary = path.join(dir, 'summary');
@@ -120,6 +123,7 @@ function world(stub: Stub) {
     },
     summary: () => read(summary),
     args: () => read(path.join(dir, 'args')),
+    edge: () => read(path.join(dir, 'edge')).trim(),
     shoots: () => read(path.join(dir, 'shoots')),
     names: (check: string) => read(path.join(out, `${check}.names`)),
     log: (check: string) => read(path.join(out, `${check}.log`)),
@@ -143,6 +147,35 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect(io.output()).toContain('nothing is drawn while idle');
     expect(w.summary()).toMatch(/^\| layout \| 12\.5 \|$/m);
     expect(w.summary()).toMatch(/^\| walk \| [0-9]+\.[0-9] \|$/m);
+  });
+
+  it("says which of Cloudflare's locations serves this machine, and tells the check", async () => {
+    const served = world({ location: 'DFW' });
+    const { code, io } = await served.run('walk', 'abc');
+    expect(code).toBe(0);
+    expect(io.output()).toContain(
+      "edge  staging is served to this machine by Cloudflare's location DFW\n",
+    );
+    expect(served.edge()).toBe('DFW');
+  });
+
+  it('a location that cannot be read is not known, and fails nothing', async () => {
+    const unknown = world({ location: '' });
+    const { code, io } = await unknown.run('walk', 'abc');
+    expect(code).toBe(0);
+    expect(io.output()).toContain(
+      "edge  staging is served to this machine by Cloudflare's location not known\n",
+    );
+    expect(unknown.edge()).toBe('not known');
+  });
+
+  it("reads the location from Cloudflare's trace, and takes nothing else for one", () => {
+    expect(edgeLocationOf('fl=1f1\nh=home-staging.nntin.xyz\ncolo=FRA\nhttp=http/2\n')).toBe('FRA');
+    expect(edgeLocationOf('fl=1f1\r\ncolo=DFW\r\nhttp=http/2\r\n')).toBe('DFW');
+    expect(edgeLocationOf('<html>colo=FRA</html>')).toBe('');
+    expect(edgeLocationOf('colo=<b>x</b>\n')).toBe('');
+    expect(edgeLocationOf('xcolo=FRA\n')).toBe('');
+    expect(edgeLocationOf('')).toBe('');
   });
 
   it('a smoke that fails fails the check and is named in the summary', async () => {
