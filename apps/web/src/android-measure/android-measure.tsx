@@ -100,9 +100,13 @@ export default function AndroidMeasurePage() {
   const readApp = () =>
     doing('Asking the app…', async () => {
       try {
-        setInfo(await app.request('app.info', {}, AppInfo));
+        const read = await app.request('app.info', {}, AppInfo);
+        setInfo(read);
         setThermal((await app.request('device.thermal', {}, Thermal)).status);
-        setCaptures((await app.request('captures.list', {}, CaptureList)).captures);
+        const listing = read.methods.includes('measure.captures')
+          ? 'measure.captures'
+          : 'captures.list';
+        setCaptures((await app.request(listing, {}, CaptureList)).captures);
         setChannelError(undefined);
       } catch (error) {
         setChannelError(failure(error));

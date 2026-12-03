@@ -6,6 +6,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import xyz.nntin.myhome.drafts.Draft
+import xyz.nntin.myhome.drafts.DraftStore
+import xyz.nntin.myhome.drafts.Drafts
 import java.io.File
 import java.nio.file.Files
 
@@ -30,7 +33,18 @@ class BridgeTest {
 
     private val session = Session("staging", emptyMap(), { 0L }) { "0123456789abcdef0123456789abcdef" }
     private val transfers = FileTransfers(Files.createTempDirectory("bridge").toFile()) { "unused" }
-    private val bridge = Bridge(host, session, transfers)
+    private val store =
+        object : DraftStore {
+            override fun find(captureId: String): Draft? = null
+
+            override fun save(draft: Draft) = Unit
+
+            override fun of(principal: String): List<Draft> = emptyList()
+
+            override fun all(): List<Draft> = emptyList()
+        }
+    private val drafts = Drafts(store, Files.createTempDirectory("bridge-drafts").toFile(), transfers, "staging") { 0L }
+    private val bridge = Bridge(host, session, transfers, drafts)
 
     private fun answered(request: Any): JSONObject = JSONObject(bridge.answer(request.toString())!!)
 

@@ -144,9 +144,68 @@ A photo never crosses the channel in one message. A bound page moves a file in c
   the app's process, and the page begins it again. A file is reachable only through its handle,
   so when the transfers start again they start from an empty directory: nothing an earlier
   process left behind stays on the phone. The durable ledger of drafts builds on it.
-- The feasibility methods (`operations.prepare`, `captures.list`) still answer an unbound page:
+- The feasibility methods (`operations.prepare`, `measure.captures`) still answer an unbound page:
   they expose measurements only, and the device run must not depend on a key that does not exist
-  yet. They are bound with the drafts.
+  yet. The measurement page asks an app from before this name for `captures.list`, which was the
+  feasibility listing then.
+
+### Drafts: captures that stay on the phone
+
+A capture the app holds is a draft, a row of its ledger with its files in the app's private
+storage (`Drafts`, with unit tests of every rule; `SqliteDraftStore` beneath it). A draft belongs
+to the principal that was bound when it was made: another principal, or an unbound page, gets
+`not-authorized` for it and never sees it in a list. Signing out therefore locks drafts, and
+signing in as someone else does not open them.
+
+| Method                          | What it does                                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `captures.put`                  | keeps a committed file as a draft with its metadata; the same capture with the same image again changes nothing |
+| `captures.list`, `captures.get` | the principal's drafts: state, size, SHA-256, age, last failure; `get` adds the metadata                        |
+| `captures.update`               | replaces the metadata of a `ready` or `refused` draft; a refused one is `ready` again and no longer frozen      |
+| `captures.read`                 | a chunk of the draft's `original` or `prepared` file                                                            |
+| `captures.freezeUpload`         | keeps the prepared image and the exact metadata text of an upload, and answers both SHA-256                     |
+| `captures.report`               | what became of the upload: `auth-required`, `retryable`, `refused` or `conflicted`                              |
+| `captures.retry`                | uploads the same frozen snapshot again after `auth-required` or `retryable`                                     |
+| `captures.acknowledge`          | marks the draft `uploaded`, only for a receipt of this capture, principal, environment and both hashes          |
+| `captures.discard`              | deletes the draft's files; never while it is being uploaded, never once uploaded                                |
+
+```mermaid
+stateDiagram-v2
+  [*] --> ready: captures.put
+  ready --> uploading: captures.freezeUpload
+  uploading --> uploaded: captures.acknowledge
+  uploading --> auth_required: captures.report
+  uploading --> retryable: captures.report
+  uploading --> refused: captures.report
+  uploading --> conflicted: captures.report
+  auth_required --> uploading: captures.retry
+  retryable --> uploading: captures.retry
+  auth_required --> uploaded: captures.acknowledge
+  retryable --> uploaded: captures.acknowledge
+  refused --> ready: captures.update
+  ready --> discarded: captures.discard
+  auth_required --> discarded: captures.discard
+  retryable --> discarded: captures.discard
+  refused --> discarded: captures.discard
+  conflicted --> discarded: captures.discard
+  uploaded --> [*]
+  discarded --> [*]
+```
+
+- **The frozen snapshot is what is retried.** After a freeze, the same capture can be frozen
+  again only with the same image and the same metadata text; a retry uploads those exact bytes,
+  whatever the page has become since.
+- **A lost answer is repaired by the receipt.** A draft whose upload was reported `retryable` or
+  `auth-required` is still confirmed by a matching receipt, so the page asks the api for the
+  receipt first and uploads again only when there is none.
+- **Files go only with a confirmed upload or an explicit discard.** The ledger migrates additively
+  (`CREATE TABLE IF NOT EXISTS`), so an update of the app keeps every draft. When the drafts start,
+  files that belong to no draft still holding files are deleted.
+- **Bounds:** 32 KiB of metadata per draft, 256 MiB of draft files in all; beyond that a new
+  capture is refused (`storage-full`) and nothing is evicted.
+- The native camera does not make drafts yet: in this part a draft comes from a file the page
+  transferred. The camera's own captures and the recovery of an interrupted one come with the
+  control surface.
 
 ## Receipts: a write that is made once
 

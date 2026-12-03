@@ -213,6 +213,94 @@
           "path": "/sdcard/x.jpg"
         }
       }
+    },
+    {
+      "name": "a capture kept under a path",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e51",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "captures.put",
+        "params": {
+          "captureId": "../x",
+          "handle": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e99",
+          "meta": {}
+        }
+      }
+    },
+    {
+      "name": "a capture kept with metadata that is no object",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e52",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "captures.put",
+        "params": {
+          "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e98",
+          "handle": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e99",
+          "meta": "note"
+        }
+      }
+    },
+    {
+      "name": "a read of another file of a capture",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e53",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "captures.read",
+        "params": {
+          "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e98",
+          "file": "thumbnail",
+          "offset": 0,
+          "length": 10
+        }
+      }
+    },
+    {
+      "name": "an upload frozen with an object for its exact text",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e54",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "captures.freezeUpload",
+        "params": {
+          "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e98",
+          "handle": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e99",
+          "meta": {}
+        }
+      }
+    },
+    {
+      "name": "a discard with a reason beside its capture",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e55",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "captures.discard",
+        "params": {
+          "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e98",
+          "force": true
+        }
+      }
+    },
+    {
+      "name": "an acknowledgement without a receipt",
+      "code": "invalid-request",
+      "request": {
+        "protocol": 1,
+        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e56",
+        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
+        "method": "captures.acknowledge",
+        "params": {
+          "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e98"
+        }
+      }
     }
   ],
   "unanswerable": [
