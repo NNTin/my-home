@@ -188,6 +188,7 @@ stateDiagram-v2
   retryable --> discarded: captures.discard
   refused --> discarded: captures.discard
   conflicted --> discarded: captures.discard
+  failed --> discarded: captures.discard
   uploaded --> [*]
   discarded --> [*]
 ```
@@ -209,7 +210,8 @@ stateDiagram-v2
   process was killed, a `capturing` draft has no complete image and becomes `failed`; a
   `persisting` one is published if its file, under either name, is the recorded one, and `failed`
   otherwise. So a photo is never lost after it was written, never published half written, and
-  never recovered twice.
+  never recovered twice. A `failed` draft has no image, so no size and no hash; it stays in the list
+  with its reason until it is dismissed with `captures.discard`.
 
 ## Receipts: a write that is made once
 

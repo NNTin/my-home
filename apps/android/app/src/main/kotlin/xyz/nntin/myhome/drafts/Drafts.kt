@@ -279,7 +279,7 @@ class Drafts(
             .put("captureId", draft.captureId)
             .put("state", draft.state)
             .put("bytes", draft.bytes)
-            .put("sha256", draft.sha256)
+            .put("sha256", draft.sha256.ifEmpty { JSONObject.NULL })
             .put("ageMs", (nowMs() - draft.createdAtMs).coerceAtLeast(0))
             .put("lastFailure", draft.lastFailure ?: JSONObject.NULL)
 

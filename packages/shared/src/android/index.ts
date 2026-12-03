@@ -336,7 +336,7 @@ export const DraftSummary = z.strictObject({
   captureId: Uuid,
   state: z.enum(DRAFT_STATES),
   bytes: Count,
-  sha256: Sha256,
+  sha256: Sha256.nullable(),
   ageMs: z.number().int().min(0),
   lastFailure: z.string().max(40).nullable(),
 });

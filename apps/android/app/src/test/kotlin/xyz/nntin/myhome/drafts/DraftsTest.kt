@@ -217,22 +217,32 @@ class DraftsTest {
     }
 
     @Test
-    fun aCaptureThatFailedHoldsNoFileAndSaysWhy() {
+    fun aCaptureThatFailedHoldsNoFileSaysWhyAndIsStillListedAndDismissed() {
         val file = drafts.begin("owner", capture, JSONObject())
         file.writeBytes(image)
         drafts.failed(capture, "camera-unavailable")
         assertEquals("failed", state())
         assertEquals("camera-unavailable", store.rows[capture]!!.lastFailure)
         assertEquals(0, directory.listFiles()!!.size)
-        refused("invalid-request") { drafts.discard("owner", capture) }
+        val listed = drafts.list("owner").getJSONArray("captures")
+        assertEquals(1, listed.length())
+        assertTrue(listed.getJSONObject(0).isNull("sha256"))
+        assertEquals(0L, listed.getJSONObject(0).getLong("bytes"))
+        assertEquals("camera-unavailable", listed.getJSONObject(0).getString("lastFailure"))
+        assertTrue(drafts.get("owner", capture).isNull("sha256"))
+        assertEquals("discarded", drafts.discard("owner", capture).getString("state"))
+        refused("not-authorized") { drafts.discard("someone-else", capture) }
     }
 
     @Test
     fun aProcessKilledBeforeTheImageArrivedLeavesAFailedCaptureAndNoFile() {
         drafts.begin("owner", capture, JSONObject()).writeBytes(image.copyOfRange(0, 100))
-        restarted()
+        val again = restarted()
         assertEquals("failed", state())
         assertEquals(0, directory.listFiles()!!.size)
+        val listed = again.list("owner").getJSONArray("captures")
+        assertTrue(listed.getJSONObject(0).isNull("sha256"))
+        assertEquals("discarded", again.discard("owner", capture).getString("state"))
     }
 
     @Test
