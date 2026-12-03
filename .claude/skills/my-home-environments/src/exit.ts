@@ -24,7 +24,8 @@ export const EXIT_MEANING: Record<Outcome, string> = {
     'the check could not run (a crash, a missing tool, a refused token, an unexpected answer): no answer about the environment',
   usage: 'wrong arguments',
   refused: 'the command declined to act',
-  broken: 'the environment checked is broken',
+  broken:
+    'what was checked is bad: the environment is broken, or a generated image failed its check (and was deleted)',
   differs: 'what was compared differs',
   rejected:
     'what was checked was rejected: it changed under the check, or breaks a rule (a seed that fails the geometry check)',

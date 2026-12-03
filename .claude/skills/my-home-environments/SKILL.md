@@ -291,7 +291,7 @@ Every command that has moved into the typed modules answers with these codes, an
 | 1    | the check could not run (a crash, a missing tool, a refused token, an unexpected answer): no answer about the environment |
 | 2    | wrong arguments                                                                                                           |
 | 3    | the command declined to act                                                                                               |
-| 4    | the environment checked is broken                                                                                         |
+| 4    | what was checked is bad: the environment is broken, or a generated image failed its check (and was deleted)               |
 | 5    | what was compared differs                                                                                                 |
 | 6    | what was checked was rejected: it changed under the check, or breaks a rule (a seed that fails the geometry check)        |
 | 7    | the edge asks for a login                                                                                                 |
