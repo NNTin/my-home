@@ -53,6 +53,19 @@ const EXTREMES: [string, Record<string, unknown>][] = [
   ['kitchen.wall-cabinet', { width: 1.8, doors: 4, frontStyle: 'handle' }],
   ['kitchen.tall-cabinet', { door: 'solid' }],
   ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', finish: 'wood.veneer' }],
+  ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', railLength: 4.2, hooks: 28 }],
+  [
+    'kitchen.base-cabinet',
+    {
+      width: 2.695,
+      sink: 'single',
+      sinkAt: 1.78,
+      sinkWidth: 1.2,
+      drainer: 'tray',
+      tap: 'angular',
+      splash: 0.36,
+    },
+  ],
 ];
 
 describe('the kitchen pieces', () => {
@@ -195,6 +208,60 @@ describe('the kitchen pieces', () => {
       expect(max[2]).toBeGreaterThan(-0.08);
       expect(max[2]).toBeLessThan(0.05);
     });
+
+    it('a wider sink keeps its bowl at the left, and a tray drainer has an outlet and a knob instead of grooves', () => {
+      const run = { sink: 'single', sinkAt: 1.78, width: 2.695 };
+      const grooved = base({ ...run, sinkWidth: 0.95 }).parts.filter((p) => p.role === 'detail');
+      const tray = base({ ...run, sinkWidth: 0.95, drainer: 'tray' }).parts.filter(
+        (p) => p.role === 'detail',
+      );
+      const rim = boundsOf([tray[0]!]);
+      expect(rim.max[0] - rim.min[0]).toBeCloseTo(0.95);
+      const bowl = boundsOf([tray[1]!]);
+      expect(bowl.min[0] - rim.min[0]).toBeCloseTo(0.03);
+      expect(bowl.max[0] - bowl.min[0]).toBeCloseTo(0.418);
+      const round = (parts: Part[]) => parts.filter((p) => p.shape === 'cylinder');
+      expect(round(tray).length - round(grooved).length).toBe(2);
+      expect(grooved.length - tray.length).toBeGreaterThan(5);
+      for (const part of round(tray).slice(1, 3)) {
+        expect(boundsOf([part]).min[0]).toBeGreaterThan(bowl.max[0]);
+        expect(boundsOf([part]).max[0]).toBeLessThan(rim.max[0]);
+      }
+    });
+
+    it('an angular tap stands between bowl and drainer and reaches over the bowl', () => {
+      const { parts, size } = base({
+        sink: 'single',
+        sinkAt: 1.78,
+        sinkWidth: 0.95,
+        tap: 'angular',
+        width: 2.695,
+      });
+      const detail = parts.filter((p) => p.role === 'detail');
+      const bowl = boundsOf([detail[1]!]);
+      const tap = detail.filter((p) => p.shape === 'extrude').at(-1)!;
+      const { min, max } = boundsOf([tap]);
+      expect(max[1] - size.height).toBeGreaterThan(0.25);
+      expect(max[1] - size.height).toBeLessThan(0.362);
+      expect(max[0]).toBeGreaterThan(bowl.max[0]);
+      expect(min[0]).toBeLessThan(bowl.max[0] - 0.05);
+      expect(max[2]).toBeGreaterThan(min[2] + 0.1);
+    });
+
+    it('a splashback stands on the worktop along the back, as high as asked, and is absent at 0', () => {
+      const plain = base({ width: 2 });
+      const { parts, size } = base({ width: 2, splash: 0.28 });
+      expect(parts.length - plain.parts.length).toBe(1);
+      const splash = parts.find((p) => !plain.parts.some((q) => q.center[1] === p.center[1]))!;
+      const { min, max } = boundsOf([splash]);
+      expect([min[1], max[1]].map((y) => y - size.height)).toEqual([
+        expect.closeTo(0),
+        expect.closeTo(0.28),
+      ]);
+      expect(min[2]).toBeCloseTo(-size.depth / 2);
+      expect(max[2] - min[2]).toBeLessThan(0.02);
+      expect(max[0] - min[0]).toBeCloseTo(2);
+    });
   });
 
   it('a wall cabinet has handles of metal only where its style asks for them', () => {
@@ -234,11 +301,36 @@ describe('the kitchen pieces', () => {
   });
 
   it('the shelf’s rail is a round bar on two stand-offs', () => {
-    const { parts } = draw('kitchen.wall-shelf', { rail: 'hooks', width: 2.27 });
+    const { parts } = draw('kitchen.wall-shelf', { rail: 'hooks', width: 2.27, railLength: 2.07 });
     const round = parts.filter((p) => p.shape === 'cylinder');
     expect(round).toHaveLength(3);
     const { min, max } = boundsOf([round[0]!]);
     expect(max[0] - min[0]).toBeCloseTo(2.07);
     expect(max[1] - min[1]).toBeCloseTo(0.012);
+  });
+
+  it('the rail has its own length, its place along the board and its number of hooks, and stays under the board', () => {
+    const shelf = { rail: 'hooks', width: 2.62 };
+    const { parts } = draw('kitchen.wall-shelf', {
+      ...shelf,
+      railLength: 0.68,
+      railAt: 1.62,
+      hooks: 3,
+    });
+    const bar = boundsOf([parts.filter((p) => p.shape === 'cylinder')[0]!]);
+    expect(bar.max[0] - bar.min[0]).toBeCloseTo(0.68);
+    expect((bar.max[0] + bar.min[0]) / 2).toBeCloseTo(1.62 - 2.62 / 2);
+    const hooks = parts.filter((p) => p.shape === 'extrude');
+    expect(hooks).toHaveLength(3);
+    for (const hook of hooks) {
+      expect(boundsOf([hook]).min[0]).toBeGreaterThan(bar.min[0]);
+      expect(boundsOf([hook]).max[0]).toBeLessThan(bar.max[0]);
+    }
+    const none = draw('kitchen.wall-shelf', { ...shelf, hooks: 0 }).parts;
+    expect(none.filter((p) => p.shape === 'extrude')).toHaveLength(0);
+    const pushed = draw('kitchen.wall-shelf', { ...shelf, railLength: 4, railAt: 0.1 }).parts;
+    const clamped = boundsOf([pushed.filter((p) => p.shape === 'cylinder')[0]!]);
+    expect(clamped.min[0]).toBeGreaterThanOrEqual(-2.62 / 2);
+    expect(clamped.max[0]).toBeLessThanOrEqual(2.62 / 2);
   });
 });

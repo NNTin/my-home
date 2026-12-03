@@ -41,6 +41,15 @@ const STEEL = '#b7b9bb';
 const KNOB = '#9a9da0';
 
 const TAP = strip([[0, 0], ...arc([0.075, 0.22], 0.075, Math.PI, 0.35, 6)], 0.024);
+const ANGULAR_TAP = strip(
+  [
+    [0, 0],
+    [0, 0.27],
+    [0.21, 0.27],
+  ],
+  0.032,
+);
+const SPLASH = 0.012;
 
 function stretches(values: ParamValues, w: number): { oven?: number; runs: [number, number][] } {
   if (String(values.oven) !== 'built-in' || w < OVEN.width) return { runs: [[-w / 2, w / 2]] };
@@ -149,11 +158,23 @@ export default definePiece({
     parts.push(
       plank([0, h - worktop / 2, 0], [w, worktop, d], board.color, 'board', board.material),
     );
+    const splash = numberParam(values, 'splash');
+    if (splash > 0.005) {
+      parts.push(
+        box(
+          [0, h + splash / 2, -d / 2 + SPLASH / 2],
+          [w, splash, SPLASH],
+          colorParam(values, 'splashColor'),
+          'body',
+          LACQUER,
+        ),
+      );
+    }
     if (String(values.sink) === 'single') {
-      const sw = Math.min(SINK.width, w - 0.04);
+      const sw = Math.min(numberParam(values, 'sinkWidth'), w - 0.04);
       const sx = alongRun(numberParam(values, 'sinkAt'), sw, w);
       const sink = colorParam(values, 'sinkColor');
-      const bowl = Math.min(SINK.bowl, sw * 0.55);
+      const bowl = Math.min(Math.max(SINK.bowl, sw * 0.44), sw * 0.55);
       const bx = sx - sw / 2 + bowl / 2 + 0.03;
       const deep = Math.min(SINK.depth, d - INSET);
       const back = -deep / 2 + 0.045;
@@ -169,7 +190,31 @@ export default definePiece({
         ),
         { ...cylinder([bx, h + 0.0075, 0.03], 0.09, 0.001, STEEL, 'detail'), material: LACQUER },
       );
-      const grooves = Math.max(0, Math.floor((sw - bowl - 0.1) / 0.045));
+      const divider = bx + bowl / 2;
+      const tray = String(values.drainer) === 'tray';
+      const trayWidth = sx + sw / 2 - divider - 0.07;
+      if (tray && trayWidth > 0.08) {
+        const tx = divider + 0.04 + trayWidth / 2;
+        parts.push(
+          slab(
+            [tx, h + 0.0065, 0.03],
+            [trayWidth, 0.001, deep - 0.12],
+            0.03,
+            shade(sink, -0.3),
+            'detail',
+            LACQUER,
+          ),
+          {
+            ...cylinder([divider + 0.085, h + 0.0075, -0.04], 0.045, 0.001, STEEL, 'detail'),
+            material: LACQUER,
+          },
+          {
+            ...cylinder([divider + 0.065, h + 0.016, deep / 2 - 0.08], 0.05, 0.02, STEEL, 'detail'),
+            material: METAL,
+          },
+        );
+      }
+      const grooves = tray ? 0 : Math.max(0, Math.floor((sw - bowl - 0.1) / 0.045));
       for (let i = 0; i < grooves; i++) {
         parts.push(
           box(
@@ -181,11 +226,27 @@ export default definePiece({
           ),
         );
       }
-      parts.push(
-        { ...cylinder([bx, h + 0.031, back], 0.05, 0.05, sink, 'detail'), material: METAL },
-        extrude([bx, h + 0.056, back], TAP, 0.024, sink, 'detail', -Math.PI / 2, METAL),
-        box([bx + 0.045, h + 0.045, back], [0.05, 0.012, 0.016], sink, 'detail', METAL),
-      );
+      if (String(values.tap) === 'angular') {
+        const tx = Math.min(divider + 0.04, sx + sw / 2 - 0.05);
+        parts.push(
+          extrude(
+            [tx, h + 0.006, back],
+            ANGULAR_TAP,
+            0.032,
+            sink,
+            'detail',
+            (-3 * Math.PI) / 4,
+            METAL,
+          ),
+          box([tx + 0.028, h + 0.07, back], [0.03, 0.014, 0.014], sink, 'detail', METAL),
+        );
+      } else {
+        parts.push(
+          { ...cylinder([bx, h + 0.031, back], 0.05, 0.05, sink, 'detail'), material: METAL },
+          extrude([bx, h + 0.056, back], TAP, 0.024, sink, 'detail', -Math.PI / 2, METAL),
+          box([bx + 0.045, h + 0.045, back], [0.05, 0.012, 0.016], sink, 'detail', METAL),
+        );
+      }
     }
     const hob = String(values.hob);
     if (hob !== 'none') {

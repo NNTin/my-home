@@ -22,17 +22,18 @@
       "name": "Kitchen · north counter",
       "levelId": "souterrain",
       "position": {
-        "x": 11.25,
+        "x": 11.55,
         "z": -10.17
       },
       "rotationY": 0,
       "params": {
         "hob": "downdraft",
-        "hobAt": 1.55,
+        "hobAt": 0.95,
         "oven": "built-in",
-        "ovenAt": 2.3,
-        "unitWidth": 0.56,
-        "width": 3.38
+        "ovenAt": 1.7,
+        "splash": 0.28,
+        "unitWidth": 0.47,
+        "width": 2.78
       }
     },
     {
@@ -42,14 +43,18 @@
       "levelId": "souterrain",
       "position": {
         "x": 9.86,
-        "z": -8.8225
+        "z": -9.1225
       },
       "rotationY": 1.5707963267948966,
       "params": {
+        "drainer": "tray",
         "sink": "single",
-        "sinkAt": 1.7,
+        "sinkAt": 1.78,
+        "sinkWidth": 0.95,
+        "splash": 0.28,
+        "tap": "angular",
         "unitWidth": 0.53,
-        "width": 2.095
+        "width": 2.695
       }
     },
     {
@@ -1122,13 +1127,15 @@
       "name": "Kitchen · wall cabinet left",
       "levelId": "souterrain",
       "position": {
-        "x": 9.94,
+        "x": 10.11,
         "z": -10.295
       },
       "rotationY": 0,
       "mounting": "wall",
       "elevation": 1.33,
-      "params": {}
+      "params": {
+        "width": 0.6
+      }
     },
     {
       "id": "souterrain-wall-cabinet-3",
@@ -1170,14 +1177,17 @@
       "levelId": "souterrain",
       "position": {
         "x": 9.685,
-        "z": -8.985
+        "z": -9.16
       },
       "rotationY": 1.5707963267948966,
       "mounting": "wall",
       "elevation": 1.52,
       "params": {
+        "hooks": 3,
         "rail": "hooks",
-        "width": 2.27
+        "railAt": 1.62,
+        "railLength": 0.68,
+        "width": 2.62
       }
     },
     {
