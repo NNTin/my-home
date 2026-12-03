@@ -85,6 +85,21 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
   only the image shows is not modelled. An `ai-` id may be named as an aid once the owner approved the image.
 - Give the owner each new id, to approve or reject in the app.
 
+### Perspective review checklist
+
+Before using a perspective sheet for modelling or handing it off, compare its panels with the original photos
+and with each other. Record one review per sheet in the modelling issue, PR or handoff, citing the `ai-` id
+and original photo ids.
+
+- **Confirmed in the originals.** Name the visible parts, counts, layout and orientation that the photos
+  support. Cite the photo ids that show each relevant detail.
+- **Differences.** Name the panel and feature that differ from a photo or another panel. Record the correction
+  supported by the photos, including any parts the sheet adds, omits or joins.
+- **Needs another angle.** Name each unresolved detail that affects the model and the angle or close-up that
+  would resolve it. Use the [photo-request workflow](references/workflow.md#photo-requests) for those details.
+
+Write `None` for a checklist entry when it has no findings. Cite images by id only.
+
 ## Finishes from photos
 
 A **finish** is a named surface material from the library in git (`docs/home-model.md` § Finishes; the list is on
