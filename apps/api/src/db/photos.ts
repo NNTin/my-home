@@ -18,10 +18,12 @@ import {
   type UpdatePhotoBody,
 } from '@my-home/shared';
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import type { CaptureReceipt } from '@my-home/shared/android';
 import { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
-import { refused } from '../core/errors';
-import { atomically, insertIfAbsent, lockRows } from '../write';
+import { conflict, refused } from '../core/errors';
+import { sha256 } from '../core/idempotency';
+import { atomically, insertIfAbsent, lockRows, once, receiptOf } from '../write';
 import type { ProcessedImage } from '../photos/image';
 import type { Db } from './types';
 import type { Tx } from './history';
@@ -29,6 +31,7 @@ import {
   photoBlobs,
   photoPoseChanges,
   photoRequests,
+  photoIngests,
   photos,
   photoSubjects,
   photoThumbnails,
@@ -125,6 +128,26 @@ const isUniqueViolation = (error: unknown): boolean => {
 };
 export type FulfilResult =
   { status: 'fulfilled'; request: PhotoRequest } | { status: 'not-found' | 'photo-not-found' };
+
+const contentOf = (receipt: CaptureReceipt) =>
+  sha256(`${receipt.homeId}\n${receipt.inputSha256}\n${receipt.metadataSha256}`);
+
+const ingestClaim = (receipt: CaptureReceipt) => ({
+  table: photoIngests,
+  principalId: receipt.principalId,
+  key: receipt.captureId,
+  requestHash: contentOf(receipt),
+  different: (stored: CaptureReceipt) =>
+    conflict(`Capture "${receipt.captureId}" was uploaded with other content`, {
+      conflicts: [
+        stored.inputSha256 !== receipt.inputSha256
+          ? 'image'
+          : stored.metadataSha256 !== receipt.metadataSha256
+            ? 'meta'
+            : 'home',
+      ],
+    }),
+});
 
 export function photoStore(db: Db, options: { retentionDays: number }) {
   const retentionMs = options.retentionDays * DAY_MS;
@@ -424,47 +447,94 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       processed: ProcessedImage,
     ): Promise<Photo | undefined> {
       const model = await modelRooms(homeId);
+      const row = await atomically(db, (tx) => store.insert(tx, homeId, meta, processed, model));
+      return one(row, model);
+    },
+
+    async createOnce(
+      homeId: string,
+      meta: CreateMeta & { id: string },
+      process: () => Promise<ProcessedImage>,
+      receipt: CaptureReceipt,
+    ): Promise<{ replayed: boolean; receipt: CaptureReceipt }> {
+      const claim = ingestClaim(receipt);
+      const held = await store.ingest(receipt.principalId, receipt.captureId);
+      if (held) {
+        if (contentOf(held.receipt) !== claim.requestHash) throw claim.different(held.receipt);
+        return { replayed: true, receipt: held.receipt };
+      }
+      const model = await modelRooms(homeId);
+      const processed = await process();
+      const { replayed, result } = await atomically(db, (tx) =>
+        once(tx, claim, async () => {
+          const inserted = await store.insert(tx, homeId, meta, processed, model);
+          if (!inserted) throw conflict(`Photo "${meta.id}" already exists`);
+          return receipt;
+        }),
+      );
+      return { replayed, receipt: result };
+    },
+
+    async ingest(principalId: string, captureId: string) {
+      const receipt = await receiptOf<typeof photoIngests, CaptureReceipt>(
+        db,
+        photoIngests,
+        principalId,
+        captureId,
+      );
+      if (!receipt) return undefined;
+      const [row] = await db
+        .select({ deletedAt: photos.deletedAt })
+        .from(photos)
+        .where(eq(photos.id, receipt.photoId));
+      return { receipt, present: row !== undefined && row.deletedAt === null };
+    },
+
+    async insert(
+      tx: Tx,
+      homeId: string,
+      meta: CreateMeta,
+      processed: ProcessedImage,
+      model: Awaited<ReturnType<typeof modelRooms>>,
+    ) {
       const levelId = meta.levelId ?? null;
       const { position } = meta.pose;
       const id = meta.id ?? randomUUID();
-      const row = await atomically(db, async (tx) => {
-        const [inserted] = await insertIfAbsent(tx, photos, {
-          id,
-          homeId,
-          levelId,
-          x: position.x,
-          y: position.y,
-          z: position.z,
-          yaw: meta.pose.yaw,
-          pitch: meta.pose.pitch,
-          fovH: meta.pose.fovH ?? null,
-          ...capturedRoom(model, levelId, position, meta),
-          takenAt: meta.takenAt ? new Date(meta.takenAt) : new Date(),
-          note: meta.note,
-          tags: meta.tags,
-          requestId: meta.requestId ?? null,
-          contentType: processed.image.contentType,
-          width: processed.image.width,
-          height: processed.image.height,
-          byteSize: processed.image.data.byteLength,
-          thumbnailContentType: processed.thumbnail.contentType,
-          thumbnailWidth: processed.thumbnail.width,
-          thumbnailHeight: processed.thumbnail.height,
-          thumbnailByteSize: processed.thumbnail.data.byteLength,
-          sha256: processed.sha256,
-          sensors: meta.sensors ?? null,
-        });
-        if (!inserted) return undefined;
-        await tx.insert(photoBlobs).values({ photoId: id, data: processed.image.data });
-        await tx.insert(photoThumbnails).values({ photoId: id, data: processed.thumbnail.data });
-        await link(tx, id, meta.subjects ?? []);
-        if (inserted.requestId) {
-          await linkRequestSubject(tx, id, inserted.requestId, homeId);
-          await fulfilOpenRequest(tx, inserted.requestId, homeId);
-        }
-        return inserted;
+      const [inserted] = await insertIfAbsent(tx, photos, {
+        id,
+        homeId,
+        levelId,
+        x: position.x,
+        y: position.y,
+        z: position.z,
+        yaw: meta.pose.yaw,
+        pitch: meta.pose.pitch,
+        fovH: meta.pose.fovH ?? null,
+        ...capturedRoom(model, levelId, position, meta),
+        takenAt: meta.takenAt ? new Date(meta.takenAt) : new Date(),
+        note: meta.note,
+        tags: meta.tags,
+        requestId: meta.requestId ?? null,
+        contentType: processed.image.contentType,
+        width: processed.image.width,
+        height: processed.image.height,
+        byteSize: processed.image.data.byteLength,
+        thumbnailContentType: processed.thumbnail.contentType,
+        thumbnailWidth: processed.thumbnail.width,
+        thumbnailHeight: processed.thumbnail.height,
+        thumbnailByteSize: processed.thumbnail.data.byteLength,
+        sha256: processed.sha256,
+        sensors: meta.sensors ?? null,
       });
-      return one(row, model);
+      if (!inserted) return undefined;
+      await tx.insert(photoBlobs).values({ photoId: id, data: processed.image.data });
+      await tx.insert(photoThumbnails).values({ photoId: id, data: processed.thumbnail.data });
+      await link(tx, id, meta.subjects ?? []);
+      if (inserted.requestId) {
+        await linkRequestSubject(tx, id, inserted.requestId, homeId);
+        await fulfilOpenRequest(tx, inserted.requestId, homeId);
+      }
+      return inserted;
     },
 
     async list(homeId: string, query: ListQuery): Promise<{ items: Photo[]; total: number }> {

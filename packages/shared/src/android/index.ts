@@ -215,3 +215,47 @@ export const contextToSign = (context: AndroidContext): string => {
   delete rest.signature;
   return canonicalJson(rest);
 };
+
+export const IDEMPOTENCY_HEADER = 'idempotency-key';
+
+export const ReceiptParams = z.strictObject({ id: Uuid });
+
+export const CaptureReceipt = z.strictObject({
+  captureId: Uuid,
+  photoId: z.string().min(1),
+  homeId: z.string().min(1),
+  environment: z.enum(['development', 'staging', 'production']),
+  principalId: z.string().min(1),
+  inputSha256: Sha256,
+  metadataSha256: Sha256,
+});
+export type CaptureReceipt = z.infer<typeof CaptureReceipt>;
+
+export const PlacementCommandReceipt = z.strictObject({
+  commandId: Uuid,
+  environment: z.enum(['development', 'staging', 'production']),
+  principalId: z.string().min(1),
+  method: z.enum(['POST', 'PATCH']),
+  route: z.string().min(1).max(300),
+  requestSha256: Sha256,
+  homeId: z.string().min(1),
+  placementId: z.string().min(1),
+  version: z.number().int().positive(),
+  response: z.unknown(),
+});
+export type PlacementCommandReceipt = z.infer<typeof PlacementCommandReceipt>;
+
+const lookup = <R extends z.ZodType>(receipt: R) =>
+  z.discriminatedUnion('status', [
+    z.strictObject({ status: z.literal('none') }),
+    z.strictObject({
+      status: z.literal('committed'),
+      resource: z.enum(['present', 'removed']),
+      receipt,
+    }),
+  ]);
+
+export const CaptureReceiptLookup = lookup(CaptureReceipt);
+export type CaptureReceiptLookup = z.infer<typeof CaptureReceiptLookup>;
+export const PlacementCommandReceiptLookup = lookup(PlacementCommandReceipt);
+export type PlacementCommandReceiptLookup = z.infer<typeof PlacementCommandReceiptLookup>;

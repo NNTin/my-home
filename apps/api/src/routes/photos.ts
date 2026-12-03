@@ -19,11 +19,13 @@ import {
   UndoPhotoPoseResponse,
   UpdatePhotoBody,
 } from '@my-home/shared';
+import type { CaptureReceipt } from '@my-home/shared/android';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
 import { conflict, fails, found, gone, notFound, refused } from '../core/errors';
+import { idempotencyOf, sha256 } from '../core/idempotency';
 import type { Db } from '../db/types';
 import { photoStore, type PurgeResult } from '../db/photos';
 import { processImage } from '../photos/image';
@@ -45,7 +47,14 @@ async function readUpload(request: FastifyRequest) {
 export const photoRoutes =
   (
     db: Db,
-    config: Pick<Config, 'agentUsernames' | 'photoMaxUploadBytes' | 'photoTrashRetentionDays'>,
+    config: Pick<
+      Config,
+      | 'agentUsernames'
+      | 'androidPrincipalHeader'
+      | 'environmentName'
+      | 'photoMaxUploadBytes'
+      | 'photoTrashRetentionDays'
+    >,
   ): FastifyPluginAsyncZod =>
   async (app) => {
     const store = photoStore(db, { retentionDays: config.photoTrashRetentionDays });
@@ -78,8 +87,11 @@ export const photoRoutes =
         schema: {
           params: PhotoHomeParams,
           response: {
+            200: Photo,
             201: Photo,
             ...fails.invalid,
+            ...fails.forbidden,
+            ...fails.gone,
             ...fails.conflict,
             ...fails.tooLarge,
             ...fails.unsupported,
@@ -112,10 +124,36 @@ export const photoRoutes =
             issues,
           );
         }
-        const processed = await processImage(upload.image);
-        const photo = await store.create(request.params.homeId, meta.data, processed);
-        if (!photo) throw conflict(`Photo "${meta.data.id}" already exists`);
-        return reply.code(201).send(photo);
+        const { homeId } = request.params;
+        const idempotency = idempotencyOf(request.headers, config);
+        if (!idempotency) {
+          const processed = await processImage(upload.image);
+          const photo = await store.create(homeId, meta.data, processed);
+          if (!photo) throw conflict(`Photo "${meta.data.id}" already exists`);
+          return reply.code(201).send(photo);
+        }
+        const captureId = meta.data.id;
+        if (captureId !== idempotency.key) {
+          throw refused('invalid', 'Idempotency-Key and meta.id are the same capture UUID');
+        }
+        const submitted: CaptureReceipt = {
+          captureId,
+          photoId: captureId,
+          homeId,
+          environment: config.environmentName,
+          principalId: idempotency.principalId,
+          inputSha256: sha256(upload.image),
+          metadataSha256: sha256(upload.meta ?? ''),
+        };
+        const { replayed } = await store.createOnce(
+          homeId,
+          { ...meta.data, id: captureId },
+          () => processImage(upload.image!),
+          submitted,
+        );
+        const photo = await store.get(captureId);
+        if (!photo) throw notFound('Photo', captureId);
+        return reply.code(replayed ? 200 : 201).send(photo);
       },
     );
 

@@ -435,17 +435,17 @@ Since photos ([photos.md](photos.md)) the **staging database is no longer throwa
 owner's photos, which exist nowhere else until they are copied to production. The databases are provisioned in
 NNTin/lair.nntin.xyz; this repository only states what it needs from both of them:
 
-| Requirement    | Production and staging                                                                                                                                               |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Storage        | PostgreSQL data on a persistent volume that survives pod restarts and redeploys                                                                                      |
-| Schema to keep | `media` (tables `photos`, `photo_blobs`, `photo_thumbnails`, `photo_requests`, `photo_subjects`, `schema_migrations`)                                                |
-| Schema to keep | `userdata` (tables `placements`, `opening_overrides`, `history`, `issued_ids`, `notes`, `home_settings`, `imports`, `schema_migrations`); must be kept and backed up |
-| Schema to keep | `access` (tables `clients`, `grants`, `tokens`, `pending`, `events`, `schema_migrations`): the access an environment has issued to AI clients; kept and backed up    |
-| Expected size  | about 1 MB per photo; plan for 2,000 photos: **2 GiB of data, at least 5 GiB volume** per database                                                                   |
-| Backup         | daily `pg_dump` in custom format that includes the `media`, `userdata` and `access` schemas, 14 days kept                                                            |
-| Restore        | restoring one schema must be possible: `pg_restore --schema=media`, `pg_restore --schema=userdata`, `pg_restore --schema=access`                                     |
-| Database role  | may create the `media`, `userdata` and `access` schemas (`CREATE` on the database), as it recreates `public` on staging                                              |
-| Request size   | the ingress in front of the web container accepts request bodies of at least 32 MB (photo uploads)                                                                   |
+| Requirement    | Production and staging                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Storage        | PostgreSQL data on a persistent volume that survives pod restarts and redeploys                                                                                                            |
+| Schema to keep | `media` (tables `photos`, `photo_blobs`, `photo_thumbnails`, `photo_requests`, `photo_subjects`, `photo_ingests`, `schema_migrations`)                                                     |
+| Schema to keep | `userdata` (tables `placements`, `opening_overrides`, `history`, `issued_ids`, `notes`, `home_settings`, `imports`, `placement_commands`, `schema_migrations`); must be kept and backed up |
+| Schema to keep | `access` (tables `clients`, `grants`, `tokens`, `pending`, `events`, `schema_migrations`): the access an environment has issued to AI clients; kept and backed up                          |
+| Expected size  | about 1 MB per photo; plan for 2,000 photos: **2 GiB of data, at least 5 GiB volume** per database                                                                                         |
+| Backup         | daily `pg_dump` in custom format that includes the `media`, `userdata` and `access` schemas, 14 days kept                                                                                  |
+| Restore        | restoring one schema must be possible: `pg_restore --schema=media`, `pg_restore --schema=userdata`, `pg_restore --schema=access`                                                           |
+| Database role  | may create the `media`, `userdata` and `access` schemas (`CREATE` on the database), as it recreates `public` on staging                                                                    |
+| Request size   | the ingress in front of the web container accepts request bodies of at least 32 MB (photo uploads)                                                                                         |
 
 `userdata` is small (one row per placement, per overridden opening and per change; a few MB at most). Production's
 full dump already includes it; adding it to the staging dump is an infrastructure follow-up in

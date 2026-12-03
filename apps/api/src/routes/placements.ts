@@ -9,19 +9,46 @@ import {
   UseHomeParams,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { canonicalJson } from '@my-home/shared/android';
+import type { FastifyRequest } from 'fastify';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
 import { fails } from '../core/errors';
+import { idempotencyOf, sha256 } from '../core/idempotency';
 import type { Db } from '../db/types';
-import { placementStore } from '../db/placements';
+import { placementStore, type PlacementCommand } from '../db/placements';
 
 export const placementRoutes =
   (
     db: Db,
-    config: Pick<Config, 'agentUsernames' | 'userdataTrashRetentionDays'>,
+    config: Pick<
+      Config,
+      'agentUsernames' | 'androidPrincipalHeader' | 'environmentName' | 'userdataTrashRetentionDays'
+    >,
   ): FastifyPluginAsyncZod =>
   async (app) => {
     const store = placementStore(db, { retentionDays: config.userdataTrashRetentionDays });
+
+    const commandOf = async (
+      request: FastifyRequest,
+      method: 'POST' | 'PATCH',
+      homeId: string,
+      route: string,
+    ): Promise<{ command: PlacementCommand; replayed: boolean } | undefined> => {
+      const idempotency = idempotencyOf(request.headers, config);
+      if (!idempotency) return undefined;
+      const command: PlacementCommand = {
+        commandId: idempotency.key,
+        environment: config.environmentName,
+        principalId: idempotency.principalId,
+        method,
+        route,
+        requestSha256: sha256(`${method}\n${route}\n${canonicalJson(request.body)}`),
+        homeId,
+      };
+      const held = await store.command(idempotency.principalId, idempotency.key);
+      return { command, replayed: held !== undefined };
+    };
 
     app.get(
       '/homes/:homeId/placements',
@@ -43,16 +70,32 @@ export const placementRoutes =
         schema: {
           params: UseHomeParams,
           body: CreatePlacementBody,
-          response: { 201: Placement, ...fails.invalid, ...fails.gone, ...fails.unfit },
+          response: {
+            200: Placement,
+            201: Placement,
+            ...fails.invalid,
+            ...fails.forbidden,
+            ...fails.gone,
+            ...fails.conflict,
+            ...fails.unfit,
+          },
         },
       },
       async (request, reply) => {
+        const { homeId } = request.params;
+        const commanded = await commandOf(
+          request,
+          'POST',
+          homeId,
+          `/api/homes/${homeId}/placements`,
+        );
         const placement = await store.create(
-          request.params.homeId,
+          homeId,
           request.body,
           resolveActor(request.headers, config),
+          commanded?.command,
         );
-        return reply.code(201).send(placement);
+        return reply.code(commanded?.replayed ? 200 : 201).send(placement);
       },
     );
 
@@ -65,6 +108,7 @@ export const placementRoutes =
           response: {
             200: Placement,
             ...fails.invalid,
+            ...fails.forbidden,
             ...fails.gone,
             ...fails.conflict,
             ...fails.unfit,
@@ -73,7 +117,15 @@ export const placementRoutes =
       },
       async (request) => {
         const { homeId, id } = request.params;
-        return store.update(homeId, id, request.body, resolveActor(request.headers, config));
+        const route = `/api/homes/${homeId}/placements/${id}`;
+        const commanded = await commandOf(request, 'PATCH', homeId, route);
+        return store.update(
+          homeId,
+          id,
+          request.body,
+          resolveActor(request.headers, config),
+          commanded?.command,
+        );
       },
     );
 

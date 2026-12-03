@@ -18,6 +18,18 @@ export const userdata = pgSchema(USERDATA_SCHEMA);
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
+export const placementCommands = userdata.table(
+  'placement_commands',
+  {
+    principalId: text('principal_id').notNull(),
+    key: text('key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    result: jsonb('result'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.principalId, t.key] })],
+);
+
 export const placements = userdata.table(
   'placements',
   {

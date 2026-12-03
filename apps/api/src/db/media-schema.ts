@@ -25,6 +25,18 @@ const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
+export const photoIngests = media.table(
+  'photo_ingests',
+  {
+    principalId: text('principal_id').notNull(),
+    key: text('key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    result: jsonb('result'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.principalId, t.key] })],
+);
+
 export const photos = media.table(
   'photos',
   {
