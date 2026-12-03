@@ -2,7 +2,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config({
-  files: ['apps/web/src/**/*.{ts,tsx}'],
+  files: ['apps/web/src/**/*.{ts,tsx}', '.claude/skills/*/src/**/*.ts'],
   languageOptions: {
     parser: tseslint.parser,
     parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },

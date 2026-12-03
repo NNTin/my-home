@@ -289,7 +289,7 @@ the custom format; a plain-text dump doubles it). Requirements for the databases
   api checks hourly and whenever the trash is listed.
 - Deleting, purging and emptying the trash are the **owner's** actions in the app. The api answers an agent (the
   bot's identity, or `X-My-Home-Actor: agent`) with 403 on all five, and the skills' scripts hold no such request
-  (`tests/no-photo-deletes.test.sh`). An agent cancels a request it made (`POST /photo-requests/:id/cancel`).
+  (the ESLint rule `skills/no-photo-delete`). An agent cancels a request it made (`POST /photo-requests/:id/cancel`).
 
 ## Browsing photos
 

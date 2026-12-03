@@ -312,6 +312,24 @@ environments it runs on in `src/smokes/table.ts`: `catalog-smoke.sh` takes stagi
 TypeScript under `src/` with unit tests beside it, run by `scripts/node.sh` with the workspace package
 `.claude/skills`. The scripts need `pnpm install --frozen-lockfile --prefer-offline` first, and say so.
 
+### The rules for the scripts
+
+Errors in `pnpm lint` and `pnpm typecheck`, so in the commit hook and in CI's `check` job. The ESLint rules are in
+`tools/eslint/skills/`, one file and one test per rule; each test fails on a past mistake and passes on its fix.
+
+| Rule                                          | Where                                                               | Fails                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `tools/check-shell.mjs`                       | every `.sh` under a skill's `scripts/` and `tools/`                 | more than 15 lines, `jq`, `IFS=`, `read -r` of more than one field, `awk`, `sed -n`, parsed `curl` output |
+| `skills/no-process-exit`                      | the skills' `src/`                                                  | `process.exit(`: return the outcome, and `run()` in `src/exit.ts` sets the exit code                      |
+| `skills/json-through-client`                  | the skills' `src/` but `src/client/`                                | `JSON.parse`: use `jsonOf(schema, text)` in `src/client/json.ts`, or `ghJson`                             |
+| `skills/io-through-client`                    | the skills' `src/` but `src/client/`                                | `fetch(` and `child_process`: use the client in `src/client/`                                             |
+| `skills/no-photo-delete`                      | the skills' `src/` and browser scripts                              | a request that deletes a photo or a photo request, a `/purge` route, emptying the trash                   |
+| `skills/no-disable`                           | the same                                                            | an `eslint-disable` of one of these                                                                       |
+| `no-floating-promises`, `no-misused-promises` | the skills' `src/` (`eslint.types.config.js`)                       | a promise nobody waits for; an `async` function where none is expected                                    |
+| `tsc -p tools`, `tsc` of `.claude/skills`     | `tools/**/*.mjs` that start with `// @ts-check`, the skills' `src/` | a type error                                                                                              |
+
+`src/skill-docs.test.ts` runs every script that a skill's `SKILL.md` or references name with `--help`.
+
 ## Photos and photo requests
 
 The owner photographs the real home from a known pose in the model (`docs/photos.md`). Use the photos when

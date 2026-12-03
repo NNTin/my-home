@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { SKILLS_PACKAGE } from '../../../my-home-environments/src/browser/playwright';
+import { jsonOf } from '../../../my-home-environments/src/client/json';
 import { download } from '../../../my-home-environments/src/client/public';
 import {
   capture,
@@ -71,11 +72,9 @@ async function check(deps: ToolsDeps, out: (text: string) => void): Promise<bool
   }
   const playwright = path.join(SKILLS_PACKAGE, 'node_modules/playwright/package.json');
   if (onPath('node', deps.env) && existsSync(playwright)) {
-    const version = z
-      .object({ version: z.string() })
-      .safeParse(JSON.parse(readFileSync(playwright, 'utf8')));
+    const version = jsonOf(z.object({ version: z.string() }), readFileSync(playwright, 'utf8'));
     out(
-      `ok        ${'playwright'.padEnd(10)} ${SKILLS_PACKAGE} (playwright ${version.success ? version.data.version : '?'})\n`,
+      `ok        ${'playwright'.padEnd(10)} ${SKILLS_PACKAGE} (playwright ${version?.version ?? '?'})\n`,
     );
   } else {
     out(

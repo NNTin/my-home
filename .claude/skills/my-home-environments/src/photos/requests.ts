@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
-import { UsageError } from '../exit';
+import { jsonOf } from '../client/json';
+import { CheckError, UsageError } from '../exit';
 import type { SubjectId } from './decide';
 
 export const INSIDE_LEVEL = 'souterrain';
@@ -63,6 +64,7 @@ const Rooms = z.object({ rooms: z.array(z.object({ id: z.string(), levelId: z.st
 export const HOME_MODEL = new URL('../../../../../data/homes/home.json', import.meta.url);
 
 export async function levelOfRoom(room: string, model: URL = HOME_MODEL): Promise<string | null> {
-  const parsed = Rooms.parse(JSON.parse(await readFile(model, 'utf8')));
+  const parsed = jsonOf(Rooms, await readFile(model, 'utf8'));
+  if (!parsed) throw new CheckError(`${model.pathname} does not list its rooms`);
   return parsed.rooms.find((candidate) => candidate.id === room)?.levelId ?? null;
 }

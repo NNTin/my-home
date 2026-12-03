@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { Photo, PhotoPoseHistoryResponse, UndoPhotoPoseResponse } from '@my-home/shared';
+import { z } from 'zod';
 import { has, last, parseOptions } from '../../../my-home-environments/src/args';
+import { jsonOf } from '../../../my-home-environments/src/client/json';
 import {
   type Connect,
   connector,
@@ -17,6 +19,8 @@ import {
   poseLine,
   radians,
 } from '../pose';
+
+const PoseFile = z.looseObject({});
 
 const USAGE = `pose.sh <staging|production> <command> ...
 
@@ -90,13 +94,7 @@ export function pose(connect: Connect = connector()): Command {
             const text = await readFile(from, 'utf8').catch(() => {
               throw new CheckError(`cannot read ${from}`);
             });
-            let value: unknown;
-            try {
-              value = JSON.parse(text);
-            } catch {
-              value = null;
-            }
-            const picked = poseFrom(value);
+            const picked = poseFrom(jsonOf(PoseFile, text));
             if (!picked) {
               throw new CheckError(
                 `${from} has no pose: use measure.py output or {"yaw":…,"pitch":…,"fovH":…}`,
