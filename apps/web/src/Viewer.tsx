@@ -1440,6 +1440,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               view={presented?.view}
               backdrop={shownBackdrop}
               sceneTime={sceneClock.time}
+              sceneSimulated={sceneClock.simulated}
               northBearing={northBearing}
               camera={viewCamera}
               saveRef={saveRender}

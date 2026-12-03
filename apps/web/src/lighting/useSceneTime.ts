@@ -39,3 +39,17 @@ export function useSceneTime() {
     },
   };
 }
+
+export function useHeldSceneTime(
+  time: SceneTime | undefined,
+  simulated: boolean,
+  on: boolean,
+): SceneTime | undefined {
+  const [held, setHeld] = useState({ time, simulated, on });
+  if (held.on !== on || held.simulated !== simulated || (simulated && held.time !== time)) {
+    const next = { time, simulated, on };
+    setHeld(next);
+    return next.time;
+  }
+  return held.time;
+}
