@@ -49,8 +49,9 @@ The first device features exist to be measured on the reference phone, before th
 them. They are not the finished features of the design.
 
 - **The channel.** The launcher opens the viewer as a Trusted Web Activity on a Custom Tabs session
-  it keeps (`ChannelHost`), and once Chrome has verified the app for the origin it opens a message
-  channel to the page. The page's end is `apps/web/src/native/port.ts`: it takes one port, from its
+  it keeps (`ChannelHost`). It asks for the message channel once Chrome has verified the app for the
+  origin and the page has loaded, in whichever order the two happen (`ChannelGate`), and it asks
+  Chrome to verify again when a kept session was refused before. The page's end is `apps/web/src/native/port.ts`: it takes one port, from its
   own origin or the app, and publishes `data-app-native`. Requests and answers are the versioned
   JSON of `@my-home/shared/android`; `packages/shared/test-fixtures/android/bridge.json` is read by
   the TypeScript and the Kotlin tests alike.

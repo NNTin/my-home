@@ -16,7 +16,7 @@ object ChannelHost {
     private val origin: Uri = Uri.parse(BuildConfig.ORIGIN)
     private var connection: CustomTabsServiceConnection? = null
     private var session: CustomTabsSession? = null
-    private var validated = false
+    @Volatile private var gate = ChannelGate()
 
     @Synchronized
     fun connect(
@@ -26,6 +26,7 @@ object ChannelHost {
     ) {
         val held = session
         if (held != null) {
+            if (gate.needsValidation) validate(held)
             onSession(held)
             return
         }
@@ -40,7 +41,7 @@ object ChannelHost {
                     client.warmup(0L)
                     val created = client.newSession(callback(bridge))
                     remember(created)
-                    created?.validateRelationship(CustomTabsService.RELATION_USE_AS_ORIGIN, origin, null)
+                    if (created != null) validate(created)
                     onSession(created)
                 }
 
@@ -58,14 +59,22 @@ object ChannelHost {
     @Synchronized
     private fun remember(created: CustomTabsSession?) {
         session = created
-        validated = false
+        gate = ChannelGate()
     }
 
     @Synchronized
     private fun forget() {
         connection = null
         session = null
-        validated = false
+        gate = ChannelGate()
+    }
+
+    private fun validate(held: CustomTabsSession) {
+        held.validateRelationship(CustomTabsService.RELATION_USE_AS_ORIGIN, origin, null)
+    }
+
+    private fun requestChannel() {
+        session?.requestPostMessageChannel(origin, origin, Bundle())
     }
 
     private fun callback(bridge: Bridge) =
@@ -76,16 +85,14 @@ object ChannelHost {
                 result: Boolean,
                 extras: Bundle?,
             ) {
-                validated = result
+                if (gate.validation(result)) requestChannel()
             }
 
             override fun onNavigationEvent(
                 navigationEvent: Int,
                 extras: Bundle?,
             ) {
-                if (navigationEvent == NAVIGATION_FINISHED && validated) {
-                    session?.requestPostMessageChannel(origin, origin, Bundle())
-                }
+                if (navigationEvent == NAVIGATION_FINISHED && gate.navigationFinished()) requestChannel()
             }
 
             override fun onMessageChannelReady(extras: Bundle?) {
