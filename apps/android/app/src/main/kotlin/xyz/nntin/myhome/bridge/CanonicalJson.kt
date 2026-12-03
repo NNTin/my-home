@@ -19,26 +19,36 @@ object CanonicalJson {
             is Boolean -> out.append(value.toString())
             is Int, is Long -> out.append(value.toString())
             is String -> quote(out, value)
-            is JSONArray -> {
-                out.append('[')
-                for (index in 0 until value.length()) {
-                    if (index > 0) out.append(',')
-                    write(out, value.get(index))
-                }
-                out.append(']')
-            }
-            is JSONObject -> {
-                out.append('{')
-                value.keys().asSequence().sorted().forEachIndexed { index, key ->
-                    if (index > 0) out.append(',')
-                    quote(out, key)
-                    out.append(':')
-                    write(out, value.get(key))
-                }
-                out.append('}')
-            }
+            is JSONArray -> writeList(out, value)
+            is JSONObject -> writeObject(out, value)
             else -> throw BridgeFailure("invalid-request", "a signed value holds no such kind of value")
         }
+    }
+
+    private fun writeList(
+        out: StringBuilder,
+        list: JSONArray,
+    ) {
+        out.append('[')
+        for (index in 0 until list.length()) {
+            if (index > 0) out.append(',')
+            write(out, list.get(index))
+        }
+        out.append(']')
+    }
+
+    private fun writeObject(
+        out: StringBuilder,
+        value: JSONObject,
+    ) {
+        out.append('{')
+        value.keys().asSequence().sorted().forEachIndexed { index, key ->
+            if (index > 0) out.append(',')
+            quote(out, key)
+            out.append(':')
+            write(out, value.get(key))
+        }
+        out.append('}')
     }
 
     private fun quote(
@@ -55,9 +65,16 @@ object CanonicalJson {
                 '\n' -> out.append("\\n")
                 '\r' -> out.append("\\r")
                 '\t' -> out.append("\\t")
-                else -> if (character < ' ') out.append("\\u%04x".format(character.code)) else out.append(character)
+                else -> escaped(out, character)
             }
         }
         out.append('"')
+    }
+
+    private fun escaped(
+        out: StringBuilder,
+        character: Char,
+    ) {
+        if (character < ' ') out.append("\\u%04x".format(character.code)) else out.append(character)
     }
 }

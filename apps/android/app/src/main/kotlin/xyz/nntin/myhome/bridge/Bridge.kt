@@ -62,20 +62,13 @@ class Bridge(
             "captures.list" -> host.captures()
             "device.thermal" -> host.thermal()
             "session.challenge" -> session.challenge()
-            "session.bind" -> session.bind(only(params, "context") as? JSONObject ?: invalid("context is no object"))
+            "session.bind" -> sessionBind(params)
             "session.clear" -> session.clear()
             "files.begin" -> filesBegin(params)
             "files.append" -> filesAppend(params)
-            "files.commit" -> {
-                val handle = handleOf(params)
-                JSONObject().put("size", transfers.commit(session.requirePrincipal(), handle))
-            }
+            "files.commit" -> filesCommit(params)
             "files.read" -> filesRead(params)
-            "files.release" -> {
-                val handle = handleOf(params)
-                transfers.release(session.requirePrincipal(), handle)
-                JSONObject()
-            }
+            "files.release" -> filesRelease(params)
             else -> throw BridgeFailure("unsupported", "this app has no such method")
         }
     }
@@ -131,6 +124,22 @@ class Bridge(
         val handle = handleOf(params)
         val offset = whole(params, "offset")
         return JSONObject().put("received", transfers.append(session.requirePrincipal(), handle, offset, bytes))
+    }
+
+    private fun sessionBind(params: JSONObject): JSONObject {
+        val context = only(params, "context") as? JSONObject ?: invalid("context is no object")
+        return session.bind(context)
+    }
+
+    private fun filesCommit(params: JSONObject): JSONObject {
+        val handle = handleOf(params)
+        return JSONObject().put("size", transfers.commit(session.requirePrincipal(), handle))
+    }
+
+    private fun filesRelease(params: JSONObject): JSONObject {
+        val handle = handleOf(params)
+        transfers.release(session.requirePrincipal(), handle)
+        return JSONObject()
     }
 
     private fun filesRead(params: JSONObject): JSONObject {
