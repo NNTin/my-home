@@ -262,3 +262,27 @@ describe('the surface fixture Kotlin installs too', () => {
     ).toBe(false);
   });
 });
+
+describe('a draft in a list', () => {
+  it('may have failed before its image existed: no hash, no bytes, and the list still reads', async () => {
+    const { DraftList } = await import('./index');
+    const kept = {
+      captureId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61',
+      state: 'ready',
+      bytes: 5000,
+      sha256: 'a'.repeat(64),
+      ageMs: 10,
+      lastFailure: null,
+    };
+    const failed = {
+      captureId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e62',
+      state: 'failed',
+      bytes: 0,
+      sha256: null,
+      ageMs: 20,
+      lastFailure: 'camera-unavailable',
+    };
+    expect(DraftList.safeParse({ captures: [kept, failed] }).success).toBe(true);
+    expect(DraftList.safeParse({ captures: [{ ...failed, sha256: '' }] }).success).toBe(false);
+  });
+});

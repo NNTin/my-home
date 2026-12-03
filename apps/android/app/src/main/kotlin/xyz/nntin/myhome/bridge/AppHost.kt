@@ -13,9 +13,8 @@ import xyz.nntin.myhome.BuildConfig
 class AppHost(
     private val context: Context,
     private val browser: String?,
+    private val ledger: Ledger,
 ) : BridgeHost {
-    private val ledger = Ledger(context)
-
     override fun appInfo(methods: List<String>): JSONObject {
         val network = context.checkSelfPermission(Manifest.permission.INTERNET) == PackageManager.PERMISSION_GRANTED
         val vision =
@@ -36,8 +35,8 @@ class AppHost(
             .put("vision", vision)
     }
 
-    override fun prepareCapture(): JSONObject {
-        val (id, nonce) = ledger.prepare(SystemClock.elapsedRealtime())
+    override fun prepareCapture(principal: String?): JSONObject {
+        val (id, nonce) = ledger.prepare(SystemClock.elapsedRealtime(), principal)
         return JSONObject()
             .put("operationId", id)
             .put("expiresInMs", Rules.PREPARED_MS)

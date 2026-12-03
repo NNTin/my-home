@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import xyz.nntin.myhome.BuildConfig
 import java.io.File
 
 class SessionTest {
@@ -121,6 +122,13 @@ class SessionTest {
         session.bind(context())
         assertFalse(session.clear().getBoolean("bound"))
         assertNull(session.principal())
+    }
+
+    @Test
+    fun theFlavourIsBuiltWithTheKeysOfItsEnvironment() {
+        val built = Session.keysOf(BuildConfig.ACCEPTED_CONTEXT_KEYS)
+        val expected = if (BuildConfig.ENVIRONMENT == "staging") setOf("staging-1") else emptySet()
+        assertEquals(expected, built.keys)
     }
 
     @Test

@@ -21,7 +21,7 @@ class BridgeTest {
 
             override fun appInfo(methods: List<String>) = JSONObject().put("methods", methods.size)
 
-            override fun prepareCapture(): JSONObject {
+            override fun prepareCapture(principal: String?): JSONObject {
                 prepared++
                 return JSONObject().put("operationId", "prepared")
             }
