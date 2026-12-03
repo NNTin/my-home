@@ -1,4 +1,4 @@
-import { ANDROID_LATEST_PATH } from '@my-home/shared';
+import { androidApkPath } from '@my-home/shared';
 import { useEffect, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import {
@@ -14,16 +14,18 @@ export const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1
 export function androidAppLines(
   release: Exclude<ReleaseRead, 'unavailable'>,
   installed: InstalledApp | undefined,
-): { status: string; download: string | undefined } {
+): { status: string; download: { label: string; href: string } | undefined } {
   const have = installed && `Installed: ${installed.versionName} (${installed.versionCode})`;
   if (release === 'unreadable') {
     return { status: have ?? 'Android app: its version could not be read', download: undefined };
   }
+  const offer = (label: string) => ({ label, href: androidApkPath(release) });
   const name = release.environment === 'staging' ? 'my-home Staging' : 'my-home';
   const offered = `${name} ${release.versionName}, ${megabytes(release.apk.size)}`;
-  if (!installed) return { status: `Android app: ${offered}`, download: 'Download Android APK' };
+  if (!installed)
+    return { status: `Android app: ${offered}`, download: offer('Download Android APK') };
   return installed.versionCode < release.versionCode
-    ? { status: `${have}. Newer: ${offered}`, download: 'Download the update' }
+    ? { status: `${have}. Newer: ${offered}`, download: offer('Download the update') }
     : { status: `${have}, the newest`, download: undefined };
 }
 
@@ -55,10 +57,10 @@ export function AndroidApp() {
         <SkButton
           size="compact"
           variant="secondary"
-          href={ANDROID_LATEST_PATH}
+          href={lines.download.href}
           navigation="document"
         >
-          {lines.download}
+          {lines.download.label}
         </SkButton>
       )}
       {release === 'unreadable' && (

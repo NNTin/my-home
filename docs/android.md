@@ -357,12 +357,12 @@ git tag android-staging-v0.1.0 <commit on main> && git push origin android-stagi
 
 The distribution image of a release holds the new APK and the two releases before it:
 
-| Path                                                     | Answer                                                                                                                  |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `/downloads/android/release.json`                        | the current release: environment, package, version, APK file, size and SHA-256, certificate, commit; always revalidated |
-| `/downloads/android/latest.apk`                          | 302 to the current file, on the same origin                                                                             |
-| `/downloads/android/my-home-<environment>-<version>.apk` | the APK: `application/vnd.android.package-archive`, an attachment, immutable, fetched in ranges                         |
-| anything else                                            | 404, never a page of the app                                                                                            |
+| Path                                                     | Answer                                                                                                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/downloads/android/release.json`                        | the current release: environment, package, version, APK file, size and SHA-256, certificate, commit; never kept by a cache (`no-store`) |
+| `/downloads/android/latest.apk`                          | 302 to the current file, on the same origin; never kept by a cache (`no-store`); for a link outside the page                            |
+| `/downloads/android/my-home-<environment>-<version>.apk` | the APK: `application/vnd.android.package-archive`, an attachment, immutable, fetched in ranges                                         |
+| anything else                                            | 404, never a page of the app                                                                                                            |
 
 - **The set.** The release job takes the APKs of the image tagged `<environment>-current`, adds the
   new one and keeps three (`release-set` in `tools/android/cli.mjs`). It refuses a version code
@@ -371,9 +371,11 @@ The distribution image of a release holds the new APK and the two releases befor
   certificate again. The two older APKs are for a phone without the app; Android refuses to
   install them over a newer version.
 - **Tools** (`apps/web/src/overlay/AndroidApp.tsx`) reads `release.json` and shows the
-  environment's app, its version and size with a Sakuga link to `latest.apk` that the browser
-  follows itself (`navigation="document"`), so Chrome downloads the file and Android asks to
-  install it. Inside the app it shows the installed version, and offers the download only when
+  environment's app, its version and size with a Sakuga link to the exact file that release names
+  (`androidApkPath`), which the browser follows itself (`navigation="document"`), so Chrome
+  downloads the file and Android asks to install it. The link is never `latest.apk`: what Tools
+  shows and what it delivers come from one answer, and an address that means another file after
+  each release is one a browser or its download list can remember wrongly. Inside the app it shows the installed version, and offers the download only when
   the release is newer. When the metadata cannot be read it says so and offers to read again; it
   never shows a version it did not read.
 - **Where no distribution service answers** (a pull request's preview, a local run, an

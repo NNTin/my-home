@@ -1313,9 +1313,9 @@ deployment from overwriting or removing the latest signed APK.
 The image contains the current and two previous signed APKs plus `release.json`. Versioned filenames
 are immutable while retained. `latest.apk` responds with a same-origin redirect to the exact current
 file. APK responses use `application/vnd.android.package-archive`, attachment disposition, correct
-length and range support; metadata/latest responses revalidate, versioned binaries are immutable.
+length and range support; metadata/latest responses are never stored (`no-store`), versioned binaries are immutable.
 No HTML SPA fallback is served for download paths. Build the next image from the last verified release
-set plus the new artifact, then atomically promote its digest. Tools offers only the current APK. The
+set plus the new artifact, then atomically promote its digest. Tools offers only the current APK, by the versioned filename its `release.json` names, never by `latest.apk`. The
 two previous ones are kept for a fresh install on a phone without the app and for comparison with a
 rebuild; Android refuses to install them over a newer version.
 
