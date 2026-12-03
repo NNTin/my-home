@@ -10,6 +10,7 @@ COPY apps/render/package.json apps/render/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 COPY packages/sakuga-vfx/package.json packages/sakuga-vfx/
+COPY .claude/skills/package.json .claude/skills/
 RUN corepack enable && corepack install
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
     pnpm install --frozen-lockfile --store-dir /pnpm-store --filter "@my-home/web..."

@@ -1,0 +1,12 @@
+name: The skills' dependencies
+description: >-
+  Installs what the skill scripts run with: the workspace package .claude/skills and @my-home/shared, without
+  their development dependencies.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - shell: bash
+      env:
+        HUSKY: '0'
+      run: pnpm install --frozen-lockfile --prod --filter '@my-home/skills...'

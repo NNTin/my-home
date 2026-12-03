@@ -99,14 +99,16 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `site-curl.sh <env> <path> [curl args...]`: checks once that the GitHub token is nntin-bot's, caches the site
   token per host (0600, `${XDG_RUNTIME_DIR:-$HOME/.cache}/my-home-agent-auth/`, refreshed 5 min early), never
   follows redirects, and on a 302 to auth.nntin.xyz exchanges again and retries once. Exits 22 on HTTP >= 400,
-  1 on other errors; `-L`, `-f`, `-o`, `-D` and `-w` are rejected. `SITE_CURL_VERBOSE=1` prints the status.
+  1 when the request could not be made, 2 on usage errors; `-L`, `-f`, `-o`, `-D` and `-w` are rejected.
+  `SITE_CURL_VERBOSE=1` prints the status.
   Exchange errors (401 `invalid_token`, 429 with `retry_after_seconds`, 502) end with a clear message; it never
   retries `invalid_token`.
 - `with-site-token.sh <env> -- <command...>`: exports `SITE_TOKEN`, `SITE_BASE`, `SITE_HOST` and
   `SITE_TOKEN_EXPIRES_AT` to the command only, with at least 10 min of validity left.
 - `env-status.sh [staging|production|all]`: OK, DEPLOYING, PENDING, CI_FAILED or BROKEN per environment (see
-  below). Exit 4 when one is BROKEN, 1 on a script
-  or tool error. The output names what staging runs: `main`, a tag or a dispatch.
+  below). Exit 4 when one is BROKEN; exit 1 when the check could not run (a refused or missing GitHub token,
+  unexpected `gh` output, a crash), which says nothing about an environment. The output names what staging
+  runs: `main`, a tag or a dispatch.
 - `screenshot.sh <env> [--path /?home=...] [--out file.png] [--viewport WxH] [--touch]`: waits for the canvas and the
   settled view (on other pages than `/`, such as `/catalog`, for the heading and every image and thumbnail in view), then runs any `--click <playwright selector>` and `--drag DX,DY` (pixels from
   the canvas centre, orbits the camera) in the given order, and prints the final host, status and console/page errors. It runs in the
@@ -271,8 +273,30 @@ With `S=.claude/skills/my-home-environments/scripts`:
   or why nothing was checked. `docs-only.sh <base> <head>` (or `--files`, the paths on stdin): whether a pull
   request changes documentation only, so CI skips its deploy and browser checks (`docs/deployment.md`).
 - `raise-env-issue.sh [--dry-run] [--force] <env> <summary> [details-file]`: refuses (exit 3) unless
-  `env-status.sh` reports BROKEN; then comments on the open `environment`-labelled issue titled
+  `env-status.sh`'s check reports BROKEN (a check that could not run is a refusal too); then comments on the open `environment`-labelled issue titled
   `[env] <env>: ...`, or creates one (and the label). `--force` is for a human override only.
+
+## Exit codes
+
+Every command that has moved into the typed modules answers with these codes, and only these:
+
+| Code | Meaning                                                                                                                   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- |
+| 0    | done: the thing checked is fine                                                                                           |
+| 1    | the check could not run (a crash, a missing tool, a refused token, an unexpected answer): no answer about the environment |
+| 2    | wrong arguments                                                                                                           |
+| 3    | the command declined to act                                                                                               |
+| 4    | the environment checked is broken                                                                                         |
+| 5    | what was compared differs                                                                                                 |
+| 6    | the environment changed under the check                                                                                   |
+| 7    | the edge asks for a login                                                                                                 |
+| 22   | the request answered HTTP 400 or more                                                                                     |
+| 75   | blocked or capped for now: try again later                                                                                |
+
+The table is `EXIT` in `src/exit.ts`; a test keeps the two equal. Those commands are `site-curl.sh`,
+`with-site-token.sh` (or the code of its command), `env-status.sh` and `raise-env-issue.sh`: their logic is
+TypeScript under `src/` with unit tests beside it, run by `scripts/node.sh` with the workspace package
+`.claude/skills`. The scripts need `pnpm install --frozen-lockfile --prefer-offline` first, and say so.
 
 ## Photos and photo requests
 

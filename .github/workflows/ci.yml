@@ -84,13 +84,13 @@ jobs:
         run: shellcheck -x -P SCRIPTDIR .claude/skills/*/scripts/*.sh .claude/skills/*/tests/*.sh
       - name: ImageMagick for the structure check's test
         run: command -v convert >/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends imagemagick; }
-      - run: for t in .claude/skills/*/tests/*.test.sh; do "$t"; done
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: for t in .claude/skills/*/tests/*.test.sh; do "$t"; done
       - name: The Drizzle migrations match the schema
         run: node tools/db/check-migrations.mjs
       - run: pnpm lint
@@ -647,6 +647,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
       - name: The real edge lets MCP through on staging
         env:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}

@@ -10,6 +10,7 @@
 .github
 .husky
 .claude
+!.claude/skills/package.json
 .vite
 docs
 *.md
