@@ -22,6 +22,24 @@ export const PARSING = [
   [/\$\(\s*curl\b|\bcurl\b[^#\n]*\|/, "parses curl's output"],
 ];
 
+const NEVER =
+  'agents never delete or purge a photo or a photo request, nor empty the trash: the only removal is ' +
+  'Api.remove in .claude/skills/my-home-environments/src/client/api.ts, for placements and notes';
+
+export const DELETES = /-X\s*DELETE\b|--request[\s=]+DELETE\b/;
+export const ROUTES = /\/purge\b|trash\/empty/;
+export const REMOVABLE = /\/(?:placements|notes)\//;
+
+/**
+ * @param {string} code
+ * @returns {string | null}
+ */
+export function removal(code) {
+  if (ROUTES.test(code)) return `names a purge or trash route: ${NEVER}`;
+  if (DELETES.test(code) && !REMOVABLE.test(code)) return `sends a DELETE: ${NEVER}`;
+  return null;
+}
+
 /**
  * @param {string} file
  * @param {string} text
@@ -37,6 +55,8 @@ export function problems(file, text) {
     const code = line.replace(/(^|\s)#.*$/, '$1');
     for (const [pattern, what] of PARSING)
       if (pattern.test(code)) found.push(`${file}:${index + 1}: ${what}: ${INSTEAD}`);
+    const removes = removal(code);
+    if (removes) found.push(`${file}:${index + 1}: ${removes}`);
   });
   return found;
 }

@@ -74,6 +74,32 @@ describe('the shell check', () => {
       assert.deepEqual(problems('a.sh', `${line}\n`), [], line);
   });
 
+  it('fails a shell script that deletes or purges a photo or a photo request, or empties the trash', () => {
+    for (const line of [
+      'curl -X DELETE "$base/photos/$id"',
+      'curl -XDELETE "$base/photo-requests/$id"',
+      'curl --request DELETE "$base/photos/$id"',
+      'curl --request=DELETE "$base/photos/$id"',
+      'exec "$(dirname "$0")/site-curl.sh" staging "/api/photos/$1" -X DELETE',
+      'exec "$(dirname "$0")/site-curl.sh" staging "/api/photos/$1/purge" -X POST',
+      'api "/api/homes/home/trash/empty" -X POST',
+    ]) {
+      const found = problems('a.sh', `${line}\n`);
+      assert.equal(found.length, 1, line);
+      assert.match(found[0] ?? '', /the only removal is Api\.remove in .*src\/client\/api\.ts/);
+    }
+  });
+
+  it('passes the removal of placements and notes, and an option that only names a request', () => {
+    for (const line of [
+      'uapi "$(base)/placements/${args[0]}?version=$version" -X DELETE',
+      'uapi "/api/notes/${args[0]}" -X DELETE',
+      '--request) add_query requestId "${2:?}" && shift 2 ;;',
+      '# never curl -X DELETE a photo',
+    ])
+      assert.deepEqual(problems('a.sh', `${line}\n`), [], line);
+  });
+
   it('holds the scripts of the skills and of tools/, not the shell tests', () => {
     assert.ok(HELD.test('tools/android/sign.sh'));
     assert.ok(HELD.test('.claude/skills/my-home-environments/scripts/env-status.sh'));
