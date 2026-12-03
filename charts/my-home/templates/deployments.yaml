@@ -119,6 +119,9 @@ metadata:
     app.kubernetes.io/component: render
 spec:
   replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
   progressDeadlineSeconds: {{ .Values.rollout.progressDeadlineSeconds }}
   selector:
     matchLabels:

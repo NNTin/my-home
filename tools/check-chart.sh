@@ -46,6 +46,10 @@ for environment in staging production; do
   grep -q 'policyTypes: \[Ingress, Egress\]' <<<"$policy" || fail "$environment: the network policy must hold both directions"
   grep -q 'egress: \[\]' <<<"$policy" || fail "$environment: the render pod must have no way out"
   ! grep -qE 'kind: (Namespace|HTTPRoute|Ingress)$' <<<"$stamped" || fail "$environment: chart renders infrastructure kinds"
+  awk -v RS='\n---\n' '/name: my-home-render\n/ && /kind: Deployment/' <<<"$stamped" | grep -q 'rollingUpdate: {maxSurge: 0, maxUnavailable: 1}' ||
+    fail "$environment: the render pod must be replaced, not doubled, while it rolls"
+  node tools/chart-upgrade-requests.mjs --budget-of "$chart/ci/upgrade-budget.json" "$environment" <<<"$stamped" > /dev/null ||
+    fail "$environment: an upgrade asks more of the namespace than its budget in $chart/ci/upgrade-budget.json"
 done
 ! render --set environment=development > /dev/null 2>&1 || fail 'an unknown environment rendered'
 chart_version=$(awk '$1 == "version:" { gsub(/"/, "", $2); print $2 }' "$chart/Chart.yaml")
