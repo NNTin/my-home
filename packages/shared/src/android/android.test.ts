@@ -173,3 +173,24 @@ describe('the signed context fixture Kotlin verifies too', () => {
     ).toBe(false);
   });
 });
+
+describe('a receipt lookup', () => {
+  it('is none, or committed with the receipt and what became of the resource', async () => {
+    const { CaptureReceiptLookup } = await import('./index');
+    const receipt = {
+      captureId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01',
+      photoId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01',
+      homeId: 'home',
+      environment: 'staging',
+      principalId: 'the-owner',
+      inputSha256: 'a'.repeat(64),
+      metadataSha256: 'b'.repeat(64),
+    };
+    expect(CaptureReceiptLookup.safeParse({ status: 'none' }).success).toBe(true);
+    expect(
+      CaptureReceiptLookup.safeParse({ status: 'committed', resource: 'removed', receipt }).success,
+    ).toBe(true);
+    expect(CaptureReceiptLookup.safeParse({ status: 'committed', receipt }).success).toBe(false);
+    expect(CaptureReceiptLookup.safeParse({ status: 'none', receipt }).success).toBe(false);
+  });
+});

@@ -19,13 +19,29 @@ import {
   type PlacementMounting,
   type UseState,
 } from '@my-home/shared';
+import type { PlacementCommandReceipt } from '@my-home/shared/android';
 import { and, asc, eq, isNull, like, lt } from 'drizzle-orm';
 import { conflict, notFound, refused } from '../core/errors';
-import { atomically, insertIfAbsent, lockRows, versionedWrite, writeLocked } from '../write';
+import {
+  atomically,
+  insertIfAbsent,
+  lockRows,
+  once,
+  receiptOf,
+  versionedIn,
+  versionedWrite,
+  writeLocked,
+} from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { homeStore, requireHome } from './homes';
-import { history, issuedIds, placements, type PlacementRow } from './userdata-schema';
+import {
+  history,
+  issuedIds,
+  placementCommands,
+  placements,
+  type PlacementRow,
+} from './userdata-schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ID = 64;
@@ -129,6 +145,11 @@ const roomOf = (model: HomeModel, levelId: string, position: { x: number; z: num
   const ref = roomAt(model, levelId, position);
   return ref ? model.rooms.find((r) => r.id === ref.id) : undefined;
 };
+
+export type PlacementCommand = Omit<
+  PlacementCommandReceipt,
+  'placementId' | 'version' | 'response'
+>;
 
 export function placementStore(db: Db, options: { retentionDays: number }) {
   const retentionMs = options.retentionDays * DAY_MS;
@@ -235,6 +256,37 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     for (let k = 2; ; k++) if (!taken.has(`${base} ${k}`)) return `${base} ${k}`;
   };
 
+  const commanded = (
+    command: PlacementCommand | undefined,
+    work: (tx: Tx) => Promise<Placement>,
+  ): Promise<Placement> =>
+    atomically(db, async (tx) => {
+      if (!command) return work(tx);
+      const { result } = await once(
+        tx,
+        {
+          table: placementCommands,
+          principalId: command.principalId,
+          key: command.commandId,
+          requestHash: command.requestSha256,
+          different: (_stored: PlacementCommandReceipt) =>
+            conflict(`Command "${command.commandId}" was sent with another request`, {
+              conflicts: ['command'],
+            }),
+        },
+        async (): Promise<PlacementCommandReceipt> => {
+          const placement = await work(tx);
+          return {
+            ...command,
+            placementId: placement.id,
+            version: placement.version,
+            response: placement,
+          };
+        },
+      );
+      return result.response as Placement;
+    });
+
   const store = {
     toPlacement,
 
@@ -253,7 +305,12 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return rows.map(toPlacement);
     },
 
-    async create(homeId: string, input: CreateInput, actor: HistoryActor): Promise<Placement> {
+    async create(
+      homeId: string,
+      input: CreateInput,
+      actor: HistoryActor,
+      command?: PlacementCommand,
+    ): Promise<Placement> {
       const m = await model(homeId);
       const type = furnitureType(input.typeId);
       const level = levelOf(m, input.levelId);
@@ -272,18 +329,34 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       );
       if (high.length > 0) throw tooHigh(high);
       checkOutside(m, type, level.id, input.position);
-      const row = await atomically(db, (tx) =>
-        store.insert(
-          tx,
-          homeId,
-          m,
-          { ...input, typeId: type.id, params, mounting, elevation },
-          actor,
-          'create',
-          { typeName: type.name, levelName: level.name },
+      return commanded(command, async (tx) =>
+        toPlacement(
+          await store.insert(
+            tx,
+            homeId,
+            m,
+            { ...input, typeId: type.id, params, mounting, elevation },
+            actor,
+            'create',
+            { typeName: type.name, levelName: level.name },
+          ),
         ),
       );
-      return toPlacement(row);
+    },
+
+    async command(principalId: string, commandId: string) {
+      const receipt = await receiptOf<typeof placementCommands, PlacementCommandReceipt>(
+        db,
+        placementCommands,
+        principalId,
+        commandId,
+      );
+      if (!receipt) return undefined;
+      const [row] = await db
+        .select({ removedAt: placements.removedAt })
+        .from(placements)
+        .where(rowOf(receipt.homeId, receipt.placementId));
+      return { receipt, present: row !== undefined && row.removedAt === null };
     },
 
     async insert(
@@ -340,6 +413,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       id: string,
       input: UpdateInput,
       actor: HistoryActor,
+      command?: PlacementCommand,
     ): Promise<Placement> {
       const m = await model(homeId);
       const change = (current: PlacementRow) => {
@@ -425,25 +499,27 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
           ? { same: true as const }
           : { set: next };
       };
-      const row = await versionedWrite(db, {
-        table: placements,
-        row: rowOf(homeId, id),
-        expected: input.version,
-        words: WORDS,
-        within: (tx) => requireHome(tx, homeId),
-        absent: () => notFound('Placement', id),
-        check: (current) => {
-          if (current.removedAt) {
-            throw conflict(`Placement "${id}" is in the trash: restore it first`, {
-              currentVersion: current.version,
-              conflicts: ['removed'],
-            });
-          }
-        },
-        change: (current) => change(current!),
-        record: record(homeId, id, 'update', actor),
+      return commanded(command, async (tx) => {
+        const row = await versionedIn<Db, typeof placements>(tx, {
+          table: placements,
+          row: rowOf(homeId, id),
+          expected: input.version,
+          words: WORDS,
+          within: (within) => requireHome(within, homeId),
+          absent: () => notFound('Placement', id),
+          check: (current) => {
+            if (current.removedAt) {
+              throw conflict(`Placement "${id}" is in the trash: restore it first`, {
+                currentVersion: current.version,
+                conflicts: ['removed'],
+              });
+            }
+          },
+          change: (current) => change(current!),
+          record: record(homeId, id, 'update', actor),
+        });
+        return toPlacement(row!);
       });
-      return toPlacement(row!);
     },
 
     async setRemoved(

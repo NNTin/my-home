@@ -97,6 +97,38 @@ asserts could be any text. So the api signs it:
 
 The app does not verify a context yet: that comes with the capture ledger.
 
+## Receipts: a write that is made once
+
+A phone loses answers: the upload was stored, and the response never arrived. A write the app
+repeats must not make a second photo, placement or history row. So three existing writes take an
+optional `Idempotency-Key` header, a lowercase UUID, from a signed-in principal:
+
+| Write                                     | Key                           | First answer | The same request again                 |
+| ----------------------------------------- | ----------------------------- | ------------ | -------------------------------------- |
+| `POST /api/homes/:homeId/photos`          | the capture's UUID, `meta.id` | 201          | 200 with the photo, nothing new stored |
+| `POST /api/homes/:homeId/placements`      | the command's UUID            | 201          | 200 with the stored response           |
+| `PATCH /api/homes/:homeId/placements/:id` | the command's UUID            | 200          | 200 with the stored response           |
+
+- **Another request under a used key is a `conflict`:** for a photo `conflicts` names `image`,
+  `meta` or `home`; for a placement, `command`. Nothing is written.
+- **A refused request consumes no key:** the claim is part of the same transaction as the write.
+- **A committed PATCH retried with the version it was sent with** answers the stored response, not
+  a stale-version conflict: the key is looked at before the version.
+- **What is hashed:** for a photo, the submitted image bytes (before the server re-encodes them)
+  and the exact text of the `meta` part; for a placement, the method, the route and the body in
+  its canonical form.
+- **The receipts:** `GET /api/android/ingests/:id` and `GET /api/android/placement-commands/:id`
+  answer `{ status: 'none' }`, or `committed` with the receipt and whether the resource is still
+  `present` or `removed`. A receipt belongs to its principal: another principal gets `none`, and
+  may use the same key for a write of its own. A receipt has no link to its row, so it outlives a
+  removed or purged photo or placement, and a retry under it never brings the resource back.
+- **Where it is:** `once` in the write module (`apps/api/src/write`), inside the transaction of
+  the write: it claims the key row, locks it, and either answers what is stored or runs the write
+  and stores its result. The tables are `media.photo_ingests` and `userdata.placement_commands`,
+  added by expand-only migrations.
+- The context advertises `captureIdempotency` and `placementCommandIdempotency`. A request without
+  the header behaves exactly as before.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

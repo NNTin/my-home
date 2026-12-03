@@ -1,4 +1,4 @@
-import type { SQL } from 'drizzle-orm';
+import { and, eq, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn, PgDatabase, PgQueryResultHKT, PgTable } from 'drizzle-orm/pg-core';
 import { conflict, type HttpProblem } from '../core/errors';
 
@@ -102,21 +102,79 @@ export interface VersionedWrite<D extends AnyDb, T extends Versioned> extends Ro
   change: (current: VersionedRow<T> | undefined, tx: TxOf<D>) => Change<T> | Promise<Change<T>>;
 }
 
+export async function versionedIn<D extends AnyDb, T extends Versioned>(
+  tx: TxOf<D>,
+  write: VersionedWrite<D, T>,
+): Promise<VersionedRow<T> | undefined> {
+  await write.within(tx);
+  const [current] = (await lockRows(tx, write.table, write.row)) as VersionedRow<T>[];
+  if (!current && write.absent !== 'first write') throw write.absent();
+  if (current) write.check?.(current);
+  const currentVersion = current?.version ?? 0;
+  if (write.expected !== undefined && write.expected !== currentVersion) {
+    throw conflict(
+      `Version ${write.expected} is stale: ${write.words.is} at version ${currentVersion}; reload and retry`,
+      { currentVersion, conflicts: ['version'] },
+    );
+  }
+  return writeLocked(tx, { ...write, current, change: await write.change(current, tx) });
+}
+
 export const versionedWrite = <D extends AnyDb, T extends Versioned>(
   db: D,
   write: VersionedWrite<D, T>,
-): Promise<VersionedRow<T> | undefined> =>
-  atomically(db, async (tx) => {
-    await write.within(tx);
-    const [current] = (await lockRows(tx, write.table, write.row)) as VersionedRow<T>[];
-    if (!current && write.absent !== 'first write') throw write.absent();
-    if (current) write.check?.(current);
-    const currentVersion = current?.version ?? 0;
-    if (write.expected !== undefined && write.expected !== currentVersion) {
-      throw conflict(
-        `Version ${write.expected} is stale: ${write.words.is} at version ${currentVersion}; reload and retry`,
-        { currentVersion, conflicts: ['version'] },
-      );
-    }
-    return writeLocked(tx, { ...write, current, change: await write.change(current, tx) });
-  });
+): Promise<VersionedRow<T> | undefined> => atomically(db, (tx) => versionedIn<D, T>(tx, write));
+
+type Receipts = PgTable & {
+  principalId: AnyPgColumn;
+  key: AnyPgColumn;
+  requestHash: AnyPgColumn;
+  result: AnyPgColumn;
+};
+
+export interface Claim<T extends Receipts, R> {
+  table: T;
+  principalId: string;
+  key: string;
+  requestHash: string;
+  different: (stored: R) => HttpProblem;
+}
+
+const claimed = <T extends Receipts>(table: T, principalId: string, key: string) =>
+  and(eq(table.principalId, principalId), eq(table.key, key));
+
+export async function once<X extends AnyDb, T extends Receipts, R>(
+  tx: X,
+  claim: Claim<T, R>,
+  run: () => Promise<R>,
+): Promise<{ replayed: boolean; result: R }> {
+  const { table, principalId, key, requestHash } = claim;
+  await insertIfAbsent(tx, table, { principalId, key, requestHash } as Insert<T>);
+  const [row] = (await lockRows(tx, table, claimed(table, principalId, key))) as {
+    requestHash: string;
+    result: R | null;
+  }[];
+  if (row && row.result !== null) {
+    if (row.requestHash !== requestHash) throw claim.different(row.result);
+    return { replayed: true, result: row.result };
+  }
+  const result = await run();
+  await tx
+    .update(table as PgTable)
+    .set({ requestHash, result } as Partial<Insert<PgTable>>)
+    .where(claimed(table, principalId, key));
+  return { replayed: false, result };
+}
+
+export async function receiptOf<T extends Receipts, R>(
+  db: AnyDb,
+  table: T,
+  principalId: string,
+  key: string,
+): Promise<R | undefined> {
+  const [row] = (await db
+    .select()
+    .from(table as PgTable)
+    .where(claimed(table, principalId, key))) as { result: R | null }[];
+  return row?.result ?? undefined;
+}

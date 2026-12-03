@@ -1504,14 +1504,18 @@ continues with everything that does not depend on it.
    the reconnect after a companion process kill, the edge's answer to an expired API request, the
    XR readback, the app working without a network permission, and ML Kit's timings. A failing
    capability revises this specification before the pull requests that depend on it.
-3. **Server and web contracts,** in two pull requests, both testable in CI without a device:
+3. **Server and web contracts,** in three pull requests, all testable in CI without a device:
    - **The context.** `@my-home/shared/android`'s context shapes and canonical form, the principal
      in the actor resolver, the signed context endpoint, the chart's optional key secret, and the
      document/download link mode.
-   - **The receipts.** Photo ingest and placement command receipts in the write module, the
-     roll/projection/provenance migrations, reconcile-before-retry in the save path and the
-     remaining published states. (`signed-out` in `failureOf` and the neutral sign-in probe exist
-     already.)
+   - **The receipts.** Photo ingest and placement command receipts in the write module, with their
+     lookups and capabilities.
+   - **Roll, projection and provenance.** The photo's `poseRoll`, `poseProjectionMode` and
+     `capture`, their migrations, history and readers.
+
+   Reconcile-before-retry in the save path and the `xr` and `capture` published states land with
+   their first callers, the outbox and the AR view. (`signed-out` in `failureOf` and the neutral
+   sign-in probe exist already.)
 
    **Owner:** creates the staging context-signing key secret in the infrastructure repository; its
    public key goes into the staging accepted-keys file. Until then the endpoint answers unsigned
