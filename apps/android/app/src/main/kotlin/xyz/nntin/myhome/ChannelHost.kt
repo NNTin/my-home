@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.browser.customtabs.CustomTabsCallback
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsService
@@ -11,6 +12,11 @@ import androidx.browser.customtabs.CustomTabsServiceConnection
 import androidx.browser.customtabs.CustomTabsSession
 import xyz.nntin.myhome.bridge.AppHost
 import xyz.nntin.myhome.bridge.Bridge
+import xyz.nntin.myhome.bridge.FileTransfers
+import xyz.nntin.myhome.bridge.Session
+import java.io.File
+import java.security.SecureRandom
+import java.util.UUID
 
 object ChannelHost {
     private val origin: Uri = Uri.parse(BuildConfig.ORIGIN)
@@ -32,7 +38,14 @@ object ChannelHost {
             return
         }
         val app = context.applicationContext
-        val bridge = Bridge(AppHost(app, provider))
+        val session =
+            Session(
+                BuildConfig.ENVIRONMENT,
+                Session.keysOf(BuildConfig.ACCEPTED_CONTEXT_KEYS),
+                SystemClock::elapsedRealtime,
+            ) { Bridge.hex(ByteArray(16).also { SecureRandom().nextBytes(it) }) }
+        val transfers = FileTransfers(File(app.filesDir, "transfers")) { UUID.randomUUID().toString() }
+        val bridge = Bridge(AppHost(app, provider), session, transfers)
         val made =
             object : CustomTabsServiceConnection() {
                 override fun onCustomTabsServiceConnected(
