@@ -18,6 +18,7 @@ const TABLES = [
   'issued_ids',
   'notes',
   'opening_overrides',
+  'placement_commands',
   'placements',
   'schema_migrations',
 ];
