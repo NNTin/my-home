@@ -14,6 +14,7 @@ class AppHost(
     private val context: Context,
     private val browser: String?,
     private val ledger: Ledger,
+    private val steps: () -> List<String>,
 ) : BridgeHost {
     override fun appInfo(methods: List<String>): JSONObject {
         val network = context.checkSelfPermission(Manifest.permission.INTERNET) == PackageManager.PERMISSION_GRANTED
@@ -46,6 +47,8 @@ class AppHost(
     override fun captures(): JSONObject = JSONObject().put("captures", ledger.list(SystemClock.elapsedRealtime()))
 
     override fun thermal(): JSONObject = JSONObject().put("status", thermalNow(context))
+
+    override fun log(): JSONObject = JSONObject().put("lines", JSONArray(steps()))
 
     private fun browserInfo(): Any {
         val name = browser ?: return JSONObject.NULL

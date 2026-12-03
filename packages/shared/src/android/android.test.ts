@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   AppInfo,
+  AppLog,
   CaptureAcknowledgeParams,
   CaptureFreezeParams,
   CaptureIdParams,
@@ -114,6 +115,16 @@ describe('the bridge shapes', () => {
         `intent://capture?nonce=${nonce}#Intent;scheme=myhome;package=xyz.nntin.myhome;S.browser_fallback_url=https%3A%2F%2Fexample.org;end`,
       ),
     ).toBe(false);
+  });
+
+  it("takes the app's log as lines of text, and nothing beside them", () => {
+    const log = { lines: ['+0 ms launch: app 0.4.2 (40)', '+2480 ms channel: ready'] };
+    expect(AppLog.safeParse(log).success).toBe(true);
+    expect(AppLog.safeParse({ lines: [] }).success).toBe(true);
+    expect(AppLog.safeParse({ ...log, device: 'x' }).success).toBe(false);
+    expect(AppLog.safeParse({ lines: ['x'.repeat(241)] }).success).toBe(false);
+    expect(AppLog.safeParse({ lines: [1] }).success).toBe(false);
+    expect(NATIVE_METHODS).toContain('app.log');
   });
 
   it('refuses app information and captures with a field it does not know', () => {

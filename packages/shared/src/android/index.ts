@@ -14,6 +14,7 @@ const Pixels = z.number().int().min(1).max(32_768);
 
 export const NATIVE_METHODS = [
   'app.info',
+  'app.log',
   'measure.echo',
   'operations.prepare',
   'captures.list',
@@ -110,6 +111,11 @@ export const AppInfo = z.strictObject({
     .nullable(),
 });
 export type AppInfo = z.infer<typeof AppInfo>;
+
+export const AppLog = z.strictObject({
+  lines: z.array(z.string().max(240)).max(300),
+});
+export type AppLog = z.infer<typeof AppLog>;
 
 export const EchoParams = z.strictObject({ payload: z.string().max(MAX_ENVELOPE_BYTES) });
 export const EchoResult = z.strictObject({ length: Count, sha256: Sha256 });

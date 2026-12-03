@@ -19,6 +19,8 @@ interface BridgeHost {
     fun captures(): JSONObject
 
     fun thermal(): JSONObject
+
+    fun log(): JSONObject
 }
 
 class Bridge(
@@ -60,6 +62,7 @@ class Bridge(
         val params = request.opt("params") as? JSONObject ?: invalid("params is no object")
         return when (method) {
             "app.info" -> host.appInfo(METHODS)
+            "app.log" -> host.log()
             "measure.echo" -> echo(params)
             "operations.prepare" -> prepare(params)
             "measure.captures" -> host.captures()
@@ -283,6 +286,7 @@ class Bridge(
         val METHODS =
             listOf(
                 "app.info",
+                "app.log",
                 "measure.echo",
                 "operations.prepare",
                 "captures.list",
