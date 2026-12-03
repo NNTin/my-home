@@ -211,7 +211,8 @@ stateDiagram-v2
   `persisting` one is published if its file, under either name, is the recorded one, and `failed`
   otherwise. So a photo is never lost after it was written, never published half written, and
   never recovered twice. A `failed` draft has no image, so no size and no hash; it stays in the list
-  with its reason until it is dismissed with `captures.discard`.
+  with its reason until it is dismissed with `captures.discard`, or until the shutter is pressed
+  again in the same camera session: the capture then begins anew under the same id.
 
 ## Receipts: a write that is made once
 

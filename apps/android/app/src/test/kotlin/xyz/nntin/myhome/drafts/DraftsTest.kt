@@ -235,6 +235,24 @@ class DraftsTest {
     }
 
     @Test
+    fun afterAFailedShutterTheSameCaptureIsTakenAgain() {
+        drafts.begin("owner", capture, JSONObject()).writeBytes(image.copyOfRange(0, 100))
+        drafts.failed(capture, "camera-unavailable")
+        refused("invalid-request") { drafts.begin("someone-else", capture, JSONObject()) }
+        val file = drafts.begin("owner", capture, JSONObject())
+        assertEquals("capturing", state())
+        assertEquals(null, store.rows[capture]!!.lastFailure)
+        refused("invalid-request") { drafts.begin("owner", capture, JSONObject()) }
+        file.writeBytes(image)
+        drafts.persisting(capture, image.size.toLong(), sha(image))
+        refused("invalid-request") { drafts.begin("owner", capture, JSONObject()) }
+        assertEquals("ready", drafts.published(capture).getString("state"))
+        assertArrayEquals(image.copyOfRange(0, 10), drafts.read("owner", capture, false, 0, 10))
+        refused("invalid-request") { drafts.begin("owner", capture, JSONObject()) }
+        assertEquals(1, store.rows.size)
+    }
+
+    @Test
     fun aProcessKilledBeforeTheImageArrivedLeavesAFailedCaptureAndNoFile() {
         drafts.begin("owner", capture, JSONObject()).writeBytes(image.copyOfRange(0, 100))
         val again = restarted()

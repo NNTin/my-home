@@ -58,7 +58,10 @@ class Drafts(
         meta: JSONObject,
     ): File {
         val text = metaText(meta)
-        if (store.find(captureId) != null) refuse("invalid-request", "this capture was already begun")
+        val known = store.find(captureId)
+        if (known != null && (known.principal != principal || known.state != DraftStates.FAILED)) {
+            refuse("invalid-request", "this capture was already begun")
+        }
         val pending = store.all().filter { it.state in DraftStates.holdingFiles }.sumOf { it.bytes }
         if (pending + CAPTURE_RESERVE_BYTES > MAX_PENDING_BYTES || directory.usableSpace < CAPTURE_RESERVE_BYTES) {
             refuse("storage-full", "there is no room for another capture")
