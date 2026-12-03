@@ -68,11 +68,15 @@ const PROBE_FORMAT =
   'connected %{time_connect} s, TLS %{time_appconnect} s, first byte %{time_starttransfer} s, ' +
   'ray %header{cf-ray}';
 
+const TRIED =
+  /^\* +(Trying |Connected to |connect to |Failed to connect|Host .* was resolved|IPv[46]: |Immediate connect fail|ipv[46] connect timeout)/;
+
 export function probeOrigin(origin, run = spawnSync) {
   const result = run(
     'curl',
     [
       '-sS',
+      '-v',
       '-o',
       '/dev/null',
       '--max-time',
@@ -83,7 +87,12 @@ export function probeOrigin(origin, run = spawnSync) {
     ],
     { encoding: 'utf8' },
   );
-  const said = [result.stdout, result.stderr].map((text) => (text ?? '').trim()).filter(Boolean);
+  const trace = (result.stderr ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => TRIED.test(line) || line.startsWith('curl: '))
+    .map((line) => line.replace(/^\* +/, ''));
+  const said = [(result.stdout ?? '').trim(), ...trace].filter(Boolean);
   return `curl from this machine, right after: ${said.join(' | ') || `no output (${result.error?.message ?? result.status})`}`;
 }
 

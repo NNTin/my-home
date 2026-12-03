@@ -193,9 +193,11 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
   fixed, in the app or in the check, never hidden or deferred.
   For a request the network never answered (a timeout, a reset, a failed handshake, a name that did not
   resolve), the log adds "where it stopped": the last phase the browser recorded for the request, and what
-  `curl` got from the same origin's `/api/health/live` at that moment (the edge's address, the times of the
-  name lookup, the connection, TLS and the first byte, Cloudflare's ray). If `curl` stopped too, the phase it
-  stopped in is the place to look; if `curl` was answered, the cause is in what only the browser does.
+  `curl` got from the same origin's `/api/health/live` at that moment (the addresses it tried and the one it
+  connected to, the times of the name lookup, the connection, TLS and the first byte, Cloudflare's ray). If
+  `curl` stopped too, the phase it stopped in is the place to look; if `curl` was answered, the cause is in
+  what only the browser does. `mcp.sh` prints the same addresses for a request of its own that failed. Of
+  `curl`'s verbose log only those lines are shown: the rest holds the request's headers.
 - **A check counts only when the api and the page both run the commit.** The api states its commit in
   `/api/health/live`, the web image in `/commit.txt` (both from the chart's `appVersion`). The two deployments
   roll one after the other, so for a while after `deploy` has seen the api's commit the page of the build

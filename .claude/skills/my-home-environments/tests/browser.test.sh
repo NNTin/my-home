@@ -157,9 +157,19 @@ await check('which failures count as never answered, and what the probe says whe
   assert.equal(calls[0][0], 'curl');
   assert.equal(calls[0].at(-1), 'https://site.test/api/health/live');
   assert.ok(calls[0].includes('--max-time'));
+  assert.ok(calls[0].includes('-v'));
+  const verbose = [
+    '* Host site.test:443 was resolved.',
+    '* IPv4: 192.0.2.1, 192.0.2.2',
+    '*   Trying 192.0.2.1:443...',
+    '> GET /api/health/live HTTP/2',
+    '> authorization: Bearer never-shown',
+    'curl: (28) Connection timed out after 15002 milliseconds',
+  ].join('\n');
   assert.equal(
-    probeOrigin('https://site.test', () => ({ stdout: 'edge , HTTP 000', stderr: 'curl: (28) SSL connection timeout' })),
-    'curl from this machine, right after: edge , HTTP 000 | curl: (28) SSL connection timeout',
+    probeOrigin('https://site.test', () => ({ stdout: 'edge , HTTP 000', stderr: verbose })),
+    'curl from this machine, right after: edge , HTTP 000 | Host site.test:443 was resolved. | IPv4: 192.0.2.1, 192.0.2.2 | ' +
+      'Trying 192.0.2.1:443... | curl: (28) Connection timed out after 15002 milliseconds',
   );
   assert.equal(
     probeOrigin('https://site.test', () => ({ stdout: '', stderr: '', error: new Error('spawn curl ENOENT') })),
