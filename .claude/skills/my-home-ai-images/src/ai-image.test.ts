@@ -25,6 +25,7 @@ import { captureIo } from '../../my-home-environments/src/testing';
 import { accountLimits, codexExec, codexVersion, lock, newId } from './client/codex';
 import { aiImage, type AiDeps } from './commands/ai-image';
 import { accountReset, limitMessage, resetFromMessage } from './limits';
+import { moveFile } from './files';
 import { fill, templateBody } from './prompts';
 import { Refused, refuseText } from './rules';
 
@@ -772,6 +773,27 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       meta.subjects[0]?.id,
     ]).toEqual(['perspective', ['front', 'right', 'top'], ['reference', 'reference'], 'cabinet']);
     expect(s.attempts.at(-1)).toMatchObject({ skill: 'perspectives' });
+  });
+});
+
+describe('moveFile', () => {
+  it('copies and removes when the rename crosses filesystems (EXDEV), as mv did', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'move-'));
+    const from = path.join(dir, 'a.png');
+    const to = path.join(dir, 'b.png');
+    writeFileSync(from, 'png');
+    await moveFile(from, to, async () => {
+      throw Object.assign(new Error('cross-device link not permitted'), { code: 'EXDEV' });
+    });
+    expect([read(to), existsSync(from)]).toEqual(['png', false]);
+  });
+
+  it('passes any other error on', async () => {
+    await expect(
+      moveFile('/x', '/y', async () => {
+        throw Object.assign(new Error('denied'), { code: 'EACCES' });
+      }),
+    ).rejects.toThrow('denied');
   });
 });
 

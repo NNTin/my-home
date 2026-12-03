@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -50,6 +50,7 @@ import {
   type Lock,
   type Exec,
 } from '../client/codex';
+import { moveFile } from '../files';
 import { fill, operatorRequest, readTemplate, viewList } from '../prompts';
 import {
   AI_ID,
@@ -818,7 +819,15 @@ async function generate(
 
     const kept = await mkdtemp(path.join(env.TMPDIR || tmpdir(), 'my-home-ai-images.'));
     const base = path.join(kept, `${kind}-${stamp(state.deps.now())}`);
-    await rename(made, `${base}.png`);
+    try {
+      await moveFile(made, `${base}.png`);
+    } catch (error) {
+      await state.recordAttempt(kind, 'error');
+      await rm(kept, { recursive: true, force: true });
+      throw new CheckError(
+        `the image Codex made could not be moved out of ${made}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
     await dropCodexCopy();
     const images = { tool: state.deps.tool, env };
     const size = await sizeOf(images, `${base}.png`);
@@ -864,7 +873,7 @@ async function generate(
     await writeFile(`${base}.json`, JSON.stringify(meta, null, 2));
     if (renderMeta) {
       await writeFile(`${base}.render.json`, JSON.stringify(renderMeta));
-      await rename(renderPng, `${base}.render.png`);
+      await moveFile(renderPng, `${base}.render.png`);
     }
     const id = await state.uploadSaved(base);
     if (!id) {
