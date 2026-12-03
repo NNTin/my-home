@@ -55,12 +55,13 @@ mcp_curl=${MCP_CURL:-curl}
 key_cache="$SITE_AUTH_CACHE_DIR/$SITE_HOST.mcp-key.json"
 MCP_BODY=$(mktemp)
 MCP_HEADERS=$(mktemp)
+MCP_TRACE=$(mktemp)
 revoke_on_exit=0
 cleanup() {
   if [[ $revoke_on_exit == 1 ]]; then
     revoke_key || warn "could not revoke the key of this check on $SITE_HOST: it expires within the hour"
   fi
-  rm -f "$MCP_BODY" "$MCP_HEADERS"
+  rm -f "$MCP_BODY" "$MCP_HEADERS" "$MCP_TRACE"
 }
 trap cleanup EXIT
 MCP_STATUS=''
@@ -99,14 +100,19 @@ mcp_key() {
 
 mcp_request() {
   local method=$1 key=$2 body=${3:-}
-  local args=(-sS --max-time "${SITE_CURL_MAX_TIME:-60}" -o "$MCP_BODY" -D "$MCP_HEADERS" -w '%{http_code}' -X "$method")
+  local args=(-sS -v --max-time "${SITE_CURL_MAX_TIME:-60}" -o "$MCP_BODY" -D "$MCP_HEADERS" -w '%{http_code}' -X "$method")
   [[ -z $body ]] || args+=(-H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d "$body")
   : >"$MCP_HEADERS"
   if [[ -n $key ]]; then
-    MCP_STATUS=$("$mcp_curl" "${args[@]}" -H @<(auth_header "$key") "$SITE_BASE/api/mcp") || return 1
+    MCP_STATUS=$("$mcp_curl" "${args[@]}" -H @<(auth_header "$key") "$SITE_BASE/api/mcp" 2>"$MCP_TRACE") || unanswered
   else
-    MCP_STATUS=$("$mcp_curl" "${args[@]}" "$SITE_BASE/api/mcp") || return 1
+    MCP_STATUS=$("$mcp_curl" "${args[@]}" "$SITE_BASE/api/mcp" 2>"$MCP_TRACE") || unanswered
   fi
+}
+
+unanswered() {
+  grep -E '^(curl: |\* +(Trying |Connected to |connect to |Failed to connect|Host .* was resolved|IPv[46]: |Immediate connect fail|ipv[46] connect timeout))' "$MCP_TRACE" >&2 || true
+  return 1
 }
 
 header() {

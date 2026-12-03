@@ -12,7 +12,8 @@ import { pathToFileURL } from 'node:url';
 
 const dir = process.env.SCRIPTS_DIR;
 const lib = pathToFileURL(path.join(dir, 'browser.mjs')).href;
-const { browserErrors, watched, siteScript, BROWSER_CHECK } = await import(lib);
+const { browserErrors, watched, siteScript, probeOrigin, reachedInBrowser, neverAnswered, BROWSER_CHECK, PROBES } =
+  await import(lib);
 let passed = 0;
 const check = async (name, run) => {
   await run();
@@ -104,6 +105,76 @@ await check('a request that got no answer for a long time is named when the chec
     '      still unanswered  GET https://site.test/assets/wood.webp, 61 s | page https://site.test/?quality=fast',
   );
   assert.equal(lines.length, 2);
+});
+
+await check('a request the network never answered is reported with where it stopped: the browser\'s last phase and a probe of the same origin', () => {
+  process.env.SITE_TOKEN = 'secret-token-123';
+  const asked = [];
+  const watch = browserErrors(
+    () => 0,
+    (origin) => (asked.push(origin), 'curl from this machine, right after: edge 192.0.2.1 secret-token-123'),
+  );
+  const page = fakePage('about:blank');
+  watch.watchPage(page);
+  const timedOut = (url, timing) =>
+    Object.assign(failedRequest(url, 'net::ERR_TIMED_OUT'), { timing: () => timing });
+  page.emit(
+    'requestfailed',
+    timedOut('https://site.test/catalog', {
+      domainLookupStart: 0, domainLookupEnd: 3.2, connectStart: 3.2, secureConnectionStart: 21.6,
+      connectEnd: -1, requestStart: -1, responseStart: -1,
+    }),
+  );
+  page.emit('requestfailed', failedRequest('https://site.test/api/homes', 'net::ERR_FAILED'));
+  page.emit('requestfailed', failedRequest('https://site.test/assets/a.webp', 'net::ERR_ABORTED'));
+  for (let i = 0; i < PROBES + 2; i++) page.emit('requestfailed', timedOut(`https://site.test/assets/${i}.js`));
+  assert.deepEqual(asked, Array(PROBES).fill('https://site.test'));
+  const lines = [];
+  watch.report((line) => lines.push(line));
+  const where = lines.filter((line) => line.startsWith('      where it stopped  '));
+  assert.equal(where.length, PROBES);
+  assert.equal(
+    where[0],
+    '      where it stopped  https://site.test/catalog: the browser got as far as: the TLS handshake started, 22 ms in; ' +
+      'curl from this machine, right after: edge 192.0.2.1 [redacted]',
+  );
+  assert.match(where[1], /assets\/0\.js: the browser recorded no phase of this request; curl/);
+  delete process.env.SITE_TOKEN;
+});
+
+await check('which failures count as never answered, and what the probe says when curl fails or cannot start', () => {
+  for (const failure of ['net::ERR_TIMED_OUT', 'net::ERR_CONNECTION_RESET', 'net::ERR_NAME_NOT_RESOLVED', 'net::ERR_SSL_PROTOCOL_ERROR', 'net::ERR_QUIC_PROTOCOL_ERROR'])
+    assert.equal(neverAnswered(failure), true, failure);
+  for (const failure of ['net::ERR_ABORTED', 'net::ERR_FAILED', 'net::ERR_BLOCKED_BY_CLIENT', 'failed'])
+    assert.equal(neverAnswered(failure), false, failure);
+  assert.equal(reachedInBrowser(undefined), 'the browser recorded no phase of this request');
+  const calls = [];
+  const answered = probeOrigin('https://site.test', (command, args) => {
+    calls.push([command, ...args]);
+    return { stdout: 'edge 192.0.2.1, HTTP 200', stderr: '' };
+  });
+  assert.equal(answered, 'curl from this machine, right after: edge 192.0.2.1, HTTP 200');
+  assert.equal(calls[0][0], 'curl');
+  assert.equal(calls[0].at(-1), 'https://site.test/api/health/live');
+  assert.ok(calls[0].includes('--max-time'));
+  assert.ok(calls[0].includes('-v'));
+  const verbose = [
+    '* Host site.test:443 was resolved.',
+    '* IPv4: 192.0.2.1, 192.0.2.2',
+    '*   Trying 192.0.2.1:443...',
+    '> GET /api/health/live HTTP/2',
+    '> authorization: Bearer never-shown',
+    'curl: (28) Connection timed out after 15002 milliseconds',
+  ].join('\n');
+  assert.equal(
+    probeOrigin('https://site.test', () => ({ stdout: 'edge , HTTP 000', stderr: verbose })),
+    'curl from this machine, right after: edge , HTTP 000 | Host site.test:443 was resolved. | IPv4: 192.0.2.1, 192.0.2.2 | ' +
+      'Trying 192.0.2.1:443... | curl: (28) Connection timed out after 15002 milliseconds',
+  );
+  assert.equal(
+    probeOrigin('https://site.test', () => ({ stdout: '', stderr: '', error: new Error('spawn curl ENOENT') })),
+    'curl from this machine, right after: no output (spawn curl ENOENT)',
+  );
 });
 
 await check('only the failure status a check answered itself, for that url, is not an error', () => {

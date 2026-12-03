@@ -46,6 +46,12 @@ while (($#)); do
   esac
 done
 echo "$method ${key:-none}" >>"$STUB_DIR/mcp-calls"
+if [[ ${STUB_NETWORK:-up} == down ]]; then
+  printf '%s\n' '* Host home-staging.nntin.xyz:443 was resolved.' '* IPv4: 192.0.2.1, 192.0.2.2' '*   Trying 192.0.2.1:443...' \
+    '> POST /api/mcp HTTP/2' '> authorization: Bearer mhk_key_shown_by_verbose' \
+    'curl: (28) Connection timed out after 60002 milliseconds' >&2
+  exit 28
+fi
 answer() {
   printf 'HTTP/2 %s\r\n%s\r\n\r\n' "$1" "$2" >"$headers"
   printf '%s' "$3" >"$out"
@@ -264,6 +270,12 @@ check 'and names the exception' grep -q 'its exception is not in place' "$work/e
 fresh
 STUB_KEYS=off run production tools
 check 'where no key can be made, it says that MCP may be off' grep -q 'is MCP on there' "$work/err"
+
+STUB_NETWORK=down run staging check --golden "$work/golden.json"
+check 'a request the network never answered fails the check' test "$code" -ne 0
+check 'and says which addresses it tried' grep -q 'Trying 192.0.2.1:443' "$work/err"
+check 'and what curl said' grep -q 'curl: (28) Connection timed out' "$work/err"
+check 'and nothing else of the verbose log, which holds the key' bash -c "! grep -q 'mhk_key_shown_by_verbose\|authorization' '$work/err' '$work/out'"
 
 run staging
 check 'no command is a usage error' test "$code" -eq 2
