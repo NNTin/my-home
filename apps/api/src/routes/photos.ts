@@ -124,6 +124,13 @@ export const photoRoutes =
             issues,
           );
         }
+        const { capture, poseProjectionMode } = meta.data;
+        if (capture && capture.captureId !== meta.data.id) {
+          throw refused('invalid', 'capture.captureId and meta.id are the same capture UUID');
+        }
+        if (poseProjectionMode === 'capture' && !capture?.xr) {
+          throw refused('invalid', 'Only a capture with XR evidence has a captured projection');
+        }
         const { homeId } = request.params;
         const idempotency = idempotencyOf(request.headers, config);
         if (!idempotency) {

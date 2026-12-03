@@ -128,6 +128,14 @@ optional `Idempotency-Key` header, a lowercase UUID, from a signed-in principal:
   added by expand-only migrations.
 - The context advertises `captureIdempotency` and `placementCommandIdempotency`. A request without
   the header behaves exactly as before.
+- A keyed placement write that was committed is answered from its receipt before anything is
+  validated, as a photo upload is: a replay does not depend on what the catalogue or the home
+  have become since.
+- Receipts are kept for good. A retention sweep comes with the outbox, which knows when a receipt
+  is no longer asked for.
+
+The context also advertises `photoCaptureMetadata` and `photoRollProjection`: an upload may carry
+the photo's roll, projection mode and provenance ([photos.md](photos.md#roll-projection-and-provenance)).
 
 ## The build
 

@@ -17,16 +17,27 @@ export interface CameraBasis {
   up: Vec3;
 }
 
-export function cameraBasis(pose: Pick<PhotoPose, 'yaw' | 'pitch'>): CameraBasis {
+export function cameraBasis(pose: Pick<PhotoPose, 'yaw' | 'pitch'>, roll = 0): CameraBasis {
   const f = poseDirection(pose);
-  const right: Vec3 = [Math.cos(pose.yaw), 0, -Math.sin(pose.yaw)];
+  const level: Vec3 = [Math.cos(pose.yaw), 0, -Math.sin(pose.yaw)];
   const forward: Vec3 = [f.x, f.y, f.z];
-  const up: Vec3 = [
-    right[1] * forward[2] - right[2] * forward[1],
-    right[2] * forward[0] - right[0] * forward[2],
-    right[0] * forward[1] - right[1] * forward[0],
+  const upright: Vec3 = [
+    level[1] * forward[2] - level[2] * forward[1],
+    level[2] * forward[0] - level[0] * forward[2],
+    level[0] * forward[1] - level[1] * forward[0],
   ];
-  return { forward, right, up };
+  if (roll === 0) return { forward, right: level, up: upright };
+  const [cos, sin] = [Math.cos(roll), Math.sin(roll)];
+  const turned = (a: Vec3, b: Vec3, ka: number, kb: number): Vec3 => [
+    a[0] * ka + b[0] * kb,
+    a[1] * ka + b[1] * kb,
+    a[2] * ka + b[2] * kb,
+  ];
+  return {
+    forward,
+    right: turned(level, upright, cos, sin),
+    up: turned(level, upright, -sin, cos),
+  };
 }
 
 export function frustumCorners(
@@ -34,8 +45,9 @@ export function frustumCorners(
   fovH: number,
   aspect: number,
   distance: number,
+  roll = 0,
 ): Vec3[] {
-  const { forward, right, up } = cameraBasis(pose);
+  const { forward, right, up } = cameraBasis(pose, roll);
   const halfWidth = Math.tan(fovH / 2) * distance;
   const halfHeight = halfWidth / aspect;
   const { x, y, z } = pose.position;

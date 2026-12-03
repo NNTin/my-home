@@ -372,7 +372,13 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const [draftPose, setDraftPose] = useState<PhotoPose>();
   const viewed = viewedPhoto && (draftPose ? { ...viewedPhoto, pose: draftPose } : viewedPhoto);
   const viewKey =
-    viewed && JSON.stringify({ pose: viewed.pose, fovH: fovHOf(viewed), aspect: aspectOf(viewed) });
+    viewed &&
+    JSON.stringify({
+      pose: viewed.pose,
+      roll: viewed.poseRoll,
+      fovH: fovHOf(viewed),
+      aspect: aspectOf(viewed),
+    });
   const viewpoint = useMemo(
     () => (viewKey === undefined ? undefined : (JSON.parse(viewKey) as Viewpoint)),
     [viewKey],
@@ -395,7 +401,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       .map((p) => ({
         id: p.id,
         position: [p.pose.position.x, p.pose.position.y, p.pose.position.z],
-        corners: frustumCorners(p.pose, fovHOf(p), aspectOf(p), VIEW_CONE_LENGTH),
+        corners: frustumCorners(p.pose, fovHOf(p), aspectOf(p), VIEW_CONE_LENGTH, p.poseRoll),
         selected: p.id === photoId,
         measured: p.sensors?.source === 'sensor',
       }));

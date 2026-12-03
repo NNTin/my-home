@@ -1529,7 +1529,8 @@ continues with everything that does not depend on it.
 6. **On-device vision.** The `vision` methods and schemas, the stream with its outlines and
    selection in the control surface, the analysis of stills and imported photos, the allow-list and
    the suggestions in the review sheet, and the tests of § 9a.
-7. **AR.** The lazy `ar` view, alignment, tracking/reset handling, both experiences, AR photography,
+7. **AR.** The lazy `ar` view, alignment, tracking/reset handling, both experiences, AR photography
+   with the overlay that draws a photo by its captured projection,
    the analysis and placement suggestion of an AR photo, and AR Save through receipts, with
    web/API/APK rollback tests.
 

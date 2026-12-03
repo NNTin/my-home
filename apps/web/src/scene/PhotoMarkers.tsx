@@ -150,6 +150,7 @@ export function RequestGhosts({ ghosts }: { ghosts: RequestGhostView[] }) {
 
 export interface Viewpoint {
   pose: PhotoPose;
+  roll: number;
   fovH: number;
   aspect: number;
 }
@@ -172,7 +173,7 @@ export function ViewpointRig({ viewpoint, rose }: { viewpoint: Viewpoint; rose?:
     const camera = state.camera as PerspectiveCamera;
     const { pose } = viewpoint;
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
-    camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
+    camera.rotation.set(pose.pitch, pose.yaw, viewpoint.roll, 'YXZ');
     if (rose) turnRose(rose, pose.yaw);
     const fov =
       (matchingVerticalFov(viewpoint.fovH, viewpoint.aspect, state.size.width / state.size.height) *

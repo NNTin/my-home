@@ -13,7 +13,7 @@ import { canonicalJson } from '@my-home/shared/android';
 import type { FastifyRequest } from 'fastify';
 import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
-import { fails } from '../core/errors';
+import { conflict, fails } from '../core/errors';
 import { idempotencyOf, sha256 } from '../core/idempotency';
 import type { Db } from '../db/types';
 import { placementStore, type PlacementCommand } from '../db/placements';
@@ -34,7 +34,7 @@ export const placementRoutes =
       method: 'POST' | 'PATCH',
       homeId: string,
       route: string,
-    ): Promise<{ command: PlacementCommand; replayed: boolean } | undefined> => {
+    ): Promise<{ command: PlacementCommand; stored: Placement | undefined } | undefined> => {
       const idempotency = idempotencyOf(request.headers, config);
       if (!idempotency) return undefined;
       const command: PlacementCommand = {
@@ -47,7 +47,12 @@ export const placementRoutes =
         homeId,
       };
       const held = await store.command(idempotency.principalId, idempotency.key);
-      return { command, replayed: held !== undefined };
+      if (held && held.receipt.requestSha256 !== command.requestSha256) {
+        throw conflict(`Command "${command.commandId}" was sent with another request`, {
+          conflicts: ['command'],
+        });
+      }
+      return { command, stored: held && Placement.parse(held.receipt.response) };
     };
 
     app.get(
@@ -89,13 +94,14 @@ export const placementRoutes =
           homeId,
           `/api/homes/${homeId}/placements`,
         );
+        if (commanded?.stored) return reply.code(200).send(commanded.stored);
         const placement = await store.create(
           homeId,
           request.body,
           resolveActor(request.headers, config),
           commanded?.command,
         );
-        return reply.code(commanded?.replayed ? 200 : 201).send(placement);
+        return reply.code(201).send(placement);
       },
     );
 
@@ -119,6 +125,7 @@ export const placementRoutes =
         const { homeId, id } = request.params;
         const route = `/api/homes/${homeId}/placements/${id}`;
         const commanded = await commandOf(request, 'PATCH', homeId, route);
+        if (commanded?.stored) return commanded.stored;
         return store.update(
           homeId,
           id,

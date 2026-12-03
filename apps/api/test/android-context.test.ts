@@ -108,7 +108,12 @@ describe('GET /api/android/context, without a signing key', () => {
     const body = AndroidContext.parse(res.json());
     expect(body.keyId).toBeUndefined();
     expect(body.signature).toBeUndefined();
-    expect(body.capabilities).toEqual({ captureIdempotency: 1, placementCommandIdempotency: 1 });
+    expect(body.capabilities).toEqual({
+      captureIdempotency: 1,
+      photoCaptureMetadata: 1,
+      photoRollProjection: 1,
+      placementCommandIdempotency: 1,
+    });
     await ctx.app.close();
   });
 });

@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { conflict } from '../src/core/errors';
 import { photoIngests, photos } from '../src/db/media-schema';
+import { homes } from '../src/db/schema';
 import { seedHomes } from '../src/db/seed';
 import { history, placementCommands } from '../src/db/userdata-schema';
 import { atomically, once } from '../src/write';
@@ -208,6 +209,16 @@ describe('idempotent writes of the Android app', () => {
       const unkeyed = await request('PATCH', `${url}/${placed.id}`, owner, patch);
       expect(unkeyed.statusCode).toBe(409);
       expect(await ctx.database.db.select().from(history)).toHaveLength(2);
+    });
+
+    it('answers a committed command from its receipt alone, whatever became of what it validated', async () => {
+      const first = await request('POST', url, headers, bed);
+      await ctx.database.db.delete(homes);
+      const again = await request('POST', url, headers, bed);
+      expect(again.statusCode, again.body).toBe(200);
+      expect(again.json()).toEqual(first.json());
+      const changed = await request('POST', url, headers, { ...bed, typeId: 'furniture.no-such' });
+      expect(changed.json()).toMatchObject({ kind: 'conflict', conflicts: ['command'] });
     });
 
     it('does not consume the key of a refused request', async () => {

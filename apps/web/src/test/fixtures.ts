@@ -53,6 +53,9 @@ export const testPlacement = (overrides: Partial<Placement> = {}): Placement => 
 export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
   id: 'photo-1',
   homeId: 'mock-home',
+  poseRoll: 0,
+  poseProjectionMode: 'symmetric',
+  capture: null,
   levelId: 'souterrain',
   pose: { position: { x: 0.5, y: 0.4, z: 0 }, yaw: 0, pitch: 0, fovH: 1.2 },
   capturedRoomId: 'souterrain-hallway',

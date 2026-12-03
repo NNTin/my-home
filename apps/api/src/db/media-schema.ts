@@ -1,4 +1,4 @@
-import type { PhotoPose, PhotoSensors } from '@my-home/shared';
+import type { PhotoCapture, PhotoPose, PhotoSensors, PoseProjectionMode } from '@my-home/shared';
 import { isNotNull } from 'drizzle-orm';
 import {
   bigint,
@@ -65,6 +65,12 @@ export const photos = media.table(
     thumbnailByteSize: integer('thumbnail_byte_size').notNull(),
     sha256: text('sha256').notNull(),
     sensors: jsonb('sensors').$type<PhotoSensors>(),
+    poseRoll: doublePrecision('pose_roll').notNull().default(0),
+    poseProjectionMode: text('pose_projection_mode')
+      .$type<PoseProjectionMode>()
+      .notNull()
+      .default('symmetric'),
+    capture: jsonb('capture').$type<PhotoCapture>(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     deletedAt: timestamptz('deleted_at'),
@@ -146,6 +152,10 @@ export const photoPoseChanges = media.table(
     at: timestamptz('at').notNull().defaultNow(),
     before: jsonb('before').$type<PhotoPose>().notNull(),
     after: jsonb('after').$type<PhotoPose>().notNull(),
+    rollBefore: doublePrecision('roll_before'),
+    rollAfter: doublePrecision('roll_after'),
+    projectionBefore: text('projection_before').$type<PoseProjectionMode>(),
+    projectionAfter: text('projection_after').$type<PoseProjectionMode>(),
     reason: text('reason'),
     undoesId: text('undoes_id'),
   },

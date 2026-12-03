@@ -1,3 +1,4 @@
+import { Euler, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   cameraBasis,
@@ -80,5 +81,36 @@ describe('field of view', () => {
     expect(headingDegrees(Math.PI / 2)).toBe(270);
     expect(headingDegrees(Math.PI)).toBe(180);
     expect(headingDegrees(-0.001)).toBe(0);
+  });
+});
+
+describe("a photo's roll", () => {
+  const corner = (v: readonly number[]) => v.map((n) => Math.round(n * 1e6) / 1e6 + 0);
+
+  it('turns the camera about its line of sight as Three.js does for the Euler order YXZ', () => {
+    for (const [yaw, pitch, roll] of [
+      [0, 0, 0.4],
+      [1.1, -0.3, -0.7],
+      [-2, 0.9, 2.5],
+      [0.5, Math.PI / 2 - 1e-3, 1],
+    ] as const) {
+      const three = new Matrix4().makeRotationFromEuler(new Euler(pitch, yaw, roll, 'YXZ'));
+      const axis = (x: number, y: number, z: number) =>
+        corner(new Vector3(x, y, z).applyMatrix4(three).toArray());
+      const basis = cameraBasis({ yaw, pitch }, roll);
+      expect(corner(basis.right)).toEqual(axis(1, 0, 0));
+      expect(corner(basis.up)).toEqual(axis(0, 1, 0));
+      expect(corner(basis.forward)).toEqual(axis(0, 0, -1));
+    }
+  });
+
+  it('turns the corners of the view with it, and leaves a photo without roll as it was', () => {
+    const pose = { position: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0 };
+    expect(frustumCorners(pose, Math.PI / 2, 1, 1, 0)).toEqual(
+      frustumCorners(pose, Math.PI / 2, 1, 1),
+    );
+    const quarter = frustumCorners(pose, Math.PI / 2, 1, 1, Math.PI / 2).map(corner);
+    const upright = frustumCorners(pose, Math.PI / 2, 1, 1).map(corner);
+    expect(quarter).toEqual([upright[3], upright[0], upright[1], upright[2]]);
   });
 });
