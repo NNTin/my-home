@@ -1,0 +1,291 @@
+// @ts-check
+
+/**
+ * @param {string} text
+ * @param {RegExp} pattern
+ * @param {number} after
+ * @returns {string[]}
+ */
+export function windows(text, pattern, after) {
+  const lines = text.split('\n');
+  /** @type {Set<number>} */
+  const picked = new Set();
+  lines.forEach((line, index) => {
+    if (!pattern.test(line)) return;
+    for (let i = index; i <= Math.min(index + after, lines.length - 1); i++) picked.add(i);
+  });
+  return [...picked].sort((a, b) => a - b).map((index) => lines[index] ?? '');
+}
+
+/**
+ * @param {readonly string[]} lines
+ * @param {RegExp} pattern
+ */
+export function count(lines, pattern) {
+  return lines.filter((line) => pattern.test(line)).length;
+}
+
+/** @param {string} text */
+export function documents(text) {
+  return text.split('\n---\n');
+}
+
+/** @param {string} text */
+const lines = (text) => text.split('\n');
+
+/**
+ * @param {string} text
+ * @param {string} name
+ * @param {RegExp} value
+ * @param {number} [after]
+ */
+const near = (text, name, value, after = 1) =>
+  windows(text, new RegExp(`name: ${name}`), after).some((line) => value.test(line));
+
+/**
+ * @param {string} text
+ * @param {string} name
+ * @param {RegExp} value
+ */
+const everyApiPod = (text, name, value) =>
+  count(windows(text, new RegExp(`name: ${name}`), 1), value) ===
+  count(lines(text), /name: AGENT_USERNAMES/);
+
+/** @typedef {[string, () => boolean]} Check */
+
+/**
+ * @param {readonly Check[]} checks
+ * @returns {string | null}
+ */
+export function firstFailure(checks) {
+  for (const [message, passes] of checks) if (!passes()) return message;
+  return null;
+}
+
+/**
+ * @param {string} rendered
+ * @returns {Check[]}
+ */
+export function defaultChecks(rendered) {
+  return [
+    [
+      'api image is not pinned by digest',
+      () => rendered.includes('image: "ghcr.io/nntin/my-home-api@sha256:1111'),
+    ],
+    [
+      'web image is not pinned by digest',
+      () => rendered.includes('image: "ghcr.io/nntin/my-home-web@sha256:2222'),
+    ],
+    ['release hook missing', () => rendered.includes('helm.sh/hook: pre-install,pre-upgrade')],
+    [
+      'production hook must run the release job',
+      () => rendered.includes('command: [node, dist/release.js]'),
+    ],
+    [
+      'production must sync only home.json',
+      () => near(rendered, 'HOME_FILES', /value: "home\.json"$/),
+    ],
+    ['reset allowed by default', () => !rendered.includes('ALLOW_DATABASE_RESET')],
+    ['production resets public', () => !rendered.includes('RESET_PUBLIC')],
+    ['api migrates on start', () => near(rendered, 'MIGRATE_ON_START', /"false"/)],
+    ['agent usernames not rendered', () => near(rendered, 'AGENT_USERNAMES', /"nntin-bot"/)],
+    [
+      'api liveness must use /api/health/live',
+      () =>
+        windows(rendered, /livenessProbe:/, 1).some((line) => line.includes('/api/health/live')),
+    ],
+    [
+      'api readiness must use /api/health',
+      () =>
+        windows(rendered, /readinessProbe:/, 1).some((line) => line.includes('path: /api/health,')),
+    ],
+    [
+      'the Android principal header is not the username by default',
+      () => near(rendered, 'ANDROID_PRINCIPAL_HEADER', /value: "username"/),
+    ],
+    [
+      'an api pod must start without the Android context key',
+      () =>
+        count(windows(rendered, /name: ANDROID_CONTEXT_SIGNING_KEY/, 5), /optional: true/) ===
+        count(lines(rendered), /name: AGENT_USERNAMES/),
+    ],
+    [
+      'the Android context key is written into the chart',
+      () => !near(rendered, 'ANDROID_CONTEXT_SIGNING_KEY', /value:/, 2),
+    ],
+    [
+      'a chart without an environment sets MCP',
+      () =>
+        !/name: (MCP_ENABLED|MCP_APP_ENABLED|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL)/.test(
+          rendered,
+        ),
+    ],
+    [
+      'a chart without an environment runs the render service',
+      () => !rendered.includes('my-home-render'),
+    ],
+  ];
+}
+
+/** @type {Record<string, string>} */
+export const ORIGINS = {
+  staging: 'https://home-staging.nntin.xyz',
+  production: 'https://home.nntin.xyz',
+};
+
+/**
+ * @param {string} environment
+ * @param {string} stamped
+ * @returns {Check[]}
+ */
+export function environmentChecks(environment, stamped) {
+  const origin = ORIGINS[environment] ?? '';
+  const policy = documents(stamped)
+    .filter((document) => document.includes('kind: NetworkPolicy'))
+    .join('\n');
+  const render = documents(stamped)
+    .filter(
+      (document) =>
+        document.includes('name: my-home-render\n') && document.includes('kind: Deployment'),
+    )
+    .join('\n');
+  return [
+    [
+      `${environment}: every api pod must state its environment`,
+      () => everyApiPod(stamped, 'ENVIRONMENT_NAME', new RegExp(`value: "${environment}"`)),
+    ],
+    [
+      `${environment}: public origin is not ${origin}`,
+      () => everyApiPod(stamped, 'PUBLIC_ORIGIN', new RegExp(`value: "${origin}"`)),
+    ],
+    [
+      `${environment}: MCP_ENABLED is not true`,
+      () => everyApiPod(stamped, 'MCP_ENABLED', /value: "true"/),
+    ],
+    [
+      `${environment}: MCP_APP_ENABLED is not true`,
+      () => everyApiPod(stamped, 'MCP_APP_ENABLED', /value: "true"/),
+    ],
+    [
+      `${environment}: render image is not pinned by digest`,
+      () => stamped.includes('image: "ghcr.io/nntin/my-home-render@sha256:3333'),
+    ],
+    [
+      `${environment}: every api pod must know the render service`,
+      () => everyApiPod(stamped, 'RENDER_URL', /value: "http:\/\/my-home-render:3100"/),
+    ],
+    [
+      `${environment}: the render service needs its one network policy`,
+      () => count(lines(stamped), /^kind: NetworkPolicy/) === 1,
+    ],
+    [
+      `${environment}: the network policy must select the render pod`,
+      () => policy.includes('app.kubernetes.io/component: render'),
+    ],
+    [
+      `${environment}: the network policy must hold both directions`,
+      () => policy.includes('policyTypes: [Ingress, Egress]'),
+    ],
+    [`${environment}: the render pod must have no way out`, () => policy.includes('egress: []')],
+    [
+      `${environment}: chart renders infrastructure kinds`,
+      () => !/kind: (Namespace|HTTPRoute|Ingress)$/m.test(stamped),
+    ],
+    [
+      `${environment}: the render pod must be replaced, not doubled, while it rolls`,
+      () => render.includes('rollingUpdate: {maxSurge: 0, maxUnavailable: 1}'),
+    ],
+  ];
+}
+
+/** @param {string} chartYaml */
+export function chartVersion(chartYaml) {
+  const line = lines(chartYaml).find((entry) => entry.trim().split(/\s+/)[0] === 'version:');
+  return (line?.trim().split(/\s+/)[1] ?? '').replace(/"/g, '');
+}
+
+/**
+ * @param {string} rendered
+ * @param {string} version
+ * @returns {Check[]}
+ */
+export function releaseChecks(rendered, version) {
+  return [
+    [
+      'every pod that states the commit must state the chart version as APP_RELEASE',
+      () =>
+        count(
+          windows(rendered, /name: APP_RELEASE/, 1),
+          new RegExp(`value: "${version.replace(/[.+]/g, '\\$&')}"`),
+        ) === count(lines(rendered), /name: APP_COMMIT/),
+    ],
+  ];
+}
+
+/**
+ * @param {string} staging
+ * @param {string} rendered
+ * @returns {Check[]}
+ */
+export function stagingChecks(staging, rendered) {
+  return [
+    [
+      'staging hook must run the release job',
+      () => staging.includes('command: [node, dist/release.js]'),
+    ],
+    ['staging reset not allowed', () => near(staging, 'ALLOW_DATABASE_RESET', /"true"/)],
+    ['staging does not reset public', () => near(staging, 'RESET_PUBLIC', /"true"/)],
+    ['staging must sync only home.json', () => near(staging, 'HOME_FILES', /value: "home\.json"$/)],
+    ['staging must purge mock-home', () => near(staging, 'PURGE_HOMES', /value: "mock-home"$/)],
+    ['production purges a home', () => !rendered.includes('PURGE_HOMES')],
+  ];
+}
+
+/**
+ * @param {string} custom
+ * @param {string} rendered
+ * @returns {Check[]}
+ */
+export function customChecks(custom, rendered) {
+  return [
+    ['homes.files not rendered', () => near(custom, 'HOME_FILES', /value: "other-home\.json"$/)],
+    [
+      'chart renders infrastructure kinds',
+      () => !/kind: (NetworkPolicy|Namespace|HTTPRoute|Ingress)/.test(rendered),
+    ],
+  ];
+}
+
+/**
+ * @param {string} served
+ * @returns {Check[]}
+ */
+export function distributionChecks(served) {
+  return [
+    [
+      'distribution image is not pinned by digest',
+      () => served.includes('image: "ghcr.io/nntin/my-home-android-distribution@sha256:4444'),
+    ],
+    [
+      'distribution does not state its environment',
+      () => served.includes('my-home/environment: "staging"'),
+    ],
+    [
+      'distribution root filesystem is writable',
+      () => served.includes('readOnlyRootFilesystem: true'),
+    ],
+  ];
+}
+
+/**
+ * @param {string} served
+ * @returns {Check[]}
+ */
+export function distributionKindChecks(served) {
+  return [
+    [
+      'distribution chart renders infrastructure kinds',
+      () => !/kind: (Namespace|HTTPRoute|Ingress|Secret)$/m.test(served),
+    ],
+  ];
+}
