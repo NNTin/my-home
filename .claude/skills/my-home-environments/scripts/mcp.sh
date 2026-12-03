@@ -113,6 +113,7 @@ mcp_request() {
 unanswered() {
   grep -E '^(curl: |\* +(Trying |Connected to |connect to |Failed to connect|Host .* was resolved|IPv[46]: |Immediate connect fail|ipv[46] connect timeout))' "$MCP_TRACE" >&2 || true
   echo "this machine's Cloudflare location: ${SITE_EDGE_LOCATION:-not known}" >&2
+  echo "when the cause is GitHub's or Cloudflare's (their status pages, the runner's region, this location): name it, wait or run the job again, and build no workaround" >&2
   return 1
 }
 

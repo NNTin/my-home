@@ -13,6 +13,8 @@ export const BROWSER_CHECK = 'no console, page or request errors in the browser'
 const SHOWN = 20;
 export const TEACHES =
   'a deployment shows no browser error: find the root cause of each and fix it in the app, or in the check if the check is wrong; never hide or defer one';
+export const OUTSIDE =
+  "when the cause is GitHub's or Cloudflare's (their status pages, the runner's region, this location): name it, wait or run the job again, and build no workaround";
 const ANSWERED_FAILURE = /^Failed to load resource: the server responded with a status of \d+/;
 
 export function playwright() {
@@ -181,6 +183,7 @@ export function browserErrors(now = () => Date.now(), probe = probeOrigin) {
     const location = process.env.SITE_EDGE_LOCATION ?? 'not known';
     for (const line of stopped)
       log(`      where it stopped  ${line} | this machine's Cloudflare location: ${location}`);
+    if (stopped.length > 0) log(`      ${OUTSIDE}`);
     const waiting = unanswered();
     for (const line of waiting.slice(0, SHOWN)) log(`      still unanswered  ${line}`);
     if (waiting.length > SHOWN) log(`      … and ${waiting.length - SHOWN} more unanswered`);
