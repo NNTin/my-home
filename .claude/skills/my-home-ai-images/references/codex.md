@@ -83,7 +83,7 @@ minimum can be set again from the stored images once there are more.
   script therefore checks the shape (within 3 %), not the size, of a cleanup and a geometry image, and that a
   texture is square.
 - Every image is **redrawn**, also where nothing was to change: edges sit near the photo's, not on them. That is
-  why nothing is measured on a generated image.
+  why a point taken from a generated image is located again on the photo it came from.
 - The file is a PNG with C2PA metadata that marks it as generated.
 
 ## A room in three images

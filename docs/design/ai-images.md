@@ -259,8 +259,8 @@ flowchart TD
   CL --> CLE[cleanup]
   TX --> TEX[texture<br/>square, tileable]
   GEO & PER & CLE & TEX --> CHK{A size or position<br/>is needed?}
-  CHK -->|yes| REQ[photo request<br/>photo-requests.sh:<br/>measure on a real photo]
-  CHK -->|no| USE[use the approved image]
+  CHK -->|yes, no photo shows it| REQ[photo request<br/>photo-requests.sh:<br/>measure on a real photo]
+  CHK -->|no, or a photo shows it| USE[use the approved image]
 ```
 
 ### 5.1 Geometry
@@ -282,8 +282,9 @@ flowchart TD
   `params.views`), the object alone on a neutral background, orthographic-looking, without inventing parts the
   photos do not suggest. Phase 0 changed this from one image per view: a sheet is one Codex call instead of
   four, and its views agree with each other.
-- **Use:** identify the object's parts, proportions and construction for a catalogue type. Dimensions come from
-  real photos with a scale reference ([measuring.md](../../.claude/skills/my-home-photo-modelling/references/measuring.md)).
+- **Use:** identify the object's parts, proportions and construction for a catalogue type. Sizes may be read from
+  the sheet, but its unseen sides are guesses (§ 7). A real photo with a scale reference is preferred and checks
+  every size the photos show ([measuring.md](../../.claude/skills/my-home-photo-modelling/references/measuring.md)).
 
 ### 5.3 Cleanup
 
@@ -343,8 +344,9 @@ flowchart LR
   that shows other buildings or the street.
 - **Refusals:** the script refuses a request whose prompt asks about the location, the exterior beyond the garden
   and patio, or people. Codex refusals are recorded as `refused`.
-- **No measuring from a generated image:** sizes and positions come from real photos (§ 5.1 for how a geometry
-  image helps). Provenance in `home.json` and the seed names the real photo ids and, as an aid, the `ai-` ids.
+- **Generated images may be measured from:** they refine an image, help understand an object, and give sizes and
+  positions. They may show things that are not there, so a point found on one is located on its photo (§ 5.1).
+  Provenance in `home.json` and the seed names the real photo ids and, as an aid, the `ai-` ids.
 - **Citation:** issues, pull requests and reports cite `ai-` and photo ids only; no image, thumbnail, base64 or link.
 
 ## 8. Environments and copying
@@ -441,7 +443,7 @@ Five images, one per skill and a second cleanup, on 2026-12-01 with Codex CLI 0.
 - Every first attempt was usable. A call takes about a minute.
 - A result keeps the source's aspect ratio at about 1.5 megapixels, so the checks compare the shape, not the
   size, and the structure check of § 5.3 must scale the source first.
-- Every image is redrawn as a whole: edges land near the photo's, not on them. § 7's rule against measuring stands.
+- Every image is redrawn as a whole: edges land near the photo's, not on them. § 7's caveat stands.
 - Codex writes the image under its own home, not into the working directory, and cannot run a shell here.
 - The plan's limits can be read without a model call, but their percentages do not say how many images are left.
 - Not seen: a usage limit, and so the exact error of `codex exec --json` for one.
