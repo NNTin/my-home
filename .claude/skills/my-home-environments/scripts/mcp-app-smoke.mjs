@@ -106,10 +106,10 @@ const measure = async (page, data, mimeType = 'image/png') => {
   };
   try {
     const { result, ms } = await capture({});
-    const [image, text] = result.content ?? [];
+    const [text, image] = result.content ?? [];
     const stated = result.structuredContent?.images?.[0] ?? {};
     check(
-      'capture_top_down answers a PNG, then its JSON',
+      'capture_top_down answers what the plan shows, then the PNG',
       result.isError !== true &&
         image?.type === 'image' &&
         image.mimeType === 'image/png' &&
@@ -133,9 +133,9 @@ const measure = async (page, data, mimeType = 'image/png') => {
     );
     check('it is not empty: its pixels vary', drawn.spread > 0.5, drawn.spread.toFixed(2));
     const again = await capture({});
-    check('the same call draws the same bytes', again.result.content?.[0]?.data === image.data);
+    check('the same call draws the same bytes', again.result.content?.[1]?.data === image.data);
     const plain = await capture({ labels: false });
-    const unlabelled = await measure(page, plain.result.content[0].data);
+    const unlabelled = await measure(page, plain.result.content[1].data);
     check(
       'the room names and areas are written in: a font is there',
       drawn.dark - unlabelled.dark > 500,
@@ -165,8 +165,13 @@ const measure = async (page, data, mimeType = 'image/png') => {
       const drawn = [];
       for (const image of images) drawn.push(await measure(page, image.data, image.mimeType));
       const stated = result.structuredContent?.images ?? [];
+      const said = result.content.filter((c) => c.type === 'text').map((c) => c.text);
       const sized =
         images.length === stated.length &&
+        result.content.map((c) => c.type).join() ===
+          stated.flatMap(() => ['text', 'image']).join() &&
+        said.join('|') === stated.map((one) => one.label).join('|') &&
+        JSON.stringify(result.structuredContent).length < 4000 &&
         images.every((image) => image.mimeType === 'image/jpeg') &&
         drawn.every(
           (one, index) => one.width === stated[index].width && one.height === stated[index].height,
@@ -447,10 +452,10 @@ for (const device of DEVICES) {
       name: 'capture_top_down',
       arguments: { roomId: app.room.id, width: 512 },
     });
-    const [image, text] = result.content ?? [];
+    const [text, image] = result.content ?? [];
     const stated = result.structuredContent?.images?.[0] ?? {};
     check(
-      'a capture answers in the shape a client shows: image content with data and a type, then text',
+      'a capture answers in the shape a model and a client take: what the picture shows as text, then the image',
       result.isError !== true &&
         result.content?.length === 2 &&
         image?.type === 'image' &&
@@ -458,6 +463,7 @@ for (const device of DEVICES) {
         image.data.length > 1000 &&
         image.mimeType === stated.mimeType &&
         text?.type === 'text' &&
+        text.text === stated.label &&
         result._meta?.['my-home/pictures']?.[0]?.data === image.data &&
         !JSON.stringify(result.structuredContent).includes(image.data.slice(0, 60)),
       `${(result.content ?? []).map((c) => `${c.type}${c.mimeType ? ` ${c.mimeType}` : ''}`).join(', ')}`,

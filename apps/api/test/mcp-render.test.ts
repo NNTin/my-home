@@ -47,15 +47,25 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
     const result = await call(name, args);
     expect(result.isError, result.content[0]?.text).toBeUndefined();
     const answer = CapturedViews.parse(result.structuredContent);
-    expect(result.content.map((c) => c.type)).toEqual([
-      ...answer.images.map(() => 'image'),
-      'text',
-    ]);
-    expect(JSON.parse(result.content.at(-1)!.text)).toEqual(result.structuredContent);
-    for (const picture of result.content.slice(0, -1)) {
-      expect(picture.mimeType).toBe('image/jpeg');
-      expect(Buffer.from(picture.data!, 'base64').subarray(0, 2).toString('hex')).toBe('ffd8');
-    }
+    expect(result.content.map((c) => c.type)).toEqual(
+      answer.images.flatMap(() => ['text', 'image']),
+    );
+    answer.images.forEach((stated, index) => {
+      const [said, picture] = result.content.slice(index * 2, index * 2 + 2);
+      expect(said).toEqual({ type: 'text', text: stated.label });
+      expect(Object.keys(picture!).sort()).toEqual(['data', 'mimeType', 'type']);
+      expect(picture!.mimeType).toBe('image/jpeg');
+      expect(Buffer.from(picture!.data!, 'base64').subarray(0, 2).toString('hex')).toBe('ffd8');
+    });
+    expect(JSON.stringify(result.structuredContent)).not.toContain(
+      result.content[1]!.data!.slice(0, 40),
+    );
+    expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2000);
+    expect(
+      (result as unknown as { _meta: Record<string, { data: string }[]> })._meta[
+        'my-home/pictures'
+      ]!.map((picture) => picture.data),
+    ).toEqual(result.content.filter((c) => c.type === 'image').map((c) => c.data));
     return { answer, result, shots: asked.at(-1)!.shots };
   };
 
@@ -196,6 +206,16 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
         view: { kind: 'angle', index, count: 4 },
       })),
     );
+    expect(four.result.content.map((c) => c.text ?? c.type)).toEqual([
+      'The Souterrain apartment, angle 1 of 4',
+      'image',
+      'The Souterrain apartment, angle 2 of 4',
+      'image',
+      'The Souterrain apartment, angle 3 of 4',
+      'image',
+      'The Souterrain apartment, angle 4 of 4',
+      'image',
+    ]);
     expect(four.answer.images.map((i) => [i.index, i.label])).toEqual([
       [0, 'The Souterrain apartment, angle 1 of 4'],
       [1, 'The Souterrain apartment, angle 2 of 4'],
@@ -241,7 +261,8 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
     expect(asked[0]!.shots).toEqual([
       { width: 1024, height: 768, view: { kind: 'top', roomId: KITCHEN } },
     ]);
-    expect(result.content.map((c) => c.type)).toEqual(['image', 'text']);
+    expect(result.content.map((c) => c.type)).toEqual(['text', 'image']);
+    expect(result.content[0]!.text).toBe('The Kitchen in 3D from above');
     expect(result.structuredContent).toMatchObject({
       room: { id: KITCHEN, name: 'Kitchen' },
       images: [
@@ -259,7 +280,7 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
     const big = Buffer.from(await jpeg(1024, 768, true), 'base64');
     expect(big.length).toBeGreaterThan(MAX_IMAGE_BYTES);
     const { result } = await views('capture_current_view', { width: 1024 });
-    const sent = Buffer.from(result.content[0]!.data!, 'base64');
+    const sent = Buffer.from(result.content[1]!.data!, 'base64');
     expect(sent.length).toBeLessThan(big.length);
     expect((await sharp(sent).metadata()).width).toBe(1024);
   });

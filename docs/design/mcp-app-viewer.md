@@ -625,7 +625,9 @@ All four need `home:read`, are visible to the model, carry no UI resource, and c
 | `capture_multiple_angles` | the render service  | `homeId?`, `roomId?`, `angles?` (2 to 4, default 4)                                      | One per angle, 640 × 480. The apartment or the room from its corners, clockwise seen from above, each with the walls towards that camera lowered.                                                                      |
 | `capture_selected_object` | the render service  | `homeId?`, `useId`, `width?` (default 768)                                               | One, 4:3. A close-up of one piece (furniture, a fixture, a window or a door), framed as `?focus=<useId>` frames it in the web app.                                                                                     |
 
-- **The answer:** the images as MCP `image` content, then the usual JSON as text. `structuredContent` holds no
+- **The answer:** for each image in turn a line of text that says what it shows, then the image as MCP
+  `image` content, and no JSON text beside them (a refinement after the owner's trial: with the images first
+  and one JSON text last, ChatGPT's model had the details and not the pictures). `structuredContent` holds no
   image data: the level, and per image its index, a label, the type, the size in pixels and how it was taken.
   For a 3D image that is the camera. For the plan it is the metres per pixel and the plan rectangle the
   picture covers, so the assistant can find a position that `list_furniture` gave it in the picture.

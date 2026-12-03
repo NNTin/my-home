@@ -100,10 +100,11 @@ async function pictures(
   labels: string[],
 ): Promise<{ images: ToolImage[]; listed: z.input<typeof CapturedViews>['images'] }> {
   const images: ToolImage[] = [];
-  for (const one of captured) {
+  for (const [index, one] of captured.entries()) {
     images.push({
       data: await jpegWithin(Buffer.from(one.data, 'base64'), MAX_IMAGE_BYTES),
       mimeType: 'image/jpeg',
+      label: labels[index]!,
     });
   }
   return {
@@ -268,6 +269,7 @@ export const captureTopDownOrRender = defineTool({
     if (style !== 'render') {
       const drawing = await context.reader.planDrawing(homeId, { roomId, labels, width });
       const image = await rasterize(planSvg(drawing));
+      const label = `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`;
       return new Pictured(
         {
           level: drawing.level,
@@ -275,7 +277,7 @@ export const captureTopDownOrRender = defineTool({
           images: [
             {
               index: 0,
-              label: `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`,
+              label,
               mimeType: image.mimeType,
               width: image.width,
               height: image.height,
@@ -288,7 +290,7 @@ export const captureTopDownOrRender = defineTool({
             },
           ],
         },
-        [image],
+        [{ ...image, label }],
       );
     }
     const scene = await context.reader.viewerScene(homeId);

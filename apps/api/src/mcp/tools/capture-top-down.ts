@@ -37,6 +37,7 @@ export const captureTopDown = defineTool({
   async run({ reader }, { homeId, roomId, labels, width }) {
     const drawing = await reader.planDrawing(homeId, { roomId, labels, width });
     const image = await rasterize(planSvg(drawing));
+    const label = `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`;
     return new Pictured(
       {
         level: drawing.level,
@@ -44,7 +45,7 @@ export const captureTopDown = defineTool({
         images: [
           {
             index: 0,
-            label: `Plan of the ${drawing.room?.name ?? drawing.level.name} from above`,
+            label,
             mimeType: image.mimeType,
             width: image.width,
             height: image.height,
@@ -57,7 +58,7 @@ export const captureTopDown = defineTool({
           },
         ],
       },
-      [image],
+      [{ ...image, label }],
     );
   },
 });
