@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 const dir = process.env.SCRIPTS_DIR;
 const lib = pathToFileURL(path.join(dir, 'browser.mjs')).href;
-const { browserErrors, watched, siteScript, probeOrigin, reachedInBrowser, neverAnswered, BROWSER_CHECK, PROBES } =
+const { browserErrors, watched, siteScript, probeOrigin, reachedInBrowser, neverAnswered, BROWSER_CHECK, OUTSIDE, PROBES } =
   await import(lib);
 let passed = 0;
 const check = async (name, run) => {
@@ -148,7 +148,9 @@ await check('a request the network never answered is reported with where it stop
   other.emit('requestfailed', timedOut('https://site.test/catalog'));
   const said = [];
   unknown.report((line) => said.push(line));
-  assert.match(said.at(-1), /this machine's Cloudflare location: not known$/);
+  assert.match(said.at(-2), /this machine's Cloudflare location: not known$/);
+  assert.equal(said.at(-1), `      ${OUTSIDE}`);
+  assert.match(OUTSIDE, /GitHub's or Cloudflare's .* name it, wait or run the job again, and build no workaround$/);
 });
 
 await check('which failures count as never answered, and what the probe says when curl fails or cannot start', () => {
