@@ -10,6 +10,7 @@ import { SkToggle } from '../hud/SkToggle';
 import { EffectsSwitch } from './QualityControl';
 import { stageStatusText, type StageStatus } from './StageTools';
 import { hint, useBindings } from '../keys/bindings';
+import { AndroidApp } from './AndroidApp';
 import { ConnectAiButton } from './ConnectAi';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { ToolsHelp } from './ToolsHelp';
@@ -132,6 +133,7 @@ export function ToolsMenu({
           Measure a distance{hint('measure')}
         </SkButton>
       )}
+      <AndroidApp />
       <fieldset className="tools-diagnostics">
         <legend>Diagnostics</legend>
         <SkToggle

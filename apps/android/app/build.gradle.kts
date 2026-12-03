@@ -15,6 +15,9 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCode.get()
         versionName = releaseVersionName.get()
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
         buildConfigField("int", "BRIDGE_PROTOCOL", bridgeProtocol.toString())
         buildConfigField("String", "MLKIT_DETECTOR", "\"${libs.versions.mlkit.detection.get()}\"")
         buildConfigField("String", "MLKIT_LABELER", "\"${libs.versions.mlkit.labeling.get()}\"")

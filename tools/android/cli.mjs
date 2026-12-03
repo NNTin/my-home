@@ -1,13 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   apkProblems,
   fingerprintOf,
   flavourTask,
   keyFiles,
+  latestRedirect,
   loadApps,
   MIN_SDK,
   plan,
+  releaseSet,
   secretsIn,
   stampedValues,
   statements,
@@ -93,6 +96,60 @@ const commands = {
       2,
     )}\n`;
   },
+};
+
+const sha256Of = (file) => run('sha256sum', [file]).split(' ')[0];
+
+const writeSet = (out, kept, fileOf) => {
+  const downloads = path.join(out, 'downloads', 'android');
+  mkdirSync(downloads, { recursive: true });
+  for (const release of kept) {
+    const from = fileOf(release);
+    if (sha256Of(from) !== release.apkSha256)
+      throw new Error(`${release.apk.path} is not the file its release names`);
+    copyFileSync(from, path.join(downloads, release.apk.path));
+  }
+  writeFileSync(path.join(downloads, 'release.json'), `${JSON.stringify(kept[0], null, 2)}\n`);
+  writeFileSync(path.join(downloads, 'releases.json'), `${JSON.stringify(kept, null, 2)}\n`);
+  writeFileSync(path.join(out, 'latest.conf'), latestRedirect(kept[0]));
+  return kept
+    .map((release) => `${release.apk.path} ${release.versionName} (${release.versionCode})\n`)
+    .join('');
+};
+
+commands['release-set'] = ([current, previous, out]) => {
+  const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+  const released = read(path.join(current, 'release.json'));
+  const listed = path.join(previous, 'releases.json');
+  const before = existsSync(listed) ? read(listed) : [];
+  const kept = releaseSet(released, before);
+  return writeSet(out, kept, (release) =>
+    path.join(release === released ? current : previous, release.apk.path),
+  );
+};
+
+commands['rehearsal-set'] = ([environment, out]) => {
+  const app = appOf(environment);
+  const work = path.join(out, '..', `rehearsal-${environment}`);
+  mkdirSync(work, { recursive: true });
+  const make = (versionName, versionCode) => {
+    const file = path.join(work, `my-home-${environment}-${versionName}.apk`);
+    writeFileSync(file, `not an app: a file to serve, ${environment} ${versionName}\n`.repeat(64));
+    return {
+      environment,
+      applicationId: app.applicationId,
+      versionCode,
+      versionName,
+      apk: { path: path.basename(file), size: readFileSync(file).length },
+      apkSha256: sha256Of(file),
+      certificateSha256: app.certificateSha256,
+      minSdk: MIN_SDK,
+      bridgeProtocol: { min: 1, max: 1 },
+      commit: '0'.repeat(40),
+    };
+  };
+  const kept = releaseSet(make('0.0.4', 4), [make('0.0.3', 3), make('0.0.1', 1), make('0.0.2', 2)]);
+  return writeSet(out, kept, (release) => path.join(work, release.apk.path));
 };
 
 const [name, ...args] = process.argv.slice(2);

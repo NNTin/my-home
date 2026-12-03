@@ -145,6 +145,8 @@ jobs:
         environment: ${{ fromJSON(needs.plan.outputs.environments) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: A set of files to serve in place of released APKs
+        run: node tools/android/cli.mjs rehearsal-set "${{ matrix.environment }}" apps/android/distribution/release-set
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -243,6 +245,29 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Use the runner's JDK 21
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: my-home-${{ needs.plan.outputs.environment }}-${{ needs.plan.outputs.version-name }}
+          path: ${{ runner.temp }}/signed
+      - name: The new APK with the two releases before it
+        run: |
+          set -euo pipefail
+          previous="$RUNNER_TEMP/previous"
+          mkdir -p "$previous"
+          if docker pull "$IMAGE:$ENVIRONMENT-current"; then
+            held=$(docker create "$IMAGE:$ENVIRONMENT-current")
+            docker cp "$held:/srv/downloads/android/." "$previous" || echo "the image before this one held no APK"
+            docker rm "$held" > /dev/null
+          else
+            echo "no $ENVIRONMENT-current image yet: this is the first release with APKs"
+          fi
+          node tools/android/cli.mjs release-set "$RUNNER_TEMP/signed" "$previous" apps/android/distribution/release-set
+          tools=$(bash tools/android/install-build-tools.sh "$RUNNER_TEMP/build-tools")
+          for apk in apps/android/distribution/release-set/downloads/android/*.apk; do
+            node tools/android/cli.mjs check-certificate "$apk" "$tools/apksigner" "$ENVIRONMENT"
+          done
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -260,7 +285,9 @@ jobs:
           file: apps/android/distribution/Dockerfile
           build-args: ENVIRONMENT=${{ needs.plan.outputs.environment }}
           push: true
-          tags: ${{ env.IMAGE }}:${{ needs.plan.outputs.environment }}-${{ needs.plan.outputs.version-name }}
+          tags: |
+            ${{ env.IMAGE }}:${{ needs.plan.outputs.environment }}-${{ needs.plan.outputs.version-name }}
+            ${{ env.IMAGE }}:${{ needs.plan.outputs.environment }}-current
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}

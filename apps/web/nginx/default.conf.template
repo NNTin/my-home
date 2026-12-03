@@ -65,6 +65,18 @@ server {
         try_files /index.html =404;
     }
 
+    # The Android downloads are the distribution service's: the edge sends /downloads/android/ there
+    # (docs/android.md). Where it does not yet, this says so, and no download path is ever the app's page.
+    location = /downloads/android/release.json {
+        default_type application/json;
+        add_header Cache-Control "no-store";
+        return 200 '{"status":"unavailable"}';
+    }
+
+    location /downloads/ {
+        return 404;
+    }
+
     # SPA fallback; index.html is always revalidated.
     location / {
         add_header Cache-Control "no-cache";
