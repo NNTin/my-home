@@ -97,8 +97,6 @@ check "grid needs an existing image" fails "$scripts/grid.sh" "$work/missing.web
 check "overlay-shots needs photo ids" fails "$scripts/overlay-shots.sh" staging
 check "overlay-shots rejects a bad viewport" fails "$scripts/overlay-shots.sh" staging --viewport big abc
 check "overlay-shots rejects an opacity out of range" fails "$scripts/overlay-shots.sh" staging --opacity 2 abc
-missing=$(MY_HOME_PLAYWRIGHT_DIR="$work/none" "$scripts/overlay-shots.sh" staging abc 2>&1 || true)
-check "overlay-shots explains a missing Playwright" has "$missing" "screenshot.sh --check"
 
 check "tools.sh without a command prints its usage" fails "$scripts/tools.sh"
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 tools_dir=${MY_HOME_PHOTO_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/my-home-photo-tools}
 venv=${MY_HOME_PHOTO_TOOLS:-$tools_dir/venv-cv}
-playwright_dir=${MY_HOME_PLAYWRIGHT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright}
+playwright_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 
 usage_text() {
   cat <<'USAGE'
@@ -10,7 +10,7 @@ tools.sh check | install
 
 check: reports the tools this skill uses and exits 1 when a required one is missing. Required: jq, python3,
   ImageMagick (convert, identify) and a TrueType font for grid labels. Optional: node with
-  my-home-environments' Playwright (overlay-shots.sh), and a numpy + OpenCV venv (line detection, PnP) in
+  the workspace's Playwright (overlay-shots.sh), and a numpy + OpenCV venv (line detection, PnP) in
   MY_HOME_PHOTO_TOOLS (default ~/.cache/my-home-photo-tools/venv-cv).
 install: creates that venv user-wide, outside the repository, without sudo. The NUC's python3 has no pip or
   ensurepip, so it bootstraps pip with get-pip.py. Heavy steps run in ao-heavy. Idempotent.
@@ -56,7 +56,7 @@ check() {
     printf 'ok        %-10s %s (playwright %s)\n' playwright "$playwright_dir" \
       "$(jq -r .version "$playwright_dir/node_modules/playwright/package.json")"
   else
-    printf 'optional  playwright not installed: my-home-environments/scripts/screenshot.sh --check\n'
+    printf 'optional  playwright not installed: pnpm install --filter @my-home/skills..., then my-home-environments/scripts/screenshot.sh --check\n'
   fi
   if [[ -x $venv/bin/python ]] && "$venv/bin/python" -I -c 'import numpy, cv2' 2>/dev/null; then
     printf 'ok        %-10s %s (%s)\n' opencv "$venv" \

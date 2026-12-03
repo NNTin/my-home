@@ -177,8 +177,8 @@ async function compare(deps: VisualDiffDeps, dirs: readonly string[], io: Io) {
       throw new CheckError(`${view}.png is missing in ${a} or ${b}`);
     return pair;
   });
-  const dir = await ensurePlaywright(deps);
-  const env = { ...deps.env, MY_HOME_PLAYWRIGHT_DIR: dir };
+  await ensurePlaywright(deps);
+  const env = { ...deps.env };
   const [program = 'node', ...args] = heavy(
     ['node', path.join(deps.scripts, 'visual-diff.mjs'), JSON.stringify(pairs)],
     env,

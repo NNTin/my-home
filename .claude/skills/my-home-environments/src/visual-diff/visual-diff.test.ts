@@ -39,12 +39,6 @@ function world(commits: string[] = ['abc', 'abc'], env: Record<string, string> =
     commit: commits[Math.min(reads++, commits.length - 1)],
   }));
   const spawned: { command: string; args: readonly string[]; env: NodeJS.ProcessEnv }[] = [];
-  const playwright = mkdtempSync(path.join(tmpdir(), 'playwright-'));
-  mkdirSync(path.join(playwright, 'node_modules/playwright'), { recursive: true });
-  writeFileSync(
-    path.join(playwright, 'node_modules/playwright/package.json'),
-    '{"version":"1.65.1"}',
-  );
   const deps: VisualDiffDeps = {
     connect: site.connect,
     spawn: async (command, args, childEnv) => {
@@ -53,10 +47,10 @@ function world(commits: string[] = ['abc', 'abc'], env: Record<string, string> =
     },
     spawnToFile,
     warn: () => {},
+    resolve: () => import.meta.filename,
     env: {
       ...process.env,
       STUB_DIR: scripts,
-      MY_HOME_PLAYWRIGHT_DIR: playwright,
       PATH: process.env.PATH,
       ...env,
     },

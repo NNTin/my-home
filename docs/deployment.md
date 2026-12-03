@@ -183,6 +183,13 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
 | `visual-diff` | `visual-diff.sh staging shoot`, twice, and `compare` | every view is byte-identical in both shoots (`orbit-180`, a drag view, may differ)                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only.
+- **Playwright is a dependency of the workspace package `@my-home/skills`**, pinned in `pnpm-lock.yaml`
+  (Dependabot raises its updates); a version change is a lockfile change only. A browser shard gets it from the
+  `pnpm install` of the `skills` action, and caches Chromium (`~/.cache/ms-playwright`) with `actions/cache`, keyed
+  on the runner's OS and the installed Playwright version: a hit downloads no browser, a miss downloads it once
+  and saves it. Agents use the same package after `pnpm install`. A missing package or browser stops
+  `screenshot.sh --check` with one line. The one external call left is `playwright install-deps chromium` (apt),
+  which runs only when the headless launch fails.
 - **A deployment shows no browser error.** Every browser check launches Chromium through the skill's
   `scripts/browser.mjs`, which watches every page of every context: a console error, a page error (an uncaught
   exception or an unhandled rejection) or a failed request fails the check, on a phone and on a desktop, and the

@@ -1,6 +1,5 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import path from 'node:path';
 import { recordCheck } from './parts.mjs';
 
 export const LAUNCH_ARGS = [
@@ -18,7 +17,7 @@ export const OUTSIDE =
 const ANSWERED_FAILURE = /^Failed to load resource: the server responded with a status of \d+/;
 
 export function playwright() {
-  const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
+  const require = createRequire(import.meta.url);
   return require('playwright');
 }
 
@@ -227,7 +226,7 @@ export async function launch(options = {}) {
 }
 
 export function playwrightVersion() {
-  const require = createRequire(path.join(process.env.MY_HOME_PLAYWRIGHT_DIR, 'package.json'));
+  const require = createRequire(import.meta.url);
   return require('playwright/package.json').version;
 }
 

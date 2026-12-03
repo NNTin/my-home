@@ -12,8 +12,7 @@ const USAGE = `screenshot.sh <staging|production> [--path /?home=...] [--out fil
               [--canvas] [--click <playwright selector>]... [--drag DX,DY]... [--pad DX,DY,AMOUNT]... [--key KEY,AMOUNT]...
 screenshot.sh --check
 
-Screenshots the 3D viewer in headless Chromium (Playwright, kept outside the repository in
-MY_HOME_PLAYWRIGHT_DIR, default \${XDG_CACHE_HOME:-$HOME/.cache}/my-home-environments/playwright; browsers in
+Screenshots the 3D viewer in headless Chromium (the workspace's playwright, from pnpm install; Chromium in
 ~/.cache/ms-playwright). Waits for the loading screen to go and the 3D view to settle (off the viewer: for
 every image in view and every catalogue thumbnail in view), then prints the final host, status, title and
 console/page errors. Default --out: \${TMPDIR:-/tmp}/my-home-<env>-<time>.png.
@@ -57,13 +56,12 @@ export function screenshot(deps: () => BrowserDeps = processBrowserDeps): Comman
       const browser = deps();
       if (args[0] === '--check') {
         if (args.length > 1) throw new UsageError('--check takes nothing else');
-        const dir = await ensurePlaywright(browser);
-        const env = { ...browser.env, MY_HOME_PLAYWRIGHT_DIR: dir };
+        await ensurePlaywright(browser);
         const [program = 'node', ...rest] = heavy(
           ['node', path.join(SCRIPTS, 'screenshot.mjs'), '--check'],
-          env,
+          browser.env,
         );
-        return { code: await browser.spawn(program, rest, env) };
+        return { code: await browser.spawn(program, rest, browser.env) };
       }
       const [envArg, ...rest] = args;
       const site = parseEnvironment(envArg, ['staging', 'production', 'preview'], browser.env);
@@ -80,11 +78,8 @@ export function screenshot(deps: () => BrowserDeps = processBrowserDeps): Comman
             `my-home-${site.env}-${stamp(browser.now())}.png`,
           ),
       );
-      const dir = await ensurePlaywright(browser);
-      const env = await siteTokenEnv(site, browser.client(), {
-        ...browser.env,
-        MY_HOME_PLAYWRIGHT_DIR: dir,
-      });
+      await ensurePlaywright(browser);
+      const env = await siteTokenEnv(site, browser.client(), { ...browser.env });
       const [program = 'node', ...programArgs] = heavy(
         [
           'node',
