@@ -85,19 +85,38 @@ export const spawnToFile: SpawnToFile = (command, args, env, log, errorLog) =>
     child.on('close', (code, signal) => done(() => resolve(codeOf(code, signal))));
   });
 
-export function onPath(command: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  return (env.PATH ?? '').split(path.delimiter).some((dir) => {
+export function locate(command: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  for (const dir of (env.PATH ?? '').split(path.delimiter)) {
+    const file = path.join(dir, command);
     try {
-      accessSync(path.join(dir, command), fs.X_OK);
-      return true;
+      accessSync(file, fs.X_OK);
+      return file;
     } catch {
-      return false;
+      continue;
     }
-  });
+  }
+  return null;
+}
+
+export function onPath(command: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  return locate(command, env) !== null;
 }
 
 export function heavy(command: readonly string[], env: NodeJS.ProcessEnv = process.env): string[] {
   return onPath('ao-heavy', env) && env.AO_HEAVY_ACTIVE !== '1'
     ? ['ao-heavy', ...command]
     : [...command];
+}
+
+export async function capture(
+  tool: Tool,
+  command: string,
+  args: readonly string[],
+): Promise<{ code: number; stdout: string } | { missing: string }> {
+  let stdout = '';
+  const result = await tool(command, args, {
+    stdout: textSink((text) => (stdout += text)),
+    stderr: textSink(() => {}),
+  });
+  return 'missing' in result ? result : { code: result.code, stdout };
 }
