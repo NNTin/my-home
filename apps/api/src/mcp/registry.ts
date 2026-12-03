@@ -18,6 +18,7 @@ export interface ToolUi {
 
 export interface Renderer {
   shots(scene: ViewerScene, shots: CaptureRequest[]): Promise<Captured[]>;
+  warm(scene: ViewerScene): void;
 }
 
 export interface ToolContext {

@@ -184,10 +184,18 @@ pictures of the 3D model:
   shows; another is `invalid`. A picture over 300 kB is encoded again at a lower quality. Nothing is stored.
 - **The render service reaches nothing and is reached by the api only:** no route at the edge, no credential,
   no database, and a network policy that lets in the api's pods and lets nothing out. Its page is offline. One
-  capture runs at a time, three wait, a fourth is refused; a capture ends after 20 seconds. It keeps the
-  browser, and the page while the viewer and the scene are the same, for five minutes without a call, so a
-  second picture does not draw the first frame again; then it closes both. A view that reports a problem,
-  logs an error or asks for the network gives no picture.
+  capture runs at a time, three wait, a fourth is refused. It keeps the browser, and the page while the
+  viewer and the scene are the same, for thirty minutes without a call, so a second picture does not draw
+  the first frame again; then it closes both. A view that reports a problem, logs an error or asks for the
+  network gives no picture.
+- **Opening the view is the slow part, and it has a time of its own.** With software rendering the first
+  frame takes 7 to 23 seconds, depending on the machine. The view may take 90 seconds to open and goes on
+  opening when a call stops waiting for it; a call waits 50 seconds for it, and each picture then has 20
+  seconds. A call that stops waiting answers `unavailable` with "The 3D view is still starting: try again in
+  half a minute", and that next call finds the view open. So that the first picture seldom waits at all, the
+  api warms the render service whenever a viewer loads its scene (`get_viewer_scene`): the person who asks
+  for a picture of what they see has the view open already. The api waits 60 seconds for the render service
+  and writes why a picture failed into its log.
 - **Limits per grant:** `capture_top_down` as a drawing 30 calls a minute; the 3D pictures together (the
   three tools and the plan's `render` style) 6 a minute and 60 an hour. Counted in the api's memory. Over it,
   the answer is an error with the code `limited`, a sentence and `retryAfterSeconds`. A picture too large to
@@ -269,8 +277,8 @@ model, and the frame made no request, at a desktop's and a phone's size. Its cap
 `capture_top_down`: the image decodes at the stated size, is under its cap and within its time, its pixels
 vary, the same call draws the same bytes, and the labels are written in (the api image has a font). Where
 the 3D pictures are offered it calls each of them: JPEGs of the stated size that are not empty and differ,
-four angles in one answer, a close-up, the model from above, and it prints how long each took (the first
-within 20 s, one more within 8 s, four angles within 15 s).
+four angles in one answer, a close-up, the model from above, and it prints how long each took (it fails over the
+service's own limits: the first within 60 s, one more within 20 s, four angles within 60 s).
 `mcp-app-host.sh <env> [--room Kitchen]` writes the same host page as one HTML file for a person to open in a
 browser: no AI client, no key in the page. The key is revoked also when a step fails or the check ends early. No skill script deletes
 anything on an environment: the revoked row stays in AI access until the api purges it

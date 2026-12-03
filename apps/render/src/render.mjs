@@ -3,8 +3,10 @@ import { capture, hostScript, mount, mounted, PAGE } from './page.mjs';
 
 export const LIMITS = Object.freeze({
   waiting: 3,
+  openMs: 90_000,
+  waitMs: 50_000,
   timeoutMs: 20_000,
-  idleMs: 300_000,
+  idleMs: 1_800_000,
   shots: 4,
   side: { min: 64, max: 1024 },
   bodyBytes: 8 * 1024 * 1024,
@@ -28,13 +30,19 @@ export class RenderProblem extends Error {
 
 const refused = (message) => new RenderProblem('invalid', message);
 
-export function checkedRequest(body) {
+export function checkedView(body) {
   if (body === null || typeof body !== 'object') throw refused('The request is no object');
-  const { viewer, host, scene, shots } = body;
+  const { viewer, host, scene } = body;
   if (typeof viewer !== 'string' || !viewer.includes('<head')) throw refused('viewer is no HTML');
   if (typeof host !== 'string' || !host.includes('mountHost'))
     throw refused('host is no host page');
   if (scene === null || typeof scene !== 'object') throw refused('scene is no object');
+  return { viewer, host, scene };
+}
+
+export function checkedRequest(body) {
+  const { viewer, host, scene } = checkedView(body);
+  const { shots } = body;
   if (!Array.isArray(shots) || shots.length < 1 || shots.length > LIMITS.shots)
     throw refused(`shots are 1 to ${LIMITS.shots}`);
   for (const shot of shots) {
@@ -111,7 +119,23 @@ async function opened(context, { viewer, host, scene }) {
 const keyOf = ({ viewer, host, scene }) =>
   createHash('sha256').update(viewer).update(host).update(JSON.stringify(scene)).digest('hex');
 
-export function createCapturer({ launch, timeoutMs = LIMITS.timeoutMs, idleMs = LIMITS.idleMs }) {
+const within = (work, ms, problem) => {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(problem()), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
+
+const seconds = (ms) => `${Math.round(ms / 1000)} s`;
+
+export function createCapturer({
+  launch,
+  openMs = LIMITS.openMs,
+  waitMs = LIMITS.waitMs,
+  timeoutMs = LIMITS.timeoutMs,
+  idleMs = LIMITS.idleMs,
+}) {
   let held;
   let kept;
   let idle;
@@ -133,11 +157,6 @@ export function createCapturer({ launch, timeoutMs = LIMITS.timeoutMs, idleMs = 
     );
     return held;
   };
-  const forget = async () => {
-    const view = kept;
-    kept = undefined;
-    await view?.context.close().catch(() => {});
-  };
   const close = async () => {
     clearTimeout(idle);
     const running = held;
@@ -147,49 +166,85 @@ export function createCapturer({ launch, timeoutMs = LIMITS.timeoutMs, idleMs = 
     const started = await running.catch(() => undefined);
     await started?.close().catch(() => {});
   };
-  const viewOf = async (request) => {
+  const rest = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => void close(), idleMs);
+    idle.unref();
+  };
+  const problemOf = (error) => {
+    if (error instanceof RenderProblem) return error;
+    const says = String(error?.message ?? error).split('\n')[0];
+    return new RenderProblem('view', `The view failed: ${says}`);
+  };
+  const viewOf = (request) => {
     const key = keyOf(request);
     if (kept?.key === key) return kept;
-    await forget();
-    const context = await (await browser()).newContext({ viewport: VIEWPORT, offline: true });
-    kept = { key, context, wrong: [] };
-    Object.assign(kept, await opened(context, request));
-    return kept;
-  };
-  const shoot = async (request) => {
-    const { page, wrong } = await viewOf(request);
-    const images = [];
-    for (const shot of request.shots) images.push(await page.evaluate(capture, shot));
-    if (wrong.length > 0) throw new RenderProblem('view', `The view failed: ${wrong[0]}`);
-    return images;
+    const before = kept;
+    const view = { key, context: undefined };
+    const opening = (async () => {
+      await before?.context?.close().catch(() => {});
+      view.context = await (await browser()).newContext({ viewport: VIEWPORT, offline: true });
+      view.context.setDefaultTimeout(0);
+      view.context.setDefaultNavigationTimeout(0);
+      return opened(view.context, request);
+    })();
+    view.ready = within(
+      opening,
+      openMs,
+      () => new RenderProblem('timeout', `The view did not open within ${seconds(openMs)}`),
+    ).catch(async (error) => {
+      const problem = problemOf(error);
+      if (kept === view) {
+        kept = undefined;
+        if (!(error instanceof RenderProblem) || problem.kind === 'timeout') await close();
+      }
+      await view.context?.close().catch(() => {});
+      throw problem;
+    });
+    view.ready.catch(() => {});
+    kept = view;
+    return view;
   };
   return {
     close,
-    warm: () => browser().then(() => undefined),
+    warm(request) {
+      viewOf(request);
+      rest();
+    },
     async shots(request) {
       clearTimeout(idle);
-      let timer;
-      const late = new Promise((_, reject) => {
-        timer = setTimeout(
-          () => reject(new RenderProblem('timeout', `The capture took over ${timeoutMs / 1000} s`)),
-          timeoutMs,
-        );
-      });
-      const work = shoot(request);
-      work.catch(() => {});
+      const view = viewOf(request);
       try {
-        return await Promise.race([work, late]);
-      } catch (error) {
-        const known = error instanceof RenderProblem;
-        if (known && error.kind !== 'timeout') await forget();
-        else await close();
-        if (known) throw error;
-        const says = String(error?.message ?? error).split('\n')[0];
-        throw new RenderProblem('view', `The view failed: ${says}`);
+        const { page, wrong } = await within(
+          view.ready,
+          waitMs,
+          () => new RenderProblem('starting', 'The view is still starting'),
+        );
+        const images = [];
+        for (const shot of request.shots) {
+          const taking = page.evaluate(capture, shot);
+          taking.catch(() => {});
+          try {
+            images.push(
+              await within(
+                taking,
+                timeoutMs,
+                () => new RenderProblem('timeout', `A capture took over ${seconds(timeoutMs)}`),
+              ),
+            );
+          } catch (error) {
+            await close();
+            throw problemOf(error);
+          }
+        }
+        if (wrong.length > 0) {
+          if (kept === view) kept = undefined;
+          await view.context?.close().catch(() => {});
+          throw new RenderProblem('view', `The view failed: ${wrong[0]}`);
+        }
+        return images;
       } finally {
-        clearTimeout(timer);
-        idle = setTimeout(() => void close(), idleMs);
-        idle.unref();
+        rest();
       }
     },
   };

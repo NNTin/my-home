@@ -3,13 +3,14 @@ import { fileURLToPath } from 'node:url';
 import {
   BROWSER_ARGS,
   checkedRequest,
+  checkedView,
   createCapturer,
   createQueue,
   LIMITS,
   RenderProblem,
 } from './render.mjs';
 
-const STATUS = { invalid: 400, busy: 503, timeout: 504, view: 502 };
+const STATUS = { invalid: 400, busy: 503, starting: 503, timeout: 504, view: 502 };
 
 async function bodyOf(request) {
   const chunks = [];
@@ -26,7 +27,7 @@ async function bodyOf(request) {
   }
 }
 
-export function createRenderServer({ capture, waiting, log = console.error }) {
+export function createRenderServer({ capture, warm = () => {}, waiting, log = console.error }) {
   const queue = createQueue({ waiting });
   const answer = (response, status, body) => {
     const text = JSON.stringify(body);
@@ -42,6 +43,20 @@ export function createRenderServer({ capture, waiting, log = console.error }) {
       answer(response, 200, { status: 'ok', waiting: queue.size });
       return;
     }
+    if (request.method === 'POST' && request.url === '/warm') {
+      try {
+        const asked = checkedView(await bodyOf(request));
+        await queue.run(async () => warm(asked));
+        answer(response, 202, { status: 'warming' });
+      } catch (error) {
+        const kind = error instanceof RenderProblem ? error.kind : 'view';
+        answer(response, STATUS[kind] ?? 500, {
+          kind,
+          message: error instanceof RenderProblem ? error.message : 'The view could not start',
+        });
+      }
+      return;
+    }
     if (request.method !== 'POST' || request.url !== '/render') {
       answer(response, 404, { kind: 'invalid', message: 'Not found' });
       return;
@@ -55,7 +70,8 @@ export function createRenderServer({ capture, waiting, log = console.error }) {
       answer(response, 200, { images });
     } catch (error) {
       const kind = error instanceof RenderProblem ? error.kind : 'view';
-      if (kind !== 'invalid' && kind !== 'busy') log(`render: ${kind}: ${error?.message ?? error}`);
+      if (kind !== 'invalid' && kind !== 'busy' && kind !== 'starting')
+        log(`render: ${kind}: ${error?.message ?? error}`);
       answer(response, STATUS[kind] ?? 500, {
         kind,
         message: error instanceof RenderProblem ? error.message : 'The capture failed',
@@ -68,7 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { chromium } = await import('playwright-core');
   const port = Number(process.env.PORT ?? 3100);
   const capturer = createCapturer({ launch: () => chromium.launch({ args: BROWSER_ARGS }) });
-  const server = createRenderServer({ capture: capturer.shots });
+  const server = createRenderServer({ capture: capturer.shots, warm: capturer.warm });
   server.listen(port, process.env.HOST ?? '0.0.0.0', () =>
     console.log(`render listens on ${port}`),
   );

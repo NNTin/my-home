@@ -12,5 +12,9 @@ export const getViewerScene = defineTool({
   input: z.strictObject({ homeId: HomeIdInput }),
   output: ViewerScene,
   ui: { visibility: ['app'] },
-  run: ({ reader }, { homeId }) => reader.viewerScene(homeId),
+  async run({ reader, renderer }, { homeId }) {
+    const scene = await reader.viewerScene(homeId);
+    renderer?.warm(scene);
+    return scene;
+  },
 });

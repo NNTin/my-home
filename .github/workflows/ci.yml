@@ -657,6 +657,19 @@ jobs:
             exit 1
           fi
           "$SCRIPTS/staging-checks.sh" mcp "$REVISION" --out staging-checks
+      - name: Install Playwright and Chromium (the version the skill pins)
+        run: |
+          set -euo pipefail
+          if ! "$SCRIPTS/screenshot.sh" --check; then
+            (cd "$HOME/.cache/my-home-environments/playwright" && node_modules/.bin/playwright install-deps chromium)
+            "$SCRIPTS/screenshot.sh" --check
+          fi
+      - name: The MCP App and its pictures on staging, drawn by staging's own render service
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+        run: |
+          "$SCRIPTS/staging-checks.sh" mcp-app "$REVISION" --out staging-checks
 
   environment-checks:
     needs: [changes, publish, deploy]
