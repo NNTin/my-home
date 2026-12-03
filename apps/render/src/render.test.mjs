@@ -28,7 +28,7 @@ function standInBrowser({
   stuck = false,
   says = [],
 } = {}) {
-  const seen = { contexts: 0, closedContexts: 0, closed: 0, mounted: [], options: [] };
+  const seen = { contexts: 0, closedContexts: 0, closed: 0, mounted: [], options: [], waits: [] };
   const browser = new EventEmitter();
   browser.newContext = async (options) => {
     seen.contexts += 1;
@@ -58,6 +58,8 @@ function standInBrowser({
     return {
       newPage: async () => page,
       route: async () => {},
+      setDefaultTimeout: (ms) => void seen.waits.push(['wait', ms]),
+      setDefaultNavigationTimeout: (ms) => void seen.waits.push(['navigation', ms]),
       close: async () => void (seen.closedContexts += 1),
     };
   };
@@ -238,6 +240,19 @@ test('a view that is slow to open says it is starting, goes on opening, and the 
   open();
   assert.deepEqual(await capturer.shots(request()), [pictureOf(shot())]);
   assert.deepEqual([launched, slow.seen.contexts, slow.seen.closed], [1, 1, 0]);
+  await capturer.close();
+});
+
+test("the time to open is the only limit on opening: the browser's own waits have none", async () => {
+  const { browser, seen } = standInBrowser();
+  const capturer = createCapturer({ launch: async () => browser });
+  await capturer.shots(request());
+  assert.deepEqual(seen.waits, [
+    ['wait', 0],
+    ['navigation', 0],
+  ]);
+  await capturer.shots({ ...request(), scene: { contract: 1, moved: true } });
+  assert.equal(seen.waits.length, 4);
   await capturer.close();
 });
 

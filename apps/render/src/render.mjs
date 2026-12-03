@@ -184,6 +184,8 @@ export function createCapturer({
     const opening = (async () => {
       await before?.context?.close().catch(() => {});
       view.context = await (await browser()).newContext({ viewport: VIEWPORT, offline: true });
+      view.context.setDefaultTimeout(0);
+      view.context.setDefaultNavigationTimeout(0);
       return opened(view.context, request);
     })();
     view.ready = within(
