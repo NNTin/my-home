@@ -86,6 +86,39 @@ minimum can be set again from the stored images once there are more.
   why nothing is measured on a generated image.
 - The file is a PNG with C2PA metadata that marks it as generated.
 
+## A room in three images
+
+Measured on 2026-12-03 on the kitchen, from three of the owner's photos of that day: eleven generations, every
+one usable at the first try. The first three were made to model from; the other eight compared prompts, one
+generation each, so a difference between two of them is one sample, not a rate.
+
+| Kind         | Template         | Image                                     | Result                                                                                                                                                                           |
+| ------------ | ---------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cleanup      | `cleanup@1`      | `ai-cf8bd2da-261f-446c-83ea-985dee527876` | Structure 0.96. Runs, shelf, rail, wall cabinet, window and floor in place. Gone with the mess: the shelf's contents, the small appliances. A rack came back as a wall grille.   |
+| cleanup      | `cleanup@2`      | `ai-2f534f0e-9896-4a0b-9ba8-1eb8c17ca923` | "Never put another object or a fixture in the place of a removed item." 0.96. No better: the grille again, and hooks drawn on the rail.                                          |
+| cleanup      | `cleanup@3`      | `ai-3f50d049-6820-4985-87af-b809f6087efe` | A list of fixtures never to draw, and "complete a hidden fixture only as far as it is visible". 0.96. No better: the grille again, the sink as one plain bowl.                   |
+| cleanup      | `cleanup@4`      | `ai-b63b4070-1a98-4f24-ab4a-91c4e70f1d57` | Racks, kitchen tools and "things hanging on hooks and rails" added to Remove. 0.84. Worse: the grille again, and the rail itself removed.                                        |
+| perspectives | `perspectives@1` | `ai-a91e0a66-6ad9-4be3-be1a-25a6034f3c99` | Two photos of the sink; top, front, left, right. Bowl, drainer, knob and tap as in the photos; the drainer's grooves and the bowl's depth are guesses.                           |
+| perspectives | `perspectives@2` | `ai-d102dbf1-64c3-4368-a40b-5b13a893ff68` | "Every part … at the same place … in every other view." The spout runs along the back in the top view and forwards in a side view.                                               |
+| perspectives | `perspectives@3` | `ai-02e85d7d-685f-4910-a291-2aed335ab226` | "The projections of one engineering drawing … decide the parts once, then draw each view." The spout swings over the bowl as in the photos, in all four views. **Kept.**         |
+| geometry     | `geometry@2`     | `ai-4b6e2b1a-c6a0-4a46-9366-df9f74e99f68` | Over the first cleanup, with a model render. It followed the cleanup, not the render. One outline per piece; the grille got one too.                                             |
+| geometry     | `geometry@2`     | `ai-abb3939d-cee2-442e-adf3-6cb45ca7e79b` | The same again, replacing it, with the photo named as a source. The same drawing; the wall's two parts divided by a line.                                                        |
+| geometry     | `geometry@2`     | `ai-cf79e2aa-317c-4210-b824-3186d7e71239` | The photo itself. Edges and fixed pieces right and nothing invented, but every loose item outlined as well: the pieces are hard to find among them.                              |
+| geometry     | `geometry@3`     | `ai-b28ecf83-d9ad-46f0-bdd7-5a34e7d99b0b` | The photo itself, "loose items get no outline and no colour". Only runs, shelf, rail, wall cabinet, sink, hob, microwave, bin and lamp outlined. The best of the four. **Kept.** |
+
+- **Cleanup stays `cleanup@1`.** What a cleanup gets wrong is not for want of a rule: it reads a wire rack at a
+  wall as a grille and keeps it, and it draws a covered tap from imagination, whatever the prompt forbids. A
+  longer Remove list takes real fixtures with it. `cleanup@2` to `cleanup@4` exist only as these three images.
+- **Geometry is `geometry@3`**, and its first use is the photo, not the cleanup: it adds no invention of its own.
+- **Perspectives is `perspectives@3`**; `perspectives@2` exists only as its one image.
+- What the images settled for the model: the rail is short and sits over the sink, the wall has a splashback
+  strip, the shelf passes beside the wall cabinet, and the sink has a tray drainer with a knob and an angular
+  tap. Every size and position came from the photos with `measure.py`.
+- Staging was redeployed by another branch during two of the runs: the model render timed out twice (no call
+  spent; `MY_HOME_SLOW=4` got through), and one upload met a 502 and went up afterwards with `upload`.
+- Not tried: a `cleanup` with `--keep` naming the appliances, and a cleanup that is given a second, close photo
+  of a covered fixture as a reference.
+
 ## The usage limit
 
 - `account/rateLimits/read` of `codex app-server` (JSON-RPC on stdin) reports the plan's limits without a model

@@ -188,6 +188,29 @@ When the owner lays a folding rule (Zollstock) or tape in the picture, it is the
 - Ask for it explicitly: "lay a folding rule flat along the skirting by the south wall, starting at the corner,
   with both casings of each door in the picture". Without that wording, owners rarely include one.
 
+## A worktop seen from above
+
+A photo taken standing at a worktop, looking down at 30–45°, measures what lies **on the worktop** well and
+heights on the wall behind it badly (the kitchen sink, 550ff4ea, 2026-12-03):
+
+- **Calibrate** with one direction and the format's known f (`"vp"` + `"f": 1665` for a landscape photo): the
+  lines that run from the wall towards you (a sink's side edges, the divider between bowl and drainer, the front
+  edge of the other run of an L-kitchen) meet far above the picture. The run's own edges are parallel to the
+  picture and give no vanishing point.
+- **Scale** on the worktop plane (`"on": {"y": 0.9}`) with two depths you know: the worktop (0.60) and the
+  sink (0.50 for most inset sinks). Try a few values of `"height"` and take the one that makes them right; they
+  disagreed by 0.04 m here, which is the ± of everything measured in that photo. The phone was 0.85–0.9 m above
+  the worktop, not at the stored eye height.
+- **Along the run**, widths and positions are good to ±0.05: a sink's width from its depth (their ratio needs no
+  scale), a tap and a knob within the sink, a rail's brackets against the sink's edge below them.
+- **Anchor** on the corner of the two runs: where the other run's front edge crosses, the plan coordinate is that
+  run's depth from its wall.
+- **Heights on the wall** came out 0.10–0.15 too high in this photo (a rail at 1.55 that hangs at 1.40): a degree
+  of pitch moves them by centimetres. Take a height from a photo that looks along the wall, as a share of a
+  height the model has (worktop to shelf).
+- **A shadow is not an edge:** the shelf's shadow on the wall read as the top of the splashback. Take a line on a
+  wall only when a second photo shows it at the same height.
+
 ## Accuracy
 
 - Good (±0.05 m): lateral offsets, widths and heights within about 4 m of the camera.

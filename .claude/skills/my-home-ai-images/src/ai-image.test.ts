@@ -134,6 +134,7 @@ interface Scene {
   cap?: string;
   block?: { until: string; estimated: boolean };
   move?: (from: string, to: string) => Promise<void>;
+  image?: { status?: GeneratedImage['status']; deletedAt?: string; photo?: 'deleted' };
 }
 
 function scene(setup: Scene = {}) {
@@ -160,8 +161,10 @@ function scene(setup: Scene = {}) {
       (meta.sources as { kind: 'photo' | 'generated'; id: string; role: 'base' }[]) ?? []
     ).map((source) => ({
       ...source,
-      status: 'current' as const,
+      status: source.kind === 'photo' ? (setup.image?.photo ?? ('current' as const)) : 'current',
     })),
+    ...(setup.image?.status ? { status: setup.image.status } : {}),
+    ...(setup.image?.deletedAt ? { deletedAt: setup.image.deletedAt } : {}),
   });
   const site = fakeSite((request: Sent) => {
     const where = `${request.method} ${request.path}`;
@@ -503,7 +506,7 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
     expect(s.renders).toEqual([]);
     expect(read(logs.stdin)).not.toContain('{{');
     const meta = s.stored.get(FIRST)?.meta ?? {};
-    expect([meta.template, (meta.sources as unknown[]).length]).toEqual(['geometry@2', 1]);
+    expect([meta.template, (meta.sources as unknown[]).length]).toEqual(['geometry@3', 1]);
   });
 
   it('an unreadable block or call count exits 1 and sends no request', async () => {
@@ -712,6 +715,71 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
     expect(sent).not.toContain('{{');
     expect(s.attempts).toEqual([{ skill: 'geometry', outcome: 'ok', generatedImageId: SECOND }]);
     expect(leftovers()).toEqual([]);
+  });
+
+  it('geometry over a cleanup sends the cleanup, shoots the model from its photo and names all three sources', async () => {
+    const THIRD = 'ai-00000000-0000-0000-0000-000000000003';
+    const FOURTH = 'ai-00000000-0000-0000-0000-000000000004';
+    const s = scene();
+    await s.run('staging', 'cleanup', PHOTO);
+    writeFileSync(logs.codex, '');
+    const { code, out } = await s.run('staging', 'geometry', FIRST);
+    expect([code, out]).toEqual([EXIT.ok, THIRD]);
+    expect(read(logs.codex)).toContain(`/src/${FIRST}.jpg`);
+    expect(read(logs.codex)).not.toContain(`/src/${PHOTO}.jpg`);
+    expect(s.renders[0]?.slice(3)).toEqual(['--home', 'home', '--viewport', '1080x1440', PHOTO]);
+    const render = s.stored.get(SECOND)?.meta as { kind: string; params: { photoId: string } };
+    expect([render.kind, render.params.photoId]).toEqual(['model-render', PHOTO]);
+    const geometry = s.stored.get(THIRD)?.meta as { sources: unknown; params: unknown };
+    expect(geometry.sources).toEqual([
+      { kind: 'generated', id: FIRST, role: 'base' },
+      { kind: 'photo', id: PHOTO, role: 'reference' },
+      { kind: 'generated', id: SECOND, role: 'geometry' },
+    ]);
+    expect(geometry.params).toEqual({ photoId: PHOTO });
+    expect(leftovers()).toEqual([]);
+
+    const alone = await s.run('staging', 'geometry', FIRST, '--no-render');
+    expect([alone.code, alone.out]).toEqual([EXIT.ok, FOURTH]);
+    expect(s.renders.length).toBe(1);
+    expect(s.stored.get(FOURTH)?.meta.sources).toEqual([
+      { kind: 'generated', id: FIRST, role: 'base' },
+      { kind: 'photo', id: PHOTO, role: 'reference' },
+    ]);
+  });
+
+  it('geometry refuses an image that is no usable cleanup, before any request to Codex', async () => {
+    const s = scene();
+    await s.run('staging', 'cleanup', PHOTO);
+    await s.run('staging', 'geometry', FIRST, '--no-render');
+    writeFileSync(logs.codex, '');
+    const refusals: [string[], string][] = [
+      [['geometry', SECOND], 'is a geometry image'],
+      [['geometry', 'ai-00000000-0000-0000-0000-000000000099'], 'no generated image'],
+      [['geometry', FIRST, PHOTO], 'geometry takes one photo or one cleanup image'],
+      [['cleanup', FIRST], 'only geometry takes a generated image'],
+    ];
+    for (const [args, message] of refusals) {
+      const { code, err } = await s.run('staging', ...args);
+      expect(code).not.toBe(EXIT.ok);
+      expect(err).toContain(message);
+    }
+    const states: [Scene['image'], string][] = [
+      [{ status: 'rejected' }, 'rejected by the owner'],
+      [{ deletedAt: '2026-01-01T00:00:00.000Z' }, 'in the trash'],
+      [{ photo: 'deleted' }, '--no-render'],
+    ];
+    for (const [image, message] of states) {
+      const other = scene();
+      await other.run('staging', 'cleanup', PHOTO);
+      writeFileSync(logs.codex, '');
+      const refused = scene({ image });
+      for (const [id, entry] of other.stored) refused.stored.set(id, entry);
+      const { code, err } = await refused.run('staging', 'geometry', FIRST);
+      expect(code).toBe(EXIT.error);
+      expect(err).toContain(message);
+    }
+    expect(read(logs.codex)).not.toContain('exec');
   });
 
   it('a failed render exits 1 before any request to Codex, pointing at --no-render', async () => {

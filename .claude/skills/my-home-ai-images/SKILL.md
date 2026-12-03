@@ -23,7 +23,7 @@ With `A=.claude/skills/my-home-ai-images/scripts`:
 
 - `$A/ai-image.sh staging status`: the recorded block, the Codex calls of the last 24 hours, Codex's own limits
 - `$A/ai-image.sh staging cleanup <photo-id> [--keep "the bedding on the bed"]`
-- `$A/ai-image.sh staging geometry <photo-id> [--no-render]`
+- `$A/ai-image.sh staging geometry <photo-id|ai-id> [--no-render]`: an `ai-` id is a cleanup
 - `$A/ai-image.sh staging perspectives <photo-id>... --object "the white cabinet with two doors, without the machine on it" [--views front,right,back,top]`
 - `$A/ai-image.sh staging texture <photo-id> --crop 600x450+300+2050 --material "wood-look floor planks" [--metres 0.6]`
 - `$A/ai-image.sh staging list [--source photo:<id>] [--kind cleanup] [--status approved] [--subject type:<id>]`
@@ -59,6 +59,21 @@ Ask for an image only when you have looked at the photos and can say what it wil
 shows the thing clearly needs no image. One image per question: no variants, no second try "to see if it gets
 better", no batch over a room's photos.
 
+**A cluttered room in three images** (the kitchen, 2026-12-03; [codex.md](references/codex.md#a-room-in-three-images)):
+
+1. `cleanup` of the photo that shows the most of the room: what is fixed there (runs, shelves, rails, wall
+   cabinets, a splashback) and where the pieces meet. It was the most useful of the three: it is the photo, readable.
+2. `geometry` of the **same photo**: the surfaces and edges, and one outline per piece and fixture, with the
+   loose items left as they are. It invents nothing, so it is the checklist against the model's render: each
+   outline is a piece the model has, lacks or has elsewhere. `geometry <the cleanup's ai-id>` draws the same over
+   the cleanup: easier to read, and it shows a line the mess hid (a splashback's top), but it outlines what the
+   cleanup invented too.
+3. `perspectives` of one object that becomes a type or gets new parameters, from two photos of it: its parts and
+   their arrangement (a sink's bowl, drainer, knob and tap).
+
+Then go back to the photos for every value. `status` first: when Codex is blocked or capped, skip the images and
+work from the photos alone, as before this skill existed.
+
 ## What a generated image is good for
 
 - **Never measure from a generated image.** Sizes and positions come from the real photos
@@ -68,6 +83,14 @@ better", no batch over a room's photos.
 - **It may invent.** A perspective sheet draws the sides the photos do not show as plain guesses (the back, the
   top, the legs' shape). Take from it the count and arrangement of doors, drawers, shelves, handles and legs that
   you can confirm in a photo; treat the rest as unknown.
+  - A cleanup turned a rack that stood on a worktop into a grille in the wall, and drew a half-covered sink in
+    full. The geometry image made from it outlined the grille as a fixture.
+  - A cleanup draws a fixture the mess covers from imagination: a black angular tap came back as a steel arc in
+    four cleanups out of four. Wording did not change that; a close photo of the fixture does.
+  - A perspective sheet guesses what the photos do not show: a drainer's grooves, a bowl's depth. Its views may
+    also disagree (a spout along the back in one view, forwards in another): trust the view the photos confirm.
+  - So find every fixture, part and edge of a generated image again in a real photo before it becomes a type, a
+    parameter or a placement. What no photo shows is asked for (`photo-requests.sh`), not taken from the image.
 - **Colour drifts.** A texture came back more saturated than the floor. Tints are measured on the real photo
   (photo-modelling § Finishes from photos).
 - **A texture is never committed** and no library finish is made from it: it stays in the image store. It is
@@ -78,6 +101,9 @@ better", no batch over a room's photos.
   `home.json` or the seed names the real photo ids as its source, and may name an `ai-` id as an aid only when
   that image is `approved` (`list --status approved`).
 - **Cite by id only**: `ai-<uuid>` in a note, an issue, a pull request or a report, never the image.
+- **Telling the owner:** give the id and say "reload the page": the Photos panel reads the generated images when
+  the page opens. An image is listed under "Generated images", and in the details of each photo it names as a
+  source; a room, level or date filter keeps only images that name a photo it keeps.
 
 ## Using a texture
 
@@ -105,7 +131,10 @@ The viewer loads an approved texture from the image store at runtime and draws i
 What worked in the experiments ([codex.md](references/codex.md)); the templates in `references/prompts/` hold it:
 
 - **Cleanup** keeps walls, openings, furniture, rugs and wall decoration, and removes what lies about, including
-  the bedding on a bed. Say what must stay with `--keep`. Choose the photo that shows the most of the room; a
+  the bedding on a bed, everything on a shelf and the small appliances on a worktop (a mixer, a toaster, a knife
+  block; a microwave stayed). Say what must stay with `--keep`: name each appliance that is a placement.
+  Naming more things to remove made it worse: with racks and "things hanging on rails" in the list, the rail
+  itself went. Choose the photo that shows the most of the room; a
   cleanup cannot show what the clutter hid, it paints a plain continuation.
 - **Perspectives:** `--object` is the whole brief. Name the object by its visible features and say what is not
   part of it ("without the machine and boxes on it"). Give up to four photos that show different sides; one photo
@@ -114,13 +143,20 @@ What worked in the experiments ([codex.md](references/codex.md)); the templates 
 - **Texture:** crop a patch that shows only the surface, as large and as evenly lit as the photo allows
   (`grid.sh --crop` to find the pixels); stray objects in the patch were ignored, a skirting board or a shadow may
   not be. `--material` says what it is ("wood-look floor planks", "white wall tiles 15 cm"). Only the crop is sent.
-- **Geometry** works on a photo as it is, mess included. It is strongest on room edges, the ceiling's steps and
-  the outlines of large furniture. By default the script first shoots the model from the photo's pose
+- **Geometry** works on a photo as it is, mess included: it outlines furniture and fixtures and leaves loose
+  items alone. It is strongest on room edges, the ceiling's steps and the outlines of large furniture. By default the script first shoots the model from the photo's pose
   (`overlay-shots.sh`, in the photo's shape, through `ao-heavy`), stores that shot as a `model-render` image of
   its own and sends it along; the prompt lets the photo win wherever the two disagree. The geometry image then
   names the photo and the render as its sources: download both and compare them to see where the model or the
   pose is off. `--no-render` sends the photo alone, for a photo whose pose is unknown or far off. When the page
-  is slow to load on a busy machine the shot times out before Codex is asked: run it again with `MY_HOME_SLOW=4`.
+  is slow to load on a busy machine the shot times out before Codex is asked ("the render of the model … failed",
+  no call spent; staging restarting under another branch's deploy does it too): run it again with `MY_HOME_SLOW=4`.
+- **Geometry over a cleanup:** give the cleanup's `ai-` id instead of the photo's when the mess hides the edges.
+  The cleanup is sent in the photo's place and is the image's base source; the render is shot from the pose of
+  the photo the cleanup was made from. That photo is named as a source too (role `reference`, not sent), so
+  the image is listed with the photo in the app and by `list --source photo:<id>`. A cleanup that is rejected
+  or in the trash is refused. Its lines follow a redrawn room: what the
+  cleanup invented behind the mess gets edges too, so find every point again on the photo.
 - **Cleanup is checked**: the script compares the edges of the result with the photo's
   (`structure-check.sh`) and deletes a result whose room moved (exit 4). The score is stored with the image
   (`params.structure`; 1 is a perfect match, the minimum is 0.6). It catches a room that was reframed, zoomed
@@ -138,8 +174,8 @@ Codex image generation runs on the owner's ChatGPT plan and its usage limit is h
 - **Blocked:** when Codex reports its usage limit, the script records in staging's database when it resets, and
   no worker sends a request until then. `status` shows it. An estimated time (Codex gave none) is one hour. When
   staging cannot be asked, no request is sent either (exit 1).
-- **Exit 75** (blocked or capped): carry on without the image and say so in your report. Never wait, loop, retry
-  or work around it, and never delete the recorded block.
+- **Exit 75** (blocked or capped): carry on without the image, from the real photos, and say so in your report.
+  Never wait, loop, retry or work around it, and never delete the recorded block.
 - **Exit 3:** refused, by the script (a request about people or the location) or by Codex. Do not rephrase to get
   past it. **Exit 4:** the result had another shape than asked for, or a cleanup moved the room, and was
   deleted; one more try is allowed. **Exit 1:** an error; read the message before anything else.

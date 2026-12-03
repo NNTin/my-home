@@ -500,6 +500,16 @@ through their node entries, outside the heavy queue, and run one `screenshot.mjs
 `SITE_BASE=http://localhost:<port>` (the scripts refuse `127.0.0.1`: Vite listens on `localhost` only).
 `?view=eye&room=<id>&look=<deg>` stands back in the room.
 
+- The api: `cd apps/api && NODE_ENV=development PORT=<p> node node_modules/tsx/dist/cli.mjs src/server.ts 9>&-`;
+  Vite: `cd apps/web && API_URL=http://localhost:<p> node node_modules/vite/bin/vite.js --port <q> --strictPort 9>&-`.
+  Stop both when done, each by its own process, never by a name pattern: other sessions run the same commands.
+- The local api starts with the house and **no placements**. Apply the checkout's seed as a deploy would:
+  `curl -X PUT -H 'content-type: application/json' --data-binary @data/homes/home.seed.json
+http://localhost:<q>/api/homes/home/seed`. It has no photos, so `overlay-shots.sh` cannot run against it.
+- `screenshot.mjs` takes its arguments by position: `SITE_BASE=http://localhost:<q> SITE_HOST=localhost:<q>
+SITE_TOKEN=local ao-heavy node scripts/screenshot.mjs <out.png> '<path>' <width> <height> '[]' '' canvas`
+  (the actions as JSON, then `touch` or `''`, then `canvas` or `''`). `/?focus=<use id>&hints=off` frames one piece.
+
 ## When an environment is broken
 
 Image builds and deploys take a while, so `env-status.sh` calls an environment BROKEN only when:

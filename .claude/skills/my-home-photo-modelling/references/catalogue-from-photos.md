@@ -21,6 +21,9 @@ garden of the souterrain went this way: the `outdoor` kind, ten `garden.*` types
 
 - **Reuse first:** `uses.sh staging types` and `/catalog`. A use changes its basic parameters (colours,
   sizes, a choice), so an existing type with other defaults is no reason for a new one.
+- A piece that is drawn wrong (a sink too small, a rail along the whole shelf) is a parameter the type lacks, not
+  a new type: add it with a default that leaves every other use as it was, and set it in the seed in the same
+  pull request ([workflow.md](workflow.md#where-results-go), "A value staging cannot take yet").
 - Prefer **one parametric type** to near-duplicates. A rose bush is `garden.shrub` with `flowers: roses`; a square
   pot is `garden.planter` with `shape: square`.
 - A new type is a PR reviewed like code ([docs/adding-piece-type.md](../../../../docs/adding-piece-type.md)):
