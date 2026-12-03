@@ -31,6 +31,9 @@ With `P=.claude/skills/my-home-photo-modelling/scripts`:
 - `$P/pose.sh staging set <photo-id> --x 6.63 --z -6.74 --reason "onto the refitted layout"`: move it (y stays)
 - `$P/pose.sh staging history <photo-id>`: who changed the pose, when; then `undo <photo-id> <change-id>`
 
+The scripts start TypeScript commands in `src/` (the workspace package `.claude/skills`, so `pnpm install` first)
+and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; `measure.py` is Python.
+
 ## Workflow
 
 1. **Collect:** `photos.sh staging list` (filters: `--room`, `--level`, `--near X,Z,R`, `--subject`) and read the

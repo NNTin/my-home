@@ -1,0 +1,112 @@
+import { mkdir, mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { last, parseOptions } from '../../../my-home-environments/src/args';
+import { workspacePlaywright } from '../../../my-home-environments/src/browser/playwright';
+import { type ClientDeps, processDeps } from '../../../my-home-environments/src/client/site';
+import {
+  heavy,
+  onPath,
+  type Spawn,
+  spawnInherit,
+} from '../../../my-home-environments/src/client/tool';
+import { siteOf } from '../../../my-home-environments/src/commands/context';
+import { siteTokenEnv } from '../../../my-home-environments/src/commands/with-site-token';
+import { CheckError, type Command, UsageError } from '../../../my-home-environments/src/exit';
+import { insideRepo } from './fetch';
+
+const USAGE = `overlay-shots.sh <staging|production> [--out DIR] [--home ID] [--viewport WxH] [--opacity 0.1-1] <photo-id>...
+
+"View from here" for each photo, shot twice in headless Chromium: the model alone (<id8>-model.png) and with
+the photo laid over it (<id8>-overlay.png, default opacity 0.5). Read-only. Default viewport 1440x1080: below
+about 900 px wide the phone layout's sheet covers half the view. The shots go to --out (default: a new
+mktemp -d; never the repository) and contain the photo, so delete them when done like the photos themselves.
+Uses the skills package's Playwright (pnpm install --filter @my-home/skills...; screenshot.sh --check installs
+Chromium) and runs in ao-heavy.
+Exits with the code of the browser program, 1 when it could not start, 2 on usage errors.`;
+
+export const PROGRAM = path.resolve(import.meta.dirname, '../../scripts/overlay-shots.mjs');
+
+export function viewportOf(text: string): { width: number; height: number } {
+  const match = /^([0-9]+)x([0-9]+)$/.exec(text);
+  if (!match) throw new UsageError('--viewport must look like 1440x1080');
+  return { width: Number(match[1]), height: Number(match[2]) };
+}
+
+export function opacityOf(text: string): string {
+  if (!/^(0\.[1-9][0-9]*|1(\.0+)?)$/.test(text))
+    throw new UsageError('--opacity must be between 0.1 and 1');
+  return text;
+}
+
+export interface OverlayDeps {
+  readonly client: () => ClientDeps;
+  readonly spawn: Spawn;
+  readonly env: NodeJS.ProcessEnv;
+  readonly playwright: () => string | null;
+}
+
+export function processOverlayDeps(): OverlayDeps {
+  return {
+    client: processDeps,
+    spawn: spawnInherit,
+    env: process.env,
+    playwright: workspacePlaywright,
+  };
+}
+
+export function overlayShots(deps: () => OverlayDeps = processOverlayDeps): Command {
+  return {
+    name: 'overlay-shots.sh',
+    usage: USAGE,
+    async main(args, io) {
+      const [envArg, ...rest] = args;
+      if (envArg === undefined) throw new UsageError('an environment is needed');
+      const site = siteOf(envArg);
+      const options = parseOptions(rest, {
+        out: 'value',
+        home: 'value',
+        viewport: 'value',
+        opacity: 'value',
+      });
+      const ids = options.positionals;
+      if (!ids.length) throw new UsageError('give at least one photo id');
+      const { width, height } = viewportOf(last(options, 'viewport') ?? '1440x1080');
+      const opacity = opacityOf(last(options, 'opacity') ?? '0.5');
+      const run = deps();
+      if (!run.playwright()) {
+        throw new CheckError(
+          'Playwright is not installed: run pnpm install --filter @my-home/skills... in the repository, then screenshot.sh --check',
+        );
+      }
+      if (!onPath('node', run.env)) throw new CheckError('missing dependency: node');
+      const outArg = last(options, 'out');
+      let out: string;
+      if (outArg) {
+        out = path.resolve(outArg);
+        if (insideRepo(out))
+          throw new UsageError(`refusing to write photo overlays into the repository (${out})`);
+        await mkdir(out, { recursive: true });
+      } else {
+        out = await mkdtemp(path.join(run.env.TMPDIR || tmpdir(), 'my-home-overlay.'));
+      }
+      const env = await siteTokenEnv(site, run.client(), run.env);
+      const [program = 'node', ...programArgs] = heavy(
+        [
+          'node',
+          PROGRAM,
+          out,
+          last(options, 'home') ?? 'home',
+          String(width),
+          String(height),
+          opacity,
+          ...ids,
+        ],
+        env,
+      );
+      const code = await run.spawn(program, programArgs, env);
+      io.out(`shots in ${out} (they contain the photos: rm -rf ${out} when done)\n`);
+      return { code };
+    },
+  };
+}

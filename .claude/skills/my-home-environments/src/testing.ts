@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { GhRunner } from './client/gh';
 import { type ClientDeps, settingsOf } from './client/site';
-import type { Io } from './exit';
-import { Writable } from 'node:stream';
 
 export interface Reply {
   readonly status: number;
@@ -88,25 +86,4 @@ export function fakeGh(answer: (args: readonly string[]) => unknown): FakeGh {
   return { gh, calls };
 }
 
-export interface CapturedIo extends Io {
-  readonly output: () => string;
-  readonly errors: () => string;
-}
-
-export function captureIo(): CapturedIo {
-  let out = '';
-  let err = '';
-  const stdout = new Writable({
-    write(chunk: Buffer, _encoding, done) {
-      out += chunk.toString();
-      done();
-    },
-  });
-  return {
-    out: (text) => (out += text),
-    err: (text) => (err += text),
-    stdout,
-    output: () => out,
-    errors: () => err,
-  };
-}
+export { captureIo, type CapturedIo } from './io';
