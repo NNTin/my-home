@@ -12,6 +12,7 @@ import {
   type ListPhotosQuery,
   type ModelRooms,
   type PhotoPose,
+  type PoseProjectionMode,
   type PhotoRequestStatus,
   type Subject,
   type SubjectRef,
@@ -88,8 +89,9 @@ const storedPose = (pose: PhotoPose): PhotoPose => ({
   ...(pose.fovH !== undefined && { fovH: pose.fovH }),
 });
 
+const close = (x: number, y: number) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x));
+
 export function samePose(a: PhotoPose, b: PhotoPose): boolean {
-  const close = (x: number, y: number) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x));
   return (
     close(a.position.x, b.position.x) &&
     close(a.position.y, b.position.y) &&
@@ -100,10 +102,27 @@ export function samePose(a: PhotoPose, b: PhotoPose): boolean {
   );
 }
 
+interface CurrentPose {
+  pose: PhotoPose;
+  roll: number;
+  projection: PoseProjectionMode;
+}
+
+const currentPose = (row: PhotoRow): CurrentPose => ({
+  pose: poseOfRow(row),
+  roll: row.poseRoll,
+  projection: row.poseProjectionMode,
+});
+
+const isAfter = (current: CurrentPose, row: PhotoPoseChangeRow): boolean =>
+  samePose(current.pose, row.after) &&
+  (row.rollAfter === null || close(current.roll, row.rollAfter)) &&
+  (row.projectionAfter === null || current.projection === row.projectionAfter);
+
 const toPoseChange = (
   row: PhotoPoseChangeRow,
   undoneById: string | null,
-  current: PhotoPose,
+  current: CurrentPose,
 ): PhotoPoseChange =>
   PhotoPoseChange.parse({
     id: row.id,
@@ -114,10 +133,14 @@ const toPoseChange = (
     at: row.at.toISOString(),
     before: row.before,
     after: row.after,
+    rollBefore: row.rollBefore,
+    rollAfter: row.rollAfter,
+    projectionBefore: row.projectionBefore,
+    projectionAfter: row.projectionAfter,
     reason: row.reason,
     undoesId: row.undoesId,
     undoneById,
-    canUndo: undoneById === null && samePose(current, row.after),
+    canUndo: undoneById === null && isAfter(current, row),
   });
 
 const isUniqueViolation = (error: unknown): boolean => {
@@ -183,6 +206,9 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         pitch: row.pitch,
         ...(row.fovH !== null && { fovH: row.fovH }),
       },
+      poseRoll: row.poseRoll,
+      poseProjectionMode: row.poseProjectionMode,
+      capture: row.capture,
       capturedRoomId: row.capturedRoomId,
       capturedRoomName: row.capturedRoomName,
       ...resolvePhotoRoom(model, { ...row, position: row }),
@@ -381,7 +407,22 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     const id = current.id;
     const before = poseOfRow(current);
     const after = body.pose && storedPose(body.pose);
-    const poseChanged = after !== undefined && (undoesId !== null || !samePose(before, after));
+    const rollAfter = body.poseRoll ?? current.poseRoll;
+    const fovCorrected =
+      undoesId === null &&
+      after !== undefined &&
+      (after.fovH === undefined
+        ? before.fovH !== undefined
+        : before.fovH === undefined || !close(after.fovH, before.fovH));
+    const projectionAfter =
+      body.poseProjectionMode ?? (fovCorrected ? 'symmetric' : current.poseProjectionMode);
+    if (projectionAfter === 'capture' && !current.capture?.xr) {
+      throw refused('invalid', 'Only a photo with a captured calibration can use its projection');
+    }
+    const poseChanged =
+      (after !== undefined && (undoesId !== null || !samePose(before, after))) ||
+      !close(rollAfter, current.poseRoll) ||
+      projectionAfter !== current.poseProjectionMode;
     const model = await modelRooms(current.homeId, tx);
     const levelId = body.levelId === undefined ? current.levelId : body.levelId;
     const position = body.pose?.position ?? current;
@@ -398,6 +439,8 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
           pitch: body.pose.pitch,
           fovH: body.pose.fovH ?? null,
         }),
+        poseRoll: rollAfter,
+        poseProjectionMode: projectionAfter,
         ...((moved || body.capturedRoomId !== undefined) &&
           capturedRoom(model, levelId, position, body)),
         ...(body.capturedRoomId === undefined &&
@@ -431,7 +474,11 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
           actorSource: actor.source,
           actorName: actor.username,
           before,
-          after,
+          after: after ?? before,
+          rollBefore: current.poseRoll,
+          rollAfter,
+          projectionBefore: current.poseProjectionMode,
+          projectionAfter,
           reason: body.poseReason ?? null,
           undoesId,
         })
@@ -510,6 +557,9 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         yaw: meta.pose.yaw,
         pitch: meta.pose.pitch,
         fovH: meta.pose.fovH ?? null,
+        poseRoll: meta.poseRoll ?? 0,
+        poseProjectionMode: meta.poseProjectionMode ?? (meta.capture?.xr ? 'capture' : 'symmetric'),
+        capture: meta.capture ?? null,
         ...capturedRoom(model, levelId, position, meta),
         takenAt: meta.takenAt ? new Date(meta.takenAt) : new Date(),
         note: meta.note,
@@ -639,8 +689,8 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         .where(eq(photoPoseChanges.photoId, id))
         .orderBy(desc(photoPoseChanges.seq));
       const undoneBy = new Map(rows.filter((r) => r.undoesId).map((r) => [r.undoesId!, r.id]));
-      const pose = poseOfRow(current);
-      return rows.map((r) => toPoseChange(r, undoneBy.get(r.id) ?? null, pose));
+      const now = currentPose(current);
+      return rows.map((r) => toPoseChange(r, undoneBy.get(r.id) ?? null, now));
     },
 
     async undoPose(
@@ -662,9 +712,20 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
             .from(photoPoseChanges)
             .where(eq(photoPoseChanges.undoesId, changeId));
           if (undone) return { status: 'already-undone' } as const;
-          if (!samePose(poseOfRow(current), target.after))
-            return { status: 'changed-since' } as const;
-          const row = await updateLocked(tx, current, { pose: target.before }, actor, changeId);
+          if (!isAfter(currentPose(current), target)) return { status: 'changed-since' } as const;
+          const row = await updateLocked(
+            tx,
+            current,
+            {
+              pose: target.before,
+              ...(target.rollBefore !== null && { poseRoll: target.rollBefore }),
+              ...(target.projectionBefore !== null && {
+                poseProjectionMode: target.projectionBefore,
+              }),
+            },
+            actor,
+            changeId,
+          );
           return row ? ({ status: 'undone', ...row } as const) : ({ status: 'not-found' } as const);
         });
         if (result.status !== 'undone') return result;
@@ -673,7 +734,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         return {
           status: 'undone',
           photo,
-          change: toPoseChange(result.change, null, photo.pose),
+          change: toPoseChange(result.change, null, currentPose(result.updated)),
         };
       } catch (error) {
         if (isUniqueViolation(error)) return { status: 'already-undone' };

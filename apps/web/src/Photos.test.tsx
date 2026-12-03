@@ -307,7 +307,12 @@ describe('photo gallery', () => {
       fireEvent.click(panel.getByRole('img', { name: /^Hallway,/ }));
       fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
 
-      expect(lastScene!.viewpoint).toEqual({ pose: hallway.pose, fovH: 1.2, aspect: 4 / 3 });
+      expect(lastScene!.viewpoint).toEqual({
+        pose: hallway.pose,
+        roll: 0,
+        fovH: 1.2,
+        aspect: 4 / 3,
+      });
       expect(new Set(lastScene!.scene.walls.map((w) => w.levelId)).size).toBe(3);
       expect(lastScene!.labels).toEqual([]);
       expect(markerIds()).toEqual([]);
@@ -420,11 +425,21 @@ describe('photo gallery', () => {
       fireEvent.click(editor.getByRole('button', { name: 'Heading +1°' }));
       expect(lastScene!.viewpoint!.pose.yaw).toBeCloseTo(deg(-1));
       fireEvent.click(editor.getByRole('button', { name: 'Reset' }));
-      expect(lastScene!.viewpoint).toEqual({ pose: hallway.pose, fovH: 1.2, aspect: 4 / 3 });
+      expect(lastScene!.viewpoint).toEqual({
+        pose: hallway.pose,
+        roll: 0,
+        fovH: 1.2,
+        aspect: 4 / 3,
+      });
       fireEvent.click(editor.getByRole('button', { name: 'Heading +1°' }));
       fireEvent.click(panel.getByRole('button', { name: 'Leave this view' }));
       fireEvent.click(panel.getByRole('button', { name: 'View from here' }));
-      expect(lastScene!.viewpoint).toEqual({ pose: hallway.pose, fovH: 1.2, aspect: 4 / 3 });
+      expect(lastScene!.viewpoint).toEqual({
+        pose: hallway.pose,
+        roll: 0,
+        fovH: 1.2,
+        aspect: 4 / 3,
+      });
     });
   });
 

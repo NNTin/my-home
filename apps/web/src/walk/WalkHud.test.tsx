@@ -29,6 +29,9 @@ const start: Figure = { x: 0.5, z: 0, y: -1.2, levelId: 'souterrain', yaw: 0, pi
 const photo = (overrides: Partial<Photo> = {}): Photo => ({
   id: 'photo-1',
   homeId: 'mock-home',
+  poseRoll: 0,
+  poseProjectionMode: 'symmetric',
+  capture: null,
   levelId: 'souterrain',
   pose: { position: { x: 0.5, y: 0.4, z: 0 }, yaw: 0, pitch: 0, fovH: 0.87 },
   capturedRoomId: 'souterrain-hallway',

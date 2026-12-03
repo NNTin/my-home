@@ -114,6 +114,8 @@ export const androidRoutes =
           capabilities: {
             ...(key && { signedContext: 1 as const }),
             captureIdempotency: 1,
+            photoCaptureMetadata: 1,
+            photoRollProjection: 1,
             placementCommandIdempotency: 1,
           },
         };

@@ -49,6 +49,60 @@ export const PhotoSensors = z.object({
 });
 export type PhotoSensors = z.infer<typeof PhotoSensors>;
 
+export const PoseRoll = z.number().min(-Math.PI).max(Math.PI);
+export const PoseProjectionMode = z.enum(['symmetric', 'capture']);
+export type PoseProjectionMode = z.infer<typeof PoseProjectionMode>;
+
+const finite = (length: number) => z.array(z.number()).length(length);
+const UnitQuaternion = finite(4).refine(
+  (q) => Math.abs(Math.hypot(q[0]!, q[1]!, q[2]!, q[3]!) - 1) < 1e-3,
+  'A quaternion of unit length, [x, y, z, w]',
+);
+const Pixels = z.number().int().positive().max(32_768);
+
+export const XrCaptureEvidence = z.strictObject({
+  sessionId: z.uuid(),
+  alignmentId: z.uuid(),
+  referenceSpace: z.literal('local-floor'),
+  homeFromXr: finite(16),
+  xrFromCamera: finite(16),
+  viewQuaternion: UnitQuaternion,
+  projectionMatrix: finite(16),
+  frameTimeMs: z.number().nonnegative(),
+  performanceTimeOriginMs: z.number().nonnegative(),
+  sensorExposureTimestampNs: z.null(),
+  emulatedPosition: z.literal(false),
+  cameraWidthPx: Pixels,
+  cameraHeightPx: Pixels,
+  imageFromCameraPixels: finite(9),
+});
+export type XrCaptureEvidence = z.infer<typeof XrCaptureEvidence>;
+
+export const PhotoCapture = z
+  .strictObject({
+    version: z.literal(1),
+    source: z.enum(['android-camerax', 'android-gallery', 'webxr-camera']),
+    captureId: z.uuid(),
+    takenAt: Timestamp,
+    imageWidthPx: Pixels,
+    imageHeightPx: Pixels,
+    poseSource: z.enum(['manual', 'native-sensor', 'xr-frame']),
+    homeRevision: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullable(),
+    xr: XrCaptureEvidence.optional(),
+  })
+  .refine((capture) => (capture.source === 'webxr-camera') === (capture.xr !== undefined), {
+    message: 'A camera frame of an XR session has its evidence, and no other capture does',
+    path: ['xr'],
+  })
+  .refine((capture) => (capture.poseSource === 'xr-frame') === (capture.xr !== undefined), {
+    message: 'Only a pose from an XR frame has XR evidence',
+    path: ['poseSource'],
+  });
+export type PhotoCapture = z.infer<typeof PhotoCapture>;
+
 export const MAX_PHOTO_NOTE_LENGTH = 2000;
 export const MAX_PHOTO_TAGS = 20;
 
@@ -78,6 +132,9 @@ export const Photo = z.object({
   homeId: Id,
   levelId: Id.nullable(),
   pose: PhotoPose,
+  poseRoll: PoseRoll.default(0),
+  poseProjectionMode: PoseProjectionMode.default('symmetric'),
+  capture: PhotoCapture.nullable().default(null),
   capturedRoomId: Id.nullable(),
   capturedRoomName: z.string().nullable(),
   capturedRoomStatus: CapturedRoomStatus,
@@ -103,6 +160,9 @@ export const CreatePhotoMeta = z.strictObject({
   id: z.uuid().optional(),
   levelId: Id.nullish(),
   pose: PhotoPose,
+  poseRoll: PoseRoll.optional(),
+  poseProjectionMode: PoseProjectionMode.optional(),
+  capture: PhotoCapture.nullish(),
   takenAt: Timestamp.optional(),
   note: PhotoNote.default(''),
   tags: PhotoTags.default([]),
@@ -118,6 +178,8 @@ export const UpdatePhotoBody = z
   .strictObject({
     levelId: Id.nullable(),
     pose: PhotoPose,
+    poseRoll: PoseRoll,
+    poseProjectionMode: PoseProjectionMode,
     takenAt: Timestamp,
     note: PhotoNote,
     tags: PhotoTags,
@@ -140,6 +202,10 @@ export const PhotoPoseChange = z.object({
   at: Timestamp,
   before: PhotoPose,
   after: PhotoPose,
+  rollBefore: z.number().nullable().default(null),
+  rollAfter: z.number().nullable().default(null),
+  projectionBefore: PoseProjectionMode.nullable().default(null),
+  projectionAfter: PoseProjectionMode.nullable().default(null),
   reason: z.string().nullable(),
   undoesId: z.uuid().nullable(),
   undoneById: z.uuid().nullable(),

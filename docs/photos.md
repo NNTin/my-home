@@ -75,6 +75,37 @@ The home model's frame ([home-model.md](home-model.md#conventions)), metres and 
 `poseDirection()` in the shared package gives the view direction. A compass heading `h` (degrees clockwise from
 `-z`) is `yaw = -h × π / 180`. Poses only use the model's local frame: no real-world position is stored anywhere.
 
+### Roll, projection and provenance
+
+Three fields beside `pose`, at the top level of a photo, so the nested `pose` keeps its strict shape
+and an older reader ignores them:
+
+| Field                | Meaning                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `poseRoll`           | about the line of sight, radians, `-π` to `π`; 0 when not given                                                           |
+| `poseProjectionMode` | `symmetric` (the default: `fovH` and the picture's aspect) or `capture` (the calibrated projection of the capture)        |
+| `capture`            | where the picture came from, version 1, or `null`: source, capture id, taken time, image size, pose source, home revision |
+
+- **Roll** completes a three.js Euler rotation in the order `YXZ`: `(pitch, yaw, poseRoll)`.
+  `cameraBasis` and `frustumCorners` take it, and "view from here" turns the camera by it; a test
+  holds the basis against three.js, also close to straight up.
+- **Provenance** is written once, with the upload, and never changed. Its `source` is
+  `android-camerax`, `android-gallery` or `webxr-camera`; its `poseSource` says whether the pose
+  was set by hand, measured by the phone's sensors or taken from an XR frame. A camera frame of an
+  XR session carries its evidence in `xr`: the session and alignment, the transform from the XR
+  frame to the home, the view and projection of that frame, and its frame time. That time is the
+  XR frame's, not the sensor's exposure, which this path does not have: the field for it is
+  always `null`. A position the runtime only emulated is refused. No other capture has `xr`.
+- **Projection.** A photo with XR evidence starts as `capture`. A manual correction of the field
+  of view switches it to `symmetric`; `poseProjectionMode: 'capture'` in a later correction
+  switches back, and is refused for a photo without XR evidence. The overlay that draws with the
+  captured, possibly asymmetric projection comes with AR photography, its first producer; until
+  then every overlay is symmetric.
+- **History.** A change of roll or projection alone is a pose change, with its own entry, and can
+  be undone. Each entry holds `rollBefore`, `rollAfter`, `projectionBefore` and `projectionAfter`;
+  they are `null` in an entry an older api wrote, and undoing such an entry leaves the photo's
+  roll and projection as they are.
+
 ### Sensor snapshot
 
 `sensors` on a photo is what the phone's orientation sensors said when it was taken
