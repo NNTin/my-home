@@ -362,7 +362,8 @@ including the runner hosting kind. Each pull request keeps its own preview and r
    (`preview/cluster-ready-to-public`, in its log and summary).
    **No check starts before the preview answers.** The shards (`staging-checks`, with `CHECK_ENV=preview` and
    `PREVIEW_HOST`) need the job `preview-ready`, which runs the same `preview-wait.sh`: the DNS record (asked of
-   Cloudflare's resolver over HTTPS, so the runner's own never learns that the name was missing), then the api's
+   the zone's own nameservers, found through Cloudflare's resolver over HTTPS: a resolver asked before the record
+   exists remembers the missing name for the zone's negative TTL, longer than the wait), then the api's
    commit and release in `/api/health/live`, 15 times in a row (a tunnel a few seconds old answers from one of
    Cloudflare's locations while another still answers 530), then the page's in `/commit.txt` and `/release.txt`, each a poll
    under one deadline. Each shard runs the same wait once more from its own runner, the one whose browser loads
