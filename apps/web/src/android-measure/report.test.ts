@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { androidReport, pixelStats, realPicture, type MeasureData } from './report';
+import { androidReport, displayModeOf, pixelStats, realPicture, type MeasureData } from './report';
 
 const empty: MeasureData = {
   when: '2026-12-03T10:00:00.000Z',
   userAgent: 'Chrome/143 Android 15',
   origin: 'https://home-staging.nntin.xyz',
   commit: 'abc1234',
-  standalone: true,
+  displayMode: 'standalone',
   channel: { state: 'absent', arrival: undefined, error: undefined },
   info: undefined,
   echoes: [],
@@ -20,6 +20,21 @@ const empty: MeasureData = {
   probes: [],
   xr: undefined,
 };
+
+describe('the display mode of the page', () => {
+  it('is the first mode the browser says it is in, as it says it', () => {
+    expect(displayModeOf((query) => query === '(display-mode: standalone)')).toBe('standalone');
+    expect(displayModeOf((query) => query === '(display-mode: browser)')).toBe('browser');
+    expect(displayModeOf((query) => query !== '(display-mode: fullscreen)')).toBe('standalone');
+    expect(displayModeOf(() => false)).toBe('unknown');
+  });
+
+  it("is printed as measured: a bar shown for a sign-in elsewhere is not the app's", () => {
+    expect(androidReport({ ...empty, displayMode: 'minimal-ui' })).toContain(
+      'display mode `minimal-ui`',
+    );
+  });
+});
 
 describe('the Android measurement report', () => {
   it('says "not measured" for everything that was not', () => {

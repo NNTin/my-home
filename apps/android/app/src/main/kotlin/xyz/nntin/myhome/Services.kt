@@ -27,10 +27,11 @@ class Services private constructor(
             BuildConfig.ENVIRONMENT,
             System::currentTimeMillis,
         )
+    val acceptedKeys = Session.keysOf(BuildConfig.ACCEPTED_CONTEXT_KEYS)
     val session =
         Session(
             BuildConfig.ENVIRONMENT,
-            Session.keysOf(BuildConfig.ACCEPTED_CONTEXT_KEYS),
+            acceptedKeys,
             SystemClock::elapsedRealtime,
         ) { Bridge.hex(ByteArray(16).also { SecureRandom().nextBytes(it) }) }
 

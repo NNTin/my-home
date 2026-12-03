@@ -20,7 +20,14 @@ import { chunkLoaded } from '../published/states';
 import { useDocumentTitle } from '../routing';
 import { createScope, inScope } from '../scope/scope';
 import { NativeFailure, nativeClient } from './client';
-import { androidReport, type Echo, type MeasureData, type Probe, type XrResult } from './report';
+import {
+  androidReport,
+  displayModeOf,
+  type Echo,
+  type MeasureData,
+  type Probe,
+  type XrResult,
+} from './report';
 import { prepareSurface } from './surface';
 import { measureXr } from './xr';
 import './android-measure.css';
@@ -58,7 +65,7 @@ export default function AndroidMeasurePage() {
   const scope = useMemo(() => createScope(), []);
   const app = useMemo(() => nativeClient(nativePort, scope), [scope]);
   const overlay = useRef<HTMLDivElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<string>();
   const [copied, setCopied] = useState(false);
   const [launchUrl, setLaunchUrl] = useState<string>();
@@ -243,7 +250,7 @@ export default function AndroidMeasurePage() {
     userAgent: navigator.userAgent,
     origin: window.location.origin,
     commit,
-    standalone: window.matchMedia('(display-mode: standalone)').matches,
+    displayMode: displayModeOf((query) => window.matchMedia(query).matches),
     channel: { state, arrival: nativePort.arrival(), error: channelError },
     info,
     echoes,
@@ -331,10 +338,10 @@ export default function AndroidMeasurePage() {
       </div>
 
       <div className="android-measure-overlay" ref={overlay}>
-        <p>Camera with a Sakuga overlay. Tap here twice.</p>
-        <div ref={end}>
-          <SkButton variant="primary">End</SkButton>
-        </div>
+        <button type="button" className="android-measure-end" ref={end}>
+          End AR
+        </button>
+        <p>Camera with a Sakuga overlay. Tap here twice, then End AR above.</p>
       </div>
     </main>
   );
