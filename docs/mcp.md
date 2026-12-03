@@ -170,16 +170,16 @@ pictures of the 3D model:
 - **`capture_top_down` answers an image** of the **model**, never a photo: the plan from straight above,
   drawn by the api from the viewer's scene (walls, windows, doors, the stair, the footprints of what stands
   or hangs on a wall, the room names and areas, a scale bar; no north arrow, nothing outside the apartment).
-  The answer's content is a line of text that says what the picture shows, then the PNG as MCP `image`
-  content. `structuredContent` says, per image, its label, its size, the metres per pixel and the rectangle of
+  The answer's content is a line of text that says what the picture shows, the rectangle of the plan it
+  covers and the metres per pixel, then the PNG as MCP `image` content. `structuredContent` says, per image, its label, its size, the metres per pixel and the rectangle of
   the plan it covers, so a position another tool answered can be found in it, and holds no image data. `width` is the long side (512, 768 or 1024); an image is 300 kB
   at most and nothing but pixels (no metadata). It needs no viewer and no browser. Nothing is stored.
 - **The 3D pictures are renders of the model, never photos,** made by the render service (`apps/render`): a
   headless Chromium with software rendering that runs the same `viewer.html`, with the host page playing the
   host, and asks the view for its capture (`my-home/capture`). The api sends the viewer and the host page of
   its own commit with the scene and the shots, so the picture is of the commit that answers. An answer's
-  content is, for each picture in turn, a line of text that says what it shows ("The Kitchen, angle 1 of
-  4") and then the JPEG as MCP `image` content, so a model gets each picture with its name; nothing else is
+  content is, for each picture in turn, a line of text that says what it shows and the camera it was taken from ("The Kitchen, angle 1
+  of 4: camera at …") and then the JPEG as MCP `image` content, so a model gets each picture with its name; nothing else is
   in the content. `structuredContent` says, per image, its label, its size and the camera it was taken from
   (rounded to 0.01 m), and holds no image data. `camera` is the one the viewer stated in the model's context; one far from the
   apartment or with a fov outside 5° to 90° is `invalid`. `useId` is a use id of the apartment the viewer

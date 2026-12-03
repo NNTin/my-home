@@ -19,7 +19,7 @@ import {
   type ToolImage,
 } from '../registry';
 import { PICTURE_UI } from '../viewer';
-import { DRAWING_LIMIT } from './capture-top-down';
+import { DRAWING_LIMIT, planLine } from './capture-top-down';
 import { HomeIdInput } from './inputs';
 
 export const RENDER_LIMIT = { group: 'render', perMinute: 6, perHour: 60 } as const;
@@ -47,6 +47,9 @@ const rounded = (camera: Captured['camera']) => ({
   target: camera.target.map(hundredths) as [number, number, number],
   fov: Math.round(camera.fov * 10) / 10,
 });
+
+export const viewLine = (label: string, camera: ReturnType<typeof rounded>) =>
+  `${label}: camera at [${camera.position.join(', ')}] m, looking at [${camera.target.join(', ')}] m, fov ${camera.fov}°`;
 
 const fourToThree = (width: number) => ({ width, height: Math.round((width * 3) / 4) });
 
@@ -104,7 +107,7 @@ async function pictures(
     images.push({
       data: await jpegWithin(Buffer.from(one.data, 'base64'), MAX_IMAGE_BYTES),
       mimeType: 'image/jpeg',
-      label: labels[index]!,
+      says: viewLine(labels[index]!, rounded(one.camera)),
     });
   }
   return {
@@ -290,7 +293,7 @@ export const captureTopDownOrRender = defineTool({
             },
           ],
         },
-        [{ ...image, label }],
+        [{ ...image, says: planLine(label, drawing) }],
       );
     }
     const scene = await context.reader.viewerScene(homeId);

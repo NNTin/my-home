@@ -1,10 +1,21 @@
 import { z } from 'zod';
 import { rasterize } from '../../photos/draw';
-import { DEFAULT_PLAN_WIDTH, PLAN_WIDTHS, planSvg } from '../../read/plan-drawing';
+import {
+  DEFAULT_PLAN_WIDTH,
+  PLAN_WIDTHS,
+  planSvg,
+  type PlanDrawing,
+} from '../../read/plan-drawing';
 import { CapturedPlan } from '../../read/shapes';
 import { defineTool, Pictured } from '../registry';
 import { PICTURE_UI } from '../viewer';
 import { HomeIdInput } from './inputs';
+
+export const planLine = (
+  label: string,
+  { rectangle, metresPerPixel }: Pick<PlanDrawing, 'rectangle' | 'metresPerPixel'>,
+) =>
+  `${label}: x ${rectangle.minX} to ${rectangle.maxX} m, z ${rectangle.minZ} to ${rectangle.maxZ} m, ${metresPerPixel} m per pixel`;
 
 export const DRAWING_LIMIT = { group: 'drawing', perMinute: 30 } as const;
 
@@ -58,7 +69,7 @@ export const captureTopDown = defineTool({
           },
         ],
       },
-      [{ ...image, label }],
+      [{ ...image, says: planLine(label, drawing) }],
     );
   },
 });

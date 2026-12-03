@@ -170,7 +170,7 @@ const measure = async (page, data, mimeType = 'image/png') => {
         images.length === stated.length &&
         result.content.map((c) => c.type).join() ===
           stated.flatMap(() => ['text', 'image']).join() &&
-        said.join('|') === stated.map((one) => one.label).join('|') &&
+        said.every((line, index) => line.startsWith(`${stated[index].label}: camera at [`)) &&
         JSON.stringify(result.structuredContent).length < 4000 &&
         images.every((image) => image.mimeType === 'image/jpeg') &&
         drawn.every(
@@ -463,7 +463,8 @@ for (const device of DEVICES) {
         image.data.length > 1000 &&
         image.mimeType === stated.mimeType &&
         text?.type === 'text' &&
-        text.text === stated.label &&
+        text.text.startsWith(`${stated.label}: x `) &&
+        text.text.endsWith(`${stated.taken?.metresPerPixel} m per pixel`) &&
         result._meta?.['my-home/pictures']?.[0]?.data === image.data &&
         !JSON.stringify(result.structuredContent).includes(image.data.slice(0, 60)),
       `${(result.content ?? []).map((c) => `${c.type}${c.mimeType ? ` ${c.mimeType}` : ''}`).join(', ')}`,

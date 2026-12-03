@@ -52,7 +52,11 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
     );
     answer.images.forEach((stated, index) => {
       const [said, picture] = result.content.slice(index * 2, index * 2 + 2);
-      expect(said).toEqual({ type: 'text', text: stated.label });
+      const { position, target, fov } = stated.taken.camera;
+      expect(said).toEqual({
+        type: 'text',
+        text: `${stated.label}: camera at [${position.join(', ')}] m, looking at [${target.join(', ')}] m, fov ${fov}°`,
+      });
       expect(Object.keys(picture!).sort()).toEqual(['data', 'mimeType', 'type']);
       expect(picture!.mimeType).toBe('image/jpeg');
       expect(Buffer.from(picture!.data!, 'base64').subarray(0, 2).toString('hex')).toBe('ffd8');
@@ -206,14 +210,15 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
         view: { kind: 'angle', index, count: 4 },
       })),
     );
+    const camera = 'camera at [1.23, 2.5, 3.46] m, looking at [0, 1, 0] m, fov 42.3°';
     expect(four.result.content.map((c) => c.text ?? c.type)).toEqual([
-      'The Souterrain apartment, angle 1 of 4',
+      `The Souterrain apartment, angle 1 of 4: ${camera}`,
       'image',
-      'The Souterrain apartment, angle 2 of 4',
+      `The Souterrain apartment, angle 2 of 4: ${camera}`,
       'image',
-      'The Souterrain apartment, angle 3 of 4',
+      `The Souterrain apartment, angle 3 of 4: ${camera}`,
       'image',
-      'The Souterrain apartment, angle 4 of 4',
+      `The Souterrain apartment, angle 4 of 4: ${camera}`,
       'image',
     ]);
     expect(four.answer.images.map((i) => [i.index, i.label])).toEqual([
@@ -262,7 +267,9 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
       { width: 1024, height: 768, view: { kind: 'top', roomId: KITCHEN } },
     ]);
     expect(result.content.map((c) => c.type)).toEqual(['text', 'image']);
-    expect(result.content[0]!.text).toBe('The Kitchen in 3D from above');
+    expect(result.content[0]!.text).toMatch(
+      /^The Kitchen in 3D from above: camera at \[.+\] m, looking at \[.+\] m, fov [\d.]+°$/,
+    );
     expect(result.structuredContent).toMatchObject({
       room: { id: KITCHEN, name: 'Kitchen' },
       images: [

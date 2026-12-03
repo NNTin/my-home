@@ -261,7 +261,9 @@ jobs:
           plan true > plan.json
           jq -e '.result | (keys == ["_meta", "content", "structuredContent"]) and (._meta["my-home/pictures"][0].data == .content[1].data) and (.content | map(.type) == ["text", "image"])
               and (.content[1] | keys == ["data", "mimeType", "type"]) and (.content[0] | keys == ["text", "type"])
-              and .content[0].text == .structuredContent.images[0].label and .content[1].mimeType == "image/png"
+              and (.structuredContent.images[0].label as $named | .content[0].text | startswith($named + ": x "))
+              and (.content[0].text | test(": x -?[0-9.]+ to -?[0-9.]+ m, z -?[0-9.]+ to -?[0-9.]+ m, [0-9.]+ m per pixel$"))
+              and .content[1].mimeType == "image/png"
               and (.structuredContent | tostring | length < 2000 and (test("base64|/9j/|iVBOR") | not))
               and (.structuredContent.images[0] | .width == 1024 and .taken.kind == "plan")' plan.json
           jq -r '.result.content[1].data' plan.json | base64 -d > plan.png
@@ -288,7 +290,7 @@ jobs:
           shot capture_current_view '{}' first
           jq -e '.result | (keys == ["_meta", "content", "structuredContent"]) and (._meta["my-home/pictures"][0].data == .content[1].data) and (.content | map(.type) == ["text", "image"])
               and (.content[1] | keys == ["data", "mimeType", "type"]) and .content[1].mimeType == "image/jpeg"
-              and .content[0].text == .structuredContent.images[0].label
+              and (.content[0].text | test(": camera at \\[.+\\] m, looking at \\[.+\\] m, fov [0-9.]+°$"))
               and (.structuredContent | tostring | length < 2000 and (test("base64|/9j/|iVBOR") | not))
               and (.structuredContent.images[0] | .width == 768 and .height == 576 and .taken.kind == "camera")' first.json
           jq -r '.result.content[1].data' first.json | base64 -d > first.jpg
@@ -299,8 +301,8 @@ jobs:
           shot capture_multiple_angles '{}' angles
           jq -e '.result | ([.content[] | select(.type == "image")] | length == 4 and (map(.data) | unique | length == 4))
               and (.content | map(.type) == ["text", "image", "text", "image", "text", "image", "text", "image"])
-              and ([.content[] | select(.type == "text") | .text] == (.structuredContent.images | map(.label)))
-              and (.content[0].text | test("angle 1 of 4$"))
+              and ([.content[] | select(.type == "text") | .text | sub(": camera at .*$"; "")] == (.structuredContent.images | map(.label)))
+              and (.content[0].text | test("angle 1 of 4: camera at "))
               and (.structuredContent.images | length == 4)
               and (.structuredContent | tostring | length < 4000)' angles.json
           piece=$(curl -fsS -H "authorization: Bearer $key" -H 'content-type: application/json' \

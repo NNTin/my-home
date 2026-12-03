@@ -237,14 +237,30 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
       ['text', 'type'],
       ['data', 'mimeType', 'type'],
     ]);
-    expect(content[0]).toEqual({ type: 'text', text: 'Plan of the Souterrain from above' });
+    const stated = (
+      result.structuredContent as {
+        images: {
+          label: string;
+          taken: {
+            metresPerPixel: number;
+            rectangle: { minX: number; minZ: number; maxX: number; maxZ: number };
+          };
+        }[];
+      }
+    ).images[0]!;
+    const { rectangle, metresPerPixel } = stated.taken;
+    expect(content[0]).toEqual({
+      type: 'text',
+      text: `Plan of the Souterrain from above: x ${rectangle.minX} to ${rectangle.maxX} m, z ${rectangle.minZ} to ${rectangle.maxZ} m, ${metresPerPixel} m per pixel`,
+    });
+    expect(String(content[0]!.text)).toMatch(
+      /^Plan of the Souterrain from above: x -?[\d.]+ to -?[\d.]+ m, z -?[\d.]+ to -?[\d.]+ m, 0\.\d+ m per pixel$/,
+    );
     expect(content[1]).toMatchObject({ type: 'image', mimeType: 'image/png' });
     expect(Buffer.from(content[1]!.data as string, 'base64').toString('base64')).toBe(
       content[1]!.data,
     );
-    expect((result.structuredContent as { images: { label: string }[] }).images[0]!.label).toBe(
-      content[0]!.text,
-    );
+    expect(String(content[0]!.text).startsWith(`${stated.label}: `)).toBe(true);
     expect(
       content.some((block) => block.type === 'text' && String(block.text).startsWith('{')),
     ).toBe(false);
@@ -334,7 +350,9 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect(result.isError).toBeUndefined();
     expect(result.content.map((c) => c.type)).toEqual(['text', 'image']);
     const plan = CapturedPlan.parse(result.structuredContent);
-    expect(result.content[0]!.text).toBe('Plan of the Souterrain from above');
+    expect(result.content[0]!.text).toMatch(
+      /^Plan of the Souterrain from above: x .* m per pixel$/,
+    );
     expect(plan).toMatchObject({ level: { id: 'souterrain' }, room: null });
     const [image] = plan.images;
     expect(image).toMatchObject({
