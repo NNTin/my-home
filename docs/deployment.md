@@ -77,6 +77,32 @@ The chart gives it to the api and the web pod as `APP_RELEASE` (`release` in `/a
 `/release.txt`); `chart-release.sh` reads the digest from `helm push`, so `deploy` and the checks know the release to
 wait for.
 
+### What an upgrade asks of the namespace
+
+A namespace's ResourceQuota counts the requests of every pod in it, and during an upgrade the old and the new
+pods run side by side. The api and the web each add one pod while they roll (one replica, the default surge);
+before that, the hook Job of the upgrade runs beside the pods of the old release. A pod the quota refuses is
+never created, the rollout does not progress, and `deploy` reports "did not roll out release … within 900 s"
+with nothing in its own log to say why.
+
+| Moment                              | CPU requests | Memory requests |
+| ----------------------------------- | ------------ | --------------- |
+| the pods as they run                | 85m          | 368Mi           |
+| the hook Job beside them            | 110m         | 464Mi           |
+| while the Deployments roll          | 120m         | 480Mi           |
+| the budget of `upgrade-budget.json` | 150m         | 512Mi           |
+
+- **The render pod is replaced, not doubled** (`maxSurge: 0`, `maxUnavailable: 1`): it requests more memory
+  than the api and the web together, and with a surge an upgrade asked for 170m and 736Mi. While its pod
+  restarts, a capture is answered as the error it is without the render service; the viewer and the api are
+  not affected.
+- **The budget is stated per environment** in `charts/my-home/ci/upgrade-budget.json`, and
+  `tools/check-chart.sh` fails a chart whose upgrade asks for more (`tools/chart-upgrade-requests.mjs` sums it
+  from the rendered chart and names each part). The budget is what this chart may ask, not the quota: other
+  pods of the namespace need their share. Raise it only together with the quota on the cluster.
+- The limits are not in the budget. A quota that also caps limits meets the same moments: 2112Mi of memory
+  limits as the pods run, 2368Mi with the hook Job, 2688Mi while the Deployments roll.
+
 ## The Android apps
 
 The Android apps are not part of a deploy. A web deploy reaches an installed app as it reaches a browser. An
