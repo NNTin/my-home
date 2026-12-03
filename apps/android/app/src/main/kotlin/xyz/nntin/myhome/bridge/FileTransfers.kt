@@ -118,6 +118,40 @@ class FileTransfers(
     }
 
     @Synchronized
+    fun size(
+        owner: String,
+        handle: String,
+    ): Long = committed(owner, handle).size
+
+    @Synchronized
+    fun digest(
+        owner: String,
+        handle: String,
+    ): String = committed(owner, handle).sha256
+
+    @Synchronized
+    fun take(
+        owner: String,
+        handle: String,
+        to: File,
+    ) {
+        val transfer = committed(owner, handle)
+        to.parentFile?.mkdirs()
+        to.delete()
+        if (!transfer.file.renameTo(to)) throw BridgeFailure("storage-full", "the file could not be kept")
+        transfers.remove(handle)
+    }
+
+    private fun committed(
+        owner: String,
+        handle: String,
+    ): Transfer {
+        val transfer = owned(owner, handle)
+        if (!transfer.committed) throw BridgeFailure("invalid-request", "the file is not committed")
+        return transfer
+    }
+
+    @Synchronized
     fun release(
         owner: String,
         handle: String,

@@ -11,7 +11,7 @@ import java.util.UUID
 
 class Ledger(
     context: Context,
-) : SQLiteOpenHelper(context, "ledger.db", null, 1) {
+) : SQLiteOpenHelper(context, "ledger.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -27,13 +27,16 @@ class Ledger(
             )
             """.trimIndent(),
         )
+        db.execSQL(DRAFTS)
     }
 
     override fun onUpgrade(
         db: SQLiteDatabase,
         oldVersion: Int,
         newVersion: Int,
-    ) = Unit
+    ) {
+        if (oldVersion < 2) db.execSQL(DRAFTS)
+    }
 
     fun prepare(nowMs: Long): Pair<String, String> {
         val id = UUID.randomUUID().toString()
@@ -138,5 +141,24 @@ class Ledger(
         } else {
             db.update("operations", row, "id = ? AND state = ?", arrayOf(id, onlyFrom))
         }
+    }
+
+    companion object {
+        private val DRAFTS =
+            """
+            CREATE TABLE IF NOT EXISTS drafts (
+              capture_id TEXT PRIMARY KEY NOT NULL,
+              principal TEXT NOT NULL,
+              state TEXT NOT NULL,
+              meta TEXT NOT NULL,
+              bytes INTEGER NOT NULL,
+              sha256 TEXT NOT NULL,
+              frozen_meta TEXT,
+              input_sha256 TEXT,
+              metadata_sha256 TEXT,
+              last_failure TEXT,
+              created_at INTEGER NOT NULL
+            )
+            """.trimIndent()
     }
 }

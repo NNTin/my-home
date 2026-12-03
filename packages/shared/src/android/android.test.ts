@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   AppInfo,
+  CaptureAcknowledgeParams,
+  CaptureFreezeParams,
+  CaptureIdParams,
   CaptureList,
+  CapturePutParams,
+  CaptureReadParams,
+  CaptureReportParams,
+  CaptureUpdateParams,
   EchoParams,
   FileAppendParams,
   FileBeginParams,
@@ -32,6 +39,15 @@ const PARAMS: Record<string, { safeParse(value: unknown): { success: boolean } }
   'files.commit': FileHandle,
   'files.read': FileReadParams,
   'files.release': FileHandle,
+  'captures.put': CapturePutParams,
+  'captures.get': CaptureIdParams,
+  'captures.update': CaptureUpdateParams,
+  'captures.read': CaptureReadParams,
+  'captures.freezeUpload': CaptureFreezeParams,
+  'captures.report': CaptureReportParams,
+  'captures.retry': CaptureIdParams,
+  'captures.acknowledge': CaptureAcknowledgeParams,
+  'captures.discard': CaptureIdParams,
 };
 
 const accepted = (value: unknown) => {

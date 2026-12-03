@@ -2,6 +2,7 @@ package xyz.nntin.myhome.bridge
 
 import org.json.JSONException
 import org.json.JSONObject
+import xyz.nntin.myhome.drafts.Drafts
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -24,6 +25,7 @@ class Bridge(
     private val host: BridgeHost,
     private val session: Session,
     private val transfers: FileTransfers,
+    private val drafts: Drafts,
 ) {
     fun answer(text: String): String? {
         if (text.length > MAX_ENVELOPE_CHARS) return null
@@ -59,7 +61,17 @@ class Bridge(
             "app.info" -> host.appInfo(METHODS)
             "measure.echo" -> echo(params)
             "operations.prepare" -> prepare(params)
-            "captures.list" -> host.captures()
+            "measure.captures" -> host.captures()
+            "captures.list" -> drafts.list(session.requirePrincipal())
+            "captures.put" -> capturesPut(params)
+            "captures.get" -> captured(params, drafts::get)
+            "captures.update" -> capturesUpdate(params)
+            "captures.read" -> capturesRead(params)
+            "captures.freezeUpload" -> capturesFreeze(params)
+            "captures.report" -> capturesReport(params)
+            "captures.retry" -> captured(params, drafts::retry)
+            "captures.acknowledge" -> capturesAcknowledge(params)
+            "captures.discard" -> captured(params, drafts::discard)
             "device.thermal" -> host.thermal()
             "session.challenge" -> session.challenge()
             "session.bind" -> sessionBind(params)
@@ -126,6 +138,76 @@ class Bridge(
         return JSONObject().put("received", transfers.append(session.requirePrincipal(), handle, offset, bytes))
     }
 
+    private fun captureOf(
+        params: JSONObject,
+        vararg keys: String,
+    ): String {
+        exactly(params, *keys)
+        val captureId = params.opt("captureId") as? String
+        if (captureId == null || !UUID.matches(captureId)) invalid("captureId is no UUID")
+        return captureId
+    }
+
+    private fun captured(
+        params: JSONObject,
+        run: (String, String) -> JSONObject,
+    ): JSONObject {
+        val captureId = captureOf(params, "captureId")
+        return run(session.requirePrincipal(), captureId)
+    }
+
+    private fun objectOf(
+        params: JSONObject,
+        key: String,
+    ): JSONObject = params.opt(key) as? JSONObject ?: invalid("$key is no object")
+
+    private fun textOf(
+        params: JSONObject,
+        key: String,
+    ): String = params.opt(key) as? String ?: invalid("$key is no text")
+
+    private fun capturesPut(params: JSONObject): JSONObject {
+        val captureId = captureOf(params, "captureId", "handle", "meta")
+        val handle = handleOf(params)
+        val meta = objectOf(params, "meta")
+        return drafts.put(session.requirePrincipal(), captureId, handle, meta)
+    }
+
+    private fun capturesUpdate(params: JSONObject): JSONObject {
+        val captureId = captureOf(params, "captureId", "meta")
+        val meta = objectOf(params, "meta")
+        return drafts.update(session.requirePrincipal(), captureId, meta)
+    }
+
+    private fun capturesRead(params: JSONObject): JSONObject {
+        val captureId = captureOf(params, "captureId", "file", "offset", "length")
+        val file = textOf(params, "file")
+        if (file != "original" && file != "prepared") invalid("file is original or prepared")
+        val offset = whole(params, "offset")
+        val length = whole(params, "length").coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+        val bytes = drafts.read(session.requirePrincipal(), captureId, file == "prepared", offset, length)
+        return JSONObject().put("offset", offset).put("data", Base64.getEncoder().encodeToString(bytes))
+    }
+
+    private fun capturesFreeze(params: JSONObject): JSONObject {
+        val captureId = captureOf(params, "captureId", "handle", "meta")
+        val handle = handleOf(params)
+        val meta = textOf(params, "meta")
+        return drafts.freeze(session.requirePrincipal(), captureId, handle, meta)
+    }
+
+    private fun capturesReport(params: JSONObject): JSONObject {
+        val captureId = captureOf(params, "captureId", "outcome")
+        val outcome = textOf(params, "outcome")
+        return drafts.report(session.requirePrincipal(), captureId, outcome)
+    }
+
+    private fun capturesAcknowledge(params: JSONObject): JSONObject {
+        val captureId = captureOf(params, "captureId", "receipt")
+        val receipt = objectOf(params, "receipt")
+        return drafts.acknowledge(session.requirePrincipal(), captureId, receipt)
+    }
+
     private fun sessionBind(params: JSONObject): JSONObject {
         val context = only(params, "context") as? JSONObject ?: invalid("context is no object")
         return session.bind(context)
@@ -174,6 +256,16 @@ class Bridge(
                 "measure.echo",
                 "operations.prepare",
                 "captures.list",
+                "measure.captures",
+                "captures.put",
+                "captures.get",
+                "captures.update",
+                "captures.read",
+                "captures.freezeUpload",
+                "captures.report",
+                "captures.retry",
+                "captures.acknowledge",
+                "captures.discard",
                 "device.thermal",
                 "session.challenge",
                 "session.bind",

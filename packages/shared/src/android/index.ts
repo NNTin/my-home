@@ -17,6 +17,16 @@ export const NATIVE_METHODS = [
   'measure.echo',
   'operations.prepare',
   'captures.list',
+  'measure.captures',
+  'captures.put',
+  'captures.get',
+  'captures.update',
+  'captures.read',
+  'captures.freezeUpload',
+  'captures.report',
+  'captures.retry',
+  'captures.acknowledge',
+  'captures.discard',
   'device.thermal',
   'session.challenge',
   'session.bind',
@@ -302,3 +312,59 @@ export const FileReadParams = z.strictObject({
   length: z.number().int().min(1).max(MAX_CHUNK_BYTES),
 });
 export const FileChunk = z.strictObject({ offset: Offset, data: Base64Chunk });
+
+export const DRAFT_STATES = [
+  'ready',
+  'uploading',
+  'auth-required',
+  'retryable',
+  'refused',
+  'conflicted',
+  'uploaded',
+  'discarded',
+] as const;
+export const UPLOAD_OUTCOMES = ['auth-required', 'retryable', 'refused', 'conflicted'] as const;
+export const MAX_DRAFT_META_BYTES = 32 * 1024;
+const DraftMeta = z.record(z.string(), z.unknown());
+
+export const DraftSummary = z.strictObject({
+  captureId: Uuid,
+  state: z.enum(DRAFT_STATES),
+  bytes: Count,
+  sha256: Sha256,
+  ageMs: z.number().int().min(0),
+  lastFailure: z.enum(UPLOAD_OUTCOMES).nullable(),
+});
+export type DraftSummary = z.infer<typeof DraftSummary>;
+export const DraftList = z.strictObject({ captures: z.array(DraftSummary).max(500) });
+export const DraftDetail = DraftSummary.extend({ meta: DraftMeta });
+export const FrozenUpload = DraftSummary.extend({
+  meta: z.string().max(MAX_DRAFT_META_BYTES),
+  inputSha256: Sha256,
+  metadataSha256: Sha256,
+  preparedBytes: Count,
+});
+export type FrozenUpload = z.infer<typeof FrozenUpload>;
+
+export const CaptureIdParams = z.strictObject({ captureId: Uuid });
+export const CapturePutParams = z.strictObject({ captureId: Uuid, handle: Uuid, meta: DraftMeta });
+export const CaptureUpdateParams = z.strictObject({ captureId: Uuid, meta: DraftMeta });
+export const CaptureReadParams = z.strictObject({
+  captureId: Uuid,
+  file: z.enum(['original', 'prepared']),
+  offset: Offset,
+  length: z.number().int().min(1).max(MAX_CHUNK_BYTES),
+});
+export const CaptureFreezeParams = z.strictObject({
+  captureId: Uuid,
+  handle: Uuid,
+  meta: z.string().max(MAX_DRAFT_META_BYTES),
+});
+export const CaptureReportParams = z.strictObject({
+  captureId: Uuid,
+  outcome: z.enum(UPLOAD_OUTCOMES),
+});
+export const CaptureAcknowledgeParams = z.strictObject({
+  captureId: Uuid,
+  receipt: CaptureReceipt,
+});
