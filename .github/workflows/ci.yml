@@ -31,6 +31,11 @@ jobs:
         continue-on-error: true
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        with:
+          node-version-file: .nvmrc
       - name: Documentation only?
         id: docs
         if: github.event_name == 'pull_request'
@@ -39,9 +44,14 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -uo pipefail
-          judge="$RUNNER_TEMP/docs-only.sh"
-          git show "$BASE:.claude/skills/my-home-environments/scripts/docs-only.sh" > "$judge" || : > "$judge"
-          if verdict=$(bash "$judge" "$BASE" "$HEAD") && [ "$(tail -n1 <<<"$verdict")" = docs-only ]; then
+          judge="$RUNNER_TEMP/docs-only.mts"
+          if git show "$BASE:.claude/skills/my-home-environments/src/client/docs-only.ts" > "$judge" 2>/dev/null; then
+            judged() { node "$judge" "$BASE" "$HEAD"; }
+          else
+            git show "$BASE:.claude/skills/my-home-environments/scripts/docs-only.sh" > "$RUNNER_TEMP/docs-only.sh" || : > "$RUNNER_TEMP/docs-only.sh"
+            judged() { bash "$RUNNER_TEMP/docs-only.sh" "$BASE" "$HEAD"; }
+          fi
+          if verdict=$(judged) && [ "$(tail -n1 <<<"$verdict")" = docs-only ]; then
             echo "docs-only=true" >> "$GITHUB_OUTPUT"
             { echo 'files<<EOF'; sed '$d' <<<"$verdict"; echo EOF; } >> "$GITHUB_OUTPUT"
             { echo '### browser checks skipped: this pull request changes documentation only'; echo
@@ -602,6 +612,10 @@ jobs:
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v4.2.4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
       - name: Publish chart
         id: chart
         env:

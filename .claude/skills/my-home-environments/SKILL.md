@@ -294,14 +294,17 @@ Every command that has moved into the typed modules answers with these codes, an
 | 5    | what was compared differs                                                                                                 |
 | 6    | what was checked was rejected: it changed under the check, or breaks a rule (a seed that fails the geometry check)        |
 | 7    | the edge asks for a login                                                                                                 |
-| 22   | the request answered HTTP 400 or more                                                                                     |
+| 22   | the request was refused: HTTP 400 or more, or a tool error                                                                |
 | 75   | blocked or capped for now: try again later                                                                                |
 
 The table is `EXIT` in `src/exit.ts`; a test keeps the two equal. Those commands are `site-curl.sh`,
 `with-site-token.sh` (or the code of its command), `env-status.sh`, `raise-env-issue.sh`, `photos.sh`,
 `photo-requests.sh`, `photos-copy.sh`, `uses.sh`, `seed.sh`, `staging-checks.sh`, `visual-diff.sh`, `screenshot.sh`
-and the smokes' launchers (`walk`, `camera`, `compass`, `light`, `mobile`, `catalog`, `mcp-app`, and
-`mcp-app-host.sh`; a smoke or `screenshot.sh` exits with its browser program's code). Each smoke declares the
+the smokes' launchers (`walk`, `camera`, `compass`, `light`, `mobile`, `catalog`, `mcp-app`, and
+`mcp-app-host.sh`; a smoke or `screenshot.sh` exits with its browser program's code), `mcp.sh`, and CI's
+`chart-release.sh`, `wait-for-release.sh`, `visual-diff-shards.sh` and `staging-checks-result.sh`.
+`docs-only.sh` is one file without a dependency (`src/client/docs-only.ts`, run by Node alone), because CI runs the
+base's copy before anything is installed; it keeps its own contract: 0 documentation only, 1 anything else. Each smoke declares the
 environments it runs on in `src/smokes/table.ts`: `catalog-smoke.sh` takes staging and the preview only. Wrong arguments, and a write refused for want of
 `--allow-write`, are exit 2; an API answer of HTTP 400 or more is exit 22, and one of another shape than the
 `@my-home/shared` schema is exit 1 naming the field. Their logic is
