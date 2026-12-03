@@ -55,7 +55,7 @@ for line in \
   check "not found: $line" clean "$work/one.sh"
 done
 
-scripts=("$skills"/*/scripts/*)
+mapfile -t scripts < <(find "$skills"/*/scripts "$skills"/*/src -type f 2>/dev/null)
 out=$(findings "${scripts[@]}")
 [[ -z $out ]] || printf '%s\n' "$out" | sed 's/^/      /'
 check "no skill script deletes or purges a photo or a photo request, or empties the trash" test -z "$out"
