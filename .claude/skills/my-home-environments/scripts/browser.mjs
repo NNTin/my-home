@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { recordCheck } from './parts.mjs';
@@ -38,9 +39,57 @@ const frameOf = (stack = '') =>
     ?.slice(3) ?? 'no stack';
 
 export const SLOW_REQUEST_MS = 20_000;
+export const PROBES = 3;
+const PROBE_SECONDS = 15;
+const NEVER_ANSWERED =
+  /^net::ERR_(TIMED_OUT|NAME_NOT_RESOLVED|ADDRESS_UNREACHABLE|EMPTY_RESPONSE|INTERNET_DISCONNECTED|(CONNECTION|NETWORK|SSL|QUIC|HTTP2|DNS|TUNNEL)_\w+)$/;
+export const neverAnswered = (failure) => NEVER_ANSWERED.test(failure);
 
-export function browserErrors(now = () => Date.now()) {
+const PHASES = [
+  ['domainLookupStart', 'the name lookup started'],
+  ['domainLookupEnd', 'the name was resolved'],
+  ['connectStart', 'the connection started'],
+  ['secureConnectionStart', 'the TLS handshake started'],
+  ['connectEnd', 'the connection was made'],
+  ['requestStart', 'the request was sent'],
+  ['responseStart', 'the answer started'],
+];
+
+export function reachedInBrowser(timing) {
+  const reached = PHASES.filter(([key]) => (timing?.[key] ?? -1) >= 0);
+  const last = reached.at(-1);
+  return last
+    ? `the browser got as far as: ${last[1]}, ${Math.round(timing[last[0]])} ms in`
+    : 'the browser recorded no phase of this request';
+}
+
+const PROBE_FORMAT =
+  'edge %{remote_ip}, HTTP %{http_code} over HTTP/%{http_version}, name %{time_namelookup} s, ' +
+  'connected %{time_connect} s, TLS %{time_appconnect} s, first byte %{time_starttransfer} s, ' +
+  'ray %header{cf-ray}';
+
+export function probeOrigin(origin, run = spawnSync) {
+  const result = run(
+    'curl',
+    [
+      '-sS',
+      '-o',
+      '/dev/null',
+      '--max-time',
+      String(PROBE_SECONDS),
+      '-w',
+      PROBE_FORMAT,
+      `${origin}/api/health/live`,
+    ],
+    { encoding: 'utf8' },
+  );
+  const said = [result.stdout, result.stderr].map((text) => (text ?? '').trim()).filter(Boolean);
+  return `curl from this machine, right after: ${said.join(' | ') || `no output (${result.error?.message ?? result.status})`}`;
+}
+
+export function browserErrors(now = () => Date.now(), probe = probeOrigin) {
   const errors = [];
+  const stopped = [];
   const answered = new Set();
   const pending = new Map();
   const pageUrl = (page) => {
@@ -76,6 +125,11 @@ export function browserErrors(now = () => Date.now()) {
       const failure = request.failure()?.errorText ?? 'failed';
       if (failure === 'net::ERR_ABORTED') return;
       add(page, 'request', `${request.method()} ${failure}`, request.url());
+      if (!neverAnswered(failure) || stopped.length >= PROBES) return;
+      stopped.push(
+        `${redact(request.url())}: ${reachedInBrowser(request.timing?.())}; ` +
+          redact(probe(new URL(request.url()).origin)),
+      );
     });
   };
 
@@ -115,6 +169,7 @@ export function browserErrors(now = () => Date.now()) {
     for (const line of all.slice(0, SHOWN)) log(`      browser error  ${line}`);
     if (all.length > SHOWN) log(`      … and ${all.length - SHOWN} more`);
     if (!ok) log(`      ${TEACHES}`);
+    for (const line of stopped) log(`      where it stopped  ${line}`);
     const waiting = unanswered();
     for (const line of waiting.slice(0, SHOWN)) log(`      still unanswered  ${line}`);
     if (waiting.length > SHOWN) log(`      … and ${waiting.length - SHOWN} more unanswered`);
