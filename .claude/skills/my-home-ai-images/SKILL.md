@@ -76,9 +76,9 @@ work from the photos alone, as before this skill existed.
 
 ## What a generated image is good for
 
-- **Never measure from a generated image.** Sizes and positions come from the real photos
-  ([measuring.md](../my-home-photo-modelling/references/measuring.md)). Codex redraws the whole picture: in the
-  experiments a cleaned-up bed and a geometry line sat close to the photo's, not on it. A point found on a
+- **A generated image may be measured from.** It refines an image, helps understand an object, and gives sizes and
+  positions for [measuring.md](../my-home-photo-modelling/references/measuring.md). Codex redraws the whole picture:
+  in the experiments a cleaned-up bed and a geometry line sat close to the photo's, not on it. A point found on a
   geometry image is located again on the **original photo** before it goes into `measure.py`.
 - **It may invent.** A perspective sheet draws the sides the photos do not show as plain guesses (the back, the
   top, the legs' shape). Take from it the count and arrangement of doors, drawers, shelves, handles and legs that
@@ -117,8 +117,8 @@ The viewer loads an approved texture from the image store at runtime and draws i
   `params`, then export the seed as for every placement.
 - **`textureMetres`** is the real width one tile covers. Measure it on the **real photo**
   ([measuring.md](../my-home-photo-modelling/references/measuring.md)): the width of the cropped patch, or of the
-  rows the texture shows (a texture of five planks of 19 cm covers 0.95 m). `--metres` stores it with the image;
-  never read a size off the generated image.
+  rows the texture shows (a texture of five planks of 19 cm covers 0.95 m). `--metres` stores it with the image.
+  A size read off the generated texture is allowed too, with the caveat above: it may show things that are not there.
 - **Only an approved texture**, `list --kind texture --status approved`. Pending, rejected or in the trash, the
   viewer shows the finish; so does production until the image was copied there and approved.
 - **Check on staging** that the surface shows the texture: after the merge, or with the branch dispatched

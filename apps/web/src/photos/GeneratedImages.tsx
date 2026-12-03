@@ -133,7 +133,7 @@ export function GeneratedDetail({
       </p>
       <p className="note">
         {image.generator === 'codex'
-          ? 'Not a photo: it may show things that are not there. Never measure from it.'
+          ? 'Not a photo: it may show things that are not there.'
           : 'A render of the model, stored as the source of a generated image.'}
       </p>
       <Sources image={image} photos={photos} images={generated.images} onSelect={onSelect} />

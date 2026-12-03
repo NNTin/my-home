@@ -40,7 +40,7 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
    poses. Check the owner's newer photos too: photos taken for another issue often show your room.
 2. **Look:** `fetch.sh` (WebP → JPEG; the image reader cannot open WebP) into a temp dir **outside the repo**.
    Use [my-home-ai-images](../my-home-ai-images/SKILL.md) freely to understand a room or an object
-   (§ AI images as aids): an aid for looking, never for measuring.
+   (§ AI images as aids): an aid for looking and for measuring, which may show things that are not there.
 3. **Compare:** run `overlay-shots.sh` for each photo and list every mismatch (a missing opening, a wall in the
    wrong place). The stored poses are hand-set and often off, so a bad overlay is not proof that the model is wrong.
    When a calibration shows the pose is off, correct it with `pose.sh` (yaw, pitch, fovH; recorded as an agent
@@ -79,9 +79,10 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
 - **What they are for:** seeing which pieces and fixtures exist, how they are built and where they meet. Compare
   them with the model's render (`overlay-shots.sh`, or the geometry image's own `model-render` source) and write
   the differences down as a list; that list is what you then measure.
-- **What they are not for:** no size, position or colour comes from a generated image, and a part that only the
-  image shows is not modelled. Find each item again in a photo, measure it there (`measure.py`), and name the
-  photo ids as the value's source. An `ai-` id may be named as an aid once the owner approved the image.
+- **Measuring:** a size or position may come from a generated image, which may show things that are
+  not there. Where a photo shows the item, find it again there and measure it (`measure.py`), and name the photo
+  ids as the value's source. A colour is measured on the real photo, because generated colours drift. A part that
+  only the image shows is not modelled. An `ai-` id may be named as an aid once the owner approved the image.
 - Give the owner each new id, to approve or reject in the app.
 
 ## Finishes from photos

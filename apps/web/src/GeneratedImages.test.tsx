@@ -148,7 +148,9 @@ describe('generated images in the photo library', () => {
     fireEvent.click(generatedTiles(panel)[0]!);
     const detail = details(panel);
     expect(detail.getByText('AI generated')).toBeInTheDocument();
-    expect(detail.getByText(/Never measure from it/)).toBeInTheDocument();
+    expect(
+      detail.getByText('Not a photo: it may show things that are not there.'),
+    ).toBeInTheDocument();
     expect(detail.getByText(GEOMETRY)).toBeInTheDocument();
     expect(detail.getByText(/geometry@2 · codex default/)).toBeInTheDocument();
     expect(detail.getByText('Remove the mess from this room photo.')).toBeInTheDocument();
