@@ -1,4 +1,4 @@
-import { METAL } from '../../cabinet';
+import { alongRun, METAL } from '../../cabinet';
 import {
   colorParam,
   dimension,
@@ -12,8 +12,6 @@ import {
 import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { sizeOf } from '../../furniture/size';
-
-const HOOK_SPACING = 0.15;
 
 const HOOK_WIDTH = 0.005;
 const HOOK_GAUGE = 0.004;
@@ -46,13 +44,14 @@ export default definePiece({
     if (String(values.rail) === 'hooks') {
       const rail = colorParam(values, 'railColor');
       const y = -numberParam(values, 'railDrop');
-      const length = Math.max(0.2, w - 0.2);
+      const length = Math.min(numberParam(values, 'railLength'), Math.max(0.2, w - 0.1));
+      const cx = alongRun(numberParam(values, 'railAt'), length, w);
       const z = -d / 2 + 0.025;
       parts.push(
-        rod([0, y, z], 0.012, length, rail, 'detail', 'x', METAL),
+        rod([cx, y, z], 0.012, length, rail, 'detail', 'x', METAL),
         ...[-1, 1].map((side) =>
           rod(
-            [side * (length / 2 - 0.02), y, -d / 2 + 0.0125],
+            [cx + side * (length / 2 - 0.02), y, -d / 2 + 0.0125],
             0.016,
             0.025,
             rail,
@@ -62,9 +61,9 @@ export default definePiece({
           ),
         ),
       );
-      const hooks = Math.max(1, Math.floor(length / HOOK_SPACING));
+      const hooks = Math.min(numberParam(values, 'hooks'), Math.floor(length / 0.04));
       for (let i = 0; i < hooks; i++) {
-        const x = -length / 2 + (length / hooks) * (i + 0.5);
+        const x = cx - length / 2 + (length / hooks) * (i + 0.5);
         parts.push(
           extrude([x, y - 0.005, z + 0.006], HOOK, HOOK_WIDTH, rail, 'detail', -Math.PI / 2, METAL),
         );

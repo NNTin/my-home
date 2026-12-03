@@ -39,8 +39,8 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
 1. **Collect:** `photos.sh staging list` (filters: `--room`, `--level`, `--near X,Z,R`, `--subject`) and read the
    poses. Check the owner's newer photos too: photos taken for another issue often show your room.
 2. **Look:** `fetch.sh` (WebP → JPEG; the image reader cannot open WebP) into a temp dir **outside the repo**.
-   When mess hides the room, or its edges are hard to read, [my-home-ai-images](../my-home-ai-images/SKILL.md)
-   asks Codex for a cleaned-up or a geometry image: an aid for looking, never for measuring.
+   Use [my-home-ai-images](../my-home-ai-images/SKILL.md) freely to understand a room or an object
+   (§ AI images as aids): an aid for looking, never for measuring.
 3. **Compare:** run `overlay-shots.sh` for each photo and list every mismatch (a missing opening, a wall in the
    wrong place). The stored poses are hand-set and often off, so a bad overlay is not proof that the model is wrong.
    When a calibration shows the pose is off, correct it with `pose.sh` (yaw, pitch, fovH; recorded as an agent
@@ -65,6 +65,24 @@ and answer with the exit codes of my-home-environments' SKILL.md § Exit codes; 
    [catalogue-from-photos.md](references/catalogue-from-photos.md). For an object that is hard to make out,
    [my-home-ai-images](../my-home-ai-images/SKILL.md) gives a sheet of it alone from several sides.
 8. **Clean up:** `rm -rf` every temp dir (photos, grids, overlays). Never delete photos or requests in the store.
+
+## AI images as aids
+
+[my-home-ai-images](../my-home-ai-images/SKILL.md) makes images from the owner's photos; with
+`A=.claude/skills/my-home-ai-images/scripts`:
+
+- `$A/ai-image.sh staging status` first, and `list --source photo:<id>`: an image of that photo may exist.
+- A cluttered room: `cleanup <photo-id>` and `geometry <photo-id>` of the photo that shows the most of it. An object that becomes a type
+  or gets new parameters: `perspectives <photo-id> <photo-id> --object "…"` from photos of two sides.
+- **Blocked or capped (exit 75), or the script fails:** skip the images and work from the original photos. No
+  refinement waits for an image; say in the report that none was made.
+- **What they are for:** seeing which pieces and fixtures exist, how they are built and where they meet. Compare
+  them with the model's render (`overlay-shots.sh`, or the geometry image's own `model-render` source) and write
+  the differences down as a list; that list is what you then measure.
+- **What they are not for:** no size, position or colour comes from a generated image, and a part that only the
+  image shows is not modelled. Find each item again in a photo, measure it there (`measure.py`), and name the
+  photo ids as the value's source. An `ai-` id may be named as an aid once the owner approved the image.
+- Give the owner each new id, to approve or reject in the app.
 
 ## Finishes from photos
 

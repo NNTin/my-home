@@ -75,8 +75,11 @@ Asks Codex for ONE generated image made from the owner's photos, with the prompt
 
   status                                  the recorded block, the Codex calls of the last 24 hours, Codex's limits
   cleanup <photo-id> [--keep TEXT]        the same framing without mess, people and anything legible
-  geometry <photo-id> [--no-render]       the same framing with planes coloured, edges drawn, objects outlined;
-                                          a render of the model from the photo's pose is stored and sent along
+  geometry <photo-id|ai-id> [--no-render] the same framing with planes coloured, edges drawn, objects outlined;
+                                          a render of the model from the photo's pose is stored and sent along;
+                                          an ai- id is a cleanup: the geometry is drawn over it, the
+                                          render is shot from the pose of the photo it was made from,
+                                          and that photo is named as a source too
   perspectives <photo-id>... --object TEXT [--views front,right,back,top]
                                           one sheet: the object alone, one orthographic view per panel
   texture <photo-id> --crop WxH+X+Y --material TEXT [--metres N]
@@ -637,8 +640,19 @@ async function generate(
     if (!present(bin, env)) throw new CheckError(`missing dependency: ${bin}`);
   }
   if (!ids.length) throw new UsageError('give a photo id');
-  for (const id of ids) if (!PHOTO_ID.test(id)) throw new UsageError(`not a photo id: ${id}`);
-  if (kind !== 'perspectives' && ids.length !== 1) throw new UsageError(`${kind} takes one photo`);
+  const baseImage = kind === 'geometry' && AI_ID.test(ids[0] ?? '') ? (ids[0] ?? '') : '';
+  if (baseImage && ids.length !== 1)
+    throw new UsageError('geometry takes one photo or one cleanup image');
+  const photoIds = baseImage ? [] : ids;
+  for (const id of photoIds) {
+    if (!PHOTO_ID.test(id)) {
+      throw new UsageError(
+        `not a photo id: ${id}${AI_ID.test(id) ? ' (only geometry takes a generated image, a cleanup)' : ''}`,
+      );
+    }
+  }
+  if (kind !== 'perspectives' && !baseImage && ids.length !== 1)
+    throw new UsageError(`${kind} takes one photo`);
   if (ids.length > 4) throw new UsageError('at most 4 photos');
   if (has(options, 'crop') && kind !== 'texture')
     throw new UsageError(`--crop is for texture only: ${kind} sends the whole photo`);
@@ -671,23 +685,75 @@ async function generate(
     const cwd = path.join(work, 'cwd');
     await mkdir(src, { recursive: true });
     await mkdir(cwd, { recursive: true });
-    const downloaded = captureIo();
-    const code = await execute(
-      photos(state.deps.connect),
-      ['staging', 'download', '--dir', src, ...ids],
-      {
-        ...downloaded,
-        out: () => {},
-      },
-    );
-    if (code !== 0) {
-      throw new CheckError(
-        `the photos could not be downloaded: ${downloaded.errors().trim().split('\n').slice(-2).join(' ')}`,
-      );
-    }
     const sources: string[] = [];
+    let posePhoto = photoIds[0] ?? '';
+    if (baseImage) {
+      let image: GeneratedImage;
+      try {
+        image = (await state.api.get(GeneratedImage, `/api/generated-images/${baseImage}`)).value;
+      } catch {
+        throw new CheckError(
+          `no generated image ${baseImage} on staging: no request sent to Codex`,
+        );
+      }
+      const unfit =
+        image.kind !== 'cleanup'
+          ? `a ${image.kind} image, and geometry is drawn over a photo or a cleanup`
+          : image.deletedAt
+            ? 'in the trash'
+            : image.status === 'rejected'
+              ? 'rejected by the owner'
+              : '';
+      if (unfit) throw new CheckError(`${baseImage} is ${unfit}: no request sent to Codex`);
+      posePhoto =
+        image.sources.find(
+          (source) =>
+            source.kind === 'photo' && source.role === 'base' && source.status === 'current',
+        )?.id ?? '';
+      if (render) {
+        if (!posePhoto) {
+          throw new CheckError(
+            `the photo ${baseImage} was made from is gone, and the render needs its pose: no request sent to Codex (geometry --no-render sends the image alone)`,
+          );
+        }
+        try {
+          await writeFile(
+            path.join(src, `${posePhoto}.json`),
+            (await state.api.get(Photo, `/api/photos/${posePhoto}`)).text,
+          );
+        } catch {
+          throw new CheckError(`photo ${posePhoto} could not be read: no request sent to Codex`);
+        }
+      }
+      const webp = path.join(src, `${baseImage}.webp`);
+      try {
+        await writeFile(webp, await state.api.bytes(`/api/generated-images/${baseImage}/image`));
+      } catch {
+        throw new CheckError(
+          `the image ${baseImage} could not be downloaded: no request sent to Codex`,
+        );
+      }
+      const jpg = path.join(src, `${baseImage}.jpg`);
+      await state.convert([webp, '-quality', '92', jpg]);
+      sources.push(jpg);
+    } else {
+      const downloaded = captureIo();
+      const code = await execute(
+        photos(state.deps.connect),
+        ['staging', 'download', '--dir', src, ...photoIds],
+        {
+          ...downloaded,
+          out: () => {},
+        },
+      );
+      if (code !== 0) {
+        throw new CheckError(
+          `the photos could not be downloaded: ${downloaded.errors().trim().split('\n').slice(-2).join(' ')}`,
+        );
+      }
+    }
     const crop = last(options, 'crop');
-    for (const id of ids) {
+    for (const id of photoIds) {
       const webp = path.join(src, `${id}.webp`);
       if (!existsSync(webp)) throw new CheckError(`photo ${id} was not downloaded`);
       const jpg = path.join(src, `${id}.jpg`);
@@ -702,7 +768,7 @@ async function generate(
     let renderMeta: Record<string, unknown> | null = null;
     let renderPng = '';
     if (render) {
-      const id = ids[0] ?? '';
+      const id = posePhoto;
       const photo = parseAnswer(
         'photo',
         await readFile(path.join(src, `${id}.json`), 'utf8'),
@@ -840,7 +906,10 @@ async function generate(
       const images = { tool: state.deps.tool, env };
       const size = await sizeOf(images, `${base}.png`);
       let problem: string | null = null;
-      const params: Record<string, unknown> = { ...plan.params };
+      const params: Record<string, unknown> = {
+        ...plan.params,
+        ...(baseImage && posePhoto ? { photoId: posePhoto } : {}),
+      };
       if (kind === 'cleanup' || kind === 'geometry') {
         problem = shapeProblem(size, await sizeOf(images, sources[0] ?? ''));
         if (!problem && kind === 'cleanup') {
@@ -872,7 +941,12 @@ async function generate(
         template: template.id,
         model: state.settings.model || 'codex default',
         generatorVersion: await state.deps.codex.version(state.settings.bin),
-        sources: ids.map((id) => ({ kind: 'photo', id, role: plan.role })),
+        sources: baseImage
+          ? [
+              { kind: 'generated', id: baseImage, role: 'base' },
+              ...(posePhoto ? [{ kind: 'photo', id: posePhoto, role: 'reference' }] : []),
+            ]
+          : photoIds.map((id) => ({ kind: 'photo', id, role: plan.role })),
         params,
         prompt: plan.prompt,
         ...(supersedes ? { supersedesId: supersedes } : {}),

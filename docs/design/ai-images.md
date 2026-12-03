@@ -375,7 +375,7 @@ from Look, New kinds of objects and Finishes; `my-home-environments` documents t
 A=.claude/skills/my-home-ai-images/scripts
 $A/ai-image.sh staging status
 $A/ai-image.sh staging cleanup <photo-id>
-$A/ai-image.sh staging geometry <photo-id> [--no-render]
+$A/ai-image.sh staging geometry <photo-id|ai-id> [--no-render]
 $A/ai-image.sh staging perspectives <photo-id>... --object TEXT --subject type:<id> --views front,right,back,top
 $A/ai-image.sh staging texture <photo-id> --crop 600x600+900+1200 --metres 0.6 --material oak
 $A/ai-image.sh staging list [--source photo:<id>] [--kind K] [--status S]

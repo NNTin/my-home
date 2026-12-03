@@ -458,7 +458,7 @@ describe('the types rebuilt with the new shapes', () => {
     const hooks = shapesOf('kitchen.wall-shelf', { rail: 'hooks' }).filter(
       (p) => p.shape === 'extrude',
     );
-    expect(hooks).toHaveLength(18);
+    expect(hooks).toHaveLength(4);
     const rail = shapesOf('kitchen.wall-shelf', { rail: 'hooks' })[1]!;
     for (const hook of hooks) {
       expect(hook.rotationY).toBe(-Math.PI / 2);
