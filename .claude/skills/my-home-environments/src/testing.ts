@@ -33,7 +33,7 @@ export function fakeFetch(route: Route): FakeFetch {
         : typeof reply.body === 'string'
           ? reply.body
           : JSON.stringify(reply.body);
-    return new Response(body, {
+    return new Response([204, 304].includes(reply.status) ? null : body, {
       status: reply.status,
       headers: reply.location ? { location: reply.location } : {},
     });

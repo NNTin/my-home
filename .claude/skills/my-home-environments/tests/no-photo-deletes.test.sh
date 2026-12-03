@@ -5,8 +5,8 @@ skills=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-delete='-X *DELETE|-XDELETE|--request *DELETE|method: *.DELETE.|request\.delete\('
-allowed='/(placements|notes)/'
+delete='-X *DELETE|-XDELETE|--request *DELETE|method: *.DELETE.|request\.delete\(|[(,] *['"'"'"]DELETE['"'"'"]'
+allowed='/(placements|notes)/|REMOVABLE\.test'
 
 findings() {
   grep -nE -- '/purge|trash/empty' "$@" || true
@@ -41,6 +41,7 @@ for line in \
   'curl --request DELETE "$base/photos/$id"' \
   'fetch(url, { method: "DELETE" })' \
   'await page.request.delete(`/api/photos/${id}`)' \
+  "await api.send('DELETE', \`/api/photos/\${id}\`)" \
   'api "/api/homes/home/trash/empty" -X POST'; do
   printf '%s\n' "$line" >"$work/one.sh"
   check "found: $line" found "$work/one.sh"
@@ -55,7 +56,7 @@ for line in \
   check "not found: $line" clean "$work/one.sh"
 done
 
-mapfile -t scripts < <(find "$skills"/*/scripts "$skills"/*/src -type f 2>/dev/null)
+mapfile -t scripts < <(find "$skills"/*/scripts "$skills"/*/src -type f ! -name "*.test.ts" 2>/dev/null)
 out=$(findings "${scripts[@]}")
 [[ -z $out ]] || printf '%s\n' "$out" | sed 's/^/      /'
 check "no skill script deletes or purges a photo or a photo request, or empties the trash" test -z "$out"

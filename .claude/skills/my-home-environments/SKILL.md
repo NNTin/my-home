@@ -288,13 +288,16 @@ Every command that has moved into the typed modules answers with these codes, an
 | 3    | the command declined to act                                                                                               |
 | 4    | the environment checked is broken                                                                                         |
 | 5    | what was compared differs                                                                                                 |
-| 6    | the environment changed under the check                                                                                   |
+| 6    | what was checked was rejected: it changed under the check, or breaks a rule (a seed that fails the geometry check)        |
 | 7    | the edge asks for a login                                                                                                 |
 | 22   | the request answered HTTP 400 or more                                                                                     |
 | 75   | blocked or capped for now: try again later                                                                                |
 
 The table is `EXIT` in `src/exit.ts`; a test keeps the two equal. Those commands are `site-curl.sh`,
-`with-site-token.sh` (or the code of its command), `env-status.sh` and `raise-env-issue.sh`: their logic is
+`with-site-token.sh` (or the code of its command), `env-status.sh`, `raise-env-issue.sh`, `photos.sh`,
+`photo-requests.sh`, `photos-copy.sh`, `uses.sh` and `seed.sh`. Wrong arguments, and a write refused for want of
+`--allow-write`, are exit 2; an API answer of HTTP 400 or more is exit 22, and one of another shape than the
+`@my-home/shared` schema is exit 1 naming the field. Their logic is
 TypeScript under `src/` with unit tests beside it, run by `scripts/node.sh` with the workspace package
 `.claude/skills`. The scripts need `pnpm install --frozen-lockfile --prefer-offline` first, and say so.
 
@@ -402,7 +405,7 @@ changes nothing. Photos and their links survive, as ids are stable.
   branch's seed. Rebase first, so the export does not undo another merged PR's seed (review the diff).
   It then checks the geometry of what it exported against `data/homes/<home>.json` (`docs/furniture.md` § The
   geometry check) and prints each finding on stderr: exit 6 when a placement cannot stand where it is (in a wall, in
-  another piece, on no wall) or when the check cannot run. Move it on staging and export again; never edit the
+  another piece, on no wall), exit 1 when the check cannot run. Move it on staging and export again; never edit the
   JSON around the check. `--unchecked` is for a reader that only compares the text (`staging-checks.sh`).
 - `seed.sh <env> diff [--file PATH]`: a unified diff from git's seed (`-`) to the environment (`+`); exit 0 none,
   5 drift. After a deploy it is empty; anything else is an unexported edit (or a deploy of another branch).
