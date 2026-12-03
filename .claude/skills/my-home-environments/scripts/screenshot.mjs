@@ -125,8 +125,8 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
     });
     await context.route('**/*', (route) => {
       const request = route.request();
-      if (new URL(request.url()).host !== host) return route.continue();
       if (answeredInfrastructure(route, host)) return;
+      if (new URL(request.url()).host !== host) return route.continue();
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
       return route.continue({
         headers: { ...request.headers(), authorization: `Bearer ${token}` },

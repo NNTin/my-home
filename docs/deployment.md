@@ -232,8 +232,16 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
 - **Staging is shared and the latest deploy wins.** A check on staging counts only if staging ran the commit before and
   after it. If another deploy came first, the job fails and says so: run it again once the commit is deployed
   (`gh run rerun <run-id> --failed`, or push again).
-- Cloudflare adds its analytics beacon (`POST /cdn-cgi/rum`) to pages it serves to GitHub's runners. The
-  scripts answer `/cdn-cgi/*` inside the browser: it is no write to my-home and no error of the page.
+- Cloudflare adds its analytics beacon to pages it serves to GitHub's runners: a script from its own host
+  (`static.cloudflareinsights.com/beacon.min.js`) and a `POST /cdn-cgi/rum`. The scripts answer both inside
+  the browser, the script with an empty one: it is no write to my-home, no error of the page, and no check
+  waits on a host that is not the deployment's.
+- **Which of Cloudflare's locations serves the runner** is in every check's log
+  (`edge  preview is served to this machine by Cloudflare's location DFW`, read from `/cdn-cgi/trace`), and
+  again in "where it stopped". GitHub picks a runner's region for each job, and with it the location. When a
+  request gets no answer, compare the locations and regions of the jobs that failed with those that passed,
+  and read Cloudflare's status page for that location: a check that fails for this reason still fails, with
+  its cause named, and is run again.
 - **The data on staging is shared too.** `visual-diff` also counts only if the placements, overrides and notes
   (the seed export) were the same before and after its two shoots: when someone moves a piece of furniture on
   staging meanwhile, the shoots show different data, and the job says "not counted", not "failed". Run it again.

@@ -148,6 +148,12 @@ same_data() {
 }
 
 same_commit before
+edge_location() {
+  "$site_curl" "$where" /cdn-cgi/trace 2>/dev/null | sed -n 's/^colo=\([A-Z]\{3\}\)\r\{0,1\}$/\1/p' | head -n1
+}
+SITE_EDGE_LOCATION=$(edge_location) || SITE_EDGE_LOCATION=
+export SITE_EDGE_LOCATION=${SITE_EDGE_LOCATION:-not known}
+echo "edge  $where is served to this machine by Cloudflare's location $SITE_EDGE_LOCATION"
 mark=''
 if [[ $check == visual-diff ]]; then
   mark=$(data_mark) || die "could not read the seed of $where"

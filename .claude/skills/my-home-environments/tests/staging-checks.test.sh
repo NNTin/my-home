@@ -8,6 +8,11 @@ trap 'rm -rf "$work"' EXIT
 cat >"$work/site-curl" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ $2 == /cdn-cgi/trace ]]; then
+  [[ ${STUB_COLO-FRA} != down ]] || exit 22
+  printf 'fl=1f1\nh=home-staging.nntin.xyz\ncolo=%s\nhttp=http/2\n' "${STUB_COLO-FRA}"
+  exit 0
+fi
 printf '%s\n' "$1" >>"$STUB_DIR/site-envs"
 if [[ $2 == /release.txt ]]; then
   read -r -a pages <<<"${STUB_PAGE_RELEASES:-}"
@@ -35,6 +40,7 @@ STUB
 cat >"$work/smoke" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >"$STUB_DIR/args"
+echo "${SITE_EDGE_LOCATION-unset}" >"$STUB_DIR/edge"
 printf '%s\n' "$1" >>"$STUB_DIR/site-envs"
 [[ $* != *--shard* ]] || echo "shard  mobile ${*: -1}: 2 of 7 parts: layout, views-phone"
 [[ -z ${CHECK_NAMES:-} ]] || printf 'ok\tthe view is on screen\n' >>"$CHECK_NAMES"
@@ -109,6 +115,16 @@ check 'and of the whole check' grep -Eq '^\| walk \| [0-9]+\.[0-9] \|' "$work/su
 STUB_SMOKE_EXIT=1 run 'abc abc' mobile abc
 check 'a smoke that fails fails the check' test "$code" -eq 1
 check 'the summary names the failed check' grep -q -- '- FAIL  the sheet opens' "$work/summary"
+
+run 'abc abc' walk abc
+check "it says which of Cloudflare's locations serves this machine" grep -qx "edge  staging is served to this machine by Cloudflare's location FRA" "$work/out"
+check 'and tells the check, for a request that gets no answer' grep -qx FRA "$work/edge"
+STUB_COLO=down run 'abc abc' walk abc
+check 'a location that cannot be read fails nothing' test "$code" -eq 0
+check 'it is then not known' grep -qx "edge  staging is served to this machine by Cloudflare's location not known" "$work/out"
+check 'for the check too' grep -qx 'not known' "$work/edge"
+STUB_COLO='<b>x</b>' run 'abc abc' walk abc
+check 'nor is anything else than a location taken for one' grep -qx 'not known' "$work/edge"
 
 run 'abc abc' mcp abc
 check 'the mcp check is one of the checks' test "$code" -eq 0

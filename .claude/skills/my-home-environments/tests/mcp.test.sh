@@ -275,6 +275,9 @@ STUB_NETWORK=down run staging check --golden "$work/golden.json"
 check 'a request the network never answered fails the check' test "$code" -ne 0
 check 'and says which addresses it tried' grep -q 'Trying 192.0.2.1:443' "$work/err"
 check 'and what curl said' grep -q 'curl: (28) Connection timed out' "$work/err"
+check 'and that the Cloudflare location of this machine is not known, run by hand' grep -q "this machine's Cloudflare location: not known" "$work/err"
+STUB_NETWORK=down SITE_EDGE_LOCATION=DFW run staging check --golden "$work/golden.json"
+check 'and names that location when the checks found it' grep -q "this machine's Cloudflare location: DFW" "$work/err"
 check 'and nothing else of the verbose log, which holds the key' bash -c "! grep -q 'mhk_key_shown_by_verbose\|authorization' '$work/err' '$work/out'"
 
 run staging

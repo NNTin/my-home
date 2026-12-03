@@ -115,8 +115,8 @@ async function frameChecks(browser, { device, base, host, homeId }) {
   await addSiteScript(context, countDraws);
   await context.route('**/*', (route) => {
     const request = route.request();
-    if (new URL(request.url()).host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
+    if (new URL(request.url()).host !== host) return route.continue();
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
@@ -486,8 +486,8 @@ async function textureChecks(browser, { device, base, host, homeId }) {
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
+    if (url.host !== host) return route.continue();
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     if (url.pathname.endsWith('.webp') && ['fetch', 'image'].includes(request.resourceType())) {
       requested.push(url.pathname);
@@ -646,8 +646,8 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   );
   await context.route('**/*', (route) => {
     const request = route.request();
-    if (new URL(request.url()).host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
+    if (new URL(request.url()).host !== host) return route.continue();
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
@@ -946,8 +946,8 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
   await context.route('**/*', (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
+    if (url.host !== host) return route.continue();
     if (!['GET', 'HEAD'].includes(request.method())) {
       blocked.push(`${request.method()} ${url.pathname}`);
       return route.abort();
@@ -1165,8 +1165,8 @@ async function smoke(out, homeId) {
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      if (url.host !== host) return route.continue();
       if (answeredInfrastructure(route, host)) return;
+      if (url.host !== host) return route.continue();
       const method = request.method();
       const headers = { ...request.headers(), authorization: `Bearer ${token}` };
       const json = (status, body) =>

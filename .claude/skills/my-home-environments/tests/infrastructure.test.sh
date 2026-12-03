@@ -36,6 +36,17 @@ check('nothing of the app is: its api, its pages, a path that only contains the 
     assert.equal(isInfrastructure(`https://${host}${pathname}`, host), false, pathname);
 });
 
+check("the script Cloudflare injects into a page is infrastructure too, on its own host and nowhere else", () => {
+  const script = 'https://static.cloudflareinsights.com/beacon.min.js';
+  assert.equal(isInfrastructure(script, host), true);
+  assert.equal(isInfrastructure(`${script}/vce70182?x=1`, host), true);
+  assert.equal(isInfrastructure('https://static.cloudflareinsights.com/other.js', host), false);
+  assert.equal(isInfrastructure('https://static.cloudflareinsights.com/beacon.min.js.map', host), false);
+  assert.equal(isInfrastructure('https://cloudflareinsights.com/beacon.min.js', host), false);
+  assert.equal(isInfrastructure('https://static.cloudflareinsights.com.example.org/beacon.min.js', host), false);
+  assert.equal(isInfrastructure(`https://${host}/beacon.min.js`, host), false);
+});
+
 check('nor is the same path on another host', () => {
   assert.equal(isInfrastructure('https://example.org/cdn-cgi/rum', host), false);
   assert.equal(isInfrastructure('https://home.nntin.xyz/cdn-cgi/rum', host), false);
@@ -71,6 +82,15 @@ check('a write of the app is left to the caller, untouched: the read-only guard 
   }
 });
 
+check("the injected script is answered inside the browser with an empty script, so no page waits on Cloudflare's host", () => {
+  const script = route('https://static.cloudflareinsights.com/beacon.min.js/vce70182', 'GET');
+  assert.equal(answeredInfrastructure(script, host), true);
+  assert.deepEqual(script.done, [['fulfill', { status: 200, contentType: 'text/javascript', body: '' }]]);
+  const other = route('https://static.cloudflareinsights.com/other.js', 'GET');
+  assert.equal(answeredInfrastructure(other, host), false);
+  assert.deepEqual(other.done, []);
+});
+
 console.log(`${passed} passed, 0 failed`);
 JS
 
@@ -82,6 +102,11 @@ for script in "$scripts"/*.mjs; do
     echo "FAIL  ${script##*/}: $guards request guards, $filters with the infrastructure filter"
     fail=1
   fi
+  late=$(grep -A1 "host !== host) return route.continue();" "$script" | grep -c "answeredInfrastructure(route, host)" || true)
+  if [[ $late -ne 0 ]]; then
+    echo "FAIL  ${script##*/}: $late guards let another host through before the infrastructure filter, which answers Cloudflare's script on its own host"
+    fail=1
+  fi
 done
-[[ $fail -eq 0 ]] && echo "ok    every request guard of the scripts uses the filter"
+[[ $fail -eq 0 ]] && echo "ok    every request guard of the scripts uses the filter, and uses it first"
 exit "$fail"

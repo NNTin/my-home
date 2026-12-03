@@ -139,8 +139,8 @@ async function smoke(out, homeId) {
         await context.route('**/*', (route) => {
           const request = route.request();
           const url = new URL(request.url());
-          if (url.host !== host) return route.continue();
           if (answeredInfrastructure(route, host)) return;
+          if (url.host !== host) return route.continue();
           const method = request.method();
           if (method !== 'GET' && method !== 'HEAD') {
             const answer = fake?.(method, url.pathname, request.postData());
@@ -956,8 +956,8 @@ async function listTypes(browser, host, url) {
   const context = await browser.newContext();
   await context.route('**/*', (route) => {
     const request = route.request();
-    if (new URL(request.url()).host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
+    if (new URL(request.url()).host !== host) return route.continue();
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });

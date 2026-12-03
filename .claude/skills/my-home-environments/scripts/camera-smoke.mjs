@@ -117,8 +117,8 @@ async function open(browser, label, { denyCamera = false } = {}) {
   const uploads = [];
   await context.route('**/*', (route) => {
     const request = route.request();
-    if (new URL(request.url()).host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
+    if (new URL(request.url()).host !== host) return route.continue();
     if (request.method() === 'POST' && /\/api\/homes\/[^/]+\/photos$/.test(request.url())) {
       const homeId = decodeURIComponent(request.url().split('/').at(-2));
       const photo = checkUpload(`${label} #${uploads.length + 1}`, request, homeId);

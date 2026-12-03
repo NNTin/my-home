@@ -46,9 +46,14 @@ machine to verify a pull request: read the job instead.
   secrets, says "skipped" and passes.
 - "answered 504 for the page" (or another status of 400 and above): staging itself failed that request; the
   view was not looked at. It is a matter for `env-status.sh`, not for the pull request's code.
-- Cloudflare's own requests on the environment's host (`/cdn-cgi/*`, its analytics beacon, which GitHub's
-  runners get on every page) are answered inside the browser by every script (`scripts/infrastructure.mjs`):
-  they are no write and no error of the app. Every other write is still refused and reported.
+- Cloudflare's own requests (`/cdn-cgi/*` on the environment's host, and the analytics script it injects
+  from `static.cloudflareinsights.com`, which GitHub's runners get on every page) are answered inside the
+  browser by every script (`scripts/infrastructure.mjs`): they are no write and no error of the app. Every
+  other write is still refused and reported.
+- "where it stopped … this machine's Cloudflare location: DFW" under a failed request, and
+  "edge … Cloudflare's location DFW" at the start of a check: the request got no answer from the network.
+  Compare the location and the runner's region with the jobs that passed, and read Cloudflare's status
+  page, before looking for a cause in the app (`docs/deployment.md` § Checks on staging).
 - The scene's canvas is `SCENE` (`scripts/scene.mjs`), never a bare `canvas`: the HUD (Sakuga VFX) draws on
   canvases of its own, one over the page and one in a control's shadow root. A script waits for the loading
   screen to have gone (`loadingScreenGone`) before it shoots or pauses the page's clock.
