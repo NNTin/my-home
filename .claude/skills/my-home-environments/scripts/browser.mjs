@@ -68,6 +68,9 @@ export function browserErrors(now = () => Date.now()) {
     page.on('pageerror', (error) => add(page, 'pageerror', error.message, frameOf(error.stack)));
     page.on('request', (request) => pending.set(request, { page, since: now() }));
     page.on('requestfinished', (request) => pending.delete(request));
+    page.on('close', () => {
+      for (const [request, held] of pending) if (held.page === page) pending.delete(request);
+    });
     page.on('requestfailed', (request) => {
       pending.delete(request);
       const failure = request.failure()?.errorText ?? 'failed';

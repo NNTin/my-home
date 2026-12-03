@@ -75,7 +75,7 @@ await check('a console error, a page error and a failed request are errors, with
   assert.equal(lines.length, 5);
 });
 
-await check('a request that got no answer for a long time is named when the check reports, a quick or finished one is not', () => {
+await check('a request that got no answer for a long time is named when the check reports; a quick or finished one, or one of a closed page, is not', () => {
   let clock = 0;
   const watch = browserErrors(() => clock);
   const page = fakePage('https://site.test/?quality=fast');
@@ -91,7 +91,11 @@ await check('a request that got no answer for a long time is named when the chec
   page.emit('requestfinished', finished);
   page.emit('requestfailed', Object.assign(failed, { failure: () => ({ errorText: 'net::ERR_ABORTED' }) }));
   page.emit('request', request('https://site.test/assets/late.webp'));
+  const closed = fakePage('https://site.test/catalog');
+  watch.watchPage(closed);
+  closed.emit('request', request('https://site.test/assets/thumb.webp'));
   clock = 61_000;
+  closed.emit('close');
   const lines = [];
   assert.equal(watch.report((line) => lines.push(line)), true);
   assert.equal(lines[0], `ok    ${BROWSER_CHECK}`);
