@@ -1055,6 +1055,26 @@ as ML Kit returns, and a fixed number of labels) and every number.
 No error code is added: an APK without the feature answers `unsupported`, a second analysis while
 one runs `busy`, a capture of another principal `not-authorized`.
 
+**The Objects toggle over the surface protocol.** The control surface stays on surface protocol 1:
+a new method answers `unsupported` from an older APK, and an older surface ignores what it does not
+know.
+
+- `camera.capabilities` adds `stream: true` when the camera bound preview, still capture and
+  analysis as a supported combination, and `objects`, the remembered toggle: `true` or `false`.
+  In battery saver it answers `false` for that camera session without changing what is
+  remembered. Without `stream` the surface shows no toggle.
+- `vision.stream.start` and `vision.stream.stop` take no parameters, bind or unbind the analysis use
+  case of the open camera, and remember the toggle in `DevicePreferences`. Start answers once the
+  analysis is bound; start while the thermal status is `severe` or above is refused with `busy`
+  and remembers nothing.
+- Native code sends two events, as messages without an `id`:
+  `{ surface: 1, event: 'vision.frame', data: VisionFrameEvent }` and
+  `{ surface: 1, event: 'vision.state', data: { state, reason } }`, where `state` is `running`,
+  `paused` (from the shutter until the photo is kept) or `off`, and `reason` is `thermal` when
+  the stream was stopped by heat and `null` otherwise.
+- The surface publishes `data-app-vision` on its body: `off`, `starting` (from the tap until
+  start answers), `running`, `paused` or `unavailable` (no `stream`, or start refused).
+
 #### What the app does with labels and objects
 
 1. **Live, in the native camera.** The control surface has an **Objects** toggle, off by default
@@ -1080,12 +1100,40 @@ the upload's `meta` has no analysis field, no box and no confidence, so the serv
 § Server additions is unchanged and an older API takes such a photo as it is. Dismissed suggestions
 are draft metadata (`captures.update`) and stay on the phone.
 
-Suggestions come from an allow-list in web code that maps label indices to tags and catalogue
-types; a label outside it is not shown. The list and the thresholds (initially confidence 0.6 and
-at most five tags, design defaults and not measurements) follow web deployments, and a test fails
-when the list names a catalogue type that no longer exists. The list holds furnishings, fixtures
-and rooms only: no label about a person is ever shown, and the app includes no face, pose, text or
-barcode API.
+Suggestions come from an allow-list in web code that puts every label index of the bundled
+labeler's label map into exactly one of four categories, and maps some of them to catalogue types:
+
+| Category      | Holds                                                                        | Default |
+| ------------- | ---------------------------------------------------------------------------- | ------- |
+| **Furniture** | furnishings, fixtures and appliances; the labels that map to catalogue types | on      |
+| **Animals**   | animals, such as a dog or a cat                                              | on      |
+| **People**    | labels about people, their body parts, clothing and what they do             | off     |
+| **Other**     | every other label: rooms, materials, plants, objects, scenes                 | on      |
+
+- **Each category has its own toggle.** The four Sakuga toggles sit under the **Suggestions**
+  heading of the review sheet, and the same four in Tools → Android app, "Suggestions from photos";
+  both change one setting. A label of a category that is off is not shown, and a change applies to
+  the suggestions on screen at once. Nothing is analysed again: the stored `CaptureAnalysis` holds
+  every label, and the categories only choose what is shown.
+- **The setting is the page's, per device and environment** (the origin's local storage), not the
+  principal's and not the server's: it follows no account, and an older APK knows nothing of it.
+  The defaults above apply until the user changes a toggle. People starts off so that a photo with
+  someone in it suggests nothing about them unless the user asked for it; the owner decided that
+  the category exists and is the user's to switch on.
+- **A label is a description of the picture, not recognition of anyone.** "Person", "Smile" or
+  "Dog" is the model's general name for something it sees, the same name for everyone. The app
+  includes no face, pose, text or barcode API, keeps no face or body measurement, and never
+  compares one photo with another to say who or which animal is in it. An accepted label is an
+  ordinary tag of the photo and says no more than its words.
+- **The list is complete.** A test fails when a label of the model's map is in no category or in
+  two, when the map changes without the list (a new labeler version is a new APK, § Models), and
+  when the list names a catalogue type that no longer exists.
+- The thresholds (initially confidence 0.6 and at most five tags, design defaults and not
+  measurements) apply after the categories, and with the list and the categories follow web
+  deployments.
+
+The live outlines show the detector's coarse class (home good, fashion good, food, place, plant),
+none of which is about a person or an animal, so the categories do not apply to them.
 
 Vision never places, moves or saves anything, never fills a photo request, and never changes the
 house, the seed or the catalogue.
@@ -1140,6 +1188,9 @@ the stream on, the cap goes down and the default stays off, and the record says 
   locked on logout, deleted with the draft, and excluded from backup and device transfer like the
   rest of the ledger.
 - **The server** receives only what the user accepted, as tags and subjects of a photo they save.
+- **People** labels are shown only while their category is on (off by default), and are labels,
+  never identities: no face, pose or body API, no face or body measurement, no comparison between
+  photos (§ What the app does with labels and objects).
 - **Logs and the measure page** carry identifiers, codes, counts and timings, never a label's text
   or a box.
 
@@ -1158,15 +1209,17 @@ Offline, in CI:
   drawn by the test: both answer a valid result, twice the same for the same input, with the
   emulator's network off. It asserts no accuracy.
 - The dependency and merged-manifest checks above.
-- Web tests: the allow-list against the catalogue, the ranking with synthetic poses and boxes,
+- Web tests: the allow-list against the catalogue and the label map (every label in exactly one
+  category), each category's toggle hiding and showing its labels, the defaults, the ranking with synthetic poses and boxes,
   accept and dismiss in the review sheet down to the exact frozen `meta`, no vision entry with an
   APK that lacks the capability, the outlines from `vision.frame` fixtures with a stale event
   dropped.
 
-On the S23 (owner, § 14): outlines follow at least two pieces of furniture while the phone pans
+On the S23 (owner, § 14): the Objects toggle starts off, switches outlines on and off and is
+remembered for the next camera; outlines follow at least two pieces of furniture while the phone pans
 and keep their identity; tap to focus; a photo with the stream on; both landscapes and portrait;
 suggestions on a native still and on an AR photo, accepted ones saved and found on the server,
-dismissed ones not; all of it again in flight mode; and the timed run of the measure page.
+dismissed ones not; each category's toggle hides and shows its suggestions; all of it again in flight mode; and the timed run of the measure page.
 
 ### 10. Upload, deduplication and durable acknowledgement
 

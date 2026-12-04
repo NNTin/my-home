@@ -7,10 +7,12 @@
     <link rel="stylesheet" href="surface.css" />
   </head>
   <body data-surface="waiting">
+    <div id="outlines" aria-hidden="true"></div>
     <p id="status" role="status">Starting the camera</p>
     <div id="controls" role="group" aria-label="Camera">
       <sakuga-slider id="zoom" label="Zoom" min="0" max="100" value="0" hidden></sakuga-slider>
       <sakuga-toggle id="torch" label="Light" hidden>Light</sakuga-toggle>
+      <sakuga-toggle id="objects" label="Objects" hidden>Objects</sakuga-toggle>
       <button id="shutter" type="button" aria-label="Take photo" disabled>
         <sakuga-shutter id="shutter-mark" aria-hidden="true"></sakuga-shutter>
       </button>

@@ -82,9 +82,10 @@ them. They are not the finished features of the design.
   link the user presses; `CameraActivity` consumes the nonce from its ledger and opens CameraX, or
   closes at once for an unknown, used or expired one. A photo goes to a private file; the ledger
   keeps its size, digest and timings.
-- **ML Kit.** While that camera is open, the bundled object detector runs in stream mode on
-  640 × 480 analysis frames, at most ten a second; after the photo, the labeler and the detector run
-  once on the still. The ledger keeps counts and timings, never a label, a box or a frame.
+- **ML Kit.** While that camera is open with **Objects** on (next section), the bundled object
+  detector runs in stream mode on 640 × 480 analysis frames, at most ten a second; after the photo,
+  the labeler and the detector run once on the still. The ledger keeps counts and timings, never a
+  label, a box or a frame. With Objects off the measurement says the stream was not measured.
 - **The measurement page,** `/?android=measure`: a lazy page that asks the app, measures round
   trips of several payload sizes, prepares the camera, asks the API without following a redirect,
   and runs a WebXR session that reads the camera image back under a Sakuga DOM overlay. It prints
@@ -307,8 +308,8 @@ shows it comes next.
   one wrong file, leaves the working bundle as it is. `surfaces.current` says which one the app
   holds.
 - **What the surface asks of the camera** is a fixed list, `camera.capabilities`,
-  `camera.capture`, `camera.zoom`, `camera.torch` and `camera.close`, over a message port the
-  camera activity gives it. A test fails when the surface's script calls anything else. A new
+  `camera.capture`, `camera.zoom`, `camera.torch`, `camera.close`, `vision.stream.start` and
+  `vision.stream.stop`, over a message port the camera activity gives it. A test fails when the surface's script calls anything else. A new
   camera method still needs a new APK; the controls and their look do not.
 - The surface asks for `camera.capabilities` as soon as it has its port, which can be before the
   camera has started: the permission dialog of a first open is still up, or CameraX is still
@@ -334,9 +335,35 @@ CameraX preview with the control surface above it in a WebView:
   bound makes a draft of that principal; an unbound one records measurements only, as in the
   feasibility slice.
 - Zoom and the light go to CameraX; the capture's rotation follows the phone's orientation.
-- Not built yet, and listed in the design: tap to focus and exposure, the orientation preference,
-  the page's review, export and share, haptics. What the phone itself must show is unchanged: the
+- Not built yet, and listed in the design: tap to focus and exposure (and with it selecting an
+  outline), the orientation preference, the page's review, export and share, haptics, and the
+  suggestions from a photo. What the phone itself must show is unchanged: the
   WebView over the preview, the port, and the controls in the hand.
+
+### Objects: live detection in the camera
+
+The surface has an **Objects** toggle. It is off until the user switches it on, and the app
+remembers it for the next camera (`DevicePreferences`). With it on, each object the detector
+tracks has an outline with its coarse class (home good, fashion good, food, place, plant).
+
+- **Only while it is on** is the analysis use case bound to the camera; with it off the camera
+  runs preview and still capture only, as without ML Kit. The camera offers the toggle only when
+  it can bind preview, still capture and analysis together (`stream` in `camera.capabilities`),
+  and in battery saver it starts off for that camera.
+- **Frames:** 640 × 480, keep-only-latest, one in flight, at most ten a second. Thermal status
+  `moderate` halves that; `severe` or above stops the stream, turns the toggle off and says why.
+  The stream pauses from the shutter until the photo is kept.
+- **Events:** the app sends `vision.frame` (the objects of the newest frame, boxes as fractions of
+  the preview as shown: `PreviewMapping` undoes the crop of the full-screen preview) and
+  `vision.state` (`running`, `paused`, `off`) as messages without an `id`. An event older than
+  500 ms is not sent, and the surface clears its outlines 500 ms after the frame it drew
+  (`VisionFrames`, with its tests and the shared fixture `vision.json`).
+- **Nothing leaves the camera:** no frame, crop or label goes to the page, the ledger or a log; the
+  outlines live in the surface's memory and end with the camera. The surface publishes
+  `data-app-vision` (`off`, `starting`, `running`, `paused`, `unavailable`).
+- An APK from before answers `unsupported` to the two methods and offers no `stream`: the surface
+  then shows no toggle. The toggle and the outlines are part of the web's surface, so they change
+  with a web deployment; the methods needed this APK.
 
 ## The build
 

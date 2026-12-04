@@ -11,6 +11,7 @@ class SurfaceProtocolTest {
     private class FakeCamera : CameraControls {
         val calls = ArrayList<String>()
         var finish: ((BridgeFailure?) -> Unit)? = null
+        var streamed: ((BridgeFailure?) -> Unit)? = null
 
         val started = Awaited<JSONObject>()
 
@@ -27,6 +28,15 @@ class SurfaceProtocolTest {
 
         override fun torch(on: Boolean) {
             calls.add("torch $on")
+        }
+
+        override fun streamStart(done: (BridgeFailure?) -> Unit) {
+            calls.add("stream start")
+            streamed = done
+        }
+
+        override fun streamStop() {
+            calls.add("stream stop")
         }
 
         override fun close() {
@@ -144,5 +154,42 @@ class SurfaceProtocolTest {
         protocol.receive(message.put("params", JSONObject()).put("path", "/sdcard").toString())
         assertEquals("invalid-request", code(replies[0]))
         assertEquals(0, camera.calls.size)
+    }
+
+    @Test
+    fun theStreamStartsWhenTheCameraSaysItHasStarted() {
+        send(15, "vision.stream.start")
+        assertEquals(listOf("stream start"), camera.calls)
+        assertEquals(0, replies.size)
+        camera.streamed!!(null)
+        assertTrue(replies[0].getBoolean("ok"))
+        assertEquals(15, replies[0].getInt("id"))
+    }
+
+    @Test
+    fun aRefusedStartSaysWhy() {
+        send(16, "vision.stream.start")
+        camera.streamed!!(BridgeFailure("busy", "too warm"))
+        assertEquals("busy", code(replies[0]))
+    }
+
+    @Test
+    fun theStreamStopsAtOnceAndTakesNoParameters() {
+        send(17, "vision.stream.stop")
+        assertTrue(replies[0].getBoolean("ok"))
+        send(18, "vision.stream.stop", JSONObject().put("now", true))
+        send(19, "vision.stream.start", JSONObject().put("rate", 30))
+        assertEquals(listOf("stream stop"), camera.calls)
+        assertEquals(listOf("invalid-request", "invalid-request"), replies.drop(1).map(::code))
+    }
+
+    @Test
+    fun anEventIsAMessageWithoutAnId() {
+        protocol.event("vision.state", JSONObject().put("state", "running").put("reason", JSONObject.NULL))
+        val event = replies[0]
+        assertEquals(setOf("surface", "event", "data"), event.keySet())
+        assertEquals(1, event.getInt("surface"))
+        assertEquals("vision.state", event.getString("event"))
+        assertEquals("running", event.getJSONObject("data").getString("state"))
     }
 }

@@ -25,6 +25,8 @@ import {
   SurfaceManifest,
   SurfacePrepareParams,
   surfaceBundleText,
+  VisionFrameEvent,
+  VisionStateEvent,
 } from './index';
 
 const fixtures = JSON.parse(
@@ -271,6 +273,45 @@ describe('the surface fixture Kotlin installs too', () => {
         files: [...fixture.manifest.files, fixture.manifest.files[0]],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('the vision fixture Kotlin builds too', () => {
+  const fixture = JSON.parse(
+    readFileSync(new URL('../../test-fixtures/android/vision.json', import.meta.url), 'utf8'),
+  ) as { frame: { objects: { box: number[]; labels: { confidence: number }[] }[] } };
+
+  it('is a frame event the surface accepts', () => {
+    expect(VisionFrameEvent.parse(fixture.frame)).toEqual(fixture.frame);
+  });
+
+  it('refuses a box without area or outside the preview, a bad confidence and too many objects', () => {
+    const object = fixture.frame.objects[0]!;
+    const withObject = (changed: object) => ({
+      ...fixture.frame,
+      objects: [{ ...object, ...changed }],
+    });
+    for (const box of [
+      [0.5, 0.2, 0.5, 0.6],
+      [0.1, 0.2, 1.2, 0.6],
+      [-0.1, 0.2, 0.4, 0.6],
+    ])
+      expect(VisionFrameEvent.safeParse(withObject({ box })).success, String(box)).toBe(false);
+    for (const confidence of [Number.NaN, 1.5])
+      expect(
+        VisionFrameEvent.safeParse(withObject({ labels: [{ ...object.labels[0], confidence }] }))
+          .success,
+      ).toBe(false);
+    expect(
+      VisionFrameEvent.safeParse({ ...fixture.frame, objects: Array(6).fill(object) }).success,
+    ).toBe(false);
+    expect(VisionFrameEvent.safeParse({ ...fixture.frame, ageMs: 501 }).success).toBe(false);
+  });
+
+  it('names the state of the stream and only heat as a reason', () => {
+    expect(VisionStateEvent.safeParse({ state: 'off', reason: 'thermal' }).success).toBe(true);
+    expect(VisionStateEvent.safeParse({ state: 'running', reason: null }).success).toBe(true);
+    expect(VisionStateEvent.safeParse({ state: 'off', reason: 'battery' }).success).toBe(false);
   });
 });
 

@@ -6,12 +6,15 @@ import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.objects.DetectedObject
 import com.google.mlkit.vision.objects.ObjectDetection
 import com.google.mlkit.vision.objects.ObjectDetector
 import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
 import org.json.JSONObject
 
-class VisionMeter : ImageAnalysis.Analyzer {
+class VisionMeter(
+    private val seen: (SeenFrame) -> Unit,
+) : ImageAnalysis.Analyzer {
     private val detector: ObjectDetector =
         ObjectDetection.getClient(
             ObjectDetectorOptions
@@ -24,6 +27,10 @@ class VisionMeter : ImageAnalysis.Analyzer {
     private val timings = Timings()
 
     @Volatile private var paused = false
+
+    @Volatile private var closed = false
+
+    @Volatile private var intervalMs = StreamPolicy.INTERVAL_MS
 
     @Volatile private var lastStartMs = 0L
 
@@ -41,8 +48,17 @@ class VisionMeter : ImageAnalysis.Analyzer {
         paused = true
     }
 
+    fun resume() {
+        paused = false
+    }
+
+    fun limit(interval: Long) {
+        intervalMs = interval
+    }
+
     fun close() {
         paused = true
+        closed = true
         detector.close()
     }
 
@@ -50,26 +66,35 @@ class VisionMeter : ImageAnalysis.Analyzer {
     override fun analyze(proxy: ImageProxy) {
         val image = proxy.image
         val startedMs = SystemClock.elapsedRealtime()
-        if (image == null || paused) {
+        if (image == null || paused || closed) {
             proxy.close()
             return
         }
-        if (startedMs - lastStartMs < MIN_INTERVAL_MS) {
+        if (startedMs - lastStartMs < intervalMs) {
             dropped++
             proxy.close()
             return
         }
         lastStartMs = startedMs
+        val rotation = proxy.imageInfo.rotationDegrees
+        val (uprightWidth, uprightHeight) = PreviewMapping.upright(proxy.width, proxy.height, rotation)
         width = proxy.width
         height = proxy.height
         val startedNs = SystemClock.elapsedRealtimeNanos()
         detector
-            .process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
+            .process(InputImage.fromMediaImage(image, rotation))
             .addOnSuccessListener { objects ->
                 timings.add((SystemClock.elapsedRealtimeNanos() - startedNs) / 1_000_000.0)
                 if (objects.size > objectsMax) objectsMax = objects.size
                 if (objects.any { it.trackingId != null }) tracked = true
+                if (!paused && !closed) seen(SeenFrame(objects.map(::seenOf), uprightWidth, uprightHeight, startedMs))
             }.addOnCompleteListener { proxy.close() }
+    }
+
+    private fun seenOf(found: DetectedObject): Seen {
+        val box = found.boundingBox
+        val labels = found.labels.map { SeenLabel(it.index, it.text, it.confidence) }
+        return Seen(found.trackingId, intArrayOf(box.left, box.top, box.right, box.bottom), labels)
     }
 
     fun measured(still: StillVision.Result?): JSONObject? {
@@ -86,9 +111,5 @@ class VisionMeter : ImageAnalysis.Analyzer {
             .put("stillMs", still?.ms ?: JSONObject.NULL)
             .put("stillLabels", still?.labels ?: JSONObject.NULL)
             .put("stillObjects", still?.objects ?: JSONObject.NULL)
-    }
-
-    companion object {
-        private const val MIN_INTERVAL_MS = 100L
     }
 }

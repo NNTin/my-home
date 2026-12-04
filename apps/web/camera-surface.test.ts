@@ -1,0 +1,200 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { SurfaceCapabilities, VisionFrameEvent } from '@my-home/shared/android';
+import { describe, expect, it } from 'vitest';
+
+interface Dom {
+  window: Window & typeof globalThis & { eval(source: string): unknown };
+}
+const { JSDOM } = createRequire(import.meta.url)('jsdom') as {
+  JSDOM: new (html: string, options: { runScripts: 'outside-only' }) => Dom;
+};
+
+const read = (name: string) =>
+  readFileSync(new URL(`./camera-surface/${name}`, import.meta.url), 'utf8');
+const page = read('index.html').replace(/<script[^>]*><\/script>/g, '');
+const script = read('surface.js');
+const fixture = VisionFrameEvent.parse(
+  (
+    JSON.parse(
+      readFileSync(
+        new URL('../../packages/shared/test-fixtures/android/vision.json', import.meta.url),
+        'utf8',
+      ),
+    ) as { frame: unknown }
+  ).frame,
+);
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+interface Sent {
+  id: number;
+  method: string;
+  params: unknown;
+}
+
+function surface() {
+  const dom = new JSDOM(page, { runScripts: 'outside-only' });
+  const window = dom.window;
+  const timers: { run: () => void; ms: number; cleared: boolean }[] = [];
+  Object.assign(window, {
+    setTimeout: (run: () => void, ms: number) => timers.push({ run, ms, cleared: false }),
+    clearTimeout: (id: number) => {
+      if (timers[id - 1]) timers[id - 1]!.cleared = true;
+    },
+  });
+  window.eval(script);
+  const sent: Sent[] = [];
+  const port = {
+    onmessage: null as null | ((event: { data: string }) => void),
+    postMessage: (text: string) => sent.push(JSON.parse(text) as Sent),
+  };
+  const connect = new window.Event('message');
+  Object.defineProperties(connect, { ports: { value: [port] }, origin: { value: '' } });
+  window.dispatchEvent(connect);
+  const deliver = (message: unknown) => port.onmessage!({ data: JSON.stringify(message) });
+  const answer = (method: string, result: unknown = {}) => {
+    const asked = sent.filter((m) => m.method === method).at(-1)!;
+    deliver({ id: asked.id, ok: true, result });
+    return settle();
+  };
+  const refuse = (method: string, code: string) => {
+    const asked = sent.filter((m) => m.method === method).at(-1)!;
+    deliver({ id: asked.id, ok: false, error: { code } });
+    return settle();
+  };
+  const event = (name: string, data: unknown) => deliver({ surface: 1, event: name, data });
+  const doc = window.document;
+  const toggle = doc.getElementById('objects') as HTMLElement & { checked: boolean };
+  const flip = (on: boolean) => {
+    toggle.checked = on;
+    toggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  };
+  const outlines = () => [...doc.querySelectorAll('#outlines .outline')] as HTMLElement[];
+  const vision = () => doc.body.getAttribute('data-app-vision');
+  const methods = () => sent.map((m) => m.method);
+  return { answer, refuse, event, toggle, flip, outlines, vision, methods, timers, doc };
+}
+
+const capable = (objects: boolean) =>
+  SurfaceCapabilities.parse({ zoom: true, torch: false, stream: true, objects });
+
+describe('the Objects toggle of the camera surface', () => {
+  it('is hidden and live detection unavailable when the camera has no stream', async () => {
+    const s = surface();
+    await s.answer('camera.capabilities', { zoom: true, torch: false });
+    expect(s.toggle.hasAttribute('hidden')).toBe(true);
+    expect(s.vision()).toBe('unavailable');
+    expect(s.methods()).not.toContain('vision.stream.start');
+  });
+
+  it('shows the toggle off by default and starts nothing', async () => {
+    const s = surface();
+    expect(s.vision()).toBe('off');
+    await s.answer('camera.capabilities', capable(false));
+    expect(s.toggle.hasAttribute('hidden')).toBe(false);
+    expect(s.toggle.checked).toBeFalsy();
+    expect(s.vision()).toBe('off');
+    expect(s.methods()).not.toContain('vision.stream.start');
+  });
+
+  it('starts the stream when the app remembers the toggle on', async () => {
+    const s = surface();
+    await s.answer('camera.capabilities', capable(true));
+    expect(s.toggle.checked).toBe(true);
+    expect(s.vision()).toBe('starting');
+    await s.answer('vision.stream.start');
+    expect(s.vision()).toBe('running');
+  });
+
+  it('switches live detection on and off with the toggle', async () => {
+    const s = surface();
+    await s.answer('camera.capabilities', capable(false));
+    s.flip(true);
+    expect(s.methods().at(-1)).toBe('vision.stream.start');
+    await s.answer('vision.stream.start');
+    s.event('vision.frame', fixture);
+    expect(s.outlines()).toHaveLength(1);
+    s.flip(false);
+    expect(s.methods().at(-1)).toBe('vision.stream.stop');
+    expect(s.outlines()).toHaveLength(0);
+    expect(s.vision()).toBe('off');
+  });
+
+  it('says so and stays off when the app refuses to start', async () => {
+    const s = surface();
+    await s.answer('camera.capabilities', capable(false));
+    s.flip(true);
+    await s.refuse('vision.stream.start', 'busy');
+    expect(s.toggle.checked).toBe(false);
+    expect(s.vision()).toBe('unavailable');
+    expect(s.doc.getElementById('status')!.textContent).toBe('Objects: the phone is too warm');
+  });
+});
+
+describe('the outlines of the camera surface', () => {
+  const running = async () => {
+    const s = surface();
+    await s.answer('camera.capabilities', capable(true));
+    await s.answer('vision.stream.start');
+    return s;
+  };
+
+  it('draws each object at its box with its coarse class', async () => {
+    const s = await running();
+    s.event('vision.frame', fixture);
+    const [mark] = s.outlines();
+    expect(mark!.style.left).toBe('2.6%');
+    expect(mark!.style.top).toBe('31.25%');
+    expect(parseFloat(mark!.style.width)).toBeCloseTo(67.71, 2);
+    expect(parseFloat(mark!.style.height)).toBeCloseTo(31.25, 2);
+    expect(mark!.textContent).toBe('Home good');
+  });
+
+  it('clears them once the newest frame is older than half a second', async () => {
+    const s = await running();
+    s.event('vision.frame', fixture);
+    const timer = s.timers.at(-1)!;
+    expect(timer.ms).toBe(500 - fixture.ageMs);
+    timer.run();
+    expect(s.outlines()).toHaveLength(0);
+  });
+
+  it('drops a stale or an older frame, and draws text, never markup', async () => {
+    const s = await running();
+    s.event('vision.frame', { ...fixture, sequence: 5 });
+    s.event('vision.frame', { ...fixture, sequence: 4, objects: [] });
+    expect(s.outlines()).toHaveLength(1);
+    s.event('vision.frame', { ...fixture, sequence: 6, ageMs: 500, objects: [] });
+    expect(s.outlines()).toHaveLength(1);
+    const object = fixture.objects[0]!;
+    const markup = { ...object, labels: [{ ...object.labels[0]!, text: '<img src=x>' }] };
+    s.event('vision.frame', { ...fixture, sequence: 7, objects: [markup] });
+    expect(s.outlines()[0]!.querySelector('img')).toBeNull();
+    expect(s.outlines()[0]!.textContent).toBe('<img src=x>');
+  });
+
+  it('pauses at the shutter, and turns off when the phone is too warm', async () => {
+    const s = await running();
+    s.event('vision.frame', fixture);
+    s.event('vision.state', { state: 'paused', reason: null });
+    expect(s.vision()).toBe('paused');
+    expect(s.outlines()).toHaveLength(0);
+    s.event('vision.state', { state: 'running', reason: null });
+    expect(s.vision()).toBe('running');
+    s.event('vision.state', { state: 'off', reason: 'thermal' });
+    expect(s.vision()).toBe('off');
+    expect(s.toggle.checked).toBe(false);
+    expect(s.doc.getElementById('status')!.textContent).toBe(
+      'Objects stopped: the phone is too warm',
+    );
+  });
+
+  it('draws nothing while Objects is off', async () => {
+    const s = surface();
+    await s.answer('camera.capabilities', capable(false));
+    s.event('vision.frame', fixture);
+    expect(s.outlines()).toHaveLength(0);
+  });
+});
