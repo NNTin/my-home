@@ -3,6 +3,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { fetchHome } from '../../api';
 import type { Scope } from '../../scope/scope';
 import { loadWalkSession, WALK_SESSION_KEY, type WalkSession } from '../../walk/walkSession';
+import { clearPending, markPending, type DepthRequest } from '../locate-kept';
 import type { LocateOutcome, LocateResult } from '../locate-report';
 import { roomRenderer } from '../hands/draw';
 import { sessionEnding } from '../hands/ending';
@@ -41,6 +42,7 @@ export interface LocateOptions {
   end: HTMLElement;
   scope: Scope;
   channel: string;
+  depth: DepthRequest;
 }
 
 const MOST_MS = 15 * 60_000;
@@ -146,7 +148,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     requested,
     granted: [],
     channel: options.channel,
-    depth: { usage: null, format: null, type: null, pauseResume: false },
+    depth: { asked: options.depth, usage: null, format: null, type: null, pauseResume: false },
     planeDetection: false,
     start: { inside: figure.levelId !== undefined },
     map: {
@@ -191,6 +193,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   };
   if (!navigator.xr) return { ...result, error: 'this browser has no WebXR' };
   let session: XRSession;
+  markPending({ startedAt: new Date().toISOString().slice(11, 19), depth: options.depth });
   try {
     session = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['local-floor', 'depth-sensing'],
@@ -199,10 +202,13 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       depthSensing: {
         usagePreference: ['cpu-optimized'],
         dataFormatPreference: ['luminance-alpha', 'float32', 'unsigned-short'],
-        depthTypeRequest: ['raw', 'smooth'],
+        ...(options.depth === 'raw'
+          ? { depthTypeRequest: ['raw', 'smooth'] as XRDepthType[] }
+          : {}),
       },
     });
   } catch (error) {
+    clearPending();
     return { ...result, error: message(error) };
   }
   result.supported = true;
@@ -595,6 +601,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       failedBy = 'an error, after the session had ended';
     }
   } finally {
+    clearPending();
     ending.detach();
     centreSource?.cancel();
     panel.remove();

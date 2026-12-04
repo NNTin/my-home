@@ -8,7 +8,13 @@ const result = (overrides: Partial<LocateResult> = {}): LocateResult => ({
   requested: ['local-floor', 'depth-sensing'],
   granted: ['local-floor', 'depth-sensing', 'hit-test'],
   channel: 'bound',
-  depth: { usage: 'cpu-optimized', format: 'luminance-alpha', type: 'raw', pauseResume: true },
+  depth: {
+    asked: 'raw',
+    usage: 'cpu-optimized',
+    format: 'luminance-alpha',
+    type: 'raw',
+    pauseResume: true,
+  },
   planeDetection: false,
   start: { inside: true },
   map: { segments: 120, known: 80, buildMs: 14.2 },
@@ -46,7 +52,7 @@ describe('the Locate report', () => {
     const text = locateLines([result(), { failed: 'no walk-mode start' }]).join('\n');
     expect(text).toContain('#### Locate session 1');
     expect(text).toContain(
-      'ARCore depth: raw, cpu-optimized, luminance-alpha; pause and resume: yes',
+      'ARCore depth (asked: raw): raw, cpu-optimized, luminance-alpha; pause and resume: yes',
     );
     expect(text).toContain('matching 74 %, margin to the next pose 31 %');
     expect(text).toContain('moved the start by 38.0 cm and 7.5 °');
