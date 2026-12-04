@@ -133,3 +133,7 @@
     800 17px/1.35 system-ui,
     sans-serif;
 }
+.android-measure .android-measure-record {
+  display: block;
+  margin: 6px 0;
+}

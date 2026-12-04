@@ -163,6 +163,16 @@ export const KEY_FILE =
 
 export const keyFiles = (files) => files.filter((file) => KEY_FILE.test(file));
 
+export const RECORDING_FILE = /(^|\/)my-home-locate-[^/]*\.zip$/i;
+
+export const recordingFiles = (files, read) =>
+  files.filter((file) => {
+    if (RECORDING_FILE.test(file)) return true;
+    if (!/\.zip$/i.test(file)) return false;
+    const bytes = read(file);
+    return bytes.includes('recording.json') && bytes.includes('frames.ndjson.gz');
+  });
+
 export const fingerprintOf = (printedCerts) =>
   /certificate SHA-256 digest: ([0-9a-f]{64})/i
     .exec(printedCerts)?.[1]

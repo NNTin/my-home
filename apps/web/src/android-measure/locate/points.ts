@@ -19,12 +19,27 @@ export interface DepthSampler {
   depthAt(u: number, v: number): number | null;
 }
 
+export interface PointLimits {
+  bandLowM: number;
+  bandHighM: number;
+  rangeNearM: number;
+  rangeFarM: number;
+}
+
+const LIMITS: PointLimits = {
+  bandLowM: BAND_LOW_M,
+  bandHighM: BAND_HIGH_M,
+  rangeNearM: RANGE_NEAR_M,
+  rangeFarM: RANGE_FAR_M,
+};
+
 export function wallPoints(
   depth: DepthSampler,
   projection: ArrayLike<number>,
   transform: ArrayLike<number>,
   floorY: number,
   step = SAMPLE_STEP,
+  limits: PointLimits = LIMITS,
 ): XrPoint[] {
   const inverse = new Matrix4().fromArray(Array.from(projection)).invert();
   const pose = new Matrix4().fromArray(Array.from(transform));
@@ -41,10 +56,10 @@ export function wallPoints(
       local.set(near.x / near.w, near.y / near.w, near.z / near.w);
       local.multiplyScalar(metres / -local.z);
       const range = local.length();
-      if (range < RANGE_NEAR_M || range > RANGE_FAR_M) continue;
+      if (range < limits.rangeNearM || range > limits.rangeFarM) continue;
       local.applyMatrix4(pose);
       const above = local.y - floorY;
-      if (above < BAND_LOW_M || above > BAND_HIGH_M) continue;
+      if (above < limits.bandLowM || above > limits.bandHighM) continue;
       points.push({ x: local.x, y: local.y, z: local.z });
     }
   return points;

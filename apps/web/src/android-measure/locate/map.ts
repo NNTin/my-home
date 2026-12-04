@@ -60,7 +60,11 @@ function polyline(
   return segments;
 }
 
-export function locateMap(home: HomeModel, levelId: string | undefined): LocateMap {
+export function locateMap(
+  home: HomeModel,
+  levelId: string | undefined,
+  scoredMinM = SCORED_MIN_M,
+): LocateMap {
   const segments: Segment[] = [];
   for (const wall of home.walls) {
     if (wall.levelId !== levelId && wall.kind !== 'exterior') continue;
@@ -113,7 +117,7 @@ export function locateMap(home: HomeModel, levelId: string | undefined): LocateM
     ])
       if (!known.some((seen) => Math.hypot(seen.x - point.x, seen.z - point.z) < 0.05))
         known.push(point);
-  const scored = segments.filter((s) => Math.hypot(s.bx - s.ax, s.bz - s.az) >= SCORED_MIN_M);
+  const scored = segments.filter((s) => Math.hypot(s.bx - s.ax, s.bz - s.az) >= scoredMinM);
   return { segments, scored, known };
 }
 

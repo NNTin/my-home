@@ -68,6 +68,14 @@ export interface LocateResult {
   seconds: number;
   endedBy: string;
   error: string | null;
+  recording?: {
+    name: string;
+    bytes: number;
+    seconds: number;
+    video: boolean;
+    camera: boolean;
+    stoppedBy: string | null;
+  } | null;
 }
 
 export type LocateOutcome = LocateResult | { failed: string };
@@ -131,6 +139,11 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
     `- "I am here": ${taps.count} taps, ${taps.matched} within 1 m of a known point; error from the start ${timing(taps.priorCm, 'cm')}, after the first fix ${timing(taps.fixCm, 'cm')}, with the checks ${timing(taps.currentCm, 'cm')}`,
     `- walked ${result.walkedM.toFixed(1)} m through ${result.areas} rooms or areas; tracking resets: ${result.resets} (${result.resetsWithTransform} with a transform, applied)`,
     `- AR frames: ${result.frames}, frame ${timing(result.frame, 'ms')}; ${result.seconds.toFixed(0)} s, ended by: ${result.endedBy}; error: ${result.error ?? 'none'}`,
+    ...(result.recording
+      ? [
+          `- recorded: ${result.recording.name}, ${(result.recording.bytes / 1_000_000).toFixed(1)} MB, ${result.recording.seconds.toFixed(0)} s, video ${result.recording.video ? 'yes' : result.recording.camera ? 'no (no encoder)' : 'no (camera not granted)'}${result.recording.stoppedBy ? `, stopped by ${result.recording.stoppedBy}` : ''}; frame and check times are those of a recorded session`,
+        ]
+      : []),
   ];
 }
 

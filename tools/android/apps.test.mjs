@@ -8,6 +8,7 @@ import {
   flavourTask,
   githubChecksum,
   keyFiles,
+  recordingFiles,
   latestRedirect,
   loadApps,
   plan,
@@ -214,6 +215,28 @@ describe('the check of a built APK', () => {
     assert.deepEqual(secretsIn(`a ${'ghp_'}${'a1'.repeat(18)} b`), []);
     assert.equal(githubChecksum('123456789'), '3jZRME');
     assert.deepEqual(secretsIn(`-----BEGIN ${'PRIVATE'} KEY-----`), ['a private key']);
+  });
+});
+
+describe('the recording check', () => {
+  it('finds a locate recording by its name, or a ZIP that holds one', () => {
+    const contents = {
+      'docs/a.zip': 'PK recording.json frames.ndjson.gz video.webm',
+      'tools/other.zip': 'PK something else',
+    };
+    assert.deepEqual(
+      recordingFiles(
+        [
+          'apps/web/src/a.ts',
+          'my-home-locate-20261205-101500.zip',
+          'tmp/My-Home-Locate-x.ZIP',
+          'docs/a.zip',
+          'tools/other.zip',
+        ],
+        (file) => contents[file] ?? '',
+      ),
+      ['my-home-locate-20261205-101500.zip', 'tmp/My-Home-Locate-x.ZIP', 'docs/a.zip'],
+    );
   });
 });
 

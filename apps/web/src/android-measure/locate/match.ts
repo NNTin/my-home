@@ -160,11 +160,13 @@ export function* coarseToFine(
   points: readonly PlanPoint[],
   coarse: SearchWindow,
   scoring: Scoring,
+  fineWindow: SearchWindow = FINE_WINDOW,
+  around = FINE_AROUND,
 ): Generator<void, Candidate[]> {
   const rough = yield* search(field, segments, points, coarse, scoring);
   const fine: Candidate[] = [];
-  for (const start of distinctBest(rough, FINE_AROUND))
-    fine.push(...(yield* search(field, segments, points, FINE_WINDOW, scoring, start)));
+  for (const start of distinctBest(rough, around))
+    fine.push(...(yield* search(field, segments, points, fineWindow, scoring, start)));
   return [...fine, ...rough].sort((a, b) => b.share - a.share);
 }
 

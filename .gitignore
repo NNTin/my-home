@@ -11,3 +11,4 @@ coverage/
 .vite/
 .claude/settings.local.json
 __pycache__/
+my-home-locate-*.zip
