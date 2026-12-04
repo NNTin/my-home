@@ -125,7 +125,11 @@ export function replayLocate(recording: Recording, options: ReplayOptions = {}):
       );
   const rows: ReplayRow[] = [];
   for (const window of windows) {
-    const lines = depth.filter((line) => line.t >= window.from && line.t <= window.to);
+    const used = options.free ? null : window.kind === 'attempt' ? 'fix' : 'check';
+    const lines = depth.filter(
+      (line) =>
+        line.t >= window.from && line.t <= window.to && (used === null || line.use === used),
+    );
     const last = lines.at(-1);
     const points = pointsOf(lines, params);
     const base: Omit<ReplayRow, 'share' | 'strict' | 'margin' | 'moveCm' | 'turnDeg' | 'outcome'> =

@@ -100,7 +100,7 @@ function header(): RecordingHeader {
   };
 }
 
-async function syntheticRecording() {
+async function syntheticRecording({ between = false } = {}) {
   const log = recordingLog();
   const inXr = toXr(TRUTH, AT_HOME.x, AT_HOME.y, AT_HOME.z);
   for (let i = 0; i < 36; i++) {
@@ -126,6 +126,26 @@ async function syntheticRecording() {
     };
     log.add(line);
   }
+  if (between)
+    for (let k = 0; k < 8; k++) {
+      const view = new Matrix4().makeRotationY(k).setPosition(inXr.x, inXr.y, inXr.z);
+      log.add({
+        t: 150 + k * 400,
+        kind: 'depth',
+        i: 100 + k,
+        width: WIDTH,
+        height: HEIGHT,
+        format: 'luminance-alpha',
+        rawValueToMeters: 0.001,
+        normDepthBufferFromNormView: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        data: toBase64(new Uint8Array(new Uint16Array(WIDTH * HEIGHT).fill(900).buffer)),
+        projection: [...lens.projectionMatrix.elements],
+        view: [...view.elements],
+        floorX: 0,
+        plan: PRIOR,
+        use: 'between',
+      });
+    }
   log.add({
     t: 3600,
     kind: 'attempt',
@@ -199,5 +219,16 @@ describe('the replay command', () => {
     });
     expect(read).toEqual(['/tmp/synthetic.zip']);
     expect(text).toContain('| small margin | small margin |');
+  }, 30_000);
+
+  it('replays only the depth reads the phone used for an attempt, not the ones between', async () => {
+    const plain = replayLocate(await readRecording(await syntheticRecording()));
+    const mixed = await readRecording(await syntheticRecording({ between: true }));
+    expect(mixed.lines.filter((l) => l.kind === 'depth' && l.use === 'between')).toHaveLength(8);
+    const replayed = replayLocate(mixed);
+    expect(replayed.rows[0]!.frames).toBe(plain.rows[0]!.frames);
+    expect(replayed.rows[0]!.points).toBe(plain.rows[0]!.points);
+    expect(replayed.rows[0]!.share).toBeCloseTo(plain.rows[0]!.share!, 6);
+    expect(replayLocate(mixed, { free: true }).rows[0]!.frames).toBe(plain.rows[0]!.frames + 8);
   }, 30_000);
 });
