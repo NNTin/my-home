@@ -1380,7 +1380,7 @@ flowchart LR
    not turn. When the pinch opens, the item stays where it is. In the real AR view (§ 8) that is a
    draft of the placement, written only by the explicit Save, with the catalogue's sizes and the
    existing validation.
-6. **Skeleton.** The 21 points and their 20 bones are drawn over the opaque room as Sakuga lines,
+6. **Skeleton.** The 21 points and the bones between them are drawn over the opaque room as lines,
    the pinch's two fingertips marked when it is closed, and the ray drawn while it holds an item.
    Without depth the skeleton lies on a plane at a fixed distance in front of the camera, where an
    arm's length puts a hand; with depth it is drawn at the measured depth.
