@@ -1,6 +1,7 @@
 import { Line, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'react';
+import { useOrbitControls } from '../controls/orbit';
 import { Vector3, type Mesh, type MeshStandardMaterial, type PointLight } from 'three';
 import type { Vec3 } from '../geom/types';
 import { PartsMesh } from '../scene/PartsMesh';
@@ -52,12 +53,6 @@ export function fitDistance(radius: number, aspect: number, fov = FOV): number {
   return (radius * 1.1) / Math.sin(Math.min(vertical, horizontal));
 }
 
-interface Controls {
-  target: Vector3;
-  enableDamping: boolean;
-  update(): unknown;
-}
-
 function Framer({
   bounds,
   view,
@@ -68,7 +63,7 @@ function Framer({
   resetRef: RefObject<(() => void) | undefined>;
 }) {
   const get = useThree((s) => s.get);
-  const controls = useThree((s) => s.controls) as unknown as Controls | null;
+  const controls = useOrbitControls();
   const key = [...bounds.min, ...bounds.max].map((n) => n.toFixed(4)).join(',');
   const placed = useRef(false);
 

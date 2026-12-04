@@ -12,11 +12,6 @@ export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   },
 };
 
-interface ImageCaptureLike {
-  takePhoto(): Promise<Blob>;
-}
-type ImageCaptureConstructor = new (track: MediaStreamTrack) => ImageCaptureLike;
-
 async function frameOf(video: HTMLVideoElement): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = video.videoWidth;
@@ -32,10 +27,9 @@ async function frameOf(video: HTMLVideoElement): Promise<Blob> {
 }
 
 export async function grabPhoto(video: HTMLVideoElement, track?: MediaStreamTrack): Promise<Blob> {
-  const Capture = (window as unknown as { ImageCapture?: ImageCaptureConstructor }).ImageCapture;
-  if (Capture && track) {
+  if (typeof ImageCapture !== 'undefined' && track) {
     try {
-      const photo = await new Capture(track).takePhoto();
+      const photo = await new ImageCapture(track).takePhoto();
       const portrait = jpegIsPortrait(await photo.slice(0, 256 * 1024).arrayBuffer());
       if (photo.size > 0 && portrait === video.videoHeight > video.videoWidth) return photo;
     } catch {

@@ -76,6 +76,10 @@ vi.mock('three-gpu-pathtracer/webgpu', () => {
         },
       });
     }
+    megakernel = false;
+    useMegakernel(on: boolean) {
+      this.megakernel = on;
+    }
     setDenoiser(denoiser: unknown) {
       this._denoiser = denoiser;
       this.resets += 1;

@@ -10,14 +10,6 @@ const SAMPLE_EVERY = 30;
 const SAMPLES = 3;
 const MOST_MS = 30_000;
 
-interface CameraView {
-  camera?: { width: number; height: number };
-}
-
-interface CameraBinding {
-  getCameraImage(camera: object): WebGLTexture | null;
-}
-
 const VERTEX = `#version 300 es
 in vec2 corner;
 out vec2 at;
@@ -139,7 +131,7 @@ export async function measureXr(
     const layer = new XRWebGLLayer(session, gl);
     await session.updateRenderState({ baseLayer: layer });
     const space = await session.requestReferenceSpace('local-floor');
-    const binding = new XRWebGLBinding(session, gl) as unknown as CameraBinding;
+    const binding = new XRWebGLBinding(session, gl);
     const copy = copier(gl);
     result.granted = [...(session.enabledFeatures ?? [])];
     result.overlay = session.domOverlayState?.type ?? null;
@@ -167,7 +159,7 @@ export async function measureXr(
         result.poseFrames++;
         if (pose.emulatedPosition) result.emulatedFrames++;
         for (const view of pose.views) {
-          const camera = (view as unknown as CameraView).camera;
+          const camera = view.camera;
           if (!camera) continue;
           result.cameraViews++;
           result.camera = { widthPx: camera.width, heightPx: camera.height };

@@ -1,4 +1,5 @@
 import { createScope } from '../scope/scope';
+import { beforeSceneRender } from './scene-hook';
 import {
   Box3,
   BufferAttribute,
@@ -14,7 +15,7 @@ import {
   type Object3D,
   type Plane,
   type Scene,
-  type WebGLRenderTarget,
+  type RenderTarget,
 } from 'three';
 
 const LAWN = 'grass.lawn';
@@ -192,13 +193,6 @@ const textured = (mesh: Mesh) =>
   ((mesh.material as MeshStandardMaterial).map?.image as { width?: number } | undefined)?.width !==
   1;
 
-export type SceneHook = (
-  renderer: unknown,
-  scene: Scene,
-  camera: Camera,
-  target: WebGLRenderTarget | null,
-) => void;
-
 const COVER_HEIGHT = 0.3;
 const COVER_AREA = 12;
 
@@ -229,7 +223,7 @@ interface Lawn {
 
 export interface Tufts {
   mesh: InstancedMesh;
-  update(scene: Scene, camera: Camera, target: WebGLRenderTarget | null): void;
+  update(scene: Scene, camera: Camera, target: RenderTarget | null): void;
   dispose(): void;
 }
 
@@ -330,21 +324,17 @@ export function createTufts(scene: Scene): Tufts {
     }
   };
 
-  const hooked = scene as unknown as { onBeforeRender: SceneHook };
-  const before = hooked.onBeforeRender;
   const life = createScope();
-  const hook: SceneHook = (renderer, frameScene, camera, target) => {
-    before.call(scene, renderer, frameScene, camera, target);
+  const unhook = beforeSceneRender(scene, (frameScene, camera, target) => {
     if (!life.ended) update(frameScene, camera, target);
-  };
-  hooked.onBeforeRender = hook;
+  });
 
   return {
     mesh,
     update,
     dispose() {
       life.end();
-      if (hooked.onBeforeRender === hook) hooked.onBeforeRender = before;
+      unhook();
       scene.remove(mesh);
       mesh.dispose();
       geometry.dispose();

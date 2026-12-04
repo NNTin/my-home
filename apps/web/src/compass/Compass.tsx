@@ -1,8 +1,9 @@
 import { useThree } from '@react-three/fiber';
 import { createElement, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useOrbitControls } from '../controls/orbit';
 import { useHost } from '../hud/useElement';
 import { hint, useBindings } from '../keys/bindings';
-import { CanvasTexture, SRGBColorSpace, type Vector3 } from 'three';
+import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Vec3 } from '../geom/types';
 import { compassRotation, northUpPosition, type CompassMarker } from './compass';
 
@@ -54,14 +55,6 @@ export function turnRose(rose: RoseTarget, yaw: number) {
   if (style && style.getPropertyValue('--rose') !== value) style.setProperty('--rose', value);
 }
 
-interface Controls {
-  target: Vector3;
-  getAzimuthalAngle(): number;
-  update(): void;
-  addEventListener(type: 'change', listener: () => void): void;
-  removeEventListener(type: 'change', listener: () => void): void;
-}
-
 export function CompassTracker({
   northBearing,
   roseRef,
@@ -71,7 +64,7 @@ export function CompassTracker({
   roseRef: RefObject<HTMLElement | null>;
   northUpRef: RefObject<(() => void) | undefined>;
 }) {
-  const controls = useThree((s) => s.controls) as unknown as Controls | null;
+  const controls = useOrbitControls();
   const camera = useThree((s) => s.camera);
   useEffect(() => {
     if (!controls) return;

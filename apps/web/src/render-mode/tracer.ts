@@ -1,11 +1,11 @@
 import { NeutralToneMapping, WebGPURenderer, type PerspectiveCamera } from 'three/webgpu';
 import {
   OIDNDenoiser,
-  WebGPUPathTracer,
   type OIDNDenoiserOptions,
   type SampleCounts,
 } from 'three-gpu-pathtracer/webgpu';
 import { checkpoints } from './measure';
+import { createPathTracer, withoutDenoiser, type PathTracer } from './pathtracer';
 import type { TraceScene } from './traceScene';
 import { latestWins } from '../scope/scope';
 
@@ -83,7 +83,7 @@ export function loadDenoiser(
 }
 
 export class Trace {
-  private readonly tracer: WebGPUPathTracer;
+  private readonly tracer: PathTracer;
   private denoiser: OIDNDenoiser | undefined;
   private readonly frames = latestWins();
   private stopped = false;
@@ -102,9 +102,8 @@ export class Trace {
     readonly settings: TraceSettings,
     private readonly now: () => number,
   ) {
-    const tracer = new WebGPUPathTracer(renderer);
-    if (settings.megakernel)
-      (tracer as unknown as { useMegakernel?(on: boolean): void }).useMegakernel?.(true);
+    const tracer = createPathTracer(renderer);
+    if (settings.megakernel) tracer.useMegakernel(true);
     renderer.onDeviceLost = (info) => {
       this.lost = info.message || info.reason || 'no reason given';
       this.stop();
@@ -244,14 +243,7 @@ export class Trace {
   }
 
   captureRaw(target: CanvasRenderingContext2D) {
-    const tracer = this.tracer as unknown as { _denoiser: OIDNDenoiser | null };
-    const denoiser = tracer._denoiser;
-    tracer._denoiser = null;
-    try {
-      this.capture(target);
-    } finally {
-      tracer._denoiser = denoiser;
-    }
+    withoutDenoiser(this.tracer, () => this.capture(target));
   }
 
   finish() {

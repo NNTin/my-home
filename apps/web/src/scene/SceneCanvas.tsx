@@ -3,6 +3,7 @@ import { Canvas, useThree, type RootState } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
+import { orbitControls } from '../controls/orbit';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
 import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
@@ -90,12 +91,11 @@ export function ViewReset({
     resetRef.current = () => {
       const { camera, size, controls } = get();
       setFov(camera, ORBIT_FOV);
-      resetOrbit(
-        controls as unknown as OrbitReset | null,
-        camera,
-        initialCamera(bounds, size.width / size.height),
-        [x, y, z],
-      );
+      resetOrbit(orbitControls(controls), camera, initialCamera(bounds, size.width / size.height), [
+        x,
+        y,
+        z,
+      ]);
     };
     return () => {
       resetRef.current = undefined;
@@ -157,12 +157,7 @@ function applyFrame(state: RootState, frame: FrameRequest, scope: Scope) {
   const d = distanceFor(frame, fov, aspect);
   const [x, y, z] = frame.center;
   const [fx, fy, fz] = frame.from;
-  resetOrbit(
-    controls as unknown as OrbitReset | null,
-    camera,
-    [x + fx * d, y + fy * d, z + fz * d],
-    frame.center,
-  );
+  resetOrbit(orbitControls(controls), camera, [x + fx * d, y + fy * d, z + fz * d], frame.center);
   invalidate();
   for (const ms of [100, 400, 1000]) scope.after(ms, () => invalidate());
 }

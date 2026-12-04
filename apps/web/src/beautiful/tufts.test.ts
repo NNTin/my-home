@@ -13,6 +13,7 @@ import {
   Scene,
   Vector3,
   WebGLRenderTarget,
+  type Camera,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
@@ -27,7 +28,6 @@ import {
   NEAR_RADIUS,
   nearTufts,
   tuftGeometry,
-  type SceneHook,
   type Triangle,
 } from './tufts';
 
@@ -62,12 +62,11 @@ const cameraAt = (x: number, y: number, z: number) => {
   return camera;
 };
 const frame = (scene: Scene, camera: PerspectiveCamera, target: WebGLRenderTarget | null) =>
-  (scene as unknown as { onBeforeRender: SceneHook }).onBeforeRender(
-    undefined,
-    scene,
-    camera,
-    target,
-  );
+  (
+    scene as unknown as {
+      onBeforeRender: (r: unknown, s: Scene, c: Camera, t: WebGLRenderTarget | null) => void;
+    }
+  ).onBeforeRender(undefined, scene, camera, target);
 
 describe('the hash', () => {
   it('is the same for the same place and spreads over 0..1', () => {

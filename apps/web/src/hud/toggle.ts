@@ -7,12 +7,20 @@ interface ToggleClass {
   warm(): void;
 }
 
+const isToggleClass = (
+  element: CustomElementConstructor | undefined,
+): element is CustomElementConstructor & ToggleClass =>
+  element !== undefined &&
+  'warm' in element &&
+  typeof element.warm === 'function' &&
+  'frames' in element;
+
 const warmUps = createScope();
 
 export function provideToggleFrames(): void {
   const give = () => {
-    const toggle = customElements.get('sakuga-toggle') as unknown as ToggleClass | undefined;
-    if (!toggle || !('warm' in toggle) || toggle.frames) return;
+    const toggle = customElements.get('sakuga-toggle');
+    if (!isToggleClass(toggle) || toggle.frames) return;
     toggle.frames = { rest, all };
     warmUps.idle(() => {
       if (!sakuga()?.calm) toggle.warm();

@@ -28,5 +28,9 @@ declare module 'n8ao' {
     setSize(width: number, height: number): void;
     render(renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget | null): void;
     dispose?(): void;
+    writeTargetInternal?: WebGLRenderTarget;
+    readTargetInternal?: WebGLRenderTarget;
+    accumulationRenderTarget?: WebGLRenderTarget;
+    depthDownsampleTarget?: WebGLRenderTarget;
   }
 }
