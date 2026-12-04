@@ -49,8 +49,9 @@ class VisionFramesTest {
         when (expected) {
             is JSONObject -> {
                 val other = actual as JSONObject
-                assertEquals(expected.keySet(), other.keySet())
-                for (key in expected.keySet()) assertLike(expected.get(key), other.get(key))
+                val keys = expected.keys().asSequence().toSet()
+                assertEquals(keys, other.keys().asSequence().toSet())
+                for (key in keys) assertLike(expected.get(key), other.get(key))
             }
 
             is JSONArray -> {

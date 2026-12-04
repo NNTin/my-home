@@ -187,7 +187,7 @@ class SurfaceProtocolTest {
     fun anEventIsAMessageWithoutAnId() {
         protocol.event("vision.state", JSONObject().put("state", "running").put("reason", JSONObject.NULL))
         val event = replies[0]
-        assertEquals(setOf("surface", "event", "data"), event.keySet())
+        assertEquals(setOf("surface", "event", "data"), event.keys().asSequence().toSet())
         assertEquals(1, event.getInt("surface"))
         assertEquals("vision.state", event.getString("event"))
         assertEquals("running", event.getJSONObject("data").getString("state"))
