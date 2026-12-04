@@ -20,6 +20,7 @@ import {
 import { CapturedPlan, ShownHome } from '../src/read/shapes';
 import { createTestApp } from './helpers';
 import { keyOf, OWNER, release, speaker, type TestApp } from './mcp-speaker';
+import { rowsOf } from '../src/db/rows';
 
 const ORIGIN = 'https://home.test';
 const KITCHEN = 'souterrain-kitchen';
@@ -217,22 +218,19 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     expect(tools.find((t) => t.name === 'capture_top_down')!._meta).toEqual({
       ui: { resourceUri: PICTURE_URI },
     });
-    const result = (await call('capture_top_down', { width: 512 })) as unknown as Record<
-      string,
-      unknown
-    >;
+    const result = await call('capture_top_down', { width: 512 });
     expect(Object.keys(result).sort()).toEqual(['_meta', 'content', 'structuredContent']);
     expect(result._meta).toEqual({
       'my-home/pictures': [
         {
           mimeType: 'image/png',
-          data: (result.content as { data?: string }[])[1]!.data,
+          data: result.content[1]!.data,
         },
       ],
     });
-    const plain = (await call('get_home')) as unknown as Record<string, unknown>;
+    const plain = await call('get_home');
     expect(Object.keys(plain).sort()).toEqual(['content', 'structuredContent']);
-    const content = result.content as Record<string, unknown>[];
+    const content = result.content;
     expect(content.map((block) => Object.keys(block).sort())).toEqual([
       ['text', 'type'],
       ['data', 'mimeType', 'type'],
@@ -440,16 +438,17 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
 
   it("leaves no trace of a client's hints: not in the answer, the grant or the rows", async () => {
     const counts = async () =>
-      (
-        (await ctx.database.db.execute(sql`
+      await rowsOf(
+        ctx.database.db,
+        sql`
           select 'grants' as name, count(*)::int as n from access.grants
           union all select 'tokens', count(*)::int from access.tokens
           union all select 'events', count(*)::int from access.events
           union all select 'placements', count(*)::int from userdata.placements
           union all select 'history', count(*)::int from userdata.history
           union all select 'homes', count(*)::int from public.homes
-          order by 1`)) as unknown as { rows: unknown[] }
-      ).rows;
+          order by 1`,
+      );
     const before = await counts();
     const plain = await call('show_home', { roomId: KITCHEN });
     const hinted = await call(
@@ -477,11 +476,10 @@ describe('the MCP App on the endpoint (MCP_APP_ENABLED with a viewer)', () => {
     );
     expect(await counts()).toEqual(before);
     const stored = JSON.stringify(
-      (
-        (await ctx.database.db.execute(
-          sql`select * from access.grants union all select * from access.grants where false`,
-        )) as unknown as { rows: unknown[] }
-      ).rows,
+      await rowsOf(
+        ctx.database.db,
+        sql`select * from access.grants union all select * from access.grants where false`,
+      ),
     );
     expect(stored).not.toContain('HINTED');
     expect(logged.length).toBeGreaterThan(0);

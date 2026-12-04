@@ -19,6 +19,8 @@ import { homes } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 import { clearMedia, createTestApp, testImage, uploadPayload } from './helpers';
 import { mockHomeFile } from './fixtures';
+import { z } from 'zod';
+import { rowsOf } from '../src/db/rows';
 
 const inBedroom = { x: -3, y: -1, z: 2.5 };
 const inKitchen = { x: 3, y: -1, z: -2 };
@@ -486,7 +488,9 @@ describe('photos API', () => {
         if (driver === 'postgres') {
           const deadline = Date.now() + 5_000;
           for (;;) {
-            const result = (await db.execute(sql`
+            const result = await rowsOf(
+              db,
+              sql`
               select exists (
                 select 1 from pg_stat_activity
                 where datname = current_database() and pid <> pg_backend_pid()
@@ -494,8 +498,10 @@ describe('photos API', () => {
                   and query like '%"media"."photos"%'
                   and cardinality(pg_blocking_pids(pid)) > 0
               ) as blocked
-            `)) as unknown as { rows: { blocked: boolean }[] };
-            if (result.rows[0]!.blocked) break;
+            `,
+              z.object({ blocked: z.boolean() }),
+            );
+            if (result[0]?.blocked) break;
             if (Date.now() >= deadline)
               throw new Error('Competing mutation did not wait on a photo lock');
           }
@@ -648,10 +654,9 @@ describe('photos API', () => {
 
     it('still lists photos when the home is gone or its stored model is unreadable', async () => {
       const photo = await upload();
-      await ctx.database.db
-        .update(homes)
-        .set({ model: { rooms: 'from another schema' } as unknown as HomeModel })
-        .where(eq(homes.id, 'mock-home'));
+      await ctx.database.db.execute(
+        sql`update ${homes} set model = ${JSON.stringify({ rooms: 'from another schema' })}::jsonb where id = 'mock-home'`,
+      );
       const unreadable = (await list()).items[0]!;
       expect(unreadable).toMatchObject({
         id: photo.id,

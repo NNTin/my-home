@@ -163,11 +163,8 @@
     }
   },
   "apps/api/test/history.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
-      "count": 18
+      "count": 17
     }
   },
   "apps/api/test/home-reader.test.ts": {
@@ -185,15 +182,7 @@
       "count": 8
     }
   },
-  "apps/api/test/layouts-removed.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    }
-  },
   "apps/api/test/mcp-app.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 4
-    },
     "escapes/no-non-null": {
       "count": 32
     }
@@ -202,11 +191,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
-      "count": 28
+      "count": 27
     }
   },
   "apps/api/test/mcp.test.ts": {
@@ -214,16 +200,13 @@
       "count": 1
     },
     "escapes/no-double-cast": {
-      "count": 2
+      "count": 1
     },
     "escapes/no-non-null": {
       "count": 12
     }
   },
   "apps/api/test/media-persistence.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 3
     }
@@ -252,11 +235,8 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
     },
-    "escapes/no-double-cast": {
-      "count": 2
-    },
     "escapes/no-non-null": {
-      "count": 22
+      "count": 21
     }
   },
   "apps/api/test/placements.test.ts": {
@@ -279,25 +259,12 @@
       "count": 9
     }
   },
-  "apps/api/test/reset.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    }
-  },
-  "apps/api/test/schema-migrate.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    }
-  },
   "apps/api/test/seed.test.ts": {
     "escapes/no-non-null": {
       "count": 28
     }
   },
   "apps/api/test/userdata-persistence.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 1
     }
@@ -1032,9 +999,6 @@
     }
   },
   "apps/web/src/photos-panel/PhotosPanel.tags.test.tsx": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 3
     }
@@ -1060,9 +1024,6 @@
     }
   },
   "apps/web/src/photos/usePhotos.test.ts": {
-    "escapes/no-double-cast": {
-      "count": 4
-    },
     "escapes/no-non-null": {
       "count": 5
     }

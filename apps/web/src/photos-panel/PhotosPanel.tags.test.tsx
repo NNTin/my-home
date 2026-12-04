@@ -2,7 +2,7 @@ import type { Photo, UpdatePhotoBody } from '@my-home/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { PhotosApi } from '../api';
+import { fakePhotosApi } from '../test/fakePhotosApi';
 import { testPhoto } from '../test/fixtures';
 import { NO_FILTERS } from '../photos/filters';
 import { PhotosPanel } from './PhotosPanel';
@@ -29,8 +29,9 @@ async function gallery() {
       return stored;
     }),
   };
+  const faked = fakePhotosApi(api);
   function Gallery() {
-    const photos = usePhotos('mock-home', api as unknown as PhotosApi);
+    const photos = usePhotos('mock-home', faked);
     const [selectedId, onSelect] = useState<string | undefined>(stored.id);
     return (
       <PhotosPanel

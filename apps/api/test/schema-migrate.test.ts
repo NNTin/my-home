@@ -6,6 +6,7 @@ import { createDatabase, type Database } from '../src/db/client';
 import { migrateMedia } from '../src/db/media-migrate';
 import { schemaMigration } from '../src/db/schema-migrate';
 import { migrateUserdata } from '../src/db/userdata-migrate';
+import { rowsOf } from '../src/db/rows';
 
 describe.each([
   { schema: 'media', migrate: migrateMedia },
@@ -21,8 +22,7 @@ describe.each([
      --> statement-breakpoint
      select 1 / 0;`,
   );
-  const rows = async (query: ReturnType<typeof sql>) =>
-    ((await database.db.execute(query)) as unknown as { rows: unknown[] }).rows;
+  const rows = (query: ReturnType<typeof sql>) => rowsOf(database.db, query);
   const snapshot = async () => ({
     journal: await rows(
       sql`select * from ${sql.identifier(schema)}.schema_migrations order by tag`,

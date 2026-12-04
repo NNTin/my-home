@@ -12,6 +12,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { seedHomes } from '../src/db/seed';
 import { clearUserdata, createTestApp, injector } from './helpers';
 import { testSeedFiles } from './fixtures';
+import { z } from 'zod';
+import { rowsOf } from '../src/db/rows';
 
 const home = '/api/homes/mock-home';
 const agent = { 'X-My-Home-Actor': 'agent' };
@@ -93,12 +95,12 @@ describe('history and undo', () => {
 
   const historyRows = async () =>
     (
-      (await ctx.database.db.execute(
+      await rowsOf(
+        ctx.database.db,
         sql`select count(*)::int as n from userdata.history`,
-      )) as unknown as {
-        rows: { n: number }[];
-      }
-    ).rows[0]!.n;
+        z.object({ n: z.number() }),
+      )
+    )[0]?.n;
   const historyOf = async (useId: string) =>
     ListHistoryResponse.parse((await inject('GET', `${home}/uses/${useId}/history`)).json()).items;
   const undo = (useId: string, entryId: string, headers = agent) =>

@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seed } from '../src/db/seed';
 import { createTestApp, injector } from './helpers';
 import { mockHomeFile } from './fixtures';
+import { z } from 'zod';
+import { rowsOf } from '../src/db/rows';
 
 describe('the named layouts are gone', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -15,11 +17,13 @@ describe('the named layouts are gone', () => {
   afterAll(() => ctx.app.close());
 
   it('drops public.layouts and keeps userdata.imports', async () => {
-    const tables = (await ctx.database.db.execute(
+    const tables = await rowsOf(
+      ctx.database.db,
       sql`select table_schema || '.' || table_name as name from information_schema.tables
           where table_name in ('layouts', 'imports') order by name`,
-    )) as unknown as { rows: { name: string }[] };
-    expect(tables.rows.map((r) => r.name)).toEqual(['userdata.imports']);
+      z.object({ name: z.string() }),
+    );
+    expect(tables.map((r) => r.name)).toEqual(['userdata.imports']);
   });
 
   it('answers the old routes with 404 and still lists the placements', async () => {

@@ -10,6 +10,8 @@ import { migrateUserdata, readUserdataMigrations } from '../src/db/userdata-migr
 import { userdataMigrationsFolder } from '../src/paths';
 import { clearUserdata, createTestApp, injector } from './helpers';
 import { testSeedFiles } from './fixtures';
+import { z } from 'zod';
+import { rowsOf } from '../src/db/rows';
 
 const TABLES = [
   'history',
@@ -36,8 +38,7 @@ describe('the userdata schema outlives resets and other branches', () => {
   });
   afterAll(() => ctx.app.close());
 
-  const rows = async <T>(query: ReturnType<typeof sql>) =>
-    ((await ctx.database.db.execute(query)) as unknown as { rows: T[] }).rows;
+  const rows = (query: ReturnType<typeof sql>) => rowsOf(ctx.database.db, query);
   const place = async () => {
     const res = await inject('POST', '/api/homes/mock-home/placements', {
       typeId: 'furniture.bed',
@@ -90,9 +91,13 @@ describe('the userdata schema outlives resets and other branches', () => {
 
     for (let deploy = 0; deploy < 2; deploy++) {
       await resetDatabase(ctx.database.db);
-      const tables = await rows<{ table: string }>(sql`
+      const tables = await rowsOf(
+        ctx.database.db,
+        sql`
         select table_name as table from information_schema.tables
-        where table_schema = 'userdata' order by table_name`);
+        where table_schema = 'userdata' order by table_name`,
+        z.object({ table: z.string() }),
+      );
       expect(tables.map((t) => t.table)).toEqual(TABLES);
 
       await ctx.database.migrate();
@@ -116,7 +121,11 @@ describe('the userdata schema outlives resets and other branches', () => {
     );
     const journal = async () =>
       (
-        await rows<{ tag: string }>(sql`select tag from userdata.schema_migrations order by tag`)
+        await rowsOf(
+          ctx.database.db,
+          sql`select tag from userdata.schema_migrations order by tag`,
+          z.object({ tag: z.string() }),
+        )
       ).map((r) => r.tag);
     const current = readUserdataMigrations().map((m) => m.tag);
 
