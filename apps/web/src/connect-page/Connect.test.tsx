@@ -6,6 +6,7 @@ import { accessLabel, ConnectAiButton } from '../overlay/ConnectAi';
 import { parseRoute, pathOf } from '../routing';
 import type { AccessApi, ConsentApi } from '../api/access';
 import { AccessTab, ago } from './AccessTab';
+import ConnectPage from './ConnectPage';
 import { Consent } from './Consent';
 import { environmentOf, providers, redirectKind } from './providers';
 import { Setup } from './Setup';
@@ -157,6 +158,28 @@ describe('the Connect tab', () => {
   beforeEach(() => {
     writeText.mockClear();
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  });
+
+  it('shows a decorative icon of its own on each of the five provider cards', () => {
+    const { container } = render(<Setup env={STAGING} />);
+    const cards = [...container.querySelectorAll<HTMLElement>('[data-provider]')];
+    expect(cards.map((c) => c.dataset.provider)).toEqual([
+      'claude',
+      'chatgpt',
+      'gemini',
+      'copilot',
+      'other',
+    ]);
+    const icons = cards.map((card) => {
+      const svgs = card.querySelectorAll('svg');
+      expect(svgs).toHaveLength(1);
+      expect(svgs[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(svgs[0]).toHaveAttribute('focusable', 'false');
+      return svgs[0]!.innerHTML;
+    });
+    expect(new Set(icons).size).toBe(5);
+    for (const name of ['Claude', 'ChatGPT', 'Gemini', 'Microsoft 365 Copilot', 'Other providers'])
+      expect(button(new RegExp(`^${name}`))).toBeInTheDocument();
   });
 
   it('asks which provider, then walks through its numbered steps', () => {
@@ -622,28 +645,62 @@ describe('the Connect AI button of the Tools panel', () => {
     );
   });
 
-  it('links to the connect page with the number of active connections', async () => {
+  it('is a button that opens the panel, with the number of active connections', async () => {
     answering(200, { enabled: true, connections: 2, lastAccessAt: null, recent: false });
-    render(<ConnectAiButton />);
-    const link = await screen.findByRole('link', {
+    const onOpen = vi.fn();
+    render(<ConnectAiButton onOpen={onOpen} />);
+    const opener = await screen.findByRole('button', {
       name: 'Connect AI, 2 connected, no access for over 10 minutes',
     });
-    expect(link).toHaveAttribute('href', '/connect');
-    expect(link.querySelector('sakuga-badge')).toHaveAttribute('count', '2');
+    expect(opener).not.toHaveAttribute('href');
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(opener.querySelector('sakuga-badge')).toHaveAttribute('count', '2');
     expect(fetch).toHaveBeenCalledWith('/api/access/status', expect.anything());
+    fireEvent.click(opener);
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 
   it('is not there where MCP is off, which the api says without an error', async () => {
     answering(200, { enabled: false, connections: 0, lastAccessAt: null, recent: false });
-    const { container } = render(<ConnectAiButton />);
+    const { container } = render(<ConnectAiButton onOpen={() => {}} />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
 
   it('is not there either when the status cannot be read', async () => {
     answering(404, { statusCode: 404, error: 'Not Found', message: 'Route not found' });
-    const { container } = render(<ConnectAiButton />);
+    const { container } = render(<ConnectAiButton onOpen={() => {}} />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('the pages /connect and /connect/allow', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200 })),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('/connect shows the same content as the panel, with its way back home', () => {
+    render(<ConnectPage view="setup" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Connect AI' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Home' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Connect' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'AI access' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Which provider would you like to connect?' }),
+    ).toBeInTheDocument();
+  });
+
+  it('/connect/allow stays the consent page of its own', () => {
+    render(<ConnectPage view="allow" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Grant access' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Connect' })).toBeNull();
+    expect(screen.getByText('There is no request to answer.')).toBeInTheDocument();
   });
 });

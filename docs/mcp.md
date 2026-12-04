@@ -228,10 +228,14 @@ badge is the number of the caller's active connections, grey when none was used 
 off the status answers `enabled: false` (an answer, not an error: nothing shows in the console) and the
 button is not there.
 
-It opens the lazy page `/connect` (`apps/web/src/connect-page`, the chunk `ConnectPage`):
+It opens a `sakuga-panel` over the viewer, in a modal `<dialog>` (`apps/web/src/overlay/ConnectAiPanel.tsx`): the
+scene, the camera and the selection stay as they are, the address does not change, and the viewer's shortcuts
+wait while it is open. Close and Escape close it and give the focus back to Tools. Its content is
+`ConnectContent` of the lazy chunk `ConnectPage` (`apps/web/src/connect-page`), loaded when the panel opens. The
+same content is the page `/connect`, for a direct link:
 
 - **Connect**: "Which provider would you like to connect?", five cards (Claude, ChatGPT, Gemini, Microsoft 365
-  Copilot, other providers), then numbered steps with the stepper, Back, Next and Done. Claude and Gemini have two
+  Copilot, other providers), each with an icon of its own drawn in the Sakuga style, then numbered steps with the stepper, Back, Next and Done. Claude and Gemini have two
   routes each. Every address, command and entry is built from the page's own origin; the server is named
   `my-home` on production and `my-home-staging` on staging, so both can be connected side by side. The last step
   shows a sample conversation and where to say that it does not work.

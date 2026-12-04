@@ -4,7 +4,6 @@ import { accessStatusApi } from '../api';
 import { HudIcon } from '../hud/HudIcon';
 import { SkBadge } from '../hud/SkBadge';
 import { SkButton } from '../hud/SkButton';
-import { href, keptQuery } from '../routing';
 import { inScope } from '../scope/scope';
 
 export function accessLabel(status: AccessStatus): string {
@@ -14,7 +13,7 @@ export function accessLabel(status: AccessStatus): string {
   return status.recent ? connected : `${connected}, no access for over 10 minutes`;
 }
 
-export function ConnectAiButton() {
+export function ConnectAiButton({ onOpen }: { onOpen(): void }) {
   const [status, setStatus] = useState<AccessStatus>();
   useEffect(
     () =>
@@ -31,12 +30,7 @@ export function ConnectAiButton() {
   if (!status?.enabled) return null;
   const idle = status.connections > 0 && !status.recent;
   return (
-    <SkButton
-      size="compact"
-      variant="secondary"
-      aria-label={accessLabel(status)}
-      href={href({ page: 'connect' }, keptQuery())}
-    >
+    <SkButton size="compact" variant="secondary" aria-label={accessLabel(status)} onClick={onOpen}>
       <HudIcon name="tools" /> Connect AI
       <SkBadge
         className={idle ? 'topbar-count idle' : 'topbar-count'}

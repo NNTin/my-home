@@ -21,6 +21,7 @@ import {
   type PhotoRequest,
   type Placement,
 } from '@my-home/shared';
+import type { AccessStatus } from '@my-home/shared/access-status';
 import { vi } from 'vitest';
 import { mockHome } from './fixtures';
 
@@ -49,6 +50,7 @@ export interface FakeApiOptions {
   history?: HistoryEntry[];
   notes?: Note[];
   actor?: 'owner' | 'agent';
+  access?: AccessStatus;
 }
 
 export function fakeApi({
@@ -64,6 +66,7 @@ export function fakeApi({
   history: initialHistory = [],
   notes: initialNotes = [],
   actor: initialActor = 'owner',
+  access,
 }: FakeApiOptions = {}) {
   let actor = initialActor;
   const overrideRows = new Map(overrides.map((o) => [`${o.homeId}/${o.useId}`, o]));
@@ -354,6 +357,8 @@ export function fakeApi({
     let m: RegExpExecArray | null;
 
     if (url === '/api/homes') return json({ items: homes });
+    if (access && url === '/api/access/status' && method === 'GET') return json(access);
+    if (access && url === '/api/access/grants' && method === 'GET') return json({ items: [] });
     if (url === '/api/catalog/usage') {
       if (usage === 'error')
         return json({ statusCode: 500, error: 'Internal Server Error', message: 'down' }, 500);

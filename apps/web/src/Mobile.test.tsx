@@ -208,7 +208,13 @@ describe('phone layout', () => {
     await open('portrait');
     openPanel('View controls');
     const panel = within(region('View controls')!);
-    expect(panel.getByRole('switch', { name: 'Room names' })).toBeChecked();
+    expect(panel.getByRole('switch', { name: 'Room names' })).not.toBeChecked();
+    expect(panel.getByRole('switch', { name: 'Compass letters' })).not.toBeChecked();
+    fireEvent.click(panel.getByRole('switch', { name: 'Room names' }));
+    expect(lastScene?.labels.length).toBeGreaterThan(0);
+    expect(lastScene?.lettersHidden).toBe(true);
+    fireEvent.click(panel.getByRole('switch', { name: 'Compass letters' }));
+    expect(lastScene?.lettersHidden).toBe(false);
     const outdoor = panel.getByRole('group', { name: 'Outdoor' });
     expect(outdoor).not.toHaveAttribute('open');
     expect(outdoor).toHaveTextContent('4 of 4 shown');

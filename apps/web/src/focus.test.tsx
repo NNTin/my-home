@@ -118,6 +118,42 @@ describe('picking a room', () => {
     expect(lastScene!.roomOutline).toBeUndefined();
   });
 
+  it('switches the lights of the selected room off and on, each room on its own', async () => {
+    await openAt('?hints=off');
+    const floors = buildHome(mockHome).roomFloors;
+    const living = floors.find((r) => r.name === 'Living room')!;
+    const other = floors.find((r) => r.levelId === living.levelId && r.roomId !== living.roomId)!;
+    const pick = (room: typeof living) =>
+      act(() => lastScene!.pieces!.onSelectRoom!([room.labelAt[0], room.y, room.labelAt[2]]));
+    const lights = () =>
+      within(panel().getByLabelText('Selected room')).getByRole('switch', { name: 'Lights' });
+
+    expect(lastScene!.lightsOff?.size).toBe(0);
+    pick(living);
+    fireEvent.click(screen.getByRole('button', { name: 'Living room: details' }));
+    expect(lights()).toBeChecked();
+    fireEvent.click(lights());
+    expect(lights()).not.toBeChecked();
+    expect([...lastScene!.lightsOff!]).toEqual([living.roomId]);
+
+    pick(other);
+    expect(lights()).toBeChecked();
+    pick(living);
+    expect(lights()).not.toBeChecked();
+    expect(lastScene!.roomOutline?.outline).toEqual(living.outline);
+
+    const before = lastScene!.frame?.key ?? 0;
+    fireEvent.click(
+      within(panel().getByLabelText('Selected room')).getByRole('button', { name: 'Focus room' }),
+    );
+    expect(lastScene!.frame?.key).toBeGreaterThan(before);
+    expect(lights()).not.toBeChecked();
+
+    fireEvent.click(lights());
+    expect(lights()).toBeChecked();
+    expect(lastScene!.lightsOff?.size).toBe(0);
+  });
+
   it('picks no room in Edit, where a click on the floor deselects as before', async () => {
     enterEditMode();
     await openAt('?hints=off');

@@ -13,6 +13,9 @@ interface Props {
   scene: HomeScene;
   visibility: Visibility;
   onChange(visibility: Visibility): void;
+  onRoomNames(on: boolean): void;
+  compassLetters: boolean;
+  onCompassLetters(on: boolean): void;
   quality: Quality;
   onQuality(quality: Quality): void;
   planColours: boolean;
@@ -38,6 +41,9 @@ export function ViewPanel({
   scene,
   visibility,
   onChange,
+  onRoomNames,
+  compassLetters,
+  onCompassLetters,
   quality,
   onQuality,
   planColours,
@@ -98,9 +104,18 @@ export function ViewPanel({
         size="compact"
         label="Room names"
         checked={visibility.showRoomNames}
-        onChange={() => set({ showRoomNames: !visibility.showRoomNames })}
+        onChange={() => onRoomNames(!visibility.showRoomNames)}
       >
         Room names
+      </SkToggle>
+      <SkToggle
+        className="toggle"
+        size="compact"
+        label="Compass letters"
+        checked={compassLetters}
+        onChange={() => onCompassLetters(!compassLetters)}
+      >
+        Compass letters
       </SkToggle>
       <SkToggle
         className="toggle"

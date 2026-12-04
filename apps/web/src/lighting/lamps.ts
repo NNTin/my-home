@@ -101,6 +101,13 @@ export function sceneEmitters(
   );
 }
 
+export function roomsSwitchedOn(
+  emitters: readonly Emitter[],
+  roomsOff: ReadonlySet<string>,
+): Emitter[] {
+  return emitters.filter((e) => e.roomId === undefined || !roomsOff.has(e.roomId));
+}
+
 export const ROOM_BIAS = 2;
 export const FADE = 3;
 export const STEEPEST = (1.5 * 2 * (1 + ROOM_BIAS)) / FADE;
