@@ -55,10 +55,11 @@ export function roomRenderer(gl: WebGL2RenderingContext) {
     matrix: Float32Array,
     mesh: Mesh,
     overlay: readonly number[],
+    clear: readonly [number, number, number, number] = [...BACKDROP, 1],
   ) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.viewport(viewport.x, viewport.y, viewport.width, viewport.height);
-    gl.clearColor(BACKDROP[0], BACKDROP[1], BACKDROP[2], 1);
+    gl.clearColor(clear[0], clear[1], clear[2], clear[3]);
     gl.clearDepth(1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(shaded);

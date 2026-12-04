@@ -777,9 +777,10 @@ cleared on teardown; no permanent wake lock or background camera service is intr
 
 Add an AR action in Tools and on eligible catalogue furniture pages. Gate it on secure context,
 `navigator.xr.isSessionSupported('immersive-ar')`, the current native bridge and supported scene content.
-Permission prompts originate from the user's AR press. Locating needs depth (§ Locating in the
-home), so the AR view **requires** `local-floor`, `hit-test`, `dom-overlay` and `depth-sensing`,
-the latter with `usagePreference: ['cpu-optimized']` and its data-format preferences; it requests
+Permission prompts originate from the user's AR press. Locating needs ARCore depth (§ Locating in
+the home), so the AR view **requires** `local-floor`, `hit-test`, `dom-overlay` and `depth-sensing`,
+the latter with `usagePreference: ['cpu-optimized']`, `depthTypeRequest: ['raw', 'smooth']` and its
+data-format preferences; it requests
 `camera-access` (the hands and photography), `anchors` and light estimation as optional. There is
 no retry without depth: a session that cannot be granted CPU-optimised depth, or that reports
 another `depthUsage`, ends and AR says it is **unavailable on this phone** because it cannot
@@ -848,13 +849,22 @@ local home and XR frames: no geographic position, no compass.
    find. Its uncertainty is a design default of 0.5 m and 15°, which the measurement sets.
 2. **The map.** The model's vertical surfaces as plan segments, with a distance field on a 5 cm grid
    for fast scoring: the walls of the figure's level (both faces of each wall), the building's
-   exterior faces, fences, outbuildings and retaining edges of terrain patches. Openings are cut
+   exterior faces, fences (not the see-through chain-link and trellis kinds, which depth passes
+   through), outbuildings, and later the retaining edges of terrain patches (the first measurement's
+   map has none). Openings are cut
    out, and window spans are left out (glass returns no reliable depth). Each segment carries the
    provenance of its geometry, which weighs its matches: measured walls (within about 5 cm) more
    than geodata, and geodata more than estimated-from-photo. Furniture is approximate and is not in
    the map; it is only drawn.
-3. **Wall points.** During a check, the CPU-optimised depth image (160 × 90 on the S23) becomes
-   points in `X` through the view's projection and the depth image's own transform. Points between
+3. **Wall points from ARCore depth.** Chrome's WebXR depth sensing on Android is ARCore's Depth
+   API, handed to the page as a CPU-optimised depth image (160 × 90 on the S23). Locating asks for
+   ARCore's **raw** depth (`depthTypeRequest: ['raw', 'smooth']`): raw depth is not smoothed over
+   time, so wall edges stay sharp and a point is where the wall was in that frame, which makes the
+   match more accurate than the smoothed depth the hands measured (§ 9b). Where the browser offers
+   only smoothed depth, locating uses that and the report says so. ARCore runs only inside Chrome's
+   WebXR session: the app's own ARCore cannot run beside it, because the session owns the camera
+   (§ 9). During a check, the depth image becomes points in `X` through the view's projection and
+   the depth image's own transform. Points between
    0.3 m and 2.0 m above the floor and 0.5 m to 5 m away are kept, projected onto the plan through
    the current `T_XH`, and thinned to one per 5 cm cell. Floor, ceiling, low clutter and far points
    drop out.
@@ -925,7 +935,8 @@ draws the map's segments over the camera, and records the time to the first fix,
 matching points and the margin to the next pose, each check's correction, and the error at known
 points (room corners, doorways, building corners outside) where the user taps "I am here",
 before and after corrections, on a walk through at least two rooms and outside. It probes whether
-`pauseDepthSensing`/`resumeDepthSensing` and plane detection exist. The gates and the results go
+`pauseDepthSensing`/`resumeDepthSensing` and plane detection exist, and which ARCore depth type
+(raw or smooth) the session was granted. The gates and the results go
 into this section after the owner's run.
 
 #### The AR view: walking and placing

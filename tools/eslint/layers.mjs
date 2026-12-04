@@ -34,6 +34,7 @@ export const packages = [
       'mcp-app/main',
       'android-measure/android-measure',
       'android-measure/hands/android-hands',
+      'android-measure/locate/android-locate',
     ],
   },
   {

@@ -39,7 +39,7 @@ describe('the display mode of the page', () => {
 describe('the Android measurement report', () => {
   it('says "not measured" for everything that was not', () => {
     const report = androidReport(empty);
-    expect(report.match(/not measured/g)?.length).toBe(14);
+    expect(report.match(/not measured/g)?.length).toBe(15);
     expect(report).toContain('- state: `absent`');
     expect(report).toContain('- the port: none arrived');
     expect(report).toContain('open "Channel log", press "Copy the log"');
@@ -136,6 +136,7 @@ describe('the Android measurement report', () => {
       },
       hands: { failed: 'the hands chunk did not load' },
       depth: { failed: 'the hands chunk did not load' },
+      locates: [{ failed: 'no walk-mode start' }],
       suggestions: {
         elapsedMs: 212.4,
         labels: 9,
