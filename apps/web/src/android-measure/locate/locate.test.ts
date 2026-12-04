@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { mockHome } from '../../test/fixtures';
 import { distanceAt, distanceField } from './field';
 import {
+  afterReset,
   applyCorrection,
   between,
   corrected,
@@ -17,12 +18,14 @@ import { locateMap, nearestKnown, type Segment } from './map';
 import {
   CHECK_WINDOW,
   FIX_WINDOW,
+  KEEP_SHARE,
   corrects,
   margin,
   refine,
   runToEnd,
   search,
   shareOf,
+  stepWithin,
   type PlanPoint,
 } from './match';
 import { thin, wallPoints } from './points';
@@ -46,6 +49,20 @@ describe('the plan transform', () => {
     const t = { yaw: 2.9, tx: -4, tz: 7, ty: -1 };
     const back = toXr(t, ...(Object.values(toHome(t, 1, 2, 3)) as [number, number, number]));
     expect([back.x, back.y, back.z].map((v) => +v.toFixed(9))).toEqual([1, 2, 3]);
+  });
+
+  it('keeps the model in place across a reset that names the new origin', () => {
+    const t = { yaw: 0.9, tx: 2, tz: -1, ty: -0.4 };
+    const origin = { x: 0.3, y: 0.02, z: -0.5, yaw: 0.25 };
+    const after = afterReset(t, origin);
+    const pNew = { x: 1.2, y: 1.1, z: -2 };
+    const [ox, oz] = rotate([pNew.x, pNew.z], origin.yaw);
+    const pOld = { x: ox + origin.x, y: pNew.y + origin.y, z: oz + origin.z };
+    const before = toHome(t, pOld.x, pOld.y, pOld.z);
+    const now = toHome(after, pNew.x, pNew.y, pNew.z);
+    expect(now.x).toBeCloseTo(before.x);
+    expect(now.y).toBeCloseTo(before.y);
+    expect(now.z).toBeCloseTo(before.z);
   });
 
   it('applies a correction to the transform as it does to the points', () => {
@@ -243,13 +260,28 @@ describe('matching the walls', () => {
       z: 0.5 + ((i * 53) % 200) / 100,
     }));
     const candidates = runToEnd(search(field, ROOM, noise, CHECK_WINDOW));
-    expect(candidates[0]!.share).toBeLessThan(0.5);
+    expect(candidates[0]?.share ?? 0).toBeLessThan(0.5);
   });
 
-  it('spreads the search over steps, one per turn', () => {
+  it('spreads the search over steps, one per row of each turn', () => {
     const steps = search(field, ROOM, truth.slice(0, 50), CHECK_WINDOW);
     let yields = 0;
     while (!steps.next().done) yields++;
-    expect(yields).toBe(11);
+    expect(yields).toBe(11 * 13);
+  });
+
+  it('steps a search only within its time budget, then finishes it on later frames', () => {
+    let now = 0;
+    const clock = () => (now += 1);
+    const steps = search(field, ROOM, truth, FIX_WINDOW);
+    let frames = 0;
+    let result = stepWithin(steps, 12, clock);
+    while (!result.done) {
+      frames++;
+      result = stepWithin(steps, 12, clock);
+    }
+    expect(frames).toBeGreaterThan((41 * 41) / 12 - 2);
+    expect(result.value[0]!.share).toBeGreaterThan(0.9);
+    expect(result.value.every((c) => c.share >= KEEP_SHARE)).toBe(true);
   });
 });

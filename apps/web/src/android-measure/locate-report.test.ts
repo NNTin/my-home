@@ -32,6 +32,7 @@ const result = (overrides: Partial<LocateResult> = {}): LocateResult => ({
   areas: 3,
   walkedM: 23.4,
   resets: 0,
+  resetsWithTransform: 0,
   frames: 9000,
   frame: { median: 33.4, p95: 40 },
   seconds: 310,

@@ -48,6 +48,7 @@ export interface LocateResult {
   areas: number;
   walkedM: number;
   resets: number;
+  resetsWithTransform: number;
   frames: number;
   frame: Timing;
   seconds: number;
@@ -89,7 +90,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
     `- first fix: ${fix.share === null ? 'none' : `after ${num(fix.ms, 'ms', 0)}, attempt ${fix.attempts}`}; ${fix.points} wall points; matching ${share(fix.share)}, margin to the next pose ${share(fix.margin)}; moved the start by ${num(fix.moveCm, 'cm')} and ${num(fix.turnDeg, '°')}`,
     `- checks: ${checks.count}, accepted ${checks.accepted}${rejected ? `, rejected: ${rejected}` : ''}; correction ${timing(checks.correctionCm, 'cm')}, ${timing(checks.correctionDeg, '°', 2)}; matching ${timing(checks.sharePct, '%', 0)}; check time ${timing(checks.ms, 'ms', 0)}`,
     `- "I am here": ${taps.count} taps, ${taps.matched} within 1 m of a known point; error from the start ${timing(taps.priorCm, 'cm')}, after the first fix ${timing(taps.fixCm, 'cm')}, with the checks ${timing(taps.currentCm, 'cm')}`,
-    `- walked ${result.walkedM.toFixed(1)} m through ${result.areas} rooms or areas; tracking resets: ${result.resets}`,
+    `- walked ${result.walkedM.toFixed(1)} m through ${result.areas} rooms or areas; tracking resets: ${result.resets} (${result.resetsWithTransform} with a transform, applied)`,
     `- AR frames: ${result.frames}, frame ${timing(result.frame, 'ms')}; ${result.seconds.toFixed(0)} s, ended by: ${result.endedBy}; error: ${result.error ?? 'none'}`,
   ];
 }

@@ -19,6 +19,7 @@ export interface SearchWindow {
 export const FIX_WINDOW: SearchWindow = { reach: 1, step: 0.05, turn: 20 * DEG, turnStep: DEG };
 export const CHECK_WINDOW: SearchWindow = { reach: 0.3, step: 0.05, turn: 5 * DEG, turnStep: DEG };
 export const DISTINCT_M = 0.3;
+export const KEEP_SHARE = 0.15;
 export const DISTINCT_RAD = 10 * DEG;
 
 export interface PlanPoint {
@@ -84,7 +85,7 @@ export function* search(
   for (let t = -turns; t <= turns; t++) {
     const dyaw = t * window.turnStep;
     const turned = relative.map(([x, z]) => rotate([x, z], dyaw));
-    for (let i = -steps; i <= steps; i++)
+    for (let i = -steps; i <= steps; i++) {
       for (let j = -steps; j <= steps; j++) {
         const dx = i * window.step;
         const dz = j * window.step;
@@ -97,16 +98,12 @@ export function* search(
           total += weight;
           if (at >= 0 && field.distance[at]! < INLIER_M) hit += weight;
         }
-        candidates.push({
-          dx,
-          dz,
-          dyaw,
-          pivotX: pivot.x,
-          pivotZ: pivot.z,
-          share: total === 0 ? 0 : hit / total,
-        });
+        const share = total === 0 ? 0 : hit / total;
+        if (share >= KEEP_SHARE)
+          candidates.push({ dx, dz, dyaw, pivotX: pivot.x, pivotZ: pivot.z, share });
       }
-    yield;
+      yield;
+    }
   }
   return candidates.sort((a, b) => b.share - a.share);
 }
@@ -191,4 +188,19 @@ export function refine(
     if (Math.hypot(step[0]!, step[1]!) < 1e-4 && Math.abs(step[2]!) < 1e-5) break;
   }
   return c;
+}
+
+export type Stepped<T> = { done: true; value: T } | { done: false };
+
+export function stepWithin<T>(
+  steps: Generator<void, T>,
+  budgetMs: number,
+  clock: () => number = () => performance.now(),
+): Stepped<T> {
+  const from = clock();
+  do {
+    const next = steps.next();
+    if (next.done) return { done: true, value: next.value };
+  } while (clock() - from < budgetMs);
+  return { done: false };
 }

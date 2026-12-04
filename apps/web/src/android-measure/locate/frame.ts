@@ -70,3 +70,16 @@ export function between(a: PlanTransform, b: PlanTransform, x: number, z: number
     turnRad: Math.abs(normalizeAngle(b.yaw - a.yaw)),
   };
 }
+
+export function afterReset(
+  t: PlanTransform,
+  origin: { x: number; y: number; z: number; yaw: number },
+): PlanTransform {
+  const [rx, rz] = rotate([origin.x, origin.z], t.yaw);
+  return {
+    yaw: normalizeAngle(t.yaw + origin.yaw),
+    tx: t.tx + rx,
+    tz: t.tz + rz,
+    ty: t.ty + origin.y,
+  };
+}

@@ -1,5 +1,5 @@
 import { normalizeAngle, pointInPolygon, type HomeModel } from '@my-home/shared';
-import { Matrix4 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { fetchHome } from '../../api';
 import type { Scope } from '../../scope/scope';
 import { loadWalkSession, WALK_SESSION_KEY, type WalkSession } from '../../walk/walkSession';
@@ -9,8 +9,10 @@ import { sessionEnding } from '../hands/ending';
 import { median, p95 } from '../hands/stats';
 import { distanceField } from './field';
 import {
+  afterReset,
   between,
   corrected,
+  headingOf,
   priorFrom,
   toHome,
   toXr,
@@ -29,6 +31,7 @@ import {
   shareOf,
   type Candidate,
   type PlanPoint,
+  stepWithin,
   type SearchWindow,
 } from './match';
 import { thin, wallPoints } from './points';
@@ -179,6 +182,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     areas: 0,
     walkedM: 0,
     resets: 0,
+    resetsWithTransform: 0,
     frames: 0,
     frame: { median: null, p95: null },
     seconds: 0,
@@ -322,8 +326,27 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       result.error ??= `depth usage ${result.depth.usage ?? 'none'}: locating needs CPU-optimised depth`;
       void ending.stop('no CPU-optimised depth');
     }
-    space.addEventListener('reset', () => {
+    space.addEventListener('reset', (event) => {
       result.resets++;
+      const moved = event.transform;
+      if (moved && current) {
+        const turn = new Vector3(0, 0, -1).applyQuaternion(
+          new Quaternion(
+            moved.orientation.x,
+            moved.orientation.y,
+            moved.orientation.z,
+            moved.orientation.w,
+          ),
+        );
+        current = afterReset(current, {
+          x: moved.position.x,
+          y: moved.position.y,
+          z: moved.position.z,
+          yaw: headingOf(turn.x, turn.z),
+        });
+        blend = null;
+        result.resetsWithTransform++;
+      }
       checkWanted = true;
       checkWindowWide = true;
     });
@@ -420,15 +443,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           phase = 'searching';
         }
       } else if (phase === 'searching' && steps && current) {
-        const budget = performance.now();
-        let done: Candidate[] | null = null;
-        while (performance.now() - budget < SEARCH_BUDGET_MS) {
-          const next = steps.next();
-          if (next.done) {
-            done = next.value;
-            break;
-          }
-        }
+        const stepped = stepWithin(steps, SEARCH_BUDGET_MS);
+        const done = stepped.done ? stepped.value : null;
         if (done) {
           steps = null;
           const best = done[0];
@@ -512,14 +528,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         } else if (checkJob) {
           const job = checkJob;
           const budget = performance.now();
-          let done: Candidate[] | null = null;
-          while (performance.now() - budget < SEARCH_BUDGET_MS) {
-            const next = job.steps.next();
-            if (next.done) {
-              done = next.value;
-              break;
-            }
-          }
+          const stepped = stepWithin(job.steps, SEARCH_BUDGET_MS);
+          const done = stepped.done ? stepped.value : null;
           if (done) {
             const best = done[0];
             const refined = best ? refine(field, map.segments, job.points, best) : null;
