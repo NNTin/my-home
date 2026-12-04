@@ -16,6 +16,7 @@ function valueSchema(spec: ParamSpec): z.ZodType<string | number> {
     case 'color':
       return HexColor;
     case 'length':
+    case 'angle':
       return z.number().min(spec.min).max(spec.max);
     case 'count':
       return z.number().int().min(spec.min).max(spec.max);

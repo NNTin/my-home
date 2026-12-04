@@ -1,0 +1,72 @@
+import { catalog, effectiveParams, furnitureSize } from '@my-home/shared';
+import { describe, expect, it } from 'vitest';
+import { pieces } from '../registry';
+import type { Part } from '../types';
+
+function draw(id: string, overrides: Record<string, unknown> = {}): Part[] {
+  const type = catalog.get(id)!;
+  const { values } = effectiveParams(type, overrides);
+  const size = furnitureSize(values);
+  return pieces
+    .get(id)!
+    .parts(values, { width: size.width, height: size.height, wallDepth: size.depth });
+}
+
+const xs = (parts: Part[]) =>
+  parts.map((p) => Math.round(p.center[0] * 1e6) / 1e6 + 0).sort((a, b) => a - b);
+const mirrored = (parts: Part[]) =>
+  xs(parts.map((p) => ({ ...p, center: [-p.center[0], p.center[1], p.center[2]] })));
+
+describe('the corner sofa', () => {
+  it('stands the pulled-out bed on two legs of its own, and only then', () => {
+    const closed = draw('furniture.corner-sofa');
+    const open = draw('furniture.corner-sofa', { pullOut: 1 });
+    expect(open.length - closed.length).toBe(3);
+    const front = Math.max(...open.map((p) => p.center[2] + p.size[2] / 2));
+    expect(front).toBeCloseTo(1.75 / 2);
+  });
+
+  it('mirrors itself for a chaise on the right', () => {
+    const left = draw('furniture.corner-sofa', { pullOut: 1 });
+    const right = draw('furniture.corner-sofa', { pullOut: 1, chaise: 'right' });
+    expect(xs(right)).toEqual(mirrored(left));
+  });
+});
+
+describe('the TV lowboard', () => {
+  it('centres its handle on the flap and mirrors the open bay', () => {
+    const left = draw('furniture.tv-lowboard');
+    const flap = left.find((p) => p.role === 'leaf')!;
+    const handle = left.find((p) => p.role === 'handle')!;
+    expect(handle.center[0]).toBeCloseTo(flap.center[0]);
+    expect(flap.center[0]).toBeGreaterThan(0);
+    expect(xs(draw('furniture.tv-lowboard', { baySide: 'right' }))).toEqual(mirrored(left));
+  });
+});
+
+describe('the nesting coffee tables', () => {
+  it('marks the square table, and only it, as the loose piece', () => {
+    const parts = draw('furniture.coffee-table-pair');
+    const loose = parts.filter((p) => p.loose);
+    expect(loose.length).toBeGreaterThan(0);
+    const glassAt = (list: Part[]) => list.find((p) => p.role === 'glass')!.center[1];
+    expect(glassAt(loose)).toBeCloseTo(0.437);
+    expect(glassAt(parts.filter((p) => !p.loose))).toBeCloseTo(0.377);
+  });
+
+  it('moves the loose parts with the offset and leaves the long table', () => {
+    const before = draw('furniture.coffee-table-pair');
+    const after = draw('furniture.coffee-table-pair', { sideX: 0.2, sideZ: 0.5 });
+    expect(after.filter((p) => !p.loose)).toEqual(before.filter((p) => !p.loose));
+    const shift = (parts: Part[]) => parts.filter((p) => p.loose).map((p) => p.center);
+    shift(after).forEach((c, i) => {
+      expect(c[0] - shift(before)[i]![0]).toBeCloseTo(1);
+      expect(c[2] - shift(before)[i]![2]).toBeCloseTo(0.5);
+    });
+  });
+
+  it('keeps the glass after the frames', () => {
+    const roles = draw('furniture.coffee-table-pair').map((p) => p.role);
+    expect(roles.slice(roles.indexOf('glass')).every((r) => r === 'glass')).toBe(true);
+  });
+});

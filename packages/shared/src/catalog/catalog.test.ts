@@ -49,6 +49,9 @@ describe('catalog', () => {
       'furniture.shoe-rack',
       'furniture.storage-shelf',
       'furniture.rug',
+      'furniture.corner-sofa',
+      'furniture.tv-lowboard',
+      'furniture.coffee-table-pair',
       'kitchen.base-cabinet',
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
@@ -176,6 +179,18 @@ describe('catalog', () => {
         'rows',
       ],
       'furniture.rug': ['color', 'borderColor', 'width', 'depth'],
+      'furniture.corner-sofa': ['color', 'width', 'depth', 'chaiseWidth', 'chaise', 'pullOut'],
+      'furniture.tv-lowboard': ['color', 'width', 'depth', 'height', 'bay', 'baySide'],
+      'furniture.coffee-table-pair': [
+        'color',
+        'width',
+        'depth',
+        'sideWidth',
+        'sideDepth',
+        'sideX',
+        'sideZ',
+        'sideTurn',
+      ],
       'kitchen.base-cabinet': [
         'frontColor',
         'worktopColor',
@@ -457,7 +472,7 @@ describe('catalog', () => {
       textureMetres: 0.4,
     };
     const taking = catalog.types.filter((t) => t.texture !== undefined).map((t) => t.id);
-    expect(taking).toEqual(['furniture.sofa', 'furniture.rug']);
+    expect(taking).toEqual(['furniture.sofa', 'furniture.rug', 'furniture.corner-sofa']);
     const rug = type('furniture.rug');
     expect(defaultParams(rug)).not.toHaveProperty('textureImageId');
     expect(basicOverridesSchema(rug).parse({ color: '#aa0000', ...texture })).toEqual({

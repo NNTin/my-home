@@ -9,10 +9,13 @@ import {
   defaultSettings,
   duplicateItem,
   issuesOf,
+  loosePose,
   moveItem,
+  movePiece,
   relocateItem,
   rotateItem,
   setElevation,
+  turnPiece,
 } from './operations';
 
 const ctx = createContext(mockHome, furniture);
@@ -211,5 +214,39 @@ describe('editor operations', () => {
     expect(onTop.elevation).toBe(0.9);
     expect(accepted(moveItem(free, [base, onTop], onTop, [3, -1.5])).elevation).toBeUndefined();
     expect(reasonOf(setElevation(free, [base, onTop], onTop, 1.3))).toMatch(/floats 130\.0 cm/);
+  });
+});
+
+describe('the piece that moves on its own', () => {
+  const tables = editorItem({
+    typeId: 'furniture.coffee-table-pair',
+    roomId: 'souterrain-living-room',
+    position: { x: -2.75, z: -1.5 },
+    rotationY: Math.PI / 2,
+  });
+
+  it('moves the second table by its offset, the set stays where it is', () => {
+    const moved = accepted(movePiece(free, [], tables, [-2.75, -0.4]));
+    expect(moved.position).toEqual(tables.position);
+    expect(moved.rotationY).toBe(tables.rotationY);
+    expect(moved.params).toEqual({ sideX: -1.1, sideZ: 0 });
+    expect(loosePose(free, moved)!.center[1]).toBeCloseTo(-0.4);
+  });
+
+  it('turns the second table in whole degrees relative to the set', () => {
+    const turned = accepted(turnPiece(free, [], tables, tables.rotationY + Math.PI / 4));
+    expect(turned.params).toEqual({ sideTurn: 45 });
+    expect(accepted(turnPiece(free, [], tables, tables.rotationY - Math.PI)).params).toEqual({
+      sideTurn: 180,
+    });
+  });
+
+  it('keeps the second table inside the room', () => {
+    const flat = { ...tables, rotationY: 0 };
+    expect(movePiece(free, [], flat, [-6, -1.5]).ok).toBe(false);
+  });
+
+  it('refuses a type without a loose piece', () => {
+    expect(reasonOf(movePiece(free, [], editorItem(), [0, 0]))).toMatch(/no piece that moves/);
   });
 });

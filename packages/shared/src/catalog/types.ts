@@ -1,6 +1,6 @@
 import type { OpeningType } from './opening-type';
 import type { CatalogKind, TypeId } from './ids';
-import type { ParamSpec } from './params';
+import type { ParamSpec, ParamValues } from './params';
 
 export type PlacementKind = 'wall' | 'roof' | 'fence' | 'floor';
 
@@ -46,6 +46,21 @@ export interface SharedSpace {
   why: string;
 }
 
+export interface PlanPiece {
+  center: [number, number];
+  rotationY: number;
+  width: number;
+  depth: number;
+  height: number;
+}
+
+export interface LoosePiece {
+  piece: number;
+  x: string;
+  z: string;
+  turn: string;
+}
+
 export interface CatalogType {
   id: TypeId;
   kind: CatalogKind;
@@ -63,6 +78,8 @@ export interface CatalogType {
   texture?: string;
   snapping?: { wall: 'back' | 'any' | 'none' };
   footprint?: 'rectangle' | 'ellipse' | 'none';
+  plan?: (values: ParamValues) => PlanPiece[];
+  loose?: LoosePiece;
   allowance?: Allowance;
   sharesSpaceWith?: readonly SharedSpace[];
 }

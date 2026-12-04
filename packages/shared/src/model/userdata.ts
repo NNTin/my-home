@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   CatalogKind,
   formatCm,
+  formatDegrees,
   formatPercent,
   ParamValues,
   TypeId,
@@ -152,7 +153,7 @@ export const WhoAmIResponse = z.object({
 export type WhoAmIResponse = z.infer<typeof WhoAmIResponse>;
 
 const ParamSpecSummary = z.looseObject({
-  type: z.enum(['color', 'length', 'count', 'number', 'fraction', 'choice']),
+  type: z.enum(['color', 'length', 'count', 'number', 'fraction', 'angle', 'choice']),
   tier: z.enum(['basic', 'design']),
   label: z.string(),
   default: z.union([z.string(), z.number()]),
@@ -308,6 +309,7 @@ const formatValue = (type: CatalogType | undefined, key: string, value: string |
   const spec = type?.params[key];
   if (spec?.type === 'length' && typeof value === 'number') return formatCm(value);
   if (spec?.type === 'fraction' && typeof value === 'number') return formatPercent(value);
+  if (spec?.type === 'angle' && typeof value === 'number') return formatDegrees(value);
   if (spec?.type === 'choice')
     return spec.options.find((o) => o.value === value)?.label ?? String(value);
   if (typeof value === 'string') return value.toLowerCase();

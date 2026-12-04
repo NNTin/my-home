@@ -28,6 +28,7 @@ function specProblem(spec: ParamSpec): string | undefined {
     case 'number':
       return Number.isFinite(spec.default) ? undefined : 'default must be a finite number';
     case 'length':
+    case 'angle':
     case 'count': {
       if (spec.type === 'count' && ![spec.min, spec.max, spec.default].every(Number.isInteger)) {
         return 'a count needs integer limits and default';

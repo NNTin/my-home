@@ -63,7 +63,8 @@ export const lamp = defineType({
 - Openings name the home model's `Opening.type` values they may carry (`openingTypes`) and a
   `preview` hole for the piece page. A count with a minimum width per part (`sashes`, `leaves`)
   gets `each: { minWidth, one, other }`; `openingFitIssues` reports a count that does not fit.
-- Besides colours, lengths, counts and design numbers there are **fractions** (`fraction('Shutter
+- Besides colours, lengths, counts and design numbers there are **angles** (`angle('Turn', 0)`: whole degrees,
+  shown with a slider), **fractions** (`fraction('Shutter
 closed', 0)`: 0 to 1 in 5 % steps, shown in %) and **choices** (`choice('Curtain', { none: 'None',
 both: 'Both sides' })`: one of a fixed list, the first the default). Both are basic; the playground
   and the per-use editor give them a slider and a drop-down list.
@@ -77,6 +78,16 @@ both: 'Both sides' })`: one of a fixed list, the first the default). Both are ba
   floor (a wall cabinet 1.33, the microwave on the worktop 0.90). A ceiling piece has none. A new placement
   gets them (`mountingsFor`, `defaultElevation`); each placement then stores its own
   ([furniture.md](furniture.md#mounting-walls-and-ceilings)).
+- **Plan pieces** (`plan: (values) => PlanPiece[]`): a piece whose footprint is not one rectangle (an L-shaped
+  sofa, a set of tables) lists its parts in plan, each a box with its `center`, `rotationY`, `width`, `depth`
+  and `height` in the local frame. The geometry check, the walking figure and the api's plan drawing take each
+  part (`footprintsOf`); snapping and the room's edge take their hull (`footprintOf`). Every part of the drawn
+  piece stays inside the size, as before.
+- **A loose piece** (`loose: { piece, x, z, turn }`): one plan piece moves on its own in the editor, like a
+  table of a set. `x` and `z` name the two `length` parameters that hold its centre and `turn` the `angle`
+  parameter (`angle('Turn', 0)`: whole degrees, −180 to 180) that holds its turn, all relative to the piece's
+  origin. The module marks that piece's parts `loose: true`; the property test holds them inside that plan
+  piece instead of the size ([furniture.md](furniture.md#a-loose-piece)).
 - **Footprint** `none`: the piece takes no floor space, so it collides with nothing and never blocks the walking
   figure: an open pergola you sit under, a stepping stone you walk over. A size without a `height` parameter
   falls back to the `diameter` (a log lying down).

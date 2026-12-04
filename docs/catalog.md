@@ -338,15 +338,35 @@ defaults, each placement sets its own.
 - The **wardrobe**'s depth is a basic parameter (35 to 65 cm, 60 by default): the stair hall's
   cabinet is shallower than a bedroom wardrobe.
 
+## Living room set
+
+Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6ba55550`, `66f083f7`, `4a2f0645`,
+`29fa6dc9`) and the owner's reference pictures of the tables. Kind `furniture`, category "Living room".
+
+| Type                          | Mounting | Defaults                                                                                           | Basic besides colours and sizes                      |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `furniture.corner-sofa`       | floor    | 272 cm long, 175 cm with the chaise, 89 cm chaise, 90 high, seat 106 deep, padded arm, chrome feet | chaise side, bed pulled out (0–100 %)                |
+| `furniture.tv-lowboard`       | floor    | 178 × 36 × 33 cm, oak, an open bay of 58 cm with a shelf, one flap with a long dark handle         | open bay side                                        |
+| `furniture.coffee-table-pair` | floor    | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn |
+
+- The **corner sofa**'s footprint is three pieces (the seat with its back and arm, the chaise, the pulled-out
+  bed), not its bounding box: a table stands in the corner between the chaise and the bed. The bed reaches at
+  most to the chaise's end and stands on two legs of its own.
+- The **nesting coffee tables** are one piece of furniture with a **loose piece**: the square table moves and
+  turns on its own ([furniture.md](furniture.md#a-loose-piece)), its place stored in the use's parameters
+  relative to the long table. The two tables may stand over each other: the square one is taller and its frame
+  straddles the long one.
+
 ## A texture from the image store
 
 A type with `texture` in its definition (the text says which surface it covers) lets a placement show an
 approved generated texture instead of its finish there ([home-model.md](home-model.md#a-texture-from-the-image-store)):
 
-| Type             | The texture covers          |
-| ---------------- | --------------------------- |
-| `furniture.sofa` | the upholstery              |
-| `furniture.rug`  | the field inside the border |
+| Type                    | The texture covers          |
+| ----------------------- | --------------------------- |
+| `furniture.sofa`        | the upholstery              |
+| `furniture.rug`         | the field inside the border |
+| `furniture.corner-sofa` | the upholstery              |
 
 - The placement's parameters take `textureImageId` (`ai-<uuid>`) and `textureMetres` (the metres one tile
   covers), together or not at all: `PATCH /api/homes/:homeId/placements/:id` with both in `params`, then the seed's export. A

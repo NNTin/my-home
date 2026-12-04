@@ -1,5 +1,6 @@
-import { defineType } from '../types';
-import { color, count, fixedLength, length } from './specs';
+import type { ParamValues } from '../params';
+import { defineType, type PlanPiece } from '../types';
+import { angle, choice, color, count, fixedLength, fraction, length } from './specs';
 
 export const bed = defineType({
   id: 'furniture.bed',
@@ -247,6 +248,154 @@ export const rug = defineType({
   footprint: 'none',
 });
 
+const num = (values: ParamValues, key: string) => Number(values[key]);
+
+export const CORNER_SOFA = {
+  seatDepth: 1.06,
+  arm: 0.26,
+  seat: 0.45,
+  armTop: 0.63,
+  pullOut: 0.69,
+  platform: 0.38,
+};
+
+export function cornerSofaLayout(values: ParamValues) {
+  const { seatDepth, arm, pullOut } = CORNER_SOFA;
+  const [w, l, chaise] = [num(values, 'width'), num(values, 'depth'), num(values, 'chaiseWidth')];
+  const side = values.chaise === 'right' ? 1 : -1;
+  const reach = Math.min(seatDepth + pullOut * num(values, 'pullOut'), l);
+  return { w, l, chaise, arm, side, seatDepth, reach, bed: reach - seatDepth >= 0.1 };
+}
+
+export const cornerSofa = defineType({
+  id: 'furniture.corner-sofa',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'Corner sofa',
+  description:
+    'Sectional with a chaise at one end, a padded arm at the other and a bed that pulls out in front of the seat; the backrest is its back.',
+  icon: '🛋️',
+  category: 'Living room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Colour', '#463c38'),
+    width: length('Width', 2.72, 2.2, 3.4),
+    depth: length('Length with the chaise', 1.75, 1.5, 2.2),
+    chaiseWidth: length('Chaise width', 0.89, 0.7, 1.1),
+    chaise: choice('Chaise (seen from the front)', { left: 'On the left', right: 'On the right' }),
+    pullOut: fraction('Bed pulled out', 0),
+    height: fixedLength('Height', 0.9),
+    footColor: color('Foot colour', '#c9ccd0', 'design'),
+  },
+  texture: 'The upholstery',
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+  plan: (values): PlanPiece[] => {
+    const { w, l, chaise, arm, side, seatDepth, reach, bed } = cornerSofaLayout(values);
+    const h = num(values, 'height');
+    const pieces: PlanPiece[] = [
+      { center: [0, -l / 2 + seatDepth / 2], rotationY: 0, width: w, depth: seatDepth, height: h },
+      {
+        center: [side * (w / 2 - chaise / 2), seatDepth / 2],
+        rotationY: 0,
+        width: chaise,
+        depth: l - seatDepth,
+        height: CORNER_SOFA.seat,
+      },
+    ];
+    if (bed) {
+      const across = w - chaise - arm;
+      pieces.push({
+        center: [side * (across / 2 + arm - w / 2), -l / 2 + (seatDepth + reach) / 2],
+        rotationY: 0,
+        width: across,
+        depth: reach - seatDepth,
+        height: CORNER_SOFA.platform,
+      });
+    }
+    return pieces;
+  },
+});
+
+export const tvLowboard = defineType({
+  id: 'furniture.tv-lowboard',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'TV lowboard',
+  description:
+    'Low sideboard for a television: an open bay with a shelf at one end and a wide flap with a long handle; its back stands against the wall.',
+  icon: '📺',
+  category: 'Living room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Colour', '#8e6a3e'),
+    width: length('Width', 1.78, 1.2, 2.2),
+    depth: length('Depth', 0.36, 0.3, 0.5),
+    height: length('Height', 0.33, 0.25, 0.6),
+    bay: length('Open bay width', 0.58, 0.3, 0.8),
+    baySide: choice('Open bay (seen from the front)', {
+      left: 'On the left',
+      right: 'On the right',
+    }),
+    handleColor: color('Handle colour', '#1c1c1c', 'design'),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+  allowance: { front: 0.03, why: 'The handle on the flap.' },
+});
+
+export const COFFEE_TABLES = {
+  shelf: 0.12,
+};
+
+export const coffeeTablePair = defineType({
+  id: 'furniture.coffee-table-pair',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'Nesting coffee tables',
+  description:
+    'Two glass-topped coffee tables on dark metal frames: a long low one with a shelf and a taller square one that stands over it or beside it. One piece of furniture whose second table moves on its own.',
+  icon: '🔲',
+  category: 'Living room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Frame colour', '#2b2725'),
+    width: length('Long table length', 0.9, 0.6, 1.2),
+    depth: length('Long table depth', 0.4, 0.3, 0.6),
+    height: fixedLength('Long table height', 0.38),
+    sideWidth: length('Square table width', 0.5, 0.4, 0.7),
+    sideDepth: length('Square table depth', 0.5, 0.4, 0.7),
+    sideHeight: fixedLength('Square table height', 0.44),
+    sideX: length('Square table across', -0.8, -2, 2),
+    sideZ: length('Square table forwards', 0, -2, 2),
+    sideTurn: angle('Square table turn', 0),
+    glassColor: color('Glass colour', '#c7d0d3', 'design'),
+    shelfColor: color('Shelf colour', '#2f2a27', 'design'),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'rectangle',
+  plan: (values): PlanPiece[] => [
+    {
+      center: [0, 0],
+      rotationY: 0,
+      width: num(values, 'width'),
+      depth: num(values, 'depth'),
+      height: num(values, 'height'),
+    },
+    {
+      center: [num(values, 'sideX'), num(values, 'sideZ')],
+      rotationY: (num(values, 'sideTurn') * Math.PI) / 180,
+      width: num(values, 'sideWidth'),
+      depth: num(values, 'sideDepth'),
+      height: num(values, 'sideHeight'),
+    },
+  ],
+  loose: { piece: 1, x: 'sideX', z: 'sideZ', turn: 'sideTurn' },
+});
+
 export const furniture = [
   bed,
   sofa,
@@ -259,4 +408,7 @@ export const furniture = [
   shoeRack,
   storageShelf,
   rug,
+  cornerSofa,
+  tvLowboard,
+  coffeeTablePair,
 ];

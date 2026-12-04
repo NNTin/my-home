@@ -185,6 +185,20 @@ only come from outside the editor): a wall cabinet above a base cabinet is fine,
 Window parapets count as walls for what stands on the floor; doorways do not. A raised piece bumps into the
 wall pieces that reach into its lowest 40 cm (the lintel over a window, not the window).
 
+### A loose piece
+
+A type may have a **loose piece** ([adding a type](adding-piece-type.md)): the nesting coffee tables are one
+placement whose square table moves on its own. It is selected, listed, saved, exported and undone with the
+set, as one placement.
+
+- In edit mode, dragging the loose piece moves only it; the small ring round it turns it (in the rotation step,
+  or freely). The rest of the set stays put. Dragging the rest moves the whole set, and the big ring turns it.
+- The move writes the loose piece's offset (centimetres) and turn (whole degrees) relative to the set into the
+  placement's parameters (`sideX`, `sideZ`, `sideTurn` for the tables), a `PATCH` like any other change of
+  parameters, so the seed's export keeps it. The piece page's per-use editor shows them as sliders.
+- The geometry check takes each part of the set: the loose piece may not stand in a wall or in another piece,
+  but the two parts of one set may stand over each other.
+
 ## Mounting: walls and ceilings
 
 A placement is fixed to the **floor**, a **wall** or the **ceiling** (`mounting`), at an `elevation`: the height of

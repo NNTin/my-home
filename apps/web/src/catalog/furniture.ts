@@ -2,9 +2,11 @@ import {
   catalog,
   effectiveParams,
   footprintOf,
+  footprintsOf,
   isOutdoorKind,
   isPlacedKind,
   type CatalogType,
+  type LoosePiece,
   type ParamValues,
   type Vec2,
 } from '@my-home/shared';
@@ -32,12 +34,14 @@ export interface FurnitureType {
   snapping: WallSnap;
   outdoor: boolean;
   open: boolean;
+  loose?: LoosePiece;
 }
 
 export interface ResolvedFurniture extends FurnitureType {
   values: ParamValues;
   size: ItemSize;
   footprint: Vec2[];
+  footprints: Vec2[][];
   parts: Part[];
   emitters: PieceEmitter[];
 }
@@ -79,6 +83,7 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
       snapping: type.snapping?.wall ?? 'none',
       outdoor: isOutdoorKind(type),
       open: type.footprint === 'none',
+      ...(type.loose && { loose: type.loose }),
     });
   }
   const sorted = [...byId.values()]
@@ -97,10 +102,11 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
     const { values } = effectiveParams(found.type, props);
     const size = sizeOf(values);
     const footprint = footprintOf(found.type, values);
+    const footprints = footprintsOf(found.type, values);
     const ctx = { width: size.width, height: size.height, wallDepth: size.depth };
     const parts = found.piece.parts(values, ctx);
     const emitters = found.piece.emits?.(values, ctx) ?? NO_EMITTERS;
-    return { ...found, values, size, footprint, parts, emitters };
+    return { ...found, values, size, footprint, footprints, parts, emitters };
   };
   const cache = new Map<string, ResolvedFurniture | undefined>();
   return {

@@ -450,6 +450,116 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-coffee-table-pair-1:0",
+   "polygon": [
+    [
+     1.86,
+     -3.76
+    ],
+    [
+     2.76,
+     -3.76
+    ],
+    [
+     2.76,
+     -3.36
+    ],
+    [
+     1.86,
+     -3.36
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-coffee-table-pair-1:1",
+   "polygon": [
+    [
+     1.5,
+     -3.83
+    ],
+    [
+     2,
+     -3.83
+    ],
+    [
+     2,
+     -3.33
+    ],
+    [
+     1.5,
+     -3.33
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-corner-sofa-1:0",
+   "polygon": [
+    [
+     0.5,
+     -5.77
+    ],
+    [
+     3.22,
+     -5.77
+    ],
+    [
+     3.22,
+     -4.71
+    ],
+    [
+     0.5,
+     -4.71
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-corner-sofa-1:1",
+   "polygon": [
+    [
+     0.5,
+     -4.71
+    ],
+    [
+     1.39,
+     -4.71
+    ],
+    [
+     1.39,
+     -4.02
+    ],
+    [
+     0.5,
+     -4.02
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-corner-sofa-1:2",
+   "polygon": [
+    [
+     1.39,
+     -4.71
+    ],
+    [
+     2.96,
+     -4.71
+    ],
+    [
+     2.96,
+     -4.02
+    ],
+    [
+     1.39,
+     -4.02
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-corner-tub-1",
    "polygon": [
     [
@@ -841,6 +951,28 @@
     [
      8.78,
      -10
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-tv-lowboard-1",
+   "polygon": [
+    [
+     5.9,
+     -4.52
+    ],
+    [
+     5.9,
+     -2.74
+    ],
+    [
+     5.54,
+     -2.74
+    ],
+    [
+     5.54,
+     -4.52
     ]
    ]
   },

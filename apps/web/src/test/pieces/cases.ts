@@ -72,6 +72,10 @@ function axesOf(type: CatalogType): Axis[] {
         if (spec.min < spec.max)
           axis([spec.min, spec.max], (random) => stepped(spec.min, spec.max, 1, random()));
         break;
+      case 'angle':
+        if (spec.min < spec.max)
+          axis([spec.min, spec.max], (random) => stepped(spec.min, spec.max, spec.step, random()));
+        break;
       case 'fraction':
         axis([0, 1], (random) => stepped(0, 1, spec.step, random()));
         break;

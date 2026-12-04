@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { HomeModel, HomeSeed } from '@my-home/shared';
+import { catalog, effectiveParams, footprintsOf, HomeModel, HomeSeed } from '@my-home/shared';
 import { viewerScene } from '@my-home/shared/viewer';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
@@ -38,7 +38,16 @@ describe('the drawn plan of the level modelled inside', () => {
     expect(count('window') + count('door')).toBe(scene.home.openings.length);
     expect(count('wall')).toBeGreaterThan(scene.home.walls.length);
     expect(count('stair')).toBeGreaterThan(0);
+    const pieces = (typeId: string, params: Record<string, string | number>) => {
+      const type = catalog.get(typeId)!;
+      return footprintsOf(type, effectiveParams(type, params).values).length;
+    };
     expect(count('furniture')).toBe(
+      scene.placements
+        .filter((p) => p.mounting !== 'ceiling')
+        .reduce((sum, p) => sum + pieces(p.typeId, p.params), 0),
+    );
+    expect(count('furniture')).toBeGreaterThan(
       scene.placements.filter((p) => p.mounting !== 'ceiling').length,
     );
   });

@@ -52,15 +52,18 @@ import {
   hasIssues,
   issuesOf,
   mountHeightOf,
+  loosePose,
   moveItem,
+  movePiece,
   positionOf,
   relocateItem,
   rotateItem,
   setElevation,
   setMounting,
   setRotation,
+  turnPiece,
   typeOf,
-  worldFootprint,
+  worldFootprints,
   type EditorSettings,
   type Operation,
 } from './editor/operations';
@@ -355,14 +358,12 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         ? groundAt(scene.terrain, [item.position.x, item.position.z], level.elevation) -
           level.elevation
         : 0;
-      return [
-        {
-          levelId: item.levelId,
-          polygon: worldFootprint(ctx, item),
-          height: (type?.size ?? UNKNOWN_SIZE).height,
-          bottom: ground + elevationOfItem(item),
-        },
-      ];
+      return worldFootprints(ctx, item).map((polygon) => ({
+        levelId: item.levelId,
+        polygon,
+        height: (type?.size ?? UNKNOWN_SIZE).height,
+        bottom: ground + elevationOfItem(item),
+      }));
     });
     return buildWalkWorld(model, scene, blockers);
   }, [model, scene, ctx, items]);
@@ -776,6 +777,19 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         settings.rotationStep,
       );
       held(setRotation(ctx, items, current, r));
+    },
+    onPieceMove(id, target) {
+      const current = items.find((i) => i.id === id);
+      if (!current || editor.drag?.id !== id) return;
+      held(movePiece(ctx, items, current, target));
+    },
+    onPieceTurn(id, from, to) {
+      const current = items.find((i) => i.id === id);
+      const before = editor.drag?.id === id ? editor.drag.before : undefined;
+      const pose = before && loosePose(ctx, before);
+      if (!current || !pose) return;
+      const r = rotationFromDrag(pose.center, from, to, pose.rotationY, settings.rotationStep);
+      held(turnPiece(ctx, items, current, r));
     },
     onDragEnd: () => {
       if (dragRefusal.current !== undefined) showNotice(dragRefusal.current);

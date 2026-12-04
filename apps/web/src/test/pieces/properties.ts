@@ -133,8 +133,26 @@ export function declaredSpace(type: CatalogType, { values, ctx }: PieceCase): Bo
   ];
 }
 
+export function looseSpace(type: CatalogType, { values }: PieceCase): Bounds | undefined {
+  const piece = type.loose && type.plan?.(values)[type.loose.piece];
+  if (!piece) return undefined;
+  const [c, s] = [Math.cos(piece.rotationY), Math.sin(piece.rotationY)];
+  const corners = [-1, 1].flatMap((i) =>
+    [-1, 1].map((k) => {
+      const [x, z] = [(i * piece.width) / 2, (k * piece.depth) / 2];
+      return [piece.center[0] + x * c + z * s, piece.center[1] - x * s + z * c] as const;
+    }),
+  );
+  const span = (axis: 0 | 1): Span => [
+    Math.min(...corners.map((p) => p[axis])),
+    Math.max(...corners.map((p) => p[axis])),
+  ];
+  return [span(0), [0, piece.height], span(1)];
+}
+
 function inside(type: CatalogType, c: PieceCase, parts: Part[], findings: Finding[]) {
-  const space = declaredSpace(type, c);
+  const own = declaredSpace(type, c);
+  const loose = looseSpace(type, c);
   const { ctx } = c;
   const wall = !isPlacedKind(type) && type.placement === 'wall';
   const outside = ctx.outside ?? 1;
@@ -142,6 +160,7 @@ function inside(type: CatalogType, c: PieceCase, parts: Part[], findings: Findin
   const ceiling = ctx.headroom === undefined ? undefined : ctx.height / 2 + ctx.headroom;
   parts.forEach((part, i) => {
     const bounds = boundsOf(part);
+    const space = part.loose && loose ? loose : own;
     const name = `part ${i} (${part.role}, ${part.shape})`;
     bounds.forEach(([low, high], axis) => {
       const [from, to] = space[axis]!;
