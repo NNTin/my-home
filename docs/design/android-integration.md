@@ -777,12 +777,16 @@ cleared on teardown; no permanent wake lock or background camera service is intr
 
 Add an AR action in Tools and on eligible catalogue furniture pages. Gate it on secure context,
 `navigator.xr.isSessionSupported('immersive-ar')`, the current native bridge and supported scene content.
-Permission prompts originate from the user's AR press. Request `local-floor`, `hit-test`, `anchors`
-and `dom-overlay`; request `camera-access` for photography and `depth-sensing`/light estimation as
-optional enhancements. An optional `depth-sensing` request always carries its `depthSensing`
-usage and data-format preferences; if a session request still fails, retry once without the optional
-depth and light features before reporting AR as unavailable, so an optional feature never blocks AR. If camera access is declined/unavailable, allow placement/comparison while
-clearly disabling AR photography. Missing required placement/HUD features blocks the certified AR mode.
+Permission prompts originate from the user's AR press. Locating needs depth (§ Locating in the
+home), so the AR view **requires** `local-floor`, `hit-test`, `dom-overlay` and `depth-sensing`,
+the latter with `usagePreference: ['cpu-optimized']` and its data-format preferences; it requests
+`camera-access` (the hands and photography), `anchors` and light estimation as optional. There is
+no retry without depth: a session that cannot be granted CPU-optimised depth, or that reports
+another `depthUsage`, ends and AR says it is **unavailable on this phone** because it cannot
+locate the user. The owner decided against a fallback (no manual alignment, no markers); such a
+phone is a case for deciding again, not for a weaker mode. If camera access is declined or
+unavailable, walking and placing by hit test still work, while the hands and AR photography are
+clearly disabled. Missing required features block the AR view.
 
 Use a lazy XR view and the existing scene's catalogue geometry and finishes. Do not export the house
 to a second native renderer. Use the fast tier, existing phone texture budgets and one active WebGL
@@ -791,10 +795,11 @@ XR loop with its `XRFrame`, and any callback the app registers on the session is
 view's scope. Suspend normal orbit/walk input and on-demand frame scheduling until XR ends. No beautiful/path-traced pass runs during AR.
 
 The [Google WebXR requirements](https://developers.google.com/ar/develop/webxr/requirements) cover
-device/runtime eligibility. Optional depth must be queried at runtime; the S23's native ARCore depth
-eligibility is not proof that a particular WebXR session grants depth. Use supported depth for
-occlusion of furniture by real objects, with a clear no-depth fallback. Lighting estimation changes
-presentation only; model geometry and dimensions remain authoritative.
+device/runtime eligibility. Depth is checked at runtime: the S23's native ARCore depth eligibility
+is not proof that a particular WebXR session grants it (the S23 runs of § 9b did grant it,
+CPU-optimised). Depth is used only for locating's checks, so it does not occlude: real objects do
+not hide model furniture, and occlusion is a later design if it is wanted. Lighting estimation
+changes presentation only; model geometry and dimensions remain authoritative.
 
 Keep the AR controls in a Sakuga DOM overlay: mode, the look, hands, locating status, shutter,
 Save placement, Discard and Exit. Consume overlay selection events so tapping a control does
@@ -894,7 +899,7 @@ writes it (below). Locating never corrects while an item is held.
 stateDiagram-v2
   [*] --> Checking
   Checking --> Scanning: capabilities granted, start pose from walk mode
-  Checking --> Unavailable: capability or permission failure
+  Checking --> Unavailable: capability or permission failure, or no CPU-optimised depth
   Scanning --> Aligning: floor found
   Aligning --> Aligned: first fix accepted
   Aligning --> Aligning: too few matching walls, look around
@@ -1763,11 +1768,11 @@ supports adapting workload rather than requesting unlimited performance.
 | Viewer to native camera                      | Persist checkpoint; release browser camera; launch from user action            |
 | Native camera to viewer                      | Release CameraX; recover by operation ID; open review only for a ready draft   |
 | Viewer to AR                                 | Persist navigation state; suspend ordinary controls; start XR from a press     |
-| AR shutter/review                            | Remain in XR with the same anchor/alignment                                    |
+| AR shutter/review                            | Remain in XR with the same fix                                                 |
 | AR to login/share/native still camera        | Persist photo/edit drafts; end XR; start again from walk mode on return        |
 | Rotation with same XR session                | Reflow controls and update projection; retain alignment                        |
 | Process death, browser reload or session end | Restore logical drafts only; do not restore XR tracking as valid               |
-| Home/model change                            | Preserve drafts, stop pose-dependent actions, realign against the new revision |
+| Home/model change                            | Preserve drafts, stop pose-dependent actions, locate again in the new revision |
 
 Android Back in native capture closes its top control panel first, then exits to the viewer with any
 ready capture retained. Browser/TWA Back uses the existing route/history behavior: close the top app
@@ -2025,15 +2030,15 @@ continues with everything that does not depend on it.
    and native features stay off.
 
 4. **Distribution and Tools.** APKs and `release.json` in the distribution image, and the Tools
-   download, version and update entries. The uninstall warning comes with the drafts it is about.
-   From here a staging tag also updates what Tools offers.
-5. **Native capture,** in parts that each stand on their own tests: - the binding to a signed
-   context and the chunked file transfer; - the durable, principal-owned drafts and the rules of
-   their upload; - the camera-control surface as a bundle the web builds and the app verifies and
-   installs; - the camera activity that shows that surface over CameraX, with its controls,
-   orientation, the camera's own drafts and every recovery row of § 6, and the factory surface the
-   APK carries for a phone that has not been handed one; - review, export and share, haptics and
-   thermal state in the page.
+   download, version and update entries. The uninstall warning comes with the drafts it is about. From here a staging tag also updates what Tools offers.
+5. **Native capture,** in parts that each stand on their own tests:
+   - the binding to a signed context and the chunked file transfer;
+   - the durable, principal-owned drafts and the rules of their upload;
+   - the camera-control surface as a bundle the web builds and the app verifies and installs;
+   - the camera activity that shows that surface over CameraX, with its controls, orientation,
+     the camera's own drafts and every recovery row of § 6, and the factory surface the APK
+     carries for a phone that has not been handed one;
+   - review, export and share, haptics and thermal state in the page.
 6. **On-device vision.** The `vision` methods and schemas, the stream with its outlines and
    selection in the control surface, the analysis of stills and imported photos, the allow-list and
    the suggestions in the review sheet, and the tests of § 9a.
