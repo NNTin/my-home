@@ -126,4 +126,50 @@ export const ledge = defineType({
   footprint: 'rectangle',
 });
 
-export const bath = [cornerTub, shower, toilet, vanity, ledge];
+export const trolley = defineType({
+  id: 'bath.trolley',
+  kind: 'furniture',
+  family: 'bath',
+  name: 'Wooden trolley',
+  description:
+    'A freestanding wooden trolley on four castors: open sides, slatted shelves and a rail frame round the top.',
+  icon: '🛒',
+  category: 'Bath room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Wood colour', '#a07846'),
+    width: length('Width', 0.48, 0.3, 0.8),
+    depth: length('Depth', 0.3, 0.2, 0.5),
+    height: length('Height', 0.72, 0.5, 1.0),
+    shelves: count('Shelves', 3, 2, 4),
+    casterColor: color('Castor colour', '#2b2b2b', 'design'),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+});
+
+export const mirrorCabinet = defineType({
+  id: 'bath.mirror-cabinet',
+  kind: 'furniture',
+  family: 'bath',
+  name: 'Mirror cabinet',
+  description: 'A shallow cabinet on the wall over a washbasin, with mirrored doors.',
+  icon: '🪞',
+  category: 'Bath room',
+  placement: 'floor',
+  mounting: 'wall',
+  elevation: 1.34,
+  params: {
+    color: color('Body colour', '#ecebe8'),
+    width: length('Width', 0.57, 0.4, 1.2),
+    height: length('Height', 0.72, 0.4, 0.9),
+    depth: length('Depth', 0.15, 0.1, 0.22),
+    doors: count('Doors', 2, 1, 3),
+    mirrorColor: color('Mirror colour', '#c9d1d5', 'design'),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+});
+
+export const bath = [cornerTub, shower, toilet, vanity, ledge, trolley, mirrorCabinet];

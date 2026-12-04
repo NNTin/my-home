@@ -25,6 +25,7 @@ export const packages = [
       'views/render-views',
       'photos-panel/PhotosPanel',
       'capture/capture',
+      'overlay/AndroidApp',
       'render-mode/render-path',
       'render-mode/render-denoise',
       'catalog-page/CatalogPage',
