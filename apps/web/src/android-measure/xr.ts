@@ -1,5 +1,6 @@
 import { sakuga } from '../hud/sakuga';
 import type { Scope } from '../scope/scope';
+import { sessionEnding } from './hands/ending';
 import { pixelStats, type XrResult } from './report';
 
 const REQUIRED = ['local-floor'];
@@ -128,7 +129,8 @@ export async function measureXr(
   const before = sakuga()?.stats.frames;
   const started = performance.now();
   const times: number[] = [];
-  let endedBy = 'the browser';
+  const ending = sessionEnding(session, end, scope);
+  let failedBy: string | null = null;
   const finished = new Promise<void>((resolve) => session.addEventListener('end', () => resolve()));
   try {
     const gl = canvas.getContext('webgl2', { xrCompatible: true });
@@ -154,14 +156,7 @@ export async function measureXr(
     session.addEventListener('select', () => {
       if (performance.now() - tapAt < 300) result.selectsThroughOverlay++;
     });
-    end.addEventListener('click', () => {
-      endedBy = 'the End button';
-      void session.end();
-    });
-    const limit = scope.after(MOST_MS, () => {
-      endedBy = `the ${MOST_MS / 1000} s limit`;
-      void session.end();
-    });
+    const limit = scope.after(MOST_MS, () => void ending.stop(`the ${MOST_MS / 1000} s limit`));
     session.addEventListener('end', limit);
     const onFrame = (time: number, frame: XRFrame) => {
       session.requestAnimationFrame(onFrame);
@@ -190,13 +185,14 @@ export async function measureXr(
     await finished;
   } catch (error) {
     result.error = message(error);
-    endedBy = 'an error';
+    failedBy = 'an error';
     try {
       await session.end();
     } catch {
-      endedBy = 'an error, after the session had ended';
+      failedBy = 'an error, after the session had ended';
     }
   } finally {
+    ending.detach();
     if (effects && effectsHome) effectsHome.append(effects);
   }
   const after = sakuga()?.stats.frames;
@@ -207,6 +203,6 @@ export async function measureXr(
   result.medianFrameMs = gaps.length > 0 ? gaps[Math.floor(gaps.length / 2)]! : null;
   result.sakugaFrames = before !== undefined && after !== undefined ? after - before : null;
   result.seconds = (performance.now() - started) / 1000;
-  result.endedBy = endedBy;
+  result.endedBy = failedBy ?? ending.endedBy();
   return result;
 }

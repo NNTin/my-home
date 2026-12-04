@@ -31,6 +31,7 @@ import {
   type Probe,
   type XrResult,
 } from './report';
+import type { HandsOutcome } from './hands-report';
 import { prepareSurface } from './surface';
 import { measureXr } from './xr';
 import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
@@ -73,6 +74,8 @@ export default function AndroidMeasurePage() {
   const app = useMemo(() => nativeClient(nativePort, scope), [scope]);
   const overlay = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLButtonElement>(null);
+  const handsOverlay = useRef<HTMLDivElement>(null);
+  const handsEnd = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<string>();
   const [copied, setCopied] = useState(false);
   const [launchUrl, setLaunchUrl] = useState<string>();
@@ -90,6 +93,8 @@ export default function AndroidMeasurePage() {
   const [appLog, setAppLog] = useState<string[]>();
   const [probes, setProbes] = useState<Probe[]>([]);
   const [xr, setXr] = useState<XrResult>();
+  const [hands, setHands] = useState<HandsOutcome>();
+  const [depth, setDepth] = useState<HandsOutcome>();
   const [analysed, setAnalysed] = useState<VisionResult | { error: string }>();
   const [categories, setCategories] = useCategories();
 
@@ -260,6 +265,30 @@ export default function AndroidMeasurePage() {
     }
   };
 
+  const startHands = async (withDepth: boolean) => {
+    if (!handsOverlay.current || !handsEnd.current) return;
+    setBusy(withDepth ? 'In AR, with depth…' : 'In AR, with hands…');
+    try {
+      const { default: measureHands } = await import('./hands/android-hands');
+      const measured = await measureHands({
+        overlay: handsOverlay.current,
+        end: handsEnd.current,
+        depth: withDepth,
+        scope,
+        channel: nativePort.state(),
+        thermal: async () =>
+          nativePort.state() === 'bound'
+            ? (await app.request('device.thermal', {}, Thermal)).status
+            : undefined,
+      });
+      (withDepth ? setDepth : setHands)(measured);
+    } catch (error) {
+      (withDepth ? setDepth : setHands)({ failed: failure(error) });
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
   const suggest = () =>
     doing('Analysing the newest photo…', async () => {
       try {
@@ -297,6 +326,8 @@ export default function AndroidMeasurePage() {
     appLog,
     probes,
     xr,
+    hands,
+    depth,
     suggestions:
       analysed &&
       ('error' in analysed
@@ -401,6 +432,27 @@ export default function AndroidMeasurePage() {
         </ul>
       )}
 
+      <h2>6. Hands in AR</h2>
+      <p>
+        A dark room with three cubes. Hold your free hand in front of the camera: a skeleton follows
+        it, a pinch grabs the cube the hand points at, opening the hand lets it go. Start run and
+        follow the prompts; switch the delegate or cadence between runs. Keep going for 5 minutes,
+        then End AR.
+      </p>
+      <div className="actions">
+        <SkButton variant="primary" disabled={!!busy} onClick={() => void startHands(false)}>
+          Start hands
+        </SkButton>
+      </div>
+
+      <h2>7. Depth</h2>
+      <p>The same room with depth sensing: hold the hand at arm's length, pinch, then End AR.</p>
+      <div className="actions">
+        <SkButton disabled={!!busy} onClick={() => void startHands(true)}>
+          Start hands with depth
+        </SkButton>
+      </div>
+
       <h2>Result</h2>
       <textarea readOnly value={report} aria-label="Measurement as Markdown" />
       <div className="actions">
@@ -414,6 +466,11 @@ export default function AndroidMeasurePage() {
           End AR
         </button>
         <p>Camera with a Sakuga overlay. Tap here twice, then End AR above.</p>
+      </div>
+      <div className="android-measure-overlay android-hands-overlay" ref={handsOverlay}>
+        <button type="button" className="android-measure-end" ref={handsEnd}>
+          End AR
+        </button>
       </div>
     </main>
   );

@@ -1,5 +1,6 @@
 import type { AppInfo, FeasibilityCapture } from '@my-home/shared/android';
 import type { NativeArrival } from '../native/port';
+import { handsLines, type HandsOutcome } from './hands-report';
 
 export const DISPLAY_MODES = ['fullscreen', 'standalone', 'minimal-ui', 'browser'] as const;
 
@@ -63,6 +64,8 @@ export interface MeasureData {
   appLog: string[] | undefined;
   probes: Probe[];
   xr: XrResult | undefined;
+  hands?: HandsOutcome | undefined;
+  depth?: HandsOutcome | undefined;
   suggestions?: SuggestionMeasure | undefined;
 }
 
@@ -249,6 +252,8 @@ export function androidReport(data: MeasureData): string {
   for (const probe of data.probes)
     lines.push(`- ${probe.what}: response type \`${probe.type}\`, status ${probe.status}`);
   lines.push('', '### Suggestions', '', ...suggestionLines(data.suggestions));
-  lines.push('', '### WebXR', '', ...xrLines(data.xr), '');
+  lines.push('', '### WebXR', '', ...xrLines(data.xr));
+  lines.push('', '### Hands in AR', '', ...handsLines(data.hands));
+  lines.push('', '### Depth', '', ...handsLines(data.depth), '');
   return lines.join('\n');
 }

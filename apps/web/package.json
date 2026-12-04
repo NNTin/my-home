@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
     "@my-home/sakuga-vfx": "workspace:*",
     "@my-home/shared": "workspace:*",
     "@react-three/drei": "^10.7.9",
