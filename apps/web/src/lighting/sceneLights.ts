@@ -120,6 +120,14 @@ export class SceneLights {
     return { lit, reassigned, output, shadowsMoved };
   }
 
+  shadowMapsDue(): number {
+    const due = (light: {
+      castShadow: boolean;
+      shadow: { needsUpdate: boolean; autoUpdate: boolean };
+    }) => light.castShadow && (light.shadow.needsUpdate || light.shadow.autoUpdate);
+    return [this.sun, ...this.lamps].filter(due).length;
+  }
+
   fitSunShadow(bounds: Box3) {
     fitShadowCamera(this.sun, bounds);
     this.sun.shadow.needsUpdate = true;

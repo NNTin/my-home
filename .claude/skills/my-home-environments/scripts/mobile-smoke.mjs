@@ -817,28 +817,43 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     );
     const box = await page.locator(SCENE).first().boundingBox();
     const [x, y] = [box.x + box.width / 2, box.y + box.height * 0.4];
-    if (phone) {
-      const finger = await context.newCDPSession(page);
-      const touch = (type, dx = 0) =>
-        finger.send('Input.dispatchTouchEvent', {
-          type,
-          touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x + dx), y: Math.round(y) }],
-        });
-      await touch('touchStart');
-      for (let step = 1; step <= 4; step++) await touch('touchMove', step * 10);
-      await touch('touchEnd');
-    } else {
-      await page.mouse.move(x, y);
-      await page.mouse.wheel(0, 120);
+    const turn = async () => {
+      const before = await perf();
+      if (phone) {
+        const finger = await context.newCDPSession(page);
+        const touch = (type, dx = 0) =>
+          finger.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(x + dx), y: Math.round(y) }],
+          });
+        await touch('touchStart');
+        for (let step = 1; step <= 4; step++) await touch('touchMove', step * 10);
+        await touch('touchEnd');
+      } else {
+        await page.mouse.move(x, y);
+        await page.mouse.wheel(0, 120);
+      }
+      await framesAfter(page, before.frames, 'a frame drawn for the turn');
+      const rested = await settled('fast');
+      return { rested, before, frame: await perf() };
+    };
+    let turned = await turn();
+    let refits = 0;
+    while (turned.frame.shadowMaps > 0 && refits < 3) {
+      refits += 1;
+      turned = await turn();
     }
-    await framesAfter(page, after.frames, 'a frame drawn for the turn');
-    const turned = await settled('fast');
-    const moving = await perf();
+    const moving = turned.frame;
     const budget = DRAW_CALLS[device][1];
     check(
       `${where}: a moving frame of the section is within the whole house's draw-call budget`,
-      turned && moving.frames > after.frames && moving.drawCalls > 0 && moving.drawCalls <= budget,
-      `${moving.drawCalls} draw calls, budget ${budget}`,
+      turned.rested &&
+        moving.frames > turned.before.frames &&
+        moving.shadowMaps === 0 &&
+        moving.drawCalls > 0 &&
+        moving.drawCalls <= budget,
+      `${moving.drawCalls} draw calls, budget ${budget}` +
+        (refits > 0 ? `; ${refits} frame(s) that redrew a shadow map not measured` : ''),
     );
     const counts = [];
     let rounds = true;

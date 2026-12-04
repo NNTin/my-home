@@ -285,9 +285,10 @@ export function FrameLoop({
       lights.redrawLampShadows();
     }
     lights.setShadowFilter(tier === 'beautiful');
+    const shadowMaps = lights.shadowMapsDue();
     gl.info.reset();
     output.render(scene, camera, tier);
-    return lamps;
+    return { ...lamps, shadowMaps };
   };
   useEffect(() => {
     still.current = {
@@ -368,6 +369,7 @@ export function FrameLoop({
       textureFiles: finishSet.textures.counts().loaded,
       textureFailures: finishSet.textures.counts().failed,
       shadowLights,
+      shadowMaps: lamps.shadowMaps,
       litLamps: lamps.lit,
       lampChanges: lampChanges.current,
       lampOutput: lamps.output,

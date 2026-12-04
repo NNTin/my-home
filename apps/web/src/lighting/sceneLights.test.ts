@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Light } from 'three';
+import { Box3, Vector3, type Light } from 'three';
 import { STEEPEST, type Emitter } from './lamps';
 import type { Vec3 } from '../geom/types';
 import { rigFor } from './rig';
@@ -277,5 +277,26 @@ describe('the scene lights', () => {
     const l = new SceneLights(true);
     l.setRig({ ...rigFor({ kind: 'free' }), lamps: { on: false, intensity: 1 } });
     expect(l.update({ emitters, focus: [0, 0, 2] }).lit).toBe(0);
+  });
+});
+
+describe('the shadow maps a frame redraws', () => {
+  const drawn = (l: SceneLights) => {
+    for (const light of [l.sun, ...l.lamps]) light.shadow.needsUpdate = false;
+  };
+
+  it('counts none once every shadow map is drawn, on a phone and a desktop', () => {
+    for (const phone of [true, false]) {
+      const l = lights(phone);
+      drawn(l);
+      expect(l.shadowMapsDue()).toBe(0);
+    }
+  });
+
+  it('counts the sun when its shadow is fitted again, as a new hour of the day does', () => {
+    const l = lights(false);
+    drawn(l);
+    l.fitSunShadow(new Box3(new Vector3(-5, 0, -5), new Vector3(5, 3, 5)));
+    expect(l.shadowMapsDue()).toBe(1);
   });
 });

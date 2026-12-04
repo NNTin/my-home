@@ -31,6 +31,7 @@ const data: PerfData = {
   textureFiles: 0,
   textureFailures: 0,
   shadowLights: 1,
+  shadowMaps: 0,
   litLamps: 6,
   lampChanges: 2,
   lampOutput: 0,

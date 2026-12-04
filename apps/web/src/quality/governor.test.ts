@@ -47,6 +47,7 @@ const report = (patch: Partial<FrameReport> = {}): FrameReport => ({
   textureFiles: 0,
   textureFailures: 0,
   shadowLights: 1,
+  shadowMaps: 0,
   litLamps: 0,
   lampChanges: 0,
   lampOutput: 0,
