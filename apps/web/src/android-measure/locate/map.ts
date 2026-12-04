@@ -15,6 +15,7 @@ export interface KnownPoint {
 
 export interface LocateMap {
   segments: Segment[];
+  scored: Segment[];
   known: KnownPoint[];
 }
 
@@ -27,6 +28,7 @@ export const SOURCE_WEIGHT: Readonly<Record<DimensionSource, number>> = {
 
 const SEE_THROUGH_FENCES = new Set(['chain-link', 'trellis']);
 const MIN_PIECE_M = 0.1;
+export const SCORED_MIN_M = 1;
 
 const weightOf = (point: Point) => SOURCE_WEIGHT[point.x.source];
 
@@ -111,7 +113,8 @@ export function locateMap(home: HomeModel, levelId: string | undefined): LocateM
     ])
       if (!known.some((seen) => Math.hypot(seen.x - point.x, seen.z - point.z) < 0.05))
         known.push(point);
-  return { segments, known };
+  const scored = segments.filter((s) => Math.hypot(s.bx - s.ax, s.bz - s.az) >= SCORED_MIN_M);
+  return { segments, scored, known };
 }
 
 export function nearestKnown(

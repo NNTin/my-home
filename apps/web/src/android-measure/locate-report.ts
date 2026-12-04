@@ -2,7 +2,9 @@ import type { Timing } from './hands-report';
 
 export interface LocateAttempt {
   points: number;
+  turnedDeg: number;
   share: number | null;
+  strict: number | null;
   margin: number;
   offsetCm: number | null;
   turnDeg: number | null;
@@ -53,7 +55,7 @@ export interface LocateResult {
   };
   planeDetection: boolean;
   start: { inside: boolean; ageS: number };
-  map: { segments: number; known: number; buildMs: number };
+  map: { segments: number; scored: number; known: number; buildMs: number };
   fix: LocateFix;
   checks: LocateChecks;
   taps: LocateTaps;
@@ -83,11 +85,11 @@ function attemptLines(tries: readonly LocateAttempt[]): string[] {
   if (tries.length === 0) return ['- first-fix attempts: none finished'];
   return [
     '',
-    '| Attempt | Wall points | Matching | Margin | Best pose moves the start | Time | Outcome |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    '| Attempt | Wall points | Turned | Matching, tolerant / strict | Margin | Best pose moves the start | Time | Outcome |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
     ...tries.map(
       (t, index) =>
-        `| ${index + 1} | ${t.points} | ${share(t.share)} | ${share(t.margin)} | ${num(t.offsetCm, 'cm')}, ${num(t.turnDeg, '°')} | ${num(t.ms, 'ms', 0)} | ${t.outcome} |`,
+        `| ${index + 1} | ${t.points} | ${t.turnedDeg.toFixed(0)}° | ${share(t.share)} / ${share(t.strict)} | ${share(t.margin)} | ${num(t.offsetCm, 'cm')}, ${num(t.turnDeg, '°')} | ${num(t.ms, 'ms', 0)} | ${t.outcome} |`,
     ),
     '',
   ];
@@ -122,7 +124,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
     '',
     `- requested: ${result.requested.join(', ')}; granted: ${result.granted.join(', ') || 'none reported'}; channel: ${result.channel}`,
     `- ARCore depth (asked: ${result.depth.asked}): ${result.depth.type ?? 'type not reported'}, ${result.depth.usage ?? 'none'}, ${result.depth.format ?? '?'}; pause and resume: ${result.depth.pauseResume ? 'yes' : 'no'}; plane detection: ${result.planeDetection ? 'granted' : 'not granted'}`,
-    `- start from walk mode: ${result.start.inside ? 'inside, on a level' : 'outside'}, ${Math.round(result.start.ageS / 60)} min old; map: ${result.map.segments} surfaces, ${result.map.known} known points, built in ${num(result.map.buildMs, 'ms')}`,
+    `- start from walk mode: ${result.start.inside ? 'inside, on a level' : 'outside'}, ${Math.round(result.start.ageS / 60)} min old; map: ${result.map.segments} surfaces, ${result.map.scored} of them scored (1 m or longer), ${result.map.known} known points, built in ${num(result.map.buildMs, 'ms')}`,
     `- first fix: ${fix.share === null ? 'none' : `after ${num(fix.ms, 'ms', 0)}, attempt ${fix.attempts}`}; ${fix.points} wall points; matching ${share(fix.share)}, margin to the next pose ${share(fix.margin)}; moved the start by ${num(fix.moveCm, 'cm')} and ${num(fix.turnDeg, '°')}`,
     ...attemptLines(fix.tries),
     `- checks: ${checks.count}, accepted ${checks.accepted}${rejected ? `, rejected: ${rejected}` : ''}; correction ${timing(checks.correctionCm, 'cm')}, ${timing(checks.correctionDeg, '°', 2)}; matching ${timing(checks.sharePct, '%', 0)}; check time ${timing(checks.ms, 'ms', 0)}`,

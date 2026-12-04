@@ -1,6 +1,7 @@
 import { Texture } from 'three';
 import { generatedImagesApi } from '../api';
 import { fetchBehindSignOn } from '../api/session';
+import { TextureHttpError } from './textureErrors';
 
 export type LoadTexture = (url: string) => Promise<Texture>;
 
@@ -9,7 +10,7 @@ export const loadFromNetwork: LoadTexture = async (url) => {
     throw new Error(`A test must not load a texture (${url})`);
   }
   const response = await fetchBehindSignOn(url);
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  if (!response.ok) throw new TextureHttpError(url, response.status);
   const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
   const texture = new Texture(bitmap);
   texture.flipY = false;
@@ -26,7 +27,7 @@ export const loadCustomFromNetwork: LoadCustomTexture = async (imageId, size) =>
   const url = generatedImagesApi.textureUrl(imageId);
   const response = await fetchBehindSignOn(url);
   if (response.status === 404) return undefined;
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  if (!response.ok) throw new TextureHttpError(url, response.status);
   const full = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none' });
   const scale = size / Math.max(full.width, full.height);
   let bitmap = full;

@@ -988,8 +988,9 @@ the AR view uses it:
   for 12 s), so walls on every side constrain the pose.
 - **A wider window, searched coarse to fine:** ±2 m and ±30° in 10 cm and 2° steps, then 5 cm and
   1° around the best few poses, spread over frames as before.
-- **Acceptance:** about 35 % with a clear margin over the next distinct pose; checks use the same
-  scoring in their small window.
+- **Acceptance:** 35 % with a margin of 0.08 over the best pose that is at least 0.6 m or 15° away
+  (twice the scoring's reach, so a neighbour of the best pose does not count as a rival); checks
+  use the same scoring in their small window and accept at 35 %.
 - **Both scores in the report:** each attempt records the strict share (5 cm) beside the tolerant
   one, so the run shows what the loosening bought.
 
