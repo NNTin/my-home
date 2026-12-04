@@ -22,6 +22,7 @@ describe('the lazy chunks', () => {
       'connect-page/ConnectPage': 'connect-page',
       'photos-panel/PhotosPanel': 'photos-panel',
       'mcp-app/main': 'mcp-app',
+      'android-app/AndroidApp': 'android-app',
     };
     const chunks = entries.map((entry) => names[entry] ?? entry.split('/')[1]!);
     expect([...chunks].sort()).toEqual([...LAZY_CHUNKS].sort());

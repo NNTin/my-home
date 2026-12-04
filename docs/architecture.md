@@ -29,7 +29,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 8     | `placements`, `editMode`, `quality`, `compass`, `measure`                                  |                                                                                                                                                              |
 | 9     | `photos`                                                                                   |                                                                                                                                                              |
 | 10    | `walk`, `photos-panel`                                                                     | the photos panel (lazy)                                                                                                                                      |
-| 11    | `overlay`, `capture`                                                                       | the viewer's HUD, the photo capture (lazy)                                                                                                                   |
+| 11    | `overlay`, `capture`, `android-app`                                                        | the viewer's HUD, the photo capture (lazy), the Android entry of Tools (lazy)                                                                                |
 | 12    | `scene`                                                                                    | composes the 3D view                                                                                                                                         |
 | 13    | `views`                                                                                    | the named views (lazy)                                                                                                                                       |
 | 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`, `mcp-app`, `android-measure` | lazy pages and render mode; the MCP App's viewer, a page of its own; the Android measurement page                                                            |
@@ -80,6 +80,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `views/render-views`                    | `Viewer.tsx`                            |
 | `photos-panel/PhotosPanel`              | `Viewer.tsx`                            |
 | `capture/capture`                       | `walk/WalkHud.tsx`                      |
+| `android-app/AndroidApp`                | `overlay/ToolsMenu.tsx`                 |
 | `render-mode/render-path`               | `views/RenderMode.tsx`                  |
 | `render-mode/render-denoise`            | `render-mode/tracer.ts`                 |
 | `catalog-page/CatalogPage`              | `App.tsx`                               |

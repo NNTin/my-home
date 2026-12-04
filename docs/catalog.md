@@ -265,7 +265,7 @@ limits); each placement sets its own. The kitchen soffit is geometry, not a type
 | Type                       | Mounting                     | Defaults                                                              | Basic besides colours and sizes                                                                                                                                                                                                                      |
 | -------------------------- | ---------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `kitchen.base-cabinet`     | floor                        | run 240 cm, depth 60, worktop at 90 (4 cm thick), plinth 10, units 60 | fronts (drawer over door, doors, 3 drawers); sink (width, drainer grooved or a recessed tray with a waste knob, tap arc or angular), hob (induction, downdraft), built-in oven, each at its distance from the left end; splashback height and colour |
-| `kitchen.wall-cabinet`     | wall, bottom at 133 cm       | 68 × 68 × 35 cm, concrete-look front, white carcass                   | doors (1–4), front style (push to open, bar handles)                                                                                                                                                                                                 |
+| `kitchen.wall-cabinet`     | wall, bottom at 133 cm       | 68 × 68 × 35 cm, concrete-look front, white carcass                   | doors (1–4), front style (push to open, bar handles, bar handles along the bottom); an open shelf under the doors and a band over them (0: none)                                                                                                     |
 | `kitchen.wall-shelf`       | wall, bottom at 152 cm       | 300 × 25 cm, 3 cm dark wood                                           | finish (lacquer, oak veneer stained to the colour); rail 12 cm below: its length, its centre from the left end, its number of hooks                                                                                                                  |
 | `kitchen.tall-cabinet`     | floor                        | 50 × 199 × 48 cm, white carcass                                       | door (smoked glass, solid)                                                                                                                                                                                                                           |
 | `appliance.fridge-freezer` | floor                        | 60 × 185 × 65 cm, steel, freezer door 70 cm                           |                                                                                                                                                                                                                                                      |
@@ -301,13 +301,18 @@ in its colour (D81).
 | `bath.vanity`               | wall, bottom at 30   | 60 × 46 cm, 55 high with its basin (5), two drawers, a tap         | drawers (1 to 3)                       |
 | `bath.ledge`                | floor                | 200 × 20 cm, 105 high: a tiled wall in front of a wall             |                                        |
 | `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it       |                                        |
+| `bath.trolley`              | floor                | 48 × 30 × 72 cm, wood, four castors, a rail frame round the top    | shelves (2 to 4, slatted)              |
+| `bath.mirror-cabinet`       | wall, bottom at 134  | 57 × 72 × 15 cm, white body, mirrored doors                        | doors (1 to 3)                         |
 
 - A **corner piece** stands with its back and one side at walls: `corner` says which side. The tub's front is a
   quarter of an ellipse about that corner; the shower's glass is on the front and on the other side.
 - The **ledge**'s tiles are lacquer in the tile's colour: the tile finishes are for floors and walls, not for
   parts. The tub's apron is plain for the same reason (the real one is a mosaic).
-- Not types yet, for want of a photo that shows them whole: a mirror or cabinet over the washbasin and the wall
-  cabinet beside the window.
+- The **mirror cabinet**'s doors are `glass.clear`, opaque, in a pale grey: no finish mirrors, and bright metal
+  reads dark. The library has no gloss lacquer either: the gloss wall cabinet beside the window is
+  `kitchen.wall-cabinet` in white lacquer, with its open shelf and its band.
+- The **trolley**'s wood is oak veneer stained to its colour; its shelves are slats on two stringers each, the
+  lowest just over the castors and the top one 12 cm under the rail frame.
 
 ## Street side
 

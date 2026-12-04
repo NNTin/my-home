@@ -17,6 +17,7 @@ export const LAZY_CHUNKS = [
   'render-views',
   'photos-panel',
   'capture',
+  'android-app',
   'render-path',
   'render-denoise',
   'catalog-page',

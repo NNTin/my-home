@@ -51,6 +51,22 @@ const EXTREMES: [string, Record<string, unknown>][] = [
   ],
   ['kitchen.base-cabinet', { width: 0.3, oven: 'built-in', sink: 'single', hob: 'induction' }],
   ['kitchen.wall-cabinet', { width: 1.8, doors: 4, frontStyle: 'handle' }],
+  [
+    'kitchen.wall-cabinet',
+    {
+      width: 0.65,
+      height: 0.705,
+      depth: 0.18,
+      doors: 2,
+      frontStyle: 'bottom-bar',
+      shelf: 0.165,
+      band: 0.05,
+    },
+  ],
+  [
+    'kitchen.wall-cabinet',
+    { height: 0.3, depth: 0.15, shelf: 0.4, band: 0.1, frontStyle: 'handle' },
+  ],
   ['kitchen.tall-cabinet', { door: 'solid' }],
   ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', finish: 'wood.veneer' }],
   ['kitchen.wall-shelf', { width: 4.2, rail: 'hooks', railLength: 4.2, hooks: 28 }],
@@ -271,6 +287,42 @@ describe('the kitchen pieces', () => {
     expect(handles).toHaveLength(2);
     expect(handles.map((h) => Math.sign(h.center[0]))).toEqual([-1, 1]);
     for (const h of handles) expect(h.size[1]).toBeCloseTo(0.12);
+  });
+
+  it('a wall cabinet’s open shelf is under its doors, its band over them, and its bars along their bottom', () => {
+    const plain = draw('kitchen.wall-cabinet').parts;
+    expect(draw('kitchen.wall-cabinet', { shelf: 0, band: 0 }).parts).toEqual(plain);
+    expect(draw('kitchen.wall-cabinet', { shelf: 0.04, band: 0.004 }).parts).toEqual(plain);
+    const { parts, size } = draw('kitchen.wall-cabinet', {
+      width: 0.65,
+      height: 0.705,
+      doors: 2,
+      frontStyle: 'bottom-bar',
+      shelf: 0.165,
+      band: 0.05,
+    });
+    const fronts = parts.filter((p) => p.role === 'leaf');
+    expect(fronts).toHaveLength(3);
+    const [band, ...doorLeaves] = fronts;
+    expect(boundsOf([band!]).max[1]).toBeCloseTo(size.height - 0.0015);
+    expect(boundsOf([band!]).min[1]).toBeCloseTo(size.height - 0.05 + 0.0015);
+    for (const door of doorLeaves) {
+      const { min, max } = boundsOf([door]);
+      expect(min[1]).toBeCloseTo(0.165 + 0.0015);
+      expect(max[1]).toBeCloseTo(size.height - 0.05 - 0.0015);
+    }
+    const body = boundsOf([parts[0]!]);
+    expect(body.min[1]).toBeCloseTo(0.165);
+    const open = parts.slice(1, 5).map((p) => boundsOf([p]));
+    expect(Math.max(...open.map((b) => b.max[1]))).toBeCloseTo(0.165);
+    expect(Math.min(...open.map((b) => b.min[1]))).toBeCloseTo(0);
+    const handles = parts.filter((p) => p.role === 'handle').map((p) => boundsOf([p]));
+    expect(handles).toHaveLength(2);
+    for (const bar of handles) {
+      expect(bar.max[0] - bar.min[0]).toBeCloseTo(0.1625);
+      expect(bar.min[1]).toBeGreaterThan(0.165);
+      expect(bar.max[1]).toBeLessThan(0.165 + 0.06);
+    }
   });
 
   it('a tall cabinet’s glass door is a pane in a frame, the pane drawn last', () => {

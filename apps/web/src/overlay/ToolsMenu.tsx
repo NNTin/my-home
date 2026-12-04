@@ -1,4 +1,5 @@
 import type { HomeSummary, ImageGenerationLimit } from '@my-home/shared';
+import { lazy, Suspense } from 'react';
 import { HudIcon } from '../hud/HudIcon';
 import { SkBadge } from '../hud/SkBadge';
 import { SkButton } from '../hud/SkButton';
@@ -10,12 +11,19 @@ import { SkToggle } from '../hud/SkToggle';
 import { EffectsSwitch } from './QualityControl';
 import { stageStatusText, type StageStatus } from './StageTools';
 import { hint, useBindings } from '../keys/bindings';
-import { AndroidApp } from './AndroidApp';
 import { MeasureLinks } from './MeasureLinks';
 import { ConnectAiButton } from './ConnectAi';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { ToolsHelp } from './ToolsHelp';
 import { ClockMode } from './SceneClock';
+
+const AndroidApp = lazy(async () => {
+  try {
+    return { default: (await import('../android-app/AndroidApp')).AndroidApp };
+  } catch {
+    return { default: () => null };
+  }
+});
 
 export interface ToolsMenuProps {
   homes: HomeSummary[];
@@ -149,7 +157,9 @@ export function ToolsMenu({
           Measure a distance{hint('measure')}
         </SkButton>
       )}
-      <AndroidApp />
+      <Suspense fallback={null}>
+        <AndroidApp />
+      </Suspense>
       <fieldset className="tools-diagnostics">
         <legend>Diagnostics</legend>
         <SkToggle

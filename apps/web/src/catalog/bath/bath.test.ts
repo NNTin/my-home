@@ -30,6 +30,12 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.ledge', {}, 1],
   ['bath.ledge', { width: 0.3, depth: 0.08, height: 0.2 }, 1],
   ['bath.ledge', { width: 4, depth: 0.6, height: 2.3 }, 1],
+  ['bath.trolley', {}, 2],
+  ['bath.trolley', { width: 0.3, depth: 0.2, height: 0.5, shelves: 4 }, 2],
+  ['bath.trolley', { width: 0.8, depth: 0.5, height: 1, shelves: 2 }, 2],
+  ['bath.mirror-cabinet', {}, 2],
+  ['bath.mirror-cabinet', { width: 0.4, height: 0.4, depth: 0.1, doors: 3 }, 2],
+  ['bath.mirror-cabinet', { width: 1.2, height: 0.9, depth: 0.22, doors: 1 }, 2],
   ['appliance.washing-machine', {}, 2],
   ['appliance.washing-machine', { width: 0.55, height: 0.8, depth: 0.45 }, 2],
   ['appliance.washing-machine', { width: 0.7, height: 1.8, depth: 0.7 }, 2],
@@ -171,6 +177,39 @@ describe('the bath room pieces', () => {
         expect(bar.max[1]).toBeLessThan(basin.min[1]);
       }
     }
+  });
+
+  it('the trolley rolls on four castors, its slatted shelves between the castors and the rail frame round its top', () => {
+    for (const shelves of [2, 3, 4]) {
+      const { parts, size } = draw('bath.trolley', { shelves });
+      const wheels = parts.filter((p) => p.shape === 'cylinder');
+      expect(wheels).toHaveLength(4);
+      for (const wheel of wheels) expect(boundsOf([wheel]).min[1]).toBeCloseTo(0);
+      const slats = parts.filter((p) => p.role === 'board' && p.size[0] === 0.03);
+      const levels = [...new Set(slats.map((p) => p.center[1].toFixed(4)))];
+      expect(levels).toHaveLength(shelves);
+      expect(Math.max(...levels.map(Number))).toBeCloseTo(size.height - 0.12 - 0.005);
+      const rails = parts.filter((p) => boundsOf([p]).min[1] > size.height - 0.04 - 1e-6);
+      expect(rails).toHaveLength(4);
+      expect(boundsOf(rails).max[1]).toBeCloseTo(size.height);
+      expect(Math.max(...slats.map((p) => boundsOf([p]).max[1]))).toBeLessThan(
+        size.height - 0.04 - 0.02,
+      );
+    }
+  });
+
+  it('the mirror cabinet’s doors are mirrors over its whole front, meeting at a seam', () => {
+    const { parts, size } = draw('bath.mirror-cabinet');
+    const doors = parts.filter((p) => p.role === 'leaf');
+    expect(doors).toHaveLength(2);
+    for (const door of doors) {
+      expect(door.material).toEqual({ finish: 'glass.clear' });
+      expect(boundsOf([door]).max[2]).toBeCloseTo(size.depth / 2);
+    }
+    const [left, right] = doors.map((d) => boundsOf([d]));
+    expect(right!.min[0] - left!.max[0]).toBeCloseTo(0.003);
+    expect(right!.max[0] - left!.min[0]).toBeCloseTo(size.width - 0.003);
+    expect(parts[0]!.material).toEqual({ finish: 'plastic.matt' });
   });
 
   it('a washing machine is one machine up to 1.2 m and a column of two above', () => {

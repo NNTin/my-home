@@ -42,11 +42,13 @@ describe('catalogSections', () => {
         'Bath room',
         [
           'Corner bathtub',
+          'Mirror cabinet',
           'Tiled ledge',
           'Walk-in shower',
           'Wall-hung toilet',
           'Washbasin cabinet',
           'Washing machine',
+          'Wooden trolley',
         ],
       ],
       ['Bed room', ['Bed', 'Wardrobe']],
