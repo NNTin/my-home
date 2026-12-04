@@ -1380,10 +1380,12 @@ flowchart LR
    not turn. When the pinch opens, the item stays where it is. In the real AR view (§ 8) that is a
    draft of the placement, written only by the explicit Save, with the catalogue's sizes and the
    existing validation.
-6. **Skeleton.** The 21 points and the bones between them are drawn over the opaque room as lines,
-   the pinch's two fingertips marked when it is closed, and the ray drawn while it holds an item.
-   Without depth the skeleton lies on a plane at a fixed distance in front of the camera, where an
-   arm's length puts a hand; with depth it is drawn at the measured depth.
+6. **Skeleton.** The 21 points and the bones between them are drawn as thick lines on a canvas in
+   the DOM overlay, over the opaque room, where the camera sees the hand (the camera image fills the
+   view). The pinch's two fingertips are joined in another colour when it is closed, and the ray is
+   drawn in the room from the hand to the item it holds. Depth does not change the drawing in the
+   measurement; whether the skeleton is later drawn into the room at the hand's depth depends on what
+   depth sensing reads.
 
 **The opaque room.** The session is still `immersive-ar`, for its tracking, its hit test and its
 camera images; the renderer clears to an opaque colour and draws the room over the whole view.
@@ -1400,8 +1402,8 @@ arm's length should read between 0.3 and 0.6 m. ARCore's depth comes partly from
 motion and is smoothed over time, so a moving hand may vanish into the background behind it; the
 run says whether it does.
 
-Depth has no gate. If it reads the hand, the skeleton is drawn at its depth, and a later step may
-check that the hand is in front of the item it points at. If it does not, nothing in the pipeline
+Depth has no gate. If it reads the hand, a later step may draw the skeleton into the room at its
+depth and check that the hand is in front of the item it points at. If it does not, nothing in the pipeline
 needs it: the grab is by ray.
 
 #### Where it runs and what it loads
