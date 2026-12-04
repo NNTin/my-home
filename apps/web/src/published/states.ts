@@ -16,6 +16,7 @@ export const LAZY_CHUNKS = [
   'render-beautiful',
   'render-views',
   'photos-panel',
+  'capture',
   'render-path',
   'render-denoise',
   'catalog-page',
