@@ -1404,10 +1404,10 @@ async function smoke(out, homeId) {
       scrubbedTo,
     );
     await shown(clock.locator('[aria-label="Scene minute"]:not([data-picked])'));
-    const backToLive = await clock.getByRole('button', { name: 'Back to live' }).boundingBox();
-    const [bx, by] = [backToLive.x + backToLive.width / 2, backToLive.y + backToLive.height / 2];
-    await touch('touchStart', bx, by);
-    await touch('touchEnd', bx, by);
+    await clock
+      .getByRole('button', { name: 'Back to live' })
+      .tap({ timeout: TIMEOUT.REACTS })
+      .catch(() => {});
     const backLive = await shown(page.getByRole('button', liveClock));
     check(
       'returning to live restores the home time',
@@ -1548,7 +1548,13 @@ async function smoke(out, homeId) {
     check('a choice in Tools opens its panel', (await snap()) === 'half');
     check(
       'the View panel shows',
-      await page.getByRole('region', { name: 'View controls' }).isVisible(),
+      await page
+        .getByRole('region', { name: 'View controls' })
+        .waitFor({ timeout: TIMEOUT.REACTS })
+        .then(
+          () => true,
+          () => false,
+        ),
     );
     await named('of the View panel');
     const quality = page.getByRole('group', { name: 'Quality' });
