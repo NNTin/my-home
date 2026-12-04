@@ -12,7 +12,7 @@ export function ConnectAiPanel({ onClose }: { onClose(): void }) {
   const finish = () => {
     const shown = dialog.current;
     if (shown?.open) shown.close();
-    onClose();
+    else onClose();
   };
   useEffect(
     () =>
@@ -32,9 +32,6 @@ export function ConnectAiPanel({ onClose }: { onClose(): void }) {
     if (!shown) return;
     if (!shown.open) shown.showModal();
     close.current?.querySelector<HTMLElement>('sakuga-button, button')?.focus();
-    return () => {
-      if (shown.open) shown.close();
-    };
   }, []);
   return (
     <dialog
@@ -45,7 +42,9 @@ export function ConnectAiPanel({ onClose }: { onClose(): void }) {
         e.preventDefault();
         finish();
       }}
-      onClose={onClose}
+      onClose={() => {
+        if (!dialog.current?.open) onClose();
+      }}
     >
       <SkPanel className="connect-panel" label="Connect AI" scrollEffects>
         <header className="connect-panel-head">
