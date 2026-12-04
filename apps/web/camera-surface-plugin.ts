@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { COMPONENT_END, packageRoot, stripCore } from './sakuga-plugin';
+import { CLASSIFIER_LABELS } from './src/vision/classifier';
+import { LABELS } from './src/vision/labels';
 
 export const SURFACE_DIR = 'camera-surface';
 export const SURFACE_PROTOCOL = 1;
@@ -27,6 +29,13 @@ export function surfaceSakuga(root = packageRoot()): string {
   return parts.join('\n');
 }
 
+export function surfaceNames(): string {
+  const table = (rows: readonly (readonly [string, string])[]) =>
+    rows.map(([name, category]) => [name, category]);
+  const names = { words: table(LABELS), classifier: table(CLASSIFIER_LABELS) };
+  return `globalThis.SurfaceNames = ${JSON.stringify(names)};\n`;
+}
+
 export interface SurfaceBundle {
   files: Map<string, Buffer>;
   manifest: {
@@ -44,6 +53,7 @@ export function surfaceBundle(
   const files = new Map<string, Buffer>();
   for (const name of SOURCES) files.set(name, readFileSync(path.join(sourceDir, name)));
   files.set('sakuga.js', Buffer.from(surfaceSakuga(sakugaRoot)));
+  files.set('names.js', Buffer.from(surfaceNames()));
   const listed = [...files]
     .map(([name, data]) => ({ name, size: data.length, sha256: sha256(data) }))
     .sort((a, b) => (a.name < b.name ? -1 : 1));

@@ -40,6 +40,7 @@ export const NATIVE_METHODS = [
   'files.read',
   'files.release',
   'vision.analyze',
+  'vision.show',
 ] as const;
 export const NativeMethod = z.enum(NATIVE_METHODS);
 export type NativeMethod = z.infer<typeof NativeMethod>;
@@ -147,6 +148,9 @@ export const VisionMeasure = z.strictObject({
   stillMs: Millis.nullable(),
   stillLabels: z.number().int().min(0).max(1000).nullable(),
   stillObjects: z.number().int().min(0).max(5).nullable(),
+  names: z.enum(['coarse', 'words', 'classifier']).optional(),
+  specificShare: z.number().min(0).max(1).nullable().optional(),
+  namingMedianMs: Millis.nullable().optional(),
 });
 export type VisionMeasure = z.infer<typeof VisionMeasure>;
 
@@ -439,13 +443,29 @@ export const SURFACE_METHODS = [
   'camera.close',
   'vision.stream.start',
   'vision.stream.stop',
+  'vision.names',
 ] as const;
+
+export const NAME_MODES = ['coarse', 'words', 'classifier'] as const;
+export const NameMode = z.enum(NAME_MODES);
+export type NameMode = z.infer<typeof NameMode>;
+export const SHOWN_CATEGORIES = ['furniture', 'animals', 'people', 'other'] as const;
+export const VisionShowParams = z.strictObject({
+  show: z
+    .array(z.enum(SHOWN_CATEGORIES))
+    .max(SHOWN_CATEGORIES.length)
+    .refine((listed) => new Set(listed).size === listed.length, {
+      message: 'A category is listed once',
+    }),
+});
 
 export const SurfaceCapabilities = z.strictObject({
   zoom: z.boolean(),
   torch: z.boolean(),
   stream: z.literal(true).optional(),
   objects: z.boolean().optional(),
+  names: NameMode.optional(),
+  show: VisionShowParams.shape.show.optional(),
 });
 export type SurfaceCapabilities = z.infer<typeof SurfaceCapabilities>;
 
@@ -467,6 +487,7 @@ export const VisionStreamObject = z.strictObject({
       message: 'A box has an area',
     }),
   labels: z.array(VisionLabel).max(3),
+  words: z.array(VisionLabel).max(3).optional(),
 });
 export type VisionStreamObject = z.infer<typeof VisionStreamObject>;
 
@@ -474,6 +495,7 @@ export const VisionFrameEvent = z.strictObject({
   operationId: Uuid,
   sequence: z.number().int().min(1),
   ageMs: z.number().int().min(0).max(MAX_VISION_AGE_MS),
+  names: NameMode.optional(),
   objects: z.array(VisionStreamObject).max(5),
 });
 export type VisionFrameEvent = z.infer<typeof VisionFrameEvent>;

@@ -39,6 +39,10 @@ class SurfaceProtocolTest {
             calls.add("stream stop")
         }
 
+        override fun names(mode: String) {
+            calls.add("names $mode")
+        }
+
         override fun close() {
             calls.add("close")
         }
@@ -191,5 +195,18 @@ class SurfaceProtocolTest {
         assertEquals(1, event.getInt("surface"))
         assertEquals("vision.state", event.getString("event"))
         assertEquals("running", event.getJSONObject("data").getString("state"))
+    }
+
+    @Test
+    fun theNamesAreOneOfTheThreeWays() {
+        for ((id, mode) in listOf("coarse", "words", "classifier").withIndex()) {
+            send(20 + id, "vision.names", JSONObject().put("names", mode))
+        }
+        assertEquals(listOf("names coarse", "names words", "names classifier"), camera.calls)
+        send(30, "vision.names", JSONObject().put("names", "imagenet"))
+        send(31, "vision.names", JSONObject().put("names", 2))
+        send(32, "vision.names")
+        assertEquals(3, camera.calls.size)
+        assertEquals(List(3) { "invalid-request" }, replies.drop(3).map(::code))
     }
 }

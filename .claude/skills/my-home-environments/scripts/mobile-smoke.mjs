@@ -482,8 +482,9 @@ async function textureChecks(browser, { device, base, host, homeId }) {
   const requested = [];
   let release;
   const held = new Promise((resolve) => (release = resolve));
+  const texturePath = (pathname) => /-(?:512|1024)(?:-[^/]*)?\.webp$/.test(pathname);
   const isTexture = (request) =>
-    new URL(request.url()).pathname.endsWith('.webp') &&
+    texturePath(new URL(request.url()).pathname) &&
     ['fetch', 'image'].includes(request.resourceType());
   await context.route('**/*', async (route) => {
     const request = route.request();
@@ -491,7 +492,7 @@ async function textureChecks(browser, { device, base, host, homeId }) {
     if (url.host !== host) return route.continue();
     if (answeredInfrastructure(route, host)) return;
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
-    if (url.pathname.endsWith('.webp') && ['fetch', 'image'].includes(request.resourceType())) {
+    if (isTexture(request)) {
       requested.push(url.pathname);
       await held;
     }

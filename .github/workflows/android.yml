@@ -76,6 +76,8 @@ jobs:
           key: gradle-${{ hashFiles('apps/android/gradle/wrapper/gradle-wrapper.properties', 'apps/android/gradle/libs.versions.toml', 'apps/android/gradle/verification-metadata.xml') }}
       - name: Kotlin is formatted
         run: bash tools/android/ktlint.sh "$RUNNER_TEMP/ktlint"
+      - name: The object classifier, pinned by its SHA-256
+        run: bash tools/android/fetch-classifier.sh apps/android/app/src/main/assets/classifier/object_labeler.tflite
       - name: Build, lint and test
         id: gradle
         working-directory: apps/android

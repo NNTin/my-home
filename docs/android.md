@@ -365,6 +365,34 @@ tracks has an outline with its coarse class (home good, fashion good, food, plac
   then shows no toggle. The toggle and the outlines are part of the web's surface, so they change
   with a web deployment; the methods needed this APK.
 
+### Names: which name an outline shows
+
+Beside Objects the camera has a **Names** button that cycles through three ways of naming an
+outline, remembered for the next camera like Objects
+([design](design/android-integration.md#specific-names-for-live-objects)). The owner's run on fixed
+scenes chooses the default; until then it starts at Coarse.
+
+| Names      | What runs on a frame                                                       | An outline shows                                                                                        |
+| ---------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Coarse     | the bundled detector                                                       | its coarse class (home good, plant, …)                                                                  |
+| Words      | the bundled detector, and the labeler on one tracked object's crop at most | the crop's most confident label of a category that is on, at 0.5 or more; otherwise the coarse class    |
+| Classifier | ML Kit's custom detector with the object classifier (631 classes) instead  | the most confident class of a category that is on, at 0.5 or more; otherwise no name, the outline alone |
+
+- **Words** names a newly tracked object first, then each object at most once a second; a crop is
+  the object's box padded by a tenth, at least 64 px a side, from the analysis frame in memory
+  (`WordsSchedule`, `CropBox`, with their tests).
+- **The classifier** is fetched by the build at one commit and checked by its SHA-256
+  (`tools/android/fetch-classifier.sh`); it is not in git. The app adds the dependency
+  `com.google.mlkit:object-detection-custom`.
+- **Categories.** The page sends the categories that are on (`vision.show`) before it prepares the
+  camera; the app keeps them and hands them to the surface with the camera's capabilities. The
+  surface's `names.js`, built from the web's tables (`apps/web/src/vision/labels.ts`,
+  `classifier.ts`), decides a name. The factory surface in the APK has no tables: it shows the
+  coarse class and no Names button.
+- **The measurement** adds, for the photo's camera session: the Names in use, the share of objects
+  that had a specific name of 0.5 or more (before the categories), and with Words the median time
+  to name a crop. A change of Names starts the counts again.
+
 ## Suggestions from a photo
 
 The app analyses a photo it holds, and the page decides what to suggest from it

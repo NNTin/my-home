@@ -129,6 +129,10 @@ function captureLines(capture: FeasibilityCapture, index: number): string[] {
       `- most objects in one frame: ${v.objectsMax}; tracking ids seen: ${v.tracked ? 'yes' : 'no'}`,
       `- the still: ${v.stillMs == null ? NOT : `${ms(v.stillMs)}, ${v.stillLabels ?? 0} labels, ${v.stillObjects ?? 0} objects`}`,
     );
+    if (v.names)
+      lines.push(
+        `- names: ${v.names}; objects with a specific name: ${v.specificShare == null ? NOT : `${Math.round(v.specificShare * 100)} %`}${v.names === 'words' ? `; naming a crop: median ${ms(v.namingMedianMs)}` : ''}`,
+      );
   } else
     lines.push(
       `- ML Kit stream: ${NOT} (${capture.image ? 'Objects was off in the camera' : 'no photo was kept'})`,

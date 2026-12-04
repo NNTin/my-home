@@ -3,6 +3,7 @@ package xyz.nntin.myhome.camera
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
@@ -105,6 +106,20 @@ class VisionFramesTest {
         val labels = sent.getJSONObject(0).getJSONArray("labels")
         assertEquals(3, labels.length())
         assertEquals(VisionFrames.MAX_LABEL_CHARS, labels.getJSONObject(0).getString("text").length)
+    }
+
+    @Test
+    fun wordsTravelBesideTheCoarseClassAndTheEventSaysWhichNames() {
+        val words = listOf(SeenLabel(92, "Chair", 0.91f))
+        val chair = Seen(4, intArrayOf(100, 200, 300, 400), listOf(SeenLabel(2, "Home good", 0.8f)), words)
+        val bare = Seen(5, intArrayOf(100, 200, 300, 400), emptyList())
+        val frame = SeenFrame(listOf(chair, bare), 480, 640, 0, Names.WORDS)
+        val event = eventOf(VisionFrames(input.getString("operationId")), frame, 10)!!
+        assertEquals("words", event.getString("names"))
+        val first = event.getJSONArray("objects").getJSONObject(0)
+        assertEquals("Chair", first.getJSONArray("words").getJSONObject(0).getString("text"))
+        assertEquals("Home good", first.getJSONArray("labels").getJSONObject(0).getString("text"))
+        assertFalse(event.getJSONArray("objects").getJSONObject(1).has("words"))
     }
 
     @Test

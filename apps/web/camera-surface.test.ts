@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { SurfaceCapabilities, VisionFrameEvent } from '@my-home/shared/android';
 import { describe, expect, it } from 'vitest';
+import { surfaceNames } from './camera-surface-plugin';
 
 interface Dom {
   window: Window & typeof globalThis & { eval(source: string): unknown };
@@ -15,6 +16,7 @@ const read = (name: string) =>
   readFileSync(new URL(`./camera-surface/${name}`, import.meta.url), 'utf8');
 const page = read('index.html').replace(/<script[^>]*><\/script>/g, '');
 const script = read('surface.js');
+const namesScript = surfaceNames();
 const fixture = VisionFrameEvent.parse(
   (
     JSON.parse(
@@ -34,7 +36,7 @@ interface Sent {
   params: unknown;
 }
 
-function surface() {
+function surface({ names = true } = {}) {
   const dom = new JSDOM(page, { runScripts: 'outside-only' });
   const window = dom.window;
   const timers: { run: () => void; ms: number; cleared: boolean }[] = [];
@@ -44,6 +46,7 @@ function surface() {
       if (timers[id - 1]) timers[id - 1]!.cleared = true;
     },
   });
+  if (names) window.eval(namesScript);
   window.eval(script);
   const sent: Sent[] = [];
   const port = {
@@ -198,3 +201,92 @@ describe('the outlines of the camera surface', () => {
     expect(s.outlines()).toHaveLength(0);
   });
 });
+
+describe('the names of the outlines', () => {
+  const chair = { index: 92, text: 'Chair', confidence: 0.91 };
+  const person = { index: 66, text: 'Person', confidence: 0.95 };
+  const frame = (names: string, object: Record<string, unknown>) => ({
+    ...fixture,
+    sequence: 1,
+    names,
+    objects: [{ ...fixture.objects[0]!, ...object }],
+  });
+  const running = async (capabilities: Record<string, unknown> = {}, options = {}) => {
+    const s = surface(options);
+    await s.answer('camera.capabilities', { ...capable(true), names: 'coarse', ...capabilities });
+    await s.answer('vision.stream.start');
+    return s;
+  };
+  const shown = (s: Awaited<ReturnType<typeof running>>) => s.outlines()[0]?.textContent ?? null;
+
+  it('offers the Names choice, starting where the app remembers it', async () => {
+    const s = await running({ names: 'words' });
+    const button = s.doc.getElementById('names')!;
+    expect(button.hasAttribute('hidden')).toBe(false);
+    expect(button.textContent).toBe('Names: words');
+    fireClick(s.doc, button);
+    expect(s.methods().at(-1)).toBe('vision.names');
+    await s.answer('vision.names');
+    expect(button.textContent).toBe('Names: classifier');
+  });
+
+  it('has no Names choice without the tables or without an app that knows it', async () => {
+    expect(
+      (await running({}, { names: false })).doc.getElementById('names')!.hasAttribute('hidden'),
+    ).toBe(true);
+    const old = surface();
+    await old.answer('camera.capabilities', capable(true));
+    expect(old.doc.getElementById('names')!.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('shows the crop’s word in Words, and the coarse class when it has none', async () => {
+    const s = await running();
+    s.event('vision.frame', frame('words', { words: [chair] }));
+    expect(shown(s)).toBe('Chair');
+    s.event('vision.frame', { ...frame('words', {}), sequence: 2 });
+    expect(shown(s)).toBe('Home good');
+  });
+
+  it('shows a class of the classifier, and no name for one of a category that is off', async () => {
+    const s = await running();
+    const table = 'Kitchen & dining room table';
+    const index = JSON.parse(
+      namesScript.slice(namesScript.indexOf('{'), namesScript.lastIndexOf(';')),
+    ).classifier.findIndex(([name]: [string]) => name === table);
+    s.event(
+      'vision.frame',
+      frame('classifier', { labels: [{ index, text: table, confidence: 0.8 }] }),
+    );
+    expect(shown(s)).toBe(table);
+    const someone = { index: 84, text: 'Person', confidence: 0.9 };
+    s.event('vision.frame', { ...frame('classifier', { labels: [someone] }), sequence: 2 });
+    expect(s.outlines()).toHaveLength(1);
+    expect(shown(s)).toBe('');
+  });
+
+  it('follows the categories the page sent, and the confidence floor', async () => {
+    const off = await running();
+    off.event('vision.frame', frame('words', { words: [person] }));
+    expect(shown(off)).toBe('Home good');
+    const on = await running({ show: ['people'] });
+    on.event('vision.frame', frame('words', { words: [person, chair] }));
+    expect(shown(on)).toBe('Person');
+    on.event('vision.frame', {
+      ...frame('words', { words: [{ ...chair, confidence: 0.4 }] }),
+      sequence: 2,
+    });
+    expect(shown(on)).toBe('Home good');
+  });
+
+  it('shows no name the model did not give at that index', async () => {
+    const s = await running();
+    s.event('vision.frame', frame('words', { words: [{ ...chair, index: 93 }] }));
+    expect(shown(s)).toBe('Home good');
+  });
+});
+
+function fireClick(doc: Document, element: Element) {
+  element.dispatchEvent(
+    new (doc.defaultView as Window & typeof globalThis).Event('click', { bubbles: true }),
+  );
+}

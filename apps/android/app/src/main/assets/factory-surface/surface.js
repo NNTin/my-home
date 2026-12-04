@@ -4,6 +4,8 @@
   var PROTOCOL = 1;
   var STALE_MS = 500;
   var MAX_OBJECTS = 5;
+  var NAMES = ['coarse', 'words', 'classifier'];
+  var SPECIFIC = 0.5;
   var state = {
     port: null,
     next: 1,
@@ -12,6 +14,8 @@
     objects: false,
     sequence: 0,
     timer: 0,
+    names: 'coarse',
+    show: { furniture: true, animals: true, people: false, other: true },
   };
   var el = function (id) {
     return document.getElementById(id);
@@ -62,7 +66,32 @@
     el('outlines').replaceChildren();
   }
 
-  function outline(object) {
+  function allowed(table, labels) {
+    if (!table || !Array.isArray(labels)) return '';
+    var best = '';
+    var most = -1;
+    labels.forEach(function (label) {
+      var known = label && table[label.index];
+      if (!known || known[0] !== label.text || !state.show[known[1]]) return;
+      if (typeof label.confidence !== 'number' || label.confidence < SPECIFIC) return;
+      if (label.confidence > most) {
+        most = label.confidence;
+        best = label.text;
+      }
+    });
+    return best;
+  }
+
+  function nameOf(object, names) {
+    var first = Array.isArray(object.labels) && object.labels[0];
+    var coarse = first && typeof first.text === 'string' ? first.text : '';
+    var tables = window.SurfaceNames;
+    if (names === 'words') return allowed(tables && tables.words, object.words) || coarse;
+    if (names === 'classifier') return allowed(tables && tables.classifier, object.labels);
+    return coarse;
+  }
+
+  function outline(object, names) {
     var box = object && object.box;
     if (!Array.isArray(box) || box.length !== 4 || !box.every(fraction)) return null;
     if (box[2] <= box[0] || box[3] <= box[1]) return null;
@@ -72,10 +101,10 @@
     mark.style.top = box[1] * 100 + '%';
     mark.style.width = (box[2] - box[0]) * 100 + '%';
     mark.style.height = (box[3] - box[1]) * 100 + '%';
-    var label = Array.isArray(object.labels) && object.labels[0];
-    if (label && typeof label.text === 'string') {
+    var text = nameOf(object, names);
+    if (text) {
       var name = document.createElement('span');
-      name.textContent = label.text.slice(0, 64);
+      name.textContent = text.slice(0, 64);
       mark.appendChild(name);
     }
     return mark;
@@ -87,7 +116,13 @@
     if (typeof data.ageMs !== 'number' || data.ageMs < 0 || data.ageMs >= STALE_MS) return;
     state.sequence = data.sequence;
     clear();
-    var marks = data.objects.slice(0, MAX_OBJECTS).map(outline).filter(Boolean);
+    var names = NAMES.indexOf(data.names) >= 0 ? data.names : 'coarse';
+    var marks = data.objects
+      .slice(0, MAX_OBJECTS)
+      .map(function (object) {
+        return outline(object, names);
+      })
+      .filter(Boolean);
     el('outlines').replaceChildren.apply(el('outlines'), marks);
     state.timer = window.setTimeout(clear, STALE_MS - data.ageMs);
   }
@@ -140,6 +175,23 @@
     );
   }
 
+  function named(names) {
+    state.names = names;
+    el('names').textContent = 'Names: ' + names;
+  }
+
+  function nextNames() {
+    var next = NAMES[(NAMES.indexOf(state.names) + 1) % NAMES.length];
+    call('vision.names', { names: next }).then(
+      function () {
+        named(next);
+      },
+      function (error) {
+        say('Names did not change: ' + error.message);
+      },
+    );
+  }
+
   function ready(capabilities) {
     el('shutter').removeAttribute('disabled');
     if (capabilities.zoom) el('zoom').removeAttribute('hidden');
@@ -148,6 +200,16 @@
     show('ready');
     if (capabilities.stream !== true) return vision('unavailable');
     el('objects').removeAttribute('hidden');
+    if (Array.isArray(capabilities.show)) {
+      state.show = {};
+      capabilities.show.forEach(function (category) {
+        state.show[category] = true;
+      });
+    }
+    if (NAMES.indexOf(capabilities.names) >= 0 && window.SurfaceNames) {
+      named(capabilities.names);
+      el('names').removeAttribute('hidden');
+    }
     if (capabilities.objects === true) objects(true);
     else vision('off');
   }
@@ -202,6 +264,7 @@
   el('torch').addEventListener('change', function (event) {
     call('camera.torch', { on: Boolean(event.target.checked) }).catch(function () {});
   });
+  el('names').addEventListener('click', nextNames);
   el('objects').addEventListener('change', function (event) {
     objects(Boolean(event.target.checked));
   });

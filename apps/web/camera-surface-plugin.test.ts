@@ -24,6 +24,7 @@ describe('the camera surface bundle', () => {
     expect(manifest.surfaceProtocol).toBe(SURFACE_PROTOCOL);
     expect(manifest.files.map((file) => file.name)).toEqual([
       'index.html',
+      'names.js',
       'sakuga.js',
       'surface.css',
       'surface.js',

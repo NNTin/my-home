@@ -3,3 +3,4 @@ build/
 local.properties
 .kotlin/
 distribution/release-set/
+app/src/main/assets/classifier/

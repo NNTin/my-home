@@ -37,6 +37,7 @@ import androidx.webkit.WebMessagePortCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONArray
 import org.json.JSONObject
 import xyz.nntin.myhome.Services
 import xyz.nntin.myhome.bridge.AppHost
@@ -55,7 +56,7 @@ class CameraActivity :
     private lateinit var preview: PreviewView
     private lateinit var surface: WebView
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
-    private val meter = VisionMeter { frame -> runOnUiThread { shown(frame) } }
+    private val meter = VisionMeter(worker) { frame -> runOnUiThread { shown(frame) } }
     private lateinit var prefs: DevicePreferences
     private var provider: ProcessCameraProvider? = null
     private var analysis: ImageAnalysis? = null
@@ -99,6 +100,7 @@ class CameraActivity :
         }
         frames = VisionFrames(id)
         prefs = DevicePreferences(this)
+        meter.use(prefs.names)
         val power = getSystemService(PowerManager::class.java)
         saver = power?.isPowerSaveMode == true
         if (power != null) {
@@ -179,6 +181,11 @@ class CameraActivity :
         announce("running", null)
     }
 
+    override fun names(mode: String) {
+        prefs.names = mode
+        meter.use(mode)
+    }
+
     override fun streamStop() {
         halt()
         prefs.objects = false
@@ -188,6 +195,7 @@ class CameraActivity :
     private fun capabilitiesOf(bound: Camera): JSONObject {
         val has = JSONObject().put("zoom", true).put("torch", bound.cameraInfo.hasFlashUnit())
         if (stream) has.put("stream", true).put("objects", prefs.objects && !saver)
+        if (stream) has.put("names", prefs.names).put("show", JSONArray(prefs.show))
         return has
     }
 

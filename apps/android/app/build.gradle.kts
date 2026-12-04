@@ -88,6 +88,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.mlkit.detection)
+    implementation(libs.mlkit.customdetection)
     implementation(libs.mlkit.labeling)
     testImplementation(libs.json)
     testImplementation(libs.junit)

@@ -13,8 +13,22 @@ class DevicePreferences(
             stored.edit().putBoolean(OBJECTS, value).apply()
         }
 
+    var names: String
+        get() = stored.getString(NAMES, Names.COARSE)?.takeIf { it in Names.ALL } ?: Names.COARSE
+        set(value) {
+            stored.edit().putString(NAMES, value).apply()
+        }
+
+    var show: List<String>
+        get() = Categories.parse(stored.getString(SHOW, null)) ?: Categories.DEFAULT
+        set(value) {
+            stored.edit().putString(SHOW, value.joinToString(",")).apply()
+        }
+
     companion object {
         private const val NAME = "device"
         private const val OBJECTS = "objects"
+        private const val NAMES = "names"
+        private const val SHOW = "show"
     }
 }
