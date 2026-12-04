@@ -122,3 +122,14 @@
   box-shadow: 0 0 0 2px var(--sk-ink);
   pointer-events: none;
 }
+.android-measure .android-measure-alert {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 3px solid var(--sk-ink);
+  border-radius: var(--sk-r, 15px);
+  background: var(--sk-ink);
+  color: var(--sk-card);
+  font:
+    800 17px/1.35 system-ui,
+    sans-serif;
+}

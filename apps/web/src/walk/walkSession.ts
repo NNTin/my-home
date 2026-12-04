@@ -81,6 +81,45 @@ export function loadWalkSession(homeId: string, now = Date.now()): WalkSession |
 export function saveWalkSession(session: Omit<WalkSession, 'savedAt'> | undefined): void {
   storedIfPossible(() => {
     if (!session) storage()?.removeItem(WALK_SESSION_KEY);
-    else storage()?.setItem(WALK_SESSION_KEY, JSON.stringify({ ...session, savedAt: Date.now() }));
+    else {
+      const savedAt = Date.now();
+      storage()?.setItem(WALK_SESSION_KEY, JSON.stringify({ ...session, savedAt }));
+      storage()?.setItem(
+        LOCATE_START_KEY,
+        JSON.stringify({ homeId: session.homeId, figure: session.figure, savedAt }),
+      );
+    }
   });
+}
+
+export const LOCATE_START_KEY = 'my-home.locate.start';
+
+export interface LocateStart {
+  homeId: string;
+  figure: Figure;
+  savedAt: number;
+}
+
+export function loadLocateStart(now = Date.now()): LocateStart | undefined {
+  let value: Partial<LocateStart> | null;
+  try {
+    value = JSON.parse(
+      storage()?.getItem(LOCATE_START_KEY) ?? 'null',
+    ) as Partial<LocateStart> | null;
+  } catch {
+    return undefined;
+  }
+  if (
+    !value ||
+    typeof value.homeId !== 'string' ||
+    !isFigure(value.figure) ||
+    typeof value.savedAt !== 'number' ||
+    now - value.savedAt > WALK_SESSION_MAX_AGE_MS
+  )
+    return undefined;
+  return { homeId: value.homeId, figure: value.figure, savedAt: value.savedAt };
+}
+
+export function clearLocateStart(): void {
+  storedIfPossible(() => storage()?.removeItem(LOCATE_START_KEY));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { locateLines, type LocateResult } from './locate-report';
+import { headline, locateLines, type LocateResult } from './locate-report';
 
 const none = { median: null, p95: null };
 
@@ -16,9 +16,37 @@ const result = (overrides: Partial<LocateResult> = {}): LocateResult => ({
     pauseResume: true,
   },
   planeDetection: false,
-  start: { inside: true },
+  start: { inside: true, ageS: 240 },
   map: { segments: 120, known: 80, buildMs: 14.2 },
-  fix: { attempts: 1, ms: 5200, points: 400, share: 0.74, margin: 0.31, moveCm: 38, turnDeg: 7.5 },
+  fix: {
+    attempts: 2,
+    ms: 9800,
+    points: 400,
+    share: 0.74,
+    margin: 0.31,
+    moveCm: 38,
+    turnDeg: 7.5,
+    tries: [
+      {
+        points: 380,
+        share: 0.41,
+        margin: 0.02,
+        offsetCm: 64,
+        turnDeg: 12,
+        ms: 4900,
+        outcome: 'low matching',
+      },
+      {
+        points: 400,
+        share: 0.74,
+        margin: 0.31,
+        offsetCm: 38,
+        turnDeg: 7.5,
+        ms: 4900,
+        outcome: 'accepted',
+      },
+    ],
+  },
   checks: {
     count: 12,
     accepted: 10,
@@ -59,6 +87,9 @@ describe('the Locate report', () => {
     expect(text).toContain('checks: 12, accepted 10, rejected: low matching 2');
     expect(text).toContain('with the checks 7.0 cm median, 12.0 cm p95');
     expect(text).toContain('walked 23.4 m through 3 rooms or areas');
+    expect(text).toContain('start from walk mode: inside, on a level, 4 min old');
+    expect(text).toContain('| 1 | 380 | 41 % | 2 % | 64.0 cm, 12.0 ° | 4900 ms | low matching |');
+    expect(text).toContain('| 2 | 400 | 74 % | 31 % | 38.0 cm, 7.5 ° | 4900 ms | accepted |');
     expect(text).toContain('#### Locate session 2\n\n- failed before AR: no walk-mode start');
   });
 
@@ -74,6 +105,7 @@ describe('the Locate report', () => {
           margin: 0.04,
           moveCm: null,
           turnDeg: null,
+          tries: [],
         },
         checks: {
           count: 0,
@@ -90,5 +122,16 @@ describe('the Locate report', () => {
     expect(
       locateLines([result({ supported: false, error: 'NotSupportedError' })]).join('\n'),
     ).toContain('AR with CPU-optimised depth is not available here');
+  });
+
+  it('puts a failure in a headline above the report', () => {
+    expect(headline({ failed: 'no walk-mode start' })).toBe(
+      'Locate failed before AR: no walk-mode start',
+    );
+    expect(headline(result({ fix: { ...result().fix, share: null } }))).toBe(
+      'Locate found no first fix after 2 attempts (see the attempts in the report)',
+    );
+    expect(headline(result())).toBeUndefined();
+    expect(headline(undefined)).toBeUndefined();
   });
 });

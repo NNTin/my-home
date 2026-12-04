@@ -939,6 +939,64 @@ before and after corrections, on a walk through at least two rooms and outside. 
 (raw or smooth) the session was granted. The gates and the results go
 into this section after the owner's run.
 
+**The first run (2026-12-04).** AR ran well on the S23 (58 s, 32 ms a frame median, depth granted
+as CPU-optimised **smooth** depth, not raw), but no first fix came, from starts in the kitchen, the
+corridor and the living room: 400 wall points each time, without a pose matching 60 % of them.
+The run recorded neither the attempts nor their matching share; the page now records every attempt.
+The owner judged the rooms too cluttered and the model not yet accurate enough. That is a
+circle: automatic locating trusts the model's walls, and AR is wanted precisely to find where the
+model is wrong.
+
+#### Re-evaluating locating
+
+The owner chose option 2 (Decision, below). The model is a close sketch of the home, not yet exact, and the
+rooms hold furniture and clutter in front of the walls. Ways forward:
+
+1. **Align by hand, then compare.** The user taps a known floor corner and a second point along one
+   of its walls, which gives `T_XH` directly (the rigid transform above, from two points and
+   gravity). It needs no accurate model and no wall points: the user chooses features they know.
+   AR then shows the model over the real room, and every gap between a model wall and the real
+   one is a thing to fix in the model, measured in place. Drift is corrected by aligning again on
+   another corner. This brings back § 8's manual alignment, which the owner had ruled out as a
+   fallback; here it is the way in, while the model is a sketch.
+2. **A tolerant match.** Keep the automatic fix, loosened for clutter and an inexact model: points
+   count as matching within 15 cm instead of 5 cm; only the half of the points nearest to a wall
+   is scored (a trimmed match), so clutter in front of the walls drops out; only walls at least
+   1 m long are in the map; a full turn is collected before searching; the window grows to ±2 m;
+   and the acceptance falls to about 35 % with a clear margin. Each loosening makes a wrong fix
+   more likely in a symmetric or sparse room, and none of them repairs a wall the model has in
+   the wrong place: they hide it.
+3. **Both.** Align by hand to start (option 1). Once the model has been corrected near where the
+   user walks, tolerant checks (option 2) catch the drift, and later automatic starts become
+   possible again.
+4. **Wait for a better model.** Improve the model from photos first and run the present matching
+   again. AR does not help with that improvement.
+
+**Decision (owner, 2026-12-04): option 2, a tolerant match; no alignment by hand.** Locating
+stays automatic. The measure page builds the tolerant match next and measures it on the S23 before
+the AR view uses it:
+
+- **Scoring that forgives:** a point counts fully within 15 cm of a model wall and partly up to
+  30 cm, instead of all or nothing at 5 cm, so a wall the model has a little off still pulls the
+  pose to it.
+- **Clutter left out:** points farther than 30 cm from every model wall at a pose add nothing and
+  take nothing; the score is still divided by all the points, so a pose cannot win by explaining
+  fewer of them.
+- **Only long walls:** wall faces shorter than 1 m leave the map; door reveals and short returns
+  are where a sketch is least exact.
+- **A full turn:** the first fix collects points until the user has turned through about 300° (or
+  for 12 s), so walls on every side constrain the pose.
+- **A wider window, searched coarse to fine:** ±2 m and ±30° in 10 cm and 2° steps, then 5 cm and
+  1° around the best few poses, spread over frames as before.
+- **Acceptance:** about 35 % with a clear margin over the next distinct pose; checks use the same
+  scoring in their small window.
+- **Both scores in the report:** each attempt records the strict share (5 cm) beside the tolerant
+  one, so the run shows what the loosening bought.
+
+The risks stay as written in option 2: in a symmetric or sparse room a wrong pose can win, and
+the tolerant match places the model where it fits best, not where a wrong wall is. The margin
+and the "I am here" taps are what tell.
+
 #### The AR view: walking and placing
 
 AR starts from walk mode and, once located, is one view with two uses:
