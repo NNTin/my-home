@@ -438,10 +438,11 @@ Chrome; the app is asked only for its thermal status.
   under 0.3 of the hand's size, open again above 0.45) grabs the cube the ray through the pinch
   hits; the cube slides on the floor while the pinch holds and stays where the hand opens.
 - **The scripted run** (Start run): hold the open hand still for 5 seconds, pinch and open 10 times,
-  then move the lit cube onto its ring 10 times. Each run starts with the cubes at home, and a
-  pinch grabs nothing while the hand is held still or pinching. The delegate (GPU or CPU) and the cadence (every
-  frame or every second frame) switch between runs, and Hands turns the analysis off to time AR
-  without it. The session ends with End AR or after 8 minutes.
+  then move the lit cube onto its ring 10 times. Each run starts with the cubes at home, and a pinch
+  grabs nothing while the hand is held still or pinching. The delegate (GPU or CPU) and the cadence
+  (every frame or every second frame) switch between runs, starting at GPU, every second frame (the
+  defaults the design chose for the S23; CPU switches to every frame), and Hands turns the analysis
+  off to time AR without it. The session ends with End AR or after 8 minutes.
 - **7. Depth** is the same session with `depth-sensing` requested (CPU-optimised first), and reads
   the depth at the wrist and the index tip on every analysed frame.
 - **The report** gives per delegate and cadence the AR frame time, the readback and inference time

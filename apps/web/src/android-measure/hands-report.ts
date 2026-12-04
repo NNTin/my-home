@@ -4,6 +4,12 @@ export type Cadence = 'every' | 'second';
 export const DELEGATES: readonly Delegate[] = ['GPU', 'CPU'];
 export const CADENCES: readonly Cadence[] = ['every', 'second'];
 
+export const DEFAULT_DELEGATE: Delegate = 'GPU';
+export const DEFAULT_CADENCE: Cadence = 'second';
+
+export const cadenceFor = (delegate: Delegate): Cadence =>
+  delegate === 'CPU' ? 'every' : DEFAULT_CADENCE;
+
 export const comboName = (delegate: Delegate, cadence: Cadence) =>
   `${delegate}, ${cadence === 'every' ? 'every frame' : 'every second frame'}`;
 
