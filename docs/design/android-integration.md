@@ -1189,9 +1189,16 @@ Three ways to better names, judged against that table, the stream's budget and Â
 
 **Decision: measure A and B side by side on the S23, then choose.** One APK carries both, and the
 camera surface gets a **Names** choice beside the Objects toggle: Coarse (today's five classes),
-Words (A) or Classifier (B). It starts at Coarse and is remembered like Objects. The default
-changes only after the owner's run on fixed scenes (living room, kitchen, bathroom, hall), recorded
-here with its numbers; the losing path is then removed.
+Words (A) or Classifier (B), remembered like Objects. The default was to change only after the
+owner's run on fixed scenes (living room, kitchen, bathroom, hall), and the losing path was to be
+removed.
+
+**Outcome (4 December 2026, release 0.7.0 on the S23).** The owner ran the comparison and reported
+that all three work; the run's record carries no per-photo Names figures and the owner stated no
+preference. Under the rule to decide with defaults, **Classifier is the default**: it is the only
+choice that gives the specific names asked for (tables, wardrobes, appliances), and nothing on
+record contradicts it. Coarse and Words stay selectable instead of being removed, so a later run
+can still compare them; a phone keeps the Names it was last set to.
 
 - **A in detail.** A tracked object's crop (its box padded by a tenth, at least 64 px a side, from
   the analysis frame already in memory) is labelled when its tracking ID is first seen and then at
@@ -1228,7 +1235,7 @@ here with its numbers; the losing path is then removed.
   animal and the device); both count as other.
 - **Unchanged.** Inference stays on the phone in the app's process without a network permission;
   crops exist in memory for one call and are never written or sent; the thermal and battery-saver
-  rules apply to every Names choice; the default stays Coarse until the run says otherwise.
+  rules apply to every Names choice.
 
 #### Performance and battery on the S23
 
