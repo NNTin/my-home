@@ -3,10 +3,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   COMPONENT_END,
+  elementSource,
+  ELEMENT_MODULE,
   HUD_ELEMENTS,
   hudSource,
+  LAZY_ELEMENTS,
   packageRoot,
   stripCore,
+  sakuga,
   stripFrames,
   withSakugaScripts,
 } from './sakuga-plugin';
@@ -85,6 +89,48 @@ describe('sakuga-hud', () => {
       /canvas\.back\{[^}]*pointer-events:none/,
     );
     page.close();
+  });
+});
+
+describe('the lazy elements', () => {
+  it('stay out of sakuga-hud and run on the core the page already has', () => {
+    const hud = hudSource();
+    const { window: page } = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+    });
+    page.matchMedia = (query: string) =>
+      ({ matches: false, media: query, addEventListener() {} }) as unknown as MediaQueryList;
+    page.eval(readFileSync(path.join(root, 'progress/progress.js'), 'utf8'));
+    for (const name of LAZY_ELEMENTS) {
+      expect(HUD_ELEMENTS as readonly string[]).not.toContain(name);
+      expect(hud).not.toContain(`fx.define('sakuga-${name}'`);
+      const source = elementSource(name);
+      expect(source).not.toContain(CORE_LINE);
+      expect(source.trimEnd().endsWith(COMPONENT_END)).toBe(true);
+      page.eval(source);
+      expect(page.customElements.get(`sakuga-${name}`), name).toBeDefined();
+    }
+    page.close();
+  });
+
+  it('answer their virtual module with the address of their script', () => {
+    const plugin = sakuga() as unknown as {
+      configResolved(config: { base: string; command: string }): void;
+      resolveId(id: string): string | undefined;
+      load(this: unknown, id: string): string | undefined;
+    };
+    plugin.configResolved({ base: '/', command: 'serve' });
+    const id = plugin.resolveId(`${ELEMENT_MODULE}colour-wheel`)!;
+    expect(plugin.load.call({}, id)).toBe('export const url = "/@my-home/sakuga-colour-wheel.js";');
+    expect(plugin.load.call({}, plugin.resolveId(`${ELEMENT_MODULE}nothing`)!)).toBeUndefined();
+    const emitted: { fileName: string; source: string }[] = [];
+    plugin.configResolved({ base: '/', command: 'build' });
+    const built = plugin.load.call({ emitFile: (file: never) => emitted.push(file) }, id);
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]!.fileName).toMatch(/^assets\/sakuga-colour-wheel-[0-9a-f]{8}\.js$/);
+    expect(emitted[0]!.source).toBe(elementSource('colour-wheel'));
+    expect(built).toBe(`export const url = "/${emitted[0]!.fileName}";`);
   });
 });
 

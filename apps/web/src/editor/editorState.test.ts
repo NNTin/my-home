@@ -50,6 +50,26 @@ describe('editorReducer', () => {
     expect(cancelled.history.past).toHaveLength(1);
   });
 
+  it('names a held change by what it changed: a light colour picked on the wheel', () => {
+    const placed = run([{ type: 'edit', label: 'Place', items: [a] }]);
+    const tint = (hex: string): EditorAction => ({
+      type: 'dragMove',
+      item: { ...a, params: { lightColor: hex } },
+    });
+    const picked = run(
+      [
+        { type: 'dragStart', id: 'a' },
+        tint('#00ff00'),
+        tint('#06f6ad'),
+        { type: 'dragEnd', label: 'Light colour' },
+      ],
+      placed,
+    );
+    expect(picked.items[0]?.params).toEqual({ lightColor: '#06f6ad' });
+    expect(picked.history.past.map((c) => c.label)).toEqual(['Place', 'Light colour']);
+    expect(run([{ type: 'undo' }], picked).items).toEqual([a]);
+  });
+
   it('does not count a cancelled press that moved nothing as a change', () => {
     const placed = run([{ type: 'edit', label: 'Place', items: [a] }]);
     const held = run([{ type: 'dragStart', id: 'a' }, { type: 'dragCancel' }], placed);

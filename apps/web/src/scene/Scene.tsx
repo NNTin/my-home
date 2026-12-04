@@ -10,9 +10,7 @@ import type { FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
 import type { SceneTime } from '../lighting/sceneTime';
 import type { Backdrop, RigView } from '../lighting/rig';
 import { hudMeasureRequested } from '../routing/hudMeasureRequested';
-import { PerfReadout } from '../quality/PerfReadout';
 import { usePerfShown } from '../quality/perfSwitch';
-import { perfView } from '../quality/perfReport';
 import type { Quality } from '../quality/setting';
 import { PHONE_DPR } from './Frame';
 import type { FurnitureHandlers, FurnitureView } from './FurnitureLayer';
@@ -80,6 +78,9 @@ export {
 
 const beautifulChunk = () => import('../beautiful/render-beautiful');
 
+const PerfReadout = lazy(async () => ({
+  default: (await import('../panels/panels')).PerfReadout,
+}));
 const HudMeasureRig = lazy(async () => ({
   default: (await import('../hud-measure/hud-measure')).MeasureRig,
 }));
@@ -214,18 +215,18 @@ export function Scene({
         </Suspense>
       )}
       {perfShown && (
-        <PerfReadout
-          governor={governor}
-          phone={touch}
-          view={() =>
-            perfView({
+        <Suspense fallback={null}>
+          <PerfReadout
+            governor={governor}
+            phone={touch}
+            source={() => ({
               levels: scene.levels,
               maxLevelIndex: visibility?.maxLevelIndex ?? roofIndex(scene),
               ...(walk && { walk: { view: walk.view, levelId: walk.figure.current.levelId } }),
               viewpoint: viewpoint !== undefined,
-            })
-          }
-        />
+            })}
+          />
+        </Suspense>
       )}
     </>
   );

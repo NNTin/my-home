@@ -228,7 +228,7 @@ badge is the number of the caller's active connections, grey when none was used 
 off the status answers `enabled: false` (an answer, not an error: nothing shows in the console) and the
 button is not there.
 
-It opens a `sakuga-panel` over the viewer, in a modal `<dialog>` (`apps/web/src/overlay/ConnectAiPanel.tsx`): the
+It opens a `sakuga-panel` over the viewer, in a modal `<dialog>` (`apps/web/src/panels/ConnectAiPanel.tsx`): the
 scene, the camera and the selection stay as they are, the address does not change, and the viewer's shortcuts
 wait while it is open. Close and Escape close it and give the focus back to Tools. Its content is
 `ConnectContent` of the lazy chunk `ConnectPage` (`apps/web/src/connect-page`), loaded when the panel opens. The

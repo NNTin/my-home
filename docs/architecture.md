@@ -29,7 +29,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 8     | `placements`, `editMode`, `quality`, `compass`, `measure`                                  |                                                                                                                                                              |
 | 9     | `photos`                                                                                   |                                                                                                                                                              |
 | 10    | `walk`, `photos-panel`                                                                     | the photos panel (lazy)                                                                                                                                      |
-| 11    | `overlay`, `capture`, `android-app`                                                        | the viewer's HUD, the photo capture (lazy), the Android entry of Tools (lazy)                                                                                |
+| 11    | `overlay`, `capture`, `android-app`, `colour-wheel`, `panels`                              | the viewer's HUD, the photo capture (lazy), the Android entry of Tools (lazy), the colour wheel of RGB lights (lazy), the panels opened on demand (lazy)     |
 | 12    | `scene`                                                                                    | composes the 3D view                                                                                                                                         |
 | 13    | `views`                                                                                    | the named views (lazy)                                                                                                                                       |
 | 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`, `mcp-app`, `android-measure` | lazy pages and render mode; the MCP App's viewer, a page of its own; the Android measurement page                                                            |
@@ -74,23 +74,25 @@ no `package.json`, and no import to or from a package of this repository.
 These modules are loaded with `import()`, and each is the entry of a chunk of its own (`docs/views.md`,
 `docs/render-mode.md`, `docs/catalog.md`, `docs/hud.md`):
 
-| Entry                                   | Loaded by                               |
-| --------------------------------------- | --------------------------------------- |
-| `beautiful/render-beautiful`            | `scene/Frame.tsx`                       |
-| `views/render-views`                    | `Viewer.tsx`                            |
-| `photos-panel/PhotosPanel`              | `Viewer.tsx`                            |
-| `capture/capture`                       | `walk/WalkHud.tsx`                      |
-| `android-app/AndroidApp`                | `overlay/ToolsMenu.tsx`                 |
-| `render-mode/render-path`               | `views/RenderMode.tsx`                  |
-| `render-mode/render-denoise`            | `render-mode/tracer.ts`                 |
-| `catalog-page/CatalogPage`              | `App.tsx`                               |
-| `hud-measure/hud-measure`               | `scene/Scene.tsx`                       |
-| `piece-page/PiecePage`                  | `App.tsx`                               |
-| `connect-page/ConnectPage`              | `App.tsx`, `overlay/ConnectAiPanel.tsx` |
-| `mcp-app/main`                          | `mcp-app.html`                          |
-| `android-measure/android-measure`       | `App.tsx`                               |
-| `android-measure/hands/android-hands`   | `android-measure/android-measure.tsx`   |
-| `android-measure/locate/android-locate` | `android-measure/android-measure.tsx`   |
+| Entry                                   | Loaded by                                                 |
+| --------------------------------------- | --------------------------------------------------------- |
+| `beautiful/render-beautiful`            | `scene/Frame.tsx`                                         |
+| `views/render-views`                    | `Viewer.tsx`                                              |
+| `photos-panel/PhotosPanel`              | `Viewer.tsx`                                              |
+| `capture/capture`                       | `walk/WalkHud.tsx`                                        |
+| `android-app/AndroidApp`                | `overlay/ToolsMenu.tsx`                                   |
+| `colour-wheel/colour-wheel`             | `overlay/FurniturePanel.tsx`, `piece-page/Playground.tsx` |
+| `panels/panels`                         | `Viewer.tsx`, `overlay/ToolsMenu.tsx`, `scene/Scene.tsx`  |
+| `render-mode/render-path`               | `views/RenderMode.tsx`                                    |
+| `render-mode/render-denoise`            | `render-mode/tracer.ts`                                   |
+| `catalog-page/CatalogPage`              | `App.tsx`                                                 |
+| `hud-measure/hud-measure`               | `scene/Scene.tsx`                                         |
+| `piece-page/PiecePage`                  | `App.tsx`                                                 |
+| `connect-page/ConnectPage`              | `App.tsx`, `panels/ConnectAiPanel.tsx`                    |
+| `mcp-app/main`                          | `mcp-app.html`                                            |
+| `android-measure/android-measure`       | `App.tsx`                                                 |
+| `android-measure/hands/android-hands`   | `android-measure/android-measure.tsx`                     |
+| `android-measure/locate/android-locate` | `android-measure/android-measure.tsx`                     |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.

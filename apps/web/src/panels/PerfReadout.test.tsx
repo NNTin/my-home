@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FrameGovernor } from './governor';
+import { FrameGovernor } from '../quality/governor';
 import { PerfReadout } from './PerfReadout';
 
 const clipboard = (value: unknown) =>
@@ -18,7 +18,7 @@ const show = () =>
   render(
     <div>
       <canvas width={800} height={600} />
-      <PerfReadout governor={governor} phone view={() => 'orbit, whole house with roof'} />
+      <PerfReadout governor={governor} phone source={() => ({ levels: [], maxLevelIndex: 0 })} />
     </div>,
   );
 

@@ -199,6 +199,25 @@ set, as one placement.
 - The geometry check takes each part of the set: the loose piece may not stand in a wall or in another piece,
   but the two parts of one set may stand over each other.
 
+### The colour of an RGB light
+
+A type whose light is RGB names its colour parameter in its catalogue metadata (`light: { rgb: 'lightColor' }`,
+[adding a type](adding-piece-type.md#an-rgb-light)); the hutch's and the low cabinet's LED strips are such lights.
+
+- In edit mode the Furniture panel of a selected RGB light shows its colour: a button with a swatch opens the
+  colour wheel (a hue ring around a saturation and brightness square, and a hex field). It loads with its own
+  lazy chunk the first time it opens.
+- A drag on the wheel colours the strip and its light live and is one step of the history ("Light colour") when
+  it ends; each key on the wheel's sliders and a hex confirmed with `Enter` (or by leaving the field) is a step
+  of its own. A hex that is not `#rgb` or `#rrggbb` is refused and changes nothing.
+- The colour is a parameter of the placement: saved with a `PATCH` like any other, kept by the seed's export,
+  shown on the strip (it glows in that colour) and in the light it casts.
+- The piece page's playground and per-use editor show the same wheel for that parameter; the preview there is
+  lit by the piece's own lights.
+- Keys: the hue slider turns by 1° (`Shift`: 10°, `PageUp`/`PageDown`: 15°); the square's slider moves
+  saturation with `←`/`→` and brightness with `↑`/`↓` (`Shift`: 10 %). With Effects off or reduced motion the wheel
+  works the same, without its reactions.
+
 ## Mounting: walls and ceilings
 
 A placement is fixed to the **floor**, a **wall** or the **ceiling** (`mounting`), at an `elevation`: the height of

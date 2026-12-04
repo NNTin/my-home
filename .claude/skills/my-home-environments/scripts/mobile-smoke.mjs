@@ -1792,6 +1792,7 @@ async function smoke(out, homeId) {
       { timeout: TIMEOUT.ANSWER },
     );
     const catalog = addPicker.locator('.catalog-item');
+    await catalog.first().waitFor({ timeout: TIMEOUT.REACTS });
     const solid = catalog.filter({ hasText: /wardrobe|desk|table/i });
     await ((await solid.count()) > 0 ? solid : catalog).first().tap();
     await toolbar.waitFor({ timeout: TIMEOUT.REACTS });

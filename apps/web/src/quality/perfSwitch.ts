@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createScope } from '../scope/scope';
-import { perfRequested } from './PerfReadout';
+
+export const perfRequested = () => new URLSearchParams(window.location.search).get('perf') === '1';
 
 const listeners = new Set<() => void>();
 

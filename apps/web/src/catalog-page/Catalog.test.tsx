@@ -71,7 +71,16 @@ describe('catalogSections', () => {
         'Living room',
         ['Corner sofa', 'Nesting coffee tables', 'Rug or mat', 'Sofa', 'TV lowboard'],
       ],
-      ['Work room', ['Desk']],
+      [
+        'Work room',
+        [
+          'Cube tower with inserts',
+          'Desk',
+          'Hutch with LED strip',
+          'Low cabinet with LED strip',
+          'Open cube tower',
+        ],
+      ],
     ]);
     expect(sections[2]!.groups.map((g) => [g.name, g.types.map((t) => t.id)])).toEqual([
       ['Heating', ['fixture.radiator']],

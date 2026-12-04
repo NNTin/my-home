@@ -1,4 +1,4 @@
-import { HomeModel, HomeSeed } from '@my-home/shared';
+import { catalog, HomeModel, HomeSeed } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import seedJson from '../../../../data/homes/home.seed.json';
@@ -253,15 +253,22 @@ describe('the lamps of "Our home"', () => {
   const homeRooms = lampRooms(scene);
   const emitters = sceneEmitters(views, homeRooms);
 
-  it('every light fixture emits, below its ceiling and no farther than its room', () => {
+  it('every light emits: a ceiling light below its ceiling, an RGB light above its floor, none past its room', () => {
     const emitting = new Set(views.filter((v) => (v.emitters ?? []).length > 0).map((v) => v.id));
-    const lights = items.filter((i) => i.typeId === 'fixture.downlight');
-    expect(lights.length).toBeGreaterThan(0);
+    const ceiling = items.filter((i) => i.typeId === 'fixture.downlight');
+    const rgb = items.filter((i) => catalog.get(i.typeId)?.light);
+    const lights = [...ceiling, ...rgb];
+    expect(ceiling.length).toBeGreaterThan(0);
+    expect(rgb.map((i) => i.typeId).sort()).toEqual([
+      'furniture.hutch',
+      'furniture.printer-cabinet',
+    ]);
     expect([...emitting].sort()).toEqual(lights.map((l) => l.id).sort());
     expect(emitters.map((e) => e.id).sort()).toEqual(lights.map((l) => l.id).sort());
     for (const e of emitters) {
       const view = views.find((v) => v.id === e.id)!;
-      expect(e.position[1]).toBeLessThan(view.position[1]);
+      if (ceiling.some((i) => i.id === e.id)) expect(e.position[1]).toBeLessThan(view.position[1]);
+      else expect(e.position[1]).toBeGreaterThan(view.position[1]);
       expect(e.roomId).toMatch(/^souterrain-/);
       expect(e.range).toBeGreaterThan(2);
       expect(e.range).toBeLessThanOrEqual(6);

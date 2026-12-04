@@ -122,7 +122,7 @@ describe('App', () => {
     expect(shown()?.roofPlanes).toEqual([]);
     expect(levelsOf()).toEqual(new Set(['souterrain', 'ground-floor', 'first-floor']));
     fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
-    expect(screen.getByText(/Add to First floor \(attic\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Add to First floor \(attic\)/)).toBeInTheDocument();
 
     fireEvent.click(openLevelPicker().getByLabelText('Roof'));
     expect(shown()?.roofPlanes).toHaveLength(2);
@@ -396,9 +396,13 @@ describe('App', () => {
     await tools();
     const menu = within(screen.getByRole('region', { name: 'Tools' }));
     expect(menu.getByRole('switch', { name: 'Effects' })).toBeChecked();
-    expect(menu.getByRole('group', { name: 'Gestures' })).toHaveTextContent('Wheel');
-    expect(menu.getByRole('group', { name: 'Keyboard shortcuts' })).toHaveTextContent('Shift+D');
-    expect(menu.getByRole('status')).toHaveTextContent(/saved|Loading/);
+    expect(await menu.findByRole('group', { name: 'Gestures' })).toHaveTextContent('Wheel');
+    expect(await menu.findByRole('group', { name: 'Keyboard shortcuts' })).toHaveTextContent(
+      'Shift+D',
+    );
+    expect(menu.getAllByRole('status').map((status) => status.textContent)).toContainEqual(
+      expect.stringMatching(/saved|Loading/),
+    );
     const perf = menu.getByRole('switch', { name: 'Performance readout' });
     expect(perf).not.toBeChecked();
     fireEvent.click(perf);
@@ -478,7 +482,9 @@ describe('App', () => {
     const key = (k: string, init: KeyboardEventInit = {}) =>
       fireEvent.keyDown(window, { key: k, ...init });
     key('?', { shiftKey: true });
-    expect(screen.getByRole('group', { name: 'Keyboard shortcuts' })).toHaveAttribute('open');
+    expect(await screen.findByRole('group', { name: 'Keyboard shortcuts' })).toHaveAttribute(
+      'open',
+    );
     const room = (await import('./builder/buildHome')).buildHome(mockHome).roomFloors[0]!;
     act(() => lastScene!.pieces!.onSelectRoom!([room.labelAt[0], room.y, room.labelAt[2]]));
     key('Escape');

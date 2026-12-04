@@ -1,13 +1,11 @@
 import { inScope } from '../scope/scope';
 import { LiveResponse } from '@my-home/shared';
 import { useEffect, useRef, useState } from 'react';
-import type { FrameGovernor, PerfData } from './governor';
-import { perfReport, perfRows } from './perfReport';
+import type { FrameGovernor, PerfData } from '../quality/governor';
+import { perfReport, perfRows, perfView, type PerfViewSource } from '../quality/perfReport';
 import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
-
-export const perfRequested = () => new URLSearchParams(window.location.search).get('perf') === '1';
 
 declare global {
   interface Window {
@@ -28,10 +26,10 @@ async function appCommit(signal: AbortSignal): Promise<string | undefined> {
 export interface PerfReadoutProps {
   governor: FrameGovernor;
   phone: boolean;
-  view(): string;
+  source(): PerfViewSource;
 }
 
-export function PerfReadout({ governor, phone, view }: PerfReadoutProps) {
+export function PerfReadout({ governor, phone, source }: PerfReadoutProps) {
   const [data, setData] = useState(() => governor.perf());
   const [open, setOpen] = useState(() => !lowView());
   const [copied, setCopied] = useState(false);
@@ -78,7 +76,7 @@ export function PerfReadout({ governor, phone, view }: PerfReadoutProps) {
     const canvas = panel.current?.closest('.perf-readout')?.parentElement?.querySelector('canvas');
     const report = perfReport(governor.perf(), {
       commit,
-      view: view(),
+      view: perfView(source()),
       phone,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       devicePixelRatio: window.devicePixelRatio,

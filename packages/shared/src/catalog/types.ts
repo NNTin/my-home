@@ -61,6 +61,10 @@ export interface LoosePiece {
   turn: string;
 }
 
+export interface LightSpec {
+  rgb: string;
+}
+
 export interface CatalogType {
   id: TypeId;
   kind: CatalogKind;
@@ -82,7 +86,11 @@ export interface CatalogType {
   loose?: LoosePiece;
   allowance?: Allowance;
   sharesSpaceWith?: readonly SharedSpace[];
+  light?: LightSpec;
 }
+
+export const rgbLightParam = (type: Pick<CatalogType, 'light'>): string | undefined =>
+  type.light?.rgb;
 
 export const isPlacedKind = (type: Pick<CatalogType, 'kind'>): boolean =>
   type.kind === 'furniture' || type.kind === 'fixtures' || type.kind === 'outdoor';

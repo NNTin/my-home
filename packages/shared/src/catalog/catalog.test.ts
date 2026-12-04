@@ -15,6 +15,7 @@ import {
   parseCm,
   mountingsFor,
   defaultElevation,
+  rgbLightParam,
   type CatalogType,
 } from '../index';
 
@@ -52,6 +53,10 @@ describe('catalog', () => {
       'furniture.corner-sofa',
       'furniture.tv-lowboard',
       'furniture.coffee-table-pair',
+      'furniture.hutch',
+      'furniture.cube-tower-doors',
+      'furniture.cube-tower-open',
+      'furniture.printer-cabinet',
       'kitchen.base-cabinet',
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
@@ -193,6 +198,38 @@ describe('catalog', () => {
         'sideZ',
         'sideTurn',
       ],
+      'furniture.hutch': [
+        'color',
+        'woodColor',
+        'lightColor',
+        'width',
+        'height',
+        'depth',
+        'worktop',
+        'upperDepth',
+        'upperHeight',
+      ],
+      'furniture.cube-tower-doors': [
+        'color',
+        'width',
+        'height',
+        'depth',
+        'columns',
+        'rows',
+        'glassRows',
+        'drawerRows',
+        'doorRows',
+      ],
+      'furniture.cube-tower-open': ['color', 'width', 'height', 'depth', 'columns', 'rows'],
+      'furniture.printer-cabinet': [
+        'color',
+        'lightColor',
+        'width',
+        'height',
+        'depth',
+        'openSide',
+        'strip',
+      ],
       'kitchen.base-cabinet': [
         'frontColor',
         'worktopColor',
@@ -333,6 +370,24 @@ describe('catalog', () => {
     );
     expect(() => createCatalog([{ ...type('fixture.radiator'), elevation: -1 }])).toThrow(
       /must not be negative/,
+    );
+  });
+
+  it('marks a light as RGB by a basic colour parameter, and refuses any other', () => {
+    const rgb = catalog.types.filter((t) => t.light).map((t) => [t.id, rgbLightParam(t)]);
+    expect(rgb).toEqual([
+      ['furniture.hutch', 'lightColor'],
+      ['furniture.printer-cabinet', 'lightColor'],
+    ]);
+    const hutch = type('furniture.hutch');
+    expect(() => createCatalog([{ ...hutch, light: { rgb: 'width' } }])).toThrow(
+      /must name a basic colour parameter/,
+    );
+    expect(() => createCatalog([{ ...hutch, light: { rgb: 'handleColor' } }])).toThrow(
+      /must name a basic colour parameter/,
+    );
+    expect(() => createCatalog([{ ...hutch, light: { rgb: 'missing' } }])).toThrow(
+      /must name a basic colour parameter/,
     );
   });
 

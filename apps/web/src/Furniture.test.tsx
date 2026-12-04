@@ -48,14 +48,14 @@ const openFurniture = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Furniture controls' }));
 };
 
-const picker = () => {
+const picker = async () => {
   if (!screen.queryByRole('region', { name: 'Add furniture' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
-  return within(screen.getByRole('region', { name: 'Add furniture' }));
+  return within(await screen.findByRole('region', { name: 'Add furniture' }));
 };
 
-const place = (name: RegExp) => {
-  fireEvent.click(picker().getByRole('button', { name }));
+const place = async (name: RegExp) => {
+  fireEvent.click((await picker()).getByRole('button', { name }));
   expect(screen.queryByRole('region', { name: 'Add furniture' })).toBeNull();
   openFurniture();
 };
@@ -79,9 +79,9 @@ describe('furniture editor', () => {
     expect(panel().queryByLabelText('Import layout file')).toBeNull();
     expect(status()).toBe('All changes saved');
     for (const group of ['Bed room', 'Dining', 'Living room', 'Work room'])
-      expect(picker().getByRole('group', { name: group })).toBeInTheDocument();
+      expect((await picker()).getByRole('group', { name: group })).toBeInTheDocument();
     expect(
-      picker().getAllByRole('button', { name: /Bed|Sofa|Round table|Chair|Wardrobe|Desk/ }),
+      (await picker()).getAllByRole('button', { name: /Bed|Sofa|Round table|Chair|Wardrobe|Desk/ }),
     ).toHaveLength(6);
   });
 
@@ -89,7 +89,7 @@ describe('furniture editor', () => {
     fakeApi();
     await renderApp();
     showSouterrain();
-    place(/Chair/);
+    await place(/Chair/);
     expect(furniture()).toHaveLength(1);
     const field = document.body.appendChild(document.createElement('input'));
     expect(fireEvent.keyDown(field, { key: 'Backspace' })).toBe(true);
@@ -109,8 +109,10 @@ describe('furniture editor', () => {
     const api = fakeApi();
     await renderApp();
     showSouterrain();
-    fireEvent.change(picker().getByLabelText('Room'), { target: { value: 'souterrain-bedroom' } });
-    place(/Bed/);
+    fireEvent.change((await picker()).getByLabelText('Room'), {
+      target: { value: 'souterrain-bedroom' },
+    });
+    await place(/Bed/);
 
     expect(furniture()).toHaveLength(1);
     expect(furniture()[0]).toMatchObject({ selected: true, colliding: false });
@@ -137,8 +139,10 @@ describe('furniture editor', () => {
     const api = fakeApi();
     await renderApp();
     showSouterrain();
-    fireEvent.change(picker().getByLabelText('Room'), { target: { value: 'souterrain-kitchen' } });
-    place(/Wall cabinet/);
+    fireEvent.change((await picker()).getByLabelText('Room'), {
+      target: { value: 'souterrain-kitchen' },
+    });
+    await place(/Wall cabinet/);
     await waitSaved();
     const [cabinet] = [...api.placements.values()];
     expect(cabinet).toMatchObject({
@@ -158,7 +162,7 @@ describe('furniture editor', () => {
     await waitSaved();
     expect(api.placements.get(cabinet!.id)).toMatchObject({ elevation: 1.33 });
 
-    place(/Downlight/);
+    await place(/Downlight/);
     await waitSaved();
     const light = [...api.placements.values()].find((p) => p.typeId === 'fixture.downlight')!;
     expect(light).toMatchObject({ mounting: 'ceiling', elevation: 0 });
@@ -172,10 +176,10 @@ describe('furniture editor', () => {
     const api = fakeApi();
     await renderApp();
     showSouterrain();
-    fireEvent.change(picker().getByLabelText('Room'), {
+    fireEvent.change((await picker()).getByLabelText('Room'), {
       target: { value: 'souterrain-living-room' },
     });
-    place(/Chair/);
+    await place(/Chair/);
     await waitSaved();
     const id = furniture()[0]!.id;
     const start = furniture()[0]!.position;
@@ -246,7 +250,7 @@ describe('furniture editor', () => {
     fakeApi();
     await renderApp();
     showSouterrain();
-    place(/Sofa/);
+    await place(/Sofa/);
     await waitSaved();
     const id = furniture()[0]!.id;
     const [x, , z] = furniture()[0]!.position;
@@ -263,7 +267,7 @@ describe('furniture editor', () => {
     drag([x + 1, z - 0.8]);
     expect(furniture()[0]!.rotationY).toBeCloseTo(Math.atan2(0.8, 1));
 
-    place(/Sofa/);
+    await place(/Sofa/);
     await waitSaved();
     const second = furniture()[1]!.id;
     const stood = furniture()[1]!.position;
