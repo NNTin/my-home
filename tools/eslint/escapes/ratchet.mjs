@@ -37,18 +37,19 @@ export const shape = (name, suppressions, exists, allowed = FILES[name] ?? RATCH
   return found;
 };
 
-export const growth = (name, before, after) => {
+export const growth = (name, before, after, held = (_rule) => true) => {
   const found = [];
   const was = totals(before);
   const is = totals(after);
   for (const [rule, count] of Object.entries(is))
-    if (count > (was[rule] ?? 0))
+    if (held(rule) && count > (was[rule] ?? 0))
       found.push(
         `${name}: ${rule} grew from ${was[rule] ?? 0} to ${count}. The baseline only goes down. ` +
           ALTERNATIVES,
       );
   for (const [file, rules] of Object.entries(after))
     for (const [rule, { count }] of Object.entries(rules)) {
+      if (!held(rule)) continue;
       const old = before[file]?.[rule]?.count;
       if (old !== undefined && count > old)
         found.push(
@@ -62,6 +63,13 @@ export const growth = (name, before, after) => {
 
 const git = (repo, args) =>
   execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+
+const RULES_MODULE = 'tools/eslint/escapes/index.mjs';
+
+export const heldRules = (source) =>
+  new Set(
+    [...source.matchAll(/'((?:@typescript-eslint|escapes)\/[\w-]+)'/g)].map((match) => match[1]),
+  );
 
 const at = (repo, commit, file) => {
   const listed = git(repo, ['ls-tree', '--name-only', commit, '--', file]).trim();
@@ -84,7 +92,13 @@ export const main = (
     const now = JSON.parse(readFileSync(file, 'utf8'));
     found.push(...shape(name, now, (entry) => existsSync(path.join(repo, entry))));
     const before = forked === null ? null : at(repo, forked, name);
-    if (before !== null) found.push(...growth(name, before, at(repo, argv[2], name) ?? {}));
+    if (before !== null) {
+      const listed = git(repo, ['ls-tree', '--name-only', forked, '--', RULES_MODULE]).trim();
+      const held =
+        listed === '' ? new Set() : heldRules(git(repo, ['show', `${forked}:${RULES_MODULE}`]));
+      const head = at(repo, argv[2], name) ?? {};
+      found.push(...growth(name, before, head, (rule) => held.has(rule)));
+    }
   }
   for (const problem of found) error(problem);
   return found.length > 0 ? 1 : 0;
