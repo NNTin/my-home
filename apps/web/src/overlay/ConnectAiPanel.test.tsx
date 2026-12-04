@@ -17,6 +17,37 @@ describe('the Connect AI panel', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('stays open under StrictMode when the close event comes later, as in a browser', () => {
+    const queued: (() => void)[] = [];
+    const flush = () => act(() => queued.splice(0).forEach((run) => run()));
+    const close = vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (
+      this: HTMLDialogElement,
+    ) {
+      if (!this.open) return;
+      this.open = false;
+      queued.push(() => this.dispatchEvent(new Event('close')));
+    });
+    try {
+      const onClose = vi.fn();
+      render(
+        <StrictMode>
+          <ConnectAiPanel onClose={onClose} />
+        </StrictMode>,
+      );
+      const dialog = screen.getByRole('dialog', { name: 'Connect AI' });
+      flush();
+      expect(dialog).toHaveProperty('open', true);
+      expect(onClose).not.toHaveBeenCalled();
+
+      act(() => screen.getByRole('button', { name: 'Close' }).click());
+      flush();
+      expect(dialog).toHaveProperty('open', false);
+      expect(onClose).toHaveBeenCalledOnce();
+    } finally {
+      close.mockRestore();
+    }
+  });
+
   it('takes no notice of a close event that arrives while it is open again', () => {
     const onClose = vi.fn();
     render(<ConnectAiPanel onClose={onClose} />);

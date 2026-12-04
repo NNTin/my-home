@@ -12,6 +12,7 @@ import { FinishTextures } from '../finishes/textures';
 import { furnitureViews } from '../scene/furnitureViews';
 import { CAP_FINISH } from '../views/caps';
 import { viewFrame } from '../views/named';
+import { lampRooms, sceneEmitters } from '../lighting/lamps';
 import { gateSettings, gateViews, viewInputs, type GateInputs } from './gate';
 import {
   buildTraceScene,
@@ -138,6 +139,22 @@ describe('the scene render mode traces', () => {
     expect(built.meshes).toBe(built.scene.children.filter((c) => c instanceof Mesh).length);
     expect(built.triangles).toBeGreaterThan(20000);
     built.dispose();
+  });
+
+  it('leaves out the lamps of a room whose lights are switched off, and only those', () => {
+    const traced = viewInputs(inputs(), named('eye'));
+    const emitters = sceneEmitters(traced.placements, lampRooms(traced.scene));
+    const roomId = emitters.find((e) => e.roomId !== undefined)!.roomId!;
+    const inRoom = emitters.filter((e) => e.roomId === roomId).length;
+    const all = buildTraceScene(traced);
+    const off = buildTraceScene({ ...traced, lightsOff: new Set([roomId]) });
+    const lit = buildTraceScene({ ...traced, lightsOff: new Set() });
+    expect(inRoom).toBeGreaterThan(0);
+    expect(all.lamps).toBe(emitters.length);
+    expect(off.lamps).toBe(all.lamps - inRoom);
+    expect(off.scene.children.filter((c) => c instanceof PointLight)).toHaveLength(off.lamps);
+    expect(lit.lamps).toBe(all.lamps);
+    for (const built of [all, off, lit]) built.dispose();
   });
 
   it("draws with copies of the viewer's materials, a shadow flag on each", () => {

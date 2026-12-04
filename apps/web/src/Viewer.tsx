@@ -1479,6 +1479,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               sceneTime={sceneClock.time}
               sceneSimulated={sceneClock.simulated}
               northBearing={northBearing}
+              lightsOff={lightsOff}
               camera={viewCamera}
               saveRef={saveRender}
               onClose={() => setRendering(false)}

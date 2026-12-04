@@ -26,7 +26,7 @@ import {
   type DrawMaterial,
 } from '../builder/drawList';
 import type { FinishMaterials } from '../finishes/materials';
-import { lampRooms, sceneEmitters } from '../lighting/lamps';
+import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
 import { rigBackdrop, type BackdropColors } from '../lighting/rig';
 import { batchMaterial, batches, shapeGeometry } from '../scene/batches';
 import { distanceFor } from '../scene/Scene';
@@ -237,7 +237,12 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
   sun.position.set(x * scale, y * scale, z * scale);
   scene.add(sun, sun.target);
 
-  const emitters = rig.lamps.on ? sceneEmitters(inputs.placements, lampRooms(inputs.scene)) : [];
+  const emitters = rig.lamps.on
+    ? roomsSwitchedOn(
+        sceneEmitters(inputs.placements, lampRooms(inputs.scene)),
+        inputs.lightsOff ?? new Set(),
+      )
+    : [];
   const lamps: PointLight[] = [];
   for (const emitter of emitters) {
     const lamp = new PointLight(
