@@ -26,6 +26,8 @@ export const LAZY_CHUNKS = [
   'connect-page',
   'mcp-app',
   'android-measure',
+  'colour-wheel',
+  'panels',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

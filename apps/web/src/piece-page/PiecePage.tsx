@@ -204,6 +204,7 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
       ctx,
       parts,
       lines: piece.dimensions(values, ctx),
+      lights: piece.emits?.(values, ctx) ?? [],
       context: stub === 'wall' ? wallStub(ctx) : (mounted?.context ?? []),
       mounted,
       section,
@@ -273,6 +274,7 @@ function Piece({ type, layout }: { type: CatalogType; layout: ReturnType<typeof 
                     parts={scene.parts}
                     context={scene.context}
                     lines={scene.lines}
+                    lights={scene.lights}
                     showDimensions={showDimensions}
                     ground={ground}
                     from={scene.mounted?.from}

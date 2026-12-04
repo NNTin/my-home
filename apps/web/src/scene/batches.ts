@@ -32,7 +32,7 @@ import {
   type DrawShape,
 } from '../builder/drawList';
 import { SECTION_PLANES } from '../finishes/planes';
-import type { Glow } from '../finishes/glow';
+import { glowOfMaterial, type Glow } from '../finishes/glow';
 
 const toShape = (outline: Vec2[], holes: Vec2[][] = [], flipZ = false) => {
   const v = ([x, z]: Vec2) => new Vector2(x, flipZ ? -z : z);
@@ -323,7 +323,8 @@ export function batches(items: readonly DrawItem[]): Batch[] {
 
 const materials = new Map<string, MeshStandardMaterial>();
 
-export function batchMaterial(m: DrawMaterial | undefined, glow?: Glow): MeshStandardMaterial {
+export function batchMaterial(m: DrawMaterial | undefined, selected?: Glow): MeshStandardMaterial {
+  const glow = glowOfMaterial(m, selected);
   const key = `${materialKey(m)}|${glow ? `${glow.color}/${glow.intensity}` : ''}`;
   let material = materials.get(key);
   if (!material) {

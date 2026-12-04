@@ -20,7 +20,7 @@ the commit recorded in `README.md`, and owned by this repository from then on. E
   the others reuse it (one effects canvas, one clock). The one change the app's build makes: its copies in
   `sakuga-hud` leave the core block out (the core loaded once, owner's answer 5 on #167); the files here stay whole. The loading bar is put in `<head>` by the web build,
   ahead of the main chunk; every other element the app uses comes in one deferred `sakuga-hud` script, each
-  without its copy of the core (`apps/web/sakuga-plugin.ts`, `docs/loading.md`). React drives an
+  without its copy of the core, except a lazy element that only an on-demand UI uses (`docs/hud.md` § Loading) (`apps/web/sakuga-plugin.ts`, `docs/loading.md`). React drives an
   element through its attributes and methods (`apps/web/src/loading/SakugaProgress.tsx`).
 - **Upstream's files are kept as upstream wrote them:** prettier and eslint skip this package (except `test/` and
   this file), so a diff of an element against upstream stays readable.
@@ -212,6 +212,11 @@ Made here with the workflow above, in `NAMES`, each with a README and an `index.
   a property). `shutter`: inside the page's `<label>` around a file input or its `<button>`; press: a deep squash;
   release: ink for 0.19 s, a burst on its back layer, a ring, four wedges, カチッ; `busy` dims the icon.
 
+- `colour-wheel`: the frame of a colour picker (a hue ring around a saturation and brightness square, a hex field);
+  the page keeps the controls, the colour, the keys and the pointer capture. `grip(node, held, speed, angle)`
+  squashes the grabbed knob and stretches it with the drag's speed; `picked(node, word)` lands a committed pick:
+  a ring, three ticks and カチッ (no word for a pick by keys). The app loads it lazily, not in `sakuga-hud`
+  (`docs/hud.md` § Loading).
 - `stepper` (`docs/design/mcp.md` § 11.1): "Step n of total" (`label` for other words, a `role="status"`) and a row of dots;
   it shows a state and takes no input. A `step` set after the page is built slides the raised piece to its dot,
   stretched by its speed; forward it lands with a squash, three wedges above and a puff below its tail, and with a

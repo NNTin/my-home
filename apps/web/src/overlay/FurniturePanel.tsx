@@ -1,18 +1,51 @@
-import type { PlacementMounting } from '@my-home/shared';
+import {
+  rgbLightParam,
+  type CatalogType,
+  type ParamValues,
+  type PlacementMounting,
+} from '@my-home/shared';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
-import { useState } from 'react';
+import { lazy, Suspense, useState, type ComponentType } from 'react';
 import type { EditorSettings } from '../editor/operations';
-import type { FurnitureCategory } from '../catalog/furniture';
 import type { SyncState, SyncStatus } from '../placements/sync';
 import { Link } from '../routing';
 import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
-import { SkCard } from '../hud/SkCard';
 import { RoomChip, type RoomInfo } from './RoomChip';
 
 export type { RoomInfo };
+
+const LightColour = lazy(async (): Promise<{ default: ComponentType<ColourProps> }> => {
+  try {
+    return { default: (await import('../colour-wheel/colour-wheel')).LightColour };
+  } catch {
+    return { default: () => null };
+  }
+});
+
+interface ColourProps {
+  label: string;
+  value: string;
+  onInput(hex: string): void;
+  onChange(hex: string): void;
+}
+
+export interface LightInfo {
+  key: string;
+  label: string;
+  colour: string;
+}
+
+export function lightOf(resolved: { type: CatalogType; values: ParamValues } | undefined): {
+  light?: LightInfo;
+} {
+  const key = resolved && rgbLightParam(resolved.type);
+  const spec = key === undefined ? undefined : resolved?.type.params[key];
+  if (!resolved || key === undefined || !spec) return {};
+  return { light: { key, label: spec.label, colour: String(resolved.values[key]) } };
+}
 
 export interface SelectedInfo {
   name: string;
@@ -24,6 +57,7 @@ export interface SelectedInfo {
   mountings: PlacementMounting[];
   elevation: number;
   hangsAt: number;
+  light?: LightInfo;
 }
 
 export interface PieceInfo {
@@ -38,18 +72,6 @@ export interface FlaggedItem {
   label: string;
   problems: string[];
   canRelocate: boolean;
-}
-
-interface AddProps {
-  loading: boolean;
-  error: string | undefined;
-  levelName: string;
-  rooms: { id: string; name: string }[];
-  roomId: string | undefined;
-  onRoomChange(id: string): void;
-  categories: FurnitureCategory[];
-  onPlace(typeId: string): void;
-  onClose(): void;
 }
 
 interface Props {
@@ -68,6 +90,7 @@ interface Props {
   onDelete(): void;
   onElevation(elevation: number): void;
   onMounting(mounting: PlacementMounting): void;
+  onLightColour?(key: string, hex: string, live: boolean): void;
   settings: EditorSettings;
   onSettings(settings: EditorSettings): void;
   flagged: FlaggedItem[];
@@ -187,6 +210,16 @@ export function FurniturePanel(props: Props) {
         </>
       )}
       {props.editing && !compact && <Mounting selected={selected} props={props} />}
+      {props.editing && selected.light && props.onLightColour && (
+        <Suspense fallback={null}>
+          <LightColour
+            label={selected.light.label}
+            value={selected.light.colour}
+            onInput={(hex) => props.onLightColour?.(selected.light!.key, hex, true)}
+            onChange={(hex) => props.onLightColour?.(selected.light!.key, hex, false)}
+          />
+        </Suspense>
+      )}
       <div className="buttons">
         {props.editing && (
           <>
@@ -374,65 +407,6 @@ export function FurniturePanel(props: Props) {
           </ul>
         </fieldset>
       )}
-    </SkPanel>
-  );
-}
-
-export function AddFurniturePanel(props: AddProps) {
-  return (
-    <SkPanel className="overlay panel panel-right add-furniture" label="Add furniture" arrive>
-      <div className="contextual-inspector-heading">
-        <h1>Add furniture</h1>
-        <SkIconButton
-          size="compact"
-          icon="close"
-          label="Close Add furniture"
-          onClick={props.onClose}
-        />
-      </div>
-      {props.loading && <p role="status">Loading furniture…</p>}
-      {props.error && (
-        <p className="error" role="alert">
-          {props.error}
-        </p>
-      )}
-      <fieldset>
-        <legend>Add to {props.levelName}</legend>
-        {props.rooms.length > 0 && (
-          <label className="field">
-            Room{' '}
-            <SkField size="compact">
-              <select
-                value={props.roomId ?? ''}
-                onChange={(e) => props.onRoomChange(e.target.value)}
-              >
-                {props.rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </SkField>
-          </label>
-        )}
-        {props.categories.map((c) => (
-          <div key={c.name} className="catalog-group" role="group" aria-label={c.name}>
-            <h2>{c.name}</h2>
-            {c.types.map((t) => (
-              <SkCard
-                key={t.id}
-                className="catalog-item"
-                label={t.name}
-                description={t.description}
-                onClick={() => props.onPlace(t.id)}
-                disabled={props.loading || props.error !== undefined}
-              >
-                <span aria-hidden="true">{t.icon}</span> {t.name}
-              </SkCard>
-            ))}
-          </div>
-        ))}
-      </fieldset>
     </SkPanel>
   );
 }

@@ -203,7 +203,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   or page errors, every control and link has a name, and on the phone one column, touch targets of at least
   44 px, a sticky header, and no sideways scrolling upright or across (844x390). Every type's piece page draws in
   3D with dimension labels in cm, openings have a section (frame and glass rectangles where glazed), the
-  playground changes the bed's colour and width live (and refuses 500 cm), and on the phone the inspector takes
+  playground changes the bed's colour and width live (and refuses 500 cm), a colour typed into the hutch's
+  colour wheel colours its LED strip and the light it casts (a hue key steps it on), and on the phone the inspector takes
   40 % of the height upright and stays usable across. In the viewer, `/?focus=<a window of the home>` selects it
   (the chip shows its name and links its piece page) and an unknown id says "Not found in this home".
   The kitchen, corridor and fixture types are all listed, **Fixtures** is a section of its own (Heating,

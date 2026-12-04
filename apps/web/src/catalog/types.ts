@@ -35,6 +35,7 @@ export interface PartMaterial {
   roughness?: number;
   castShadow?: boolean;
   receiveShadow?: boolean;
+  glow?: number;
 }
 
 interface PartBase {

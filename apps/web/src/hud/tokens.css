@@ -26,4 +26,7 @@
   --hud-gate-page: #f4f5f6;
   --hud-gate-ink: #1d2125;
   --hud-gate-rule: #c9ced3;
+  --hud-hues: #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000;
+  --hud-hue-white: #ffffff;
+  --hud-hue-black: #000000;
 }

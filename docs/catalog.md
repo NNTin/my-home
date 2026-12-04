@@ -362,6 +362,27 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
   relative to the long table. The two tables may stand over each other: the square one is taller and its frame
   straddles the long one.
 
+## Work room set
+
+Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,
+`f2e66653`) with the approved perspective sheets as aids. Kind `furniture`, category "Work room".
+
+| Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                       |
+| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `furniture.hutch`            | floor    | 108 × 41 × 180 cm, white with an oak worktop at 90 cm and an oak back, an upper cabinet 23 deep, 38 high | worktop height, upper depth and height, strip colour  |
+| `furniture.cube-tower-doors` | floor    | 77 × 39 × 147 cm, 2 × 4 cubes: two rows of glass doors, a row of two drawers per cube, a row of doors    | columns, rows, rows of glass doors, drawers and doors |
+| `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                         |
+| `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour  |
+
+- The **two cube towers** are two catalogue items, each placed, moved, saved and exported on its own; they share
+  the frame and its inserts in code (`cubeTower` in `apps/web/src/catalog/furniture/work-room.ts`). Inserts fill
+  the rows from the top: glass doors (with a glass shelf), then drawers, then doors; the rest are open.
+- The **hutch**: glass-front bays with a drawer beneath each at both ends, an open bay with a shelf over two
+  drawers in the middle; above the worktop, open shelves either side of a door. Its LED strip runs under the
+  upper cabinet's front edge and lights the back and the worktop.
+- The hutch's and the low cabinet's strips are **RGB lights** ([furniture.md](furniture.md#the-colour-of-an-rgb-light)):
+  the strip glows in the placement's colour and casts a light of that colour.
+
 ## A texture from the image store
 
 A type with `texture` in its definition (the text says which surface it covers) lets a placement show an

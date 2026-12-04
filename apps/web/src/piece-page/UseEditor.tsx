@@ -1,5 +1,6 @@
 import {
   effectiveParams,
+  rgbLightParam,
   openingFitIssues,
   type CatalogType,
   type HomeModel,
@@ -109,7 +110,12 @@ export function UseEditor({ type, homeId, use, model, draft, onDraft, onReload }
         const overridden = key in current;
         return (
           <div key={key} className={overridden ? 'use-param overridden' : 'use-param'}>
-            <BasicControl spec={spec} value={values[key]!} onChange={(v) => set(key, v)} />
+            <BasicControl
+              spec={spec}
+              value={values[key]!}
+              rgb={key === rgbLightParam(type)}
+              onChange={(v) => set(key, v)}
+            />
             <p className="use-param-source">
               {overridden ? (
                 <>

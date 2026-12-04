@@ -7,6 +7,7 @@ import { garden } from './definitions/garden';
 import { gates } from './definitions/gates';
 import { kitchen } from './definitions/kitchen';
 import { windows } from './definitions/windows';
+import { workRoom } from './definitions/work-room';
 import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-texture';
 import { partFinishProblem } from '../finishes/library';
 import { TypeId } from './ids';
@@ -106,6 +107,12 @@ export function createCatalog(types: readonly CatalogType[]): Catalog {
     }
     const unfit = type.allowance && allowanceProblem(type.allowance, type.placement === 'wall');
     if (unfit) fail(unfit);
+    if (type.light) {
+      const spec = type.params[type.light.rgb];
+      if (spec?.type !== 'color' || spec.tier !== 'basic')
+        fail(`light.rgb "${type.light.rgb}" must name a basic colour parameter`);
+      if (!isPlacedKind(type)) fail('only placed pieces are lights');
+    }
     byId.set(type.id, type);
   }
   for (const type of byId.values()) {
@@ -127,6 +134,7 @@ export const catalog = createCatalog([
   ...doors,
   ...gates,
   ...furniture,
+  ...workRoom,
   ...kitchen,
   ...appliances,
   ...bath,

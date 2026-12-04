@@ -166,7 +166,7 @@ describe('phone layout', () => {
     fireEvent.click(level('Souterrain'));
     fireEvent.click(screen.getByRole('switch', { name: 'Edit' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add furniture' }));
-    expect(screen.getByText('Add to Souterrain')).toBeInTheDocument();
+    expect(await screen.findByText('Add to Souterrain')).toBeInTheDocument();
   });
 
   it('shows opening details in a shallow sheet and gives focus back on close', async () => {

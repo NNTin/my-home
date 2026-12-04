@@ -13,9 +13,12 @@ import { stageStatusText, type StageStatus } from './StageTools';
 import { hint, useBindings } from '../keys/bindings';
 import { MeasureLinks } from './MeasureLinks';
 import { ConnectAiButton } from './ConnectAi';
-import { KeyboardShortcuts } from './KeyboardShortcuts';
-import { ToolsHelp } from './ToolsHelp';
 import { ClockMode } from './SceneClock';
+
+const ToolsHelp = lazy(async () => ({ default: (await import('../panels/panels')).ToolsHelp }));
+const KeyboardShortcuts = lazy(async () => ({
+  default: (await import('../panels/panels')).KeyboardShortcuts,
+}));
 
 const AndroidApp = lazy(async () => {
   try {
@@ -150,8 +153,12 @@ export function ToolsMenu({
         </div>
       )}
       <EffectsSwitch />
-      <ToolsHelp touch={touch} />
-      <KeyboardShortcuts key={helpAsked} open={helpAsked > 0} />
+      <Suspense fallback={null}>
+        <ToolsHelp touch={touch} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <KeyboardShortcuts key={helpAsked} open={helpAsked > 0} />
+      </Suspense>
       {onMeasure && (
         <SkButton className="tools-measure" size="compact" variant="secondary" onClick={onMeasure}>
           Measure a distance{hint('measure')}

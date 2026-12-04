@@ -12,6 +12,11 @@ design `docs/design/hud.md`. This page says what exists and how the app uses it.
   offline. Budget: `first.sakuga-hud` in `apps/web/bundle-budget.json` (50 kB gzipped).
 - If `sakuga-hud` did not load, `main.tsx` defines plain stand-ins for its tags (`apps/web/src/hud/fallback.ts`):
   the HUD works without reactions.
+- An element that only an on-demand UI uses is a **lazy element** instead (`LAZY_ELEMENTS` in
+  `apps/web/sakuga-plugin.ts`): its file, without its core, is an asset of its own (`sakuga-<name>-<hash>.js`,
+  a lazy budget), and the UI's lazy chunk adds it as a script (`virtual:sakuga-element/<name>` gives its address)
+  the first time it opens. The colour wheel of RGB lights (`sakuga-colour-wheel`, `apps/web/src/colour-wheel/`)
+  is the first. Without it the control works the same, without reactions.
 
 Use native scrolling for overflowing HUD content. The scrollbar theme in `apps/web/src/styles.css` applies
 automatically, and the HUD CSS check in CI rejects local scrollbar resets. Keep the scroll surface limited to

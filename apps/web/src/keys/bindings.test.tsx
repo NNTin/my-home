@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KeyboardShortcuts } from '../overlay/KeyboardShortcuts';
+import { KeyboardShortcuts } from '../panels/KeyboardShortcuts';
 import { chordOf } from './actions';
 import {
   BINDINGS_KEY,

@@ -281,6 +281,30 @@
       "params": {}
     },
     {
+      "id": "souterrain-cube-tower-doors-1",
+      "typeId": "furniture.cube-tower-doors",
+      "name": "Work room · cube tower with inserts",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.04,
+        "z": -8.555
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {}
+    },
+    {
+      "id": "souterrain-cube-tower-open-1",
+      "typeId": "furniture.cube-tower-open",
+      "name": "Work room · open cube tower",
+      "levelId": "souterrain",
+      "position": {
+        "x": 3.04,
+        "z": -9.785
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {}
+    },
+    {
       "id": "souterrain-dining-table-1",
       "typeId": "furniture.dining-table",
       "name": "Living room · dining table",
@@ -622,6 +646,20 @@
       }
     },
     {
+      "id": "souterrain-hutch-1",
+      "typeId": "furniture.hutch",
+      "name": "Work room · hutch",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.77,
+        "z": -7.6
+      },
+      "rotationY": 3.141592653589793,
+      "params": {
+        "lightColor": "#06f6ad"
+      }
+    },
+    {
       "id": "souterrain-kerb-1",
       "typeId": "garden.kerb",
       "name": "Front garden · kerb, street",
@@ -856,6 +894,18 @@
         "z": -11.25
       },
       "rotationY": 0,
+      "params": {}
+    },
+    {
+      "id": "souterrain-printer-cabinet-1",
+      "typeId": "furniture.printer-cabinet",
+      "name": "Work room · printer cabinet",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.94,
+        "z": -9.99
+      },
+      "rotationY": -1.5707963267948966,
       "params": {}
     },
     {

@@ -16,7 +16,7 @@ import {
   type Texture,
 } from 'three';
 import { materialKey, type DrawMaterial } from '../builder/drawList';
-import type { Glow } from './glow';
+import { glowOfMaterial, type Glow } from './glow';
 import { SECTION_PLANES } from './planes';
 import { FinishTextures, type TextureEvent } from './textures';
 
@@ -74,9 +74,10 @@ export class FinishMaterials {
   material(
     finishId: string,
     m?: DrawMaterial,
-    glow?: Glow,
+    selected?: Glow,
     custom?: CustomTexture,
   ): MeshStandardMaterial {
+    const glow = glowOfMaterial(m, selected);
     const customKey = custom && customTextureKey(custom);
     const key = `${finishId}|${materialKey(m)}|${glow ? `${glow.color}/${glow.intensity}` : ''}|${customKey ?? ''}`;
     const found = this.byKey.get(key);

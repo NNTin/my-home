@@ -190,6 +190,7 @@ export const CatalogTypeSummary = z.object({
   params: z.record(z.string(), ParamSpecSummary),
   snapping: z.object({ wall: z.enum(['back', 'any', 'none']) }).optional(),
   footprint: z.enum(['rectangle', 'ellipse', 'none']).optional(),
+  light: z.object({ rgb: z.string() }).optional(),
 });
 export type CatalogTypeSummary = z.infer<typeof CatalogTypeSummary>;
 

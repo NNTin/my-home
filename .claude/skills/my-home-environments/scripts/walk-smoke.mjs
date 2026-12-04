@@ -530,6 +530,7 @@ async function perfReadoutSideways(browser, { base, host }) {
     await loadingScreenGone(page, TIMEOUT.PAGE);
     await settled(page);
     const readout = page.locator('.perf-readout');
+    await readout.waitFor({ timeout: TIMEOUT.APPEARS }).catch(() => {});
     const fold = readout.getByRole('button', { name: /Perf/ });
     if ((await fold.count()) === 0) {
       console.log('skip  the perf readout held sideways: a build before #123 (no Copy button)');

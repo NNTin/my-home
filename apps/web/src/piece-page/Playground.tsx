@@ -1,4 +1,5 @@
 import {
+  rgbLightParam,
   formatCm,
   formatDegrees,
   formatPercent,
@@ -6,13 +7,17 @@ import {
   type ParamSpec,
   type ParamValues,
 } from '@my-home/shared';
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { cmText, lengthInput, normalizeHex, rangeText, withOverride } from './playground';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkSlider } from '../hud/SkSlider';
 
 type Spec<T extends ParamSpec['type']> = Extract<ParamSpec, { type: T }>;
+
+const ColourWheel = lazy(async () => ({
+  default: (await import('../colour-wheel/colour-wheel')).ColourWheel,
+}));
 
 interface ControlProps<T extends ParamSpec['type'], V> {
   spec: Spec<T>;
@@ -62,6 +67,19 @@ function ColorControl({ spec, value, onChange }: ControlProps<'color', string>) 
           Use #rgb or #rrggbb
         </p>
       )}
+    </div>
+  );
+}
+
+function RgbControl({ spec, value, onChange }: ControlProps<'color', string>) {
+  return (
+    <div className="playground-row">
+      <span className="playground-label" aria-hidden="true">
+        {spec.label}
+      </span>
+      <Suspense fallback={<ColorControl spec={spec} value={value} onChange={onChange} />}>
+        <ColourWheel label={spec.label} value={value} onInput={onChange} onChange={onChange} />
+      </Suspense>
     </div>
   );
 }
@@ -233,15 +251,21 @@ function ChoiceControl({ spec, value, onChange }: ControlProps<'choice', string>
 export function BasicControl({
   spec,
   value,
+  rgb = false,
   onChange,
 }: {
   spec: ParamSpec;
   value: string | number;
+  rgb?: boolean;
   onChange(value: string | number): void;
 }) {
   switch (spec.type) {
     case 'color':
-      return <ColorControl spec={spec} value={String(value)} onChange={onChange} />;
+      return rgb ? (
+        <RgbControl spec={spec} value={String(value)} onChange={onChange} />
+      ) : (
+        <ColorControl spec={spec} value={String(value)} onChange={onChange} />
+      );
     case 'length':
       return <LengthControl spec={spec} value={Number(value)} onChange={onChange} />;
     case 'count':
@@ -289,7 +313,13 @@ export function Playground({
       <p className="piece-note">Try the basic parameters on the preview. Nothing here is saved.</p>
       {basic.length === 0 && <p>This type has no basic parameters.</p>}
       {basic.map(([key, spec]) => (
-        <BasicControl key={key} spec={spec} value={values[key]!} onChange={(v) => set(key, v)} />
+        <BasicControl
+          key={key}
+          spec={spec}
+          value={values[key]!}
+          rgb={key === rgbLightParam(type)}
+          onChange={(v) => set(key, v)}
+        />
       ))}
       {issues.length > 0 && (
         <ul className="fit-issues" role="status" aria-label="Does not fit">

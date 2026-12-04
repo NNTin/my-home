@@ -28,6 +28,9 @@ export const HUD_ELEMENTS = [
   'scene-clock',
 ] as const;
 
+export const LAZY_ELEMENTS = ['colour-wheel'] as const;
+export const ELEMENT_MODULE = 'virtual:sakuga-element/';
+
 const CORE_START = '// >>> sakuga core';
 const CORE_END = '// <<< sakuga core';
 export const COMPONENT_END = 'component(window.SakugaFX);\n})();';
@@ -71,6 +74,11 @@ export function hudSource(root = packageRoot(), names: readonly string[] = HUD_E
   );
 }
 
+export function elementSource(name: string, root = packageRoot()): string {
+  const file = path.join(root, name, `${name}.js`);
+  return stripCore(readFileSync(file, 'utf8'), file);
+}
+
 export function withSakugaScripts(html: string, progress: string, hud: string): string {
   if (!html.includes('<title>')) throw new Error('index.html has no <title>');
   return html.replace(
@@ -86,6 +94,11 @@ const DEV_TOGGLE = {
   all: '/@my-home/sakuga-toggle-frames.webp',
 };
 export const TOGGLE_FRAMES = 'virtual:sakuga-toggle-frames';
+const devElement = (name: string) => `/@my-home/sakuga-${name}.js`;
+const lazyElement = (id: string) => {
+  const name = id.startsWith(`\0${ELEMENT_MODULE}`) ? id.slice(ELEMENT_MODULE.length + 1) : '';
+  return (LAZY_ELEMENTS as readonly string[]).includes(name) ? name : undefined;
+};
 const hash = (text: string | Buffer) => createHash('sha256').update(text).digest('hex').slice(0, 8);
 
 export function sakuga(): Plugin {
@@ -108,13 +121,23 @@ export function sakuga(): Plugin {
         });
       serve(DEV.progress, () => readFileSync(progressFile));
       serve(DEV.hud, () => hudSource(root));
+      for (const name of LAZY_ELEMENTS) serve(devElement(name), () => elementSource(name, root));
       serve(DEV_TOGGLE.rest, () => readFileSync(path.join(root, TOGGLE.rest)), 'image/webp');
       serve(DEV_TOGGLE.all, () => readFileSync(path.join(root, TOGGLE.all)), 'image/webp');
     },
     resolveId(id) {
-      return id === TOGGLE_FRAMES ? `\0${TOGGLE_FRAMES}` : undefined;
+      if (id === TOGGLE_FRAMES || id.startsWith(ELEMENT_MODULE)) return `\0${id}`;
+      return undefined;
     },
     load(id) {
+      const element = lazyElement(id);
+      if (element) {
+        if (!build) return `export const url = ${JSON.stringify(devElement(element))};`;
+        const source = elementSource(element, root);
+        const fileName = `assets/sakuga-${element}-${hash(source)}.js`;
+        this.emitFile({ type: 'asset', fileName, source });
+        return `export const url = ${JSON.stringify(`${base}${fileName}`)};`;
+      }
       if (id !== `\0${TOGGLE_FRAMES}`) return undefined;
       if (!build)
         return `export const rest = ${JSON.stringify(DEV_TOGGLE.rest)}, all = ${JSON.stringify(DEV_TOGGLE.all)};`;

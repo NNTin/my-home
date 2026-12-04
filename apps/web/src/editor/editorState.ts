@@ -17,7 +17,7 @@ export type EditorAction =
   | { type: 'edit'; label: string; items: EditorItem[]; selectedId?: string | null }
   | { type: 'dragStart'; id: string }
   | { type: 'dragMove'; item: EditorItem }
-  | { type: 'dragEnd' }
+  | { type: 'dragEnd'; label?: string }
   | { type: 'dragCancel' }
   | { type: 'undo' }
   | { type: 'redo' };
@@ -113,7 +113,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       if (!state.drag) return state;
       const { before } = state.drag;
       const after = state.items.find((i) => i.id === before.id);
-      const command = diff('Move', [before], after ? [after] : []);
+      const command = diff(action.label ?? 'Move', [before], after ? [after] : []);
       return { ...withoutDrag(state), history: record(state.history, command) };
     }
 

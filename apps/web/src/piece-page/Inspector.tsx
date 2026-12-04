@@ -1,11 +1,11 @@
 import { Line, OrbitControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'react';
-import { Vector3 } from 'three';
+import { Vector3, type Mesh, type MeshStandardMaterial, type PointLight } from 'three';
 import type { Vec3 } from '../geom/types';
 import { PartsMesh } from '../scene/PartsMesh';
 import { projectLabel } from '../geom/projectLabel';
-import type { DimensionLine, Part } from '../catalog/types';
+import type { DimensionLine, Part, PieceEmitter } from '../catalog/types';
 import { inspectorRest } from './rest';
 
 export const MAX_LABELS = 8;
@@ -14,6 +14,7 @@ const VIEW_FROM_BELOW = new Vector3(0.9, -0.6, 1.8).normalize();
 const FOV = 35;
 const DIMENSION_COLOR = '#1f4e8c';
 const TICK = 0.03;
+const PREVIEW_LIGHT = 0.1;
 
 export interface Bounds {
   min: Vec3;
@@ -177,10 +178,30 @@ function Ground({ y, size }: { y: number; size: number }) {
   );
 }
 
+function ReportScene() {
+  useFrame(({ scene, gl }) => {
+    const canvas = gl.domElement;
+    const lights = new Set<string>();
+    const glows = new Set<string>();
+    scene.traverse((object) => {
+      const light = object as PointLight;
+      if (light.isPointLight && light.intensity > 0) lights.add(`#${light.color.getHexString()}`);
+      const material = (object as Mesh).material as MeshStandardMaterial | undefined;
+      if (material?.emissive && material.emissiveIntensity > 0 && material.emissive.getHex() !== 0)
+        glows.add(`#${material.emissive.getHexString()}`);
+    });
+    const report = { lights: [...lights].sort().join(' '), glows: [...glows].sort().join(' ') };
+    for (const [key, value] of Object.entries(report))
+      if (canvas.dataset[key] !== value) canvas.dataset[key] = value;
+  });
+  return null;
+}
+
 export interface InspectorProps {
   parts: Part[];
   context?: Part[];
   lines: DimensionLine[];
+  lights?: PieceEmitter[];
   showDimensions: boolean;
   ground?: number | undefined;
   from?: 'above' | 'below' | undefined;
@@ -204,6 +225,7 @@ export function Inspector({
   parts,
   context = [],
   lines,
+  lights = [],
   showDimensions,
   ground,
   from = 'above',
@@ -230,12 +252,23 @@ export function Inspector({
         {from === 'below' && <directionalLight position={[3, -5, 4]} intensity={1.8} />}
         <PartsMesh parts={context} />
         <PartsMesh parts={parts} />
+        {lights.map((light, i) => (
+          <pointLight
+            key={i}
+            position={light.position}
+            color={light.color}
+            intensity={light.intensity * PREVIEW_LIGHT}
+            distance={light.range}
+            decay={2}
+          />
+        ))}
         {ground !== undefined && <Ground y={ground} size={groundSize} />}
         {showDimensions && <DimensionLines lines={lines} />}
         <OrbitControls makeDefault enableDamping />
         <Framer bounds={bounds} view={view} resetRef={resetRef} />
         <DimensionLabelTracker lines={lines} layerRef={layerRef} />
         <PublishRest />
+        <ReportScene />
       </Canvas>
       <div className="dimension-labels" ref={layerRef} hidden={!showDimensions}>
         {lines.slice(0, MAX_LABELS).map((line, i) => (

@@ -41,6 +41,11 @@ const MOUNTED_TYPES = {
 
 const TOUCH = 44;
 const CARD = '[data-type-id]:is(a, sakuga-card)';
+const RGB_LIGHT = {
+  id: 'furniture.hutch',
+  hex: 'LED strip colour, hex',
+  picked: '#ff2a6d',
+};
 const PIECE = '/catalog/furniture/furniture.bed';
 const SCREENS = [
   { label: 'desktop', viewport: { width: 1440, height: 900 } },
@@ -703,6 +708,51 @@ async function smoke(out, homeId) {
             listed.every((t) => cm.test(t.trim())),
           `${SCENE}; ${labels.join(', ')}`,
         );
+        if (id === RGB_LIGHT.id) {
+          const scene = () =>
+            p.locator('.piece-viewport canvas').evaluate((c) => ({
+              lights: (c.dataset.lights ?? '').split(' '),
+              glows: (c.dataset.glows ?? '').split(' '),
+            }));
+          const hex = p.getByRole('textbox', { name: RGB_LIGHT.hex });
+          const shown = await hex
+            .waitFor({ timeout: TIMEOUT.APPEARS })
+            .then(() => true)
+            .catch(() => false);
+          let drawn = { lights: [], glows: [] };
+          let stepped = '';
+          if (shown) {
+            await hex.fill(RGB_LIGHT.picked);
+            await hex.press('Enter');
+            await p
+              .waitForFunction(
+                (colour) => {
+                  const c = document.querySelector('.piece-viewport canvas');
+                  return (
+                    c?.dataset.glows?.split(' ').includes(colour) &&
+                    c?.dataset.lights?.split(' ').includes(colour)
+                  );
+                },
+                RGB_LIGHT.picked,
+                { timeout: TIMEOUT.REACTS },
+              )
+              .catch(() => {});
+            drawn = await scene();
+            const hue = p.getByRole('slider', { name: 'Hue' });
+            await hue.focus();
+            await hue.press('ArrowRight');
+            stepped = await hex.inputValue();
+          }
+          check(
+            `${label}: ${id}: a colour picked on its wheel colours the strip and its light`,
+            shown &&
+              drawn.glows.includes(RGB_LIGHT.picked) &&
+              drawn.lights.includes(RGB_LIGHT.picked) &&
+              /^#[0-9a-f]{6}$/.test(stepped) &&
+              stepped !== RGB_LIGHT.picked,
+            `${shown ? '' : 'no colour wheel; '}${JSON.stringify(drawn)}; after ArrowRight on the hue ${stepped}`,
+          );
+        }
         if (id.startsWith('garden.')) {
           const text = (
             (await p

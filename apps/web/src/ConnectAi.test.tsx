@@ -37,7 +37,7 @@ async function openConnect() {
   fireEvent.click(toolsButton());
   const tools = within(screen.getByRole('region', { name: 'Tools' }));
   fireEvent.click(await tools.findByRole('button', { name: 'Connect AI, not connected' }));
-  const dialog = screen.getByRole('dialog', { name: 'Connect AI' });
+  const dialog = await screen.findByRole('dialog', { name: 'Connect AI' });
   await within(dialog).findByRole('heading', { name: 'Which provider would you like to connect?' });
   return dialog;
 }

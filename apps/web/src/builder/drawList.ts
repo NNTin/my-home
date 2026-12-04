@@ -42,6 +42,8 @@ export interface DrawMaterial {
   metalness?: number;
   roughness?: number;
   doubleSided?: boolean;
+  emissive?: string;
+  emissiveIntensity?: number;
 }
 
 export type DrawGroup =
@@ -307,6 +309,7 @@ export function partItems(
       receiveShadow = true,
       finish,
       texture,
+      glow,
       ...material
     } = part.material ?? {};
     const named = finish === undefined ? undefined : finishes.get(finish);
@@ -316,9 +319,11 @@ export function partItems(
     }
     const { shape, closed } = partShape(part);
     const settings = Object.fromEntries(
-      Object.entries({ ...material, ...(!closed && { doubleSided: true }) }).filter(
-        ([, value]) => value !== undefined,
-      ),
+      Object.entries({
+        ...material,
+        ...(!closed && { doubleSided: true }),
+        ...(glow !== undefined && { emissive: part.color, emissiveIntensity: glow }),
+      }).filter(([, value]) => value !== undefined),
     ) as DrawMaterial;
     const local = partTransform(part);
     return {
@@ -596,6 +601,7 @@ export const materialKey = (m: DrawMaterial | undefined): string =>
     m?.doubleSided ? '2' : '1',
     m?.metalness ?? '',
     m?.roughness ?? '',
+    m?.emissive ? `${m.emissive}*${m.emissiveIntensity ?? 1}` : '',
   ].join('/');
 
 export const batchKey = (item: DrawItem): string =>

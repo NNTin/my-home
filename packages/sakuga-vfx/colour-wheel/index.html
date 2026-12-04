@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sakuga Colour Wheel</title>
+<script src="./colour-wheel.js" defer></script>
+<style>
+  body { margin: 2rem; background: #e9e7f2; font: 15px system-ui; }
+  .ring { position: relative; width: 11rem; aspect-ratio: 1; border-radius: 50%; border: 2px solid #1d1a4a;
+    background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); box-shadow: 3px 4px #b8b3ff; }
+  .knob { position: absolute; top: 0.4rem; left: calc(50% - 0.6rem); width: 1.2rem; height: 1.2rem; border-radius: 50%;
+    background: white; border: 2.5px solid #1d1a4a; cursor: grab; }
+  .swatch { display: inline-block; width: 2rem; height: 2rem; border: 2px solid #1d1a4a; border-radius: 8px; }
+</style>
+<sakuga-colour-wheel>
+  <div class="ring"><button type="button" class="knob" aria-label="Hue"></button></div>
+  <p><input aria-label="Hex" value="#ff5fa8" /> <span class="swatch" style="background: #ff5fa8"></span></p>
+</sakuga-colour-wheel>
+<script type="module">
+  const wheel = document.querySelector('sakuga-colour-wheel');
+  const knob = wheel.querySelector('.knob');
+  const swatch = wheel.querySelector('.swatch');
+  knob.onpointerdown = () => wheel.grip(knob, true, 600, 90);
+  knob.onpointercancel = () => wheel.grip(knob, false);
+  knob.onpointerup = () => {
+    wheel.grip(knob, false);
+    wheel.picked(knob);
+  };
+  wheel.querySelector('input').onchange = (e) => {
+    swatch.style.background = e.target.value;
+    wheel.picked(swatch);
+  };
+</script>

@@ -14,6 +14,8 @@ import {
 } from '@my-home/shared';
 import { SkNotice } from './hud/SkToast';
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -78,11 +80,11 @@ import { SkIconButton } from './hud/SkIconButton';
 import { Minimap } from './walk/Minimap';
 import { focusOnRoom, openingSides, roomFloorAt } from './placements/rooms';
 import {
-  AddFurniturePanel,
   FurniturePanel,
   type FlaggedItem,
   type PieceInfo,
   type RoomInfo,
+  lightOf,
   type SelectedInfo,
 } from './overlay/FurniturePanel';
 import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToolbar';
@@ -91,7 +93,6 @@ import { Sheet, sheetSize, type SheetSnap } from './overlay/Sheet';
 import { StageTools } from './overlay/StageTools';
 import { EditActions } from './overlay/EditActions';
 import { ToolsMenu } from './overlay/ToolsMenu';
-import { ConnectAiPanel } from './overlay/ConnectAiPanel';
 import { TopBar } from './overlay/TopBar';
 import { useKeyboardViewport } from './overlay/useKeyboardViewport';
 import { useLayoutMode } from './hud/useLayoutMode';
@@ -169,6 +170,10 @@ const ignoredParams = (item: EditorItem) => {
   const type = catalog.get(item.typeId);
   return type ? effectiveParams(type, item.params).ignored : [];
 };
+
+const panels = () => import('./panels/panels');
+const AddFurniturePanel = lazy(async () => ({ default: (await panels()).AddFurniturePanel }));
+const ConnectAiPanel = lazy(async () => ({ default: (await panels()).ConnectAiPanel }));
 
 type Views = typeof import('./views/render-views');
 type Photos = typeof import('./photos-panel/PhotosPanel');
@@ -731,6 +736,21 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         items.map((i) => (i.id === mounted.id ? mounted : i)),
       );
     },
+    colour(key: string, hex: string, live: boolean) {
+      if (!editing || !selectedItem) return;
+      const next = { ...selectedItem, params: { ...selectedItem.params, [key]: hex } };
+      const dragging = editor.drag?.id === selectedItem.id;
+      if (live || dragging) {
+        if (!dragging) dispatch({ type: 'dragStart', id: selectedItem.id });
+        dispatch({ type: 'dragMove', item: next });
+        if (!live) dispatch({ type: 'dragEnd', label: 'Light colour' });
+        return;
+      }
+      edit(
+        'Light colour',
+        items.map((i) => (i.id === next.id ? next : i)),
+      );
+    },
     relocate(id: string) {
       const item = items.find((i) => i.id === id);
       if (!item || !level) return;
@@ -828,6 +848,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     })(),
     elevation: elevationOfItem(selectedItem),
     hangsAt: mountHeightOf(ctx, selectedItem),
+    ...lightOf(typeOf(ctx, selectedItem)),
     problems: [
       ...(found.get(selectedItem.id)?.wallIds.length ? ['Overlaps a wall'] : []),
       ...(found.get(selectedItem.id)?.itemIds.length
@@ -1282,6 +1303,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       onDelete={commands.remove}
       onElevation={commands.elevate}
       onMounting={commands.mount}
+      onLightColour={commands.colour}
       settings={settings}
       onSettings={setSettings}
       flagged={flagged}
@@ -1290,19 +1312,21 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     />
   );
   const addFurniture = addOpen && (
-    <AddFurniturePanel
-      loading={placements.loading}
-      error={placements.error}
-      levelName={level?.name ?? ''}
-      rooms={plan?.rooms ?? []}
-      roomId={roomId}
-      onRoomChange={setRoomChoice}
-      categories={furnitureTypes.categories}
-      onPlace={(typeId) => {
-        if (commands.place(typeId)) closeAdd();
-      }}
-      onClose={closeAdd}
-    />
+    <Suspense fallback={null}>
+      <AddFurniturePanel
+        loading={placements.loading}
+        error={placements.error}
+        levelName={level?.name ?? ''}
+        rooms={plan?.rooms ?? []}
+        roomId={roomId}
+        onRoomChange={setRoomChoice}
+        categories={furnitureTypes.categories}
+        onPlace={(typeId) => {
+          if (commands.place(typeId)) closeAdd();
+        }}
+        onClose={closeAdd}
+      />
+    </Suspense>
   );
   const backdrop = chosenBackdrop ?? (presented ? views?.VIEW_BACKDROP : undefined);
   const shownBackdrop = backdrop ?? rigFor({ kind: 'free' }).backdrop;
@@ -1474,7 +1498,11 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             />
           )}
           <SkNotice className="viewer-toast" notice={notice} duration={4} />
-          {connectOpen && <ConnectAiPanel onClose={closeConnect} />}
+          {connectOpen && (
+            <Suspense fallback={null}>
+              <ConnectAiPanel onClose={closeConnect} />
+            </Suspense>
+          )}
           {views && (
             <views.RenderMode
               scene={shownScene}

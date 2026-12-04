@@ -233,6 +233,15 @@ export default definePiece({
   viewer lights the nearest emitters with its fixed lamp pool and ends each range at the piece's room
   (`docs/design/realistic-render.md` §6.4). A piece never adds a light to the scene itself.
 
+### An RGB light
+
+- A light whose colour the owner picks names that colour in its type: `light: { rgb: '<key>' }`, where `<key>`
+  is a **basic colour** parameter (the catalogue refuses anything else). The viewer's edit mode and the piece page
+  then offer the colour wheel for it, and the value is a parameter of each placement.
+- The piece draws the light's own part with `material: { glow: <intensity> }`: the part glows in its colour
+  (`ledStrip` in `apps/web/src/catalog/furniture/work-room.ts`), and `emits` gives the light it casts in the same
+  colour (`stripLight`). `furniture.hutch` and `furniture.printer-cabinet` are the examples.
+
 ## 3. Check it
 
 - `pnpm --filter @my-home/web test`: registry parity, the properties of every piece (below), piece and golden tests

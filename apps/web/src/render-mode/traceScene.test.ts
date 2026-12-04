@@ -6,6 +6,7 @@ import seedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
 import type { Visibility } from '../builder/visibility';
 import { furniture } from '../catalog/furniture';
+import { STRIP_LIGHT } from '../catalog/furniture/work-room';
 import { createContext, defaultSettings } from '../editor/operations';
 import { FinishMaterials } from '../finishes/materials';
 import { FinishTextures } from '../finishes/textures';
@@ -130,7 +131,8 @@ describe('the scene render mode traces', () => {
     for (const lamp of lamps as PointLight[]) {
       expect(lamp.decay).toBe(2);
       expect(lamp.distance).toBeGreaterThan(0);
-      expect(lamp.intensity).toBeCloseTo(65 * traced.rig.lamps.intensity, 6);
+      const drawn = [65, STRIP_LIGHT.intensity].map((i) => i * traced.rig.lamps.intensity);
+      expect(drawn.some((i) => Math.abs(lamp.intensity - i) < 1e-6)).toBe(true);
     }
     expect(built.scene.environment).toBeDefined();
     expect(built.scene.environmentIntensity).toBe(traced.rig.environment);
