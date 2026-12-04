@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { growth, shape } from './ratchet.mjs';
+import { growth, main, shape } from './ratchet.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -122,5 +122,60 @@ describe('the baseline in eslint itself', () => {
     assert.equal(run.status, 1);
     assert.match(run.stdout, /b\.ts/);
     assert.doesNotMatch(run.stdout, /a\.ts/);
+  });
+});
+
+describe('the growth check of a pull request', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'escapes-diff-'));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout.trim();
+  };
+  const baseline = (count) =>
+    writeFileSync(
+      path.join(dir, 'eslint-suppressions.json'),
+      JSON.stringify({ 'a.ts': entry({ 'escapes/no-non-null': count }) }),
+    );
+  const commit = (message) => {
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', message);
+    return git('rev-parse', 'HEAD');
+  };
+  const check = (base, head) => {
+    const errors = [];
+    const status = main(['--diff', base, head], { cwd: dir, error: (e) => errors.push(e) });
+    return { status, errors };
+  };
+
+  git('init', '-q', '-b', 'main');
+  writeFileSync(path.join(dir, 'a.ts'), 'export {};');
+  writeFileSync(path.join(dir, 'b.ts'), 'export {};');
+  writeFileSync(path.join(dir, 'eslint-suppressions.types.json'), '{}');
+  baseline(5);
+  const forked = commit('the baseline');
+  git('checkout', '-q', '-b', 'feature');
+  writeFileSync(path.join(dir, 'b.ts'), 'export const b = 1;');
+  const untouched = commit('a change that leaves the baseline alone');
+  git('checkout', '-q', 'main');
+  baseline(3);
+  const pruned = commit('another pull request lowers the baseline');
+
+  it('passes a pull request that branched before the base lowered the baseline', () => {
+    git('checkout', '-q', untouched);
+    assert.deepEqual(check(pruned, untouched), { status: 0, errors: [] });
+  });
+
+  it('fails a pull request that grows a count from where it branched', () => {
+    git('checkout', '-q', 'feature');
+    baseline(6);
+    const grown = commit('one more');
+    const { status, errors } = check(pruned, grown);
+    assert.equal(status, 1);
+    assert.ok(
+      errors.some((line) => /a\.ts has 6 of escapes\/no-non-null, more than its 5/.test(line)),
+    );
+    assert.equal(git('merge-base', pruned, grown), forked);
   });
 });

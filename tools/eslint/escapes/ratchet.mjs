@@ -65,9 +65,13 @@ const at = (repo, commit, file) => {
   return listed === '' ? null : JSON.parse(git(repo, ['show', `${commit}:${file}`]));
 };
 
-export const main = (argv = process.argv.slice(2), { error = console.error } = {}) => {
-  const repo = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim();
+export const main = (
+  argv = process.argv.slice(2),
+  { error = console.error, cwd = process.cwd() } = {},
+) => {
+  const repo = git(cwd, ['rev-parse', '--show-toplevel']).trim();
   const found = [];
+  const forked = argv[0] === '--diff' ? git(repo, ['merge-base', argv[1], argv[2]]).trim() : null;
   for (const name of FILES) {
     const file = path.join(repo, name);
     if (!existsSync(file)) {
@@ -76,7 +80,7 @@ export const main = (argv = process.argv.slice(2), { error = console.error } = {
     }
     const now = JSON.parse(readFileSync(file, 'utf8'));
     found.push(...shape(name, now, (entry) => existsSync(path.join(repo, entry))));
-    const before = argv[0] === '--diff' ? at(repo, argv[1], name) : null;
+    const before = forked === null ? null : at(repo, forked, name);
     if (before !== null) found.push(...growth(name, before, at(repo, argv[2], name) ?? {}));
   }
   for (const problem of found) error(problem);
