@@ -13,3 +13,4 @@ packages/sakuga-vfx/*
 !packages/sakuga-vfx/AGENTS.md
 !packages/sakuga-vfx/package.json
 !packages/sakuga-vfx/test/
+eslint-suppressions*.json

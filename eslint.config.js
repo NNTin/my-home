@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { COMMENT_RULES, comments } from './tools/eslint/comments.mjs';
+import { ESCAPES_BLOCKS } from './tools/eslint/escapes/index.mjs';
 import { hud } from './tools/eslint/hud-colours.mjs';
 import { importLayers } from './tools/eslint/import-layers.mjs';
 import * as layers from './tools/eslint/layers.mjs';
@@ -146,6 +147,7 @@ export default tseslint.config(
   ...WAITS_BLOCKS,
   ...PIECES_BLOCKS,
   ...SKILLS_BLOCKS,
+  ...ESCAPES_BLOCKS,
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     ignores: ['packages/sakuga-vfx/**'],

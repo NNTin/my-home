@@ -1,0 +1,1788 @@
+{
+  ".claude/skills/my-home-ai-images/src/files.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  ".claude/skills/my-home-environments/src/env-status/check.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/core/errors.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/db/access.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/api/src/db/client.ts": {
+    "escapes/no-double-cast": {
+      "count": 8
+    }
+  },
+  "apps/api/src/db/generated-images.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/src/db/history.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/db/home-settings.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/db/notes.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/db/opening-overrides.ts": {
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/api/src/db/photos.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/api/src/db/placements.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/api/src/db/release.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/db/schema-migrate.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/src/db/seed-sync.ts": {
+    "escapes/no-caught-cast": {
+      "count": 3
+    },
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/api/src/db/seed.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/src/db/sync.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/api/src/db/uses.ts": {
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/api/src/mcp/limits.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/mcp/registry.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/src/mcp/route.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/mcp/tools/capture-views.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/api/src/photos/image.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/src/read/home-reader.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/src/read/plan-drawing.ts": {
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/api/src/read/plan.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/src/release.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/src/reset.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/src/routes/client-document.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/generated-images.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/oauth.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/api/src/routes/photos.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/src/routes/seed.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/api/src/seed.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/src/write/index.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    }
+  },
+  "apps/api/test/access.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/test/android-context.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/test/generated-images.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/test/helpers.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/test/history.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 18
+    }
+  },
+  "apps/api/test/home-reader.test.ts": {
+    "escapes/no-non-null": {
+      "count": 29
+    }
+  },
+  "apps/api/test/home-settings.test.ts": {
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/api/test/homes.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/api/test/layouts-removed.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/test/mcp-app.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 4
+    },
+    "escapes/no-non-null": {
+      "count": 32
+    }
+  },
+  "apps/api/test/mcp-render.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 28
+    }
+  },
+  "apps/api/test/mcp.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 12
+    }
+  },
+  "apps/api/test/media-persistence.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/test/mounting.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/api/test/oauth.test.ts": {
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/api/test/opening-overrides.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/test/photo-provenance.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/test/photos.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 22
+    }
+  },
+  "apps/api/test/placements.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/api/test/plan-drawing.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/api/test/previous-version.test.ts": {
+    "escapes/no-non-null": {
+      "count": 7
+    }
+  },
+  "apps/api/test/release.test.ts": {
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/api/test/reset.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/test/schema-migrate.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/api/test/seed.test.ts": {
+    "escapes/no-non-null": {
+      "count": 28
+    }
+  },
+  "apps/api/test/userdata-persistence.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/api/test/uses.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/api/test/versioned-write.test.ts": {
+    "escapes/no-non-null": {
+      "count": 18
+    }
+  },
+  "apps/web/camera-surface-plugin.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/camera-surface-plugin.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/camera-surface.test.ts": {
+    "escapes/no-non-null": {
+      "count": 20
+    }
+  },
+  "apps/web/locate-replay.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/mcp-app-plugin.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/sakuga-plugin.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 4
+    },
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/App.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 27
+    }
+  },
+  "apps/web/src/Furniture.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 28
+    }
+  },
+  "apps/web/src/GeneratedImages.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/web/src/Mobile.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/web/src/Photos.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 57
+    }
+  },
+  "apps/web/src/Viewer.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-app/AndroidApp.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-measure/client.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/android-measure/hands-report.test.ts": {
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/android-measure/hands-report.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-measure/hands/android-hands.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/web/src/android-measure/hands/mesh.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/android-measure/hands/readback.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-measure/hands/room.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/android-measure/hands/room.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/android-measure/hands/skeleton.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/android-measure/hands/stats.ts": {
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/android-measure/locate/android-locate.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/android-measure/locate/field.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/android-measure/locate/locate.test.ts": {
+    "escapes/no-non-null": {
+      "count": 11
+    }
+  },
+  "apps/web/src/android-measure/locate/map.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/android-measure/locate/match.ts": {
+    "escapes/no-non-null": {
+      "count": 39
+    }
+  },
+  "apps/web/src/android-measure/locate/params.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-measure/locate/recorder.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-measure/locate/recording.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/android-measure/locate/recording.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/android-measure/locate/replay.test.ts": {
+    "escapes/no-non-null": {
+      "count": 18
+    }
+  },
+  "apps/web/src/android-measure/locate/replay.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/android-measure/report.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/android-measure/surface.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/android-measure/xr.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/api/photos.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/beautiful/render-beautiful.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/beautiful/tufts.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/beautiful/tufts.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/builder/buildHome.souterrain.test.ts": {
+    "escapes/no-non-null": {
+      "count": 39
+    }
+  },
+  "apps/web/src/builder/buildHome.structures.test.ts": {
+    "escapes/no-non-null": {
+      "count": 34
+    }
+  },
+  "apps/web/src/builder/buildHome.test.ts": {
+    "escapes/no-non-null": {
+      "count": 21
+    }
+  },
+  "apps/web/src/builder/buildHome.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/web/src/builder/drawList.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/builder/drawList.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/builder/finishes.test.ts": {
+    "escapes/no-non-null": {
+      "count": 30
+    }
+  },
+  "apps/web/src/builder/generated.test.ts": {
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/web/src/builder/overrides.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/builder/shellDetail.test.ts": {
+    "escapes/no-non-null": {
+      "count": 42
+    }
+  },
+  "apps/web/src/builder/stair.test.ts": {
+    "escapes/no-non-null": {
+      "count": 83
+    }
+  },
+  "apps/web/src/builder/stair.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/builder/wallFaces.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 35
+    }
+  },
+  "apps/web/src/builder/wallFaces.ts": {
+    "escapes/no-non-null": {
+      "count": 28
+    }
+  },
+  "apps/web/src/builder/windowSides.test.ts": {
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/web/src/capture/CameraView.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-double-cast": {
+      "count": 2
+    }
+  },
+  "apps/web/src/capture/CameraView.tsx": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    },
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/capture/CaptureSheet.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/catalog-page/Catalog.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 18
+    }
+  },
+  "apps/web/src/catalog-page/Finishes.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/catalog-page/thumbnails.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 21
+    }
+  },
+  "apps/web/src/catalog/appliance/appliances.test.ts": {
+    "escapes/no-non-null": {
+      "count": 37
+    }
+  },
+  "apps/web/src/catalog/bath/bath.test.ts": {
+    "escapes/no-non-null": {
+      "count": 41
+    }
+  },
+  "apps/web/src/catalog/dimensions.test.ts": {
+    "escapes/no-non-null": {
+      "count": 16
+    }
+  },
+  "apps/web/src/catalog/fence.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/catalog/furniture/hall.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/catalog/furniture/hutch/index.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/catalog/furniture/living.test.ts": {
+    "escapes/no-non-null": {
+      "count": 7
+    }
+  },
+  "apps/web/src/catalog/furniture/seating.test.ts": {
+    "escapes/no-non-null": {
+      "count": 47
+    }
+  },
+  "apps/web/src/catalog/furniture/storage.test.ts": {
+    "escapes/no-non-null": {
+      "count": 13
+    }
+  },
+  "apps/web/src/catalog/furniture/work-room.test.ts": {
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/web/src/catalog/garden/garden.test.ts": {
+    "escapes/no-non-null": {
+      "count": 55
+    }
+  },
+  "apps/web/src/catalog/garden/shrub/index.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/catalog/gate/swing/index.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/catalog/golden.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/catalog/kitchen/kitchen.test.ts": {
+    "escapes/no-non-null": {
+      "count": 28
+    }
+  },
+  "apps/web/src/catalog/openings/frame.test.ts": {
+    "escapes/no-non-null": {
+      "count": 30
+    }
+  },
+  "apps/web/src/catalog/openings/window.test.ts": {
+    "escapes/no-non-null": {
+      "count": 22
+    }
+  },
+  "apps/web/src/catalog/partFinishes.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/catalog/parts.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/catalog/parts.ts": {
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/catalog/properties.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/catalog/registry.test.ts": {
+    "escapes/no-non-null": {
+      "count": 21
+    }
+  },
+  "apps/web/src/catalog/registry.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/catalog/shapes.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 15
+    }
+  },
+  "apps/web/src/compass/Compass.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/compass/Compass.tsx": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/compass/compass.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/connect-page/Connect.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/web/src/connect-page/Setup.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/connect-page/providers.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/editMode/EditMode.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 35
+    }
+  },
+  "apps/web/src/editor/editorState.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/editor/history.test.ts": {
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/web/src/editor/history.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/editor/mounting.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/editor/operations.property.test.ts": {
+    "escapes/no-non-null": {
+      "count": 16
+    }
+  },
+  "apps/web/src/editor/operations.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/editor/operations.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/editor/placement.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/editor/snapping.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/finishes/assets.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/finishes/customTextures.test.ts": {
+    "escapes/no-non-null": {
+      "count": 11
+    }
+  },
+  "apps/web/src/finishes/textures.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/focus.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 54
+    }
+  },
+  "apps/web/src/hud-measure/hud-measure.tsx": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/hud-measure/report.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/hud/fallback.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/hud/toggle.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/keys/bindings.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/keys/bindings.ts": {
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/lighting/lamps.test.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/lighting/lamps.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/lighting/sceneLights.test.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/lighting/sunShadow.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/loading/loading.test.ts": {
+    "escapes/no-non-null": {
+      "count": 7
+    }
+  },
+  "apps/web/src/mcp-app/ViewerApp.test.tsx": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 28
+    }
+  },
+  "apps/web/src/mcp-app/bridge.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 3
+    },
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/mcp-app/capture.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "escapes/no-double-cast": {
+      "count": 4
+    }
+  },
+  "apps/web/src/mcp-app/controller.test.ts": {
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/web/src/mcp-app/inlinedTextures.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/mcp-app/main.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/mcp-app/pictures.test.tsx": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/web/src/mcp-app/shots.test.ts": {
+    "escapes/no-non-null": {
+      "count": 27
+    }
+  },
+  "apps/web/src/mcp-app/shots.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/measure/MeasureBar.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/measure/MeasureRig.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/measure/measure.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/native/port.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/overlay/FurniturePanel.light.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/overlay/FurniturePanel.tsx": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/overlay/SceneClock.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/overlay/Sheet.test.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/overlay/Touch.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 47
+    }
+  },
+  "apps/web/src/panels/PerfReadout.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/photos-panel/PhotosPanel.tags.test.tsx": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/photos-panel/PhotosPanel.tsx": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/photos/generated.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/photos/requests.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/photos/useGeneratedImages.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/photos/usePhotos.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 4
+    },
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/photos/usePhotos.ts": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/History.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/piece-page/History.tsx": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/Inspector.tsx": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 7
+    }
+  },
+  "apps/web/src/piece-page/Notes.tsx": {
+    "escapes/no-caught-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/PieceNotesPhotos.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/piece-page/PiecePage.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 29
+    }
+  },
+  "apps/web/src/piece-page/PiecePage.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/Place.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/Playground.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/piece-page/Playground.tsx": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/piece-page/SectionView.tsx": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/piece-page/UseEditor.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/web/src/piece-page/UseEditor.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/Uses.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/piece-page/Uses.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/playground.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/piece-page/section.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/piece-page/sectionOf.test.ts": {
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/web/src/piece-page/uses.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/placements/focus.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/placements/published.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/placements/rooms.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/placements/sync.test.ts": {
+    "escapes/no-non-null": {
+      "count": 24
+    }
+  },
+  "apps/web/src/placements/sync.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/placements/usePlacements.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/published/entries.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/quality/governor.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/render-mode/cut.test.ts": {
+    "escapes/no-non-null": {
+      "count": 14
+    }
+  },
+  "apps/web/src/render-mode/cut.ts": {
+    "escapes/no-non-null": {
+      "count": 30
+    }
+  },
+  "apps/web/src/render-mode/gate.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/render-mode/gate.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    }
+  },
+  "apps/web/src/render-mode/measure.test.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "apps/web/src/render-mode/measure.ts": {
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/web/src/render-mode/still.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "escapes/no-double-cast": {
+      "count": 4
+    },
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/web/src/render-mode/traceScene.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 7
+    }
+  },
+  "apps/web/src/render-mode/traceScene.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/render-mode/tracer.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/render-mode/tracer.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/routing/routing.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/save/drafts.test.ts": {
+    "escapes/no-non-null": {
+      "count": 25
+    }
+  },
+  "apps/web/src/scene/RoomLabels.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/scene/Scene.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "apps/web/src/scene/Scene.tsx": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/scene/SceneCanvas.tsx": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/scene/batches.test.ts": {
+    "escapes/no-non-null": {
+      "count": 16
+    }
+  },
+  "apps/web/src/scene/batches.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/scene/budgets.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/scene/output.ts": {
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/scene/uv.test.ts": {
+    "escapes/no-non-null": {
+      "count": 32
+    }
+  },
+  "apps/web/src/test/builder/generated.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/test/fakeApi.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 40
+    }
+  },
+  "apps/web/src/test/piecePage.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/test/pieces/cases.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/test/pieces/contact.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/test/pieces/extent.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/test/pieces/monotone.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/web/src/test/pieces/pieces.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/test/pieces/properties.ts": {
+    "escapes/no-non-null": {
+      "count": 29
+    }
+  },
+  "apps/web/src/views/Stage.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/views/Views.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "apps/web/src/views/ViewsControl.test.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/views/ViewsControl.tsx": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/views/caps.test.ts": {
+    "escapes/no-non-null": {
+      "count": 17
+    }
+  },
+  "apps/web/src/views/caps.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/views/cutaway.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/views/exportImage.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    }
+  },
+  "apps/web/src/views/focus.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 3
+    },
+    "escapes/no-non-null": {
+      "count": 12
+    }
+  },
+  "apps/web/src/views/focus.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/views/named.test.ts": {
+    "escapes/no-non-null": {
+      "count": 12
+    }
+  },
+  "apps/web/src/views/named.ts": {
+    "escapes/no-non-null": {
+      "count": 17
+    }
+  },
+  "apps/web/src/vision/suggestions.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/walk/Joystick.test.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "apps/web/src/walk/Minimap.test.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "apps/web/src/walk/WalkHud.test.tsx": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 31
+    }
+  },
+  "apps/web/src/walk/WalkHud.tsx": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "apps/web/src/walk/calibration.test.ts": {
+    "escapes/no-non-null": {
+      "count": 3
+    }
+  },
+  "apps/web/src/walk/calibration.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/walk/minimap.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/walk/orientation.test.ts": {
+    "escapes/no-non-null": {
+      "count": 21
+    }
+  },
+  "apps/web/src/walk/orientation.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "apps/web/src/walk/prepareImage.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    }
+  },
+  "apps/web/src/walk/useCompass.test.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/walk/useCompass.ts": {
+    "escapes/no-double-cast": {
+      "count": 4
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/walk/world.test.ts": {
+    "escapes/no-non-null": {
+      "count": 19
+    }
+  },
+  "apps/web/src/walk/world.ts": {
+    "escapes/no-non-null": {
+      "count": 11
+    }
+  },
+  "packages/shared/src/android/android.test.ts": {
+    "escapes/no-non-null": {
+      "count": 7
+    }
+  },
+  "packages/shared/src/catalog/catalog.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "packages/shared/src/catalog/catalog.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/catalog/definitions/specs.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "packages/shared/src/catalog/effective.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/catalog/format.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/finishes/finishes.test.ts": {
+    "escapes/no-non-null": {
+      "count": 7
+    }
+  },
+  "packages/shared/src/finishes/manifest.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/model/collision.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/model/collision.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "packages/shared/src/model/fit.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "packages/shared/src/model/fixed-geometry.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/model/geometry.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "packages/shared/src/model/home-model.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 154
+    }
+  },
+  "packages/shared/src/model/home-model.ts": {
+    "escapes/no-non-null": {
+      "count": 6
+    }
+  },
+  "packages/shared/src/model/home-seed.test.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "packages/shared/src/model/mounting.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/model/photos.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/model/photos.ts": {
+    "escapes/no-non-null": {
+      "count": 4
+    }
+  },
+  "packages/shared/src/model/placement-area.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/model/placement-check.test.ts": {
+    "escapes/no-non-null": {
+      "count": 12
+    }
+  },
+  "packages/shared/src/model/placement-check.ts": {
+    "escapes/no-non-null": {
+      "count": 9
+    }
+  },
+  "packages/shared/src/model/plan-maths.test.ts": {
+    "escapes/no-non-null": {
+      "count": 2
+    }
+  },
+  "packages/shared/src/model/plan-maths.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "packages/shared/src/model/plan-pieces.test.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "packages/shared/src/model/previous-version.test.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/model/stair-layout.ts": {
+    "escapes/no-non-null": {
+      "count": 8
+    }
+  },
+  "packages/shared/src/model/uses.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "packages/shared/src/viewer/scene.test.ts": {
+    "escapes/no-non-null": {
+      "count": 13
+    }
+  }
+}

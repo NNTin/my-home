@@ -77,6 +77,12 @@ jobs:
         run: |
           node tools/location/check.mjs --diff "$BASE" "$HEAD"
           node tools/location/check.mjs --event "$GITHUB_EVENT_PATH"
+      - name: The suppressed type escapes only go down
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node tools/eslint/escapes/ratchet.mjs --diff "$BASE" "$HEAD"
       - name: The pull request's title is a conventional commit message
         if: github.event_name == 'pull_request'
         run: node tools/commits/check-message.mjs --event "$GITHUB_EVENT_PATH"
