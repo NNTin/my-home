@@ -508,6 +508,32 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   matching share, time), the taps' errors, the distance walked and the rooms or areas visited,
   resets and frame times. It holds no position, image or point.
 
+### Recording a session and replaying it
+
+Step 8 can record a session for offline diagnosis ([design](design/locate-recording.md)). The file
+is only a download on the phone: nothing is uploaded, and a recording of the home never goes into
+git or onto GitHub.
+
+- **Record this session** (off by default) also asks for `camera-access`, keeps depth on and reads
+  it at 5 a second between checks, draws the camera image at 10 frames a second into a WebM video
+  (`locate/recorder.ts`), and logs every frame's pose, every depth read with its raw buffer, the
+  floor, each attempt and check with its 20 best candidates, resets, taps and prompts. It stops at
+  5 minutes or 120 MB. After End AR the step offers **Download recording** for the file
+  `my-home-locate-<date>-<time>.zip` (a stored ZIP of `recording.json`, `frames.ndjson.gz` and
+  `video.webm`, `locate/recording.ts`). A reload before the download loses it. The report says the
+  session was recorded, so its frame and check times are not those of a plain session.
+- **The settings** of the matcher are one object, `locate/params.ts`, recorded with the session;
+  the session and the replay make their decisions through the same functions
+  (`locate/pipeline.ts`).
+- **Replay** on the agents' machine, from the path the owner gives:
+  `pnpm locate:replay /tmp/my-home-locate-….zip [--set name=value]… [--map current] [--free]`
+  prints each attempt and check, replayed with the overridden settings, beside the outcome on the
+  phone (`apps/web/locate-replay.ts`, `locate/replay.ts`). `--map current` matches against
+  today's `data/homes/home.json` instead of the recorded map; `--free` decides the windows anew.
+  Its tests use synthetic recordings only.
+- **The guard:** `pnpm lint` (`tools/android/cli.mjs check-tree`) fails on a tracked file named
+  `my-home-locate-*.zip` or a ZIP holding a recording, and `.gitignore` lists the name.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

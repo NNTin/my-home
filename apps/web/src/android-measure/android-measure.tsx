@@ -108,6 +108,10 @@ export default function AndroidMeasurePage() {
   });
 
   const [locateStart, setLocateStart] = useState(() => loadLocateStart());
+  const [record, setRecord] = useState(false);
+  const [recordings, setRecordings] = useState<
+    { name: string; url: string; megabytes: number; seconds: number }[]
+  >([]);
   const locateHeadline = headline(locates.at(-1));
 
   const addLocate = (outcome: LocateOutcome) =>
@@ -315,14 +319,28 @@ export default function AndroidMeasurePage() {
     setBusy('In AR, locating…');
     try {
       const { default: measureLocate } = await import('./locate/android-locate');
-      const measured = await measureLocate({
+      const run = await measureLocate({
         overlay: locateOverlay.current,
         end: locateEnd.current,
         scope,
         channel: nativePort.state(),
         depth,
+        record,
+        commit,
       });
-      addLocate(measured);
+      addLocate(run.outcome);
+      if (run.recording) {
+        const file = run.recording;
+        setRecordings((all) => [
+          ...all,
+          {
+            name: file.name,
+            url: URL.createObjectURL(new Blob([file.bytes], { type: 'application/zip' })),
+            megabytes: file.bytes.length / 1_000_000,
+            seconds: file.seconds,
+          },
+        ]);
+      }
     } catch (error) {
       addLocate({ failed: failure(error) });
     } finally {
@@ -518,6 +536,28 @@ export default function AndroidMeasurePage() {
           Start locating with raw depth
         </SkButton>
       </div>
+      <label className="android-measure-record">
+        <input
+          type="checkbox"
+          checked={record}
+          disabled={!!busy}
+          onChange={(event) => setRecord(event.target.checked)}
+        />{' '}
+        Record this session (camera video and every frame's data, up to 5 min or 120 MB, kept only
+        in this page until you download it)
+      </label>
+      {recordings.length > 0 && (
+        <ul aria-label="Recordings">
+          {recordings.map((r) => (
+            <li key={r.name}>
+              <a href={r.url} download={r.name}>
+                Download recording {r.name}
+              </a>{' '}
+              ({r.megabytes.toFixed(1)} MB, {r.seconds.toFixed(0)} s)
+            </li>
+          ))}
+        </ul>
+      )}
 
       {locateHeadline && (
         <p role="alert" className="android-measure-alert">

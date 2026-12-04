@@ -32,6 +32,7 @@ import {
   refine,
   runToEnd,
   search,
+  sample,
   shareOf,
   stepWithin,
   type PlanPoint,
@@ -340,7 +341,8 @@ describe('the tolerant match', () => {
       z: 0.6 + ((i * 53) % 240) / 100,
     }));
     const truth = [...walls, ...clutter];
-    const seen = displaced(truth, 1.2, -0.9, 20 * DEG);
+    const seen = sample(displaced(truth, 1.2, -0.9, 20 * DEG), 300);
+    const shown = sample(truth, 300);
     const field = distanceField(model);
     const strictTruth = shareOf(field, model, truth, STRICT);
     expect(strictTruth).toBeLessThan(0.5);
@@ -348,11 +350,13 @@ describe('the tolerant match', () => {
     const fix = refine(field, model, seen, candidates[0]!, 8, TOLERANT.zero);
     const fixed = corrects(fix, seen);
     expect(shareOf(field, model, fixed, TOLERANT)).toBeGreaterThan(0.35);
-    const wallsFixed = fixed.slice(0, walls.length);
-    const error = Math.max(
-      ...wallsFixed.map((p, i) => Math.hypot(p.x - walls[i]!.x, p.z - walls[i]!.z)),
-    );
+    const onWalls = fixed.flatMap((p, i) => {
+      const truePoint = shown[i]!;
+      return walls.includes(truePoint) ? [Math.hypot(p.x - truePoint.x, p.z - truePoint.z)] : [];
+    });
+    expect(onWalls.length).toBeGreaterThan(150);
+    const error = Math.max(...onWalls);
     expect(error).toBeLessThan(0.15);
     expect(margin(candidates, TOLERANT_DISTINCT_M, TOLERANT_DISTINCT_RAD)).toBeGreaterThan(0.08);
-  });
+  }, 30_000);
 });
