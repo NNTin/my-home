@@ -32,6 +32,7 @@ import {
   type XrResult,
 } from './report';
 import type { HandsOutcome } from './hands-report';
+import { keepLocates, keptLocates, takeLeftover, type DepthRequest } from './locate-kept';
 import type { LocateOutcome } from './locate-report';
 import { prepareSurface } from './surface';
 import { measureXr } from './xr';
@@ -98,7 +99,19 @@ export default function AndroidMeasurePage() {
   const [xr, setXr] = useState<XrResult>();
   const [hands, setHands] = useState<HandsOutcome>();
   const [depth, setDepth] = useState<HandsOutcome>();
-  const [locates, setLocates] = useState<LocateOutcome[]>([]);
+  const [locates, setLocates] = useState<LocateOutcome[]>(() => {
+    const leftover = takeLeftover();
+    const kept = [...keptLocates(), ...(leftover ? [leftover] : [])];
+    if (leftover) keepLocates(kept);
+    return kept;
+  });
+
+  const addLocate = (outcome: LocateOutcome) =>
+    setLocates((all) => {
+      const next = [...all, outcome];
+      keepLocates(next);
+      return next;
+    });
   const [analysed, setAnalysed] = useState<VisionResult | { error: string }>();
   const [categories, setCategories] = useCategories();
 
@@ -293,7 +306,7 @@ export default function AndroidMeasurePage() {
     }
   };
 
-  const startLocate = async () => {
+  const startLocate = async (depth: DepthRequest) => {
     if (!locateOverlay.current || !locateEnd.current) return;
     setBusy('In AR, locating…');
     try {
@@ -303,10 +316,11 @@ export default function AndroidMeasurePage() {
         end: locateEnd.current,
         scope,
         channel: nativePort.state(),
+        depth,
       });
-      setLocates((all) => [...all, measured]);
+      addLocate(measured);
     } catch (error) {
-      setLocates((all) => [...all, { failed: failure(error) }]);
+      addLocate({ failed: failure(error) });
     } finally {
       setBusy(undefined);
     }
@@ -482,11 +496,15 @@ export default function AndroidMeasurePage() {
         In the viewer, walk the figure to where you stand and face it the way the phone looks, then
         open this page again from Tools. Start, point at the floor, look around slowly until it
         finds you, then walk through rooms and outside. On a room corner, doorway or building
-        corner, aim the centre at it on the floor and tap I am here. Each session is kept.
+        corner, aim the centre at it on the floor and tap I am here. Each session is kept, also
+        across a reload. Raw depth asks ARCore for unsmoothed depth; try it after the plain one.
       </p>
       <div className="actions">
-        <SkButton disabled={!!busy} onClick={() => void startLocate()}>
+        <SkButton disabled={!!busy} onClick={() => void startLocate('default')}>
           Start locating
+        </SkButton>
+        <SkButton disabled={!!busy} onClick={() => void startLocate('raw')}>
+          Start locating with raw depth
         </SkButton>
       </div>
 

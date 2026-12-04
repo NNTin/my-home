@@ -465,8 +465,11 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   two hours the step does not start.
 - **The session** requires `local-floor` and `depth-sensing` with CPU-optimised usage, which on
   Android is ARCore's depth; a phone without it is reported as not available, with no fallback.
-  It asks for ARCore's raw depth first (`depthTypeRequest: ['raw', 'smooth']`), which is not
-  smoothed over time, and records which type it got. It asks for `hit-test`,
+  "Start locating" asks for depth as the Hands depth step did, which worked on the S23; "Start
+  locating with raw depth" adds `depthTypeRequest: ['raw', 'smooth']` for ARCore's unsmoothed
+  depth. The first device run with raw depth asked by default ended with the page back in the
+  viewer, so raw depth is a choice of its own until a run shows Chrome handles it. The report
+  records the depth asked for and the type granted. It asks for `hit-test`,
   `dom-overlay` and `plane-detection` as optional, and records whether depth can be paused and
   resumed and whether plane detection was granted.
 - **The map** (`locate/map.ts`) is built from the home model: both faces of the start level's
@@ -486,7 +489,12 @@ Step 8 of the measurement page measures locating in the home before the AR view 
 - **"I am here"**: aim the centre ring at a room corner, a doorway's edge or a building corner on
   the floor and tap. The error to the nearest known point within 1 m is recorded under the start
   pose, the first fix and the current, corrected pose.
-- **The report** keeps every session of the page, not only the last one: per session the
+- **A session that does not end.** Before the session starts the page notes it in the tab's
+  session storage and clears the note when it ends. A page that comes back with the note still
+  there (a reload, or the browser stopping the page) reports that session as one that did not
+  end, with the depth it asked for.
+- **The report** keeps every session of the page, also across a reload of the page, not only the
+  last one: per session the
   capabilities, the map's size, the first fix (time, attempts, matching share, margin, how far it
   moved the start), the checks (accepted, rejected with their reasons, correction, matching share,
   time), the taps' errors, the distance walked and the rooms or areas visited, resets and frame
