@@ -1403,7 +1403,11 @@ async function smoke(out, homeId) {
       scrubbed && scrubbedTo === '12:15',
       scrubbedTo,
     );
-    await clock.getByRole('button', { name: 'Back to live' }).tap();
+    await shown(clock.locator('[aria-label="Scene minute"]:not([data-picked])'));
+    const backToLive = await clock.getByRole('button', { name: 'Back to live' }).boundingBox();
+    const [bx, by] = [backToLive.x + backToLive.width / 2, backToLive.y + backToLive.height / 2];
+    await touch('touchStart', bx, by);
+    await touch('touchEnd', bx, by);
     const backLive = await shown(page.getByRole('button', liveClock));
     check(
       'returning to live restores the home time',
