@@ -33,7 +33,8 @@ import {
 } from './report';
 import type { HandsOutcome } from './hands-report';
 import { keepLocates, keptLocates, takeLeftover, type DepthRequest } from './locate-kept';
-import type { LocateOutcome } from './locate-report';
+import { headline, type LocateOutcome } from './locate-report';
+import { loadLocateStart } from '../walk/walkSession';
 import { prepareSurface } from './surface';
 import { measureXr } from './xr';
 import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
@@ -105,6 +106,9 @@ export default function AndroidMeasurePage() {
     if (leftover) keepLocates(kept);
     return kept;
   });
+
+  const [locateStart, setLocateStart] = useState(() => loadLocateStart());
+  const locateHeadline = headline(locates.at(-1));
 
   const addLocate = (outcome: LocateOutcome) =>
     setLocates((all) => {
@@ -322,6 +326,7 @@ export default function AndroidMeasurePage() {
     } catch (error) {
       addLocate({ failed: failure(error) });
     } finally {
+      setLocateStart(loadLocateStart());
       setBusy(undefined);
     }
   };
@@ -494,10 +499,16 @@ export default function AndroidMeasurePage() {
       <h2>8. Locate</h2>
       <p>
         In the viewer, walk the figure to where you stand and face it the way the phone looks, then
-        open this page again from Tools. Start, point at the floor, look around slowly until it
-        finds you, then walk through rooms and outside. On a room corner, doorway or building
-        corner, aim the centre at it on the floor and tap I am here. Each session is kept, also
-        across a reload. Raw depth asks ARCore for unsmoothed depth; try it after the plain one.
+        come back here (the start is kept after walk mode ends). Start, point at the floor, look
+        around slowly until it finds you, then walk through rooms and outside. On a room corner,
+        doorway or building corner, aim the centre at it on the floor and tap I am here. Each
+        session is kept, also across a reload. Raw depth asks ARCore for unsmoothed depth; try it
+        after the plain one.
+      </p>
+      <p role="status">
+        {locateStart
+          ? `Walk start: ready, ${Math.round((Date.now() - locateStart.savedAt) / 60_000)} min old${locateStart.figure.levelId ? ', inside' : ', outside'}`
+          : 'Walk start: none. Walk the figure in the viewer first.'}
       </p>
       <div className="actions">
         <SkButton disabled={!!busy} onClick={() => void startLocate('default')}>
@@ -507,6 +518,12 @@ export default function AndroidMeasurePage() {
           Start locating with raw depth
         </SkButton>
       </div>
+
+      {locateHeadline && (
+        <p role="alert" className="android-measure-alert">
+          {locateHeadline}
+        </p>
+      )}
 
       <h2>Result</h2>
       <textarea readOnly value={report} aria-label="Measurement as Markdown" />

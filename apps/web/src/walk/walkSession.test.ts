@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  LOCATE_START_KEY,
+  clearLocateStart,
+  loadLocateStart,
   loadWalkSession,
   saveWalkSession,
   WALK_SESSION_KEY,
@@ -73,5 +76,17 @@ describe('walkSession', () => {
     }
     sessionStorage.setItem(WALK_SESSION_KEY, JSON.stringify({ ...old, mode: 'sideways' }));
     expect(loadWalkSession('mock-home')?.mode).toBe('manual');
+  });
+
+  it('keeps the locate start after walk mode ends, until it is cleared or too old', () => {
+    saveWalkSession(walk);
+    saveWalkSession(undefined);
+    expect(loadWalkSession('mock-home')).toBeUndefined();
+    expect(loadLocateStart()).toMatchObject({ homeId: 'mock-home', figure });
+    expect(loadLocateStart(Date.now() + WALK_SESSION_MAX_AGE_MS + 1)).toBeUndefined();
+    clearLocateStart();
+    expect(loadLocateStart()).toBeUndefined();
+    sessionStorage.setItem(LOCATE_START_KEY, '{"homeId":"h","figure":{"x":"one"},"savedAt":1}');
+    expect(loadLocateStart()).toBeUndefined();
   });
 });

@@ -1,5 +1,15 @@
 import type { Timing } from './hands-report';
 
+export interface LocateAttempt {
+  points: number;
+  share: number | null;
+  margin: number;
+  offsetCm: number | null;
+  turnDeg: number | null;
+  ms: number;
+  outcome: 'accepted' | 'no pose' | 'low matching' | 'small margin';
+}
+
 export interface LocateFix {
   attempts: number;
   ms: number | null;
@@ -8,6 +18,7 @@ export interface LocateFix {
   margin: number | null;
   moveCm: number | null;
   turnDeg: number | null;
+  tries: LocateAttempt[];
 }
 
 export interface LocateChecks {
@@ -41,7 +52,7 @@ export interface LocateResult {
     pauseResume: boolean;
   };
   planeDetection: boolean;
-  start: { inside: boolean };
+  start: { inside: boolean; ageS: number };
   map: { segments: number; known: number; buildMs: number };
   fix: LocateFix;
   checks: LocateChecks;
@@ -68,6 +79,30 @@ const timing = (value: Timing, unit: string, digits = 1) =>
     : `${num(value.median, unit, digits)} median, ${num(value.p95, unit, digits)} p95`;
 const share = (value: number | null) => (value === null ? NOT : `${Math.round(value * 100)} %`);
 
+function attemptLines(tries: readonly LocateAttempt[]): string[] {
+  if (tries.length === 0) return ['- first-fix attempts: none finished'];
+  return [
+    '',
+    '| Attempt | Wall points | Matching | Margin | Best pose moves the start | Time | Outcome |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...tries.map(
+      (t, index) =>
+        `| ${index + 1} | ${t.points} | ${share(t.share)} | ${share(t.margin)} | ${num(t.offsetCm, 'cm')}, ${num(t.turnDeg, '°')} | ${num(t.ms, 'ms', 0)} | ${t.outcome} |`,
+    ),
+    '',
+  ];
+}
+
+export function headline(outcome: LocateOutcome | undefined): string | undefined {
+  if (!outcome) return undefined;
+  if ('failed' in outcome) return `Locate failed before AR: ${outcome.failed}`;
+  if (!outcome.supported)
+    return `Locate is not available here: ${outcome.error ?? 'no reason given'}`;
+  if (outcome.fix.share === null)
+    return `Locate found no first fix after ${outcome.fix.tries.length} attempts (see the attempts in the report)`;
+  return undefined;
+}
+
 function sessionLines(result: LocateOutcome, index: number): string[] {
   const head = `#### Locate session ${index + 1}`;
   if ('failed' in result) return [head, '', `- failed before AR: ${result.failed}`];
@@ -87,8 +122,9 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
     '',
     `- requested: ${result.requested.join(', ')}; granted: ${result.granted.join(', ') || 'none reported'}; channel: ${result.channel}`,
     `- ARCore depth (asked: ${result.depth.asked}): ${result.depth.type ?? 'type not reported'}, ${result.depth.usage ?? 'none'}, ${result.depth.format ?? '?'}; pause and resume: ${result.depth.pauseResume ? 'yes' : 'no'}; plane detection: ${result.planeDetection ? 'granted' : 'not granted'}`,
-    `- start from walk mode: ${result.start.inside ? 'inside, on a level' : 'outside'}; map: ${result.map.segments} surfaces, ${result.map.known} known points, built in ${num(result.map.buildMs, 'ms')}`,
+    `- start from walk mode: ${result.start.inside ? 'inside, on a level' : 'outside'}, ${Math.round(result.start.ageS / 60)} min old; map: ${result.map.segments} surfaces, ${result.map.known} known points, built in ${num(result.map.buildMs, 'ms')}`,
     `- first fix: ${fix.share === null ? 'none' : `after ${num(fix.ms, 'ms', 0)}, attempt ${fix.attempts}`}; ${fix.points} wall points; matching ${share(fix.share)}, margin to the next pose ${share(fix.margin)}; moved the start by ${num(fix.moveCm, 'cm')} and ${num(fix.turnDeg, '°')}`,
+    ...attemptLines(fix.tries),
     `- checks: ${checks.count}, accepted ${checks.accepted}${rejected ? `, rejected: ${rejected}` : ''}; correction ${timing(checks.correctionCm, 'cm')}, ${timing(checks.correctionDeg, '°', 2)}; matching ${timing(checks.sharePct, '%', 0)}; check time ${timing(checks.ms, 'ms', 0)}`,
     `- "I am here": ${taps.count} taps, ${taps.matched} within 1 m of a known point; error from the start ${timing(taps.priorCm, 'cm')}, after the first fix ${timing(taps.fixCm, 'cm')}, with the checks ${timing(taps.currentCm, 'cm')}`,
     `- walked ${result.walkedM.toFixed(1)} m through ${result.areas} rooms or areas; tracking resets: ${result.resets} (${result.resetsWithTransform} with a transform, applied)`,

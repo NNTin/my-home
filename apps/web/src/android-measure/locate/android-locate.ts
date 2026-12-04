@@ -2,7 +2,7 @@ import { normalizeAngle, pointInPolygon, type HomeModel } from '@my-home/shared'
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { fetchHome } from '../../api';
 import type { Scope } from '../../scope/scope';
-import { loadWalkSession, WALK_SESSION_KEY, type WalkSession } from '../../walk/walkSession';
+import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
 import { clearPending, markPending, type DepthRequest } from '../locate-kept';
 import type { LocateOutcome, LocateResult } from '../locate-report';
 import { roomRenderer } from '../hands/draw';
@@ -60,25 +60,12 @@ const SEARCH_BUDGET_MS = 12;
 const KNOWN_WITHIN_M = 1;
 const BUFFER_MOST = 4000;
 const DEG = 180 / Math.PI;
+const MOST_TRIES = 50;
 
 type Phase = 'floor' | 'fix' | 'searching' | 'located';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const timing = (values: readonly number[]) => ({ median: median(values), p95: p95(values) });
-
-function walkStart(): WalkSession | undefined {
-  let homeId: unknown;
-  try {
-    homeId = (
-      JSON.parse(window.sessionStorage.getItem(WALK_SESSION_KEY) ?? 'null') as {
-        homeId?: unknown;
-      } | null
-    )?.homeId;
-  } catch {
-    return undefined;
-  }
-  return typeof homeId === 'string' ? loadWalkSession(homeId) : undefined;
-}
 
 function button(parent: HTMLElement, text: string, onClick: () => void): HTMLButtonElement {
   const element = document.createElement('button');
@@ -120,11 +107,11 @@ function mapLines(map: LocateMap, t: PlanTransform, floorY: number): number[] {
 
 export default async function measureLocate(options: LocateOptions): Promise<LocateOutcome> {
   const { overlay, end, scope } = options;
-  const start = walkStart();
+  const start = loadLocateStart();
   if (!start)
     return {
       failed:
-        'no walk-mode start: in the viewer, walk the figure to where you stand, face it the way the phone looks, then open this page again from Tools',
+        'no walk-mode start: in the viewer, walk the figure to where you stand and face it the way the phone looks, then come back here',
     };
   let home: HomeModel;
   try {
@@ -150,7 +137,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     channel: options.channel,
     depth: { asked: options.depth, usage: null, format: null, type: null, pauseResume: false },
     planeDetection: false,
-    start: { inside: figure.levelId !== undefined },
+    start: {
+      inside: figure.levelId !== undefined,
+      ageS: Math.round((Date.now() - start.savedAt) / 1000),
+    },
     map: {
       segments: map.segments.length,
       known: map.known.length,
@@ -164,6 +154,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       margin: null,
       moveCm: null,
       turnDeg: null,
+      tries: [],
     },
     checks: {
       count: 0,
@@ -233,6 +224,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let current: PlanTransform | null = null;
   let collectingUntil = 0;
   let fixStarted = 0;
+  let attemptStarted = 0;
   let buffer = new Map<string, PlanPoint>();
   let steps: Generator<void, Candidate[]> | null = null;
   let searchPoints: PlanPoint[] = [];
@@ -423,6 +415,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           current = prior;
           phase = 'fix';
           fixStarted = now;
+          attemptStarted = now;
           collectingUntil = now + FIX_COLLECT_MS;
           buffer = new Map();
           result.fix.attempts = 1;
@@ -459,7 +452,27 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
             : null;
           const share = refined ? shareOf(field, map.segments, corrects(refined, searchPoints)) : 0;
           const gap = margin(done);
-          if (refined && share >= FIX_SHARE && gap >= FIX_MARGIN) {
+          const accepted = refined !== null && share >= FIX_SHARE && gap >= FIX_MARGIN;
+          const offset = refined
+            ? between(current, corrected(current, refined), camera.x, camera.z)
+            : null;
+          if (result.fix.tries.length < MOST_TRIES)
+            result.fix.tries.push({
+              points: searchPoints.length,
+              share: refined ? share : null,
+              margin: gap,
+              offsetCm: offset ? offset.moveM * 100 : null,
+              turnDeg: offset ? offset.turnRad * DEG : null,
+              ms: now - attemptStarted,
+              outcome: accepted
+                ? 'accepted'
+                : !refined
+                  ? 'no pose'
+                  : share < FIX_SHARE
+                    ? 'low matching'
+                    : 'small margin',
+            });
+          if (refined && accepted) {
             current = corrected(current, refined);
             fixed = current;
             const moved = prior ? between(prior, current, camera.x, camera.z) : null;
@@ -473,6 +486,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
               turnDeg: moved ? moved.turnRad * DEG : null,
             };
             phase = 'located';
+            clearLocateStart();
             lastCheck = now;
             lastCheckAt = { x: camera.x, z: camera.z };
             setDepth(false);
@@ -481,6 +495,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
             result.fix.attempts++;
             buffer = new Map();
             collectingUntil = now + FIX_COLLECT_MS;
+            attemptStarted = now;
             phase = 'fix';
           }
         }

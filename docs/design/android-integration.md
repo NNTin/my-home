@@ -939,6 +939,45 @@ before and after corrections, on a walk through at least two rooms and outside. 
 (raw or smooth) the session was granted. The gates and the results go
 into this section after the owner's run.
 
+**The first run (2026-12-04).** AR ran well on the S23 (58 s, 32 ms a frame median, depth granted
+as CPU-optimised **smooth** depth, not raw), but no first fix came, from starts in the kitchen, the
+corridor and the living room: 400 wall points each time, without a pose matching 60 % of them.
+The run recorded neither the attempts nor their matching share; the page now records every attempt.
+The owner judged the rooms too cluttered and the model not yet accurate enough. That is a
+circle: automatic locating trusts the model's walls, and AR is wanted precisely to find where the
+model is wrong.
+
+#### Re-evaluating locating
+
+Not built; the owner decides. The model is a close sketch of the home, not yet exact, and the
+rooms hold furniture and clutter in front of the walls. Ways forward:
+
+1. **Align by hand, then compare.** The user taps a known floor corner and a second point along one
+   of its walls, which gives `T_XH` directly (the rigid transform above, from two points and
+   gravity). It needs no accurate model and no wall points: the user chooses features they know.
+   AR then shows the model over the real room, and every gap between a model wall and the real
+   one is a thing to fix in the model, measured in place. Drift is corrected by aligning again on
+   another corner. This brings back § 8's manual alignment, which the owner had ruled out as a
+   fallback; here it is the way in, while the model is a sketch.
+2. **A tolerant match.** Keep the automatic fix, loosened for clutter and an inexact model: points
+   count as matching within 15 cm instead of 5 cm; only the half of the points nearest to a wall
+   is scored (a trimmed match), so clutter in front of the walls drops out; only walls at least
+   1 m long are in the map; a full turn is collected before searching; the window grows to ±2 m;
+   and the acceptance falls to about 35 % with a clear margin. Each loosening makes a wrong fix
+   more likely in a symmetric or sparse room, and none of them repairs a wall the model has in
+   the wrong place: they hide it.
+3. **Both.** Align by hand to start (option 1). Once the model has been corrected near where the
+   user walks, tolerant checks (option 2) catch the drift, and later automatic starts become
+   possible again.
+4. **Wait for a better model.** Improve the model from photos first and run the present matching
+   again. AR does not help with that improvement.
+
+**Recommendation: option 3, starting with option 1.** Aligning by hand works with today's sketch
+and makes AR the tool for fixing the model, which is what the owner wants it for. The tolerant
+match is worth building once the model is closer; the attempts the page now records (matching
+share and margin per attempt) show how close the present match gets, and so how far it would
+have to be loosened.
+
 #### The AR view: walking and placing
 
 AR starts from walk mode and, once located, is one view with two uses:

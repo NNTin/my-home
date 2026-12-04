@@ -460,9 +460,12 @@ Chrome; the app is asked only for its thermal status.
 Step 8 of the measurement page measures locating in the home before the AR view is built
 ([design](design/android-integration.md#locating-in-the-home)). It runs in the page, in Chrome.
 
-- **The start** is the walk mode of the same tab: walk the figure to where you stand, face it the
-  way the phone looks, then open the page again from Tools. Without a walk session from the last
-  two hours the step does not start.
+- **The start** is the walk mode of the same tab: walk the figure to where you stand and face it
+  the way the phone looks. Every save of the walk also keeps the figure as the locate start
+  (`loadLocateStart` in `walk/walkSession.ts`), which leaving walk mode does not clear, so the
+  measure page can be opened afterwards; it is cleared once a session reaches a first fix, and
+  is too old after two hours. The page shows whether a start is ready and how old it is, and a
+  session that fails or finds no first fix is shown in a headline above the report.
 - **The session** requires `local-floor` and `depth-sensing` with CPU-optimised usage, which on
   Android is ARCore's depth; a phone without it is reported as not available, with no fallback.
   "Start locating" asks for depth as the Hands depth step did, which worked on the S23; "Start
@@ -494,11 +497,11 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   there (a reload, or the browser stopping the page) reports that session as one that did not
   end, with the depth it asked for.
 - **The report** keeps every session of the page, also across a reload of the page, not only the
-  last one: per session the
-  capabilities, the map's size, the first fix (time, attempts, matching share, margin, how far it
-  moved the start), the checks (accepted, rejected with their reasons, correction, matching share,
-  time), the taps' errors, the distance walked and the rooms or areas visited, resets and frame
-  times. It holds no position, image or point.
+  last one: per session the capabilities, the map's size, the first fix (time, how far it moved the
+  start) and **every attempt** (wall points, matching share, margin, how far its best pose would
+  move the start, time, outcome), the checks (accepted, rejected with their reasons, correction,
+  matching share, time), the taps' errors, the distance walked and the rooms or areas visited,
+  resets and frame times. It holds no position, image or point.
 
 ## The build
 
