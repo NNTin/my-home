@@ -374,6 +374,11 @@
       "count": 20
     }
   },
+  "apps/web/locate-replay.ts": {
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
   "apps/web/mcp-app-plugin.ts": {
     "escapes/no-non-null": {
       "count": 1
@@ -476,8 +481,11 @@
     }
   },
   "apps/web/src/android-measure/locate/android-locate.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
     "escapes/no-non-null": {
-      "count": 9
+      "count": 10
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {
@@ -487,7 +495,7 @@
   },
   "apps/web/src/android-measure/locate/locate.test.ts": {
     "escapes/no-non-null": {
-      "count": 12
+      "count": 11
     }
   },
   "apps/web/src/android-measure/locate/map.ts": {
@@ -498,6 +506,45 @@
   "apps/web/src/android-measure/locate/match.ts": {
     "escapes/no-non-null": {
       "count": 39
+    }
+  },
+  "apps/web/src/android-measure/locate/params.ts": {
+    "escapes/no-double-cast": {
+      "count": 2
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-measure/locate/recorder.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 1
+    }
+  },
+  "apps/web/src/android-measure/locate/recording.test.ts": {
+    "escapes/no-double-cast": {
+      "count": 1
+    },
+    "escapes/no-non-null": {
+      "count": 5
+    }
+  },
+  "apps/web/src/android-measure/locate/recording.ts": {
+    "escapes/no-non-null": {
+      "count": 10
+    }
+  },
+  "apps/web/src/android-measure/locate/replay.test.ts": {
+    "escapes/no-non-null": {
+      "count": 18
+    }
+  },
+  "apps/web/src/android-measure/locate/replay.ts": {
+    "escapes/no-non-null": {
+      "count": 2
     }
   },
   "apps/web/src/android-measure/report.ts": {
