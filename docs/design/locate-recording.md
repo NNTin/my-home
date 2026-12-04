@@ -16,10 +16,16 @@ or in a pull request; tests use small synthetic recordings, never the owner's.
 
 Step 8 "Locate" of the measure page gains a switch **Record this session**, off by default. When it is on:
 
-- **The camera picture.** Each frame's WebXR camera image is already read back for the hands; here it is drawn
-  scaled into a 2D canvas of 360 px on its short side, at 10 frames a second, and the canvas's
-  `captureStream(10)` is recorded by `MediaRecorder` as WebM (VP9, or VP8 where VP9 is missing) at about
-  800 kbit/s. The picture is what the camera saw, without the model's lines.
+- **The camera picture.** The Locate session does not ask for the camera image today. With **Record this
+  session** on, it also requests `camera-access`, as an optional feature (the browser may ask for the
+  camera's permission once); the recording notes whether it was granted, and without it the file has no
+  video and says so. On recorded frames only, 10 a second, the camera image is read back with the readback
+  of the hands (`hands/readback.ts`, § 9b of the Android design), drawn scaled into a 2D canvas of 360 px on
+  its short side, and the canvas's `captureStream(10)` is recorded by `MediaRecorder` as WebM (VP9, or VP8
+  where VP9 is missing) at about 800 kbit/s. The picture is what the camera saw, without the model's lines.
+- **A recorded session is not the plain one.** The readback, the video encoding and the depth between
+  checks cost time in every frame. The report marks a recorded session, and its frame times and check
+  times are read as those of a recorded session, not compared with an unrecorded one.
 - **Depth between checks.** Locating reads depth only for its checks. While recording, depth is also read
   at 5 frames a second between them, so the replay can test other check timings. The recording says it
   did so.
