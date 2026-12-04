@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PhotosApi } from '../api';
+import { fakePhotosApi } from '../test/fakePhotosApi';
 import { testPhoto } from '../test/fixtures';
 import { usePhotos } from './usePhotos';
 
@@ -9,8 +10,8 @@ const trash = { photos: [], requests: [], retentionDays: 30 };
 describe('usePhotos', () => {
   it('ignores the answer to an older reload that arrives after a newer one', async () => {
     const answers: ((ids: string[]) => void)[] = [];
-    const api = {
-      list: vi.fn(
+    const api = fakePhotosApi({
+      list: vi.fn<PhotosApi['list']>(
         () =>
           new Promise((resolve) =>
             answers.push((ids) =>
@@ -20,7 +21,7 @@ describe('usePhotos', () => {
       ),
       requests: vi.fn().mockResolvedValue({ items: [] }),
       trash: vi.fn().mockResolvedValue(trash),
-    } as unknown as PhotosApi;
+    });
     const { result } = renderHook(() => usePhotos('mock-home', api));
     await waitFor(() => expect(answers).toHaveLength(1));
     act(() => void result.current.reload());
@@ -34,19 +35,19 @@ describe('usePhotos', () => {
 
   it('guards same-tick tag writes per photo, without blocking another photo', async () => {
     const saves: (() => void)[] = [];
-    const api = {
+    const api = fakePhotosApi({
       list: vi
         .fn()
         .mockResolvedValue({ items: [testPhoto({ id: 'a' }), testPhoto({ id: 'b' })], total: 2 }),
       requests: vi.fn().mockResolvedValue({ items: [] }),
       trash: vi.fn().mockResolvedValue(trash),
-      update: vi.fn(
-        (id: string, body: { tags: string[] }) =>
+      update: vi.fn<PhotosApi['update']>(
+        (id, body) =>
           new Promise((resolve) => {
-            saves.push(() => resolve(testPhoto({ id, tags: body.tags })));
+            saves.push(() => resolve(testPhoto({ id, tags: body.tags ?? [] })));
           }),
       ),
-    } as unknown as PhotosApi;
+    });
     const { result } = renderHook(() => usePhotos('mock-home', api));
     await waitFor(() => expect(result.current.photos).toHaveLength(2));
     let writes: Promise<void>[];
@@ -70,12 +71,12 @@ describe('usePhotos', () => {
     const photo = testPhoto({ tags: ['wall'] });
     let answerOldRead!: () => void;
     let failRefresh!: () => void;
-    const api = {
+    const api = fakePhotosApi({
       list: vi.fn().mockResolvedValue({ items: [photo], total: 1 }),
       requests: vi.fn().mockResolvedValue({ items: [] }),
       trash: vi.fn().mockResolvedValue(trash),
       update: vi.fn().mockResolvedValue({ ...photo, tags: ['wall', 'window'] }),
-    } as unknown as PhotosApi;
+    });
     const { result } = renderHook(() => usePhotos('mock-home', api));
     await waitFor(() => expect(result.current.photos).toHaveLength(1));
     vi.mocked(api.list).mockImplementationOnce(
@@ -114,11 +115,11 @@ describe('usePhotos', () => {
   });
 
   it('keeps the lists and reports the error when a reload fails', async () => {
-    const api = {
+    const api = fakePhotosApi({
       list: vi.fn().mockResolvedValue({ items: [testPhoto()], total: 1 }),
       requests: vi.fn().mockResolvedValue({ items: [] }),
       trash: vi.fn().mockResolvedValue(trash),
-    } as unknown as PhotosApi;
+    });
     const { result } = renderHook(() => usePhotos('mock-home', api));
     await waitFor(() => expect(result.current.photos).toHaveLength(1));
     vi.mocked(api.list).mockRejectedValueOnce(

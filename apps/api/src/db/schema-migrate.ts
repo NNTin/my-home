@@ -3,12 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { rowsOf } from './rows';
 import { atomically } from '../write';
 import type { Db } from './types';
 
-const Journal = z.object({
-  rows: z.array(z.object({ tag: z.string(), checksum: z.string() })),
-});
+const JournalRow = z.object({ tag: z.string(), checksum: z.string() });
 
 export interface SchemaMigration {
   tag: string;
@@ -53,10 +52,12 @@ export async function migrateSchema(db: Db, options: MigrateSchemaOptions): Prom
         checksum text not null,
         applied_at timestamp with time zone not null default now()
       )`);
-    const journal = Journal.parse(
-      await tx.execute(sql`select tag, checksum from ${schema}.schema_migrations`),
+    const journal = await rowsOf(
+      tx,
+      sql`select tag, checksum from ${schema}.schema_migrations`,
+      JournalRow,
     );
-    const applied = new Map(journal.rows.map((row) => [row.tag, row.checksum]));
+    const applied = new Map(journal.map((row) => [row.tag, row.checksum]));
 
     for (const migration of migrations) {
       if (applied.has(migration.tag) && applied.get(migration.tag) !== migration.checksum) {

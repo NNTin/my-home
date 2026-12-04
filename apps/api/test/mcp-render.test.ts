@@ -65,11 +65,9 @@ describe('the 3D pictures on the endpoint (a render service is set)', () => {
       result.content[1]!.data!.slice(0, 40),
     );
     expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2000);
-    expect(
-      (result as unknown as { _meta: Record<string, { data: string }[]> })._meta[
-        'my-home/pictures'
-      ]!.map((picture) => picture.data),
-    ).toEqual(result.content.filter((c) => c.type === 'image').map((c) => c.data));
+    expect(result._meta?.['my-home/pictures']?.map((picture) => picture.data)).toEqual(
+      result.content.filter((c) => c.type === 'image').map((c) => c.data),
+    );
     return { answer, result, shots: asked.at(-1)!.shots };
   };
 

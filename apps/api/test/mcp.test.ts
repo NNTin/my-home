@@ -17,6 +17,7 @@ import { INSTRUCTIONS } from '../src/mcp/server';
 import { TOOLS } from '../src/mcp/tools';
 import { homesFolder } from '../src/paths';
 import { createTestApp } from './helpers';
+import { rowsOf } from '../src/db/rows';
 
 const ORIGIN = 'https://home.test';
 const RESOURCE = `${ORIGIN}/api/mcp`;
@@ -169,7 +170,9 @@ describe('the MCP endpoint', () => {
     return token;
   };
   const rowCounts = async () => {
-    const counted = (await ctx.database.db.execute(sql`
+    const counted = await rowsOf(
+      ctx.database.db,
+      sql`
       select 'homes' as name, count(*)::int as n from public.homes
       union all select 'placements', count(*)::int from userdata.placements
       union all select 'overrides', count(*)::int from userdata.opening_overrides
@@ -180,8 +183,10 @@ describe('the MCP endpoint', () => {
       union all select 'grants', count(*)::int from access.grants
       union all select 'tokens', count(*)::int from access.tokens
       union all select 'clients', count(*)::int from access.clients
-      order by 1`)) as unknown as { rows: { name: string; n: number }[] };
-    return counted.rows;
+      order by 1`,
+      z.object({ name: z.string(), n: z.number() }),
+    );
+    return counted;
   };
 
   beforeAll(async () => {

@@ -4,6 +4,8 @@ import { resetDatabase } from '../src/db/reset';
 import { seed } from '../src/db/seed';
 import { createTestApp } from './helpers';
 import { mockHomeFile } from './fixtures';
+import { z } from 'zod';
+import { rowsOf } from '../src/db/rows';
 
 describe('resetDatabase', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -17,10 +19,12 @@ describe('resetDatabase', () => {
     await seed(db, { file: mockHomeFile });
 
     await resetDatabase(db);
-    const tables = (await db.execute(
+    const tables = await rowsOf(
+      db,
       sql`select count(*)::int as count from information_schema.tables where table_schema = 'public'`,
-    )) as unknown as { rows: { count: number }[] };
-    expect(tables.rows[0]?.count).toBe(0);
+      z.object({ count: z.number() }),
+    );
+    expect(tables[0]?.count).toBe(0);
 
     await ctx.database.migrate();
     expect((await seed(db, { file: mockHomeFile })).status).toBe('inserted');

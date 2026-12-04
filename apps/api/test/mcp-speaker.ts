@@ -8,6 +8,7 @@ export interface CallResult {
   content: { type: string; text: string; data?: string; mimeType?: string }[];
   structuredContent?: Record<string, unknown>;
   isError?: boolean;
+  _meta?: { 'my-home/pictures'?: { mimeType: string; data: string }[] };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;

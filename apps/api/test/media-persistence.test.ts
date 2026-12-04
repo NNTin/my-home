@@ -10,6 +10,8 @@ import { seedHomes } from '../src/db/seed';
 import { mediaMigrationsFolder } from '../src/paths';
 import { clearMedia, createTestApp, testImage, uploadPayload } from './helpers';
 import { testSeedFiles } from './fixtures';
+import { z } from 'zod';
+import { rowsOf } from '../src/db/rows';
 
 describe('the media schema outlives resets and other branches', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -24,8 +26,7 @@ describe('the media schema outlives resets and other branches', () => {
 
   const inject = (method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) =>
     ctx.app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) });
-  const rows = async <T>(query: ReturnType<typeof sql>) =>
-    ((await ctx.database.db.execute(query)) as unknown as { rows: T[] }).rows;
+  const rows = (query: ReturnType<typeof sql>) => rowsOf(ctx.database.db, query);
 
   const upload = async (meta: object = {}) => {
     const res = await ctx.app.inject({
@@ -120,9 +121,13 @@ describe('the media schema outlives resets and other branches', () => {
 
     for (let deploy = 0; deploy < 2; deploy++) {
       await resetDatabase(ctx.database.db);
-      const tables = await rows<{ schema: string; count: number }>(sql`
+      const tables = await rowsOf(
+        ctx.database.db,
+        sql`
         select table_schema as schema, count(*)::int as count from information_schema.tables
-        where table_schema in ('public', 'drizzle', 'media') group by table_schema`);
+        where table_schema in ('public', 'drizzle', 'media') group by table_schema`,
+        z.object({ schema: z.string(), count: z.number() }),
+      );
       expect(tables).toEqual([{ schema: 'media', count: 15 }]);
 
       await ctx.database.migrate();
@@ -147,9 +152,13 @@ describe('the media schema outlives resets and other branches', () => {
        create table if not exists media.test_newer_table (id text primary key);`,
     );
     const journal = async () =>
-      (await rows<{ tag: string }>(sql`select tag from media.schema_migrations order by tag`)).map(
-        (r) => r.tag,
-      );
+      (
+        await rowsOf(
+          ctx.database.db,
+          sql`select tag from media.schema_migrations order by tag`,
+          z.object({ tag: z.string() }),
+        )
+      ).map((r) => r.tag);
     const current = readMediaMigrations().map((m) => m.tag);
 
     afterAll(async () => {
