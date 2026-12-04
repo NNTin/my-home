@@ -32,6 +32,7 @@ import {
   type XrResult,
 } from './report';
 import type { HandsOutcome } from './hands-report';
+import type { LocateOutcome } from './locate-report';
 import { prepareSurface } from './surface';
 import { measureXr } from './xr';
 import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
@@ -76,6 +77,8 @@ export default function AndroidMeasurePage() {
   const end = useRef<HTMLButtonElement>(null);
   const handsOverlay = useRef<HTMLDivElement>(null);
   const handsEnd = useRef<HTMLButtonElement>(null);
+  const locateOverlay = useRef<HTMLDivElement>(null);
+  const locateEnd = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState<string>();
   const [copied, setCopied] = useState(false);
   const [launchUrl, setLaunchUrl] = useState<string>();
@@ -95,6 +98,7 @@ export default function AndroidMeasurePage() {
   const [xr, setXr] = useState<XrResult>();
   const [hands, setHands] = useState<HandsOutcome>();
   const [depth, setDepth] = useState<HandsOutcome>();
+  const [locates, setLocates] = useState<LocateOutcome[]>([]);
   const [analysed, setAnalysed] = useState<VisionResult | { error: string }>();
   const [categories, setCategories] = useCategories();
 
@@ -289,6 +293,25 @@ export default function AndroidMeasurePage() {
     }
   };
 
+  const startLocate = async () => {
+    if (!locateOverlay.current || !locateEnd.current) return;
+    setBusy('In AR, locating…');
+    try {
+      const { default: measureLocate } = await import('./locate/android-locate');
+      const measured = await measureLocate({
+        overlay: locateOverlay.current,
+        end: locateEnd.current,
+        scope,
+        channel: nativePort.state(),
+      });
+      setLocates((all) => [...all, measured]);
+    } catch (error) {
+      setLocates((all) => [...all, { failed: failure(error) }]);
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
   const suggest = () =>
     doing('Analysing the newest photo…', async () => {
       try {
@@ -328,6 +351,7 @@ export default function AndroidMeasurePage() {
     xr,
     hands,
     depth,
+    locates,
     suggestions:
       analysed &&
       ('error' in analysed
@@ -453,6 +477,19 @@ export default function AndroidMeasurePage() {
         </SkButton>
       </div>
 
+      <h2>8. Locate</h2>
+      <p>
+        In the viewer, walk the figure to where you stand and face it the way the phone looks, then
+        open this page again from Tools. Start, point at the floor, look around slowly until it
+        finds you, then walk through rooms and outside. On a room corner, doorway or building
+        corner, aim the centre at it on the floor and tap I am here. Each session is kept.
+      </p>
+      <div className="actions">
+        <SkButton disabled={!!busy} onClick={() => void startLocate()}>
+          Start locating
+        </SkButton>
+      </div>
+
       <h2>Result</h2>
       <textarea readOnly value={report} aria-label="Measurement as Markdown" />
       <div className="actions">
@@ -466,6 +503,11 @@ export default function AndroidMeasurePage() {
           End AR
         </button>
         <p>Camera with a Sakuga overlay. Tap here twice, then End AR above.</p>
+      </div>
+      <div className="android-measure-overlay android-hands-overlay" ref={locateOverlay}>
+        <button type="button" className="android-measure-end" ref={locateEnd}>
+          End AR
+        </button>
       </div>
       <div className="android-measure-overlay android-hands-overlay" ref={handsOverlay}>
         <button type="button" className="android-measure-end" ref={handsEnd}>

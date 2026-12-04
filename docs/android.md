@@ -455,6 +455,42 @@ Chrome; the app is asked only for its thermal status.
   `apps/web/node_modules/.cache`); it is not in git. They are assets of the lazy chunk
   `android-hands`, loaded only when a step starts, about 23 MB in all.
 
+## Locate: the measurement
+
+Step 8 of the measurement page measures locating in the home before the AR view is built
+([design](design/android-integration.md#locating-in-the-home)). It runs in the page, in Chrome.
+
+- **The start** is the walk mode of the same tab: walk the figure to where you stand, face it the
+  way the phone looks, then open the page again from Tools. Without a walk session from the last
+  two hours the step does not start.
+- **The session** requires `local-floor` and `depth-sensing` with CPU-optimised usage, which on
+  Android is ARCore's depth; a phone without it is reported as not available, with no fallback.
+  It asks for ARCore's raw depth first (`depthTypeRequest: ['raw', 'smooth']`), which is not
+  smoothed over time, and records which type it got. It asks for `hit-test`,
+  `dom-overlay` and `plane-detection` as optional, and records whether depth can be paused and
+  resumed and whether plane detection was granted.
+- **The map** (`locate/map.ts`) is built from the home model: both faces of the start level's
+  walls and the exterior walls of every level, cut at doors and windows, fences other than
+  chain-link and trellis, and outbuildings, weighted by provenance. A distance field on a 5 cm grid
+  (`locate/field.ts`) scores points against it. Its lines are drawn over the camera, coloured by
+  provenance.
+- **The first fix:** the floor from a hit test (or `local-floor` after 3 s), the start pose from the
+  figure, then 4 s of depth reads turned into wall points 0.3 to 2 m above the floor and 0.5 to 5 m
+  away (`locate/points.ts`), a correlative search over ±1 m and ±20° spread over frames, and a
+  point-to-line refinement (`locate/match.ts`). It is accepted at 60 % matching points and a margin
+  of 0.1 over the next distinct pose; otherwise it asks to look around again.
+- **Checks** run every 10 s, after 2 m walked, on entering another room, after a tracking reset and
+  on "Check now": depth is resumed for a second, the search runs in ±0.3 m and ±5°, and a correction
+  with 50 % matching points is blended in over a second.
+- **"I am here"**: aim the centre ring at a room corner, a doorway's edge or a building corner on
+  the floor and tap. The error to the nearest known point within 1 m is recorded under the start
+  pose, the first fix and the current, corrected pose.
+- **The report** keeps every session of the page, not only the last one: per session the
+  capabilities, the map's size, the first fix (time, attempts, matching share, margin, how far it
+  moved the start), the checks (accepted, rejected with their reasons, correction, matching share,
+  time), the taps' errors, the distance walked and the rooms or areas visited, resets and frame
+  times. It holds no position, image or point.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

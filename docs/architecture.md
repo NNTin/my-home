@@ -74,21 +74,22 @@ no `package.json`, and no import to or from a package of this repository.
 These modules are loaded with `import()`, and each is the entry of a chunk of its own (`docs/views.md`,
 `docs/render-mode.md`, `docs/catalog.md`, `docs/hud.md`):
 
-| Entry                                 | Loaded by                               |
-| ------------------------------------- | --------------------------------------- |
-| `beautiful/render-beautiful`          | `scene/Frame.tsx`                       |
-| `views/render-views`                  | `Viewer.tsx`                            |
-| `photos-panel/PhotosPanel`            | `Viewer.tsx`                            |
-| `capture/capture`                     | `walk/WalkHud.tsx`                      |
-| `render-mode/render-path`             | `views/RenderMode.tsx`                  |
-| `render-mode/render-denoise`          | `render-mode/tracer.ts`                 |
-| `catalog-page/CatalogPage`            | `App.tsx`                               |
-| `hud-measure/hud-measure`             | `scene/Scene.tsx`                       |
-| `piece-page/PiecePage`                | `App.tsx`                               |
-| `connect-page/ConnectPage`            | `App.tsx`, `overlay/ConnectAiPanel.tsx` |
-| `mcp-app/main`                        | `mcp-app.html`                          |
-| `android-measure/android-measure`     | `App.tsx`                               |
-| `android-measure/hands/android-hands` | `android-measure/android-measure.tsx`   |
+| Entry                                   | Loaded by                               |
+| --------------------------------------- | --------------------------------------- |
+| `beautiful/render-beautiful`            | `scene/Frame.tsx`                       |
+| `views/render-views`                    | `Viewer.tsx`                            |
+| `photos-panel/PhotosPanel`              | `Viewer.tsx`                            |
+| `capture/capture`                       | `walk/WalkHud.tsx`                      |
+| `render-mode/render-path`               | `views/RenderMode.tsx`                  |
+| `render-mode/render-denoise`            | `render-mode/tracer.ts`                 |
+| `catalog-page/CatalogPage`              | `App.tsx`                               |
+| `hud-measure/hud-measure`               | `scene/Scene.tsx`                       |
+| `piece-page/PiecePage`                  | `App.tsx`                               |
+| `connect-page/ConnectPage`              | `App.tsx`, `overlay/ConnectAiPanel.tsx` |
+| `mcp-app/main`                          | `mcp-app.html`                          |
+| `android-measure/android-measure`       | `App.tsx`                               |
+| `android-measure/hands/android-hands`   | `android-measure/android-measure.tsx`   |
+| `android-measure/locate/android-locate` | `android-measure/android-measure.tsx`   |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.

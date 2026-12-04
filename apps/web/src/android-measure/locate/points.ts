@@ -1,0 +1,63 @@
+import { Matrix4, Vector3, Vector4 } from 'three';
+
+export const BAND_LOW_M = 0.3;
+export const BAND_HIGH_M = 2;
+export const RANGE_NEAR_M = 0.5;
+export const RANGE_FAR_M = 5;
+export const THIN_CELL_M = 0.05;
+export const SAMPLE_STEP = 3;
+
+export interface XrPoint {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface DepthSampler {
+  width: number;
+  height: number;
+  depthAt(u: number, v: number): number | null;
+}
+
+export function wallPoints(
+  depth: DepthSampler,
+  projection: ArrayLike<number>,
+  transform: ArrayLike<number>,
+  floorY: number,
+  step = SAMPLE_STEP,
+): XrPoint[] {
+  const inverse = new Matrix4().fromArray(Array.from(projection)).invert();
+  const pose = new Matrix4().fromArray(Array.from(transform));
+  const points: XrPoint[] = [];
+  const near = new Vector4();
+  const local = new Vector3();
+  for (let row = 0; row < depth.height; row += step)
+    for (let col = 0; col < depth.width; col += step) {
+      const u = (col + 0.5) / depth.width;
+      const v = (row + 0.5) / depth.height;
+      const metres = depth.depthAt(u, v);
+      if (metres === null || !Number.isFinite(metres) || metres <= 0) continue;
+      near.set(2 * u - 1, 1 - 2 * v, -1, 1).applyMatrix4(inverse);
+      local.set(near.x / near.w, near.y / near.w, near.z / near.w);
+      local.multiplyScalar(metres / -local.z);
+      const range = local.length();
+      if (range < RANGE_NEAR_M || range > RANGE_FAR_M) continue;
+      local.applyMatrix4(pose);
+      const above = local.y - floorY;
+      if (above < BAND_LOW_M || above > BAND_HIGH_M) continue;
+      points.push({ x: local.x, y: local.y, z: local.z });
+    }
+  return points;
+}
+
+export function thin<T extends { x: number; z: number }>(points: readonly T[], cell = THIN_CELL_M) {
+  const seen = new Set<string>();
+  const kept: T[] = [];
+  for (const point of points) {
+    const key = `${Math.round(point.x / cell)}:${Math.round(point.z / cell)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    kept.push(point);
+  }
+  return kept;
+}

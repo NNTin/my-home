@@ -1,6 +1,7 @@
 import type { AppInfo, FeasibilityCapture } from '@my-home/shared/android';
 import type { NativeArrival } from '../native/port';
 import { handsLines, type HandsOutcome } from './hands-report';
+import { locateLines, type LocateOutcome } from './locate-report';
 
 export const DISPLAY_MODES = ['fullscreen', 'standalone', 'minimal-ui', 'browser'] as const;
 
@@ -66,6 +67,7 @@ export interface MeasureData {
   xr: XrResult | undefined;
   hands?: HandsOutcome | undefined;
   depth?: HandsOutcome | undefined;
+  locates?: readonly LocateOutcome[] | undefined;
   suggestions?: SuggestionMeasure | undefined;
 }
 
@@ -254,6 +256,7 @@ export function androidReport(data: MeasureData): string {
   lines.push('', '### Suggestions', '', ...suggestionLines(data.suggestions));
   lines.push('', '### WebXR', '', ...xrLines(data.xr));
   lines.push('', '### Hands in AR', '', ...handsLines(data.hands));
-  lines.push('', '### Depth', '', ...handsLines(data.depth), '');
+  lines.push('', '### Depth', '', ...handsLines(data.depth));
+  lines.push('', '### Locate', '', ...locateLines(data.locates ?? []), '');
   return lines.join('\n');
 }
