@@ -2,7 +2,7 @@ import type { LocateOutcome } from './locate-report';
 
 export const LOCATES_KEY = 'my-home.android-measure.locates';
 export const PENDING_KEY = 'my-home.android-measure.locate-pending';
-const VERSION = 1;
+const VERSION = 2;
 
 export type DepthRequest = 'default' | 'raw';
 
@@ -53,7 +53,9 @@ const isOutcome = (value: unknown): value is LocateOutcome => {
     typeof outcome.supported === 'boolean' &&
     ['depth', 'map', 'fix', 'checks', 'taps', 'start', 'frame'].every(
       (key) => outcome[key] && typeof outcome[key] === 'object',
-    )
+    ) &&
+    Array.isArray((outcome.fix as { tries?: unknown }).tries) &&
+    typeof (outcome.start as { ageS?: unknown }).ageS === 'number'
   );
 };
 
