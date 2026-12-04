@@ -18,8 +18,9 @@ owner-held keys of the first version of this document are gone with the second d
   require an APK release. Online viewer startup is sufficient.
 - Add native still capture, recoverable local photos, file export, Android sharing, haptics and
   orientation preferences. Include lifecycle handling, screen-awake control and thermal reporting.
-- The first AR release includes furniture at real scale and alignment of the souterrain apartment
-  with its real rooms. Manual alignment each session is acceptable.
+- The first AR release includes furniture at real scale and walking through the home in AR: AR
+  starts from walk mode, locates the user in the model by itself and corrects its drift (§ 8,
+  Locating in the home), outside the whole house and inside the souterrain apartment.
 - AR photography must preserve alignment and record the pose associated with the captured camera
   frame. A pose-synchronized AR frame is sufficient; full-resolution native stills are used outside AR.
 - Furniture placed in AR can be written to existing placements only through an explicit Save action.
@@ -401,7 +402,7 @@ cancel that timer when the flow is hidden/ended. Before an explicit export/share
 The already-open native camera has only its operation's write capability until Close; it does not gain
 access to other drafts when the browser binding expires. Keep a blocked draft if authentication expires.
 Finish persisting an AR frame before offering sign-in;
-ending AR for login requires manual alignment when starting a new session afterwards.
+ending AR for login requires locating again, from walk mode, when a new session starts.
 
 On explicit logout, clear the native binding, delete the page's browser-storage records of that
 principal (§ 4), close outstanding channels, release camera resources and
@@ -765,7 +766,7 @@ is the reference for implementation.
 In AR, let WebXR update the view/projection for each frame. Reflow the Sakuga DOM overlay on rotation;
 do not also apply DeviceOrientation camera rotations. A layout or viewport resize preserves alignment
 and pending model-space edits while the XR session remains valid. If the browser ends/replaces the
-session during a rotation, retain drafts and require manual alignment in the new session.
+session during a rotation, retain drafts and locate again, from walk mode, in the new session.
 
 Use a web screen wake lock only while AR/capture is active in Chrome; release it on hide/end and
 reacquire on a visible active session where supported. Use `FLAG_KEEP_SCREEN_ON` only while the native
@@ -795,8 +796,8 @@ eligibility is not proof that a particular WebXR session grants depth. Use suppo
 occlusion of furniture by real objects, with a clear no-depth fallback. Lighting estimation changes
 presentation only; model geometry and dimensions remain authoritative.
 
-Keep the AR controls in a Sakuga DOM overlay: mode, tracking status, alignment steps, shutter,
-Save placement, Discard, Realign and Exit. Consume overlay selection events so tapping a control does
+Keep the AR controls in a Sakuga DOM overlay: mode, the look, hands, locating status, shutter,
+Save placement, Discard and Exit. Consume overlay selection events so tapping a control does
 not also place furniture behind it. [DOM overlay behavior](https://immersive-web.github.io/dom-overlays/)
 must be tested with actual touch and reduced motion.
 
@@ -805,93 +806,151 @@ restore its normal host on exit. Do not create a second effects loop or leave an
 covering the camera in the overlay. The native camera surface has its own process-local Sakuga instance,
 which stops with that surface; it does not load the Three.js viewer.
 
-#### Alignment procedure
+#### Locating in the home
 
-1. Choose the souterrain level and a known, selectable model corner with an adjacent wall direction.
-   Use existing model points; no geographic information or new house geometry is introduced.
-2. Scan the floor until hit tests produce stable surface poses. Tap the real floor corner corresponding
-   to the selected model corner. Keep a visible provisional marker and allow a retry.
-3. Tap a second point on that floor along the selected wall direction. Require a horizontal baseline
-   of at least 0.5 m; reject coincident/degenerate points. The baseline is for direction, not model scale.
-4. Build the rigid transform below, preserving gravity and scale 1. Show a wireframe preview and allow
-   translation/yaw adjustments. Confirm alignment explicitly.
-5. Prompt for a third known point as a check. Display the measured model-space residual in centimetres
-   as “alignment check”, not a guarantee of absolute accuracy. The user can correct or accept the result.
+AR finds where the user is in the model by itself: a rough start from walk mode, a first fix
+by matching the walls the phone sees against the model's walls, and occasional checks that catch
+the drift of tracking while the user walks through the home, inside and out. There is no manual
+alignment and no fallback such as printed markers: if locating does not work on the S23, the owner
+decides again (the owner, 2026-12-04).
 
-Let `H` be home coordinates and `X` the XR reference frame. Let `pH` be the chosen model floor point,
-`pX` its tapped XR counterpart, and `dH`/`dX` the normalized horizontal wall directions. The transform
-maps home coordinates into XR coordinates:
+**What it covers.** The whole house from outside, with its terrain, outdoor areas, fences and
+outbuildings, and the souterrain apartment inside. The ground-floor and attic interiors are out of
+scope of the model (only their floors and windows as seen from outside exist), so AR shows them
+from outside only and cannot locate inside them.
+
+**The frames.** Let `H` be home coordinates and `X` the session's `local-floor` space. Locating
+estimates the rigid transform `T_XH` (called the alignment elsewhere in this document) that maps
+home points into XR points: a rotation about the vertical (gravity is shared, so only yaw), a
+horizontal translation and a height offset; scale is 1.
 
 ```text
-R = gravity-preserving rotation that maps dH onto dX
-t = pX - R * pH
-T_XH = [ R  t ]        scale = 1
-       [ 0  1 ]
+T_XH = [ R(yaw)  t ]        scale = 1
+       [ 0       1 ]
 pX = T_XH * pH
 T_HCamera = inverse(T_XH) * T_XCamera
 pH_furniture = inverse(T_XH) * pX_furniture
 ```
 
-Use rigid-matrix/quaternion routines and test the forward/inverse identities. Match the selected
-level's model floor elevation through `pH.y`; do not replace it with zero or the phone's eye height.
-The magnetic compass is not the alignment reference. Keep all values in local home/XR frames.
+Use rigid-matrix routines and test the forward and inverse identities. All values stay in the
+local home and XR frames: no geographic position, no compass.
 
-Create an XR anchor at the real reference point and express the model transform relative to it, so
-anchor updates move the whole model consistently. A null/removed anchor pauses alignment. Keep the
-model's internal relative geometry intact. Whole-apartment traversal can drift; do not silently warp
-the floor plan to fit independently moving anchors. Offer a known-point check and Realign.
+1. **The start, from walk mode.** The user walks the figure to where they really stand and turns it
+   the way the phone looks, as for a photo ([walking.md](../walking.md)), then starts AR. The
+   figure's pose (position on its level, eye height, yaw) and the camera's first pose in `X` give
+   the first `T_XH`: yaw from the two headings, translation from the two positions, height from the
+   level's floor (inside) or the terrain under the figure (outside) against the floor that hit tests
+   find. Its uncertainty is a design default of 0.5 m and 15°, which the measurement sets.
+2. **The map.** The model's vertical surfaces as plan segments, with a distance field on a 5 cm grid
+   for fast scoring: the walls of the figure's level (both faces of each wall), the building's
+   exterior faces, fences, outbuildings and retaining edges of terrain patches. Openings are cut
+   out, and window spans are left out (glass returns no reliable depth). Each segment carries the
+   provenance of its geometry, which weighs its matches: measured walls (within about 5 cm) more
+   than geodata, and geodata more than estimated-from-photo. Furniture is approximate and is not in
+   the map; it is only drawn.
+3. **Wall points.** During a check, the CPU-optimised depth image (160 × 90 on the S23) becomes
+   points in `X` through the view's projection and the depth image's own transform. Points between
+   0.3 m and 2.0 m above the floor and 0.5 m to 5 m away are kept, projected onto the plan through
+   the current `T_XH`, and thinned to one per 5 cm cell. Floor, ceiling, low clutter and far points
+   drop out.
+4. **The first fix.** The user looks around for a few seconds. A correlative search over position
+   (±1 m in 5 cm steps) and yaw (±20° in 1° steps) around the start scores each pose by the weighted
+   share of wall points within 5 cm of the map, and point-to-line refinement on the best poses
+   follows. The fix is accepted when the share of matching points is at least 60 % and the best pose
+   beats the next distinct one clearly (a square room matches itself turned by 90°: the start's yaw
+   breaks that tie). Otherwise the page asks to look at more walls. The fix runs off the frame loop,
+   spread over frames, so AR keeps its frame rate.
+5. **Walking.** The model is drawn from the tracked camera through `T_XH`: rooms, openings,
+   furniture and the outside move past as the user walks. Between checks, the phone's own tracking
+   carries the pose.
+6. **Checks.** Depth runs only for checks, because the hand skeleton is shakier while it runs
+   (§ 9b). A check resumes depth sensing for about a second (`resumeDepthSensing`, then
+   `pauseDepthSensing`; where they are missing, depth stays on and its reads are taken only during
+   checks), gathers wall points and refines `T_XH` in a small window (±0.3 m, ±5°) around the
+   current one. Checks run every 10 s, after 2 m walked, on entering another room or area, and after
+   a tracking reset. A correction is accepted only with enough matching points and inside the
+   window; it is applied over about a second, so the model never jumps, and never while a hand holds
+   an item. Corrections that keep failing pause edits and say so; they never warp the model.
+7. **Levels and steps.** The height offset follows the floor of the room or the terrain under the
+   user, matched against floor hit tests, so stairs, the sunken entry and slopes keep the model on
+   the real ground.
+8. **Resets and interruptions.** A reference-space `reset` applies its transform when it carries one
+   and then runs a check with a wider window; a hidden page or a null pose pauses edits until a
+   check succeeds again. A new session starts from walk mode again.
+
+**The look.** The user switches between **see-through** (the model drawn translucent over the
+camera picture, furniture lighter) and **opaque** (the model replaces the camera picture). The
+default is see-through: walking through an opaque model hides real obstacles, and the model's
+furniture is approximate. The choice is kept per device like the other AR options.
+
+**Hands.** Hands are on in AR by default once a fix exists, in either look; they can be switched
+off in the AR options (§ 9b, Options). A grab moves a placement of the model as a draft; Save
+writes it (below). Locating never corrects while an item is held.
+
+**The published state.** `data-app-xr` reads `checking`, `scanning` (looking for the floor),
+`aligning` (the first fix is running), `aligned` (located), or `paused`.
 
 ```mermaid
 stateDiagram-v2
   [*] --> Checking
-  Checking --> Scanning: required capabilities granted
+  Checking --> Scanning: capabilities granted, start pose from walk mode
   Checking --> Unavailable: capability or permission failure
-  Scanning --> Aligning: floor and reference points selected
-  Aligning --> Aligned: user confirms rigid transform
+  Scanning --> Aligning: floor found
+  Aligning --> Aligned: first fix accepted
+  Aligning --> Aligning: too few matching walls, look around
+  Aligned --> Aligned: check accepted, correction blended in
   Aligned --> CapturingFrame: shutter and valid tracked frame
   CapturingFrame --> Aligned: frame copied and durable photo queued
-  Aligned --> Paused: tracking lost or app hidden
-  Paused --> Aligned: same session and valid tracking restored, user confirms reference
-  Paused --> Aligning: reset or alignment no longer trustworthy
-  Aligned --> Aligning: Realign
+  Aligned --> Paused: tracking lost, page hidden or checks keep failing
+  Paused --> Aligned: a check succeeds again
+  Paused --> Aligning: reference reset without a usable transform
   Aligned --> Ended: Exit or runtime session end
   Paused --> Ended: session ends
-  Ended --> Scanning: user starts new AR session
+  Ended --> Checking: user starts AR again from walk mode
 ```
 
-Use `visibilitychange`, session `end`, reference-space `reset`, null viewer/anchor pose and
-`emulatedPosition` to stop pose-dependent actions. WebXR does not expose all native ARCore confidence
-states. Do not invent a confidence percentage. An absent/emulated pose disables photo and Save.
-After a reference reset, pause and require Realign; after a brief interruption in the same session,
-require the reference overlay to be confirmed before enabling edits/capture again. A new session always
-requires alignment. See the [WebXR reference-space and pose contract](https://www.w3.org/TR/webxr/).
+Use `visibilitychange`, session `end`, reference-space `reset`, null viewer pose and
+`emulatedPosition` to stop pose-dependent actions. WebXR does not expose ARCore's own confidence
+states: the only confidence shown is the check's own share of matching points, as a number, never
+as a percentage of certainty. An absent or emulated pose disables photo and Save.
 
-#### Two AR experiences
+**Measurement first.** As with the hands, the measure page measures locating on the S23 before
+the AR view is built: a "Locate" step that takes the start from the walk mode of the same tab,
+draws the map's segments over the camera, and records the time to the first fix, the share of
+matching points and the margin to the next pose, each check's correction, and the error at known
+points (room corners, doorways, building corners outside) where the user taps "I am here",
+before and after corrections, on a walk through at least two rooms and outside. It probes whether
+`pauseDepthSensing`/`resumeDepthSensing` and plane detection exist. The gates and the results go
+into this section after the owner's run.
 
-**Compare apartment:** render the souterrain structure as a configurable outline/transparent overlay
-over the real camera. Existing model furniture starts hidden to avoid obscuring the room; it can be
-shown. The selected model and its scale stay fixed. This view does not edit walls, openings or finishes.
+#### The AR view: walking and placing
 
-**Place furniture:** select a catalogue type or existing placement, then use hit tests to position it
-at scale 1. Support translation and rotation, with a floor contact indicator. No pinch-to-scale model
-geometry. Start with floor-mounted furniture; disable unsupported mounting with an explanation. Keep
-the default parameter/validation rules from the existing editor. Once the alignment is confirmed,
-Place furniture may show the model opaque and move items with the hand (§ 9b, Which AR experience
-hands join), if the hands' measurement passes its gates.
+AR starts from walk mode and, once located, is one view with two uses:
 
-Furniture can be previewed without apartment alignment. In that state, Save reads “Align to save” and
-opens alignment. Photos requiring a home pose are also disabled until alignment is valid. On Save,
-transform the preview into home coordinates and reduce it to the placement's fields: `x`, `z`, the
-rotation about `+y` as `rotationY`, the aligned level and floor mounting; any tilt from the hit test is
-dropped. Run existing placement validation and call the existing placement API with its version,
+**Walk the home.** The model is drawn where the real home is: the souterrain's rooms, openings and
+furniture inside, the building, terrain, outdoor areas, fences and outbuildings outside. The user
+walks through it and sees each room and its furniture as they pass. The look is see-through or
+opaque (§ Locating in the home). The view does not edit walls, openings or finishes; the house's
+geometry is fixed.
+
+**Place furniture.** Select a catalogue type or an existing placement and move it at scale 1:
+with the hand (§ 9b), or by hit tests on the real floor. Support translation and rotation, with a
+floor contact indicator. No pinch-to-scale model geometry. Start with floor-mounted furniture;
+disable unsupported mounting with an explanation. Keep the default parameter and validation rules
+of the existing editor.
+
+Without a fix, nothing can be placed and photos needing a home pose are disabled. On Save,
+transform the item into home coordinates and reduce it to the placement's fields: `x`, `z`, the
+rotation about `+y` as `rotationY`, the located level and floor mounting; any tilt from a hit test
+is dropped. Run existing placement validation and call the existing placement API with its version,
 through `attempt` of the save path. Show the saved item only after a
 validated response. A 409 retains the local draft and offers the current server placement for review.
 
 Save uses the existing environment's draft/seed semantics from [userdata.md](../userdata.md). It does
 not edit `home.json` or commit a seed. Before Save, refresh the home revision and placement version;
-a changed model invalidates alignment and requires a new alignment. Preserve the unsaved model-space
+a changed model invalidates the fix and requires a new one. Preserve the unsaved model-space
 draft for review. Exiting AR with a draft offers Save, Keep draft or Discard; Save is unavailable until
-alignment and validation are valid. Kept drafts can be restored after a new alignment.
+the fix and validation are valid. Kept drafts can be restored after a new fix.
 
 For each explicit Save, persist a command UUID and frozen canonical POST/PATCH payload before sending
 the request. Require `placementCommandIdempotency` support and use that UUID as `Idempotency-Key` on
@@ -1407,16 +1466,10 @@ flowchart LR
 camera images; the renderer clears to an opaque colour and draws the room over the whole view.
 The picture of the real room is hidden, and the camera image is read only for the hand.
 
-**Which AR experience hands join.** The owner chose the look: in AR with hands, the virtual home
-is shown opaque and the hand as a skeleton. Of § 8's two experiences, hands join **Place
-furniture** only, and only once the apartment's alignment is confirmed: the aligned model then
-stands where the real rooms are, so its opaque floor and walls replace the camera picture in the
-same place, and a grab moves a placement of the model. Everything that needs the camera picture
-keeps it and offers no hands: the alignment procedure itself, **Compare apartment** (the
-transparent overlay over the camera), and Place furniture before alignment (preview against the
-real floor). A switch back to the camera picture stays available in Place furniture, and turns the
-hands off. In the measurement the opaque room is a test room at `local-floor`, needing no
-alignment; it measures the look and the hands, not the alignment.
+**Where hands work.** In the AR view once located (§ 8, The AR view), in either look, on by
+default and switched off in the options below. A grab moves a placement of the model as a draft,
+written only by Save. Without a fix there are no hands. In the measurement the opaque room is a
+test room at `local-floor`, needing no fix; it measures the look and the hands, not locating.
 
 #### Depth sensing
 
@@ -1561,12 +1614,16 @@ the suggestion categories (§ 9a):
 | Delegate | GPU, CPU                        | GPU                | smoother than CPU on the S23                                             |
 | Cadence  | every frame, every second frame | every second frame | grabs as well as every frame with GPU on the S23, and halves the work    |
 | Depth    | on, off                         | off                | the skeleton was shakier with it, and it does not reliably read the hand |
+| Hands    | on, off                         | on                 | the owner's choice: hands are part of AR                                 |
+| Look     | see-through, opaque             | see-through        | an opaque model hides real obstacles while walking                       |
 
-Choosing CPU sets the cadence to every frame, because CPU at every second frame grabs less
-precisely; the user can still change it. The measure page starts with the same defaults.
+Depth here is the skeleton's: locating takes depth only for its checks, whatever this option says
+(§ 8, Locating in the home). Choosing CPU sets the cadence to every frame, because CPU at every
+second frame grabs less precisely; the user can still change it. The measure page starts with the
+same defaults.
 
-**Next step: hands in Place furniture.** The measurement is done. Hands join Place furniture
-after the apartment alignment (§ 15, steps 7 and 8), with the options above. The causes of the
+**Next step: hands in the AR view.** The measurement is done. Hands join the AR view once it locates
+the user (§ 8, Locating in the home; § 15, steps 7 and 8), with the options above. The causes of the
 failed drop gate are fixed in that build, not in another measurement run:
 
 1. **Steadier drops.** Smooth the pinch point over time (a One Euro filter, which follows a fast
@@ -1707,7 +1764,7 @@ supports adapting workload rather than requesting unlimited performance.
 | Native camera to viewer                      | Release CameraX; recover by operation ID; open review only for a ready draft   |
 | Viewer to AR                                 | Persist navigation state; suspend ordinary controls; start XR from a press     |
 | AR shutter/review                            | Remain in XR with the same anchor/alignment                                    |
-| AR to login/share/native still camera        | Persist photo/edit drafts; end XR; require new alignment on return             |
+| AR to login/share/native still camera        | Persist photo/edit drafts; end XR; start again from walk mode on return        |
 | Rotation with same XR session                | Reflow controls and update projection; retain alignment                        |
 | Process death, browser reload or session end | Restore logical drafts only; do not restore XR tracking as valid               |
 | Home/model change                            | Preserve drafts, stop pose-dependent actions, realign against the new revision |
@@ -1915,7 +1972,7 @@ analysis size, the median and 95th-percentile inference time over at least 300 f
 dropped frames, the preview's frame rate with the stream on and off, a still's analysis time, and
 thermal status and battery level at both ends of a five-minute run with the stream on and one with
 it off; it prints counts, never a label or a box. Never print a session token, photo, precise device
-identifier or private file path. Physical alignment checks require user-selected check points and
+identifier or private file path. Physical locating checks require user-selected check points and
 report measured residuals with their method; empty observations stay “not measured”.
 
 Record S23 results for portrait and both landscapes, a capture while rotating, a short tracking loss,
@@ -1968,30 +2025,28 @@ continues with everything that does not depend on it.
    and native features stay off.
 
 4. **Distribution and Tools.** APKs and `release.json` in the distribution image, and the Tools
-   download, version and update entries. The uninstall warning comes with the drafts it is about. From here a staging tag also updates what Tools offers.
-5. **Native capture,** in parts that each stand on their own tests:
-   - the binding to a signed context and the chunked file transfer;
-   - the durable, principal-owned drafts and the rules of their upload;
-   - the camera-control surface as a bundle the web builds and the app verifies and installs;
-   - the camera activity that shows that surface over CameraX, with its controls, orientation,
-     the camera's own drafts and every recovery row of § 6, and the factory surface the APK
-     carries for a phone that has not been handed one;
-   - review, export and share, haptics and thermal state in the page.
+   download, version and update entries. The uninstall warning comes with the drafts it is about.
+   From here a staging tag also updates what Tools offers.
+5. **Native capture,** in parts that each stand on their own tests: - the binding to a signed
+   context and the chunked file transfer; - the durable, principal-owned drafts and the rules of
+   their upload; - the camera-control surface as a bundle the web builds and the app verifies and
+   installs; - the camera activity that shows that surface over CameraX, with its controls,
+   orientation, the camera's own drafts and every recovery row of § 6, and the factory surface the
+   APK carries for a phone that has not been handed one; - review, export and share, haptics and
+   thermal state in the page.
 6. **On-device vision.** The `vision` methods and schemas, the stream with its outlines and
    selection in the control surface, the analysis of stills and imported photos, the allow-list and
    the suggestions in the review sheet, and the tests of § 9a.
-7. **AR.** The lazy `ar` view, alignment, tracking/reset handling, both experiences, AR photography
-   with the overlay that draws a photo by its captured projection,
-   the analysis and placement suggestion of an AR photo, and AR Save through receipts, with
-   web/API/APK rollback tests.
-8. **Hands in AR** (§ 9b). First the two measure page steps and the owner's run on the S23, then
-   the numbers and a verdict per requirement in § 9b. Two runs on 2026-12-04 passed frame rate
-   and pinch, failed the drop's precision and did not measure heat; the owner accepted the result
-   (§ 9b, The runs on the S23). Hands are built with the options of § 9b (GPU, every second
-   frame, depth off by default) and steadier drops. Hands join Place furniture of step 7,
-   opaque and after the apartment alignment (§ 9b, Which AR
-   experience hands join); Compare apartment and the alignment keep the camera picture and have
-   no hands.
+7. **AR.** First locating, measured on the measure page and recorded in § 8 (Locating in the home);
+   then the lazy `ar` view, locating, tracking/reset handling, walking and placing, AR photography
+   with the overlay that draws a photo by its captured projection, the analysis and placement
+   suggestion of an AR photo, and AR Save through receipts, with web/API/APK rollback tests.
+8. **Hands in AR** (§ 9b). First the two measure page steps and the owner's run on the S23, then the
+   numbers and a verdict per requirement in § 9b. Two runs on 2026-12-04 passed frame rate and
+   pinch, failed the drop's precision and did not measure heat; the owner accepted the result (§ 9b,
+   The runs on the S23). Hands are built with the options of § 9b (GPU, every second frame, depth
+   off by default) and steadier drops. Hands join the AR view of step 7 once it has located the
+   user, in either look (§ 9b, Where hands work).
 
 Steps 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
 build on what it proves.
