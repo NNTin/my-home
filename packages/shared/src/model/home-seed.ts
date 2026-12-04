@@ -4,7 +4,7 @@ import { mountingIssue, outdoorRoomIssue } from './mounting';
 import { openingFitIssues } from './fit';
 import { effectiveParams } from '../catalog/effective';
 import { modelUses } from './uses';
-import { Id, type HomeModel } from './home-model';
+import { HomeId, Id, type HomeModel } from './home-model';
 import { createGeometryCheck, type GeometryIssue } from './placement-check';
 import { Subject } from './subjects';
 import { Actor, Elevation, MAX_NOTE_LENGTH, PlacementMounting, PlanPosition } from './userdata';
@@ -53,7 +53,7 @@ export type SeedNote = z.infer<typeof SeedNote>;
 
 export const HomeSeed = z.strictObject({
   schemaVersion: z.literal(SEED_SCHEMA_VERSION),
-  homeId: Id,
+  homeId: HomeId,
   placements: z.array(SeedPlacement),
   openingOverrides: z.array(SeedOpeningOverride),
   notes: z.array(SeedNote),
@@ -119,7 +119,7 @@ export function normalizeSeed(seed: HomeSeed): HomeSeed {
   });
 }
 
-export const emptySeed = (homeId: string): HomeSeed => ({
+export const emptySeed = (homeId: HomeId): HomeSeed => ({
   schemaVersion: SEED_SCHEMA_VERSION,
   homeId,
   placements: [],
@@ -237,7 +237,7 @@ export const SeedGeometryIssue = z.object({
   message: z.string(),
 });
 
-export const SeedParams = z.object({ homeId: Id });
+export const SeedParams = z.object({ homeId: HomeId });
 
 const Ids = z.array(z.string());
 
@@ -245,7 +245,7 @@ export const SeedNoteChanges = z.object({ created: Ids, updated: Ids, deleted: I
 export type SeedNoteChanges = z.infer<typeof SeedNoteChanges>;
 
 export const SeedChanges = z.object({
-  homeId: Id,
+  homeId: HomeId,
   placements: z.object({ created: Ids, updated: Ids, restored: Ids, removed: Ids }),
   openingOverrides: z.object({ set: Ids, cleared: Ids }),
   notes: SeedNoteChanges,

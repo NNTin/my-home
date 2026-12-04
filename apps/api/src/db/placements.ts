@@ -1,3 +1,4 @@
+import { HomeId } from '@my-home/shared';
 import {
   basicOverridesSchema,
   catalog,
@@ -174,18 +175,18 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     purgeAt: row.removedAt ? new Date(row.removedAt.getTime() + retentionMs).toISOString() : null,
   });
 
-  const model = async (homeId: string) => {
+  const model = async (homeId: HomeId) => {
     const found = await homes.get(homeId);
     if (!found) throw notFound('Home', homeId);
     return found;
   };
 
-  const rowOf = (homeId: string, id: string) =>
+  const rowOf = (homeId: HomeId, id: string) =>
     and(eq(placements.homeId, homeId), eq(placements.id, id))!;
 
   const record =
     (
-      homeId: string,
+      homeId: HomeId,
       id: string,
       action: 'create' | 'import' | 'update' | 'remove' | 'restore',
       actor: HistoryActor,
@@ -203,7 +204,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
 
   const issueId = async (
     tx: Tx,
-    homeId: string,
+    homeId: HomeId,
     m: HomeModel,
     typeId: string,
     levelId: string,
@@ -240,7 +241,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
 
   const autoName = async (
     tx: Tx,
-    homeId: string,
+    homeId: HomeId,
     m: HomeModel,
     typeName: string,
     place: string,
@@ -290,7 +291,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
   const store = {
     toPlacement,
 
-    async list(homeId: string, includeRemoved: boolean): Promise<Placement[]> {
+    async list(homeId: HomeId, includeRemoved: boolean): Promise<Placement[]> {
       await model(homeId);
       const rows = await db
         .select()
@@ -306,7 +307,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     },
 
     async create(
-      homeId: string,
+      homeId: HomeId,
       input: CreateInput,
       actor: HistoryActor,
       command?: PlacementCommand,
@@ -352,16 +353,18 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
         commandId,
       );
       if (!receipt) return undefined;
+      const home = HomeId.safeParse(receipt.homeId);
+      if (!home.success) return { receipt, present: false };
       const [row] = await db
         .select({ removedAt: placements.removedAt })
         .from(placements)
-        .where(rowOf(receipt.homeId, receipt.placementId));
+        .where(rowOf(home.data, receipt.placementId));
       return { receipt, present: row !== undefined && row.removedAt === null };
     },
 
     async insert(
       tx: Tx,
-      homeId: string,
+      homeId: HomeId,
       m: HomeModel,
       input: Omit<CreateInput, 'params'> & { params: ParamValues },
       actor: HistoryActor,
@@ -409,7 +412,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     },
 
     async update(
-      homeId: string,
+      homeId: HomeId,
       id: string,
       input: UpdateInput,
       actor: HistoryActor,
@@ -523,7 +526,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     },
 
     async setRemoved(
-      homeId: string,
+      homeId: HomeId,
       id: string,
       removed: boolean,
       actor: HistoryActor,
@@ -553,7 +556,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return toPlacement(row!);
     },
 
-    async lockState(tx: Tx, homeId: string, id: string) {
+    async lockState(tx: Tx, homeId: HomeId, id: string) {
       const [row] = await lockRows(tx, placements, rowOf(homeId, id));
       return row && { row, state: placementState(row) };
     },

@@ -1,5 +1,6 @@
 import type {
   GeneratedImageSource,
+  HomeId,
   PhotoCapture,
   PhotoPose,
   PhotoSensors,
@@ -48,7 +49,7 @@ export const photos = media.table(
   'photos',
   {
     id: text('id').primaryKey(),
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     levelId: text('level_id'),
     x: doublePrecision('x').notNull(),
     y: doublePrecision('y').notNull(),
@@ -123,7 +124,7 @@ export const photoRequests = media.table(
   'photo_requests',
   {
     id: text('id').primaryKey(),
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     levelId: text('level_id'),
     roomId: text('room_id'),
     roomName: text('room_name'),
@@ -177,7 +178,7 @@ export const generatedImages = media.table(
   'generated_images',
   {
     id: text('id').primaryKey(),
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     kind: text('kind').notNull(),
     status: text('status').notNull().default('pending'),
     generator: text('generator').notNull(),

@@ -1,5 +1,6 @@
 import {
   catalog,
+  HomeId,
   defaultElevation,
   mountingsFor,
   describeChanges,
@@ -106,7 +107,7 @@ export function fakeApi({
     );
   const modelOf = (id: string) =>
     (models[id] ?? (id === 'mock-home' ? mockHome : undefined)) as HomeModel | undefined;
-  const createPlacement = (homeId: string, body: Record<string, unknown>): Placement => {
+  const createPlacement = (homeId: HomeId, body: Record<string, unknown>): Placement => {
     const type = catalog.get(body.typeId as string)!;
     const levelId = body.levelId as string;
     const position = body.position as { x: number; z: number };
@@ -147,7 +148,7 @@ export function fakeApi({
     rotationY: p.rotationY,
     removed: p.removedAt !== null,
   });
-  const stateOf = (homeId: string, useId: string): UseState | undefined => {
+  const stateOf = (homeId: HomeId, useId: string): UseState | undefined => {
     const p = placements.get(useId);
     if (p && p.homeId === homeId) return placementState(p);
     const o = overrideRows.get(`${homeId}/${useId}`);
@@ -155,7 +156,7 @@ export function fakeApi({
     const model = modelOf(homeId);
     return model && modelUses(model).some((u) => u.id === useId) ? { params: {} } : undefined;
   };
-  const typeOfUse = (homeId: string, useId: string) => {
+  const typeOfUse = (homeId: HomeId, useId: string) => {
     const p = placements.get(useId);
     const typeId =
       p?.typeId ?? modelUses(modelOf(homeId) ?? mockHome).find((u) => u.id === useId)?.typeId;
@@ -186,7 +187,7 @@ export function fakeApi({
     }
     return target;
   };
-  const apply = (homeId: string, useId: string, state: UseState) => {
+  const apply = (homeId: HomeId, useId: string, state: UseState) => {
     const p = placements.get(useId);
     if (p && p.homeId === homeId) {
       const at = now();
@@ -210,7 +211,7 @@ export function fakeApi({
     });
   };
   const record = (
-    homeId: string,
+    homeId: HomeId,
     useId: string,
     useKind: HistoryEntry['useKind'],
     action: HistoryEntry['action'],
@@ -238,7 +239,7 @@ export function fakeApi({
     historyRows.push(entry);
     return entry;
   };
-  const entriesOf = (homeId: string, useId: string): HistoryEntry[] => {
+  const entriesOf = (homeId: HomeId, useId: string): HistoryEntry[] => {
     const current = stateOf(homeId, useId);
     const rows = historyRows.filter((e) => e.homeId === homeId && e.useId === useId);
     return rows
@@ -281,11 +282,11 @@ export function fakeApi({
       removedAt: p.removedAt,
     };
   };
-  const trashedUses = (homeId: string) =>
+  const trashedUses = (homeId: HomeId) =>
     [...placements.values()]
       .filter((p) => p.homeId === homeId && p.removedAt !== null)
       .map((p) => placementUse(modelOf(homeId)!, p));
-  const usesOf = (homeId: string, model: HomeModel): Use[] => {
+  const usesOf = (homeId: HomeId, model: HomeModel): Use[] => {
     const git = modelUses(model);
     const ids = new Set(git.map((u) => u.id));
     const rows = [...overrideRows.values()].filter((o) => o.homeId === homeId);
@@ -365,11 +366,11 @@ export function fakeApi({
       return json({ counts: usage });
     }
     if ((m = /^\/api\/homes\/([^/]+)\/opening-overrides$/.exec(url))) {
-      const homeId = decodeURIComponent(m[1]!);
+      const homeId = HomeId.parse(decodeURIComponent(m[1]!));
       return json({ items: [...overrideRows.values()].filter((o) => o.homeId === homeId) });
     }
     if ((m = /^\/api\/homes\/([^/]+)\/opening-overrides\/([^/]+)$/.exec(url))) {
-      const [homeId, useId] = [decodeURIComponent(m[1]!), decodeURIComponent(m[2]!)];
+      const [homeId, useId] = [HomeId.parse(decodeURIComponent(m[1]!)), decodeURIComponent(m[2]!)];
       const use = modelUses(modelOf(homeId)!).find((u) => u.id === useId);
       if (!use) return notFound(`Use "${useId}" not found`);
       const current = overrideRows.get(`${homeId}/${useId}`);
@@ -414,13 +415,13 @@ export function fakeApi({
       return json({ username: null, actor, actorSource: 'declared' });
     }
     if ((m = /^\/api\/homes\/([^/]+)\/uses\?typeId=(.+)$/.exec(url))) {
-      const [homeId, typeId] = [decodeURIComponent(m[1]!), decodeURIComponent(m[2]!)];
+      const [homeId, typeId] = [HomeId.parse(decodeURIComponent(m[1]!)), decodeURIComponent(m[2]!)];
       const model = modelOf(homeId);
       if (!model) return notFound(`Home "${homeId}" not found`);
       return json({ items: usesOf(homeId, model).filter((u) => u.typeId === typeId) });
     }
     if ((m = /^\/api\/homes\/([^/]+)\/uses\/([^/]+)\/history(?:\/([^/]+)\/undo)?$/.exec(url))) {
-      const [homeId, useId] = [decodeURIComponent(m[1]!), decodeURIComponent(m[2]!)];
+      const [homeId, useId] = [HomeId.parse(decodeURIComponent(m[1]!)), decodeURIComponent(m[2]!)];
       if (!m[3]) return json({ items: entriesOf(homeId, useId) });
       const entry = entriesOf(homeId, useId).find((e) => e.id === decodeURIComponent(m![3]!));
       if (!entry) return notFound('History entry not found');
@@ -487,7 +488,7 @@ export function fakeApi({
     if (
       (m = /^\/api\/homes\/([^/]+)\/placements(?:\/([^/?]+)(\/restore)?)?(?:\?(.*))?$/.exec(url))
     ) {
-      const homeId = decodeURIComponent(m[1]!);
+      const homeId = HomeId.parse(decodeURIComponent(m[1]!));
       const query = new URLSearchParams(m[4]);
       if (!m[2]) {
         if (method === 'GET') {
@@ -543,7 +544,7 @@ export function fakeApi({
     if (
       (m = /^\/api\/homes\/([^/]+)\/(photos|photo-requests|trash|trash\/empty)(\?.*)?$/.exec(url))
     ) {
-      const of = <T extends { homeId: string }>(items: Map<string, T>) =>
+      const of = <T extends { homeId: HomeId }>(items: Map<string, T>) =>
         [...items.values()].filter((i) => i.homeId === decodeURIComponent(m![1]!));
       const live = of(photos).filter((p) => p.deletedAt === null);
       const linked = (r: PhotoRequest) => ({
@@ -579,7 +580,7 @@ export function fakeApi({
       });
     }
     if ((m = /^\/api\/homes\/([^/]+)\/generated-images(\?.*)?$/.exec(url))) {
-      const homeId = decodeURIComponent(m[1]!);
+      const homeId = HomeId.parse(decodeURIComponent(m[1]!));
       const query = new URLSearchParams(m[2]);
       const offset = Number(query.get('offset') ?? 0);
       const live = [...generated.values()].filter(
@@ -712,7 +713,7 @@ export function fakeApi({
       return json(updated);
     }
     if ((m = /^\/api\/homes\/([^/]+)\/settings$/.exec(url))) {
-      const homeId = decodeURIComponent(m[1]!);
+      const homeId = HomeId.parse(decodeURIComponent(m[1]!));
       const current = settings.get(homeId) ?? {
         homeId,
         magneticDeclination: null,

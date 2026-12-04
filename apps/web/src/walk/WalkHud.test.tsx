@@ -15,6 +15,7 @@ import { minimapLevels } from './minimap';
 import { WALK_SESSION_KEY } from './walkSession';
 import { restoreAll, setSlot } from '../keys/bindings';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
+import { HomeId } from '@my-home/shared';
 
 fakeTime();
 
@@ -28,7 +29,7 @@ const start: Figure = { x: 0.5, z: 0, y: -1.2, levelId: 'souterrain', yaw: 0, pi
 
 const photo = (overrides: Partial<Photo> = {}): Photo => ({
   id: 'photo-1',
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   poseRoll: 0,
   poseProjectionMode: 'symmetric',
   capture: null,
@@ -535,7 +536,7 @@ describe('WalkHud', () => {
 
     it('saves the declination as the home setting, on top of the git model', async () => {
       const settings = {
-        homeId: 'mock-home',
+        homeId: HomeId.parse('mock-home'),
         magneticDeclination: null,
         version: 3,
         updatedAt: null,
@@ -545,7 +546,7 @@ describe('WalkHud', () => {
         put: vi.fn((homeId: string, body: { version: number; magneticDeclination: unknown }) =>
           Promise.resolve({
             ...settings,
-            homeId,
+            homeId: HomeId.parse(homeId),
             version: body.version + 1,
             magneticDeclination: body.magneticDeclination as { value: number; source: 'measured' },
           }),
@@ -555,7 +556,7 @@ describe('WalkHud', () => {
       render(
         <Harness
           declinationSaver={async (degrees, source) => {
-            saved.push(await saveHomeDeclination(api, 'mock-home', degrees, source));
+            saved.push(await saveHomeDeclination(api, HomeId.parse('mock-home'), degrees, source));
           }}
         />,
       );

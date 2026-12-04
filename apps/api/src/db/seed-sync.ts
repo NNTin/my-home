@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { readFile } from 'node:fs/promises';
 import {
   canonicalSeed,
@@ -241,7 +242,7 @@ async function syncPlacements(
 
 async function syncOverrides(
   tx: Tx,
-  homeId: string,
+  homeId: HomeId,
   seed: HomeSeed,
   actor: HistoryActor,
   changes: SeedChanges['openingOverrides'],
@@ -286,7 +287,7 @@ async function syncOverrides(
 
 async function syncNotes(
   tx: Tx,
-  homeId: string | null,
+  homeId: HomeId | null,
   wanted: SeedNote[],
   actor: HistoryActor,
   changes: NoteChanges,

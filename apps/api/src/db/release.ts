@@ -10,7 +10,7 @@ import {
   syncSeeds,
   type SeedInput,
 } from './seed-sync';
-import type { SeedSyncReport } from '@my-home/shared';
+import { HomeId, type SeedSyncReport } from '@my-home/shared';
 import { describeSync, homeFiles, loadHomeFiles, syncHomes, type SyncReport } from './sync';
 
 export interface ReleaseLog {
@@ -71,7 +71,12 @@ export async function runRelease(
   describeSeedSync(seeded).forEach((line) => log.info(line));
   describeSeedGeometry(seeded).forEach((line) => log.warn(line));
   for (const id of config.purgeHomes) {
-    const purged = await purgeHome(database.db, id);
+    const home = HomeId.safeParse(id);
+    if (!home.success) {
+      log.warn(`release: "${id}" in PURGE_HOMES is not a home id, nothing purged`);
+      continue;
+    }
+    const purged = await purgeHome(database.db, home.data);
     const rows = Object.entries(purged.removed)
       .map(([table, n]) => `${table}=${n}`)
       .join(' ');

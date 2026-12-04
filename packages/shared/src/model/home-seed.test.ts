@@ -13,6 +13,7 @@ import {
   seedIssues,
   type SeedPlacement,
 } from './home-seed';
+import { HomeId } from './home-model';
 
 const homesFolder = new URL('../../../../data/homes/', import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, homesFolder), 'utf8');
@@ -126,7 +127,9 @@ describe('seedIssues', () => {
   });
 
   it('checks the home id', () => {
-    expect(seedIssues({ ...emptySeed('other') }, home).map((i) => i.path)).toEqual(['homeId']);
+    expect(seedIssues({ ...emptySeed(HomeId.parse('other')) }, home).map((i) => i.path)).toEqual([
+      'homeId',
+    ]);
   });
 });
 
@@ -157,7 +160,7 @@ describe('canonicalSeed', () => {
 
   it('normalises params like the api (colours lower-cased)', () => {
     const s = normalizeSeed({
-      ...emptySeed('home'),
+      ...emptySeed(HomeId.parse('home')),
       placements: [{ ...bed, params: { color: '#AABBCC' } }],
     });
     expect(s.placements[0]!.params).toEqual({ color: '#aabbcc' });

@@ -5,6 +5,7 @@ import { seedHomes } from '../src/db/seed';
 import { issuedIds } from '../src/db/userdata-schema';
 import { clearUserdata, createTestApp, injector } from './helpers';
 import { testSeedFiles } from './fixtures';
+import { HomeId } from '@my-home/shared';
 
 const DAY = 24 * 60 * 60 * 1000;
 const url = '/api/homes/mock-home/placements';
@@ -72,7 +73,7 @@ describe('placements', () => {
       });
       await ctx.database.db
         .insert(issuedIds)
-        .values({ homeId: 'mock-home', id: 'souterrain-bed-7' });
+        .values({ homeId: HomeId.parse('mock-home'), id: 'souterrain-bed-7' });
       expect((await place()).id).toBe('souterrain-bed-8');
     });
 

@@ -20,6 +20,7 @@ import {
 import { homesFolder } from '../src/paths';
 import { mockHomeFile } from './fixtures';
 import { clearMedia, clearUserdata, createTestApp, injector } from './helpers';
+import { HomeId } from '@my-home/shared';
 
 const mockHome = await readHomeFile(mockHomeFile);
 const seedPlacements = (
@@ -118,7 +119,7 @@ describe('the release job (dist/release.js)', () => {
     const before = await stored();
 
     const broken = await folderWith({
-      'a.json': variant({ id: 'a', name: 'Changed' }),
+      'a.json': variant({ id: HomeId.parse('a'), name: 'Changed' }),
       'mock-home.json': variant({ name: 'Changed' }),
       'z.json': { schemaVersion: 1, id: 'z' },
     });
@@ -151,7 +152,7 @@ describe('the release job (dist/release.js)', () => {
   });
 
   it('leaves a home that is not in git alone, with a warning', async () => {
-    const other = variant({ id: 'other-home', name: 'Other home' });
+    const other = variant({ id: HomeId.parse('other-home'), name: 'Other home' });
     expect((await inject('POST', '/api/homes/import', other)).statusCode).toBe(201);
     const report = await runRelease(ctx.database, config({ homeFiles: [mockHomeFile] }), log);
     expect(report.notInGit).toEqual(['other-home']);
@@ -209,7 +210,7 @@ describe('the release job (dist/release.js)', () => {
         const imported = await inject(
           'POST',
           '/api/homes/import',
-          variant({ id, name: 'Stored draft' }),
+          variant({ id: HomeId.parse(id), name: 'Stored draft' }),
         );
         expect(imported.statusCode, imported.body).toBe(201);
         const placed = await inject('POST', `/api/homes/${id}/placements`, {

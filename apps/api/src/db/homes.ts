@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { HomeModel, HOME_SCHEMA_VERSION, type HomeSummary } from '@my-home/shared';
 import { asc, eq } from 'drizzle-orm';
 import { notFound } from '../core/errors';
@@ -21,7 +22,7 @@ const columns = (model: HomeModel) => ({
   model,
 });
 
-export async function requireHome(db: Db | TxOf<Db>, homeId: string) {
+export async function requireHome(db: Db | TxOf<Db>, homeId: HomeId) {
   const [row] = await db.select({ id: homes.id }).from(homes).where(eq(homes.id, homeId));
   if (!row) throw notFound('Home', homeId);
 }
@@ -43,7 +44,7 @@ export function homeStore(db: Db) {
       return rows.map(toSummary);
     },
 
-    async get(id: string): Promise<HomeModel | undefined> {
+    async get(id: HomeId): Promise<HomeModel | undefined> {
       const [row] = await db.select({ model: homes.model }).from(homes).where(eq(homes.id, id));
       return row && HomeModel.parse(row.model);
     },

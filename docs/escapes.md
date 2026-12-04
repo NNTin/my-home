@@ -88,6 +88,14 @@ A web API that the DOM types already describe needs no wrapper: `CompressionStre
 `ReadableStream<Uint8Array<ArrayBuffer>>`, `ImageCapture` is a global, and a constructor's optional static
 (`DeviceOrientationEvent.requestPermission`) is found with a type guard.
 
+## Branded ids
+
+A home's id is a `HomeId` (`packages/shared/src/model/home-model.ts`): an `Id` with a zod brand, so a string or
+the id of another thing does not fit where a home is meant. The brand is a type only: the wire format and the
+JSON Schema are those of `Id`. A value gets the brand by a parse: the route and request schemas of
+`@my-home/shared`, the `home_id` columns (`.$type<HomeId>()`), or `HomeId.parse()` / `HomeId.safeParse()` where a
+string comes from elsewhere (a test literal, a setting, a stored receipt). Never cast to it.
+
 ## What to do with a report
 
 - **A library object that has no type for what the code uses**: one module declares what is used, checks it at

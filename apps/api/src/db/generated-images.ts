@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
   GeneratedImage,
@@ -58,7 +59,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
   const purgeAt = (deletedAt: Date | null) =>
     deletedAt ? new Date(deletedAt.getTime() + retentionMs).toISOString() : null;
 
-  const sourceStates = async (source: Db | Tx, sources: GeneratedImageSource[], homeId: string) => {
+  const sourceStates = async (source: Db | Tx, sources: GeneratedImageSource[], homeId: HomeId) => {
     const states = new Map<string, 'current' | 'deleted'>();
     const idsOf = (kind: GeneratedImageSource['kind']) => [
       ...new Set(sources.filter((s) => s.kind === kind).map((s) => s.id)),
@@ -199,7 +200,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
 
   return {
     async create(
-      homeId: string,
+      homeId: HomeId,
       meta: CreateMeta,
       processed: ProcessedImage,
       who: Who,
@@ -269,7 +270,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
     },
 
     async list(
-      homeId: string,
+      homeId: HomeId,
       query: ListQuery,
     ): Promise<{ items: GeneratedImage[]; total: number }> {
       const where = and(
@@ -414,7 +415,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return row ? 'not-in-trash' : 'not-found';
     },
 
-    async trash(homeId: string): Promise<GeneratedImage[]> {
+    async trash(homeId: HomeId): Promise<GeneratedImage[]> {
       const rows = await db
         .select()
         .from(generatedImages)
@@ -423,7 +424,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return toImages(rows);
     },
 
-    async emptyTrash(homeId: string): Promise<number> {
+    async emptyTrash(homeId: HomeId): Promise<number> {
       const rows = await db
         .delete(generatedImages)
         .where(and(eq(generatedImages.homeId, homeId), isNotNull(generatedImages.deletedAt)))

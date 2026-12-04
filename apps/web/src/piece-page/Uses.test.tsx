@@ -7,6 +7,7 @@ import { mockHome } from '../test/fixtures';
 import { openPiece, rowOf, usesSection } from '../test/piecePage';
 import { overrideSummary, whereUsed } from './uses';
 import { catalog } from '@my-home/shared';
+import { HomeId } from '@my-home/shared';
 
 fakeTime();
 
@@ -18,7 +19,7 @@ vi.mock('../catalog-page/renderThumbnail', () => ({
 
 const override = (useId: string, params: OpeningOverride['params'], typeId = 'window.casement') =>
   ({
-    homeId: 'mock-home',
+    homeId: HomeId.parse('mock-home'),
     useId,
     typeId,
     params,
@@ -152,7 +153,7 @@ describe('whereUsed and overrideSummary', () => {
     const type = catalog.get('window.casement')!;
     const use = (id: string, status: 'ok' | 'needs-attention' = 'ok') => ({
       id,
-      homeId: 'mock-home',
+      homeId: HomeId.parse('mock-home'),
       typeId: type.id,
       kind: 'openings' as const,
       source: 'git' as const,

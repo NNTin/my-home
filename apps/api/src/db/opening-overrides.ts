@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import {
   catalog,
   effectiveParams,
@@ -34,7 +35,7 @@ export function openingOverrideStore(db: Db) {
   const homes = homeStore(db);
 
   return {
-    async list(homeId: string): Promise<OpeningOverride[]> {
+    async list(homeId: HomeId): Promise<OpeningOverride[]> {
       if (!(await homes.get(homeId))) throw notFound('Home', homeId);
       const rows = await db
         .select()
@@ -45,7 +46,7 @@ export function openingOverrideStore(db: Db) {
     },
 
     async put(
-      homeId: string,
+      homeId: HomeId,
       useId: string,
       input: { version: number; params: Record<string, unknown> },
       actor: HistoryActor,
@@ -94,7 +95,7 @@ export function openingOverrideStore(db: Db) {
       return toOpeningOverride(row!);
     },
 
-    async lockState(tx: Tx, homeId: string, useId: string) {
+    async lockState(tx: Tx, homeId: HomeId, useId: string) {
       const [row] = await lockRows(
         tx,
         openingOverrides,

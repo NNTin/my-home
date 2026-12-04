@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
   catalog,
@@ -28,7 +29,7 @@ const toNote = (row: NoteRow): Note =>
   });
 
 export function noteStore(db: Db) {
-  const scope = (subject: Subject, homeId: string | null | undefined) => {
+  const scope = (subject: Subject, homeId: HomeId | null | undefined) => {
     if (subject.kind === 'type') {
       if (homeId != null) {
         throw refused('invalid', 'A type note is environment-wide: leave out homeId', [
@@ -48,7 +49,7 @@ export function noteStore(db: Db) {
   const active = (id: string) => and(eq(notes.id, id), isNull(notes.deletedAt));
 
   return {
-    async list(subject: Subject, homeId: string | undefined): Promise<Note[]> {
+    async list(subject: Subject, homeId: HomeId | undefined): Promise<Note[]> {
       const home = subject.kind === 'type' ? null : scope(subject, homeId);
       const rows = await db
         .select()
@@ -65,7 +66,7 @@ export function noteStore(db: Db) {
       return rows.map(toNote);
     },
 
-    async ofHome(homeId: string): Promise<Note[]> {
+    async ofHome(homeId: HomeId): Promise<Note[]> {
       const rows = await db
         .select()
         .from(notes)

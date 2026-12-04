@@ -6,6 +6,7 @@ import {
   ListHomesQuery,
   ListHomesResponse,
   PutHomeSettingsBody,
+  type HomeId,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
@@ -22,7 +23,7 @@ export const homeRoutes =
   async (app) => {
     const store = homeStore(db);
     const settings = homeSettingsStore(db);
-    const effective = async (id: string) => {
+    const effective = async (id: HomeId) => {
       const model = await store.get(id);
       return model && withSettings(model, await settings.find(id));
     };

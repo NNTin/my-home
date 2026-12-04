@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { catalog, HomeModel, modelUses, type Subject, type SubjectRef } from '@my-home/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from './types';
@@ -14,7 +15,7 @@ export interface SubjectUse {
 export function subjectResolver(db: Pick<Db, 'select'>) {
   const cache = new Map<string, Promise<Map<string, SubjectUse>>>();
 
-  const load = async (homeId: string) => {
+  const load = async (homeId: HomeId) => {
     const byId = new Map<string, SubjectUse>();
     const [row] = await db.select({ model: homes.model }).from(homes).where(eq(homes.id, homeId));
     const parsed = HomeModel.safeParse(row?.model);
@@ -40,7 +41,7 @@ export function subjectResolver(db: Pick<Db, 'select'>) {
     }
     return byId;
   };
-  const usesOf = (homeId: string) => {
+  const usesOf = (homeId: HomeId) => {
     let uses = cache.get(homeId);
     if (!uses) {
       uses = load(homeId);
@@ -50,9 +51,9 @@ export function subjectResolver(db: Pick<Db, 'select'>) {
   };
 
   return {
-    use: async (homeId: string, id: string) => (await usesOf(homeId)).get(id),
+    use: async (homeId: HomeId, id: string) => (await usesOf(homeId)).get(id),
 
-    async refs(homeId: string | null, subjects: Subject[]): Promise<SubjectRef[]> {
+    async refs(homeId: HomeId | null, subjects: Subject[]): Promise<SubjectRef[]> {
       const uses =
         homeId !== null && subjects.some((s) => s.kind === 'use')
           ? await usesOf(homeId)
