@@ -9,7 +9,7 @@ json = "20260814"
 junit = "4.13.2"
 mlkit-labeling = "17.0.9"
 mlkit-detection = "17.0.2"
-mlkit-detection-custom = "17.0.2"
+mlkit-customdetection = "17.0.2"
 
 [libraries]
 androidbrowserhelper = { module = "com.google.androidbrowserhelper:androidbrowserhelper", version.ref = "androidbrowserhelper" }
@@ -24,7 +24,7 @@ json = { module = "org.json:json", version.ref = "json" }
 junit = { module = "junit:junit", version.ref = "junit" }
 mlkit-labeling = { module = "com.google.mlkit:image-labeling", version.ref = "mlkit-labeling" }
 mlkit-detection = { module = "com.google.mlkit:object-detection", version.ref = "mlkit-detection" }
-mlkit-detection-custom = { module = "com.google.mlkit:object-detection-custom", version.ref = "mlkit-detection-custom" }
+mlkit-customdetection = { module = "com.google.mlkit:object-detection-custom", version.ref = "mlkit-customdetection" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
