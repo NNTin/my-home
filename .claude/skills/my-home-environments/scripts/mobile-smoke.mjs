@@ -1404,15 +1404,56 @@ async function smoke(out, homeId) {
       scrubbedTo,
     );
     await shown(clock.locator('[aria-label="Scene minute"]:not([data-picked])'));
-    await clock
-      .getByRole('button', { name: 'Back to live' })
-      .tap({ timeout: TIMEOUT.REACTS })
-      .catch(() => {});
+    const resetButton = clock.getByRole('button', { name: 'Back to live' });
+    await page.evaluate(() => {
+      const seen = [];
+      const name = (node) =>
+        node instanceof window.Element
+          ? `${node.localName}${node.className && typeof node.className === 'string' ? `.${node.className.trim().split(/\s+/).join('.')}` : ''}${node.getAttribute('aria-label') ? `[${node.getAttribute('aria-label')}]` : ''}`
+          : String(node);
+      for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
+        document.addEventListener(
+          type,
+          (event) => seen.push(`${type}@${name(event.composedPath()[0])}`),
+          { capture: true },
+        );
+      globalThis.__backToLiveEvents = seen;
+    });
+    const resetPlace = await resetButton.evaluate((button) => {
+      const r = button.getBoundingClientRect();
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      let hit = document.elementFromPoint(x, y);
+      while (
+        hit?.shadowRoot?.elementFromPoint(x, y) &&
+        hit.shadowRoot.elementFromPoint(x, y) !== hit
+      )
+        hit = hit.shadowRoot.elementFromPoint(x, y);
+      return {
+        box: [r.x, r.y, r.width, r.height].map(Math.round),
+        viewport: [window.innerWidth, window.innerHeight],
+        hit: hit ? `${hit.localName}.${String(hit.className)}` : null,
+        contains: Boolean(
+          hit && (button === hit || button.contains(hit) || button.shadowRoot?.contains(hit)),
+        ),
+      };
+    });
+    const tapped = await resetButton.tap({ timeout: TIMEOUT.REACTS }).then(
+      () => 'tapped',
+      (error) => String(error.message).split('\n').slice(0, 6).join(' / '),
+    );
     const backLive = await shown(page.getByRole('button', liveClock));
+    const events = await page.evaluate(() => globalThis.__backToLiveEvents ?? []);
     check(
       'returning to live restores the home time',
       backLive,
-      backLive ? '' : String(await page.locator('.scene-clock-trigger').getAttribute('aria-label')),
+      backLive
+        ? ''
+        : JSON.stringify({
+            label: await page.locator('.scene-clock-trigger').getAttribute('aria-label'),
+            tapped,
+            place: resetPlace,
+            events,
+          }),
     );
     await page.keyboard.press('Escape');
     check('Escape closes the phone clock', await shown(clock, 'hidden'));
