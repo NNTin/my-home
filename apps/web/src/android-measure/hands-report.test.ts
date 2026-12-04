@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { gates, handsLines, heatGate, type HandsResult, type RunMeasure } from './hands-report';
+import {
+  DEFAULT_CADENCE,
+  DEFAULT_DELEGATE,
+  cadenceFor,
+  gates,
+  handsLines,
+  heatGate,
+  type HandsResult,
+  type RunMeasure,
+} from './hands-report';
 
 const run = (overrides: Partial<RunMeasure> = {}): RunMeasure => ({
   delegate: 'GPU',
@@ -151,5 +160,16 @@ describe('the Markdown', () => {
       '- failed before AR: the chunk did not load',
     ]);
     expect(handsLines(result({ supported: false, error: 'no AR' }))[0]).toContain('not supported');
+  });
+});
+
+describe('the defaults, tuned to the S23', () => {
+  it('start with GPU at every second frame', () => {
+    expect([DEFAULT_DELEGATE, DEFAULT_CADENCE]).toEqual(['GPU', 'second']);
+    expect(cadenceFor('GPU')).toBe('second');
+  });
+
+  it('run CPU at every frame, where every second frame grabs less precisely', () => {
+    expect(cadenceFor('CPU')).toBe('every');
   });
 });
