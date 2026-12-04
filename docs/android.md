@@ -424,6 +424,35 @@ The app analyses a photo it holds, and the page decides what to suggest from it
 - Not built yet: the review sheet with Suggestions, and accepting a suggestion as a tag or a
   subject of the photo.
 
+## Hands in AR: the measurement
+
+The measurement page has two steps that measure hands in AR on the phone before anything is built
+into the viewer ([design](design/android-integration.md#9b-hands-in-ar)). Both run in the page, in
+Chrome; the app is asked only for its thermal status.
+
+- **6. Hands in AR** opens an `immersive-ar` session with `camera-access`, draws an opaque room
+  (floor grid, four walls, three cubes, placed by a hit test on the floor or, after four seconds,
+  on the floor of `local-floor`) and reads the camera image of each frame back at 240 px on its
+  short side. MediaPipe's Hand Landmarker (`@mediapipe/tasks-vision`, one hand, video mode) finds
+  the hand; its skeleton is drawn on a canvas in the DOM overlay. A pinch (thumb tip to index tip
+  under 0.3 of the hand's size, open again above 0.45) grabs the cube the ray through the pinch
+  hits; the cube slides on the floor while the pinch holds and stays where the hand opens.
+- **The scripted run** (Start run): hold the open hand still for 5 seconds, pinch and open 10 times,
+  then move the lit cube onto its ring 10 times. The delegate (GPU or CPU) and the cadence (every
+  frame or every second frame) switch between runs, and Hands turns the analysis off to time AR
+  without it. The session ends with End AR or after 8 minutes.
+- **7. Depth** is the same session with `depth-sensing` requested (CPU-optimised first), and reads
+  the depth at the wrist and the index tip on every analysed frame.
+- **The report** gives per delegate and cadence the AR frame time, the readback and inference time
+  (median and p95), the share of frames with a hand, and the four gates of the design; per run the
+  jitter, the pinches and the moves; the files' sizes and first load; the depth granted, its size,
+  cost and readings; and the thermal status every 30 seconds. It holds no image, landmark or box.
+- **The files** are served by the website: the WASM and its loader from the pinned npm package,
+  and the model `hand_landmarker.task`, which the build fetches from Google's model store at a
+  pinned address and checks against its SHA-256 (`apps/web/hand-landmarker-plugin.ts`, cached in
+  `apps/web/node_modules/.cache`); it is not in git. They are assets of the lazy chunk
+  `android-hands`, loaded only when a step starts, about 23 MB in all.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

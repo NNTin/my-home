@@ -75,3 +75,38 @@
     600 15px/1.35 system-ui,
     sans-serif;
 }
+.android-hands-skeleton {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+.android-hands {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.android-hands-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.android-hands-actions button {
+  min-height: 48px;
+  padding: 0 14px;
+  border: var(--sk-bw) solid var(--sk-ink);
+  border-radius: var(--sk-r, 15px);
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  font:
+    700 15px/1.2 system-ui,
+    sans-serif;
+}
+.android-hands-actions button:disabled {
+  opacity: 0.5;
+}
+.android-hands-actions button[hidden] {
+  display: none;
+}

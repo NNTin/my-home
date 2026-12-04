@@ -32,6 +32,7 @@ export const packages = [
       'connect-page/ConnectPage',
       'mcp-app/main',
       'android-measure/android-measure',
+      'android-measure/hands/android-hands',
     ],
   },
   {

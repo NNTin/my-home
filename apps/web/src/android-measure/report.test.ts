@@ -39,7 +39,7 @@ describe('the display mode of the page', () => {
 describe('the Android measurement report', () => {
   it('says "not measured" for everything that was not', () => {
     const report = androidReport(empty);
-    expect(report.match(/not measured/g)?.length).toBe(12);
+    expect(report.match(/not measured/g)?.length).toBe(14);
     expect(report).toContain('- state: `absent`');
     expect(report).toContain('- the port: none arrived');
     expect(report).toContain('open "Channel log", press "Copy the log"');
@@ -134,6 +134,8 @@ describe('the Android measurement report', () => {
         endedBy: 'the End button',
         error: null,
       },
+      hands: { failed: 'the hands chunk did not load' },
+      depth: { failed: 'the hands chunk did not load' },
       suggestions: {
         elapsedMs: 212.4,
         labels: 9,
@@ -161,6 +163,7 @@ describe('the Android measurement report', () => {
     expect(report).toContain('- labels: 9; objects: 2; suggestions shown: 4');
     expect(report).toContain('- categories on: furniture, animals, other');
     expect(report).not.toMatch(/not measured/);
+    expect(report).toContain('### Hands in AR\n\n- failed before AR: the hands chunk did not load');
   });
 
   it('says why a capture has no stream numbers', () => {
