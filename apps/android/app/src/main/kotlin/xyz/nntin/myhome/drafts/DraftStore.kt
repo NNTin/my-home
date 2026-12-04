@@ -1,5 +1,7 @@
 package xyz.nntin.myhome.drafts
 
+import java.io.File
+
 data class Draft(
     val captureId: String,
     val principal: String,
@@ -12,6 +14,12 @@ data class Draft(
     val metadataSha256: String? = null,
     val lastFailure: String? = null,
     val createdAtMs: Long = 0,
+)
+
+class Analysable(
+    val image: File,
+    val sha256: String,
+    val analysis: File,
 )
 
 interface DraftStore {

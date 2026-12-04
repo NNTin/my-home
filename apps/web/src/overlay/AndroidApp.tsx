@@ -8,6 +8,7 @@ import {
   type ReleaseRead,
 } from '../native/release';
 import { inScope } from '../scope/scope';
+import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
 
 export const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
@@ -33,6 +34,7 @@ export function AndroidApp() {
   const [release, setRelease] = useState<ReleaseRead>();
   const [installed, setInstalled] = useState<InstalledApp>();
   const [asked, setAsked] = useState(0);
+  const [categories, setCategories] = useCategories();
   useEffect(
     () =>
       inScope(async (scope) => {
@@ -68,6 +70,7 @@ export function AndroidApp() {
           Read again
         </SkButton>
       )}
+      {installed && <SuggestionCategories choice={categories} onChange={setCategories} />}
     </div>
   );
 }

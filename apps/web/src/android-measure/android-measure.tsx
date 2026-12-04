@@ -3,11 +3,13 @@ import {
   AppInfo,
   AppLog,
   CaptureList,
+  DraftList,
   EchoResult,
   PreparedOperation,
   SessionChallenge,
   SessionState,
   Thermal,
+  VisionResult,
   type FeasibilityCapture,
 } from '@my-home/shared/android';
 import { LiveResponse } from '@my-home/shared';
@@ -30,12 +32,16 @@ import {
 } from './report';
 import { prepareSurface } from './surface';
 import { measureXr } from './xr';
+import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
+import { CATEGORY_NAMES, SUGGESTION_CATEGORIES } from '../vision/categories';
+import { suggestionsOf } from '../vision/suggestions';
 import './android-measure.css';
 
 chunkLoaded('android-measure');
 
 const ECHO_BYTES = [1024, 16 * 1024, 96 * 1024, 128 * 1024];
 const ECHO_RUNS = 5;
+const ANALYSABLE = ['ready', 'uploading', 'auth-required', 'retryable', 'refused', 'conflicted'];
 
 const failure = (error: unknown) =>
   error instanceof NativeFailure
@@ -83,6 +89,8 @@ export default function AndroidMeasurePage() {
   const [appLog, setAppLog] = useState<string[]>();
   const [probes, setProbes] = useState<Probe[]>([]);
   const [xr, setXr] = useState<XrResult>();
+  const [analysed, setAnalysed] = useState<VisionResult | { error: string }>();
+  const [categories, setCategories] = useCategories();
 
   useEffect(() => {
     stopLoading();
@@ -245,6 +253,25 @@ export default function AndroidMeasurePage() {
     }
   };
 
+  const suggest = () =>
+    doing('Analysing the newest photo…', async () => {
+      try {
+        const listed = await app.request('captures.list', {}, DraftList);
+        const newest = listed.captures
+          .filter((draft) => ANALYSABLE.includes(draft.state))
+          .sort((a, b) => a.ageMs - b.ageMs)[0];
+        if (!newest) throw new Error('no photo of this account on the phone: Bind, then take one');
+        setAnalysed(
+          await app.request('vision.analyze', { captureId: newest.captureId }, VisionResult),
+        );
+      } catch (error) {
+        setAnalysed({ error: failure(error) });
+      }
+    });
+
+  const shown =
+    analysed && !('error' in analysed) ? suggestionsOf(analysed.labels, categories) : [];
+
   const report = androidReport({
     when: new Date().toISOString(),
     userAgent: navigator.userAgent,
@@ -263,6 +290,17 @@ export default function AndroidMeasurePage() {
     appLog,
     probes,
     xr,
+    suggestions:
+      analysed &&
+      ('error' in analysed
+        ? analysed
+        : {
+            elapsedMs: analysed.elapsedMs,
+            labels: analysed.labels.length,
+            objects: analysed.objects.length,
+            shown: shown.length,
+            categoriesOn: SUGGESTION_CATEGORIES.filter((category) => categories[category]),
+          }),
   });
 
   const copy = async () => {
@@ -328,6 +366,33 @@ export default function AndroidMeasurePage() {
           Start AR
         </SkButton>
       </div>
+
+      <h2>5. Suggestions</h2>
+      <p>Bind, take a photo with the camera, then analyse it. The toggles choose what is shown.</p>
+      <div className="actions">
+        <SkButton
+          disabled={
+            !native || !!busy || (info !== undefined && !info.methods.includes('vision.analyze'))
+          }
+          onClick={() => void suggest()}
+        >
+          Suggest for the newest photo
+        </SkButton>
+      </div>
+      <SuggestionCategories choice={categories} onChange={setCategories} />
+      {analysed && 'error' in analysed && <p role="status">{analysed.error}</p>}
+      {analysed && !('error' in analysed) && (
+        <ul aria-label="Suggestions">
+          {shown.length === 0 && <li>No suggestion with these categories</li>}
+          {shown.map((suggestion) => (
+            <li key={suggestion.index}>
+              {suggestion.text}: {CATEGORY_NAMES[suggestion.category]},{' '}
+              {Math.round(suggestion.confidence * 100)} %
+              {suggestion.types.length > 0 && `, catalogue: ${suggestion.types.join(', ')}`}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <h2>Result</h2>
       <textarea readOnly value={report} aria-label="Measurement as Markdown" />

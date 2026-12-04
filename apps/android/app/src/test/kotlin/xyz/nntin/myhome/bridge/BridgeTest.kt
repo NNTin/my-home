@@ -9,6 +9,9 @@ import org.junit.Test
 import xyz.nntin.myhome.drafts.Draft
 import xyz.nntin.myhome.drafts.DraftStore
 import xyz.nntin.myhome.drafts.Drafts
+import xyz.nntin.myhome.vision.Analyser
+import xyz.nntin.myhome.vision.Analysis
+import xyz.nntin.myhome.vision.VisionAnalyses
 import java.io.File
 import java.nio.file.Files
 
@@ -47,7 +50,15 @@ class BridgeTest {
         }
     private val drafts = Drafts(store, Files.createTempDirectory("bridge-drafts").toFile(), transfers, "staging") { 0L }
     private val surfaces = SurfaceBundles(Files.createTempDirectory("bridge-surfaces").toFile())
-    private val bridge = Bridge(host, session, transfers, drafts, surfaces)
+    private val analyser =
+        object : Analyser {
+            override val library = "mlkit"
+            override val labeler = "test"
+            override val detector = "test"
+
+            override fun analyze(image: File): Analysis? = null
+        }
+    private val bridge = Bridge(host, session, transfers, drafts, surfaces, VisionAnalyses(drafts, analyser))
 
     private fun answered(request: Any): JSONObject = JSONObject(bridge.answer(request.toString())!!)
 

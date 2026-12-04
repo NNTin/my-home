@@ -268,6 +268,16 @@ class Drafts(
         return summary(now)
     }
 
+    @Synchronized
+    fun analysable(
+        principal: String,
+        captureId: String,
+    ): Analysable {
+        val draft = owned(principal, captureId)
+        if (draft.state !in DraftStates.analysable) refuse("invalid-request", "a ${draft.state} capture has no image")
+        return Analysable(original(captureId), draft.sha256, analysis(captureId))
+    }
+
     private fun owned(
         principal: String,
         captureId: String,
@@ -342,9 +352,12 @@ class Drafts(
 
     private fun prepared(captureId: String) = File(directory, "$captureId.prepared.jpg")
 
+    private fun analysis(captureId: String) = File(directory, "$captureId.analysis.json")
+
     private fun deleteFiles(captureId: String) {
         original(captureId).delete()
         prepared(captureId).delete()
+        analysis(captureId).delete()
     }
 
     private fun sha256(text: String): String =

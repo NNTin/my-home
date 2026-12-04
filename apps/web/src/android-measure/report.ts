@@ -63,6 +63,27 @@ export interface MeasureData {
   appLog: string[] | undefined;
   probes: Probe[];
   xr: XrResult | undefined;
+  suggestions?: SuggestionMeasure | undefined;
+}
+
+export type SuggestionMeasure =
+  | {
+      elapsedMs: number;
+      labels: number;
+      objects: number;
+      shown: number;
+      categoriesOn: string[];
+    }
+  | { error: string };
+
+function suggestionLines(measure: SuggestionMeasure | undefined): string[] {
+  if (!measure) return [`- ${NOT}`];
+  if ('error' in measure) return [`- error: \`${measure.error}\``];
+  return [
+    `- analysis: ${ms(measure.elapsedMs)}`,
+    `- labels: ${measure.labels}; objects: ${measure.objects}; suggestions shown: ${measure.shown}`,
+    `- categories on: ${measure.categoriesOn.length ? measure.categoriesOn.join(', ') : 'none'}`,
+  ];
 }
 
 const NOT = 'not measured';
@@ -108,7 +129,10 @@ function captureLines(capture: FeasibilityCapture, index: number): string[] {
       `- most objects in one frame: ${v.objectsMax}; tracking ids seen: ${v.tracked ? 'yes' : 'no'}`,
       `- the still: ${v.stillMs == null ? NOT : `${ms(v.stillMs)}, ${v.stillLabels ?? 0} labels, ${v.stillObjects ?? 0} objects`}`,
     );
-  } else lines.push(`- ML Kit stream: ${NOT} (Objects was off in the camera)`);
+  } else
+    lines.push(
+      `- ML Kit stream: ${NOT} (${capture.image ? 'Objects was off in the camera' : 'no photo was kept'})`,
+    );
   lines.push(
     capture.thermal
       ? `- thermal status: ${capture.thermal.before} before, ${capture.thermal.after} after`
@@ -220,6 +244,7 @@ export function androidReport(data: MeasureData): string {
   if (data.probes.length === 0) lines.push(`- ${NOT}`);
   for (const probe of data.probes)
     lines.push(`- ${probe.what}: response type \`${probe.type}\`, status ${probe.status}`);
+  lines.push('', '### Suggestions', '', ...suggestionLines(data.suggestions));
   lines.push('', '### WebXR', '', ...xrLines(data.xr), '');
   return lines.join('\n');
 }

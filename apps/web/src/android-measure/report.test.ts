@@ -39,7 +39,7 @@ describe('the display mode of the page', () => {
 describe('the Android measurement report', () => {
   it('says "not measured" for everything that was not', () => {
     const report = androidReport(empty);
-    expect(report.match(/not measured/g)?.length).toBe(11);
+    expect(report.match(/not measured/g)?.length).toBe(12);
     expect(report).toContain('- state: `absent`');
     expect(report).toContain('- the port: none arrived');
     expect(report).toContain('open "Channel log", press "Copy the log"');
@@ -131,6 +131,13 @@ describe('the Android measurement report', () => {
         endedBy: 'the End button',
         error: null,
       },
+      suggestions: {
+        elapsedMs: 212.4,
+        labels: 9,
+        objects: 2,
+        shown: 4,
+        categoriesOn: ['furniture', 'animals', 'other'],
+      },
     });
     expect(report).toContain(
       '### Channel log of the app\n\n```\n+0 ms launch: app 0.4.2 (40)\n+2480 ms channel: ready\n3 × message from the page\n```',
@@ -145,7 +152,28 @@ describe('the Android measurement report', () => {
     expect(report).toContain('inference: median 18.4 ms, 95th percentile 31.0 ms');
     expect(report).toContain('response type `opaqueredirect`, status 0');
     expect(report).toContain('readbacks: 2, of which 1 hold a real picture');
+    expect(report).toContain('- labels: 9; objects: 2; suggestions shown: 4');
+    expect(report).toContain('- categories on: furniture, animals, other');
     expect(report).not.toMatch(/not measured/);
+  });
+
+  it('says why a capture has no stream numbers', () => {
+    const report = androidReport({
+      ...empty,
+      captures: [
+        {
+          operationId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e02',
+          state: 'cancelled',
+          ageMs: 5,
+          image: null,
+          vision: null,
+          thermal: null,
+          failure: null,
+        },
+      ],
+    });
+    expect(report).toContain('- ML Kit stream: not measured (no photo was kept)');
+    expect(report).not.toContain('Objects was off');
   });
 
   it('prints no file path, hash or label', () => {
