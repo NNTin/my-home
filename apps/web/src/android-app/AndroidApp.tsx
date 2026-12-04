@@ -7,8 +7,11 @@ import {
   type InstalledApp,
   type ReleaseRead,
 } from '../native/release';
+import { chunkLoaded } from '../published/states';
 import { inScope } from '../scope/scope';
 import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
+
+chunkLoaded('android-app');
 
 export const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
