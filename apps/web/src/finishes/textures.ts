@@ -13,10 +13,10 @@ import { NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture } from 'thre
 import {
   loadCustomFromNetwork,
   loadFromNetwork,
-  transientTextureError,
   type LoadCustomTexture,
   type LoadTexture,
 } from './load';
+import { transientTextureError } from './textureErrors';
 import { offersTexture, textureUrl } from './urls';
 
 export type { LoadCustomTexture, LoadTexture };

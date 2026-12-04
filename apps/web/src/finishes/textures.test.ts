@@ -2,7 +2,7 @@ import { deviceTextureFiles, finishes, type DeviceClass } from '@my-home/shared'
 import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials, FinishMaterials, PLACEHOLDERS, releaseOtherDevices } from './materials';
-import { TextureHttpError } from './load';
+import { TextureHttpError } from './textureErrors';
 import { FinishTextures, type TextureEvent } from './textures';
 import { textureUrl } from './urls';
 

@@ -1,20 +1,9 @@
 import { Texture } from 'three';
 import { generatedImagesApi } from '../api';
 import { fetchBehindSignOn } from '../api/session';
+import { TextureHttpError } from './textureErrors';
 
 export type LoadTexture = (url: string) => Promise<Texture>;
-
-export class TextureHttpError extends Error {
-  constructor(
-    readonly url: string,
-    readonly status: number,
-  ) {
-    super(`${url}: HTTP ${status}`);
-  }
-}
-
-export const transientTextureError = (error: unknown) =>
-  error instanceof TypeError || (error instanceof TextureHttpError && error.status >= 500);
 
 export const loadFromNetwork: LoadTexture = async (url) => {
   if (import.meta.env.MODE === 'test') {
