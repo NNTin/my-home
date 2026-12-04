@@ -3,6 +3,7 @@ package xyz.nntin.myhome.bridge
 import org.json.JSONException
 import org.json.JSONObject
 import xyz.nntin.myhome.drafts.Drafts
+import xyz.nntin.myhome.vision.VisionAnalyses
 import java.security.MessageDigest
 import java.util.Base64
 
@@ -29,6 +30,7 @@ class Bridge(
     private val transfers: FileTransfers,
     private val drafts: Drafts,
     private val surfaces: SurfaceBundles,
+    private val vision: VisionAnalyses,
 ) {
     fun answer(text: String): String? {
         if (text.length > MAX_ENVELOPE_CHARS) return null
@@ -87,6 +89,7 @@ class Bridge(
             "files.commit" -> filesCommit(params)
             "files.read" -> filesRead(params)
             "files.release" -> filesRelease(params)
+            "vision.analyze" -> captured(params, vision::analyze)
             else -> throw BridgeFailure("unsupported", "this app has no such method")
         }
     }
@@ -311,6 +314,7 @@ class Bridge(
                 "files.commit",
                 "files.read",
                 "files.release",
+                "vision.analyze",
             )
         private val REQUEST_KEYS = setOf("protocol", "id", "pageInstanceId", "method", "params")
         private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")

@@ -1,7 +1,16 @@
 import type { AndroidRelease } from '@my-home/shared';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CATEGORIES_KEY } from '../vision/categories';
 import { AndroidApp, androidAppLines, megabytes } from './AndroidApp';
+
+const inside = vi.hoisted(() => ({
+  app: undefined as undefined | { versionCode: number; versionName: string },
+}));
+vi.mock('../native/release', async (original) => ({
+  ...(await original<typeof import('../native/release')>()),
+  readInstalledApp: () => Promise.resolve(inside.app),
+}));
 
 const release: AndroidRelease = {
   environment: 'staging',
@@ -26,7 +35,11 @@ const answering = (body: unknown, init: ResponseInit = {}) =>
     ),
   );
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  inside.app = undefined;
+  localStorage.clear();
+});
 
 describe('what Tools says about the Android app', () => {
   it('offers the download in a browser, with the environment, the version and the size', () => {
@@ -117,5 +130,36 @@ describe('the Android entry of Tools', () => {
     expect((await screen.findByRole('status')).textContent).toBe(
       'Android app: its version could not be read',
     );
+  });
+});
+
+describe('the suggestion categories in Tools', () => {
+  it('are offered only inside the app', async () => {
+    answering(release);
+    render(<AndroidApp />);
+    await screen.findByRole('link', { name: 'Download Android APK' });
+    expect(screen.queryByRole('group', { name: 'Suggestions from photos' })).toBeNull();
+  });
+
+  it('start with people off and the rest on, and remember a change on this device', async () => {
+    answering(release);
+    inside.app = { versionCode: 60, versionName: '0.5.0' };
+    const { unmount } = render(<AndroidApp />);
+    const group = within(await screen.findByRole('group', { name: 'Suggestions from photos' }));
+    expect(group.getByRole('switch', { name: 'Furniture' })).toBeChecked();
+    expect(group.getByRole('switch', { name: 'Animals' })).toBeChecked();
+    expect(group.getByRole('switch', { name: 'People' })).not.toBeChecked();
+    expect(group.getByRole('switch', { name: 'Other' })).toBeChecked();
+    fireEvent.click(group.getByRole('switch', { name: 'People' }));
+    expect(JSON.parse(localStorage.getItem(CATEGORIES_KEY)!)).toEqual({
+      furniture: true,
+      animals: true,
+      people: true,
+      other: true,
+    });
+    unmount();
+    render(<AndroidApp />);
+    const again = within(await screen.findByRole('group', { name: 'Suggestions from photos' }));
+    expect(again.getByRole('switch', { name: 'People' })).toBeChecked();
   });
 });

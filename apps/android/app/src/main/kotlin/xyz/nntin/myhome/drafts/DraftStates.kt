@@ -19,4 +19,5 @@ object DraftStates {
     val retried = setOf(AUTH_REQUIRED, RETRYABLE)
     val discardable = setOf(READY, RETRYABLE, AUTH_REQUIRED, REFUSED, CONFLICTED, FAILED)
     val holdingFiles = setOf(CAPTURING, PERSISTING, READY, UPLOADING, AUTH_REQUIRED, RETRYABLE, REFUSED, CONFLICTED)
+    val analysable = holdingFiles - setOf(CAPTURING, PERSISTING)
 }

@@ -26,6 +26,7 @@ import {
   SurfacePrepareParams,
   surfaceBundleText,
   VisionFrameEvent,
+  VisionResult,
   VisionStateEvent,
 } from './index';
 
@@ -55,6 +56,7 @@ const PARAMS: Record<string, { safeParse(value: unknown): { success: boolean } }
   'captures.acknowledge': CaptureAcknowledgeParams,
   'captures.discard': CaptureIdParams,
   'surfaces.prepare': SurfacePrepareParams,
+  'vision.analyze': CaptureIdParams,
 };
 
 const accepted = (value: unknown) => {
@@ -312,6 +314,43 @@ describe('the vision fixture Kotlin builds too', () => {
     expect(VisionStateEvent.safeParse({ state: 'off', reason: 'thermal' }).success).toBe(true);
     expect(VisionStateEvent.safeParse({ state: 'running', reason: null }).success).toBe(true);
     expect(VisionStateEvent.safeParse({ state: 'off', reason: 'battery' }).success).toBe(false);
+  });
+});
+
+describe('the analysis of a photo', () => {
+  const result = {
+    captureId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61',
+    analyser: { library: 'mlkit', labeler: '17.0.9', detector: '17.0.2' },
+    inputSha256: 'a'.repeat(64),
+    imageWidthPx: 1600,
+    imageHeightPx: 1200,
+    labels: [{ index: 92, text: 'Chair', confidence: 0.91 }],
+    objects: [
+      {
+        trackingId: null,
+        box: [0, 100, 500, 1200],
+        labels: [{ index: 2, text: 'Home good', confidence: 0.8 }],
+      },
+    ],
+    elapsedMs: 123,
+  };
+
+  it('is accepted as the app answers it', () => {
+    expect(VisionResult.parse(result)).toEqual(result);
+  });
+
+  it('refuses a box outside its image, a tracking id on a still and too many labels', () => {
+    const object = result.objects[0]!;
+    expect(
+      VisionResult.safeParse({ ...result, objects: [{ ...object, box: [0, 100, 500, 1201] }] })
+        .success,
+    ).toBe(false);
+    expect(
+      VisionResult.safeParse({ ...result, objects: [{ ...object, trackingId: 3 }] }).success,
+    ).toBe(false);
+    expect(
+      VisionResult.safeParse({ ...result, labels: Array(21).fill(result.labels[0]) }).success,
+    ).toBe(false);
   });
 });
 

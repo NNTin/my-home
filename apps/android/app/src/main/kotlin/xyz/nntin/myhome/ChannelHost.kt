@@ -14,12 +14,17 @@ import xyz.nntin.myhome.bridge.AppHost
 import xyz.nntin.myhome.bridge.Bridge
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 object ChannelHost {
     private const val LOG_FILE = "channel-log.txt"
     private val origin: Uri = Uri.parse(BuildConfig.ORIGIN)
     private var connection: CustomTabsServiceConnection? = null
-    private var session: CustomTabsSession? = null
+
+    @Volatile private var session: CustomTabsSession? = null
+
+    private val answering: ExecutorService = Executors.newSingleThreadExecutor()
 
     @Volatile private var gate = ChannelGate()
 
@@ -64,7 +69,8 @@ object ChannelHost {
         val accepted = services.acceptedKeys.keys.sorted()
         note("context keys accepted: ${if (accepted.isEmpty()) "none" else accepted.joinToString(", ")}")
         val host = AppHost(app, provider, services.ledger, log::lines)
-        val bridge = Bridge(host, services.session, services.transfers, services.drafts, services.surfaces)
+        val bridge =
+            Bridge(host, services.session, services.transfers, services.drafts, services.surfaces, services.vision)
         val made =
             object : CustomTabsServiceConnection() {
                 override fun onCustomTabsServiceConnected(
@@ -116,6 +122,19 @@ object ChannelHost {
         note("channel: asked, accepted ${asked ?: "no session"}")
     }
 
+    private fun answered(
+        bridge: Bridge,
+        message: String,
+    ) {
+        val answer = bridge.answer(message)
+        if (answer == null) {
+            log.count("message without an answer")
+            return
+        }
+        post("answer", answer)
+        log.count("answer to the page")
+    }
+
     private fun post(
         what: String,
         message: String,
@@ -156,13 +175,7 @@ object ChannelHost {
                 extras: Bundle?,
             ) {
                 log.count("message from the page")
-                val answer = bridge.answer(message)
-                if (answer == null) {
-                    log.count("message without an answer")
-                    return
-                }
-                post("answer", answer)
-                log.count("answer to the page")
+                answering.execute { answered(bridge, message) }
             }
         }
 }

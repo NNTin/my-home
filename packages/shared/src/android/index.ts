@@ -39,6 +39,7 @@ export const NATIVE_METHODS = [
   'files.commit',
   'files.read',
   'files.release',
+  'vision.analyze',
 ] as const;
 export const NativeMethod = z.enum(NATIVE_METHODS);
 export type NativeMethod = z.infer<typeof NativeMethod>;
@@ -482,3 +483,44 @@ export const VisionStateEvent = z.strictObject({
   reason: z.literal('thermal').nullable(),
 });
 export type VisionStateEvent = z.infer<typeof VisionStateEvent>;
+
+export const MAX_VISION_LABELS = 20;
+const ImagePixel = z.number().int().min(0).max(32_768);
+
+export const VisionAnalyser = z.strictObject({
+  library: z.literal('mlkit'),
+  labeler: z.string().min(1).max(60),
+  detector: z.string().min(1).max(60),
+});
+export type VisionAnalyser = z.infer<typeof VisionAnalyser>;
+
+export const VisionStillObject = z.strictObject({
+  trackingId: z.null(),
+  box: z
+    .tuple([ImagePixel, ImagePixel, ImagePixel, ImagePixel])
+    .refine(([left, top, right, bottom]) => right > left && bottom > top, {
+      message: 'A box has an area',
+    }),
+  labels: z.array(VisionLabel).max(3),
+});
+export type VisionStillObject = z.infer<typeof VisionStillObject>;
+
+export const VisionResult = z
+  .strictObject({
+    captureId: Uuid,
+    analyser: VisionAnalyser,
+    inputSha256: Sha256,
+    imageWidthPx: Pixels,
+    imageHeightPx: Pixels,
+    labels: z.array(VisionLabel).max(MAX_VISION_LABELS),
+    objects: z.array(VisionStillObject).max(5),
+    elapsedMs: Millis,
+  })
+  .refine(
+    (result) =>
+      result.objects.every(
+        ({ box }) => box[2] <= result.imageWidthPx && box[3] <= result.imageHeightPx,
+      ),
+    { message: 'A box lies inside its image', path: ['objects'] },
+  );
+export type VisionResult = z.infer<typeof VisionResult>;

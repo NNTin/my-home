@@ -9,6 +9,8 @@ import xyz.nntin.myhome.bridge.Session
 import xyz.nntin.myhome.bridge.SurfaceBundles
 import xyz.nntin.myhome.drafts.Drafts
 import xyz.nntin.myhome.drafts.SqliteDraftStore
+import xyz.nntin.myhome.vision.MlKitAnalyser
+import xyz.nntin.myhome.vision.VisionAnalyses
 import java.io.File
 import java.security.SecureRandom
 import java.util.UUID
@@ -27,6 +29,7 @@ class Services private constructor(
             BuildConfig.ENVIRONMENT,
             System::currentTimeMillis,
         )
+    val vision = VisionAnalyses(drafts, MlKitAnalyser())
     val acceptedKeys = Session.keysOf(BuildConfig.ACCEPTED_CONTEXT_KEYS)
     val session =
         Session(

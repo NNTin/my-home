@@ -365,6 +365,37 @@ tracks has an outline with its coarse class (home good, fashion good, food, plac
   then shows no toggle. The toggle and the outlines are part of the web's surface, so they change
   with a web deployment; the methods needed this APK.
 
+## Suggestions from a photo
+
+The app analyses a photo it holds, and the page decides what to suggest from it
+([design](design/android-integration.md#what-the-app-does-with-labels-and-objects)).
+
+- **`vision.analyze`** takes the `captureId` of one of the bound principal's drafts that holds its
+  image, and answers its `VisionResult` (`@my-home/shared/android`): the analyser's versions, the
+  SHA-256 of the analysed file, up to 20 labels of the whole image (index, the model's English
+  name, confidence) and up to five objects with boxes in pixels. The image is decoded to at most
+  1600 px on its long edge; the labeler and the detector run once on it.
+- **The result is kept with the draft** (`VisionAnalyses`, with its unit tests): the same image
+  and the same analyser versions answer the stored result again without running ML Kit, another
+  version analyses again, and the result is deleted with the draft's files. Another principal's
+  capture is `not-authorized`, a second analysis while one runs `busy`.
+- **The channel answers off the main thread.** The app answers the page's messages one at a time
+  on a thread of their own, in the order they came, so an analysis never blocks the screen.
+- **The allow-list is the page's** (`apps/web/src/vision/`): every one of the 447 labels of the
+  bundled labeler is in exactly one category, furniture, animals, people or other, and some
+  furniture labels name catalogue types. A label is shown only when its index and its name are the
+  model's, its category is on, and its confidence is at least 0.6; at most five, the most
+  confident first. A test fails when the labeler version in the Gradle catalogue is not the one
+  the list was made for, or when a named catalogue type does not exist.
+- **The four toggles** are in Tools, inside the app ("Suggestions from photos"), and on the
+  measurement page. They are one setting of this device and environment, in the page's local
+  storage: furniture, animals and other start on, people starts off.
+- **On the measurement page**, step 5 "Suggest for the newest photo" analyses the newest photo of
+  the bound account and lists its suggestions under the toggles. Its Markdown says how long the
+  analysis took and how many labels, objects and suggestions there were, never a label's name.
+- Not built yet: the review sheet with Suggestions, and accepting a suggestion as a tag or a
+  subject of the photo.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs
