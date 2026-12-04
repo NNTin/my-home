@@ -22,10 +22,12 @@ import {
   destination,
   distanceTo,
   grabbables,
+  resetCubes,
   roomAt,
   targetOf,
   type Room,
 } from './room';
+import { sessionEnding } from './ending';
 import { scriptedRun, type ScriptedRun } from './script';
 import { drawSkeleton } from './skeleton';
 import { median, p95, type ImagePoint } from './stats';
@@ -197,6 +199,8 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
   const runActive = () => run !== null && run.phase !== 'done';
   const startRun = button(row, 'Start run', () => {
     if (runActive() || switching || !room) return;
+    resetCubes(room);
+    held = null;
     run = scriptedRun(delegate, cadence, performance.now());
     result.runs.push(run.measure);
   });
@@ -252,7 +256,8 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
     result.thermal.push(`+${seconds} s ${status ?? 'unknown'}`);
   };
 
-  let endedBy = 'the browser';
+  const ending = sessionEnding(session, end, scope);
+  let failedBy: string | null = null;
   const finished = new Promise<void>((resolve) => session.addEventListener('end', () => resolve()));
   const glCanvas = document.createElement('canvas');
   let hitSource: XRHitTestSource | undefined;
@@ -277,14 +282,7 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
         result.error = `depth sensing: ${message(error)}`;
       }
     }
-    end.addEventListener('click', () => {
-      endedBy = 'the End button';
-      void session.end();
-    });
-    const limit = scope.after(MOST_MS, () => {
-      endedBy = `the ${MOST_MS / 60_000} min limit`;
-      void session.end();
-    });
+    const limit = scope.after(MOST_MS, () => void ending.stop(`the ${MOST_MS / 60_000} min limit`));
     const thermalTimer = scope.every(THERMAL_EVERY_MS, () => void readThermal());
     session.addEventListener('end', () => {
       ended = true;
@@ -369,7 +367,8 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
         const change = tracker.update(inPixels ?? null, now);
         run?.frame(now, inPixels ?? null);
         run?.pinch(change);
-        if (room && change === 'closed') {
+        const grabbing = !run || run.phase === 'move' || run.phase === 'done';
+        if (room && grabbing && change === 'closed') {
           held = ray ? pick(ray, grabbables(room)) : null;
           heldIntended = held !== null && held === target;
           const cube = held === null ? null : room.cubes[held]!;
@@ -480,13 +479,14 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
     await finished;
   } catch (error) {
     result.error = message(error);
-    endedBy = 'an error';
+    failedBy = 'an error';
     try {
       await session.end();
     } catch {
-      endedBy = 'an error, after the session had ended';
+      failedBy = 'an error, after the session had ended';
     }
   } finally {
+    ending.detach();
     hitSource?.cancel();
     loaded()?.close();
     panel.remove();
@@ -518,6 +518,6 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
     result.depth = depthMeasure.usage ? depthMeasure : null;
   }
   result.seconds = (performance.now() - started) / 1000;
-  result.endedBy = endedBy;
+  result.endedBy = failedBy ?? ending.endedBy();
   return result;
 }

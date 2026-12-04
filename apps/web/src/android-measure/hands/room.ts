@@ -45,6 +45,14 @@ export function roomAt(floorY: number, viewer: FloorSpot, facing: FloorSpot): Ro
   return { floorY, center: viewer, forward, right, cubes };
 }
 
+export function resetCubes(room: Room) {
+  for (const cube of room.cubes) {
+    cube.x = cube.home.x;
+    cube.z = cube.home.z;
+    cube.at = 'home';
+  }
+}
+
 export const destination = (cube: Cube): FloorSpot => (cube.at === 'home' ? cube.mark : cube.home);
 
 export const targetOf = (tries: number) => tries % 3;

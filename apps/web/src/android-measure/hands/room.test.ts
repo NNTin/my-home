@@ -7,6 +7,7 @@ import {
   destination,
   distanceTo,
   grabbables,
+  resetCubes,
   roomAt,
   targetOf,
 } from './room';
@@ -33,6 +34,16 @@ describe('the test room', () => {
     cube.at = 'mark';
     expect(destination(cube)).toBe(cube.home);
     cube.at = 'home';
+  });
+
+  it('puts every cube back on its home for a new run', () => {
+    const moved = roomAt(0, { x: 0, z: 0 }, { x: 0, z: -1 });
+    const cube = moved.cubes[2]!;
+    cube.x = 5;
+    cube.z = 5;
+    cube.at = 'mark';
+    resetCubes(moved);
+    expect([cube.x, cube.z, cube.at]).toEqual([cube.home.x, cube.home.z, 'home']);
   });
 
   it('cycles the target through the cubes', () => {
