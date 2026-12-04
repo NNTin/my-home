@@ -1710,13 +1710,22 @@ async function smoke(out, homeId) {
       (await lowest.getAttribute('aria-checked')) === 'true',
     );
     await levelChip.tap();
+    check('room names are off on a fresh visit', (await page.locator('.room-label').count()) === 0);
+    await openPhonePanel(page, 'View controls');
+    await snapped('half');
+    const roomNames = page
+      .getByRole('region', { name: 'View controls' })
+      .getByRole('switch', { name: 'Room names', exact: true });
+    if ((await roomNames.getAttribute('aria-checked')) !== 'true') await roomNames.tap();
+    await page.getByRole('button', { name: 'Close the panel' }).tap();
+    await snapped('collapsed');
     await page
       .locator('.room-label')
       .first()
       .waitFor({ timeout: TIMEOUT.REACTS })
       .catch(() => {});
     check(
-      'room names show once the building is cut away',
+      'room names show once switched on and the building is cut away',
       (await page.locator('.room-label').count()) > 0,
     );
 
