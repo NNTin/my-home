@@ -14,7 +14,7 @@ class DevicePreferences(
         }
 
     var names: String
-        get() = stored.getString(NAMES, Names.COARSE)?.takeIf { it in Names.ALL } ?: Names.COARSE
+        get() = stored.getString(NAMES, Names.DEFAULT)?.takeIf { it in Names.ALL } ?: Names.DEFAULT
         set(value) {
             stored.edit().putString(NAMES, value).apply()
         }

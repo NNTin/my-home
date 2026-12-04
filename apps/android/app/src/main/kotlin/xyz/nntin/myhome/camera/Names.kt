@@ -8,6 +8,7 @@ object Names {
     const val COARSE = "coarse"
     const val WORDS = "words"
     const val CLASSIFIER = "classifier"
+    const val DEFAULT = CLASSIFIER
     const val SPECIFIC = 0.5f
     val ALL = listOf(COARSE, WORDS, CLASSIFIER)
 }

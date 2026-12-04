@@ -58,4 +58,10 @@ class NamesTest {
         assertNull(Categories.parse("faces"))
         assertEquals(listOf("furniture", "animals", "other"), Categories.DEFAULT)
     }
+
+    @Test
+    fun aCameraThatWasNeverToldNamesObjectsWithTheClassifier() {
+        assertEquals("classifier", Names.DEFAULT)
+        assertEquals(listOf("coarse", "words", "classifier"), Names.ALL)
+    }
 }

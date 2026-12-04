@@ -370,7 +370,8 @@ tracks has an outline with its coarse class (home good, fashion good, food, plac
 Beside Objects the camera has a **Names** button that cycles through three ways of naming an
 outline, remembered for the next camera like Objects
 ([design](design/android-integration.md#specific-names-for-live-objects)). The owner's run on fixed
-scenes chooses the default; until then it starts at Coarse.
+scenes on release 0.7.0 found all three working; **Classifier** is the default (a phone keeps the
+Names it was last set to), and Coarse and Words stay selectable.
 
 | Names      | What runs on a frame                                                       | An outline shows                                                                                        |
 | ---------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
