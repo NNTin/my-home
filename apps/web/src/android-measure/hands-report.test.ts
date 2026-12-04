@@ -82,7 +82,11 @@ describe('the gates', () => {
   });
 
   it('say not measured without a run of that combination or five minutes', () => {
-    const measured = result({ runs: [run({ delegate: 'CPU' })], seconds: 120 });
+    const measured = result({
+      runs: [run({ delegate: 'CPU' })],
+      seconds: 120,
+      thermal: ['+0 s none', '+90 s none'],
+    });
     expect(gates(measured, measured.combos[0]!)).toEqual({
       fps: true,
       pinches: null,
@@ -90,6 +94,17 @@ describe('the gates', () => {
       heat: null,
     });
     expect(heatGate(result({ thermal: [] }))).toBeNull();
+  });
+
+  it('never passes the heat gate on readings that are not a status', () => {
+    expect(
+      heatGate(result({ thermal: ['+0 s unknown', '+330 s unknown'], seconds: 340 })),
+    ).toBeNull();
+    expect(heatGate(result({ thermal: ['+0 s none', '+330 s unknown'], seconds: 340 }))).toBeNull();
+    expect(heatGate(result({ thermal: ['+0 s unknown', '+310 s light'], seconds: 340 }))).toBe(
+      true,
+    );
+    expect(heatGate(result({ thermal: ['+40 s severe'], seconds: 60 }))).toBe(false);
   });
 });
 

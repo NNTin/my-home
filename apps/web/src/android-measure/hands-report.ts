@@ -96,9 +96,16 @@ const share = (part: number, whole: number) =>
   whole === 0 ? NOT : `${Math.round((part / whole) * 100)} %`;
 const verdict = (passed: boolean | null) => (passed === null ? NOT : passed ? 'pass' : 'fail');
 
+const READING = /^\+(\d+) s (\S+)$/;
+
 export function heatGate(result: HandsResult): boolean | null {
-  if (result.seconds < GATE_HEAT_SECONDS || result.thermal.length === 0) return null;
-  return !result.thermal.some((entry) => HOT.some((status) => entry.endsWith(` ${status}`)));
+  const known = result.thermal.flatMap((entry) => {
+    const match = READING.exec(entry);
+    return match && match[2] !== 'unknown' ? [{ at: Number(match[1]), status: match[2]! }] : [];
+  });
+  if (known.some((reading) => HOT.includes(reading.status))) return false;
+  if (known.length === 0) return null;
+  return Math.max(...known.map((reading) => reading.at)) >= GATE_HEAT_SECONDS ? true : null;
 }
 
 export function gates(result: HandsResult, combo: ComboMeasure) {
