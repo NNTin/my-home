@@ -1396,12 +1396,23 @@ async function smoke(out, homeId) {
       );
     const scrubbed = await shown(clock.locator('[aria-label="Scene minute"][aria-valuenow="15"]'));
     await touch('touchMove', cx + radius, cy);
+    const held = await watchDuring(page, 150, () =>
+      document
+        .querySelector('sakuga-scene-clock [aria-label="Scene minute"]')
+        ?.getAttribute('aria-valuenow'),
+    );
+    await touch('touchMove', cx + radius, cy + 1);
     await touch('touchEnd', 0, 0);
     const scrubbedTo = await clockField.inputValue();
     check(
       'the phone clock scrubs fifteen minutes with a quarter-turn',
       scrubbed && scrubbedTo === '12:15',
       scrubbedTo,
+    );
+    check(
+      'a finger held on the dial holds the minute',
+      held.changes === 0 && held.last === '15',
+      JSON.stringify(held),
     );
     await shown(clock.locator('[aria-label="Scene minute"]:not([data-picked])'));
     const resetButton = clock.getByRole('button', { name: 'Back to live' });
