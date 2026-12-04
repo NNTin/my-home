@@ -2,8 +2,13 @@ import type { Photo, PhotoRequest, PhotoSensors } from '@my-home/shared';
 import { useEffect, useRef, useState } from 'react';
 import type { PhotosApi } from '../api';
 import { SakugaProgress } from '../loading/SakugaProgress';
-import { poseOf, type Figure } from './figure';
-import { prepareImage, takenAtOf, type CameraHints, type PreparedImage } from './prepareImage';
+import { poseOf, type Figure } from '../walk/figure';
+import {
+  prepareImage,
+  takenAtOf,
+  type CameraHints,
+  type PreparedImage,
+} from '../walk/prepareImage';
 import { attempt } from '../save';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';

@@ -10,6 +10,7 @@
     "render-path": { "maxGzipBytes": 340000, "required": true },
     "ConnectPage": { "maxGzipBytes": 20000, "required": true },
     "PhotosPanel": { "maxGzipBytes": 12000, "required": true },
+    "capture": { "maxGzipBytes": 12000, "required": true },
     "android-measure": { "maxGzipBytes": 20000, "required": true },
     "android-hands": {
       "maxGzipBytes": 23500000,

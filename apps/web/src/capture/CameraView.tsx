@@ -1,15 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { inScope } from '../scope/scope';
-import { jpegIsPortrait, type CameraHints } from './prepareImage';
+import { jpegIsPortrait, type CameraHints } from '../walk/prepareImage';
 import { SkButton } from '../hud/SkButton';
-
-export function hasInPageCamera(): boolean {
-  return (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.mediaDevices?.getUserMedia === 'function' &&
-    window.isSecureContext !== false
-  );
-}
 
 export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,

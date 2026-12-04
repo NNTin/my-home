@@ -52,7 +52,7 @@ worth part of the bar, and a step moves only when what it names has arrived, nev
 
 ## A photo upload
 
-The capture sheet (`walk/CaptureSheet.tsx`) shows the upload's bytes sent (`photosApi.upload`'s `onProgress`)
+The capture sheet (`capture/CaptureSheet.tsx`) shows the upload's bytes sent (`photosApi.upload`'s `onProgress`)
 with the same bar, through `loading/SakugaProgress.tsx`. It stays after the photo is saved until it has played its
 end, then shrinks away. Without `progress.js` (its script did not load, or in jsdom) it is the browser's own bar.
 
