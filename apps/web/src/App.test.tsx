@@ -363,6 +363,33 @@ describe('App', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Floor overview' }));
   });
 
+  it('opens the scene clock, applies a time to the scene and returns to live', async () => {
+    stubApi();
+    render(<App />);
+    const chip = await screen.findByRole('button', { name: /Scene clock, .* Live/ });
+    const target = chip.getAttribute('aria-label')?.includes('22:10') ? '2211' : '2210';
+    const startMinute = Number(target.slice(0, 2)) * 60 + Number(target.slice(2));
+    expect(chip).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Scene clock' })).toBeNull();
+    await views();
+    fireEvent.click(chip);
+    expect(screen.queryByRole('region', { name: 'View controls' })).toBeNull();
+    const dial = screen.getByRole('region', { name: 'Scene clock' });
+    const time = within(dial).getByRole('textbox', { name: 'Scene time in 24-hour format' });
+    fireEvent.change(time, { target: { value: target } });
+    fireEvent.keyDown(time, { key: 'Enter' });
+    expect(chip).toHaveAccessibleName(/Scene clock, .* Simulated/);
+    expect(lastScene?.sceneTime?.minute).toBe(startMinute);
+    const minutes = within(dial).getByRole('slider', { name: 'Scene minute' });
+    fireEvent.keyDown(minutes, { key: 'ArrowRight' });
+    expect(lastScene?.sceneTime?.minute).toBe(startMinute + 1);
+    fireEvent.click(within(dial).getByRole('button', { name: 'Back to live' }));
+    expect(chip).toHaveAccessibleName(/Scene clock, .* Live/);
+    fireEvent.keyDown(time, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'Scene clock' })).toBeNull();
+    expect(chip).toHaveFocus();
+  });
+
   it('has help, Effects and the diagnostics in Tools', async () => {
     stubApi();
     render(<App />);

@@ -130,6 +130,7 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
       ],
     );
     const page = await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-06-15T11:00:00Z'));
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });
@@ -199,7 +200,14 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
               state.at = [f.x, f.z];
               state.since = now;
             }
-            return Math.hypot(f.x - x, f.z - z) >= far || now - state.since >= quietMs;
+            const done = Math.hypot(f.x - x, f.z - z) >= far || now - state.since >= quietMs;
+            if (done)
+              document
+                .querySelector('.joystick')
+                ?.dispatchEvent(
+                  new window.PointerEvent('pointercancel', { pointerId: 1, bubbles: true }),
+                );
+            return done;
           },
           [last.x, last.z, far, QUIET_MS],
         ),

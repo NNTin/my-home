@@ -10,6 +10,7 @@ export type IconName =
   | 'view'
   | 'furniture'
   | 'requests'
+  | 'clock-reset'
   | 'reset'
   | 'rotate-left'
   | 'rotate-right'

@@ -20,6 +20,7 @@ describe('the lazy chunks', () => {
       'catalog-page/CatalogPage': 'catalog-page',
       'piece-page/PiecePage': 'piece-page',
       'connect-page/ConnectPage': 'connect-page',
+      'photos-panel/PhotosPanel': 'photos-panel',
       'mcp-app/main': 'mcp-app',
     };
     const chunks = entries.map((entry) => names[entry] ?? entry.split('/')[1]!);

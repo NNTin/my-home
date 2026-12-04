@@ -9,6 +9,7 @@
     "render-views": { "maxGzipBytes": 20000, "required": true },
     "render-path": { "maxGzipBytes": 340000, "required": true },
     "ConnectPage": { "maxGzipBytes": 20000, "required": true },
+    "PhotosPanel": { "maxGzipBytes": 12000, "required": true },
     "android-measure": { "maxGzipBytes": 20000, "required": true },
     "render-denoise": { "maxGzipBytes": 781000, "required": true, "files": ["oidn-small"] },
     "sakuga-toggle-rest": { "maxGzipBytes": 12000, "required": true, "ext": ".webp" },

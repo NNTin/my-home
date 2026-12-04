@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { dnsAnswers, main, stated } from './preview-wait.mjs';
+import { authoritativeDns, dnsAnswers, main, stated } from './preview-wait.mjs';
 
 /**
  * @param {readonly (string | null)[]} answers
@@ -172,6 +172,69 @@ describe('preview-wait', () => {
     assert.equal(
       spawnSync('bash', [path.join(here, 'preview-wait.sh')], { encoding: 'utf8' }).status,
       2,
+    );
+  });
+});
+
+describe('the record, asked of the zone', () => {
+  /** @param {{ type: number, data: string }[]} answer */
+  const json = (answer) => JSON.stringify({ Status: 0, Answer: answer });
+  /** @type {Record<string, string>} */
+  const resolver = {
+    'pr-1.example.test NS': JSON.stringify({ Status: 0, Authority: [{ type: 6, data: 'soa' }] }),
+    'example.test NS': json([
+      { type: 2, data: 'ada.ns.example.' },
+      { type: 2, data: 'bob.ns.example.' },
+    ]),
+    'ada.ns.example A': json([{ type: 1, data: '192.0.2.1' }]),
+    'bob.ns.example A': json([{ type: 1, data: '192.0.2.2' }]),
+  };
+  /** @param {(servers: string[], host: string) => Promise<string[] | null>} ask */
+  const lookup = (ask) => {
+    /** @type {string[]} */
+    const asked = [];
+    return {
+      asked,
+      deps: {
+        /** @param {string} name @param {'NS' | 'A'} type */
+        doh: async (name, type) => {
+          asked.push(`${name} ${type}`);
+          return resolver[`${name} ${type}`] ?? null;
+        },
+        /** @param {string[]} servers @param {string} host */
+        ask: async (servers, host) => {
+          asked.push(`ask ${servers.join(',')} ${host}`);
+          return ask(servers, host);
+        },
+      },
+    };
+  };
+
+  it('asks the nameservers of the zone the host is in, never a resolver, for the host', async () => {
+    const { asked, deps } = lookup(async () => ['198.51.100.7']);
+    const answer = await authoritativeDns('home.pr-1.example.test', deps);
+    assert.equal(dnsAnswers(answer), 1);
+    assert.deepEqual(asked, [
+      'pr-1.example.test NS',
+      'example.test NS',
+      'ada.ns.example A',
+      'bob.ns.example A',
+      'ask 192.0.2.1,192.0.2.2 home.pr-1.example.test',
+    ]);
+  });
+
+  it('has no answer while the record is missing, and nothing when no nameserver can be asked', async () => {
+    assert.equal(
+      dnsAnswers(await authoritativeDns('home.pr-1.example.test', lookup(async () => []).deps)),
+      0,
+    );
+    assert.equal(
+      await authoritativeDns('home.pr-1.example.test', lookup(async () => null).deps),
+      null,
+    );
+    assert.equal(
+      await authoritativeDns('home.other.test', lookup(async () => ['198.51.100.7']).deps),
+      null,
     );
   });
 });

@@ -8,6 +8,7 @@ import { figure, figureStill, holding, imagesShown, settled as viewSettled } fro
 import { launch, playwright, playwrightVersion } from './browser.mjs';
 
 const SETTLE_MS = 1000;
+const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 
 const token = process.env.SITE_TOKEN ?? '';
 
@@ -94,7 +95,6 @@ async function runActions(page, actions, settle, viewer) {
     } else if (action.drag) {
       const [dx, dy] = action.drag;
       if (settle && !paused) {
-        await page.clock.install();
         await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
         paused = true;
       }
@@ -133,6 +133,11 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       });
     });
     const page = await context.newPage();
+    const inputs = JSON.parse(actions);
+    if (canvas === 'canvas') {
+      if (inputs.some((action) => action.drag)) await page.clock.install({ time: REFERENCE_TIME });
+      await page.clock.setFixedTime(REFERENCE_TIME);
+    }
     lap('launch');
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
@@ -159,7 +164,7 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
     );
     await shown(page, viewer);
     lap('settle');
-    const paused = await runActions(page, JSON.parse(actions), canvas === 'canvas', viewer);
+    const paused = await runActions(page, inputs, canvas === 'canvas', viewer);
     lap('actions');
     if (canvas === 'canvas') {
       await page.addStyleTag({

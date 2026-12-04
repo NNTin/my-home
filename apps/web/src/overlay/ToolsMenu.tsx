@@ -15,6 +15,7 @@ import { MeasureLinks } from './MeasureLinks';
 import { ConnectAiButton } from './ConnectAi';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
 import { ToolsHelp } from './ToolsHelp';
+import { ClockMode } from './SceneClock';
 
 export interface ToolsMenuProps {
   homes: HomeSummary[];
@@ -34,6 +35,7 @@ export interface ToolsMenuProps {
   generationLimit?: ImageGenerationLimit | undefined;
   onClearGenerationLimit?: (() => void) | undefined;
   className?: string;
+  clock?: { text: string; simulated: boolean; open(): void } | undefined;
 }
 
 export function ToolsMenu({
@@ -54,6 +56,7 @@ export function ToolsMenu({
   generationLimit,
   onClearGenerationLimit,
   className,
+  clock,
 }: ToolsMenuProps) {
   const perf = usePerfShown();
   useBindings();
@@ -78,6 +81,16 @@ export function ToolsMenu({
         <p className="home-name">{homes.find((h) => h.id === homeId)?.name}</p>
       )}
       <div className="buttons">
+        {clock && (
+          <SkButton
+            size="compact"
+            variant="secondary"
+            aria-label={`Scene clock, ${clock.text}, ${clock.simulated ? 'Simulated' : 'Live'}`}
+            onClick={clock.open}
+          >
+            {clock.text} <ClockMode simulated={clock.simulated} />
+          </SkButton>
+        )}
         <SkButton
           size="compact"
           variant="secondary"

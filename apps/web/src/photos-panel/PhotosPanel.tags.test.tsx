@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PhotosApi } from '../api';
 import { testPhoto } from '../test/fixtures';
-import { NO_FILTERS } from './filters';
+import { NO_FILTERS } from '../photos/filters';
 import { PhotosPanel } from './PhotosPanel';
-import { usePhotos } from './usePhotos';
+import { usePhotos } from '../photos/usePhotos';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

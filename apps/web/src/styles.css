@@ -2489,3 +2489,186 @@ sakuga-card[data-fallback] {
   margin: 0;
   font-size: 0.875rem;
 }
+
+.scene-clock {
+  position: absolute;
+  display: block;
+  top: calc(3.9rem + env(safe-area-inset-top, 0px));
+  right: calc(1.25rem + env(safe-area-inset-right, 0px));
+  z-index: 11;
+}
+
+.walking .scene-clock {
+  top: calc(11.6rem + env(safe-area-inset-top, 0px));
+}
+
+.walking:has(.walk-map-frame[large]) .scene-clock {
+  visibility: hidden;
+}
+
+.walking.landscape .scene-clock {
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  right: calc(12rem + env(safe-area-inset-right, 0px));
+}
+
+.scene-clock:not(:defined) > .scene-clock-dial {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+}
+
+.scene-clock:not(:defined):not([open]) > .scene-clock-dial {
+  display: none;
+}
+
+.scene-clock-trigger,
+.scene-clock-fields input {
+  position: relative;
+  min-height: 2.125rem;
+  border: var(--hud-line-compact);
+  border-radius: var(--hud-r-compact);
+  background: var(--sk-card);
+  box-shadow: var(--hud-sh-compact);
+  color: var(--sk-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-clock-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.5rem;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.scene-clock-trigger::before {
+  position: absolute;
+  inset: -0.325rem 0;
+  transform: var(--sk-unsquash, none);
+  content: '';
+}
+
+.scene-clock :is(button, input):focus-visible {
+  outline: var(--hud-focus);
+  outline-offset: 3px;
+}
+
+.scene-clock-mode,
+.scene-clock-reset {
+  position: relative;
+  display: inline-flex;
+}
+
+.scene-clock-mode svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.scene-clock-tip {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 2;
+  display: none;
+  border: var(--hud-line-compact);
+  border-radius: var(--hud-r-compact);
+  padding: 0.2rem 0.45rem;
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  box-shadow: var(--hud-sh-compact);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .scene-clock-mode:hover > .scene-clock-tip,
+  .scene-clock-reset:hover > .scene-clock-tip {
+    display: block;
+  }
+}
+
+.scene-clock-trigger:focus-visible .scene-clock-tip,
+.scene-clock-reset:has(:focus-visible) > .scene-clock-tip {
+  display: block;
+}
+
+.scene-clock-mode .scene-clock-tip {
+  top: auto;
+  bottom: calc(100% + 0.45rem);
+  right: calc(100% + 0.35rem);
+}
+
+.scene-clock-dial {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+}
+
+.scene-clock-face {
+  position: relative;
+  width: 10.5rem;
+  aspect-ratio: 1;
+  border: var(--hud-line-compact);
+  border-radius: 50%;
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  box-shadow: var(--sk-sh);
+}
+
+.scene-clock-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: var(--sk-card);
+  stroke-linecap: round;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.scene-clock-hand {
+  position: absolute;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.scene-clock-hand[data-picked] {
+  cursor: grabbing;
+}
+
+.scene-clock-hand > span {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 1.5px solid var(--sk-ink);
+  border-radius: 50%;
+  background: var(--sk-acc);
+  box-shadow: inset 0 0 0 1.5px var(--sk-card);
+  pointer-events: none;
+}
+
+.scene-clock-fields {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.scene-clock-fields input {
+  width: 4.65rem;
+  padding: 0.1rem 0.25rem;
+  text-align: center;
+}

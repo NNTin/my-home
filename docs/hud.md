@@ -58,7 +58,13 @@ during a scroll.
 - **Touch size:** a compact control draws a 34 px face and takes touches 44 px across inside its shadow root. The
   smokes hit-test it (`elementFromPoint` at the edges of the 44 px square), never its box.
 
-## The clock at rest, effects off
+## Scene clock
+
+The orientation chip opens the scene clock. On narrow phones the chip is in Tools, and in Walk it sits beside the map. The clock starts in live mode and uses the home's civil time. Drag either hand or edit the 24-hour field to simulate a time on that day. The return icon restores live time. The existing light rig uses the selected time for daylight, twilight, and mirrored moonlight.
+
+The check and pencil distinguish live and simulated time. Hover or keyboard focus reveals the labels. The dial springs out from the chip, a brisk release draws a small directional crescent, and the return button uses the compact rotate effect. Live ticks update quietly.
+
+## The effects clock at rest
 
 - **The Sakuga clock sleeps at rest** (C1): with nothing being used, no animation frame runs.
   `SakugaFX.stats` says how many frames it ran.

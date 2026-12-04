@@ -27,7 +27,7 @@ import {
 } from '../builder/drawList';
 import type { FinishMaterials } from '../finishes/materials';
 import { lampRooms, sceneEmitters } from '../lighting/lamps';
-import { backdropColors, type BackdropColors } from '../lighting/rig';
+import { rigBackdrop, type BackdropColors } from '../lighting/rig';
 import { batchMaterial, batches, shapeGeometry } from '../scene/batches';
 import { distanceFor } from '../scene/Scene';
 import type { FrameRequest } from '../placements/focus';
@@ -257,13 +257,14 @@ export function buildTraceScene(inputs: TraceInputs, meshes = traceMeshes(inputs
   scene.background = null;
   scene.updateMatrixWorld(true);
 
+  const colors = rigBackdrop(rig, inputs.eye);
   return {
     scene,
     meshes: meshes.length,
     triangles,
     lamps: emitters.length,
-    backdrop: backdropCss(backdropColors(rig.backdrop, inputs.eye)),
-    backdropColors: backdropColors(rig.backdrop, inputs.eye),
+    backdrop: backdropCss(colors),
+    backdropColors: colors,
     exposure: rig.exposure,
     dispose() {
       for (const mesh of meshes) mesh.geometry.dispose();

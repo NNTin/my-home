@@ -6,7 +6,9 @@ import type { PlacementDraw } from '../builder/drawList';
 import type { Visibility } from '../builder/visibility';
 import { finishMaterials } from '../finishes/materials';
 import type { EmitterSource } from '../lighting/lamps';
-import { rigFor, type Backdrop } from '../lighting/rig';
+import { rigFor, withSceneTime, type Backdrop } from '../lighting/rig';
+import type { SceneTime } from '../lighting/sceneTime';
+import { useHeldSceneTime } from '../lighting/useSceneTime';
 import type { TraceInputs } from './traceInputs';
 import type { SaveImage, ViewCamera } from './ImageExport';
 import { sectionPlane, viewRig, type NamedView } from './named';
@@ -25,6 +27,9 @@ export interface RenderModeProps {
   furniture: Furniture;
   view: NamedView | undefined;
   backdrop: Backdrop;
+  sceneTime?: SceneTime | undefined;
+  sceneSimulated?: boolean;
+  northBearing?: number;
   camera: RefObject<ViewCamera | undefined>;
   saveRef: RefObject<SaveImage | undefined>;
   onClose(): void;
@@ -78,6 +83,9 @@ export function RenderMode({
   furniture,
   view,
   backdrop,
+  sceneTime: shownTime,
+  sceneSimulated = false,
+  northBearing = 0,
   camera,
   saveRef,
   onClose,
@@ -101,6 +109,7 @@ export function RenderMode({
   const look = rigView?.kind === 'section' ? rigView.look : undefined;
   const at = view?.kind === 'section' ? view.at : undefined;
   const viewKey = view && JSON.stringify(view);
+  const sceneTime = useHeldSceneTime(shownTime, sceneSimulated, on);
   const inputs = useMemo((): TraceInputs => {
     const rig = rigFor(
       rigKind === 'section' ? { kind: 'section', look: look ?? 'north' } : { kind: rigKind },
@@ -110,13 +119,27 @@ export function RenderMode({
       placements: furniture,
       visibility,
       planColours,
-      rig: { ...rig, backdrop },
+      rig: sceneTime
+        ? withSceneTime({ ...rig, backdrop }, sceneTime, northBearing)
+        : { ...rig, backdrop },
       eye: rigKind === 'eye',
       plane: look !== undefined && at !== undefined ? sectionPlane(scene, { look, at }) : undefined,
       ground: viewKey !== undefined,
       materials: finishMaterials('desktop'),
     };
-  }, [scene, furniture, visibility, planColours, backdrop, rigKind, look, at, viewKey]);
+  }, [
+    scene,
+    furniture,
+    visibility,
+    planColours,
+    backdrop,
+    rigKind,
+    look,
+    at,
+    viewKey,
+    sceneTime,
+    northBearing,
+  ]);
 
   if (request.measure) {
     const message = phone ? NO_RENDER : refused;
