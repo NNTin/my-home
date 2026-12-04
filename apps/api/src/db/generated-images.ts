@@ -105,7 +105,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
     const sourcesOf = (id: string) =>
       sourceRows
         .filter((s) => s.generatedImageId === id)
-        .map((s) => ({ kind: s.sourceKind, id: s.sourceId, role: s.role }) as GeneratedImageSource);
+        .map((s): GeneratedImageSource => ({ kind: s.sourceKind, id: s.sourceId, role: s.role }));
     const statesByHome = new Map<string, Map<string, 'current' | 'deleted'>>();
     for (const homeId of new Set(rows.map((r) => r.homeId))) {
       const ofHome = rows.filter((r) => r.homeId === homeId).flatMap((r) => sourcesOf(r.id));
@@ -117,7 +117,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         const states = statesByHome.get(row.homeId)!;
         const subjects = subjectRows
           .filter((s) => s.generatedImageId === row.id)
-          .map((s) => ({ kind: s.subjectKind, id: s.subjectId }) as Subject);
+          .map((s): Subject => ({ kind: s.subjectKind, id: s.subjectId }));
         return GeneratedImage.parse({
           id: row.id,
           homeId: row.homeId,

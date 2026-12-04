@@ -127,3 +127,9 @@ export function errorHandler(err: FastifyError, request: FastifyRequest, reply: 
   };
   return reply.code(statusCode).send(body);
 }
+
+export const messageOf = (err: unknown): string =>
+  err instanceof Error ? err.message : String(err);
+
+export const codeOf = (err: unknown): unknown =>
+  typeof err === 'object' && err !== null && 'code' in err ? err.code : undefined;

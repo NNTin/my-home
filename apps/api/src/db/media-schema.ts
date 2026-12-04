@@ -1,4 +1,11 @@
-import type { PhotoCapture, PhotoPose, PhotoSensors, PoseProjectionMode } from '@my-home/shared';
+import type {
+  GeneratedImageSource,
+  PhotoCapture,
+  PhotoPose,
+  PhotoSensors,
+  PoseProjectionMode,
+  SubjectKind,
+} from '@my-home/shared';
 import { isNotNull } from 'drizzle-orm';
 import {
   bigint,
@@ -102,7 +109,7 @@ export const photoSubjects = media.table(
     photoId: text('photo_id')
       .notNull()
       .references(() => photos.id, { onDelete: 'cascade' }),
-    subjectKind: text('subject_kind').notNull(),
+    subjectKind: text('subject_kind').$type<SubjectKind>().notNull(),
     subjectId: text('subject_id').notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
@@ -127,7 +134,7 @@ export const photoRequests = media.table(
     reason: text('reason').notNull(),
     requester: text('requester').notNull(),
     status: text('status').notNull().default('open'),
-    subjectKind: text('subject_kind'),
+    subjectKind: text('subject_kind').$type<SubjectKind>(),
     subjectId: text('subject_id'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
@@ -222,9 +229,9 @@ export const generatedImageSources = media.table(
       .notNull()
       .references(() => generatedImages.id, { onDelete: 'cascade' }),
     ordinal: integer('ordinal').notNull(),
-    sourceKind: text('source_kind').notNull(),
+    sourceKind: text('source_kind').$type<GeneratedImageSource['kind']>().notNull(),
     sourceId: text('source_id').notNull(),
-    role: text('role').notNull(),
+    role: text('role').$type<GeneratedImageSource['role']>().notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.generatedImageId, t.ordinal] }),
@@ -239,7 +246,7 @@ export const generatedImageSubjects = media.table(
     generatedImageId: text('generated_image_id')
       .notNull()
       .references(() => generatedImages.id, { onDelete: 'cascade' }),
-    subjectKind: text('subject_kind').notNull(),
+    subjectKind: text('subject_kind').$type<SubjectKind>().notNull(),
     subjectId: text('subject_id').notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },

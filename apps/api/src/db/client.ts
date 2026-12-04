@@ -37,13 +37,13 @@ export function createDatabase(
     pool.on('error', (err) => logger.error({ err }, 'idle postgres client error'));
     const db = drizzlePg({ client: pool, schema });
     return {
-      db: db as unknown as Db,
+      db,
       driver: 'postgres',
       migrate: async () => {
         await migratePg(db, { migrationsFolder });
-        await migrateMedia(db as unknown as Db);
-        await migrateUserdata(db as unknown as Db);
-        await migrateAccess(db as unknown as Db);
+        await migrateMedia(db);
+        await migrateUserdata(db);
+        await migrateAccess(db);
       },
       ping: async () => void (await db.execute(sql`select 1`)),
       close: () => pool.end(),
@@ -55,13 +55,13 @@ export function createDatabase(
   const client = new PGlite(dataDir);
   const db = drizzlePglite({ client, schema });
   return {
-    db: db as unknown as Db,
+    db,
     driver: 'pglite',
     migrate: async () => {
       await migratePglite(db, { migrationsFolder });
-      await migrateMedia(db as unknown as Db);
-      await migrateUserdata(db as unknown as Db);
-      await migrateAccess(db as unknown as Db);
+      await migrateMedia(db);
+      await migrateUserdata(db);
+      await migrateAccess(db);
     },
     ping: async () => void (await db.execute(sql`select 1`)),
     close: () => client.close(),

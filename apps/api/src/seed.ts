@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { loadConfig } from './core/config';
 import { createDatabase } from './db/client';
 import { seedHomes } from './db/seed';
+import { messageOf } from './core/errors';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -20,7 +21,7 @@ try {
     console.log(`seed finished: home "${result.id}" ${result.status} (${database.driver})`);
   }
 } catch (err) {
-  console.error((err as Error).message);
+  console.error(messageOf(err));
   process.exitCode = 1;
 } finally {
   await database.close();

@@ -3,13 +3,14 @@ import { describeIssues, formatIssues, HomeModel } from '@my-home/shared';
 import { defaultHomeFile, defaultSeedFiles } from '../paths';
 import type { Db } from './types';
 import { homeStore } from './homes';
+import { messageOf } from '../core/errors';
 
 export async function readHomeFile(file: string): Promise<HomeModel> {
   let json: unknown;
   try {
     json = JSON.parse(await readFile(file, 'utf8'));
   } catch (err) {
-    throw new Error(`Cannot read home file ${file}: ${(err as Error).message}`, { cause: err });
+    throw new Error(`Cannot read home file ${file}: ${messageOf(err)}`, { cause: err });
   }
   const result = HomeModel.safeParse(json);
   if (!result.success) {

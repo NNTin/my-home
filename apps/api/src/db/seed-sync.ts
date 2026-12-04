@@ -35,6 +35,7 @@ import {
   type NoteRow,
   type PlacementRow,
 } from './userdata-schema';
+import { codeOf, messageOf } from '../core/errors';
 
 const LAYOUTS_SOURCE = 'layouts';
 
@@ -53,14 +54,14 @@ export async function readSeedFile(file: string, model: HomeModel): Promise<Home
   try {
     text = await readFile(file, 'utf8');
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw new Error(`Cannot read seed file ${file}: ${(err as Error).message}`, { cause: err });
+    if (codeOf(err) === 'ENOENT') return undefined;
+    throw new Error(`Cannot read seed file ${file}: ${messageOf(err)}`, { cause: err });
   }
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch (err) {
-    throw new Error(`Cannot read seed file ${file}: ${(err as Error).message}`, { cause: err });
+    throw new Error(`Cannot read seed file ${file}: ${messageOf(err)}`, { cause: err });
   }
   const parsed = HomeSeed.safeParse(json);
   if (!parsed.success) {

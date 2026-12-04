@@ -2,8 +2,13 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { atomically } from '../write';
 import type { Db } from './types';
+
+const Journal = z.object({
+  rows: z.array(z.object({ tag: z.string(), checksum: z.string() })),
+});
 
 export interface SchemaMigration {
   tag: string;
@@ -48,9 +53,9 @@ export async function migrateSchema(db: Db, options: MigrateSchemaOptions): Prom
         checksum text not null,
         applied_at timestamp with time zone not null default now()
       )`);
-    const journal = (await tx.execute(
-      sql`select tag, checksum from ${schema}.schema_migrations`,
-    )) as unknown as { rows: { tag: string; checksum: string }[] };
+    const journal = Journal.parse(
+      await tx.execute(sql`select tag, checksum from ${schema}.schema_migrations`),
+    );
     const applied = new Map(journal.rows.map((row) => [row.tag, row.checksum]));
 
     for (const migration of migrations) {
