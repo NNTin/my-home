@@ -194,7 +194,7 @@ describe('App', () => {
       expect(lastScene?.labels).toEqual([]);
     });
 
-    it('cuts the building away at the level of the figure in the overview', async () => {
+    it('cuts the building away at the level of the figure in the overview, without room names by default', async () => {
       stubApi();
       render(<App />);
       fireEvent.click(await screen.findByRole('button', { name: /Walk and take photos/ }));
@@ -203,7 +203,7 @@ describe('App', () => {
       expect(lastScene?.walk?.view).toBe('third');
       expect(levelsOf()).toEqual(new Set(['souterrain']));
       expect(shown()?.roofPlanes).toHaveLength(0);
-      expect(lastScene?.labels.map((l) => l.name)).toContain('Hallway');
+      expect(lastScene?.labels).toEqual([]);
     });
 
     it('returns to the viewer as it was on exit', async () => {

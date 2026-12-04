@@ -57,6 +57,7 @@ export interface SceneProps {
   quality?: Quality;
   onNotice?(message: string): void;
   planColours?: boolean;
+  lightsOff?: ReadonlySet<string> | undefined;
   rigView?: RigView | undefined;
   backdrop?: Backdrop | undefined;
   sceneTime?: SceneTime | undefined;
@@ -112,6 +113,7 @@ export function Scene({
   quality = 'fast',
   onNotice,
   planColours = false,
+  lightsOff,
   rigView,
   backdrop,
   sceneTime,
@@ -153,6 +155,7 @@ export function Scene({
         quality={quality}
         onNotice={onNotice}
         planColours={planColours}
+        lightsOff={lightsOff}
         beautifulChunk={beautifulChunk}
       >
         {roomOutline && <RoomOutline outline={roomOutline.outline} y={roomOutline.y} />}

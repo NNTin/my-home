@@ -169,6 +169,11 @@ body {
   margin: 0.25rem 0;
 }
 
+.room-chip .buttons {
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .views-control output {
   font-variant-numeric: tabular-nums;
 }
@@ -2673,4 +2678,76 @@ sakuga-card[data-fallback] {
   width: 4.65rem;
   padding: 0.1rem 0.25rem;
   text-align: center;
+}
+
+.connect-dialog {
+  box-sizing: border-box;
+  width: min(60rem, 100vw);
+  max-width: none;
+  height: var(--app-height, 100dvh);
+  max-height: none;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  border: 0;
+  background: transparent;
+  color: var(--sk-ink);
+  overflow: visible;
+}
+
+.connect-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.connect-dialog::backdrop {
+  background: color-mix(in srgb, var(--sk-ink) 30%, transparent);
+}
+
+.connect-panel {
+  min-height: 0;
+  max-height: 100%;
+  padding: 0 1.25rem 1.25rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.connect-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 -1.25rem;
+  padding: 0.75rem 1.25rem 0.5rem;
+  border-bottom: var(--hud-rule);
+  background: var(--sk-card);
+}
+
+.connect-panel-head h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.connect-panel-note {
+  margin: 1rem 0;
+}
+
+.viewer.mobile .connect-dialog {
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+}
+
+.viewer.mobile .connect-panel {
+  padding: 0 0.875rem 1rem;
+}
+
+.viewer.mobile .connect-panel-head {
+  margin: 0 -0.875rem;
+  padding: 0.5rem 0.875rem;
 }

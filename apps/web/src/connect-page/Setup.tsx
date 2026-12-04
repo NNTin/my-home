@@ -6,6 +6,7 @@ import { SkCard } from '../hud/SkCard';
 import { SkSegmented } from '../hud/SkSegmented';
 import { SkStepper } from '../hud/SkStepper';
 import { CopyLine } from './Copy';
+import { ProviderIcon } from './ProviderIcon';
 import {
   ANSWER,
   ISSUES_URL,
@@ -195,6 +196,7 @@ export function Setup({
               data-provider={p.id}
               onClick={() => setChosen(p.id)}
             >
+              <ProviderIcon id={p.id} />
               <span className="connect-provider-name">{p.name}</span>
               <span className="connect-provider-subtitle">{p.subtitle}</span>
             </SkCard>

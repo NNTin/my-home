@@ -5,7 +5,7 @@ import { PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
-import { lampRooms, sceneEmitters } from '../lighting/lamps';
+import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
 import type { SceneTime } from '../lighting/sceneTime';
 import { rigFor, withSceneTime, type Backdrop, type RigView } from '../lighting/rig';
 import type { FurnitureToolbarProps } from '../overlay/FurnitureToolbar';
@@ -228,6 +228,8 @@ export function SceneOrbit({
   );
 }
 
+const ALL_LIT: ReadonlySet<string> = new Set();
+
 export interface SceneCanvasProps {
   scene: HomeScene;
   visibility?: Visibility | undefined;
@@ -247,6 +249,7 @@ export interface SceneCanvasProps {
   quality?: Quality;
   onNotice?(message: string): void;
   planColours?: boolean;
+  lightsOff?: ReadonlySet<string> | undefined;
   beautifulChunk?: BeautifulChunk | undefined;
   touchAction?: 'none' | 'pan-y';
   children?: ReactNode;
@@ -271,6 +274,7 @@ export function SceneCanvas({
   quality = 'fast',
   onNotice,
   planColours = false,
+  lightsOff = ALL_LIT,
   beautifulChunk,
   touchAction = 'none',
   children,
@@ -285,7 +289,10 @@ export function SceneCanvas({
     return sceneTime ? withSceneTime(base, sceneTime, northBearing) : base;
   }, [rigKind, look, backdrop, sceneTime, northBearing]);
   const rooms = useMemo(() => lampRooms(scene), [scene]);
-  const emitters = useMemo(() => sceneEmitters(furniture, rooms), [furniture, rooms]);
+  const emitters = useMemo(
+    () => roomsSwitchedOn(sceneEmitters(furniture, rooms), lightsOff),
+    [furniture, rooms, lightsOff],
+  );
   const dragHandlers = useMemo(
     (): FurnitureHandlers => ({
       ...handlers,

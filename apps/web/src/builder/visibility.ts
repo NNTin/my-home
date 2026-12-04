@@ -22,9 +22,10 @@ export const wholeVisibility = (scene: Pick<HomeScene, 'levels'>): Visibility =>
 
 export function defaultVisibility(scene: Pick<HomeScene, 'levels'>): Visibility {
   const lowest = Math.min(...scene.levels.map((l) => l.index));
-  if (scene.levels.length === 0) return wholeVisibility(scene);
+  if (scene.levels.length === 0) return { ...wholeVisibility(scene), showRoomNames: false };
   return {
     ...wholeVisibility(scene),
+    showRoomNames: false,
     maxLevelIndex: lowest,
     hiddenLevels: scene.levels.filter((l) => l.index !== lowest).map((l) => l.id),
   };

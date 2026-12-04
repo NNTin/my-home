@@ -56,15 +56,49 @@ describe('named views in the viewer', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('the free view is as it was: the sky, the free rig, letters and room names', async () => {
+  it('the free view is as it was: the sky, the free rig, no letters and no room names', async () => {
     const views = await open('/');
     expect(views.getByRole('radio', { name: 'Free' })).toHaveAttribute('aria-checked', 'true');
     expect(lastScene).toMatchObject({ rigView: undefined, backdrop: undefined, busy: false });
     expect(lastScene?.markers).toHaveLength(4);
-    expect(lastScene?.lettersHidden).toBe(false);
-    expect(lastScene?.labels.length).toBeGreaterThan(0);
+    expect(lastScene?.lettersHidden).toBe(true);
+    expect(lastScene?.labels).toEqual([]);
+    expect(screen.getByRole('switch', { name: 'Room names' })).not.toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Compass letters' })).not.toBeChecked();
     expect(views.getByLabelText('Backdrop')).toHaveValue('sky');
     expect(window.location.search).toBe('');
+  });
+
+  it('room names and compass letters switch on and off each on their own', async () => {
+    await open('/');
+    fireEvent.click(screen.getByRole('switch', { name: 'Room names' }));
+    expect(lastScene?.labels.length).toBeGreaterThan(0);
+    expect(lastScene?.lettersHidden).toBe(true);
+    fireEvent.click(screen.getByRole('switch', { name: 'Compass letters' }));
+    expect(lastScene?.lettersHidden).toBe(false);
+    expect(lastScene?.labels.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('switch', { name: 'Room names' }));
+    expect(lastScene?.labels).toEqual([]);
+    expect(lastScene?.lettersHidden).toBe(false);
+    fireEvent.click(screen.getByRole('switch', { name: 'Compass letters' }));
+    expect(lastScene?.lettersHidden).toBe(true);
+  });
+
+  it('a named view keeps its clean look and gives both choices back when it closes', async () => {
+    const views = await open('/?hints=off');
+    fireEvent.click(screen.getByRole('switch', { name: 'Room names' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Compass letters' }));
+    fireEvent.click(views.getByRole('radio', { name: 'Cutaway' }));
+    expect(lastScene).toMatchObject({ lettersHidden: true, labels: [] });
+    expect(screen.getByRole('switch', { name: 'Room names' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Compass letters' })).toBeChecked();
+    act(() => lastScene?.onOrbit?.());
+    expect(lastScene?.lettersHidden).toBe(false);
+    expect(lastScene?.labels.length).toBeGreaterThan(0);
+    fireEvent.click(views.getByRole('radio', { name: 'Free' }));
+    expect(lastScene?.lettersHidden).toBe(false);
+    expect(lastScene?.labels.length).toBeGreaterThan(0);
+    expect(screen.getByRole('switch', { name: 'Room names' })).toBeChecked();
   });
 
   it('?view=cutaway opens the cutaway of a level: its camera, studio backdrop, no letters or names', async () => {
@@ -98,8 +132,8 @@ describe('named views in the viewer', () => {
     const before = lastScene?.frame?.key;
     act(() => lastScene?.onOrbit?.());
     expect(query()).toEqual({ hints: 'off' });
-    expect(lastScene?.lettersHidden).toBe(false);
-    expect(lastScene?.labels.length).toBeGreaterThan(0);
+    expect(lastScene?.lettersHidden).toBe(true);
+    expect(lastScene?.labels).toEqual([]);
     expect(lastScene).toMatchObject({ rigView: { kind: 'cutaway' }, backdrop: 'studio-light' });
     expect(lastScene?.frame?.key).toBe(before);
     expect(views.getByRole('radio', { name: 'Cutaway' })).toHaveAttribute('aria-checked', 'true');

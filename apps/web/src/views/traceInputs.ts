@@ -21,4 +21,5 @@ export interface TraceInputs {
   plane?: CutPlane | undefined;
   ground: boolean;
   materials: FinishMaterials;
+  lightsOff?: ReadonlySet<string> | undefined;
 }

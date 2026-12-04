@@ -30,6 +30,7 @@ export interface RenderModeProps {
   sceneTime?: SceneTime | undefined;
   sceneSimulated?: boolean;
   northBearing?: number;
+  lightsOff?: ReadonlySet<string> | undefined;
   camera: RefObject<ViewCamera | undefined>;
   saveRef: RefObject<SaveImage | undefined>;
   onClose(): void;
@@ -86,6 +87,7 @@ export function RenderMode({
   sceneTime: shownTime,
   sceneSimulated = false,
   northBearing = 0,
+  lightsOff,
   camera,
   saveRef,
   onClose,
@@ -126,6 +128,7 @@ export function RenderMode({
       plane: look !== undefined && at !== undefined ? sectionPlane(scene, { look, at }) : undefined,
       ground: viewKey !== undefined,
       materials: finishMaterials('desktop'),
+      lightsOff,
     };
   }, [
     scene,
@@ -139,6 +142,7 @@ export function RenderMode({
     viewKey,
     sceneTime,
     northBearing,
+    lightsOff,
   ]);
 
   if (request.measure) {

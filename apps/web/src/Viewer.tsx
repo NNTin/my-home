@@ -88,6 +88,7 @@ import { Sheet, sheetSize, type SheetSnap } from './overlay/Sheet';
 import { StageTools } from './overlay/StageTools';
 import { EditActions } from './overlay/EditActions';
 import { ToolsMenu } from './overlay/ToolsMenu';
+import { ConnectAiPanel } from './overlay/ConnectAiPanel';
 import { TopBar } from './overlay/TopBar';
 import { useKeyboardViewport } from './overlay/useKeyboardViewport';
 import { useLayoutMode } from './hud/useLayoutMode';
@@ -205,6 +206,17 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const overrides = useOpeningOverrides(model.id, visibleAgain);
   const scene = useMemo(() => buildHome(model, overrides), [model, overrides]);
   const [chosenVisibility, setVisibility] = useState(() => defaultVisibility(scene));
+  const [showCompassLetters, setShowCompassLetters] = useState(false);
+  const [lightsOff, setLightsOff] = useState<ReadonlySet<string>>(() => new Set());
+  const switchLights = (roomId: string, on: boolean) =>
+    setLightsOff((off) => {
+      if (off.has(roomId) !== on) return off;
+      const next = new Set(off);
+      if (on) next.delete(roomId);
+      else next.add(roomId);
+      return next;
+    });
+  const setRoomNames = (on: boolean) => setVisibility((v) => ({ ...v, showRoomNames: on }));
   const [restored, setRestored] = useState(() => loadWalkSession(model.id));
   const [walkView, setWalkView] = useState<WalkView | undefined>(
     () => restored?.view ?? initialWalk(),
@@ -280,6 +292,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     initial.panel === 'view' ? 'views' : initial.panel === 'furniture' ? 'furniture' : undefined,
   );
   const [phoneTools, setPhoneTools] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
   const [phoneClock, setPhoneClock] = useState(false);
   const [scrubbingClock, setScrubbingClock] = useState(false);
   const sceneClock = useSceneTime();
@@ -620,12 +633,18 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const openView = (next: NamedView, camera = true) => {
     if (!views) return;
     setView((now) => ({ view: next, on: true, before: now?.before ?? chosenVisibility }));
-    setVisibility(views.viewVisibility(scene, next));
+    setVisibility((v) => ({
+      ...views.viewVisibility(scene, next),
+      showRoomNames: v.showRoomNames,
+    }));
     const at = views.viewFrame(scene, next);
     setFrame((f) => ({ ...(camera || !f ? at : { ...f, fov: at.fov }), key: (f?.key ?? 0) + 1 }));
   };
   const closeView = () => {
-    if (view) setVisibility(view.before);
+    if (view) {
+      const { before } = view;
+      setVisibility((v) => ({ ...before, showRoomNames: v.showRoomNames }));
+    }
     setView(undefined);
     resetView.current?.();
   };
@@ -831,6 +850,10 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     levelName: scene.levels.find((l) => l.id === selectedRoom.levelId)?.name ?? '',
     apartmentName: scene.apartments.find((a) => a.id === selectedRoom.apartmentId)?.name,
     onFocus: () => focusRoom(selectedRoom),
+    lights: {
+      on: !lightsOff.has(selectedRoom.roomId),
+      onChange: (on) => switchLights(selectedRoom.roomId, on),
+    },
   };
 
   const inspected =
@@ -1126,7 +1149,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     }
   };
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (keptByTarget(e)) return;
+    if (connectOpen || keptByTarget(e)) return;
     const chord = chordOf(e);
     const action = chord && boundAction(chord, walking ? 'walk' : editing ? 'edit' : 'orbit');
     if (action && run(action.id)) e.preventDefault();
@@ -1157,6 +1180,17 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     edited: editor.revision > 0,
     photosError: photos.error,
   };
+  const toolsTrigger = mobile ? '.stage-tools .hud-tools' : '.hud-tools';
+  const openConnect = () => {
+    setLevelOpen(false);
+    if (mobile) setPhoneTools(false);
+    else setSurface(undefined);
+    setConnectOpen(true);
+  };
+  const closeConnect = () => {
+    setConnectOpen(false);
+    document.querySelector<HTMLElement>(toolsTrigger)?.focus();
+  };
   const toolsMenu = (
     <ToolsMenu
       {...controls}
@@ -1167,6 +1201,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       generationLimit={generated.limit}
       onClearGenerationLimit={() => void generated.clearLimit()}
       onFurniture={openFurniture}
+      onConnectAi={openConnect}
       onViewPanel={mobile ? () => openPhonePanel('view') : undefined}
       onRequests={mobile ? () => openPhonePanel('requests') : undefined}
       className={mobile ? 'tools-popover' : undefined}
@@ -1361,7 +1396,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             resetViewRef={resetView}
             northBearing={northBearing}
             markers={markers}
-            lettersHidden={named !== undefined}
+            lettersHidden={!showCompassLetters || named !== undefined}
             labels={named ? NONE : labels}
             rigView={presented && views?.viewRig(presented.view)}
             backdrop={backdrop}
@@ -1410,6 +1445,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             quality={quality}
             onNotice={showNotice}
             planColours={planColours}
+            lightsOff={lightsOff}
             measure={measure}
           />
           {measuring && (
@@ -1424,6 +1460,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             />
           )}
           <SkNotice className="viewer-toast" notice={notice} duration={4} />
+          {connectOpen && <ConnectAiPanel onClose={closeConnect} />}
           {views && (
             <views.RenderMode
               scene={shownScene}
@@ -1442,6 +1479,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               sceneTime={sceneClock.time}
               sceneSimulated={sceneClock.simulated}
               northBearing={northBearing}
+              lightsOff={lightsOff}
               camera={viewCamera}
               saveRef={saveRender}
               onClose={() => setRendering(false)}
@@ -1584,6 +1622,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                   scene={scene}
                   visibility={chosenVisibility}
                   onChange={controls.onChange}
+                  onRoomNames={setRoomNames}
+                  compassLetters={showCompassLetters}
+                  onCompassLetters={setShowCompassLetters}
                   views={viewsControl}
                   quality={quality}
                   onQuality={setQuality}
@@ -1635,6 +1676,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                       scene={scene}
                       visibility={chosenVisibility}
                       onChange={controls.onChange}
+                      onRoomNames={setRoomNames}
+                      compassLetters={showCompassLetters}
+                      onCompassLetters={setShowCompassLetters}
                       views={viewsControl}
                       quality={quality}
                       onQuality={setQuality}

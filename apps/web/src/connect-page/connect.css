@@ -3,20 +3,20 @@
   padding-bottom: 2rem;
 }
 
-.connect-page h2 {
+:is(.connect-page, .connect-content) h2 {
   margin: 1.25rem 0 0.5rem;
   font-size: 1.125rem;
   font-style: italic;
   font-weight: 800;
 }
 
-.connect-page h3 {
+:is(.connect-page, .connect-content) h3 {
   margin: 1rem 0 0.25rem;
   font-size: 1rem;
   font-weight: 800;
 }
 
-.connect-page p {
+:is(.connect-page, .connect-content) p {
   margin: 0.5rem 0;
 }
 
@@ -37,7 +37,7 @@
   list-style: none;
 }
 
-.connect-page.mobile .connect-providers {
+:is(.connect-page, .connect-content).mobile .connect-providers {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -47,13 +47,41 @@
 
 .connect-providers sakuga-card::part(card),
 .connect-providers sakuga-card[data-fallback] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 0.125rem 0.75rem;
   min-height: 44px;
   height: 100%;
   box-sizing: border-box;
   padding: 0.75rem;
+}
+
+.connect-provider-icon {
+  grid-row: span 2;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--sk-ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.connect-provider-icon .tone {
+  fill: var(--sk-pri);
+}
+
+.connect-provider-icon .paper {
+  fill: var(--sk-card);
+}
+
+.connect-provider-name,
+.connect-provider-subtitle {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .connect-provider-name {
@@ -181,7 +209,7 @@
   border-top: var(--hud-rule);
 }
 
-.connect-page.mobile .connect-facts > div {
+:is(.connect-page, .connect-content).mobile .connect-facts > div {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
@@ -285,17 +313,17 @@
   margin: 0;
 }
 
-.connect-page.mobile .connect-table thead {
+:is(.connect-page, .connect-content).mobile .connect-table thead {
   display: none;
 }
 
-.connect-page.mobile .connect-table tr {
+:is(.connect-page, .connect-content).mobile .connect-table tr {
   display: block;
   padding: 0.5rem 0;
   border-top: var(--hud-rule);
 }
 
-.connect-page.mobile .connect-table td {
+:is(.connect-page, .connect-content).mobile .connect-table td {
   position: relative;
   display: block;
   min-height: 1.5rem;
@@ -303,7 +331,7 @@
   border: 0;
 }
 
-.connect-page.mobile .connect-table td::before {
+:is(.connect-page, .connect-content).mobile .connect-table td::before {
   content: attr(data-label);
   position: absolute;
   left: 0;

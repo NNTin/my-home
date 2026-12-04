@@ -18,6 +18,7 @@ import {
   priority,
   roomAt,
   roomRange,
+  roomsSwitchedOn,
   sceneEmitters,
   SHADOW_LAMPS,
   STEEPEST,
@@ -183,6 +184,25 @@ describe('the lamp pool', () => {
     expect(roomRange(at, 6, rooms[0])).toBeCloseTo(Math.hypot(3, 2, 2.25), 6);
     expect(roomRange(at, 2, rooms[0])).toBe(2);
     expect(roomRange(at, 6, undefined)).toBe(6);
+  });
+
+  it('leaves out the lamps of a room switched off, keeps lamps without a room, and gives them back', () => {
+    const porch: Emitter = {
+      id: 'porch',
+      position: [10, 2.25, 2],
+      color: '#ffffff',
+      intensity: 65,
+      range: 6,
+    };
+    const all = [emitter('a1', 1), emitter('a2', 3), emitter('b1', 5), porch];
+    const idsOf = (list: readonly Emitter[]) => list.map((e) => e.id);
+    expect(idsOf(roomsSwitchedOn(all, new Set()))).toEqual(['a1', 'a2', 'b1', 'porch']);
+    const aOff = roomsSwitchedOn(all, new Set(['a']));
+    expect(idsOf(aOff)).toEqual(['b1', 'porch']);
+    expect(idsOf(wanted(aOff, [1, 1.6, 2], 6)).sort()).toEqual(['b1', 'porch']);
+    expect(idsOf(roomsSwitchedOn(all, new Set(['a', 'b'])))).toEqual(['porch']);
+    expect(idsOf(roomsSwitchedOn(all, new Set(['elsewhere'])))).toEqual(idsOf(all));
+    expect(idsOf(wanted(roomsSwitchedOn(all, new Set()), [1, 1.6, 2], 6))).toContain('a1');
   });
 
   it('finds the room a point is in', () => {

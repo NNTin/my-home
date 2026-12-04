@@ -26,6 +26,7 @@ export interface ToolsMenuProps {
   photosOpen: boolean;
   onPhotos(): void;
   onFurniture(): void;
+  onConnectAi(): void;
   onViewPanel?: (() => void) | undefined;
   onRequests?: (() => void) | undefined;
   status: StageStatus;
@@ -47,6 +48,7 @@ export function ToolsMenu({
   photosOpen,
   onPhotos,
   onFurniture,
+  onConnectAi,
   onViewPanel,
   onRequests,
   status,
@@ -104,7 +106,7 @@ export function ToolsMenu({
         <SkButton size="compact" variant="secondary" href={href({ page: 'catalog' }, keptQuery())}>
           <HudIcon name="catalogue" /> Catalogue
         </SkButton>
-        <ConnectAiButton />
+        <ConnectAiButton onOpen={onConnectAi} />
         <SkButton size="compact" variant="secondary" onClick={onFurniture}>
           <HudIcon name="furniture" /> Furniture controls
         </SkButton>

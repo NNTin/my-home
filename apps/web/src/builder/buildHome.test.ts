@@ -349,6 +349,8 @@ describe('visibleScene', () => {
     const [low, ...above] = scene.levels;
     expect(v.maxLevelIndex).toBe(low!.index);
     expect(v.hiddenLevels).toEqual(above.map((l) => l.id));
+    expect(v.showRoomNames).toBe(false);
+    expect(defaultVisibility({ levels: [] }).showRoomNames).toBe(false);
     expect(visibleScene(scene, v).walls.every((w) => w.levelId === low!.id)).toBe(true);
     expect(visibleScene(scene, v).slabs.some((s) => s.kind === 'roof')).toBe(false);
   });
