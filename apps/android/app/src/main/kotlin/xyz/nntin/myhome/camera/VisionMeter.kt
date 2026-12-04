@@ -20,6 +20,7 @@ import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 
 class VisionMeter(
     private val worker: Executor,
@@ -36,6 +37,14 @@ class VisionMeter(
         )
     private var classifier: ObjectDetector? = null
     private var labeler: ImageLabeler? = null
+    private val after =
+        Executor { task ->
+            try {
+                worker.execute(task)
+            } catch (_: RejectedExecutionException) {
+                task.run()
+            }
+        }
     private val timings = Timings()
     private val naming = Timings()
     private val counts = NameCounts()
@@ -78,7 +87,7 @@ class VisionMeter(
 
     fun use(mode: String) {
         if (mode !in Names.ALL || mode == names) return
-        worker.execute {
+        after.execute {
             names = mode
             schedule.clear()
             words.clear()
@@ -91,7 +100,7 @@ class VisionMeter(
     fun close() {
         paused = true
         closed = true
-        worker.execute {
+        after.execute {
             coarse.close()
             classifier?.close()
             labeler?.close()
@@ -139,7 +148,7 @@ class VisionMeter(
         val startedNs = SystemClock.elapsedRealtimeNanos()
         detector(mode)
             .process(InputImage.fromMediaImage(image, rotation))
-            .addOnSuccessListener(worker) { objects ->
+            .addOnSuccessListener(after) { objects ->
                 timings.add((SystemClock.elapsedRealtimeNanos() - startedNs) / 1_000_000.0)
                 if (objects.size > objectsMax) objectsMax = objects.size
                 if (objects.any { it.trackingId != null }) tracked = true
@@ -147,7 +156,7 @@ class VisionMeter(
                 val found = objects.map { seenOf(it, mode) }
                 counts.add(found.size, found.count { specific(it, mode) })
                 if (!paused && !closed) seen(SeenFrame(found, uprightWidth, uprightHeight, startedMs, mode))
-            }.addOnCompleteListener(worker) { proxy.close() }
+            }.addOnCompleteListener(after) { proxy.close() }
     }
 
     private fun specific(
@@ -188,10 +197,10 @@ class VisionMeter(
         val client = labeler ?: ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS).also { labeler = it }
         client
             .process(InputImage.fromBitmap(piece, 0))
-            .addOnSuccessListener(worker) { labels ->
+            .addOnSuccessListener(after) { labels ->
                 naming.add((SystemClock.elapsedRealtimeNanos() - startedNs) / 1_000_000.0)
                 words[id] = labels.take(MAX_NAMES).map { SeenLabel(it.index, it.text, it.confidence) }
-            }.addOnCompleteListener(worker) {
+            }.addOnCompleteListener(after) {
                 labelling = false
                 piece.recycle()
             }
