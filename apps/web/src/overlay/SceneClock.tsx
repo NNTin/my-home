@@ -278,6 +278,7 @@ export function SceneClock({
               onPointerUp={(event) => finish(event, true)}
               onPointerCancel={(event) => finish(event, false)}
               onLostPointerCapture={(event) => finish(event, false)}
+              onContextMenu={(event) => event.preventDefault()}
               onKeyDown={(event) => keyHand(hand, event)}
             >
               <span />
