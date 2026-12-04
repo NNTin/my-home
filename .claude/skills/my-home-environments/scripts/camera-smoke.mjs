@@ -205,9 +205,14 @@ async function smoke() {
       await page.getByRole('button', { name: 'Take photo' }).tap();
       const shutter = page.getByRole('button', { name: 'Take the photo' });
       await page
-        .waitForFunction(() => !document.querySelector('.camera-shutter')?.disabled, null, {
-          timeout: TIMEOUT.ANSWER,
-        })
+        .waitForFunction(
+          () => {
+            const button = document.querySelector('.camera-shutter');
+            return button !== null && !button.disabled;
+          },
+          null,
+          { timeout: TIMEOUT.ANSWER },
+        )
         .catch(() => undefined);
       const size = await page
         .locator('.camera-view video')

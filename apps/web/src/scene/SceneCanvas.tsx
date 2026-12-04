@@ -167,13 +167,20 @@ function applyFrame(state: RootState, frame: FrameRequest, scope: Scope) {
   for (const ms of [100, 400, 1000]) scope.after(ms, () => invalidate());
 }
 
-export function FrameView({ frame }: { frame: (FrameRequest & { key: number }) | undefined }) {
+export function FrameView({
+  frame,
+  onApplied,
+}: {
+  frame: (FrameRequest & { key: number }) | undefined;
+  onApplied?: (key: number) => void;
+}) {
   const get = useThree((s) => s.get);
   const control = useFrameControl();
   const key = frame?.key;
   const apply = useEffectEvent((scope: Scope) => {
     if (!frame) return;
     applyFrame(get(), frame, scope);
+    onApplied?.(frame.key);
     control?.cameraJumped();
   });
   useEffect(() => {
