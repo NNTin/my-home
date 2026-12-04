@@ -875,7 +875,9 @@ shown. The selected model and its scale stay fixed. This view does not edit wall
 **Place furniture:** select a catalogue type or existing placement, then use hit tests to position it
 at scale 1. Support translation and rotation, with a floor contact indicator. No pinch-to-scale model
 geometry. Start with floor-mounted furniture; disable unsupported mounting with an explanation. Keep
-the default parameter/validation rules from the existing editor.
+the default parameter/validation rules from the existing editor. Once the alignment is confirmed,
+Place furniture may show the model opaque and move items with the hand (§ 9b, Which AR experience
+hands join), if the hands' measurement passes its gates.
 
 Furniture can be previewed without apartment alignment. In that state, Save reads “Align to save” and
 opens alignment. Photos requiring a home pose are also disabled until alignment is valid. On Save,
@@ -1299,8 +1301,13 @@ the stream on, the cap goes down and the default stays off, and the record says 
 - **Body landmarks** (the hand's 21 points in AR, § 9b) live in the page's memory for one frame:
   the pinch, the ray and the skeleton are computed from them and they are dropped. They are never
   written, logged, sent or put into a photo's metadata.
-- **Only in the app.** The page offers vision and hands only with the app's bound channel; the
-  browser viewer has neither, and asks for no camera for them.
+- **Only in the app.** The viewer and its AR view offer vision and hands only with the app's bound
+  channel; the browser viewer has neither, and asks for no camera for them. The one exception is
+  the measure page (`/?android=measure`), a diagnostic: its hands steps run wherever WebXR grants
+  camera access, bound or not, because a device run must not depend on a key or a sign-in (as its
+  feasibility methods answer an unbound page, § 15 step 2). It is held to every other rule here:
+  frames and landmarks stay in memory, nothing is stored or sent, and its report carries counts and
+  timings only.
 - **Logs and the measure page** carry identifiers, codes, counts and timings, never a label's text,
   a box or a landmark.
 
@@ -1340,9 +1347,11 @@ the camera picture is hidden, and the hand is shown as a **skeleton drawn from i
 
 Phones have no hand input in WebXR: Chrome offers the WebXR Hand Input module on Android XR
 headsets, not on phones. So the hand comes from the camera image that WebXR's raw camera access
-gives the page, which the S23 delivered at 886 × 1920 px in every frame with a pose, at about 30
-frames a second, in the feasibility run (§ 15, step 2). Nothing of this is built into the AR view yet. The measure page measures each
-step on the S23 first, and the result decides what is built (§ Requirements and gates).
+gives the page. The owner's S23 run of the measure page with the staging app 0.4.2 (2026-12-03,
+Chrome 156) measured it: 868 of 888 frames in 30 s had a pose and a camera image of 886 × 1920 px,
+the median frame took 31.8 ms (about 30 frames a second), and every readback held a real picture.
+Nothing of this is built into the AR view yet. The measure page measures each step on the S23
+first, and the result decides what is built (§ Requirements and gates).
 
 #### The pipeline
 
@@ -1377,9 +1386,9 @@ flowchart LR
 5. **Grab, move, release.** When the pinch closes, the ray picks the nearest grabbable item it
    hits. While the pinch holds, the item slides on the floor: the ray's point on the floor plane,
    kept at the offset it was grabbed with; an item never leaves the floor, never scales and does
-   not turn. When the pinch opens, the item stays where it is. In the real AR view (§ 8) that is a
-   draft of the placement, written only by the explicit Save, with the catalogue's sizes and the
-   existing validation.
+   not turn. When the pinch opens, the item stays where it is. In Place furniture (§ 8, below) that
+   is a draft of the placement, written only by the explicit Save, with the catalogue's sizes and
+   the existing validation.
 6. **Skeleton.** The 21 points and the bones between them are drawn as thick lines on a canvas in
    the DOM overlay, over the opaque room, where the camera sees the hand (the camera image fills the
    view). The pinch's two fingertips are joined in another colour when it is closed, and the ray is
@@ -1390,6 +1399,17 @@ flowchart LR
 **The opaque room.** The session is still `immersive-ar`, for its tracking, its hit test and its
 camera images; the renderer clears to an opaque colour and draws the room over the whole view.
 The picture of the real room is hidden, and the camera image is read only for the hand.
+
+**Which AR experience hands join.** The owner chose the look: in AR with hands, the virtual home
+is shown opaque and the hand as a skeleton. Of § 8's two experiences, hands join **Place
+furniture** only, and only once the apartment's alignment is confirmed: the aligned model then
+stands where the real rooms are, so its opaque floor and walls replace the camera picture in the
+same place, and a grab moves a placement of the model. Everything that needs the camera picture
+keeps it and offers no hands: the alignment procedure itself, **Compare apartment** (the
+transparent overlay over the camera), and Place furniture before alignment (preview against the
+real floor). A switch back to the camera picture stays available in Place furniture, and turns the
+hands off. In the measurement the opaque room is a test room at `local-floor`, needing no
+alignment; it measures the look and the hands, not the alignment.
 
 #### Depth sensing
 
@@ -1412,8 +1432,9 @@ needs it: the grab is by ray.
   from the companion. The page runs the model in Chrome; no frame crosses the channel.
 - **Only in the app.** The AR view offers hands only with the app's bound channel
   (`data-app-native` `bound`). The browser viewer keeps its features and offers no hands, though
-  its Chrome could run them: the Android app is the enhanced client. The measure page runs its
-  steps wherever WebXR grants camera access, and its report says whether the channel was bound.
+  its Chrome could run them: the Android app is the enhanced client. The measure page is the
+  diagnostic exception of § 9a's Privacy: it runs its steps wherever WebXR grants camera access,
+  and its report says whether the channel was bound.
 - **Files from our own origin.** The WASM comes from the pinned npm package; the model file
   (`hand_landmarker.task`) is fetched by the web build at a pinned address and checked against its
   SHA-256, like the classifier of § 9a, and is never committed. Its licence is checked at its
@@ -1435,7 +1456,7 @@ needs it: the grab is by ray.
 | Pick by ray              | grabs that picked the intended cube                                                             | not measured |
 | Move and drop            | drops within 10 cm of the marked spot                                                           | not measured |
 | Depth                    | granted or not, usage, format, size, cost; depth at the wrist and the index tip                 | not measured |
-| Opaque room and skeleton | the owner's words: is the skeleton on the hand, does the room stay steady                       | not measured |
+| Opaque room and skeleton | in the test room: the owner's words, is the skeleton on the hand, does the room stay steady     | not measured |
 | Heat                     | thermal status over a 5-minute session with hands on                                            | not measured |
 | Delivery                 | the files' sizes and the first load time                                                        | not measured |
 | App only                 | the AR view offers hands only with a bound channel                                              | not measured |
@@ -1855,8 +1876,9 @@ continues with everything that does not depend on it.
    the analysis and placement suggestion of an AR photo, and AR Save through receipts, with
    web/API/APK rollback tests.
 8. **Hands in AR** (§ 9b). First the two measure page steps and the owner's run on the S23, then
-   the numbers and a verdict per requirement in § 9b. Only if the gates pass do hands join the AR
-   view of step 7, after the apartment alignment.
+   the numbers and a verdict per requirement in § 9b. Only if the gates pass do hands join Place
+   furniture of step 7, opaque and after the apartment alignment (§ 9b, Which AR experience hands
+   join); Compare apartment and the alignment keep the camera picture and have no hands.
 
 Steps 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
 build on what it proves.
