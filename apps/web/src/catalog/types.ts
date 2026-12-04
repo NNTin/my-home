@@ -45,6 +45,7 @@ interface PartBase {
   color: string;
   material?: PartMaterial;
   role: PartRole;
+  loose?: true;
 }
 
 export type PartShape =

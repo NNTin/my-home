@@ -246,8 +246,9 @@ across; [photos.md § Field of view](photos.md#field-of-view)).
 | Frame loop, keyboard, follow easing   | `apps/web/src/walk/useWalk.ts`                                        |
 | Sensor maths, camera modes            | `apps/web/src/walk/orientation.ts`, `useCompass.ts`, `calibration.ts` |
 | Minimap                               | `apps/web/src/walk/minimap.ts`, `Minimap.tsx`                         |
-| Controls, capture sheet               | `apps/web/src/walk/WalkHud.tsx`, `CaptureSheet.tsx`, `Joystick.tsx`   |
-| Camera inside the page                | `apps/web/src/walk/CameraView.tsx`                                    |
+| Controls                              | `apps/web/src/walk/WalkHud.tsx`, `Joystick.tsx`                       |
+| Capture sheet (lazy chunk `capture`)  | `apps/web/src/capture/CaptureSheet.tsx`                               |
+| Camera inside the page                | `apps/web/src/capture/CameraView.tsx`                                 |
 | Walk kept across a reload             | `apps/web/src/walk/walkSession.ts`                                    |
 | Figure and camera in the 3D scene     | `apps/web/src/scene/WalkRig.tsx`                                      |
 

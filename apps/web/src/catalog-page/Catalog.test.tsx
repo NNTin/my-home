@@ -65,7 +65,10 @@ describe('catalogSections', () => {
           'Wall shelf',
         ],
       ],
-      ['Living room', ['Rug or mat', 'Sofa']],
+      [
+        'Living room',
+        ['Corner sofa', 'Nesting coffee tables', 'Rug or mat', 'Sofa', 'TV lowboard'],
+      ],
       ['Work room', ['Desk']],
     ]);
     expect(sections[2]!.groups.map((g) => [g.name, g.types.map((t) => t.id)])).toEqual([
@@ -159,7 +162,7 @@ describe('CatalogPage', () => {
       section('Furniture')
         .getAllByRole('link')
         .map((l) => l.dataset.typeId),
-    ).toEqual(['furniture.bed', 'furniture.wardrobe']);
+    ).toEqual(['furniture.bed', 'furniture.wardrobe', 'furniture.corner-sofa']);
     fireEvent.input(search(), { target: { value: 'xyz' } });
     expect(screen.getByText('Nothing matches “xyz”.')).toBeInTheDocument();
     fireEvent.input(search(), { target: { value: '' } });

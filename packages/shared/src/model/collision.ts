@@ -6,6 +6,7 @@ export const COLLISION_TOLERANCE = 0.005;
 export interface PlacedFootprint {
   id: string;
   polygon: Vec2[];
+  parts?: Vec2[][];
   bottom?: number;
   top?: number;
 }
@@ -25,6 +26,17 @@ function wallSolids(wall: PlanWall, item: PlacedFootprint): Vec2[][] {
     .filter((s) => s.bottom < bottom + FURNITURE_HEIGHT && s.top > bottom)
     .map((s) => s.polygon);
 }
+
+const partsOf = (item: PlacedFootprint) => item.parts ?? [item.polygon];
+
+export const footprintsOverlap = (
+  a: PlacedFootprint,
+  b: PlacedFootprint | Vec2[],
+  tolerance?: number,
+) => {
+  const others = Array.isArray(b) ? [b] : partsOf(b);
+  return partsOf(a).some((p) => others.some((q) => convexOverlap(p, q, tolerance)));
+};
 
 export interface Collision {
   itemIds: string[];
@@ -51,13 +63,13 @@ export function findCollisions(
     for (let j = i + 1; j < sorted.length; j++) {
       const b = sorted[j]!;
       if (b.bounds.min[0] >= a.bounds.max[0] - tolerance) break;
-      if (overlapInHeight(a, b, tolerance) && convexOverlap(a.polygon, b.polygon, tolerance)) {
+      if (overlapInHeight(a, b, tolerance) && footprintsOverlap(a, b, tolerance)) {
         entry(a.id).itemIds.push(b.id);
         entry(b.id).itemIds.push(a.id);
       }
     }
     for (const wall of walls) {
-      if (wallSolids(wall, a).some((solid) => convexOverlap(a.polygon, solid, tolerance))) {
+      if (wallSolids(wall, a).some((solid) => footprintsOverlap(a, solid, tolerance))) {
         entry(a.id).wallIds.push(wall.id);
       }
     }

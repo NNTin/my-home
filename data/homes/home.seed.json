@@ -240,6 +240,35 @@
       }
     },
     {
+      "id": "souterrain-coffee-table-pair-1",
+      "typeId": "furniture.coffee-table-pair",
+      "name": "Living room · coffee tables",
+      "levelId": "souterrain",
+      "position": {
+        "x": 2.31,
+        "z": -3.56
+      },
+      "rotationY": 0,
+      "params": {
+        "sideX": -0.56,
+        "sideZ": -0.02
+      }
+    },
+    {
+      "id": "souterrain-corner-sofa-1",
+      "typeId": "furniture.corner-sofa",
+      "name": "Living room · corner sofa",
+      "levelId": "souterrain",
+      "position": {
+        "x": 1.86,
+        "z": -4.895
+      },
+      "rotationY": 0,
+      "params": {
+        "pullOut": 1
+      }
+    },
+    {
       "id": "souterrain-corner-tub-1",
       "typeId": "bath.corner-tub",
       "name": "Bath room · bathtub",
@@ -1105,6 +1134,18 @@
       "rotationY": -1.5707963267948966,
       "mounting": "wall",
       "elevation": 0.08,
+      "params": {}
+    },
+    {
+      "id": "souterrain-tv-lowboard-1",
+      "typeId": "furniture.tv-lowboard",
+      "name": "Living room · TV lowboard",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.72,
+        "z": -3.63
+      },
+      "rotationY": -1.5707963267948966,
       "params": {}
     },
     {

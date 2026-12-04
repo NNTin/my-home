@@ -1,10 +1,17 @@
 import type { PhotoRequest, PhotoSensors } from '@my-home/shared';
-import { createElement, useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  createElement,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react';
 import { inScope } from '../scope/scope';
 import type { PhotosApi } from '../api';
 import { activeRequest, openRequests } from '../photos/requests';
-import { CameraView, hasInPageCamera } from './CameraView';
-import { CaptureSheet } from './CaptureSheet';
+import { hasInPageCamera } from './inPageCamera';
 import type { Figure } from './figure';
 import { Joystick } from './Joystick';
 import { Minimap, type MapSpot } from './Minimap';
@@ -23,6 +30,10 @@ import { SkField } from '../hud/SkField';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
 import { SkSegmented } from '../hud/SkSegmented';
+
+const capture = () => import('../capture/capture');
+const CameraView = lazy(async () => ({ default: (await capture()).CameraView }));
+const CaptureSheet = lazy(async () => ({ default: (await capture()).CaptureSheet }));
 
 const CAMERA_MODES = [
   { value: 'sensors', label: 'Sensors' },
@@ -567,46 +578,50 @@ export function WalkHud({
         </div>
       )}
       {viewfinder && !file && (
-        <CameraView
-          onShutter={shutter}
-          onPhoto={took}
-          onClose={() => setViewfinder(false)}
-          suspended={away}
-        >
-          <FileInput
-            camera
-            label="Camera app"
-            icon="📱"
-            onOpen={leaving}
-            onPick={(photo) => picked(photo, CAMERA_APP)}
-          />
-          <FileInput label="Gallery" icon="🖼" onOpen={leaving} onPick={picked} />
-        </CameraView>
+        <Suspense fallback={null}>
+          <CameraView
+            onShutter={shutter}
+            onPhoto={took}
+            onClose={() => setViewfinder(false)}
+            suspended={away}
+          >
+            <FileInput
+              camera
+              label="Camera app"
+              icon="📱"
+              onOpen={leaving}
+              onPick={(photo) => picked(photo, CAMERA_APP)}
+            />
+            <FileInput label="Gallery" icon="🖼" onOpen={leaving} onPick={picked} />
+          </CameraView>
+        </Suspense>
       )}
       {file ? (
-        <CaptureSheet
-          file={file}
-          camera={capture?.camera}
-          homeId={homeId}
-          getFigure={() => figureRef.current}
-          where={where}
-          api={api}
-          onNudge={onNudge}
-          onLook={walk.lookBy}
-          getSensors={() => capture!.sensors}
-          request={request}
-          onSaved={() => {
-            choose(undefined);
-            setDraft(undefined);
-            onSaved?.();
-          }}
-          draft={draft}
-          onDraft={setDraft}
-          onClose={() => {
-            setCapture(undefined);
-            setDraft(undefined);
-          }}
-        />
+        <Suspense fallback={null}>
+          <CaptureSheet
+            file={file}
+            camera={capture?.camera}
+            homeId={homeId}
+            getFigure={() => figureRef.current}
+            where={where}
+            api={api}
+            onNudge={onNudge}
+            onLook={walk.lookBy}
+            getSensors={() => capture!.sensors}
+            request={request}
+            onSaved={() => {
+              choose(undefined);
+              setDraft(undefined);
+              onSaved?.();
+            }}
+            draft={draft}
+            onDraft={setDraft}
+            onClose={() => {
+              setCapture(undefined);
+              setDraft(undefined);
+            }}
+          />
+        </Suspense>
       ) : (
         <div className="walk-controls">
           <Joystick onChange={onPad} />

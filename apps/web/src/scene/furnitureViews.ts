@@ -4,7 +4,21 @@ import type { Visibility } from '../builder/visibility';
 import { UNKNOWN_SIZE, unknownParts } from '../catalog/furniture';
 import { mountingOfItem, type EditorItem } from '../editor/item';
 import { mountHeightOf, typeOf, type EditorContext } from '../editor/operations';
-import type { FurnitureView } from './FurnitureLayer';
+import type { FurnitureView, LooseView } from './FurnitureLayer';
+import type { ResolvedFurniture } from '../catalog/furniture';
+
+const DEGREES = 180 / Math.PI;
+
+function looseView(type: ResolvedFurniture | undefined): LooseView | undefined {
+  const spec = type?.loose;
+  const piece = spec && type.type.plan?.(type.values)[spec.piece];
+  if (!spec || !piece) return undefined;
+  return {
+    center: [Number(type.values[spec.x]), Number(type.values[spec.z])],
+    rotationY: Number(type.values[spec.turn]) / DEGREES,
+    radius: Math.max(piece.width, piece.depth) / 2,
+  };
+}
 
 const UNKNOWN_PARTS = unknownParts();
 
@@ -33,6 +47,7 @@ export function furnitureViews(
       ? groundAt(scene.terrain, [item.position.x, item.position.z], p.elevation)
       : p.elevation;
     const mounting = mountingOfItem(item);
+    const loose = looseView(type);
     return [
       {
         id: item.id,
@@ -43,6 +58,7 @@ export function furnitureViews(
         ...(type && type.emitters.length > 0 && { emitters: type.emitters }),
         ...(item.roomId !== undefined && { roomId: item.roomId }),
         ...(mounting !== 'floor' && { mounting }),
+        ...(loose && { loose }),
         selected: item.id === selectedId,
         colliding: colliding?.has(item.id) ?? false,
       },

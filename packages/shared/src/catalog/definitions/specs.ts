@@ -1,5 +1,5 @@
 import { finishes } from '../../finishes/library';
-import { FRACTION_STEP, LENGTH_STEP, type ParamSpec, type ParamTier } from '../params';
+import { ANGLE_STEP, FRACTION_STEP, LENGTH_STEP, type ParamSpec, type ParamTier } from '../params';
 
 export const color = (label: string, value: string, tier: ParamTier = 'basic'): ParamSpec => ({
   type: 'color',
@@ -58,6 +58,16 @@ export const fraction = (label: string, value: number): ParamSpec => ({
   label,
   default: value,
   step: FRACTION_STEP,
+});
+
+export const angle = (label: string, value: number, min = -180, max = 180): ParamSpec => ({
+  type: 'angle',
+  tier: 'basic',
+  label,
+  default: value,
+  min,
+  max,
+  step: ANGLE_STEP,
 });
 
 export const choice = (

@@ -74,6 +74,12 @@ describe('Playground controls, generated from the specs', () => {
             String(Math.round(spec.default * 100)),
           );
           controls += 1;
+        } else if (spec.type === 'angle') {
+          expect(playground().getByRole('slider', { name: spec.label })).toHaveAttribute(
+            'aria-valuenow',
+            String(spec.default),
+          );
+          controls += 1;
         } else if (spec.type === 'choice') {
           const select = playground().getByRole('combobox', { name: spec.label });
           expect(select).toHaveValue(spec.default);

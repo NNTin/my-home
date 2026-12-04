@@ -167,8 +167,11 @@ describe('furniture types', () => {
       'kitchen.wall-cabinet',
       'kitchen.wall-shelf',
       'fixture.downlight',
+      'furniture.corner-sofa',
+      'furniture.coffee-table-pair',
       'furniture.rug',
       'furniture.sofa',
+      'furniture.tv-lowboard',
       'furniture.desk',
     ]);
     expect(furniture.get('furniture.bed')?.snapping).toBe('back');

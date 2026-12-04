@@ -1,5 +1,5 @@
 import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type { WebGLRenderer } from 'three';
 import { SkButton } from '../hud/SkButton';
 import { RoomChip } from '../overlay/RoomChip';
@@ -35,12 +35,16 @@ function Watch({
   viewer,
   scene,
   target,
+  frameKey,
+  applied,
   onRenderer,
   onLost,
 }: {
   viewer: Viewer;
   scene: LoadedScene;
   target: readonly [number, number, number];
+  frameKey: number | undefined;
+  applied: RefObject<number | undefined>;
   onRenderer(gl: WebGLRenderer | undefined): void;
   onLost(): void;
 }) {
@@ -48,8 +52,10 @@ function Watch({
   const get = useThree((s) => s.get);
   const frame = useFrameControl();
   const framed = useRef(target);
+  const wanted = useRef(frameKey);
   useEffect(() => {
     framed.current = target;
+    wanted.current = frameKey;
   });
   useEffect(
     () =>
@@ -60,7 +66,9 @@ function Watch({
         scope.onEnd(() => onRenderer(undefined));
         scope.listen(canvas, 'webglcontextlost', () => onLost());
         const settled = () =>
-          canvas.getAttribute('data-frame') === 'settled' && viewer.drawn(shown());
+          canvas.getAttribute('data-frame') === 'settled' &&
+          (wanted.current === undefined || applied.current === wanted.current) &&
+          viewer.drawn(shown());
         const observer = new MutationObserver(settled);
         observer.observe(canvas, { attributes: true, attributeFilter: ['data-frame'] });
         scope.onEnd(() => observer.disconnect());
@@ -107,7 +115,7 @@ function Watch({
         }
         settled();
       }),
-    [gl, get, frame, viewer, scene, onRenderer, onLost],
+    [gl, get, frame, viewer, scene, applied, onRenderer, onLost],
   );
   return null;
 }
@@ -132,6 +140,7 @@ function Picture({
   onLost(): void;
 }) {
   const backdrop = state.context.theme === 'dark' ? 'studio-dark' : 'studio-light';
+  const applied = useRef<number | undefined>(undefined);
   const selected = scene.rooms.find((r) => r.id === state.selected);
   const picked = state.piece?.useId;
   const pieces = useMemo(
@@ -174,7 +183,7 @@ function Picture({
     >
       {selected && <RoomOutline outline={selected.floor.outline} y={selected.floor.y} />}
       {turning && <SceneOrbit target={state.frame?.center ?? [0, 0, 0]} governor={governor} />}
-      <FrameView frame={state.frame} />
+      <FrameView frame={state.frame} onApplied={(key) => (applied.current = key)} />
       <Stage
         scene={scene.base}
         view={scene.view}
@@ -186,6 +195,8 @@ function Picture({
         viewer={viewer}
         scene={scene}
         target={state.frame?.center ?? [0, 0, 0]}
+        frameKey={state.frame?.key}
+        applied={applied}
         onRenderer={onRenderer}
         onLost={onLost}
       />

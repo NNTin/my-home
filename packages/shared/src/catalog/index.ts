@@ -5,3 +5,4 @@ export * from './ids';
 export * from './opening-type';
 export * from './params';
 export * from './types';
+export { COFFEE_TABLES, CORNER_SOFA, cornerSofaLayout } from './definitions/furniture';

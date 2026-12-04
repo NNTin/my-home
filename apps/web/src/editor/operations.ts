@@ -1,4 +1,5 @@
 import {
+  add,
   allowedArea,
   ceilingHeightAt,
   CEILING_HANG,
@@ -27,6 +28,7 @@ import {
   type GeometryCheck,
   type GeometryIssue,
   type HomeModel,
+  type ParamSpec,
   type PlacementMounting,
   type Vec2,
 } from '@my-home/shared';
@@ -93,6 +95,32 @@ export const positionOf = (item: EditorItem): Vec2 => [item.position.x, item.pos
 
 export const worldFootprint = (ctx: EditorContext, item: EditorItem, at = positionOf(item)) =>
   transform(localFootprint(ctx, item), at, item.rotationY);
+
+export const worldFootprints = (ctx: EditorContext, item: EditorItem): Vec2[][] =>
+  (typeOf(ctx, item)?.footprints ?? [rectangle(UNKNOWN_SIZE.width, UNKNOWN_SIZE.depth)]).map(
+    (part) => transform(part, positionOf(item), item.rotationY),
+  );
+
+const DEGREES = 180 / Math.PI;
+
+export interface LoosePose {
+  center: Vec2;
+  rotationY: number;
+}
+
+export function loosePose(ctx: EditorContext, item: EditorItem): LoosePose | undefined {
+  const type = typeOf(ctx, item);
+  const spec = type?.loose;
+  if (!type || !spec) return undefined;
+  const local: Vec2 = [Number(type.values[spec.x]), Number(type.values[spec.z])];
+  return {
+    center: add(positionOf(item), rotate(local, item.rotationY)),
+    rotationY: normalizeAngle(item.rotationY + Number(type.values[spec.turn]) / DEGREES),
+  };
+}
+
+const withinSpec = (spec: ParamSpec | undefined, value: number) =>
+  spec && 'min' in spec ? Math.min(spec.max, Math.max(spec.min, value)) : value;
 
 const ceilingAt = (ctx: EditorContext, item: EditorItem, [x, z] = positionOf(item)) =>
   ceilingHeightAt(ctx.model, item.levelId, x, z);
@@ -415,6 +443,54 @@ function moveTo(
   if (onWall && (constrained[0] !== p[0] || constrained[1] !== p[1])) return offWall();
   const moved = rested(ctx, items, withPosition(ctx, item, constrained, rotationY));
   return settle(ctx, items, moved, item);
+}
+
+const noLoosePiece = (ctx: EditorContext, item: EditorItem) =>
+  refused(`A ${nameOfType(ctx, item)} has no piece that moves on its own`);
+
+export function movePiece(
+  ctx: EditorContext,
+  items: EditorItem[],
+  item: EditorItem,
+  target: Vec2,
+): Operation {
+  const type = typeOf(ctx, item);
+  const spec = type?.loose;
+  if (!type || !spec) return noLoosePiece(ctx, item);
+  const toParams = (p: Vec2): EditorItem => {
+    const [x, z] = rotate(sub(p, positionOf(item)), -item.rotationY);
+    const cm = (key: string, value: number) =>
+      withinSpec(type.type.params[key], Math.round(value * 100) / 100);
+    return {
+      ...item,
+      params: { ...item.params, [spec.x]: cm(spec.x, x), [spec.z]: cm(spec.z, z) },
+    };
+  };
+  const direct = settle(ctx, items, toParams(target), item);
+  if (direct.ok) return direct;
+  const from = loosePose(ctx, item)!.center;
+  for (const slide of [
+    [target[0], from[1]],
+    [from[0], target[1]],
+  ] as Vec2[]) {
+    const slid = settle(ctx, items, toParams(slide), item);
+    if (slid.ok && length(sub(loosePose(ctx, slid.item)!.center, from)) > 1e-6) return slid;
+  }
+  return direct;
+}
+
+export function turnPiece(
+  ctx: EditorContext,
+  items: EditorItem[],
+  item: EditorItem,
+  rotationY: number,
+): Operation {
+  const type = typeOf(ctx, item);
+  const spec = type?.loose;
+  if (!type || !spec) return noLoosePiece(ctx, item);
+  const degrees = Math.round(normalizeAngle(rotationY - item.rotationY) * DEGREES);
+  const turn = withinSpec(type.type.params[spec.turn], degrees === -180 ? 180 : degrees);
+  return settle(ctx, items, { ...item, params: { ...item.params, [spec.turn]: turn } }, item);
 }
 
 export function setElevation(

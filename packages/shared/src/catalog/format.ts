@@ -8,3 +8,4 @@ export function parseCm(text: string): number | undefined {
 }
 
 export const formatPercent = (share: number): string => `${Math.round(share * 100)} %`;
+export const formatDegrees = (degrees: number): string => `${Math.round(degrees)}°`;

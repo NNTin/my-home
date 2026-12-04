@@ -1,6 +1,7 @@
 import {
   effectiveParams,
   formatCm,
+  formatDegrees,
   formatPercent,
   isPlacedKind,
   modelUses,
@@ -117,6 +118,8 @@ export function overrideSummary(type: CatalogType, overrides: ParamValues): Over
           };
         case 'fraction':
           return { key, text: `${label} ${formatPercent(Number(value))}` };
+        case 'angle':
+          return { key, text: `${label} ${formatDegrees(Number(value))}` };
         case 'choice':
           return {
             key,

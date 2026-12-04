@@ -2,7 +2,7 @@ import {
   catalog,
   centroid,
   effectiveParams,
-  footprintOf,
+  footprintsOf,
   segmentRectangle,
   splitWall,
   type Vec2,
@@ -117,11 +117,15 @@ export function planDrawing(
     const type = catalog.get(placed.typeId);
     if (!type || placed.mounting === 'ceiling') continue;
     const [c, s] = [Math.cos(placed.rotationY), Math.sin(placed.rotationY)];
-    const polygon = footprintOf(type, effectiveParams(type, placed.params).values).map(
-      ([x, z]): Vec2 => [placed.position.x + x * c + z * s, placed.position.z - x * s + z * c],
-    );
-    if (polygon.length >= 3)
-      shapes.push({ kind: 'furniture', id: placed.id, polygon: rounded(polygon) });
+    const parts = footprintsOf(type, effectiveParams(type, placed.params).values);
+    parts.forEach((part, index) => {
+      const polygon = part.map(([x, z]): Vec2 => [
+        placed.position.x + x * c + z * s,
+        placed.position.z - x * s + z * c,
+      ]);
+      const id = parts.length === 1 ? placed.id : `${placed.id}:${index}`;
+      if (polygon.length >= 3) shapes.push({ kind: 'furniture', id, polygon: rounded(polygon) });
+    });
   }
   for (const wall of home.walls) {
     const [start, end]: [Vec2, Vec2] = [

@@ -4,7 +4,7 @@ import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import { isOutdoorKind, isPlacedKind, type CatalogType } from '../catalog/types';
 import { findCollisions, overlapInHeight, type PlacedFootprint } from './collision';
-import { footprintOf, furnitureSize } from './fit';
+import { footprintsOf, furnitureSize } from './fit';
 import { floorPlan, type FloorPlan, type PlanWall } from './floor-plan';
 import { ceilingHeightAt, wallLength, type HomeModel } from './home-model';
 import { heightFitIssues, wallBehind, WALL_CONTACT_TOLERANCE } from './mounting';
@@ -12,6 +12,7 @@ import { INSIDE_TOLERANCE, isInside, planRoomAt } from './placement-area';
 import {
   add,
   centroid,
+  convexHull,
   convexOverlap,
   distanceToSegment,
   pointInPolygon,
@@ -78,6 +79,7 @@ interface Resolved {
   plan: FloorPlan;
   center: Vec2;
   polygon: Vec2[];
+  parts: Vec2[][];
   mounting: PlacementMounting;
   elevation: number;
   bottom: number;
@@ -132,6 +134,8 @@ export function reachesInto(polygon: Vec2[], outline: Vec2[], margin = BUILDING_
     outline.some((p) => deepInside(p, polygon, margin))
   );
 }
+
+const overlapsAny = (a: Vec2[][], b: Vec2[][]) => a.some((p) => b.some((q) => convexOverlap(p, q)));
 
 const sharesSpace = (a: CatalogType, b: CatalogType) =>
   (a.sharesSpaceWith ?? []).some((s) => s.with === b.id) ||
@@ -224,7 +228,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
     if (!zones) byLevel.set(levelId, (zones = doorZones(model, levelId, overrides)));
     return zones;
   };
-  const shapes = new Map<string, { values: ParamValues; local: Vec2[] }>();
+  const shapes = new Map<string, { values: ParamValues; local: Vec2[][] }>();
 
   const resolvedPieces = new WeakMap<CheckedPiece, { resolved: Resolved | undefined }>();
   const resolve = (piece: CheckedPiece): Resolved | undefined => {
@@ -240,13 +244,14 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
     let shape = shapes.get(key);
     if (!shape) {
       const { values } = effectiveParams(type, piece.params);
-      shapes.set(key, (shape = { values, local: footprintOf(type, values) }));
+      shapes.set(key, (shape = { values, local: footprintsOf(type, values) }));
     }
     const size = furnitureSize(shape.values);
     const center: Vec2 = [piece.position.x, piece.position.z];
     const mounting = piece.mounting ?? 'floor';
     const elevation = mounting === 'ceiling' ? 0 : (piece.elevation ?? 0);
     const ceiling = ceilingHeightAt(model, piece.levelId, center[0], center[1]) ?? 0;
+    const parts = shape.local.map((local) => transform(local, center, piece.rotationY));
     const bottom = mounting === 'ceiling' ? ceiling - CEILING_HANG : elevation;
     return {
       piece,
@@ -254,7 +259,8 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
       values: shape.values,
       plan,
       center,
-      polygon: transform(shape.local, center, piece.rotationY),
+      polygon: parts.length === 1 ? parts[0]! : convexHull(parts.flat()),
+      parts,
       mounting,
       elevation,
       bottom,
@@ -277,7 +283,9 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           .filter((s) => !s.open),
         ...steps.filter((s) => s.levelId === piece.levelId),
       ];
-      return under.filter((s) => convexOverlap(s.polygon, r.polygon)).map((s) => s.top);
+      return under
+        .filter((s) => overlapsAny('parts' in s ? s.parts : [s.polygon], r.parts))
+        .map((s) => s.top);
     },
     issues(pieces, options = {}) {
       const { overrides = NO_OVERRIDES, only } = options;
@@ -311,6 +319,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           solid.map((r): PlacedFootprint => ({
             id: r.piece.id,
             polygon: r.polygon,
+            parts: r.parts,
             bottom: r.bottom,
             top: r.top,
           })),
@@ -331,7 +340,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           if (!r.own) {
             const first = issues.length;
             if (r.outdoor) {
-              if (!isInside(ground, r.polygon)) {
+              if (!r.parts.every((part) => isInside(ground, part))) {
                 report(
                   r,
                   'ground',
@@ -340,7 +349,9 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
                 );
               }
               if (!r.open) {
-                const inside = buildings.filter((b) => reachesInto(r.polygon, b.outline));
+                const inside = buildings.filter((b) =>
+                  r.parts.some((part) => reachesInto(part, b.outline)),
+                );
                 if (inside.length > 0) {
                   report(
                     r,
@@ -356,10 +367,11 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
                 !pointInPolygon(r.center, plan.footprint, INSIDE_TOLERANCE);
               const area =
                 plan.rooms.length > 0 ? plan.rooms.map((x) => x.outline) : [plan.footprint];
-              if (!onFacade && !isInside(area, r.polygon)) {
+              if (!onFacade && !r.parts.every((part) => isInside(area, part))) {
                 const room = planRoomAt(plan, r.center);
                 const out = Math.max(
-                  ...samplesOf(r.polygon)
+                  ...r.parts
+                    .flatMap(samplesOf)
                     .filter((p) => !area.some((a) => pointInPolygon(p, a, INSIDE_TOLERANCE)))
                     .map((p) => Math.min(...area.map((a) => distanceToOutline(p, a)))),
                 );
@@ -416,9 +428,9 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           issues.push(...r.own);
 
           if (r.mounting === 'floor' && r.elevation > SUPPORT_TOLERANCE) {
-            const carries = (s: { top: number; polygon: Vec2[] }) =>
+            const carries = (s: { top: number; polygon: Vec2[]; parts?: Vec2[][] }) =>
               Math.abs(s.top - r.bottom) <= SUPPORT_TOLERANCE &&
-              convexOverlap(s.polygon, r.polygon);
+              overlapsAny(s.parts ?? [s.polygon], r.parts);
             const stands =
               solid.some((s) => s !== r && carries(s)) ||
               steps.some((s) => s.levelId === levelId && carries(s));
@@ -457,7 +469,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
           const range = { id: r.piece.id, polygon: r.polygon, bottom: r.bottom, top: r.top };
           for (const zone of zones) {
             if (!overlapInHeight(range, { ...zone, polygon: zone.hole })) continue;
-            if (convexOverlap(r.polygon, zone.hole)) {
+            if (overlapsAny(r.parts, [zone.hole])) {
               report(
                 r,
                 'opening',
@@ -465,7 +477,7 @@ export function createGeometryCheck(model: HomeModel): GeometryCheck {
                 `The ${name} stands in the opening ${zone.id}`,
                 'warning',
               );
-            } else if (zone.swing && convexOverlap(r.polygon, zone.swing)) {
+            } else if (zone.swing && overlapsAny(r.parts, [zone.swing])) {
               report(
                 r,
                 'door-swing',

@@ -20,8 +20,15 @@ export interface FurnitureView {
   emitters?: PieceEmitter[];
   roomId?: string;
   mounting?: 'wall' | 'ceiling';
+  loose?: LooseView;
   selected: boolean;
   colliding: boolean;
+}
+
+export interface LooseView {
+  center: Vec2;
+  rotationY: number;
+  radius: number;
 }
 
 export interface FurnitureHandlers {
@@ -32,6 +39,8 @@ export interface FurnitureHandlers {
   onRotate(id: string, from: Vec2, to: Vec2): void;
   onDragEnd(): void;
   onLongPress?(id: string): void;
+  onPieceMove?(id: string, target: Vec2): void;
+  onPieceTurn?(id: string, from: Vec2, to: Vec2): void;
 }
 
 const LONG_PRESS_MS = 450;
@@ -81,10 +90,16 @@ const hitFloor = (ray: Ray, elevation: number): Vec2 | undefined => {
 };
 
 interface Drag {
-  kind: 'move' | 'rotate';
+  kind: 'move' | 'rotate' | 'piece' | 'turn';
   pointerId: number;
   offset: Vec2;
   from: Vec2;
+}
+
+export function looseCenter(item: Pick<FurnitureView, 'position' | 'rotationY' | 'loose'>): Vec2 {
+  const [x, z] = item.loose?.center ?? [0, 0];
+  const [c, s] = [Math.cos(item.rotationY), Math.sin(item.rotationY)];
+  return [item.position[0] + x * c + z * s, item.position[2] - x * s + z * c];
 }
 
 function useControlsLock() {
@@ -115,13 +130,14 @@ function useDrag(item: FurnitureView, handlers: FurnitureHandlers) {
     if (!hit) return;
     (e.target as Element).setPointerCapture(e.pointerId);
     lock(true);
+    const [x, z] = kind === 'piece' ? looseCenter(item) : [item.position[0], item.position[2]];
     drag.current = {
       kind,
       pointerId: e.pointerId,
-      offset: [item.position[0] - hit[0], item.position[2] - hit[1]],
+      offset: [x - hit[0], z - hit[1]],
       from: hit,
     };
-    if (kind === 'move') handlers.onMoveStart(item.id);
+    if (kind === 'move' || kind === 'piece') handlers.onMoveStart(item.id);
     else handlers.onRotateStart(item.id);
     release();
     if (kind === 'move' && onLongPress) {
@@ -143,7 +159,10 @@ function useDrag(item: FurnitureView, handlers: FurnitureHandlers) {
       release();
     const hit = hitFloor(e.ray, elevation);
     if (!hit) return;
-    if (d.kind === 'move') handlers.onMove(item.id, [hit[0] + d.offset[0], hit[1] + d.offset[1]]);
+    const target: Vec2 = [hit[0] + d.offset[0], hit[1] + d.offset[1]];
+    if (d.kind === 'move') handlers.onMove(item.id, target);
+    else if (d.kind === 'piece') handlers.onPieceMove?.(item.id, target);
+    else if (d.kind === 'turn') handlers.onPieceTurn?.(item.id, d.from, hit);
     else handlers.onRotate(item.id, d.from, hit);
   };
 
@@ -175,44 +194,58 @@ function FurnitureItem({
   editable: boolean;
 }) {
   const { start, move, end } = useDrag(item, handlers);
-  const { size } = item;
+  const { size, loose } = item;
   const state = { selected: item.selected, colliding: item.colliding };
   const ring = Math.max(size.width, size.depth) / 2 + 0.2;
   const ringWidth = touch ? TOUCH_RING_WIDTH : RING_WIDTH;
+  const [fixed, moving] = loose
+    ? [item.parts.filter((p) => !p.loose), item.parts.filter((p) => p.loose)]
+    : [item.parts, []];
+  const pointer = (kind: Drag['kind']) =>
+    editable
+      ? {
+          onPointerDown: start(kind),
+          onPointerMove: move,
+          onPointerUp: end,
+          onPointerCancel: end,
+        }
+      : {
+          onClick: (e: ThreeEvent<MouseEvent>) => {
+            if (e.button !== 0 || !onCanvas(e.nativeEvent)) return;
+            e.stopPropagation();
+            handlers.onSelect(item.id);
+          },
+        };
+  const ringMesh = (radius: number, kind: 'rotate' | 'turn') => (
+    <mesh
+      rotation={[-Math.PI / 2, 0, 0]}
+      position={[0, 0.02, 0]}
+      userData={{ overlay: true }}
+      onPointerDown={start(kind)}
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      <ringGeometry args={[radius, radius + ringWidth, 48]} />
+      <meshBasicMaterial color={SELECTION_COLOR} side={DoubleSide} transparent opacity={0.8} />
+    </mesh>
+  );
   return (
     <group position={item.position} rotation={[0, item.rotationY, 0]}>
-      <group
-        {...(editable
-          ? {
-              onPointerDown: start('move'),
-              onPointerMove: move,
-              onPointerUp: end,
-              onPointerCancel: end,
-            }
-          : {
-              onClick: (e: ThreeEvent<MouseEvent>) => {
-                if (e.button !== 0 || !onCanvas(e.nativeEvent)) return;
-                e.stopPropagation();
-                handlers.onSelect(item.id);
-              },
-            })}
-      >
-        <PartsMesh parts={item.parts} state={state} />
+      <group {...pointer('move')}>
+        <PartsMesh parts={fixed} state={state} />
       </group>
-      {editable && item.selected && (
-        <mesh
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, 0.02, 0]}
-          userData={{ overlay: true }}
-          onPointerDown={start('rotate')}
-          onPointerMove={move}
-          onPointerUp={end}
-          onPointerCancel={end}
-        >
-          <ringGeometry args={[ring, ring + ringWidth, 48]} />
-          <meshBasicMaterial color={SELECTION_COLOR} side={DoubleSide} transparent opacity={0.8} />
-        </mesh>
+      {moving.length > 0 && (
+        <group {...pointer('piece')}>
+          <PartsMesh parts={moving} state={state} />
+        </group>
       )}
+      {editable && item.selected && loose && (
+        <group position={[loose.center[0], 0, loose.center[1]]}>
+          {ringMesh(loose.radius + 0.1, 'turn')}
+        </group>
+      )}
+      {editable && item.selected && ringMesh(ring, 'rotate')}
       {editable && item.selected && toolbar && (
         <Html
           position={[0, size.height, 0]}

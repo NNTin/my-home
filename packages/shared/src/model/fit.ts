@@ -2,7 +2,7 @@ import { distanceToOutline, insideOutline, type Polygon } from './home-model';
 import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import type { CatalogType } from '../catalog/types';
-import { ellipse, rectangle, type Vec2 } from './plan-maths';
+import { convexHull, ellipse, rectangle, transform, type Vec2 } from './plan-maths';
 
 const EPS = 1e-6;
 const FIT_TOLERANCE_M = 1e-3;
@@ -45,9 +45,27 @@ export function furnitureSize(values: ParamValues): {
   };
 }
 
-export function footprintOf(type: Pick<CatalogType, 'footprint'>, values: ParamValues): Vec2[] {
+export function footprintsOf(
+  type: Pick<CatalogType, 'footprint' | 'plan'>,
+  values: ParamValues,
+): Vec2[][] {
+  if (type.plan) {
+    return type
+      .plan(values)
+      .map((piece) =>
+        transform(rectangle(piece.width, piece.depth), piece.center, piece.rotationY),
+      );
+  }
   const { width, depth } = furnitureSize(values);
-  return type.footprint === 'ellipse' ? ellipse(width, depth) : rectangle(width, depth);
+  return [type.footprint === 'ellipse' ? ellipse(width, depth) : rectangle(width, depth)];
+}
+
+export function footprintOf(
+  type: Pick<CatalogType, 'footprint' | 'plan'>,
+  values: ParamValues,
+): Vec2[] {
+  const pieces = footprintsOf(type, values);
+  return pieces.length === 1 ? pieces[0]! : convexHull(pieces.flat());
 }
 
 function strictlyInside(x: number, z: number, polygon: [number, number][]): boolean {

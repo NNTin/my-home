@@ -155,10 +155,11 @@ function firePointer(target: Element, type: string, x: number, y: number, pointe
   fireEvent(target, event);
 }
 
-const takePhoto = () => {
+const takePhoto = async () => {
   const file = new File(['fake image bytes'], 'photo.jpg', { type: 'image/jpeg' });
   fireEvent.click(screen.getByLabelText('Take photo'));
   fireEvent.change(screen.getByLabelText('Take photo'), { target: { files: [file] } });
+  await screen.findByLabelText('Note');
   return file;
 };
 
@@ -225,8 +226,8 @@ describe('WalkHud', () => {
     await waitFor(() => expect(at().z).toBeLessThan(-0.1));
     fireEvent.keyUp(window, { key: 'ArrowUp' });
 
-    takePhoto();
-    const note = screen.getByLabelText('Note');
+    await takePhoto();
+    const note = await screen.findByLabelText('Note');
     const before = live();
     fireEvent.keyDown(note, { key: 'w' });
     await frames();
@@ -263,7 +264,7 @@ describe('WalkHud', () => {
     expect(live()).toBe(still);
     fireEvent.keyDown(window, { key: 'w' });
     await waitFor(() => expect(live()).not.toBe(still));
-    takePhoto();
+    await takePhoto();
     fireEvent.focusIn(screen.getByLabelText('Note'));
     await frames();
     still = live();
@@ -320,7 +321,7 @@ describe('WalkHud', () => {
     fireEvent.keyDown(window, { key: 'ArrowUp' });
     await waitFor(() => expect(Number(map()!.dataset.z)).toBeLessThan(-0.2));
     fireEvent.keyUp(window, { key: 'ArrowUp' });
-    takePhoto();
+    await takePhoto();
     expect(map()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(map()).not.toBeNull();
@@ -458,7 +459,7 @@ describe('WalkHud', () => {
       const chip = () => screen.getByRole('status', { name: 'Compass' });
       await waitFor(() => expect(chip()).toHaveTextContent('accuracy unknown'));
 
-      takePhoto();
+      await takePhoto();
       expect(chip()).toHaveTextContent('held for the photo');
       expect(chip()).not.toHaveTextContent('paused');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -610,7 +611,7 @@ describe('WalkHud', () => {
       tiltPhone(75, 67);
       await waitFor(() => expect(at().yaw).toBeLessThan(rad(-87)));
       await waitFor(() => expect(pitch()).toBeLessThan(rad(-12)));
-      takePhoto();
+      await takePhoto();
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
       await screen.findByText('Photo saved');
       const meta = api.upload.mock.calls[0]![1];
@@ -635,7 +636,7 @@ describe('WalkHud', () => {
       const api = fakeApi();
       render(<Harness api={api} />);
       tiltPhone(110, 40);
-      takePhoto();
+      await takePhoto();
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
       await screen.findByText('Photo saved');
       const { sensors } = api.upload.mock.calls[0]![1];
@@ -697,7 +698,7 @@ describe('WalkHud', () => {
     it('uploads the photo with the pose of the figure, a note and tags', async () => {
       const api = fakeApi();
       render(<Harness api={api} />);
-      const file = takePhoto();
+      const file = await takePhoto();
       const sheet = within(screen.getByRole('region', { name: 'New photo' }));
       expect(sheet.getByText('Hallway · souterrain')).toBeInTheDocument();
 
@@ -736,7 +737,7 @@ describe('WalkHud', () => {
         return new Promise((resolve) => (finish = resolve));
       });
       render(<Harness api={api} />);
-      takePhoto();
+      await takePhoto();
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
       await waitFor(() => expect(api.upload).toHaveBeenCalled());
 
@@ -757,7 +758,7 @@ describe('WalkHud', () => {
       const api = fakeApi();
       api.upload.mockRejectedValueOnce(new Error('POST /api/homes/mock-home/photos failed: 413'));
       render(<Harness api={api} />);
-      takePhoto();
+      await takePhoto();
       fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Keep me' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
 
@@ -772,7 +773,7 @@ describe('WalkHud', () => {
     it('lets the pose of the saved photo be corrected', async () => {
       const api = fakeApi();
       render(<Harness api={api} />);
-      takePhoto();
+      await takePhoto();
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
       await screen.findByText('Photo saved');
 
@@ -792,10 +793,10 @@ describe('WalkHud', () => {
       expect(screen.getByRole('application', { name: 'Movement pad' })).toBeInTheDocument();
     });
 
-    it('discards a photo without uploading it', () => {
+    it('discards a photo without uploading it', async () => {
       const api = fakeApi();
       render(<Harness api={api} />);
-      takePhoto();
+      await takePhoto();
       fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
       expect(screen.queryByRole('region', { name: 'New photo' })).not.toBeInTheDocument();
       expect(api.upload).not.toHaveBeenCalled();
@@ -816,7 +817,7 @@ describe('WalkHud', () => {
         expect(screen.getByRole('status', { name: 'Photo request here' })).toHaveTextContent(
           'The coat rack',
         );
-        takePhoto();
+        await takePhoto();
         expect(screen.getByRole('checkbox', { name: /Answers the request/ })).toBeChecked();
         fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
         await screen.findByText('Photo saved');
@@ -827,7 +828,7 @@ describe('WalkHud', () => {
       it('leaves the request open when the owner says the photo is not for it', async () => {
         const api = fakeApi();
         render(<Harness api={api} requests={[here]} />);
-        takePhoto();
+        await takePhoto();
         fireEvent.click(screen.getByRole('checkbox', { name: /Answers the request/ }));
         fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
         await screen.findByText('Photo saved');
@@ -846,16 +847,16 @@ describe('WalkHud', () => {
           'aria-pressed',
           'true',
         );
-        takePhoto();
+        await takePhoto();
         fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
         await screen.findByText('Photo saved');
         expect(api.upload.mock.calls[0]![1].requestId).toBe('elsewhere');
       });
 
-      it('offers nothing without open requests', () => {
+      it('offers nothing without open requests', async () => {
         render(<Harness requests={[{ ...here, status: 'fulfilled' }]} />);
         expect(screen.queryByRole('button', { name: /Requests/ })).not.toBeInTheDocument();
-        takePhoto();
+        await takePhoto();
         expect(
           screen.queryByRole('checkbox', { name: /Answers the request/ }),
         ).not.toBeInTheDocument();
@@ -914,18 +915,18 @@ describe('WalkHud', () => {
       expect(kept().pending).toBeUndefined();
     });
 
-    it('says that the photo was lost when the page was reloaded meanwhile', () => {
+    it('says that the photo was lost when the page was reloaded meanwhile', async () => {
       render(<Harness restored={{ mode: 'manual', lostPhoto: true }} />);
       expect(screen.getByRole('alert')).toHaveTextContent(
         /reloaded the page while the camera app was open.*please take it again/,
       );
-      takePhoto();
+      await takePhoto();
       expect(screen.queryByText(/reloaded the page/)).not.toBeInTheDocument();
     });
 
     it('keeps the note and tags being typed, and offers them again after a reload', async () => {
       const first = render(<Harness />);
-      takePhoto();
+      await takePhoto();
       fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Kitchen window' } });
       fireEvent.click(screen.getByRole('checkbox', { name: 'window' }));
       expect(kept().draft).toEqual({ note: 'Kitchen window', tags: ['window'] });
@@ -934,7 +935,7 @@ describe('WalkHud', () => {
 
       const api = fakeApi();
       render(<Harness api={api} restored={{ mode: 'manual', lostPhoto: true, draft }} />);
-      takePhoto();
+      await takePhoto();
       expect(screen.getByLabelText('Note')).toHaveValue('Kitchen window');
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
       await screen.findByText('Photo saved');
@@ -1010,7 +1011,7 @@ describe('WalkHud', () => {
       const api = fakeApi();
       api.upload.mockRejectedValueOnce(new Error('no connection to the server'));
       render(<Harness api={api} />);
-      takePhoto();
+      await takePhoto();
       expect(screen.getByText('Save a copy on the phone')).not.toBeVisible();
       fireEvent.click(screen.getByRole('button', { name: 'Save photo' }));
       expect(await screen.findByRole('alert')).toHaveTextContent(/The photo stays here/);
@@ -1055,7 +1056,7 @@ describe('WalkHud', () => {
       render(<Harness api={api} onCamera={onCamera} />);
       const shutter = screen.getByRole('button', { name: 'Take photo' });
       fireEvent.click(shutter);
-      const camera = within(screen.getByRole('region', { name: 'Camera' }));
+      const camera = within(await screen.findByRole('region', { name: 'Camera' }));
       expect(onCamera).toHaveBeenLastCalledWith(true);
       expect(getUserMedia).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1086,7 +1087,7 @@ describe('WalkHud', () => {
       );
       render(<Harness />);
       fireEvent.click(screen.getByRole('button', { name: 'Take photo' }));
-      const camera = within(screen.getByRole('region', { name: 'Camera' }));
+      const camera = within(await screen.findByRole('region', { name: 'Camera' }));
       expect(await camera.findByRole('alert')).toHaveTextContent(/not allowed for this site/);
       expect(camera.getByRole('button', { name: 'Take the photo' })).toBeDisabled();
       expect(camera.getByLabelText('Camera app')).toHaveAttribute('capture', 'environment');
@@ -1105,7 +1106,7 @@ describe('WalkHud', () => {
     it('lets go of the camera while the camera app is open from the viewfinder', async () => {
       render(<Harness />);
       fireEvent.click(screen.getByRole('button', { name: 'Take photo' }));
-      const camera = within(screen.getByRole('region', { name: 'Camera' }));
+      const camera = within(await screen.findByRole('region', { name: 'Camera' }));
       await waitFor(() =>
         expect(camera.getByRole('button', { name: 'Take the photo' })).toBeEnabled(),
       );
@@ -1122,7 +1123,7 @@ describe('WalkHud', () => {
       const onCamera = vi.fn();
       render(<Harness onCamera={onCamera} />);
       fireEvent.click(screen.getByRole('button', { name: 'Take photo' }));
-      const camera = within(screen.getByRole('region', { name: 'Camera' }));
+      const camera = within(await screen.findByRole('region', { name: 'Camera' }));
       await waitFor(() =>
         expect(camera.getByRole('button', { name: 'Take the photo' })).toBeEnabled(),
       );

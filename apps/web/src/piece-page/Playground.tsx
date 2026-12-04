@@ -1,5 +1,6 @@
 import {
   formatCm,
+  formatDegrees,
   formatPercent,
   type CatalogType,
   type ParamSpec,
@@ -182,6 +183,28 @@ function FractionControl({ spec, value, onChange }: ControlProps<'fraction', num
   );
 }
 
+function AngleControl({ spec, value, onChange }: ControlProps<'angle', number>) {
+  return (
+    <div className="playground-row">
+      <span className="playground-label" aria-hidden="true">
+        {spec.label}
+      </span>
+      <div className="playground-control">
+        <SkSlider
+          className="playground-slider"
+          label={spec.label}
+          unit="°"
+          min={spec.min}
+          max={spec.max}
+          step={spec.step}
+          value={Math.round(value)}
+          onInput={(v) => onChange(v)}
+        />
+      </div>
+    </div>
+  );
+}
+
 function ChoiceControl({ spec, value, onChange }: ControlProps<'choice', string>) {
   const id = useId();
   return (
@@ -225,6 +248,8 @@ export function BasicControl({
       return <CountControl spec={spec} value={Number(value)} onChange={onChange} />;
     case 'fraction':
       return <FractionControl spec={spec} value={Number(value)} onChange={onChange} />;
+    case 'angle':
+      return <AngleControl spec={spec} value={Number(value)} onChange={onChange} />;
     case 'choice':
       return <ChoiceControl spec={spec} value={String(value)} onChange={onChange} />;
     default:
@@ -236,6 +261,7 @@ export function designText(spec: ParamSpec, value: string | number): string {
   if (spec.type === 'length' && typeof value === 'number') return formatCm(value);
   if (spec.type === 'number' && spec.unit) return `${value} ${spec.unit}`;
   if (spec.type === 'fraction' && typeof value === 'number') return formatPercent(value);
+  if (spec.type === 'angle' && typeof value === 'number') return formatDegrees(value);
   if (spec.type === 'choice')
     return spec.options.find((o) => o.value === value)?.label ?? String(value);
   return String(value);
