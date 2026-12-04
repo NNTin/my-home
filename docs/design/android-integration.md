@@ -26,6 +26,11 @@ owner-held keys of the first version of this document are gone with the second d
 - Label images and detect and track objects with Google ML Kit, on the phone only. Camera frames and
   results stay on the phone; a result reaches the server only as a tag or a subject the user accepted
   on a photo they save.
+- In AR, move furniture with the hand: the page tracks the user's hand in the AR camera image, and a
+  pinch grabs an item at a distance (§ 9b, measured on the S23 before it is built). Face, pose and
+  body APIs are allowed in the app; recognising who someone is is not.
+- The Android app is the enhanced client. The browser viewer keeps working without the app's
+  features: it offers no native camera, no vision and no hands.
 - Preserve the current browser viewer, Authentik authorization, GitHub sign-in and photo privacy rules.
 
 ### Selected architecture
@@ -114,7 +119,8 @@ This establishes eligibility, not measured accuracy, throughput or camera-frame 
 checks below must establish those. Automatic room recognition, persistent/cloud anchors, geographic
 location, native stills during AR, background authenticated uploads, notifications, BLE/NFC and biometric
 locking are follow-ups. So are a custom-trained model, live object tracking during AR and any other
-ML Kit feature than the three of § 9a. These exclusions do not remove either required AR experience.
+ML Kit feature than the three of § 9a. Hand gestures in AR are investigated first (§ 9b). These
+exclusions do not remove either required AR experience.
 
 ## Data Model
 
@@ -869,7 +875,9 @@ shown. The selected model and its scale stay fixed. This view does not edit wall
 **Place furniture:** select a catalogue type or existing placement, then use hit tests to position it
 at scale 1. Support translation and rotation, with a floor contact indicator. No pinch-to-scale model
 geometry. Start with floor-mounted furniture; disable unsupported mounting with an explanation. Keep
-the default parameter/validation rules from the existing editor.
+the default parameter/validation rules from the existing editor. Once the alignment is confirmed,
+Place furniture may show the model opaque and move items with the hand (§ 9b, Which AR experience
+hands join), if the hands' measurement passes its gates.
 
 Furniture can be previewed without apartment alignment. In that state, Save reads “Align to save” and
 opens alignment. Photos requiring a home pose are also disabled until alignment is valid. On Save,
@@ -947,21 +955,25 @@ API, Firebase ML or other inference service is part of the app.
 
 #### Where inference runs
 
-Inference runs in the Android companion, never in the page: ML Kit is an Android library, and its
-input is a camera frame or a file the companion already owns. The page and the control surface only
-ask for results and draw them.
+ML Kit's inference runs in the Android companion, never in the page: ML Kit is an Android library,
+and its input is a camera frame or a file the companion already owns. The page and the control
+surface only ask for results and draw them. AR is the one exception to the page's part: while an AR
+session runs, WebXR owns the camera, so the page itself analyses the camera images WebXR hands it,
+for the hands (§ 9b). That inference is not ML Kit's, and it too runs on the phone.
 
 | Input                                     | Runs in                                         | ML Kit use                                                              | Results go to                                   |
 | ----------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
 | Live preview of the native camera         | The camera activity, on CameraX analysis frames | Detection in stream mode: several objects, coarse classes, tracking IDs | The control surface, as `vision.frame` events   |
 | A native still or an imported photo       | The companion, from the draft's private file    | Labeling and single-image detection                                     | The TWA page, as the answer to `vision.analyze` |
 | An AR photo (the WebXR camera frame, § 9) | The companion, after the frame's durable commit | The same as a still                                                     | The TWA page, shown in the DOM overlay's review |
-| The live AR view                          | Nowhere                                         | None                                                                    | None                                            |
+| The live AR view                          | The page, on the WebXR camera images            | None; hand landmarks with MediaPipe instead (§ 9b)                      | The AR view, in the page's memory               |
 
-The live AR view is not analysed. The WebXR session owns the camera while it runs, so CameraX
-cannot deliver analysis frames beside it, and frames sent through the MessagePort in 96 KiB chunks
-cannot hold a frame rate. Tracking therefore exists in the native camera only, and AR offers the
-analysis of a photo taken in it. Live detection during AR is a follow-up that needs its own proof.
+ML Kit does not analyse the live AR view. The WebXR session owns the camera while it runs, so
+CameraX cannot deliver analysis frames beside it, and frames sent through the MessagePort in 96 KiB
+chunks cannot hold a frame rate. Object tracking therefore exists in the native camera only, and AR
+offers the analysis of a photo taken in it. Live object detection during AR is a follow-up that
+needs its own proof. What does run on the live AR view is the page's hand tracking (§ 9b): its model
+runs where the camera images already are.
 
 The page never sends pixels to be analysed. `vision.analyze` names a capture the principal owns;
 native code reads that file itself. A browser-only photo (taken without the APK) is not analysed.
@@ -1121,10 +1133,14 @@ labeler's label map into exactly one of four categories, and maps some of them t
   someone in it suggests nothing about them unless the user asked for it; the owner decided that
   the category exists and is the user's to switch on.
 - **A label is a description of the picture, not recognition of anyone.** "Person", "Smile" or
-  "Dog" is the model's general name for something it sees, the same name for everyone. The app
-  includes no face, pose, text or barcode API, keeps no face or body measurement, and never
-  compares one photo with another to say who or which animal is in it. An accepted label is an
-  ordinary tag of the photo and says no more than its words.
+  "Dog" is the model's general name for something it sees, the same name for everyone. An
+  accepted label is an ordinary tag of the photo and says no more than its words.
+- **Face, pose and body APIs are allowed in the app.** The owner decided so: the hands in AR need
+  a body API now (§ 9b), and later features may need more. What stays ruled out is identity: the
+  app never recognises a face or a person, never compares one photo or frame with another to say
+  who or which animal is in it, and keeps a face or body measurement no longer than the frame that
+  needed it, unless the user saves something that holds it. Every new such API is named in this
+  section with what it is used for. The app includes no text or barcode API.
 - **The list is complete.** A test fails when a label of the model's map is in no category or in
   two, when the map changes without the list (a new labeler version is a new APK, § Models), and
   when the list names a catalogue type that no longer exists.
@@ -1265,7 +1281,9 @@ the stream on, the cap goes down and the default stays off, and the record says 
 #### Privacy
 
 - **Inference is local.** CI fails on a dependency outside the allowed ML Kit artifacts above: no
-  `play-services-mlkit-*`, Firebase ML or cloud vision client.
+  `play-services-mlkit-*`, Firebase ML or cloud vision client. The page's models for AR (§ 9b) are
+  files served from the environment's own origin and run in Chrome on the phone; no inference
+  service is called, and no frame or result is sent anywhere.
 - **The app has no network permission.** ML Kit's library ordinarily reports usage and performance
   metrics to Google (never images or results). The APK declares no `INTERNET` permission: the
   viewer's network is Chrome's, and the control surface loads from the app's own asset loader. The
@@ -1285,10 +1303,20 @@ the stream on, the cap goes down and the default stays off, and the record says 
   rest of the ledger.
 - **The server** receives only what the user accepted, as tags and subjects of a photo they save.
 - **People** labels are shown only while their category is on (off by default), and are labels,
-  never identities: no face, pose or body API, no face or body measurement, no comparison between
-  photos (§ What the app does with labels and objects).
-- **Logs and the measure page** carry identifiers, codes, counts and timings, never a label's text
-  or a box.
+  never identities: no recognition of anyone, no comparison between photos (§ What the app does
+  with labels and objects).
+- **Body landmarks** (the hand's 21 points in AR, § 9b) live in the page's memory for one frame:
+  the pinch, the ray and the skeleton are computed from them and they are dropped. They are never
+  written, logged, sent or put into a photo's metadata.
+- **Only in the app.** The viewer and its AR view offer vision and hands only with the app's bound
+  channel; the browser viewer has neither, and asks for no camera for them. The one exception is
+  the measure page (`/?android=measure`), a diagnostic: its hands steps run wherever WebXR grants
+  camera access, bound or not, because a device run must not depend on a key or a sign-in (as its
+  feasibility methods answer an unbound page, § 15 step 2). It is held to every other rule here:
+  frames and landmarks stay in memory, nothing is stored or sent, and its report carries counts and
+  timings only.
+- **Logs and the measure page** carry identifiers, codes, counts and timings, never a label's text,
+  a box or a landmark.
 
 #### Tests
 
@@ -1316,6 +1344,173 @@ remembered for the next camera; outlines follow at least two pieces of furniture
 and keep their identity; tap to focus; a photo with the stream on; both landscapes and portrait;
 suggestions on a native still and on an AR photo, accepted ones saved and found on the server,
 dismissed ones not; each category's toggle hides and shows its suggestions; all of it again in flight mode; and the timed run of the measure page.
+
+### 9b. Hands in AR
+
+In AR the user moves items of the virtual home with a hand. The hand goes in front of the
+camera; a **pinch** grabs the item it points at, at a distance, the item follows the hand while
+the pinch holds, and **opening the hand** releases it. The virtual room is drawn **opaque**, so
+the camera picture is hidden, and the hand is shown as a **skeleton drawn from its landmarks**.
+
+Phones have no hand input in WebXR: Chrome offers the WebXR Hand Input module on Android XR
+headsets, not on phones. So the hand comes from the camera image that WebXR's raw camera access
+gives the page. The owner's S23 run of the measure page with the staging app 0.4.2 (2026-12-03,
+Chrome 156) measured it: 868 of 888 frames in 30 s had a pose and a camera image of 886 × 1920 px,
+the median frame took 31.8 ms (about 30 frames a second), and every readback held a real picture.
+Nothing of this is built into the AR view yet. The measure page measures each step on the S23
+first, and the result decides what is built (§ Requirements and gates).
+
+#### The pipeline
+
+```mermaid
+flowchart LR
+  CAM["WebXR camera image<br/>of the frame"] --> RB["Readback<br/>scaled, owned target"]
+  RB --> LM["Hand landmarks<br/>21 points"]
+  LM --> PI["Pinch<br/>closed or open"]
+  LM --> SK["Skeleton<br/>drawn over the room"]
+  PI --> RAY["Ray from the view<br/>through the pinch"]
+  RAY --> GR["Grab, move<br/>on the floor, release"]
+  DEPTH["Depth sensing<br/>optional"] -.-> SK
+```
+
+1. **Readback.** In the frame's callback, the camera image of the view (`XRWebGLBinding`) is drawn
+   into a render target the page owns, scaled to the model's input, and read with `readPixels`,
+   as the feasibility run already does for its samples (§ 9). The browser's texture is never kept
+   past the callback. One readback is in flight at a time.
+2. **Landmarks.** MediaPipe's Hand Landmarker for the web (`@mediapipe/tasks-vision`, Apache 2.0)
+   finds one hand (the other one holds the phone) and answers 21 points in the image, with a
+   score and the handedness. Its delegate is the GPU (WebGL) or the CPU (WASM), and it runs on
+   every frame or every second frame: the measurement compares the four combinations. Frames are
+   given in video mode with the XR frame's time, so the model tracks the hand from frame to frame.
+3. **Pinch.** The distance from the thumb tip to the index tip, divided by the hand's size (the
+   wrist to the middle finger's base), closes the pinch below one threshold and opens it above a
+   higher one, so a hand at the edge does not flicker. A frame without a hand keeps the state for
+   a short grace and then opens it. The thresholds start as design defaults; the run sets them.
+4. **Ray.** The camera image is aligned with its view, so the point between the thumb tip and the
+   index tip, in the image's fractions, is a point of the view's clip space. Unprojected with the
+   view's projection and placed with its transform, it gives a ray in the session's reference
+   space (`local-floor`).
+5. **Grab, move, release.** When the pinch closes, the ray picks the nearest grabbable item it
+   hits. While the pinch holds, the item slides on the floor: the ray's point on the floor plane,
+   kept at the offset it was grabbed with; an item never leaves the floor, never scales and does
+   not turn. When the pinch opens, the item stays where it is. In Place furniture (§ 8, below) that
+   is a draft of the placement, written only by the explicit Save, with the catalogue's sizes and
+   the existing validation.
+6. **Skeleton.** The 21 points and the bones between them are drawn as thick lines on a canvas in
+   the DOM overlay, over the opaque room, where the camera sees the hand (the camera image fills the
+   view). The pinch's two fingertips are joined in another colour when it is closed, and the ray is
+   drawn in the room from the hand to the item it holds. Depth does not change the drawing in the
+   measurement; whether the skeleton is later drawn into the room at the hand's depth depends on what
+   depth sensing reads.
+
+**The opaque room.** The session is still `immersive-ar`, for its tracking, its hit test and its
+camera images; the renderer clears to an opaque colour and draws the room over the whole view.
+The picture of the real room is hidden, and the camera image is read only for the hand.
+
+**Which AR experience hands join.** The owner chose the look: in AR with hands, the virtual home
+is shown opaque and the hand as a skeleton. Of § 8's two experiences, hands join **Place
+furniture** only, and only once the apartment's alignment is confirmed: the aligned model then
+stands where the real rooms are, so its opaque floor and walls replace the camera picture in the
+same place, and a grab moves a placement of the model. Everything that needs the camera picture
+keeps it and offers no hands: the alignment procedure itself, **Compare apartment** (the
+transparent overlay over the camera), and Place furniture before alignment (preview against the
+real floor). A switch back to the camera picture stays available in Place furniture, and turns the
+hands off. In the measurement the opaque room is a test room at `local-floor`, needing no
+alignment; it measures the look and the hands, not the alignment.
+
+#### Depth sensing
+
+WebXR's depth-sensing module gives ARCore's depth on phones that support it; Google lists the S23
+among them (§ Evidence and limits), which says nothing about its quality on a hand. The
+measurement requests `depth-sensing` as an optional feature, preferring CPU-optimised over
+GPU-optimised use and either data format, and records what was granted, the depth image's size,
+the time it costs per frame, and the depth read at the wrist and at the index tip. A hand held at
+arm's length should read between 0.3 and 0.6 m. ARCore's depth comes partly from the phone's
+motion and is smoothed over time, so a moving hand may vanish into the background behind it; the
+run says whether it does.
+
+Depth has no gate. If it reads the hand, a later step may draw the skeleton into the room at its
+depth and check that the hand is in front of the item it points at. If it does not, nothing in the pipeline
+needs it: the grab is by ray.
+
+#### Where it runs and what it loads
+
+- **In the page, on the phone.** WebXR owns the camera during AR (§ 9), so the hand cannot come
+  from the companion. The page runs the model in Chrome; no frame crosses the channel.
+- **Only in the app.** The AR view offers hands only with the app's bound channel
+  (`data-app-native` `bound`). The browser viewer keeps its features and offers no hands, though
+  its Chrome could run them: the Android app is the enhanced client. The measure page is the
+  diagnostic exception of § 9a's Privacy: it runs its steps wherever WebXR grants camera access,
+  and its report says whether the channel was bound.
+- **Files from our own origin.** The WASM comes from the pinned npm package; the model file
+  (`hand_landmarker.task`) is fetched by the web build at a pinned address and checked against its
+  SHA-256, like the classifier of § 9a, and is never committed. Its licence is checked at its
+  source before it ships. Both are served by the website with a long cache and loaded only when a
+  hands step starts. No CDN and no inference service.
+- **Lazy.** The hands code and MediaPipe's script are a chunk of their own, imported when the
+  step starts, with a budget in `apps/web/bundle-budget.json`; the main chunk and the measure
+  page's chunk do not grow with it. The report records the files' sizes and the first load time.
+- **One at a time.** One inference is in flight; a frame that arrives while one runs is not
+  analysed. The model is closed when the session ends.
+
+#### Requirements and gates
+
+| Requirement              | Measured                                                                                        | Verdict      |
+| ------------------------ | ----------------------------------------------------------------------------------------------- | ------------ |
+| Landmarks from AR images | share of frames with a hand while one is held up; jitter of the points while it is held still   | not measured |
+| Speed                    | readback and inference time, median and p95, per delegate and cadence; AR frame time on and off | not measured |
+| Pinch and release        | pinches detected out of those asked; false pinches while the hand is still                      | not measured |
+| Pick by ray              | grabs that picked the intended cube                                                             | not measured |
+| Move and drop            | drops within 10 cm of the marked spot                                                           | not measured |
+| Depth                    | granted or not, usage, format, size, cost; depth at the wrist and the index tip                 | not measured |
+| Opaque room and skeleton | in the test room: the owner's words, is the skeleton on the hand, does the room stay steady     | not measured |
+| Heat                     | thermal status over a 5-minute session with hands on                                            | not measured |
+| Delivery                 | the files' sizes and the first load time                                                        | not measured |
+| App only                 | the AR view offers hands only with a bound channel                                              | not measured |
+
+The gates are design defaults, which the owner may change:
+
+- AR keeps **24 frames a second or more** with hands on;
+- **9 of 10** pinches are detected, with at most **1** false pinch while the hand is held still;
+- **8 of 10** grabs pick the intended cube and drop it within **10 cm** of its mark;
+- the thermal status stays below `severe` for **5 minutes**.
+
+Hands are built into the AR view only if the combination of delegate and cadence the run picks
+passes all four. The verdicts and the numbers are recorded in this table after the run.
+
+#### The measurement
+
+The measure page gets two steps, each an AR session with the opaque test room:
+
+- **Hands in AR.** At `local-floor`, a floor grid, four walls around the user and three test cubes
+  placed by hit test, each with a marked spot on the floor. The hand skeleton, pinch to grab a
+  cube, move it, release it. The run is scripted on screen: hold the hand still for 5 seconds;
+  pinch and release 10 times; move each cube onto its mark (10 tries in all). A switch chooses
+  the delegate (GPU or CPU) and the cadence (every frame or every second frame), so one sitting
+  compares them.
+- **Depth.** The same session with `depth-sensing` requested, and the depth at the wrist and the
+  index tip shown and recorded.
+
+The report adds, per step and per combination: the files' sizes and load time, readback and
+inference median and p95, the AR frame time with hands on and off, the share of frames with a
+hand, the points' jitter in pixels while still, pinches asked, detected and false, grabs on the
+intended cube, drops within 10 cm, what depth was granted with its size and cost, the depth at
+the wrist and the index tip, and the thermal status over time (asked of the app with
+`device.thermal` when the channel is bound). It records no image, no landmark and no box.
+
+#### Tests
+
+Offline, in CI, without WebGL or a camera:
+
+- the pinch on recorded sequences of points: closing, opening, the band between the two
+  thresholds, a lost hand and its grace;
+- the ray from an image point through a view's projection and transform, against points
+  projected forward; the pick of the nearest item hit; the slide on the floor with its offset;
+- the drop's distance to its mark, and the run's counters (pinches asked and detected, grabs);
+- the report's Markdown, with no landmark or box in it;
+- the build: the model file's pinned SHA-256, and the hands chunk within its budget.
+
+On the S23 (owner): the two steps above, with the Markdown pasted and a few words per step.
 
 ### 10. Upload, deduplication and durable acknowledgement
 
@@ -1687,6 +1882,10 @@ continues with everything that does not depend on it.
    with the overlay that draws a photo by its captured projection,
    the analysis and placement suggestion of an AR photo, and AR Save through receipts, with
    web/API/APK rollback tests.
+8. **Hands in AR** (§ 9b). First the two measure page steps and the owner's run on the S23, then
+   the numbers and a verdict per requirement in § 9b. Only if the gates pass do hands join Place
+   furniture of step 7, opaque and after the apartment alignment (§ 9b, Which AR experience hands
+   join); Compare apartment and the alignment keep the camera picture and have no hands.
 
 Steps 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
 build on what it proves.
