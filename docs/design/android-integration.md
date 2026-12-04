@@ -1142,6 +1142,86 @@ The mapping and the ranking are a module of `outbox`; the outlines are part of t
 surface, which publishes `data-app-vision` (`off`, `starting`, `running`, `paused`, `unavailable`)
 for its tests.
 
+#### Specific names for live objects
+
+The first run on the S23 (release 0.5.0) settled the stream's cost: tracking IDs held, inference took
+6 to 10 ms (median) with the 95th percentile at most 16 ms, two to five objects per frame, and the
+thermal status stayed `none`. It also showed the stream's weakness: almost every outline said
+**Home good**. The bundled detector knows five coarse classes (fashion good, food, home good, place,
+plant), and nearly all furniture is the same one of them.
+
+Which names each source can give, for the indoor catalogue types the home's seed places and the
+words the owner asked for (sofa, table, chair, cabinet, plant, lamp):
+
+| In the home                    | Labeler (bundled, 447 labels) | ImageNet classifier (1000 classes)        |
+| ------------------------------ | ----------------------------- | ----------------------------------------- |
+| chair                          | Chair                         | folding chair, rocking chair (kinds only) |
+| sofa                           | Couch, Loveseat               | studio couch                              |
+| dining table                   | none (Desk only)              | dining table, desk                        |
+| kitchen cabinets, shoe cabinet | Cabinetry, Drawer             | china cabinet, file cabinet, chiffonier   |
+| wardrobe                       | none                          | wardrobe                                  |
+| storage shelf, wall shelf      | Shelf                         | bookcase                                  |
+| fridge-freezer                 | none                          | refrigerator                              |
+| microwave                      | none                          | microwave                                 |
+| washing machine                | none                          | washer                                    |
+| toilet, corner tub, vanity     | Sink only                     | toilet seat, bathtub, tub, washbasin      |
+| radiator                       | none                          | radiator                                  |
+| rug                            | none                          | prayer rug, doormat                       |
+| lamp, downlight                | Lampshade                     | table lamp, lampshade                     |
+| plant, planter                 | Plant, Flowerpot              | pot (a flowerpot), vase                   |
+
+Three ways to better names, judged against that table, the stream's budget and § Privacy:
+
+- **A. The labeler on each object's crop.** No new model or dependency, and the labels are the ones
+  the suggestions already map (§ What the app does with labels and objects). But the labeler has
+  no word for half of the home (table, wardrobe, the appliances, the bathroom, the radiator, the
+  rug), it describes scenes more than things, and a crop of a 640 x 480 analysis frame is small.
+  Its cost is one labeler call per crop.
+- **B. A classifier for the detected objects** (ML Kit's `object-detection-custom`, which classifies
+  each detected and tracked object with a bundled TensorFlow Lite image classifier as a
+  `LocalModel`; the labels come from the model's metadata). An ImageNet classifier names most of
+  the home, and tracking is unchanged. It costs a new dependency, a model of several megabytes in
+  the APK and more CPU per frame; its names are sometimes oddly specific (a dining chair may come
+  out as a "folding chair").
+- **C. Matching the catalogue**: tie an outline to the catalogue types placed in the room the
+  user stands in. It needs the room over the bridge and a visual signal from A or B to match
+  with; it belongs with AR and placement (§ 8), not here.
+
+**Decision: measure A and B side by side on the S23, then choose.** One APK carries both, and the
+camera surface gets a **Names** choice beside the Objects toggle: Coarse (today's five classes),
+Words (A) or Classifier (B). It starts at Coarse and is remembered like Objects. The default
+changes only after the owner's run on fixed scenes (living room, kitchen, bathroom, hall), recorded
+here with its numbers; the losing path is then removed.
+
+- **A in detail.** A tracked object's crop (its box padded by a tenth, at least 64 px a side, from
+  the analysis frame already in memory) is labelled when its tracking ID is first seen and then at
+  most once a second, with at most one labeler call per analysed frame. The outline shows the most
+  confident label of an allowed category at 0.5 or more, otherwise the coarse class.
+- **B in detail.** The classifier is chosen by four checks, each done on the file itself before it
+  ships: its licence at its source allows redistribution in the APK (Apache 2.0 or equally
+  permissive), its metadata carries the labels (CI reads them from the file), it is an 8-bit
+  quantized ImageNet classifier of at most 8 MB, and its SHA-256 is pinned in the build. The
+  allowed dependencies of § Privacy add `com.google.mlkit:object-detection-custom` and nothing
+  else; `release.json` records the APK's size, so its growth is on record. With the custom
+  detector an object's labels come only from that model: the five coarse classes are not computed
+  on the same frame (a second, default detector would double the stream's cost and track with
+  other IDs). So in Classifier mode an object whose best class is below 0.5, or of a category that
+  is off, keeps its outline and shows **no name**.
+- **Both.** Names follow the four suggestion categories: every class of the classifier, like every
+  label of the labeler, is in exactly one of them, and the outlines show only names of categories
+  that are on. The camera surface cannot read the page's storage (it has its own origin), so the
+  page sends the categories that are on with `operations.prepare` (`show`, a list of category
+  names), and an APK without the parameter's capability is prepared as before. In Coarse and Words
+  mode a name outside an allowed category falls back to the coarse class; in Classifier mode it is
+  left out and only the outline stays (B in detail). The run counts an outline without a name as
+  one without a specific name.
+- **What the run records.** The measure page adds, per Names choice: frames analysed, median and
+  95th percentile inference, the share of outlines that showed a specific name rather than a coarse
+  class, and the APK's size. It records no name and no box (§ Privacy).
+- **Unchanged.** Inference stays on the phone in the app's process without a network permission;
+  crops exist in memory for one call and are never written or sent; the thermal and battery-saver
+  rules apply to every Names choice; the default stays Coarse until the run says otherwise.
+
 #### Performance and battery on the S23
 
 Nothing here is measured yet. These are the rules of the implementation; the measure page's
