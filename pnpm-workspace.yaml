@@ -15,3 +15,6 @@ packageExtensions:
     peerDependenciesMeta:
       xatlas-web:
         optional: true
+overrides:
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
+  '@typescript-eslint/typescript-estree>minimatch': 11.0.8
