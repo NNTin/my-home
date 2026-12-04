@@ -1429,9 +1429,10 @@ arm's length should read between 0.3 and 0.6 m. ARCore's depth comes partly from
 motion and is smoothed over time, so a moving hand may vanish into the background behind it; the
 run says whether it does.
 
-Depth has no gate. If it reads the hand, a later step may draw the skeleton into the room at its
-depth and check that the hand is in front of the item it points at. If it does not, nothing in the pipeline
-needs it: the grab is by ray.
+The first run: depth was granted CPU-optimised and cost nothing, but it does not read the hand (§
+The first run). Depth has no gate. If it reads the hand, a later step may draw the skeleton into the
+room at its depth and check that the hand is in front of the item it points at. If it does not,
+nothing in the pipeline needs it: the grab is by ray.
 
 #### Where it runs and what it loads
 
@@ -1455,18 +1456,18 @@ needs it: the grab is by ray.
 
 #### Requirements and gates
 
-| Requirement              | Measured                                                                                        | Verdict      |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | ------------ |
-| Landmarks from AR images | share of frames with a hand while one is held up; jitter of the points while it is held still   | not measured |
-| Speed                    | readback and inference time, median and p95, per delegate and cadence; AR frame time on and off | not measured |
-| Pinch and release        | pinches detected out of those asked; false pinches while the hand is still                      | not measured |
-| Pick by ray              | grabs that picked the intended cube                                                             | not measured |
-| Move and drop            | drops within 10 cm of the marked spot                                                           | not measured |
-| Depth                    | granted or not, usage, format, size, cost; depth at the wrist and the index tip                 | not measured |
-| Opaque room and skeleton | in the test room: the owner's words, is the skeleton on the hand, does the room stay steady     | not measured |
-| Heat                     | thermal status over a 5-minute session with hands on                                            | not measured |
-| Delivery                 | the files' sizes and the first load time                                                        | not measured |
-| App only                 | the AR view offers hands only with a bound channel                                              | not measured |
+| Requirement              | Measured on the S23, 2026-12-04 (GPU, every frame)                                                                                                         | Verdict                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Landmarks from AR images | a hand in 82 % and 90 % of the frames of the two sessions; jitter while still 75.7 and 141.0 px of the camera image                                        | feasible                                                                |
+| Speed                    | AR 28.9 and 29.7 fps; frame 34.6 / 41.2 ms; readback 7.5 / 10.1 ms; inference 20.1 / 23.5 ms (median / p95)                                                | feasible with GPU, every frame; CPU and every second frame not measured |
+| Pinch and release        | 11 of 10 and 10 of 10 detected; no false pinch while still                                                                                                 | feasible                                                                |
+| Pick by ray              | 8 and 9 of 10 tries on the intended cube                                                                                                                   | feasible                                                                |
+| Move and drop            | 4 and 4 of 10 drops within 10 cm of the mark                                                                                                               | **not feasible as built**: precision, below                             |
+| Depth                    | granted, CPU-optimised, `luminance-alpha`, 160 × 90 px, under 0.1 ms a read; median 2.01 m at the wrist and 1.91 m at the index tip, p95 10.75 and 10.06 m | **does not read the hand**, below                                       |
+| Opaque room and skeleton | the owner: pinching the cubes and moving them worked                                                                                                       | feasible                                                                |
+| Heat                     | `light` at the start and at 30 s; sessions of 55 and 58 s, below the gate's 5 minutes                                                                      | not measured                                                            |
+| Delivery                 | model 7.8 MB, WASM 14.7 MB; first load 390 ms                                                                                                              | feasible                                                                |
+| App only                 | nothing to measure until the AR view exists; the run was in the app with a bound channel                                                                   | open, by design                                                         |
 
 The gates are design defaults, which the owner may change:
 
@@ -1476,7 +1477,70 @@ The gates are design defaults, which the owner may change:
 - the thermal status stays below `severe` for **5 minutes**.
 
 Hands are built into the AR view only if the combination of delegate and cadence the run picks
-passes all four. The verdicts and the numbers are recorded in this table after the run.
+passes all four. After the first run two pass (frame rate and pinch), one fails (grab and drop)
+and one is not measured (heat), so hands are not built into the AR view yet (§ The first run).
+
+#### The first run
+
+The owner ran both steps on the S23 on 2026-12-04: staging app 0.7.0, page commit `cc1eef6`,
+Chrome 158, full screen, channel bound. Only the GPU delegate at every frame was run.
+
+| Session     | AR frames (fps) | Frame median / p95 | Readback      | Inference      | Hand in frames | Still: jitter, false pinches | Pinches | Intended cube / within 10 cm | Length |
+| ----------- | --------------- | ------------------ | ------------- | -------------- | -------------- | ---------------------------- | ------- | ---------------------------- | ------ |
+| Hands in AR | 1497 (28.9)     | 34.6 / 41.2 ms     | 7.5 / 10.1 ms | 20.1 / 23.5 ms | 82 %           | 75.7 px, 0                   | 11 / 10 | 8 / 4 of 10                  | 55 s   |
+| Depth       | 1651 (29.7)     | 33.7 / 39.7 ms     | 7.1 / 9.5 ms  | 19.9 / 22.5 ms | 90 %           | 141.0 px, 0                  | 10 / 10 | 9 / 4 of 10                  | 58 s   |
+
+Gates per session: frame rate pass, pinch pass, grab and drop **fail**, heat not measured.
+
+- **What works.** The hand is found in AR camera images, the pinch is reliable, the ray picks the
+  intended cube in 8 and 9 of 10 tries, and the owner could pinch the cubes and move them. The
+  whole analysis costs about 28 ms of a frame (readback and inference), and AR still runs at 29
+  to 30 frames a second, the camera's own rate. The step without hands in the same report took
+  31.8 ms a frame (median, another session), so hands cost about 3 ms of frame time, not frames.
+  But they leave little time in a frame for drawing the real home, which is heavier than the
+  test room.
+- **Why drops miss the mark.** Only 4 of 10 drops landed within 10 cm. Three causes, of which the
+  run measured the first:
+  - **The still hand moves.** Held still for 5 s, the points moved 75.7 px and 141.0 px in the
+    camera image (886 × 1920 px). That is the hand held up in the air, the phone in the other hand
+    and the model's own noise, which the run cannot separate. Through the ray, an image error
+    becomes a floor error many times larger: for a phone about 1.4 m above the floor and a cube
+    2 m ahead the ray meets the floor at about 35°, and an error of 1° in the ray moves the floor
+    point by about 7 cm. With a field of view of roughly 60° over the image's 1920 px, 75 px are
+    about 2.5°, or some 17 cm on the floor: more than the gate's 10 cm.
+  - **The drop moves at the release.** The ray goes through the point between the thumb tip and
+    the index tip, and while the fingers open, before the pinch counts as open, that point
+    shifts. The cube follows it until the last closed frame.
+  - **Nothing shows the user the drop.** The ring shows the mark, not how far the cube is from it.
+- **Depth does not read the hand.** Every read gave a value, at no cost, but the hand at arm's
+  length (0.3 to 0.6 m) read about 2 m (median), the distance of the room behind it, and the
+  95th percentile at about 10 m is beyond the room. ARCore's depth on the S23 comes from motion
+  and is smoothed, so the moving hand is not in it, as § Depth sensing feared. A wrong position
+  of the reads is not ruled out: they use the hand's point in the camera image as the view's
+  normalised point, which the camera image's alignment with the view allows. The next run reads
+  the depth at the image centre too, where the room's distance is known.
+- **Not measured.** The CPU delegate, every second frame, AR with hands off, and heat: both
+  sessions ended after about a minute, and the gate needs 5 minutes.
+
+**Next step: a second measurement, then the decision.** Hands go no further until all four gates
+pass on the S23. Before the second owner run, one web-only change to the measure page:
+
+1. **Steadier drops.** Smooth the pinch point over time (a One Euro filter, which follows a fast
+   move and calms a still hand), and drop the cube where it was just before the fingers began to
+   open, not where it is when the pinch counts as open.
+2. **Measure in centimetres.** Record each drop's distance from its mark and the floor point's
+   jitter while still, both in cm, so the next run shows where the error comes from.
+3. **A cheaper readback.** Read the camera image into a pixel buffer and analyse it one frame
+   later, instead of waiting 7.5 ms for `readPixels`.
+4. **Depth at a known point.** Read the depth at the image centre as well, to tell a hand that
+   depth does not see from reads in the wrong place.
+5. **A guided session.** A clock on screen to 5 minutes for the heat gate, and prompts that walk
+   through GPU and CPU, every and every second frame, and hands off.
+
+The second owner run measures all of it in one sitting of at least 5 minutes. If the gates then
+pass, hands join Place furniture after the alignment (§ 15, step 8). If drops still miss 10 cm
+with a steady ray, the owner decides between a looser gate (the 2D editor places precisely
+anyway) and hands for coarse moves only.
 
 #### The measurement
 
@@ -1883,9 +1947,12 @@ continues with everything that does not depend on it.
    the analysis and placement suggestion of an AR photo, and AR Save through receipts, with
    web/API/APK rollback tests.
 8. **Hands in AR** (§ 9b). First the two measure page steps and the owner's run on the S23, then
-   the numbers and a verdict per requirement in § 9b. Only if the gates pass do hands join Place
-   furniture of step 7, opaque and after the apartment alignment (§ 9b, Which AR experience hands
-   join); Compare apartment and the alignment keep the camera picture and have no hands.
+   the numbers and a verdict per requirement in § 9b. The first run (2026-12-04) passed frame
+   rate and pinch, failed the drop's precision and did not measure heat; a change for steadier
+   drops and a second run come next (§ 9b, The first run). Only if the gates pass do hands join
+   Place furniture of step 7, opaque and after the apartment alignment (§ 9b, Which AR
+   experience hands join); Compare apartment and the alignment keep the camera picture and have
+   no hands.
 
 Steps 3 and 4 do not depend on the device run of 2 and proceed while it is open; 5 to 7
 build on what it proves.
