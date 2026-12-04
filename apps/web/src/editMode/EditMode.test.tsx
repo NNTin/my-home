@@ -115,7 +115,7 @@ describe('edit mode on a desktop', () => {
     expect(screen.getByRole('button', { name: 'Redo' })).toBeDisabled();
     const add = screen.getByRole('button', { name: 'Add furniture' });
     fireEvent.click(add);
-    const picker = screen.getByRole('region', { name: 'Add furniture' });
+    const picker = await screen.findByRole('region', { name: 'Add furniture' });
     expect(within(picker).getByRole('group', { name: 'Bed room' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(picker).not.toBeInTheDocument();
