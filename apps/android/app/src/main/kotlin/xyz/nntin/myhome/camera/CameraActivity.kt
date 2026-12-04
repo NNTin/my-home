@@ -26,6 +26,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.SessionConfig
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -378,7 +379,7 @@ class CameraActivity :
                     imageCapture = capture
                     this.provider = provider
                     this.analysis = analysis
-                    stream = bound.isUseCasesCombinationSupported(view, capture, analysis)
+                    stream = bound.cameraInfo.isSessionConfigSupported(SessionConfig(view, capture, analysis))
                     follow(capture)
                     started.ready(bound)
                 } catch (_: IllegalArgumentException) {
