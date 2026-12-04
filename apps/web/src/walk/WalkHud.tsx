@@ -607,7 +607,7 @@ export function WalkHud({
             api={api}
             onNudge={onNudge}
             onLook={walk.lookBy}
-            getSensors={() => capture!.sensors}
+            getSensors={() => capture.sensors}
             request={request}
             onSaved={() => {
               choose(undefined);

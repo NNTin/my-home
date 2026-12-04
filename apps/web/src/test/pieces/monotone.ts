@@ -1,6 +1,6 @@
 import { defaultParams, isPlacedKind, type CatalogType } from '@my-home/shared';
 import { previewContext } from '../../catalog-page/preview';
-import type { PieceContext, PieceModule } from '../../catalog/types';
+import type { PieceModule } from '../../catalog/types';
 import { HOLE, seededCase, seedOf, type PieceCase } from './cases';
 import { around, AXIS_NAMES, boundsOf } from './extent';
 import { TOLERANCE, type Finding } from './properties';
@@ -44,7 +44,7 @@ function sizesOf(type: CatalogType): Size[] {
     name: `the hole's ${key}`,
     range: HOLE[key],
     axes: [axis],
-    at: (base, value) => ({ ...base, ctx: { ...base.ctx, [key]: value } as PieceContext }),
+    at: (base, value) => ({ ...base, ctx: { ...base.ctx, [key]: value } }),
   });
   if (type.placement === 'roof') return [hole('width', 0), hole('height', 2)];
   if (type.placement === 'fence') return [hole('width', 0), hole('height', 1)];

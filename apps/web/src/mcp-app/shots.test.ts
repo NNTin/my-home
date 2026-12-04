@@ -60,7 +60,7 @@ describe('where the camera stands for a capture', () => {
     );
     const [cx, , cz] = apartment.camera.target;
     const bearing = (shot: (typeof shots)[number]) =>
-      Math.atan2(shot.camera.position[2] - cz!, shot.camera.position[0] - cx!);
+      Math.atan2(shot.camera.position[2] - cz, shot.camera.position[0] - cx);
     for (let i = 1; i < 4; i++) {
       const turned = ((bearing(shots[i]!) - bearing(shots[i - 1]!)) / Math.PI) * 180;
       expect(((turned % 360) + 360) % 360).toBeCloseTo(90, 3);

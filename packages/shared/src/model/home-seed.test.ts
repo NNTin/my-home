@@ -222,9 +222,9 @@ describe('mounting and elevation in the seed', () => {
     expect(issues(light)).toEqual([
       'A piece under the ceiling has no elevation: it hangs at the ceiling',
     ]);
-    expect(
-      issues({ ...light, mounting: undefined, elevation: undefined } as SeedPlacement),
-    ).toEqual(['A downlight cannot be mounted on the floor']);
+    expect(issues({ ...light, mounting: undefined, elevation: undefined })).toEqual([
+      'A downlight cannot be mounted on the floor',
+    ]);
     expect(
       HomeSeed.safeParse({ ...emptySeed(home.id), placements: [{ ...cabinet, elevation: -1 }] })
         .success,

@@ -267,7 +267,7 @@ function curtainParts(
       'curtain',
     );
   };
-  const leftEnd = (s > 0 ? 1 : -1) as 1 | -1;
+  const leftEnd = s > 0 ? 1 : -1;
   if (o.curtain === 'both') parts.push(panel(1, span / 2), panel(-1, span / 2));
   else parts.push(panel(o.curtain === 'left' ? leftEnd : (-leftEnd as 1 | -1), span));
   return parts;

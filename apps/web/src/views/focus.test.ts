@@ -191,7 +191,7 @@ describe('windows and doors at the cut', () => {
         [0.5, 0.5],
         [-0.5, 0.5],
       ],
-    } as Part;
+    };
     const [cut] = clipParts([profile], 1.25);
     expect(cut).toMatchObject({
       profile: [
@@ -201,7 +201,7 @@ describe('windows and doors at the cut', () => {
         [-0.5, 0.25],
       ],
     });
-    const knob: Part = { ...box([0, 1, 0], [0.1, 0.1, 0.1]), shape: 'lathe', profile: [] } as Part;
+    const knob: Part = { ...box([0, 1, 0], [0.1, 0.1, 0.1]), shape: 'lathe', profile: [] };
     expect(clipParts([knob], 1.01)).toEqual([knob]);
     expect(clipParts([knob], 0.99)).toEqual([]);
     const tilted = box([0, 1, 0], [0.1, 0.6, 0.1], { rotationX: 0.4 });

@@ -88,7 +88,7 @@ function Where() {
   const route = useRoute();
   return <p data-testid="where">{JSON.stringify(route)}</p>;
 }
-const where = () => JSON.parse(screen.getByTestId('where').textContent!) as Route;
+const where = () => JSON.parse(screen.getByTestId('where').textContent) as Route;
 
 describe('navigation', () => {
   it('navigate pushes or replaces history entries and updates useRoute', () => {

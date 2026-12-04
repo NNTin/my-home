@@ -47,3 +47,15 @@ export const ESCAPES_BLOCKS = [
     rules: { 'escapes/exception': 'error' },
   },
 ];
+
+export const TYPE_AWARE_RULES = [
+  '@typescript-eslint/no-floating-promises',
+  '@typescript-eslint/no-misused-promises',
+  '@typescript-eslint/no-unsafe-assignment',
+  '@typescript-eslint/no-unsafe-member-access',
+  '@typescript-eslint/no-unsafe-call',
+  '@typescript-eslint/no-unsafe-return',
+  '@typescript-eslint/no-unsafe-argument',
+  '@typescript-eslint/no-unnecessary-type-assertion',
+  '@typescript-eslint/switch-exhaustiveness-check',
+];

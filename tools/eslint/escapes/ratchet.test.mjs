@@ -53,6 +53,24 @@ describe('the growth of the suppressions between two commits', () => {
 });
 
 describe('the shape of the suppressions', () => {
+  it('never holds a promise rule in the type-aware baseline: those were errors without exceptions before', () => {
+    const found = shape(
+      'eslint-suppressions.types.json',
+      {
+        'a.ts': entry({
+          '@typescript-eslint/no-floating-promises': 1,
+          '@typescript-eslint/no-unsafe-call': 1,
+        }),
+      },
+      () => true,
+    );
+    assert.equal(found.length, 1);
+    assert.match(
+      found[0],
+      /suppresses @typescript-eslint\/no-floating-promises, which is not a ratcheted rule/,
+    );
+  });
+
   it('fails a rule that is not ratcheted and a file that is gone', () => {
     const found = shape(
       's.json',

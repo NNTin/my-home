@@ -164,7 +164,7 @@ describe('a versioned write', () => {
     expect(Conflict.parse(answers.find((r) => r.statusCode === 409)!.json()).kind).toBe('conflict');
     const [row] = await stored();
     expect(row!.version).toBe(3);
-    expect(row!.params).toEqual(answers[0]!.statusCode === 200 ? { sashes: 2 } : { sashes: 1 });
+    expect(row!.params).toEqual(answers[0].statusCode === 200 ? { sashes: 2 } : { sashes: 1 });
     const rows = await ctx.database.db.select().from(history).where(eq(history.useId, use));
     expect(rows).toHaveLength(3);
   });
@@ -215,7 +215,7 @@ describe('a versioned write', () => {
       expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
       const now = await read(bed.id);
       expect(now.version).toBe(2);
-      expect(now.removedAt === null).toBe(answers[0]!.statusCode === 200);
+      expect(now.removedAt === null).toBe(answers[0].statusCode === 200);
       expect(await entries(bed.id)).toHaveLength(2);
     });
 
@@ -230,7 +230,7 @@ describe('a versioned write', () => {
       expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
       const now = await read(bed.id);
       expect(now.version).toBe(3);
-      expect(now.params).toEqual(answers[0]!.statusCode === 200 ? {} : { width: 2 });
+      expect(now.params).toEqual(answers[0].statusCode === 200 ? {} : { width: 2 });
       expect(await entries(bed.id)).toHaveLength(3);
     });
 

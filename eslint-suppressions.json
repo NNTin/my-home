@@ -80,9 +80,6 @@
     }
   },
   "apps/api/src/mcp/registry.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 3
     }
@@ -276,7 +273,7 @@
   },
   "apps/api/test/versioned-write.test.ts": {
     "escapes/no-non-null": {
-      "count": 18
+      "count": 15
     }
   },
   "apps/web/camera-surface-plugin.test.ts": {
@@ -564,9 +561,6 @@
     }
   },
   "apps/web/src/builder/wallFaces.test.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 35
     }
@@ -889,9 +883,6 @@
     }
   },
   "apps/web/src/mcp-app/ViewerApp.test.tsx": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 28
     }
@@ -937,7 +928,7 @@
   },
   "apps/web/src/mcp-app/shots.test.ts": {
     "escapes/no-non-null": {
-      "count": 27
+      "count": 25
     }
   },
   "apps/web/src/mcp-app/shots.ts": {
@@ -1035,7 +1026,7 @@
   },
   "apps/web/src/piece-page/History.test.tsx": {
     "escapes/no-non-null": {
-      "count": 4
+      "count": 3
     }
   },
   "apps/web/src/piece-page/History.tsx": {
@@ -1075,7 +1066,7 @@
   },
   "apps/web/src/piece-page/Playground.test.tsx": {
     "escapes/no-non-null": {
-      "count": 8
+      "count": 7
     }
   },
   "apps/web/src/piece-page/Playground.tsx": {
@@ -1208,9 +1199,6 @@
     }
   },
   "apps/web/src/render-mode/traceScene.test.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 7
     }
@@ -1234,11 +1222,6 @@
   "apps/web/src/render-mode/tracer.ts": {
     "escapes/no-non-null": {
       "count": 2
-    }
-  },
-  "apps/web/src/routing/routing.test.tsx": {
-    "escapes/no-non-null": {
-      "count": 1
     }
   },
   "apps/web/src/save/drafts.test.ts": {
@@ -1297,9 +1280,6 @@
     }
   },
   "apps/web/src/test/fakeApi.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 40
     }
@@ -1331,9 +1311,6 @@
     }
   },
   "apps/web/src/test/pieces/monotone.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 6
     }
@@ -1390,7 +1367,7 @@
   },
   "apps/web/src/views/focus.test.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 1
     },
     "escapes/no-non-null": {
       "count": 12
@@ -1439,7 +1416,7 @@
   },
   "apps/web/src/walk/WalkHud.tsx": {
     "escapes/no-non-null": {
-      "count": 2
+      "count": 1
     }
   },
   "apps/web/src/walk/calibration.test.ts": {
@@ -1512,7 +1489,7 @@
   },
   "packages/shared/src/catalog/effective.ts": {
     "escapes/no-double-cast": {
-      "count": 2
+      "count": 1
     },
     "escapes/no-non-null": {
       "count": 1
@@ -1575,9 +1552,6 @@
     }
   },
   "packages/shared/src/model/home-seed.test.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 5
     }

@@ -29,7 +29,7 @@ const slide = (slider: HTMLElement, value: string) =>
     fireEvent.input(slider);
   });
 
-const overrides = () => JSON.parse(screen.getByTestId('overrides').textContent!) as ParamValues;
+const overrides = () => JSON.parse(screen.getByTestId('overrides').textContent) as ParamValues;
 const playground = () => within(screen.getByRole('region', { name: 'Playground' }));
 const design = () =>
   within(screen.getByRole('region', { name: 'Design (changed only by a pull request)' }));

@@ -36,7 +36,7 @@ async function shown(
     displayMode: 'inline',
     availableDisplayModes: ['inline', 'fullscreen'],
   },
-  answer: ToolResult = { structuredContent: scene as unknown as Record<string, unknown> },
+  answer: ToolResult = { structuredContent: scene },
 ) {
   let handlers: BridgeHandlers = {};
   const bridge: Bridge = {

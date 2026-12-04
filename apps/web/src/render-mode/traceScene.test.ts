@@ -128,7 +128,7 @@ describe('the scene render mode traces', () => {
     expect((suns[0] as DirectionalLight).intensity).toBe(traced.rig.sun.intensity);
     expect(lamps.length).toBeGreaterThan(0);
     expect(built.lamps).toBe(lamps.length);
-    for (const lamp of lamps as PointLight[]) {
+    for (const lamp of lamps) {
       expect(lamp.decay).toBe(2);
       expect(lamp.distance).toBeGreaterThan(0);
       const drawn = [65, STRIP_LIGHT.intensity].map((i) => i * traced.rig.lamps.intensity);
@@ -190,7 +190,7 @@ describe('the scene render mode traces', () => {
         x: frame.center[0],
         y: frame.center[1],
         z: frame.center[2],
-      } as never),
+      }),
     ).toBeCloseTo(0.1, 5);
   });
 });

@@ -148,7 +148,7 @@ function planeAxes([nx, ny, nz]: Vec3): { u: Vec3; v: Vec3 } {
   return { u, v };
 }
 
-const area = (points: readonly Vector2[]) => ShapeUtils.area(points as Vector2[]);
+const area = (points: readonly Vector2[]) => ShapeUtils.area(points);
 
 function inside(point: Vector2, outline: readonly Vector2[]): boolean {
   let within = false;

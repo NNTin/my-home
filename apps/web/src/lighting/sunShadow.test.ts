@@ -6,7 +6,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   Vector3,
-  type OrthographicCamera,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { targetSamples, usesFxaa } from '../scene/output';
@@ -47,7 +46,7 @@ describe('fitShadowCamera', () => {
     const light = sun();
     const bounds = new Box3(new Vector3(-5, -1, -8), new Vector3(12, 6, 3));
     expect(fitShadowCamera(light, bounds)).toBe(true);
-    const camera = light.shadow.camera as OrthographicCamera;
+    const camera = light.shadow.camera;
     camera.position.copy(light.position);
     camera.lookAt(light.target.position);
     camera.updateMatrixWorld();
@@ -65,15 +64,15 @@ describe('fitShadowCamera', () => {
   it('keeps the depth bias at the same distance in metres', () => {
     const light = sun();
     fitShadowCamera(light, new Box3(new Vector3(-5, -1, -8), new Vector3(12, 6, 3)));
-    const camera = light.shadow.camera as OrthographicCamera;
+    const camera = light.shadow.camera;
     expect(light.shadow.bias * (camera.far - camera.near)).toBeCloseTo(-0.0495, 6);
   });
 
   it('leaves the camera alone when there is nothing to fit', () => {
     const light = sun();
-    const before = (light.shadow.camera as OrthographicCamera).left;
+    const before = light.shadow.camera.left;
     expect(fitShadowCamera(light, new Box3())).toBe(false);
-    expect((light.shadow.camera as OrthographicCamera).left).toBe(before);
+    expect(light.shadow.camera.left).toBe(before);
   });
 });
 

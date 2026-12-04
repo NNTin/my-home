@@ -16,7 +16,7 @@ interface EntryState {
 
 const entryState = (): EntryState => {
   const state: unknown = window.history.state;
-  return state !== null && typeof state === 'object' ? (state as EntryState) : {};
+  return state !== null && typeof state === 'object' ? state : {};
 };
 
 export function navigate(to: string, { replace = false }: { replace?: boolean } = {}): void {

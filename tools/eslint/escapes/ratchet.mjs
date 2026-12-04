@@ -2,9 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RATCHETED_RULES } from './index.mjs';
+import { RATCHETED_RULES, TYPE_AWARE_RULES } from './index.mjs';
 
-export const FILES = ['eslint-suppressions.json', 'eslint-suppressions.types.json'];
+export const FILES = {
+  'eslint-suppressions.json': RATCHETED_RULES,
+  'eslint-suppressions.types.json': TYPE_AWARE_RULES.filter((rule) => !/-promises$/.test(rule)),
+};
 
 const ALTERNATIVES =
   'Fix the new report instead: a type guard, a zod parse at the boundary, the typed wrapper module of ' +
@@ -17,7 +20,7 @@ const totals = (suppressions) => {
   return sums;
 };
 
-export const shape = (name, suppressions, exists) => {
+export const shape = (name, suppressions, exists, allowed = FILES[name] ?? RATCHETED_RULES) => {
   const found = [];
   for (const [file, rules] of Object.entries(suppressions)) {
     if (!exists(file))
@@ -25,10 +28,10 @@ export const shape = (name, suppressions, exists) => {
         `${name}: ${file} no longer exists. Run the lint command with --prune-suppressions.`,
       );
     for (const rule of Object.keys(rules))
-      if (!RATCHETED_RULES.includes(rule))
+      if (!allowed.includes(rule))
         found.push(
           `${name}: ${file} suppresses ${rule}, which is not a ratcheted rule ` +
-            `(${RATCHETED_RULES.join(', ')}). Fix what it reports and remove the entry.`,
+            `in ${name} (${allowed.join(', ')}). Fix what it reports and remove the entry.`,
         );
   }
   return found;
@@ -72,7 +75,7 @@ export const main = (
   const repo = git(cwd, ['rev-parse', '--show-toplevel']).trim();
   const found = [];
   const forked = argv[0] === '--diff' ? git(repo, ['merge-base', argv[1], argv[2]]).trim() : null;
-  for (const name of FILES) {
+  for (const name of Object.keys(FILES)) {
     const file = path.join(repo, name);
     if (!existsSync(file)) {
       found.push(`${name} is missing: the lint command reads it.`);
