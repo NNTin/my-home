@@ -998,6 +998,18 @@ The risks stay as written in option 2: in a symmetric or sparse room a wrong pos
 the tolerant match places the model where it fits best, not where a wrong wall is. The margin
 and the "I am here" taps are what tell.
 
+**The second run (2026-12-04), with the tolerant match.** Four sessions on the S23, AR again
+smooth (about 32 ms a frame), depth granted smooth even where raw was asked. The tolerant match
+reached 50 to 59 % (strict 13 to 23 %), but its margin over the next distinct pose was 1 to 8 %,
+and the best poses scattered from 18 cm to 2.3 m and from 10° to 33° away from the start. One
+session fixed (56 %, margin 8 %, moving the start by 91 cm and 17°) and then rejected all three
+checks as outside their window. The report cannot say whether the depth points, the start or the
+model are at fault. **Next: record a session and replay it offline**
+([locate-recording.md](locate-recording.md)): the measure page records the camera picture and
+every frame's data as a download on the phone, the owner copies the file to the agents' machine,
+and a replay harness runs the matcher on it with other parameters until it separates the right
+pose.
+
 #### The AR view: walking and placing
 
 AR starts from walk mode and, once located, is one view with two uses:
