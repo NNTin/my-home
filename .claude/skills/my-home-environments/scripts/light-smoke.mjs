@@ -20,7 +20,7 @@ import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { figure, figureCondition, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
+import { figure, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
@@ -36,6 +36,46 @@ const PUSH = 8;
 const GENTLE_PUSH = 6;
 const ARRIVED = 0.1;
 const SESSION_KEY = 'my-home.walk.session';
+const STRIDE_KEY = '__lightSmokeStride';
+
+function armStride([key, x, z, far, quietMs]) {
+  const state = { done: false, pressed: false, at: undefined, since: 0 };
+  globalThis[key]?.stop?.();
+  globalThis[key] = state;
+  const pad = document.querySelector('.joystick');
+  const pressed = () => {
+    state.pressed = true;
+    state.since = performance.now();
+  };
+  pad?.addEventListener('pointerdown', pressed, { once: true });
+  let frame = 0;
+  state.stop = () => {
+    window.cancelAnimationFrame(frame);
+    pad?.removeEventListener('pointerdown', pressed);
+  };
+  const step = () => {
+    const hud = document.querySelector('[data-testid=walk-hud]');
+    const now = performance.now();
+    if (hud) {
+      const at = [Number(hud.dataset.x), Number(hud.dataset.z)];
+      if (state.at === undefined || state.at[0] !== at[0] || state.at[1] !== at[1]) {
+        state.at = at;
+        if (state.pressed) state.since = now;
+      }
+      const walked = Math.hypot(at[0] - x, at[1] - z) >= far;
+      const quiet = state.pressed && now - state.since >= quietMs;
+      if (walked || quiet) {
+        state.done = true;
+        pad?.dispatchEvent(
+          new window.PointerEvent('pointercancel', { pointerId: 1, bubbles: true }),
+        );
+        return;
+      }
+    }
+    frame = window.requestAnimationFrame(step);
+  };
+  frame = window.requestAnimationFrame(step);
+}
 const DEVICES = {
   phone: {
     context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
@@ -189,28 +229,12 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
     const stride = async (push, last) => {
       const far =
         short && Math.abs(pastDoor(route, [last.x, last.z])) < NEAR_DOOR ? SHORT_STRIDE : STRIDE;
+      await page.evaluate(armStride, [STRIDE_KEY, last.x, last.z, far, QUIET_MS]);
       await holding(
         page,
         'the pad',
         `the figure to walk ${far} m or to stand against something`,
-        figureCondition(
-          (f, [x, z, far, quietMs], state) => {
-            const now = performance.now();
-            if (state.at === undefined || state.at[0] !== f.x || state.at[1] !== f.z) {
-              state.at = [f.x, f.z];
-              state.since = now;
-            }
-            const done = Math.hypot(f.x - x, f.z - z) >= far || now - state.since >= quietMs;
-            if (done)
-              document
-                .querySelector('.joystick')
-                ?.dispatchEvent(
-                  new window.PointerEvent('pointercancel', { pointerId: 1, bubbles: true }),
-                );
-            return done;
-          },
-          [last.x, last.z, far, QUIET_MS],
-        ),
+        `globalThis[${JSON.stringify(STRIDE_KEY)}]?.done === true`,
         undefined,
         {
           timeout: TIMEOUT.SETTLE,

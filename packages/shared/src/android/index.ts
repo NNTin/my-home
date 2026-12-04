@@ -436,4 +436,49 @@ export const SURFACE_METHODS = [
   'camera.zoom',
   'camera.torch',
   'camera.close',
+  'vision.stream.start',
+  'vision.stream.stop',
 ] as const;
+
+export const SurfaceCapabilities = z.strictObject({
+  zoom: z.boolean(),
+  torch: z.boolean(),
+  stream: z.literal(true).optional(),
+  objects: z.boolean().optional(),
+});
+export type SurfaceCapabilities = z.infer<typeof SurfaceCapabilities>;
+
+export const MAX_VISION_AGE_MS = 500;
+const Fraction = z.number().finite().min(0).max(1);
+
+export const VisionLabel = z.strictObject({
+  index: z.number().int().min(0).max(100_000),
+  text: z.string().min(1).max(64),
+  confidence: Fraction,
+});
+export type VisionLabel = z.infer<typeof VisionLabel>;
+
+export const VisionStreamObject = z.strictObject({
+  trackingId: z.number().int().nullable(),
+  box: z
+    .tuple([Fraction, Fraction, Fraction, Fraction])
+    .refine(([left, top, right, bottom]) => right > left && bottom > top, {
+      message: 'A box has an area',
+    }),
+  labels: z.array(VisionLabel).max(3),
+});
+export type VisionStreamObject = z.infer<typeof VisionStreamObject>;
+
+export const VisionFrameEvent = z.strictObject({
+  operationId: Uuid,
+  sequence: z.number().int().min(1),
+  ageMs: z.number().int().min(0).max(MAX_VISION_AGE_MS),
+  objects: z.array(VisionStreamObject).max(5),
+});
+export type VisionFrameEvent = z.infer<typeof VisionFrameEvent>;
+
+export const VisionStateEvent = z.strictObject({
+  state: z.enum(['running', 'paused', 'off']),
+  reason: z.literal('thermal').nullable(),
+});
+export type VisionStateEvent = z.infer<typeof VisionStateEvent>;

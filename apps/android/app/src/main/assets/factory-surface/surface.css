@@ -10,6 +10,32 @@ body {
   overflow: hidden;
   touch-action: manipulation;
 }
+#outlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid var(--sk-card, #fff);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px var(--sk-ink),
+    inset 0 0 0 2px var(--sk-ink);
+}
+.outline > span {
+  position: absolute;
+  left: -3px;
+  bottom: 100%;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border: var(--sk-bw) solid var(--sk-ink);
+  border-radius: var(--sk-r, 15px);
+  background: var(--sk-card);
+  font-size: 13px;
+  white-space: nowrap;
+}
 #status {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));

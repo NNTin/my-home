@@ -3,9 +3,11 @@ package xyz.nntin.myhome.camera
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Size
 import android.view.OrientationEventListener
@@ -24,6 +26,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
+import androidx.camera.core.SessionConfig
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -39,6 +42,7 @@ import xyz.nntin.myhome.Services
 import xyz.nntin.myhome.bridge.AppHost
 import xyz.nntin.myhome.bridge.Bridge
 import xyz.nntin.myhome.bridge.BridgeFailure
+import xyz.nntin.myhome.bridge.Rules
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ExecutorService
@@ -51,7 +55,17 @@ class CameraActivity :
     private lateinit var preview: PreviewView
     private lateinit var surface: WebView
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
-    private val meter = VisionMeter()
+    private val meter = VisionMeter { frame -> runOnUiThread { shown(frame) } }
+    private lateinit var prefs: DevicePreferences
+    private var provider: ProcessCameraProvider? = null
+    private var analysis: ImageAnalysis? = null
+    private var frames: VisionFrames? = null
+    private var protocol: SurfaceProtocol? = null
+    private var stream = false
+    private var streaming = false
+    private var saver = false
+    private var listening = false
+    private val heat = PowerManager.OnThermalStatusChangedListener { status -> heated(Rules.thermalName(status)) }
     private var operationId: String? = null
     private var principal: String? = null
     private var camera: Camera? = null
@@ -78,9 +92,18 @@ class CameraActivity :
             operationId = consumed?.first
             principal = consumed?.second
         }
-        if (operationId == null) {
+        val id = operationId
+        if (id == null) {
             finish()
             return
+        }
+        frames = VisionFrames(id)
+        prefs = DevicePreferences(this)
+        val power = getSystemService(PowerManager::class.java)
+        saver = power?.isPowerSaveMode == true
+        if (power != null) {
+            power.addThermalStatusListener(mainExecutor, heat)
+            listening = true
         }
         thermalBefore = AppHost.thermalNow(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -102,6 +125,8 @@ class CameraActivity :
     override fun onDestroy() {
         super.onDestroy()
         turning?.disable()
+        if (listening) getSystemService(PowerManager::class.java)?.removeThermalStatusListener(heat)
+        listening = false
         if (isFinishing) {
             val id = operationId
             if (id != null && !settled) services.ledger.cancel(id)
@@ -112,8 +137,89 @@ class CameraActivity :
 
     override fun capabilities(done: (JSONObject?, BridgeFailure?) -> Unit) {
         started.whenKnown { bound, failure ->
-            done(bound?.let { JSONObject().put("zoom", true).put("torch", it.cameraInfo.hasFlashUnit()) }, failure)
+            done(bound?.let(::capabilitiesOf), failure)
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val rotation = preview.display?.rotation ?: return
+        analysis?.targetRotation = rotation
+    }
+
+    override fun streamStart(done: (BridgeFailure?) -> Unit) {
+        val use = analysis
+        val owner = provider
+        if (!stream || use == null || owner == null) {
+            done(BridgeFailure("unsupported", "this camera has no stream"))
+            return
+        }
+        val interval = StreamPolicy.intervalMs(AppHost.thermalNow(this))
+        if (interval == null) {
+            done(BridgeFailure("busy", "the phone is too warm for the stream"))
+            return
+        }
+        if (!streaming) {
+            preview.display?.let { use.targetRotation = it.rotation }
+            try {
+                owner.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, use)
+            } catch (_: IllegalArgumentException) {
+                done(BridgeFailure("unsupported", "the camera refused the stream"))
+                return
+            } catch (_: IllegalStateException) {
+                done(BridgeFailure("camera-unavailable", "the camera is closing"))
+                return
+            }
+            streaming = true
+        }
+        meter.limit(interval)
+        meter.resume()
+        prefs.objects = true
+        done(null)
+        announce("running", null)
+    }
+
+    override fun streamStop() {
+        halt()
+        prefs.objects = false
+        announce("off", null)
+    }
+
+    private fun capabilitiesOf(bound: Camera): JSONObject {
+        val has = JSONObject().put("zoom", true).put("torch", bound.cameraInfo.hasFlashUnit())
+        if (stream) has.put("stream", true).put("objects", prefs.objects && !saver)
+        return has
+    }
+
+    private fun halt() {
+        val use = analysis
+        if (streaming && use != null) provider?.unbind(use)
+        streaming = false
+    }
+
+    private fun heated(thermal: String) {
+        if (!streaming) return
+        val interval = StreamPolicy.intervalMs(thermal)
+        if (interval != null) {
+            meter.limit(interval)
+            return
+        }
+        halt()
+        announce("off", "thermal")
+    }
+
+    private fun shown(frame: SeenFrame) {
+        if (!streaming) return
+        val event = frames?.event(frame, preview.width, preview.height, SystemClock.elapsedRealtime()) ?: return
+        protocol?.event("vision.frame", event)
+    }
+
+    private fun announce(
+        state: String,
+        reason: String?,
+    ) {
+        val data = JSONObject().put("state", state).put("reason", reason ?: JSONObject.NULL)
+        protocol?.event("vision.state", data)
     }
 
     override fun capture(done: (BridgeFailure?) -> Unit) {
@@ -131,6 +237,14 @@ class CameraActivity :
                 return
             }
         meter.pause()
+        if (streaming) announce("paused", null)
+        val told: (BridgeFailure?) -> Unit = { failure ->
+            if (failure != null && streaming) {
+                meter.resume()
+                announce("running", null)
+            }
+            done(failure)
+        }
         val startedMs = SystemClock.elapsedRealtime()
         capture.takePicture(
             ImageCapture.OutputFileOptions.Builder(target).build(),
@@ -138,11 +252,11 @@ class CameraActivity :
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                     val captureMs = SystemClock.elapsedRealtime() - startedMs
-                    worker.execute { persist(id, target, captureMs, done) }
+                    worker.execute { persist(id, target, captureMs, told) }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
-                    abandoned(id, "camera-unavailable", done)
+                    abandoned(id, "camera-unavailable", told)
                 }
             },
         )
@@ -224,6 +338,7 @@ class CameraActivity :
         val ports = WebViewCompat.createWebMessageChannel(surface)
         val mine = ports[0]
         val protocol = SurfaceProtocol(this) { text -> runOnUiThread { mine.postMessage(WebMessageCompat(text)) } }
+        this.protocol = protocol
         mine.setWebMessageCallback(
             object : WebMessagePortCompat.WebMessageCallbackCompat() {
                 override fun onMessage(
@@ -259,9 +374,12 @@ class CameraActivity :
                 try {
                     provider.unbindAll()
                     val back = CameraSelector.DEFAULT_BACK_CAMERA
-                    val bound = provider.bindToLifecycle(this, back, view, capture, analysis)
+                    val bound = provider.bindToLifecycle(this, back, view, capture)
                     camera = bound
                     imageCapture = capture
+                    this.provider = provider
+                    this.analysis = analysis
+                    stream = bound.cameraInfo.isSessionConfigSupported(SessionConfig(view, capture, analysis))
                     follow(capture)
                     started.ready(bound)
                 } catch (_: IllegalArgumentException) {

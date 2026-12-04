@@ -1,0 +1,33 @@
+{
+  "input": {
+    "operationId": "3f2b8c1e-5d4a-4c6b-9e7f-0a1b2c3d4e5f",
+    "imageWidth": 480,
+    "imageHeight": 640,
+    "viewWidth": 1080,
+    "viewHeight": 2340,
+    "ageMs": 40,
+    "objects": [
+      {
+        "trackingId": 7,
+        "box": [100, 200, 300, 400],
+        "labels": [
+          { "index": 2, "text": "Home good", "confidence": 0.8123 },
+          { "index": 4, "text": "Plant", "confidence": "NaN" }
+        ]
+      },
+      { "trackingId": 8, "box": [0, 0, 50, 50], "labels": [] }
+    ]
+  },
+  "frame": {
+    "operationId": "3f2b8c1e-5d4a-4c6b-9e7f-0a1b2c3d4e5f",
+    "sequence": 1,
+    "ageMs": 40,
+    "objects": [
+      {
+        "trackingId": 7,
+        "box": [0.026, 0.3125, 0.7031, 0.625],
+        "labels": [{ "index": 2, "text": "Home good", "confidence": 0.812 }]
+      }
+    ]
+  }
+}

@@ -13,6 +13,10 @@ interface CameraControls {
 
     fun torch(on: Boolean)
 
+    fun streamStart(done: (BridgeFailure?) -> Unit)
+
+    fun streamStop()
+
     fun close()
 }
 
@@ -50,6 +54,8 @@ class SurfaceProtocol(
             "camera.zoom" -> accept(id, zoomed(params))
             "camera.torch" -> accept(id, lit(params))
             "camera.close" -> accept(id, exactly(params).let { closed() })
+            "vision.stream.start" -> exactly(params).let { camera.streamStart { failure -> finished(id, failure) } }
+            "vision.stream.stop" -> accept(id, exactly(params).let { stopped() })
             else -> throw BridgeFailure("unsupported", "this camera has no such method")
         }
     }
@@ -83,6 +89,19 @@ class SurfaceProtocol(
         exactly(params, "on")
         val on = params.opt("on") as? Boolean ?: invalid("on is true or false")
         camera.torch(on)
+        return JSONObject()
+    }
+
+    fun event(
+        name: String,
+        data: JSONObject,
+    ) {
+        val message = JSONObject().put("surface", PROTOCOL).put("event", name)
+        reply(message.put("data", data).toString())
+    }
+
+    private fun stopped(): JSONObject {
+        camera.streamStop()
         return JSONObject()
     }
 
