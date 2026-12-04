@@ -157,6 +157,25 @@ describe('the Android measurement report', () => {
     expect(report).not.toMatch(/not measured/);
   });
 
+  it('says why a capture has no stream numbers', () => {
+    const report = androidReport({
+      ...empty,
+      captures: [
+        {
+          operationId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e02',
+          state: 'cancelled',
+          ageMs: 5,
+          image: null,
+          vision: null,
+          thermal: null,
+          failure: null,
+        },
+      ],
+    });
+    expect(report).toContain('- ML Kit stream: not measured (no photo was kept)');
+    expect(report).not.toContain('Objects was off');
+  });
+
   it('prints no file path, hash or label', () => {
     const report = androidReport({
       ...empty,

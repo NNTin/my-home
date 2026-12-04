@@ -129,7 +129,10 @@ function captureLines(capture: FeasibilityCapture, index: number): string[] {
       `- most objects in one frame: ${v.objectsMax}; tracking ids seen: ${v.tracked ? 'yes' : 'no'}`,
       `- the still: ${v.stillMs == null ? NOT : `${ms(v.stillMs)}, ${v.stillLabels ?? 0} labels, ${v.stillObjects ?? 0} objects`}`,
     );
-  } else lines.push(`- ML Kit stream: ${NOT} (Objects was off in the camera)`);
+  } else
+    lines.push(
+      `- ML Kit stream: ${NOT} (${capture.image ? 'Objects was off in the camera' : 'no photo was kept'})`,
+    );
   lines.push(
     capture.thermal
       ? `- thermal status: ${capture.thermal.before} before, ${capture.thermal.after} after`
