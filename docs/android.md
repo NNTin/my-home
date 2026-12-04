@@ -552,7 +552,7 @@ The distribution image of a release holds the new APK and the two releases befor
   file whose SHA-256 is not the one its release names; then it checks every APK's signing
   certificate again. The two older APKs are for a phone without the app; Android refuses to
   install them over a newer version.
-- **Tools** (`apps/web/src/overlay/AndroidApp.tsx`, a lazy chunk the panel loads while it reads, since it shows
+- **Tools** (`apps/web/src/android-app/AndroidApp.tsx`, a lazy chunk the panel loads while it reads, since it shows
   nothing before the answer) reads `release.json` and shows the
   environment's app, its version and size with a Sakuga link to the exact file that release names
   (`androidApkPath`), which the browser follows itself (`navigation="document"`), so Chrome

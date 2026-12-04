@@ -19,7 +19,7 @@ import { ClockMode } from './SceneClock';
 
 const AndroidApp = lazy(async () => {
   try {
-    return { default: (await import('./AndroidApp')).AndroidApp };
+    return { default: (await import('../android-app/AndroidApp')).AndroidApp };
   } catch {
     return { default: () => null };
   }
