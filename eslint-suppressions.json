@@ -19,15 +19,7 @@
       "count": 8
     }
   },
-  "apps/api/src/db/client.ts": {
-    "escapes/no-double-cast": {
-      "count": 8
-    }
-  },
   "apps/api/src/db/generated-images.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 3
     }
@@ -53,9 +45,6 @@
     }
   },
   "apps/api/src/db/photos.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
     "escapes/no-non-null": {
       "count": 8
     }
@@ -70,28 +59,12 @@
       "count": 1
     }
   },
-  "apps/api/src/db/schema-migrate.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    }
-  },
   "apps/api/src/db/seed-sync.ts": {
-    "escapes/no-caught-cast": {
-      "count": 3
-    },
     "escapes/no-non-null": {
       "count": 2
     }
   },
-  "apps/api/src/db/seed.ts": {
-    "escapes/no-caught-cast": {
-      "count": 1
-    }
-  },
   "apps/api/src/db/sync.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 2
     }
@@ -124,11 +97,6 @@
       "count": 8
     }
   },
-  "apps/api/src/photos/image.ts": {
-    "escapes/no-caught-cast": {
-      "count": 1
-    }
-  },
   "apps/api/src/read/home-reader.ts": {
     "escapes/no-non-null": {
       "count": 3
@@ -141,16 +109,6 @@
   },
   "apps/api/src/read/plan.ts": {
     "escapes/no-non-null": {
-      "count": 1
-    }
-  },
-  "apps/api/src/release.ts": {
-    "escapes/no-caught-cast": {
-      "count": 1
-    }
-  },
-  "apps/api/src/reset.ts": {
-    "escapes/no-caught-cast": {
       "count": 1
     }
   },
@@ -177,11 +135,6 @@
   "apps/api/src/routes/seed.ts": {
     "escapes/no-non-null": {
       "count": 2
-    }
-  },
-  "apps/api/src/seed.ts": {
-    "escapes/no-caught-cast": {
-      "count": 1
     }
   },
   "apps/api/src/write/index.ts": {

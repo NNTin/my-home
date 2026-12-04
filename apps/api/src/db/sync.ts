@@ -58,7 +58,7 @@ export async function syncHomes(
 ): Promise<SyncReport> {
   const models = 'models' in input ? input.models : await loadHomeFiles(input.files);
   const statuses = await atomically(db, async (tx) => {
-    const store = homeStore(tx as unknown as Db);
+    const store = homeStore(tx);
     const result: SyncResult['status'][] = [];
     for (const model of models) {
       const [stored] = await lockRows(tx, homes, eq(homes.id, model.id));

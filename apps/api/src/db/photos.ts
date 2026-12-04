@@ -250,7 +250,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         asc(photoSubjects.subjectId),
       );
     for (const row of rows) {
-      const subject = { kind: row.subjectKind, id: row.subjectId } as Subject;
+      const subject: Subject = { kind: row.subjectKind, id: row.subjectId };
       byPhoto.set(row.photoId, [...(byPhoto.get(row.photoId) ?? []), subject]);
     }
     return byPhoto;
@@ -294,7 +294,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       .from(photoRequests)
       .where(and(eq(photoRequests.id, requestId), eq(photoRequests.homeId, homeId)));
     if (request?.kind && request.id) {
-      await link(tx, photoId, [{ kind: request.kind, id: request.id } as Subject]);
+      await link(tx, photoId, [{ kind: request.kind, id: request.id }]);
     }
   };
 
@@ -338,11 +338,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     const subjects = await Promise.all(
       rows.map(async (row) =>
         row.subjectKind && row.subjectId
-          ? (
-              await resolver.refs(row.homeId, [
-                { kind: row.subjectKind, id: row.subjectId } as Subject,
-              ])
-            )[0]!
+          ? (await resolver.refs(row.homeId, [{ kind: row.subjectKind, id: row.subjectId }]))[0]!
           : null,
       ),
     );

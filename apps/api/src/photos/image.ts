@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { messageOf } from '../core/errors';
 
 sharp.cache(false);
 sharp.concurrency(1);
@@ -60,7 +61,7 @@ export function processImage(input: Buffer, quality = PHOTO_QUALITY): Promise<Pr
     try {
       image = await encode(input, MAX_PHOTO_EDGE, quality);
     } catch (err) {
-      throw new UnsupportedImageError(`The image cannot be decoded: ${(err as Error).message}`);
+      throw new UnsupportedImageError(`The image cannot be decoded: ${messageOf(err)}`);
     }
     const thumbnail = await encode(image.data, THUMBNAIL_EDGE, 70);
     return { image, thumbnail, sha256: createHash('sha256').update(image.data).digest('hex') };
