@@ -24,12 +24,12 @@ import {
   corrects,
   margin,
   refine,
-  runToEnd,
   sample,
   search,
   shareOf,
   type Candidate,
   type PlanPoint,
+  type SearchWindow,
 } from './match';
 import { thin, wallPoints } from './points';
 
@@ -229,6 +229,12 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let checkWanted = false;
   let checkStarted = 0;
   let checkWindowWide = false;
+  let checkJob: {
+    steps: Generator<void, Candidate[]>;
+    points: PlanPoint[];
+    window: SearchWindow;
+    computeMs: number;
+  } | null = null;
   let lastCheck = 0;
   let lastCheckAt: { x: number; z: number } | null = null;
   let blend: { from: PlanTransform; to: PlanTransform; startedAt: number } | null = null;
@@ -473,6 +479,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           : 0;
         if (
           checkStarted === 0 &&
+          !checkJob &&
           !blend &&
           (checkWanted || entered || now - lastCheck >= CHECK_EVERY_MS || walked >= CHECK_AFTER_M)
         ) {
@@ -484,41 +491,60 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         if (checkStarted > 0) {
           readPoints(frame, view, current);
           if (now - checkStarted >= CHECK_COLLECT_MS) {
-            const from = performance.now();
             result.checks.count++;
             const points = sample([...buffer.values()]);
-            if (points.length < FIX_MIN_POINTS / 3) reject('few wall points');
-            else {
-              const candidates = runToEnd(
-                search(field, map.segments, points, checkWindowWide ? FIX_WINDOW : CHECK_WINDOW),
-              );
-              const best = candidates[0];
-              const refined = best ? refine(field, map.segments, points, best) : null;
-              const share = refined ? shareOf(field, map.segments, corrects(refined, points)) : 0;
-              const window = checkWindowWide ? FIX_WINDOW : CHECK_WINDOW;
-              if (!refined || share < CHECK_SHARE) reject('low matching');
-              else if (
-                Math.hypot(refined.dx, refined.dz) > window.reach + 0.05 ||
-                Math.abs(refined.dyaw) > window.turn + 0.01
-              )
-                reject('outside the window');
-              else {
-                const target = corrected(current, refined);
-                const moved = between(current, target, camera.x, camera.z);
-                checkCm.push(moved.moveM * 100);
-                checkDeg.push(moved.turnRad * DEG);
-                checkShare.push(share * 100);
-                result.checks.accepted++;
-                blend = { from: current, to: target, startedAt: now };
-              }
-            }
-            checkMs.push(performance.now() - from);
+            const window = checkWindowWide ? FIX_WINDOW : CHECK_WINDOW;
             checkStarted = 0;
             checkWindowWide = false;
+            setDepth(false);
+            if (points.length < FIX_MIN_POINTS / 3) {
+              reject('few wall points');
+              lastCheck = now;
+              lastCheckAt = { x: camera.x, z: camera.z };
+            } else
+              checkJob = {
+                steps: search(field, map.segments, points, window),
+                points,
+                window,
+                computeMs: 0,
+              };
+          }
+        } else if (checkJob) {
+          const job = checkJob;
+          const budget = performance.now();
+          let done: Candidate[] | null = null;
+          while (performance.now() - budget < SEARCH_BUDGET_MS) {
+            const next = job.steps.next();
+            if (next.done) {
+              done = next.value;
+              break;
+            }
+          }
+          if (done) {
+            const best = done[0];
+            const refined = best ? refine(field, map.segments, job.points, best) : null;
+            const share = refined ? shareOf(field, map.segments, corrects(refined, job.points)) : 0;
+            if (!refined || share < CHECK_SHARE) reject('low matching');
+            else if (
+              Math.hypot(refined.dx, refined.dz) > job.window.reach + 0.05 ||
+              Math.abs(refined.dyaw) > job.window.turn + 0.01
+            )
+              reject('outside the window');
+            else {
+              const target = corrected(current, refined);
+              const moved = between(current, target, camera.x, camera.z);
+              checkCm.push(moved.moveM * 100);
+              checkDeg.push(moved.turnRad * DEG);
+              checkShare.push(share * 100);
+              result.checks.accepted++;
+              blend = { from: current, to: target, startedAt: now };
+            }
+            checkJob = null;
             lastCheck = now;
             lastCheckAt = { x: camera.x, z: camera.z };
-            setDepth(false);
           }
+          job.computeMs += performance.now() - budget;
+          if (done) checkMs.push(job.computeMs);
         }
       }
 

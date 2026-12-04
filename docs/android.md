@@ -480,7 +480,8 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   point-to-line refinement (`locate/match.ts`). It is accepted at 60 % matching points and a margin
   of 0.1 over the next distinct pose; otherwise it asks to look around again.
 - **Checks** run every 10 s, after 2 m walked, on entering another room, after a tracking reset and
-  on "Check now": depth is resumed for a second, the search runs in ±0.3 m and ±5°, and a correction
+  on "Check now": depth is resumed for a second, the search runs in ±0.3 m and ±5° (after a tracking reset in the
+  first fix's window), spread over frames like the first fix, and a correction
   with 50 % matching points is blended in over a second.
 - **"I am here"**: aim the centre ring at a room corner, a doorway's edge or a building corner on
   the floor and tap. The error to the nearest known point within 1 m is recorded under the start
