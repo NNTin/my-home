@@ -17,6 +17,25 @@ export interface SearchWindow {
 }
 
 export const FIX_WINDOW: SearchWindow = { reach: 1, step: 0.05, turn: 20 * DEG, turnStep: DEG };
+export const WIDE_WINDOW: SearchWindow = { reach: 2, step: 0.1, turn: 30 * DEG, turnStep: 2 * DEG };
+export const FINE_WINDOW: SearchWindow = { reach: 0.15, step: 0.05, turn: 2 * DEG, turnStep: DEG };
+export const FINE_AROUND = 5;
+
+export interface Scoring {
+  full: number;
+  zero: number;
+}
+
+export const STRICT: Scoring = { full: INLIER_M, zero: INLIER_M };
+export const TOLERANT: Scoring = { full: 0.15, zero: 0.3 };
+export const TOLERANT_DISTINCT_M = 2 * TOLERANT.zero;
+export const TOLERANT_DISTINCT_RAD = 15 * DEG;
+
+export function credit(scoring: Scoring, distance: number): number {
+  if (distance < scoring.full) return 1;
+  if (distance >= scoring.zero) return 0;
+  return (scoring.zero - distance) / (scoring.zero - scoring.full);
+}
 export const CHECK_WINDOW: SearchWindow = { reach: 0.3, step: 0.05, turn: 5 * DEG, turnStep: DEG };
 export const DISTINCT_M = 0.3;
 export const KEEP_SHARE = 0.15;
@@ -57,13 +76,14 @@ export function shareOf(
   field: DistanceField,
   segments: readonly Segment[],
   points: readonly PlanPoint[],
+  scoring: Scoring = STRICT,
 ): number {
   let hit = 0;
   let total = 0;
   for (const p of points) {
     const weight = weightAt(field, segments, p.x, p.z);
     total += weight;
-    if (distanceAt(field, p.x, p.z) < INLIER_M) hit += weight;
+    hit += weight * credit(scoring, distanceAt(field, p.x, p.z));
   }
   return total === 0 ? 0 : hit / total;
 }
@@ -71,11 +91,21 @@ export function shareOf(
 export const corrects = (c: Correction, points: readonly PlanPoint[]) =>
   points.map((p) => applyCorrection(c, p.x, p.z));
 
+export interface Around {
+  dx: number;
+  dz: number;
+  dyaw: number;
+}
+
+const ZERO: Around = { dx: 0, dz: 0, dyaw: 0 };
+
 export function* search(
   field: DistanceField,
   segments: readonly Segment[],
   points: readonly PlanPoint[],
   window: SearchWindow,
+  scoring: Scoring = STRICT,
+  around: Around = ZERO,
 ): Generator<void, Candidate[]> {
   const pivot = centroidOf(points);
   const relative = points.map((p) => [p.x - pivot.x, p.z - pivot.z] as const);
@@ -83,12 +113,12 @@ export function* search(
   const turns = Math.round(window.turn / window.turnStep);
   const candidates: Candidate[] = [];
   for (let t = -turns; t <= turns; t++) {
-    const dyaw = t * window.turnStep;
+    const dyaw = around.dyaw + t * window.turnStep;
     const turned = relative.map(([x, z]) => rotate([x, z], dyaw));
     for (let i = -steps; i <= steps; i++) {
       for (let j = -steps; j <= steps; j++) {
-        const dx = i * window.step;
-        const dz = j * window.step;
+        const dx = around.dx + i * window.step;
+        const dz = around.dz + j * window.step;
         let hit = 0;
         let total = 0;
         for (const [x, z] of turned) {
@@ -96,7 +126,7 @@ export function* search(
           const index = at < 0 ? -1 : field.nearest[at]!;
           const weight = index < 0 ? 1 : segments[index]!.weight;
           total += weight;
-          if (at >= 0 && field.distance[at]! < INLIER_M) hit += weight;
+          if (at >= 0) hit += weight * credit(scoring, field.distance[at]!);
         }
         const share = total === 0 ? 0 : hit / total;
         if (share >= KEEP_SHARE)
@@ -108,6 +138,36 @@ export function* search(
   return candidates.sort((a, b) => b.share - a.share);
 }
 
+export function distinctBest(candidates: readonly Candidate[], most: number): Candidate[] {
+  const kept: Candidate[] = [];
+  for (const c of candidates) {
+    if (
+      kept.every(
+        (k) =>
+          Math.hypot(c.dx - k.dx, c.dz - k.dz) > DISTINCT_M ||
+          Math.abs(c.dyaw - k.dyaw) > DISTINCT_RAD,
+      )
+    )
+      kept.push(c);
+    if (kept.length === most) break;
+  }
+  return kept;
+}
+
+export function* coarseToFine(
+  field: DistanceField,
+  segments: readonly Segment[],
+  points: readonly PlanPoint[],
+  coarse: SearchWindow,
+  scoring: Scoring,
+): Generator<void, Candidate[]> {
+  const rough = yield* search(field, segments, points, coarse, scoring);
+  const fine: Candidate[] = [];
+  for (const start of distinctBest(rough, FINE_AROUND))
+    fine.push(...(yield* search(field, segments, points, FINE_WINDOW, scoring, start)));
+  return [...fine, ...rough].sort((a, b) => b.share - a.share);
+}
+
 export function runToEnd<T>(steps: Generator<void, T>): T {
   for (;;) {
     const next = steps.next();
@@ -115,13 +175,17 @@ export function runToEnd<T>(steps: Generator<void, T>): T {
   }
 }
 
-export function margin(candidates: readonly Candidate[]): number {
+export function margin(
+  candidates: readonly Candidate[],
+  distinctM = DISTINCT_M,
+  distinctRad = DISTINCT_RAD,
+): number {
   const best = candidates[0];
   if (!best) return 0;
   const other = candidates.find(
     (c) =>
-      Math.hypot(c.dx - best.dx, c.dz - best.dz) > DISTINCT_M ||
-      Math.abs(c.dyaw - best.dyaw) > DISTINCT_RAD,
+      Math.hypot(c.dx - best.dx, c.dz - best.dz) > distinctM ||
+      Math.abs(c.dyaw - best.dyaw) > distinctRad,
   );
   return best.share - (other?.share ?? 0);
 }
@@ -149,6 +213,7 @@ export function refine(
   points: readonly PlanPoint[],
   start: Correction,
   iterations = 8,
+  reach = REFINE_REACH_M,
 ): Correction {
   let c = { ...start };
   for (let round = 0; round < iterations; round++) {
@@ -173,7 +238,7 @@ export function refine(
       const nx = -lz / length;
       const nz = lx / length;
       const residual = nx * (px - s.ax) + nz * (pz - s.az);
-      if (Math.abs(residual) > REFINE_REACH_M) continue;
+      if (Math.abs(residual) > reach) continue;
       const jacobian = [nx, nz, nx * rz - nz * rx];
       for (let i = 0; i < 3; i++) {
         b[i]! -= s.weight * jacobian[i]! * residual;

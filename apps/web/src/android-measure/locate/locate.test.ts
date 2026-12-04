@@ -16,6 +16,14 @@ import {
 } from './frame';
 import { locateMap, nearestKnown, type Segment } from './map';
 import {
+  STRICT,
+  TOLERANT,
+  TOLERANT_DISTINCT_M,
+  TOLERANT_DISTINCT_RAD,
+  WIDE_WINDOW,
+  coarseToFine,
+  credit,
+  distinctBest,
   CHECK_WINDOW,
   FIX_WINDOW,
   KEEP_SHARE,
@@ -283,5 +291,68 @@ describe('matching the walls', () => {
     expect(frames).toBeGreaterThan((41 * 41) / 12 - 2);
     expect(result.value[0]!.share).toBeGreaterThan(0.9);
     expect(result.value.every((c) => c.share >= KEEP_SHARE)).toBe(true);
+  });
+});
+
+describe('the tolerant match', () => {
+  it('gives full credit to 15 cm, part to 30 cm, none beyond; strict is all or nothing at 5 cm', () => {
+    [1, 1, 1, 0.5, 0, 0].forEach((expected, index) =>
+      expect(credit(TOLERANT, [0, 0.1, 0.15, 0.225, 0.3, 0.5][index]!)).toBeCloseTo(expected),
+    );
+    expect(credit(TOLERANT, 0.2)).toBeCloseTo(2 / 3);
+    expect([0.04, 0.05, 0.2].map((d) => credit(STRICT, d))).toEqual([1, 0, 0]);
+  });
+
+  it('keeps the best poses that are far enough apart', () => {
+    const c = (dx: number, share: number) => ({ dx, dz: 0, dyaw: 0, pivotX: 0, pivotZ: 0, share });
+    expect(
+      distinctBest([c(0, 0.9), c(0.1, 0.8), c(1, 0.7), c(2, 0.6)], 2).map((k) => k.dx),
+    ).toEqual([0, 1]);
+  });
+
+  it('scores only wall faces of 1 m or more', () => {
+    const map = locateMap(mockHome, 'souterrain');
+    expect(map.scored.length).toBeLessThanOrEqual(map.segments.length);
+    for (const s of map.scored)
+      expect(Math.hypot(s.bx - s.ax, s.bz - s.az)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('finds a cluttered room whose model walls are off by about 10 cm, from 1.5 m and 20° away', () => {
+    const model: Segment[] = [
+      seg(0, 0, 5.2, 0),
+      seg(5.2, 0, 5.2, 3.6),
+      seg(5.2, 3.6, 2.4, 3.6),
+      seg(1.4, 3.6, 0, 3.6),
+      seg(0, 3.6, 0, 0),
+      seg(3.1, 0, 3.1, 1.6),
+    ];
+    const real: Segment[] = [
+      seg(0, -0.1, 5.2, -0.1),
+      seg(5.28, 0, 5.28, 3.6),
+      seg(5.2, 3.68, 2.4, 3.68),
+      seg(1.4, 3.6, 0, 3.6),
+      seg(0.06, 3.6, 0.06, 0),
+      seg(3.1, 0, 3.1, 1.6),
+    ];
+    const walls = along(real, 0.04);
+    const clutter = Array.from({ length: Math.round(walls.length * 0.4) }, (_, i) => ({
+      x: 0.7 + ((i * 37) % 380) / 100,
+      z: 0.6 + ((i * 53) % 240) / 100,
+    }));
+    const truth = [...walls, ...clutter];
+    const seen = displaced(truth, 1.2, -0.9, 20 * DEG);
+    const field = distanceField(model);
+    const strictTruth = shareOf(field, model, truth, STRICT);
+    expect(strictTruth).toBeLessThan(0.5);
+    const candidates = runToEnd(coarseToFine(field, model, seen, WIDE_WINDOW, TOLERANT));
+    const fix = refine(field, model, seen, candidates[0]!, 8, TOLERANT.zero);
+    const fixed = corrects(fix, seen);
+    expect(shareOf(field, model, fixed, TOLERANT)).toBeGreaterThan(0.35);
+    const wallsFixed = fixed.slice(0, walls.length);
+    const error = Math.max(
+      ...wallsFixed.map((p, i) => Math.hypot(p.x - walls[i]!.x, p.z - walls[i]!.z)),
+    );
+    expect(error).toBeLessThan(0.15);
+    expect(margin(candidates, TOLERANT_DISTINCT_M, TOLERANT_DISTINCT_RAD)).toBeGreaterThan(0.08);
   });
 });

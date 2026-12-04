@@ -2,7 +2,7 @@ import type { LocateOutcome } from './locate-report';
 
 export const LOCATES_KEY = 'my-home.android-measure.locates';
 export const PENDING_KEY = 'my-home.android-measure.locate-pending';
-const VERSION = 2;
+const VERSION = 3;
 
 export type DepthRequest = 'default' | 'raw';
 

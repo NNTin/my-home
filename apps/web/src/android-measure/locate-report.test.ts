@@ -17,7 +17,7 @@ const result = (overrides: Partial<LocateResult> = {}): LocateResult => ({
   },
   planeDetection: false,
   start: { inside: true, ageS: 240 },
-  map: { segments: 120, known: 80, buildMs: 14.2 },
+  map: { segments: 120, scored: 84, known: 80, buildMs: 14.2 },
   fix: {
     attempts: 2,
     ms: 9800,
@@ -29,7 +29,9 @@ const result = (overrides: Partial<LocateResult> = {}): LocateResult => ({
     tries: [
       {
         points: 380,
+        turnedDeg: 310,
         share: 0.41,
+        strict: 0.18,
         margin: 0.02,
         offsetCm: 64,
         turnDeg: 12,
@@ -38,7 +40,9 @@ const result = (overrides: Partial<LocateResult> = {}): LocateResult => ({
       },
       {
         points: 400,
+        turnedDeg: 305,
         share: 0.74,
+        strict: 0.33,
         margin: 0.31,
         offsetCm: 38,
         turnDeg: 7.5,
@@ -88,8 +92,12 @@ describe('the Locate report', () => {
     expect(text).toContain('with the checks 7.0 cm median, 12.0 cm p95');
     expect(text).toContain('walked 23.4 m through 3 rooms or areas');
     expect(text).toContain('start from walk mode: inside, on a level, 4 min old');
-    expect(text).toContain('| 1 | 380 | 41 % | 2 % | 64.0 cm, 12.0 ° | 4900 ms | low matching |');
-    expect(text).toContain('| 2 | 400 | 74 % | 31 % | 38.0 cm, 7.5 ° | 4900 ms | accepted |');
+    expect(text).toContain(
+      '| 1 | 380 | 310° | 41 % / 18 % | 2 % | 64.0 cm, 12.0 ° | 4900 ms | low matching |',
+    );
+    expect(text).toContain(
+      '| 2 | 400 | 305° | 74 % / 33 % | 31 % | 38.0 cm, 7.5 ° | 4900 ms | accepted |',
+    );
     expect(text).toContain('#### Locate session 2\n\n- failed before AR: no walk-mode start');
   });
 

@@ -23,7 +23,12 @@ import {
 import { locateMap, nearestKnown, type LocateMap } from './map';
 import {
   CHECK_WINDOW,
-  FIX_WINDOW,
+  STRICT,
+  TOLERANT,
+  TOLERANT_DISTINCT_M,
+  TOLERANT_DISTINCT_RAD,
+  WIDE_WINDOW,
+  coarseToFine,
   corrects,
   margin,
   refine,
@@ -48,13 +53,15 @@ export interface LocateOptions {
 const MOST_MS = 15 * 60_000;
 const FLOOR_AFTER_MS = 3000;
 const FIX_COLLECT_MS = 4000;
+const FIX_TURN_RAD = (300 * Math.PI) / 180;
+const FIX_LONGEST_MS = 12_000;
 const FIX_MIN_POINTS = 150;
-const FIX_SHARE = 0.6;
-const FIX_MARGIN = 0.1;
+const FIX_SHARE = 0.35;
+const FIX_MARGIN = 0.08;
 const CHECK_EVERY_MS = 10_000;
 const CHECK_AFTER_M = 2;
 const CHECK_COLLECT_MS = 1000;
-const CHECK_SHARE = 0.5;
+const CHECK_SHARE = 0.35;
 const BLEND_MS = 1000;
 const SEARCH_BUDGET_MS = 12;
 const KNOWN_WITHIN_M = 1;
@@ -122,7 +129,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   const figure = start.figure;
   const built = performance.now();
   const map = locateMap(home, figure.levelId);
-  const field = distanceField(map.segments);
+  const field = distanceField(map.scored);
+  const scored = map.scored;
   const rooms = home.rooms
     .filter((room) => room.levelId === figure.levelId)
     .map((room) => ({
@@ -143,6 +151,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     },
     map: {
       segments: map.segments.length,
+      scored: map.scored.length,
       known: map.known.length,
       buildMs: performance.now() - built,
     },
@@ -225,6 +234,9 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let collectingUntil = 0;
   let fixStarted = 0;
   let attemptStarted = 0;
+  let turned = 0;
+  let turnedForAttempt = 0;
+  let lastHeading: number | null = null;
   let buffer = new Map<string, PlanPoint>();
   let steps: Generator<void, Candidate[]> | null = null;
   let searchPoints: PlanPoint[] = [];
@@ -416,6 +428,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           phase = 'fix';
           fixStarted = now;
           attemptStarted = now;
+          turned = 0;
+          lastHeading = null;
           collectingUntil = now + FIX_COLLECT_MS;
           buffer = new Map();
           result.fix.attempts = 1;
@@ -436,9 +450,17 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
 
       if (phase === 'fix' && current) {
         readPoints(frame, view, current);
-        if (now >= collectingUntil && buffer.size >= FIX_MIN_POINTS) {
+        const heading = headingOf(-m[8]!, -m[10]!);
+        if (lastHeading !== null) turned += Math.abs(normalizeAngle(heading - lastHeading));
+        lastHeading = heading;
+        const enough =
+          now >= collectingUntil &&
+          buffer.size >= FIX_MIN_POINTS &&
+          (turned >= FIX_TURN_RAD || now - attemptStarted >= FIX_LONGEST_MS);
+        if (enough) {
           searchPoints = sample([...buffer.values()]);
-          steps = search(field, map.segments, searchPoints, FIX_WINDOW);
+          turnedForAttempt = turned;
+          steps = coarseToFine(field, scored, searchPoints, WIDE_WINDOW, TOLERANT);
           phase = 'searching';
         }
       } else if (phase === 'searching' && steps && current) {
@@ -448,10 +470,12 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           steps = null;
           const best = done[0];
           const refined: Correction | null = best
-            ? refine(field, map.segments, searchPoints, best)
+            ? refine(field, scored, searchPoints, best, 8, TOLERANT.zero)
             : null;
-          const share = refined ? shareOf(field, map.segments, corrects(refined, searchPoints)) : 0;
-          const gap = margin(done);
+          const moved = refined ? corrects(refined, searchPoints) : [];
+          const share = refined ? shareOf(field, scored, moved, TOLERANT) : 0;
+          const strict = refined ? shareOf(field, scored, moved, STRICT) : null;
+          const gap = margin(done, TOLERANT_DISTINCT_M, TOLERANT_DISTINCT_RAD);
           const accepted = refined !== null && share >= FIX_SHARE && gap >= FIX_MARGIN;
           const offset = refined
             ? between(current, corrected(current, refined), camera.x, camera.z)
@@ -460,6 +484,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
             result.fix.tries.push({
               points: searchPoints.length,
               share: refined ? share : null,
+              strict,
+              turnedDeg: turnedForAttempt * DEG,
               margin: gap,
               offsetCm: offset ? offset.moveM * 100 : null,
               turnDeg: offset ? offset.turnRad * DEG : null,
@@ -496,6 +522,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
             buffer = new Map();
             collectingUntil = now + FIX_COLLECT_MS;
             attemptStarted = now;
+            turned = 0;
+            lastHeading = null;
             phase = 'fix';
           }
         }
@@ -530,7 +558,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           if (now - checkStarted >= CHECK_COLLECT_MS) {
             result.checks.count++;
             const points = sample([...buffer.values()]);
-            const window = checkWindowWide ? FIX_WINDOW : CHECK_WINDOW;
+            const window = checkWindowWide ? WIDE_WINDOW : CHECK_WINDOW;
             checkStarted = 0;
             checkWindowWide = false;
             setDepth(false);
@@ -540,7 +568,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
               lastCheckAt = { x: camera.x, z: camera.z };
             } else
               checkJob = {
-                steps: search(field, map.segments, points, window),
+                steps:
+                  window === WIDE_WINDOW
+                    ? coarseToFine(field, scored, points, window, TOLERANT)
+                    : search(field, scored, points, window, TOLERANT),
                 points,
                 window,
                 computeMs: 0,
@@ -553,8 +584,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           const done = stepped.done ? stepped.value : null;
           if (done) {
             const best = done[0];
-            const refined = best ? refine(field, map.segments, job.points, best) : null;
-            const share = refined ? shareOf(field, map.segments, corrects(refined, job.points)) : 0;
+            const refined = best ? refine(field, scored, job.points, best, 8, TOLERANT.zero) : null;
+            const share = refined
+              ? shareOf(field, scored, corrects(refined, job.points), TOLERANT)
+              : 0;
             if (!refined || share < CHECK_SHARE) reject('low matching');
             else if (
               Math.hypot(refined.dx, refined.dz) > job.window.reach + 0.05 ||
@@ -597,7 +630,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         phase === 'floor'
           ? 'Point the phone at the floor'
           : phase === 'fix'
-            ? `Look around slowly at the walls (${buffer.size} points)${result.fix.attempts > 1 ? `, attempt ${result.fix.attempts}` : ''}`
+            ? `Turn around slowly, all the way, looking at the walls (${Math.round(turned * DEG)}° of 300°, ${buffer.size} points)${result.fix.attempts > 1 ? `, attempt ${result.fix.attempts}` : ''}`
             : phase === 'searching'
               ? 'Finding you in the model…'
               : 'Located. Walk through the rooms and outside; on a room corner, doorway or building corner, aim the centre at it on the floor and tap I am here.';

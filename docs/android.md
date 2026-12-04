@@ -480,15 +480,20 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   chain-link and trellis, and outbuildings, weighted by provenance. A distance field on a 5 cm grid
   (`locate/field.ts`) scores points against it. Its lines are drawn over the camera, coloured by
   provenance.
-- **The first fix:** the floor from a hit test (or `local-floor` after 3 s), the start pose from the
-  figure, then 4 s of depth reads turned into wall points 0.3 to 2 m above the floor and 0.5 to 5 m
-  away (`locate/points.ts`), a correlative search over ±1 m and ±20° spread over frames, and a
-  point-to-line refinement (`locate/match.ts`). It is accepted at 60 % matching points and a margin
-  of 0.1 over the next distinct pose; otherwise it asks to look around again.
+- **The first fix** uses the tolerant match the owner chose (design: Re-evaluating locating): the
+  floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall
+  points 0.3 to 2 m above the floor and 0.5 to 5 m away (`locate/points.ts`) while the user turns
+  through 300° (or for 12 s). Only wall faces of 1 m or more are scored. A point gets full credit
+  within 15 cm of a model wall, part up to 30 cm, none beyond, and the score is divided by all the
+  points. The search runs coarse to fine (±2 m and ±30° in 10 cm and 2° steps, then 5 cm and 1°
+  around the five best distinct poses), spread over frames, and is refined point to line
+  (`locate/match.ts`). It is accepted at 35 % with a margin of 0.08 over the best pose at least
+  0.6 m or 15° away; otherwise it asks to turn again. Each attempt also records the strict share
+  (5 cm), for comparison.
 - **Checks** run every 10 s, after 2 m walked, on entering another room, after a tracking reset and
   on "Check now": depth is resumed for a second, the search runs in ±0.3 m and ±5° (after a tracking reset, whose
   transform is applied when the browser gives one, in the first fix's window), spread over frames like the first fix, and a correction
-  with 50 % matching points is blended in over a second.
+  with 35 % tolerant matching is blended in over a second.
 - **"I am here"**: aim the centre ring at a room corner, a doorway's edge or a building corner on
   the floor and tap. The error to the nearest known point within 1 m is recorded under the start
   pose, the first fix and the current, corrected pose.
