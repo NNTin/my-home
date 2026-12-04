@@ -391,9 +391,11 @@ that the main chunk never imports statically.
   the device's class calls for (§5.3). A finish draws with its tint alone until its texture arrives. While a
   file is on its way the view has not settled (§4.3), so a capture waits for it; a file that neither arrives
   nor fails within 30 s counts as failed (D44).
-- **A texture that fails to load** leaves that finish on its tint, in whatever tier is drawn. The viewer shows
-  one toast for the visit ("Some surfaces could not be loaded") and tries again on the next visit. It does not
-  change the tier.
+- **A texture that fails to load** leaves that finish on its tint, in whatever tier is drawn. A failure on the
+  way (a network error or a server error, 5xx) is asked again twice, after 1 s and 3 s, before it counts; a
+  missing file (4xx), a file that cannot be decoded and the 30 s limit count at once. The viewer shows one toast
+  for the visit ("Some surfaces could not be loaded") and tries again on the next visit. It does not change the
+  tier.
 - **A chunk that fails to load** leaves the viewer in the fast tier with a toast, never blank.
 
 ### 4.5 Stable shader programs

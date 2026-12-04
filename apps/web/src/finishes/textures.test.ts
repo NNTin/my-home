@@ -2,10 +2,15 @@ import { deviceTextureFiles, finishes, type DeviceClass } from '@my-home/shared'
 import { NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { finishMaterials, FinishMaterials, PLACEHOLDERS, releaseOtherDevices } from './materials';
+import { TextureHttpError } from './load';
 import { FinishTextures, type TextureEvent } from './textures';
 import { textureUrl } from './urls';
 
 const textured = finishes.finishes.filter((f) => f.texture);
+
+async function ticks(count = 8) {
+  for (let i = 0; i < count; i++) await Promise.resolve();
+}
 
 function fake(device: DeviceClass) {
   const requests: string[] = [];
@@ -29,14 +34,12 @@ function fake(device: DeviceClass) {
     arrive: async (path: string) => {
       const texture = new Texture();
       waiting.get(`/assets/${path}`)!.resolve(texture);
-      await Promise.resolve();
-      await Promise.resolve();
+      await ticks();
       return texture;
     },
     fail: async (path: string) => {
       waiting.get(`/assets/${path}`)!.reject(new Error('404'));
-      await Promise.resolve();
-      await Promise.resolve();
+      await ticks();
     },
   };
 }
@@ -284,5 +287,63 @@ describe('the materials of finishes', () => {
     expect(finishMaterials('phone')).toBe(finishMaterials('phone'));
     expect(finishMaterials('phone')).not.toBe(finishMaterials('desktop'));
     expect(finishMaterials('desktop').device).toBe('desktop');
+  });
+});
+
+describe('a texture whose first request fails on the way', () => {
+  function flaky(error: () => Error, times: number) {
+    const urls: string[] = [];
+    const tries = new Map<string, number>();
+    const textures = new FinishTextures(
+      'phone',
+      (url) => {
+        urls.push(url);
+        const tried = (tries.get(url) ?? 0) + 1;
+        tries.set(url, tried);
+        return tried <= times ? Promise.reject(error()) : Promise.resolve(new Texture());
+      },
+      (path) => `/assets/${path}`,
+      1000,
+      undefined,
+      undefined,
+      [5, 5],
+    );
+    return { textures, urls };
+  }
+
+  const settled = async (textures: FinishTextures) => {
+    for (let i = 0; i < 20 && textures.pending > 0; i++) await vi.advanceTimersByTimeAsync(5);
+  };
+
+  it('is asked again after a network error and arrives', async () => {
+    vi.useFakeTimers();
+    const { textures, urls } = flaky(() => new TypeError('Failed to fetch'), 1);
+    textures.request('soil.plain');
+    await settled(textures);
+    expect(textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 0 });
+    expect(urls.length).toBe(4);
+  });
+
+  it('is asked again after a server error, twice at most', async () => {
+    vi.useFakeTimers();
+    const busy = () => new TextureHttpError('/assets/x', 503);
+    const twice = flaky(busy, 2);
+    twice.textures.request('soil.plain');
+    await settled(twice.textures);
+    expect(twice.textures.counts()).toEqual({ loaded: 2, failed: 0, pending: 0 });
+    const down = flaky(busy, 3);
+    down.textures.request('soil.plain');
+    await settled(down.textures);
+    expect(down.textures.counts()).toEqual({ loaded: 0, failed: 2, pending: 0 });
+    expect(down.urls.length).toBe(6);
+  });
+
+  it('is not asked again when the file is missing', async () => {
+    vi.useFakeTimers();
+    const { textures, urls } = flaky(() => new TextureHttpError('/assets/x', 404), 1);
+    textures.request('soil.plain');
+    await settled(textures);
+    expect(textures.counts()).toEqual({ loaded: 0, failed: 2, pending: 0 });
+    expect(urls.length).toBe(2);
   });
 });

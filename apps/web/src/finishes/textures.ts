@@ -13,6 +13,7 @@ import { NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture } from 'thre
 import {
   loadCustomFromNetwork,
   loadFromNetwork,
+  transientTextureError,
   type LoadCustomTexture,
   type LoadTexture,
 } from './load';
@@ -21,6 +22,7 @@ import { offersTexture, textureUrl } from './urls';
 export type { LoadCustomTexture, LoadTexture };
 
 export const TEXTURE_TIMEOUT_MS = 30_000;
+export const TEXTURE_RETRY_MS: readonly number[] = [1000, 3000];
 
 export interface FinishTextureEvent {
   finish: string;
@@ -56,6 +58,7 @@ export class FinishTextures {
     private readonly timeoutMs = TEXTURE_TIMEOUT_MS,
     private readonly loadCustom: LoadCustomTexture = loadCustomFromNetwork,
     private readonly offers: (path: string) => boolean = offersTexture,
+    private readonly retryMs: readonly number[] = TEXTURE_RETRY_MS,
   ) {}
 
   requestCustom(custom: CustomTexture): void {
@@ -69,9 +72,8 @@ export class FinishTextures {
   private async arriveCustom(key: string, custom: CustomTexture) {
     let texture: Texture | undefined;
     try {
-      texture = await this.inTime(
-        this.loadCustom(custom.imageId, TEXTURE_SIZES[this.device]),
-        custom.imageId,
+      texture = await this.retried(() =>
+        this.inTime(this.loadCustom(custom.imageId, TEXTURE_SIZES[this.device]), custom.imageId),
       );
     } catch {
       return this.settle(0, 1, { custom: key });
@@ -122,7 +124,24 @@ export class FinishTextures {
   private fetch(file: TextureFile): Promise<Texture> {
     const url = this.urlOf(file.path);
     if (!url) return Promise.reject(new Error(`No texture file ${file.path}`));
-    return this.inTime(this.load(url), file.path);
+    return this.retried(() => this.inTime(this.load(url), file.path));
+  }
+
+  private async retried<T>(attempt: () => Promise<T>): Promise<T> {
+    for (let tried = 0; ; tried++) {
+      try {
+        return await attempt();
+      } catch (error) {
+        const delay = this.retryMs[tried];
+        if (delay === undefined || !transientTextureError(error)) throw error;
+        const wait = createScope();
+        try {
+          await wait.sleep(delay);
+        } finally {
+          wait.end();
+        }
+      }
+    }
   }
 
   private async inTime<T>(loading: Promise<T>, what: string): Promise<T> {
