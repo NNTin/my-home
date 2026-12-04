@@ -815,6 +815,17 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       after.compiles === cut.compiles,
       `${cut.compiles} compiled before, ${after.compiles} after`,
     );
+    await until(
+      page,
+      'a moment clear of the next minute of the scene time, which redraws the sun shadow',
+      () => {
+        const second = new Date().getSeconds();
+        return second >= 2 && second < 40;
+      },
+      null,
+      { timeout: TIMEOUT.APPEARS },
+    ).catch((error) => console.log(`      (${error.message})`));
+    await settled('fast');
     const box = await page.locator(SCENE).first().boundingBox();
     const [x, y] = [box.x + box.width / 2, box.y + box.height * 0.4];
     if (phone) {
