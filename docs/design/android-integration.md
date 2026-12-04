@@ -1202,13 +1202,19 @@ here with its numbers; the losing path is then removed.
   permissive), its metadata carries the labels (CI reads them from the file), it is an 8-bit
   quantized ImageNet classifier of at most 8 MB, and its SHA-256 is pinned in the build. The
   allowed dependencies of § Privacy add `com.google.mlkit:object-detection-custom` and nothing
-  else; `release.json` records the APK's size, so its growth is on record.
+  else; `release.json` records the APK's size, so its growth is on record. With the custom
+  detector an object's labels come only from that model: the five coarse classes are not computed
+  on the same frame (a second, default detector would double the stream's cost and track with
+  other IDs). So in Classifier mode an object whose best class is below 0.5, or of a category that
+  is off, keeps its outline and shows **no name**.
 - **Both.** Names follow the four suggestion categories: every class of the classifier, like every
   label of the labeler, is in exactly one of them, and the outlines show only names of categories
   that are on. The camera surface cannot read the page's storage (it has its own origin), so the
   page sends the categories that are on with `operations.prepare` (`show`, a list of category
-  names), and an APK without the parameter's capability is prepared as before. A name outside an
-  allowed category falls back to the coarse class, never to nothing.
+  names), and an APK without the parameter's capability is prepared as before. In Coarse and Words
+  mode a name outside an allowed category falls back to the coarse class; in Classifier mode it is
+  left out and only the outline stays (B in detail). The run counts an outline without a name as
+  one without a specific name.
 - **What the run records.** The measure page adds, per Names choice: frames analysed, median and
   95th percentile inference, the share of outlines that showed a specific name rather than a coarse
   class, and the APK's size. It records no name and no box (§ Privacy).
