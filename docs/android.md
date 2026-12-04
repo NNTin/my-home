@@ -388,8 +388,7 @@ Names it was last set to), and Coarse and Words stay selectable.
 - **Categories.** The page sends the categories that are on (`vision.show`) before it prepares the
   camera; the app keeps them and hands them to the surface with the camera's capabilities. The
   surface's `names.js`, built from the web's tables (`apps/web/src/vision/labels.ts`,
-  `classifier.ts`), decides a name. The factory surface in the APK has no tables: it shows the
-  coarse class and no Names button.
+  `classifier.ts`), decides a name. The factory surface in the APK has no tables and no Names button: with it the camera runs Coarse for that session, whatever Names is stored (`Names.inUse`), so its outlines keep the coarse class.
 - **The measurement** adds, for the photo's camera session: the Names in use, the share of objects
   that had a specific name of 0.5 or more (before the categories), and with Words the median time
   to name a crop. A change of Names starts the counts again.

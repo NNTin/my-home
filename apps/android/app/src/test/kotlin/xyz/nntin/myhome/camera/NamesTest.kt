@@ -64,4 +64,11 @@ class NamesTest {
         assertEquals("classifier", Names.DEFAULT)
         assertEquals(listOf("coarse", "words", "classifier"), Names.ALL)
     }
+
+    @Test
+    fun theFactorySurfaceWithoutNameTablesNamesCoarselyWhateverIsStored() {
+        assertEquals("classifier", Names.inUse("classifier", tables = true))
+        assertEquals("words", Names.inUse("words", tables = true))
+        for (stored in Names.ALL) assertEquals("coarse", Names.inUse(stored, tables = false))
+    }
 }

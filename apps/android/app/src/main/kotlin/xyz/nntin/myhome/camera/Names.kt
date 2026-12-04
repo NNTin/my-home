@@ -11,6 +11,11 @@ object Names {
     const val DEFAULT = CLASSIFIER
     const val SPECIFIC = 0.5f
     val ALL = listOf(COARSE, WORDS, CLASSIFIER)
+
+    fun inUse(
+        stored: String,
+        tables: Boolean,
+    ): String = if (tables) stored else COARSE
 }
 
 object Categories {

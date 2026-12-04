@@ -66,6 +66,7 @@ class CameraActivity :
     private var streaming = false
     private var saver = false
     private var listening = false
+    private var tables = false
     private val heat = PowerManager.OnThermalStatusChangedListener { status -> heated(Rules.thermalName(status)) }
     private var operationId: String? = null
     private var principal: String? = null
@@ -100,7 +101,6 @@ class CameraActivity :
         }
         frames = VisionFrames(id)
         prefs = DevicePreferences(this)
-        meter.use(prefs.names)
         val power = getSystemService(PowerManager::class.java)
         saver = power?.isPowerSaveMode == true
         if (power != null) {
@@ -183,7 +183,7 @@ class CameraActivity :
 
     override fun names(mode: String) {
         prefs.names = mode
-        meter.use(mode)
+        meter.use(namesInUse())
     }
 
     override fun streamStop() {
@@ -195,7 +195,7 @@ class CameraActivity :
     private fun capabilitiesOf(bound: Camera): JSONObject {
         val has = JSONObject().put("zoom", true).put("torch", bound.cameraInfo.hasFlashUnit())
         if (stream) has.put("stream", true).put("objects", prefs.objects && !saver)
-        if (stream) has.put("names", prefs.names).put("show", JSONArray(prefs.show))
+        if (stream) has.put("names", namesInUse()).put("show", JSONArray(prefs.show))
         return has
     }
 
@@ -293,8 +293,12 @@ class CameraActivity :
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    private fun namesInUse(): String = Names.inUse(prefs.names, tables)
+
     private fun showSurface() {
         val installed = services.surfaces.current()
+        tables = installed != null
+        meter.use(namesInUse())
         val builder = WebViewAssetLoader.Builder().setDomain(DOMAIN)
         builder.addPathHandler("/factory/", WebViewAssetLoader.AssetsPathHandler(this))
         if (installed != null) {
