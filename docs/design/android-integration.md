@@ -949,7 +949,7 @@ model is wrong.
 
 #### Re-evaluating locating
 
-Not built; the owner decides. The model is a close sketch of the home, not yet exact, and the
+The owner chose option 2 (Decision, below). The model is a close sketch of the home, not yet exact, and the
 rooms hold furniture and clutter in front of the walls. Ways forward:
 
 1. **Align by hand, then compare.** The user taps a known floor corner and a second point along one
@@ -972,11 +972,30 @@ rooms hold furniture and clutter in front of the walls. Ways forward:
 4. **Wait for a better model.** Improve the model from photos first and run the present matching
    again. AR does not help with that improvement.
 
-**Recommendation: option 3, starting with option 1.** Aligning by hand works with today's sketch
-and makes AR the tool for fixing the model, which is what the owner wants it for. The tolerant
-match is worth building once the model is closer; the attempts the page now records (matching
-share and margin per attempt) show how close the present match gets, and so how far it would
-have to be loosened.
+**Decision (owner, 2026-12-04): option 2, a tolerant match; no alignment by hand.** Locating
+stays automatic. The measure page builds the tolerant match next and measures it on the S23 before
+the AR view uses it:
+
+- **Scoring that forgives:** a point counts fully within 15 cm of a model wall and partly up to
+  30 cm, instead of all or nothing at 5 cm, so a wall the model has a little off still pulls the
+  pose to it.
+- **Clutter left out:** points farther than 30 cm from every model wall at a pose add nothing and
+  take nothing; the score is still divided by all the points, so a pose cannot win by explaining
+  fewer of them.
+- **Only long walls:** wall faces shorter than 1 m leave the map; door reveals and short returns
+  are where a sketch is least exact.
+- **A full turn:** the first fix collects points until the user has turned through about 300° (or
+  for 12 s), so walls on every side constrain the pose.
+- **A wider window, searched coarse to fine:** ±2 m and ±30° in 10 cm and 2° steps, then 5 cm and
+  1° around the best few poses, spread over frames as before.
+- **Acceptance:** about 35 % with a clear margin over the next distinct pose; checks use the same
+  scoring in their small window.
+- **Both scores in the report:** each attempt records the strict share (5 cm) beside the tolerant
+  one, so the run shows what the loosening bought.
+
+The risks stay as written in option 2: in a symmetric or sparse room a wrong pose can win, and
+the tolerant match places the model where it fits best, not where a wrong wall is. The margin
+and the "I am here" taps are what tell.
 
 #### The AR view: walking and placing
 
