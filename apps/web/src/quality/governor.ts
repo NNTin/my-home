@@ -25,7 +25,6 @@ export interface FrameReport {
   textureFiles: number;
   textureFailures: number;
   shadowLights: number;
-  shadowMaps: number;
   litLamps: number;
   lampChanges: number;
   lampOutput: number;
@@ -103,7 +102,6 @@ export class FrameGovernor {
     textureFiles: 0,
     textureFailures: 0,
     shadowLights: 0,
-    shadowMaps: 0,
     litLamps: 0,
     lampChanges: 0,
     lampOutput: 0,
