@@ -2,7 +2,7 @@
 
 When the types do not fit, the shortest path that compiles is a cast or a disabled rule, and the next change copies
 it from the nearest file. The rules on this page report every such escape, and a baseline holds the ones that
-were already there: a file may lose escapes, never gain one, and a new file has none.
+were already there: a file may lose escapes, never gain one, and a new file has none, unless it is a file moved with its escapes (the check in CI allows a move: the rule's total stays the same).
 
 ## The rules
 
@@ -55,6 +55,22 @@ ahead, and the owner's approval asked in the pull request:
 
 The rule fails it after the date. `react-hooks`, `import-layers`, `escapes` and `comments` rules are never
 disabled. A rule that needs many exceptions is the wrong rule: say so in the pull request instead.
+
+## The typed wrappers
+
+Each library object that the types do not describe is declared once, and every caller goes through it:
+
+| Library                                 | Module                                        | What it declares                                                                               |
+| --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `@react-three/fiber`'s default controls | `apps/web/src/controls/orbit.ts`              | `useOrbitControls()`, `orbitControls(state.controls)`: drei's orbit controls, or a clear error |
+| `three-gpu-pathtracer`                  | `apps/web/src/render-mode/pathtracer.ts`      | `useMegakernel()` and the denoiser slot, checked when the tracer is made; `withoutDenoiser()`  |
+| `three`'s `Scene.onBeforeRender`        | `apps/web/src/beautiful/scene-hook.ts`        | `beforeSceneRender()`: the render target three passes to a scene's hook, and the undo          |
+| `n8ao`                                  | `apps/web/src/beautiful/n8ao.d.ts`            | the pass, with the render targets it keeps                                                     |
+| WebXR raw camera access                 | `apps/web/src/android-measure/xr-camera.d.ts` | `XRView.camera`, `XRWebGLBinding.getCameraImage()`                                             |
+
+A web API that the DOM types already describe needs no wrapper: `CompressionStream` takes a
+`ReadableStream<Uint8Array<ArrayBuffer>>`, `ImageCapture` is a global, and a constructor's optional static
+(`DeviceOrientationEvent.requestPermission`) is found with a type guard.
 
 ## What to do with a report
 

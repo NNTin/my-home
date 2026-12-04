@@ -48,15 +48,6 @@ const THERMAL_EVERY_MS = 30_000;
 const PLACE_AFTER_MS = 4000;
 const HAND_AT_M = 0.45;
 
-interface CameraView {
-  camera?: { width: number; height: number };
-}
-
-interface CameraBinding {
-  getCameraImage(camera: object): WebGLTexture | null;
-  getDepthInformation?(view: XRView): { width: number; height: number } | null | undefined;
-}
-
 interface Bucket {
   times: number[];
   readback: number[];
@@ -273,7 +264,7 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
     const space = await session.requestReferenceSpace('local-floor');
     const viewer = await session.requestReferenceSpace('viewer');
     hitSource = await session.requestHitTestSource?.({ space: viewer });
-    const binding = new XRWebGLBinding(session, gl) as unknown as CameraBinding;
+    const binding = new XRWebGLBinding(session, gl);
     const draw = roomRenderer(gl);
     let reader: ((image: WebGLTexture) => ImageData) | null = null;
     result.granted = [...(session.enabledFeatures ?? [])];
@@ -330,7 +321,7 @@ export default async function measureHands(options: HandsOptions): Promise<Hands
         else if (time - firstFrame > PLACE_AFTER_MS) place(0, 'the floor of local-floor', view);
       }
 
-      const camera = (view as unknown as CameraView).camera;
+      const camera = view.camera;
       let analysed = false;
       if (camera && !result.camera) {
         result.camera = { widthPx: camera.width, heightPx: camera.height };

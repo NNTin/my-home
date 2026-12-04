@@ -352,9 +352,9 @@ export async function graphicsNames(): Promise<Pick<GateContext, 'adapter' | 'gr
   return { adapter, graphics };
 }
 
-async function gzippedBytes(body: ReadableStream<Uint8Array>): Promise<number> {
-  const gzip = new CompressionStream('gzip') as unknown as TransformStream<Uint8Array, Uint8Array>;
-  return (await new Response(body.pipeThrough(gzip)).arrayBuffer()).byteLength;
+async function gzippedBytes(body: ReadableStream<Uint8Array<ArrayBuffer>>): Promise<number> {
+  return (await new Response(body.pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+    .byteLength;
 }
 
 export async function chunkSize(name: string): Promise<ChunkSize | undefined> {

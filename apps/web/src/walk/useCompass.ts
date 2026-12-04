@@ -42,11 +42,19 @@ export const NO_EVENTS_MS = 2000;
 export const CALIBRATION_KEY = 'my-home.compass.calibration';
 export const CAMERA_MODE_KEY = 'my-home.walk.cameraMode';
 
-type PermissionRequest = { requestPermission?: () => Promise<'granted' | 'denied'> };
+type PermissionRequest = { requestPermission(): Promise<'granted' | 'denied'> };
 
-export const needsPermission = () =>
-  typeof DeviceOrientationEvent !== 'undefined' &&
-  typeof (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission === 'function';
+const asksPermission = (event: object): event is PermissionRequest =>
+  'requestPermission' in event && typeof event.requestPermission === 'function';
+
+const permissionRequest = () => {
+  if (typeof DeviceOrientationEvent === 'undefined' || !asksPermission(DeviceOrientationEvent))
+    return undefined;
+  const event = DeviceOrientationEvent;
+  return () => event.requestPermission();
+};
+
+export const needsPermission = () => permissionRequest() !== undefined;
 
 export function storedCameraMode(): CameraMode {
   try {
@@ -66,7 +74,7 @@ function storeCameraMode(mode: CameraMode) {
 export function screenAngle(): number {
   const modern = typeof screen !== 'undefined' ? screen.orientation?.angle : undefined;
   if (typeof modern === 'number') return modern;
-  const legacy = (window as unknown as { orientation?: number }).orientation;
+  const legacy: unknown = window.orientation;
   return typeof legacy === 'number' ? (legacy + 360) % 360 : 0;
 }
 
@@ -134,11 +142,12 @@ export function useCompass({
   useEffect(() => {
     if (!startsWithSensors()) return;
     return inScope(async (scope) => {
-      const request = (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission!;
+      const request = permissionRequest();
+      if (request === undefined) return;
       await Promise.resolve();
       let result: string;
       try {
-        result = await request.call(DeviceOrientationEvent);
+        result = await request();
       } catch {
         return;
       }
@@ -253,9 +262,9 @@ export function useCompass({
         setHeardTilt('waiting');
         setWanted(true);
       };
-      const request = (DeviceOrientationEvent as unknown as PermissionRequest).requestPermission;
+      const request = permissionRequest();
       if (!request) return start();
-      const asked = request.call(DeviceOrientationEvent);
+      const asked = request();
       const answer = async () => {
         let result: string;
         try {

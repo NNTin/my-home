@@ -443,9 +443,6 @@
     }
   },
   "apps/web/src/android-measure/hands/android-hands.ts": {
-    "escapes/no-double-cast": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 9
     }
@@ -558,9 +555,6 @@
     }
   },
   "apps/web/src/android-measure/xr.ts": {
-    "escapes/no-double-cast": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 3
     }
@@ -568,11 +562,6 @@
   "apps/web/src/api/photos.test.ts": {
     "escapes/no-non-null": {
       "count": 2
-    }
-  },
-  "apps/web/src/beautiful/render-beautiful.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
     }
   },
   "apps/web/src/beautiful/tufts.test.ts": {
@@ -584,9 +573,6 @@
     }
   },
   "apps/web/src/beautiful/tufts.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 5
     }
@@ -685,9 +671,6 @@
   },
   "apps/web/src/capture/CameraView.tsx": {
     "escapes/no-caught-cast": {
-      "count": 1
-    },
-    "escapes/no-double-cast": {
       "count": 1
     }
   },
@@ -842,11 +825,6 @@
       "count": 1
     }
   },
-  "apps/web/src/compass/Compass.tsx": {
-    "escapes/no-double-cast": {
-      "count": 1
-    }
-  },
   "apps/web/src/compass/compass.test.ts": {
     "escapes/no-non-null": {
       "count": 8
@@ -953,11 +931,6 @@
   "apps/web/src/hud/fallback.ts": {
     "escapes/no-non-null": {
       "count": 3
-    }
-  },
-  "apps/web/src/hud/toggle.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
     }
   },
   "apps/web/src/keys/bindings.test.tsx": {
@@ -1157,9 +1130,6 @@
     }
   },
   "apps/web/src/piece-page/Inspector.tsx": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 7
     }
@@ -1302,11 +1272,6 @@
       "count": 2
     }
   },
-  "apps/web/src/render-mode/gate.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    }
-  },
   "apps/web/src/render-mode/measure.test.ts": {
     "escapes/no-non-null": {
       "count": 4
@@ -1353,9 +1318,6 @@
     }
   },
   "apps/web/src/render-mode/tracer.ts": {
-    "escapes/no-double-cast": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 2
     }
@@ -1386,9 +1348,6 @@
     }
   },
   "apps/web/src/scene/SceneCanvas.tsx": {
-    "escapes/no-double-cast": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 1
     }
@@ -1602,14 +1561,6 @@
   "apps/web/src/walk/useCompass.test.ts": {
     "escapes/no-non-null": {
       "count": 10
-    }
-  },
-  "apps/web/src/walk/useCompass.ts": {
-    "escapes/no-double-cast": {
-      "count": 4
-    },
-    "escapes/no-non-null": {
-      "count": 1
     }
   },
   "apps/web/src/walk/world.test.ts": {

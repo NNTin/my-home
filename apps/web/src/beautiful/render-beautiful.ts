@@ -23,16 +23,6 @@ const SAMPLES = 32;
 const DENOISE_SAMPLES = 16;
 const DENOISE_RADIUS = 12;
 
-type Held = Partial<
-  Record<
-    | 'writeTargetInternal'
-    | 'readTargetInternal'
-    | 'accumulationRenderTarget'
-    | 'depthDownsampleTarget',
-    { dispose(): void }
-  >
->;
-
 export function createAmbientOcclusion(
   scene: Scene,
   camera: Camera,
@@ -71,11 +61,10 @@ export function createAmbientOcclusion(
     },
     dispose() {
       tufts.dispose();
-      const held = pass as unknown as Held;
-      held.writeTargetInternal?.dispose();
-      held.readTargetInternal?.dispose();
-      held.accumulationRenderTarget?.dispose();
-      held.depthDownsampleTarget?.dispose();
+      pass.writeTargetInternal?.dispose();
+      pass.readTargetInternal?.dispose();
+      pass.accumulationRenderTarget?.dispose();
+      pass.depthDownsampleTarget?.dispose();
     },
   };
 }
