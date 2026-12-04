@@ -1,7 +1,9 @@
 package xyz.nntin.myhome.bridge
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import xyz.nntin.myhome.camera.Categories
 import xyz.nntin.myhome.drafts.Drafts
 import xyz.nntin.myhome.vision.VisionAnalyses
 import java.security.MessageDigest
@@ -22,6 +24,8 @@ interface BridgeHost {
     fun thermal(): JSONObject
 
     fun log(): JSONObject
+
+    fun show(categories: List<String>)
 }
 
 class Bridge(
@@ -90,6 +94,7 @@ class Bridge(
             "files.read" -> filesRead(params)
             "files.release" -> filesRelease(params)
             "vision.analyze" -> captured(params, vision::analyze)
+            "vision.show" -> show(params)
             else -> throw BridgeFailure("unsupported", "this app has no such method")
         }
     }
@@ -277,6 +282,16 @@ class Bridge(
         return JSONObject().put("length", payload.length).put("sha256", hex(digest))
     }
 
+    private fun show(params: JSONObject): JSONObject {
+        val listed = only(params, "show") as? JSONArray ?: invalid("show is a list")
+        val categories = (0 until listed.length()).map { listed.opt(it) as? String ?: invalid("show lists names") }
+        if (categories.any { it !in Categories.ALL } || categories.toSet().size != categories.size) {
+            invalid("show lists each of ${Categories.ALL} at most once")
+        }
+        host.show(categories)
+        return JSONObject().put("show", JSONArray(categories))
+    }
+
     private fun prepare(params: JSONObject): JSONObject {
         if (only(params, "kind") != "capture") invalid("kind is capture")
         return host.prepareCapture(session.principal())
@@ -315,6 +330,7 @@ class Bridge(
                 "files.read",
                 "files.release",
                 "vision.analyze",
+                "vision.show",
             )
         private val REQUEST_KEYS = setOf("protocol", "id", "pageInstanceId", "method", "params")
         private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")

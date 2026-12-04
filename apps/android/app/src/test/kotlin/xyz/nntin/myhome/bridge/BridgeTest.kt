@@ -1,5 +1,6 @@
 package xyz.nntin.myhome.bridge
 
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +35,12 @@ class BridgeTest {
             override fun thermal() = JSONObject().put("status", "none")
 
             override fun log() = JSONObject().put("lines", 0)
+
+            val shown = ArrayList<List<String>>()
+
+            override fun show(categories: List<String>) {
+                shown.add(categories)
+            }
         }
 
     private val session = Session("staging", emptyMap(), { 0L }) { "0123456789abcdef0123456789abcdef" }
@@ -101,6 +108,26 @@ class BridgeTest {
         val result = answered(request).getJSONObject("result")
         assertEquals(echo.getInt("length"), result.getInt("length"))
         assertEquals(echo.getString("sha256"), result.getString("sha256"))
+    }
+
+    private fun shown(show: JSONArray): JSONObject {
+        val request = fixtures.getJSONArray("validRequests").getJSONObject(1)
+        request.put("method", "vision.show").put("params", JSONObject().put("show", show))
+        return answered(request)
+    }
+
+    @Test
+    fun theCategoriesTheCameraShowsAreKeptOnlyWhenTheyAreKnownAndListedOnce() {
+        val kept = shown(JSONArray(listOf("furniture", "other")))
+        assertTrue(kept.getBoolean("ok"))
+        assertEquals(listOf(listOf("furniture", "other")), host.shown)
+        assertTrue(shown(JSONArray()).getBoolean("ok"))
+        for (bad in listOf(listOf("faces"), listOf("people", "people"), listOf<Any>(3))) {
+            val refused = shown(JSONArray(bad))
+            assertFalse(refused.getBoolean("ok"))
+            assertEquals("invalid-request", refused.getJSONObject("error").getString("code"))
+        }
+        assertEquals(2, host.shown.size)
     }
 
     @Test

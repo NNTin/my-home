@@ -27,6 +27,7 @@ import {
   surfaceBundleText,
   VisionFrameEvent,
   VisionResult,
+  VisionShowParams,
   VisionStateEvent,
 } from './index';
 
@@ -57,6 +58,7 @@ const PARAMS: Record<string, { safeParse(value: unknown): { success: boolean } }
   'captures.discard': CaptureIdParams,
   'surfaces.prepare': SurfacePrepareParams,
   'vision.analyze': CaptureIdParams,
+  'vision.show': VisionShowParams,
 };
 
 const accepted = (value: unknown) => {
@@ -308,6 +310,18 @@ describe('the vision fixture Kotlin builds too', () => {
       VisionFrameEvent.safeParse({ ...fixture.frame, objects: Array(6).fill(object) }).success,
     ).toBe(false);
     expect(VisionFrameEvent.safeParse({ ...fixture.frame, ageMs: 501 }).success).toBe(false);
+  });
+
+  it('carries words beside the coarse class, and the names it was made with', () => {
+    const object = fixture.frame.objects[0]!;
+    const words = [{ index: 92, text: 'Chair', confidence: 0.9 }];
+    expect(
+      VisionFrameEvent.safeParse({ ...fixture.frame, objects: [{ ...object, words }] }).success,
+    ).toBe(true);
+    expect(VisionFrameEvent.safeParse({ ...fixture.frame, names: 'imagenet' }).success).toBe(false);
+    expect(VisionShowParams.safeParse({ show: ['people', 'people'] }).success).toBe(false);
+    expect(VisionShowParams.safeParse({ show: ['faces'] }).success).toBe(false);
+    expect(VisionShowParams.safeParse({ show: [] }).success).toBe(true);
   });
 
   it('names the state of the stream and only heat as a reason', () => {

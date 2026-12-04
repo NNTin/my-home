@@ -9,6 +9,7 @@ import android.os.SystemClock
 import org.json.JSONArray
 import org.json.JSONObject
 import xyz.nntin.myhome.BuildConfig
+import xyz.nntin.myhome.camera.DevicePreferences
 
 class AppHost(
     private val context: Context,
@@ -49,6 +50,10 @@ class AppHost(
     override fun thermal(): JSONObject = JSONObject().put("status", thermalNow(context))
 
     override fun log(): JSONObject = JSONObject().put("lines", JSONArray(steps()))
+
+    override fun show(categories: List<String>) {
+        DevicePreferences(context).show = categories
+    }
 
     private fun browserInfo(): Any {
         val name = browser ?: return JSONObject.NULL

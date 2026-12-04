@@ -103,6 +103,9 @@ describe('the Android measurement report', () => {
             stillMs: 140,
             stillLabels: 9,
             stillObjects: 2,
+            names: 'words',
+            specificShare: 0.42,
+            namingMedianMs: 21.5,
           },
           thermal: { before: 'none', after: 'light' },
           failure: null,
@@ -150,6 +153,9 @@ describe('the Android measurement report', () => {
     expect(report).toContain('| 98304 bytes | 3 | 12.0 ms | 30.0 ms | yes |');
     expect(report).toContain('saved image: 4000 × 3000 px, 3456789 bytes, rotation 90°');
     expect(report).toContain('inference: median 18.4 ms, 95th percentile 31.0 ms');
+    expect(report).toContain(
+      '- names: words; objects with a specific name: 42 %; naming a crop: median 21.5 ms',
+    );
     expect(report).toContain('response type `opaqueredirect`, status 0');
     expect(report).toContain('readbacks: 2, of which 1 hold a real picture');
     expect(report).toContain('- labels: 9; objects: 2; suggestions shown: 4');

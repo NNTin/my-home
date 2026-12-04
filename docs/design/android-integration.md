@@ -1153,22 +1153,22 @@ plant), and nearly all furniture is the same one of them.
 Which names each source can give, for the indoor catalogue types the home's seed places and the
 words the owner asked for (sofa, table, chair, cabinet, plant, lamp):
 
-| In the home                    | Labeler (bundled, 447 labels) | ImageNet classifier (1000 classes)        |
-| ------------------------------ | ----------------------------- | ----------------------------------------- |
-| chair                          | Chair                         | folding chair, rocking chair (kinds only) |
-| sofa                           | Couch, Loveseat               | studio couch                              |
-| dining table                   | none (Desk only)              | dining table, desk                        |
-| kitchen cabinets, shoe cabinet | Cabinetry, Drawer             | china cabinet, file cabinet, chiffonier   |
-| wardrobe                       | none                          | wardrobe                                  |
-| storage shelf, wall shelf      | Shelf                         | bookcase                                  |
-| fridge-freezer                 | none                          | refrigerator                              |
-| microwave                      | none                          | microwave                                 |
-| washing machine                | none                          | washer                                    |
-| toilet, corner tub, vanity     | Sink only                     | toilet seat, bathtub, tub, washbasin      |
-| radiator                       | none                          | radiator                                  |
-| rug                            | none                          | prayer rug, doormat                       |
-| lamp, downlight                | Lampshade                     | table lamp, lampshade                     |
-| plant, planter                 | Plant, Flowerpot              | pot (a flowerpot), vase                   |
+| In the home                    | Labeler (bundled, 447 labels) | ImageNet (1000 classes)                 | ML Kit object labeler (631 classes)             |
+| ------------------------------ | ----------------------------- | --------------------------------------- | ----------------------------------------------- |
+| chair                          | Chair                         | folding chair, rocking chair (kinds)    | Chair, Stool                                    |
+| sofa                           | Couch, Loveseat               | studio couch                            | Couch, Loveseat                                 |
+| dining table                   | none (Desk only)              | dining table, desk                      | Table, Kitchen & dining room table, Desk        |
+| kitchen cabinets, shoe cabinet | Cabinetry, Drawer             | china cabinet, file cabinet, chiffonier | Cabinetry, Cupboard, Chest of drawers           |
+| wardrobe                       | none                          | wardrobe                                | Wardrobe                                        |
+| storage shelf, wall shelf      | Shelf                         | bookcase                                | Shelf, Bookcase                                 |
+| fridge-freezer                 | none                          | refrigerator                            | Refrigerator                                    |
+| microwave                      | none                          | microwave                               | Microwave oven                                  |
+| washing machine                | none                          | washer                                  | Washing machine                                 |
+| toilet, corner tub, vanity     | Sink only                     | toilet seat, bathtub, tub, washbasin    | Toilet, Bathtub, Sink, Shower, Bathroom cabinet |
+| radiator                       | none                          | radiator                                | none (Heater)                                   |
+| rug                            | none                          | prayer rug, doormat                     | none                                            |
+| lamp, downlight                | Lampshade                     | table lamp, lampshade                   | Lamp, Light fixture, Lighting                   |
+| plant, planter                 | Plant, Flowerpot              | pot (a flowerpot), vase                 | Houseplant, Plant, Flowerpot                    |
 
 Three ways to better names, judged against that table, the stream's budget and § Privacy:
 
@@ -1200,7 +1200,7 @@ here with its numbers; the losing path is then removed.
 - **B in detail.** The classifier is chosen by four checks, each done on the file itself before it
   ships: its licence at its source allows redistribution in the APK (Apache 2.0 or equally
   permissive), its metadata carries the labels (CI reads them from the file), it is an 8-bit
-  quantized ImageNet classifier of at most 8 MB, and its SHA-256 is pinned in the build. The
+  quantized classifier of at most 8 MB, and its SHA-256 is pinned in the build. The
   allowed dependencies of § Privacy add `com.google.mlkit:object-detection-custom` and nothing
   else; `release.json` records the APK's size, so its growth is on record. With the custom
   detector an object's labels come only from that model: the five coarse classes are not computed
@@ -1210,14 +1210,22 @@ here with its numbers; the losing path is then removed.
 - **Both.** Names follow the four suggestion categories: every class of the classifier, like every
   label of the labeler, is in exactly one of them, and the outlines show only names of categories
   that are on. The camera surface cannot read the page's storage (it has its own origin), so the
-  page sends the categories that are on with `operations.prepare` (`show`, a list of category
-  names), and an APK without the parameter's capability is prepared as before. In Coarse and Words
+  page sends the categories that are on with `vision.show` before it prepares the camera; the app
+  keeps them in `DevicePreferences`, and an APK without the method is prepared as before. In Coarse and Words
   mode a name outside an allowed category falls back to the coarse class; in Classifier mode it is
   left out and only the outline stays (B in detail). The run counts an outline without a name as
   one without a specific name.
 - **What the run records.** The measure page adds, per Names choice: frames analysed, median and
   95th percentile inference, the share of outlines that showed a specific name rather than a coarse
   class, and the APK's size. It records no name and no box (§ Privacy).
+- **The classifier chosen.** ML Kit's own object labeler for custom object detection, from its
+  Android samples (`googlesamples/mlkit`, Apache 2.0): 631 classes of everyday things with their
+  English names in the model's metadata, 8-bit (input 224 x 224 x 3 `uint8`), 3.8 MB. It names
+  the home better than an ImageNet model would (table above), with plain names rather than kinds.
+  The build fetches it at one commit and checks its SHA-256 (`tools/android/fetch-classifier.sh`);
+  every class is in one of the four categories in web code (`apps/web/src/vision/classifier.ts`),
+  and a test fails when the two disagree on the model. Two classes share a name ("Mouse", the
+  animal and the device); both count as other.
 - **Unchanged.** Inference stays on the phone in the app's process without a network permission;
   crops exist in memory for one call and are never written or sent; the thermal and battery-saver
   rules apply to every Names choice; the default stays Coarse until the run says otherwise.
@@ -1232,7 +1240,8 @@ numbers (§ 14) set the final values.
 - Analysis frames are 640 × 480 `YUV_420_888`, handed to ML Kit without a bitmap copy. ML Kit's
   guidance for a stream is at least 480 × 360, and more pixels cost latency.
 - One frame is in flight at a time, with CameraX's keep-only-latest strategy, and analysis is
-  capped at 10 frames a second by dropping frames. The labeler never runs on the stream.
+  capped at 10 frames a second by dropping frames. The labeler runs on the stream only with Names
+  set to Words, on at most one crop per analysed frame (§ Specific names for live objects).
 - The camera binds preview, still capture and analysis together only if it reports that
   combination as supported; otherwise `stream` is absent from the capabilities and the still
   analysis remains.

@@ -10,6 +10,7 @@ import {
   SessionState,
   Thermal,
   VisionResult,
+  VisionShowParams,
   type FeasibilityCapture,
 } from '@my-home/shared/android';
 import { LiveResponse } from '@my-home/shared';
@@ -219,6 +220,12 @@ export default function AndroidMeasurePage() {
     doing('Preparing the camera…', async () => {
       const from = performance.now();
       try {
+        if (info?.methods.includes('vision.show'))
+          await app.request(
+            'vision.show',
+            { show: SUGGESTION_CATEGORIES.filter((category) => categories[category]) },
+            VisionShowParams,
+          );
         const prepared = await app.request(
           'operations.prepare',
           { kind: 'capture' },

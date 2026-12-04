@@ -13,6 +13,7 @@ class Seen(
     val trackingId: Int?,
     val box: IntArray,
     val labels: List<SeenLabel>,
+    val words: List<SeenLabel>? = null,
 )
 
 class SeenFrame(
@@ -20,6 +21,7 @@ class SeenFrame(
     val imageWidth: Int,
     val imageHeight: Int,
     val analysedAtMs: Long,
+    val names: String = Names.COARSE,
 )
 
 class VisionFrames(
@@ -46,6 +48,7 @@ class VisionFrames(
             .put("operationId", operationId)
             .put("sequence", sequence)
             .put("ageMs", ageMs)
+            .put("names", frame.names)
             .put("objects", objects)
     }
 
@@ -53,8 +56,19 @@ class VisionFrames(
         seen: Seen,
         box: DoubleArray,
     ): JSONObject {
+        val item =
+            JSONObject()
+                .put("trackingId", seen.trackingId ?: JSONObject.NULL)
+                .put("box", JSONArray(box.toList()))
+                .put("labels", labelsOf(seen.labels))
+        val words = seen.words
+        if (words != null) item.put("words", labelsOf(words))
+        return item
+    }
+
+    private fun labelsOf(found: List<SeenLabel>): JSONArray {
         val labels = JSONArray()
-        for (label in seen.labels) {
+        for (label in found) {
             if (labels.length() == MAX_LABELS) break
             val confidence = label.confidence.toDouble()
             if (!confidence.isFinite() || label.index < 0 || label.text.isEmpty()) continue
@@ -66,10 +80,7 @@ class VisionFrames(
                     .put("confidence", rounded),
             )
         }
-        return JSONObject()
-            .put("trackingId", seen.trackingId ?: JSONObject.NULL)
-            .put("box", JSONArray(box.toList()))
-            .put("labels", labels)
+        return labels
     }
 
     companion object {

@@ -17,6 +17,8 @@ interface CameraControls {
 
     fun streamStop()
 
+    fun names(mode: String)
+
     fun close()
 }
 
@@ -56,6 +58,7 @@ class SurfaceProtocol(
             "camera.close" -> accept(id, exactly(params).let { closed() })
             "vision.stream.start" -> exactly(params).let { camera.streamStart { failure -> finished(id, failure) } }
             "vision.stream.stop" -> accept(id, exactly(params).let { stopped() })
+            "vision.names" -> accept(id, named(params))
             else -> throw BridgeFailure("unsupported", "this camera has no such method")
         }
     }
@@ -98,6 +101,14 @@ class SurfaceProtocol(
     ) {
         val message = JSONObject().put("surface", PROTOCOL).put("event", name)
         reply(message.put("data", data).toString())
+    }
+
+    private fun named(params: JSONObject): JSONObject {
+        exactly(params, "names")
+        val mode = params.opt("names") as? String ?: invalid("names is no text")
+        if (mode !in Names.ALL) invalid("names is one of ${Names.ALL}")
+        camera.names(mode)
+        return JSONObject()
     }
 
     private fun stopped(): JSONObject {

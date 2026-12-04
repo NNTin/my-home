@@ -12,6 +12,9 @@ class Timings {
     }
 
     @Synchronized
+    fun clear() = values.clear()
+
+    @Synchronized
     fun percentile(fraction: Double): Double {
         if (values.isEmpty()) return 0.0
         val sorted = values.sorted()
