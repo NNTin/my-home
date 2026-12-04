@@ -6,6 +6,7 @@ import {
   fingerprintOf,
   flavourTask,
   keyFiles,
+  recordingFiles,
   latestRedirect,
   loadApps,
   MIN_SDK,
@@ -68,15 +69,21 @@ const commands = {
     return `${apk}: signed by ${throwaway ? 'the throwaway key' : `${environment}'s key`}\n`;
   },
   'check-tree': () => {
-    const found = keyFiles(run('git', ['ls-files', '-z']).split('\0'));
+    const tracked = run('git', ['ls-files', '-z']).split('\0').filter(Boolean);
+    const found = keyFiles(tracked);
     if (found.length > 0)
       throw new Error(`a signing key never goes into git:\n  ${found.join('\n  ')}`);
+    const recordings = recordingFiles(tracked, (file) => readFileSync(file, 'latin1'));
+    if (recordings.length > 0)
+      throw new Error(
+        `a locate recording of the home never goes into git (docs/design/locate-recording.md):\n  ${recordings.join('\n  ')}`,
+      );
     validAcceptedKeys(
       JSON.parse(
         readFileSync(new URL('../../apps/android/accepted-keys.json', import.meta.url), 'utf8'),
       ),
     );
-    return 'android: no keystore or signing property file in the tree; the accepted context keys are public keys.\n';
+    return 'android: no keystore, signing property file or locate recording in the tree; the accepted context keys are public keys.\n';
   },
   'stamp-chart': ([values, environment, digest]) => {
     writeFileSync(values, stampedValues(readFileSync(values, 'utf8'), { environment, digest }));
