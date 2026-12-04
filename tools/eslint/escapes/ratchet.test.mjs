@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, describe, it } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { growth, shape } from './ratchet.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const ESLINT = path.join(path.dirname(require.resolve('eslint/package.json')), 'bin/eslint.js');
+
+const entry = (counts) =>
+  Object.fromEntries(Object.entries(counts).map(([rule, count]) => [rule, { count }]));
+
+describe('the growth of the suppressions between two commits', () => {
+  const before = {
+    'a.ts': entry({ 'escapes/no-double-cast': 2 }),
+    'b.ts': entry({ 'escapes/no-non-null': 3 }),
+  };
+
+  it('fails a file with one more than its baseline, naming the file and the alternatives', () => {
+    const found = growth('s.json', before, {
+      ...before,
+      'a.ts': entry({ 'escapes/no-double-cast': 3 }),
+    });
+    assert.equal(found.length, 2);
+    assert.match(found[0], /escapes\/no-double-cast grew from 2 to 3/);
+    assert.match(found[1], /^s\.json: a\.ts has 3 of escapes\/no-double-cast, more than its 2/);
+    assert.match(found[1], /type guard, a zod parse at the boundary, the typed wrapper/);
+  });
+
+  it('fails a new file with a suppression', () => {
+    const found = growth('s.json', before, {
+      ...before,
+      'c.ts': entry({ 'escapes/no-double-cast': 1 }),
+    });
+    assert.ok(found.some((line) => /c\.ts is new with 1 of escapes\/no-double-cast/.test(line)));
+  });
+
+  it('passes a lower count, a removed file, and a file moved with its count', () => {
+    assert.deepEqual(
+      growth('s.json', before, { 'a.ts': entry({ 'escapes/no-double-cast': 1 }) }),
+      [],
+    );
+    assert.deepEqual(
+      growth('s.json', before, { 'a.ts': before['a.ts'], 'moved/b.ts': before['b.ts'] }),
+      [],
+    );
+  });
+});
+
+describe('the shape of the suppressions', () => {
+  it('fails a rule that is not ratcheted and a file that is gone', () => {
+    const found = shape(
+      's.json',
+      {
+        'a.ts': entry({ 'import-layers/order': 1 }),
+        'gone.ts': entry({ 'escapes/no-non-null': 1 }),
+      },
+      (file) => file !== 'gone.ts',
+    );
+    assert.equal(found.length, 2);
+    assert.match(found[0], /a\.ts suppresses import-layers\/order, which is not a ratcheted rule/);
+    assert.match(
+      found[1],
+      /gone\.ts no longer exists\. Run the lint command with --prune-suppressions/,
+    );
+  });
+});
+
+describe('the baseline in eslint itself', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'escapes-ratchet-'));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const parser = import.meta.resolve('typescript-eslint');
+  const plugin = pathToFileURL(path.join(here, 'index.mjs')).href;
+  writeFileSync(
+    path.join(dir, 'eslint.config.mjs'),
+    `import tseslint from '${parser}';\nimport { ESCAPES_BLOCKS } from '${plugin}';\n` +
+      `export default [{ files: ['**/*.ts'], languageOptions: { parser: tseslint.parser } }, ` +
+      `...ESCAPES_BLOCKS.map((block) => ({ ...block, plugins: { ...block.plugins, '@typescript-eslint': tseslint.plugin } }))];\n`,
+  );
+  const casts = (n) =>
+    Array.from({ length: n }, (_, i) => `export const c${i} = window as unknown as Date;`).join(
+      '\n',
+    ) + '\n';
+  const eslint = (...args) =>
+    spawnSync(process.execPath, [ESLINT, ...args], { cwd: dir, encoding: 'utf8' });
+  const suppressions = () => JSON.parse(readFileSync(path.join(dir, 'eslint-suppressions.json')));
+
+  it('holds two casts after --suppress-rule', () => {
+    writeFileSync(path.join(dir, 'a.ts'), casts(2));
+    const run = eslint('a.ts', '--suppress-rule', 'escapes/no-double-cast');
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.deepEqual(suppressions(), { 'a.ts': entry({ 'escapes/no-double-cast': 2 }) });
+    assert.equal(eslint('a.ts').status, 0);
+  });
+
+  it('fails one more cast than the baseline, naming the file', () => {
+    writeFileSync(path.join(dir, 'a.ts'), casts(3));
+    const run = eslint('a.ts');
+    assert.equal(run.status, 1);
+    assert.match(run.stdout, /a\.ts/);
+    assert.match(run.stdout, /`as unknown as` claims a type the compiler cannot check/);
+  });
+
+  it('fails one cast fewer until the baseline is lowered with --prune-suppressions', () => {
+    writeFileSync(path.join(dir, 'a.ts'), casts(1));
+    const run = eslint('a.ts');
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /--prune-suppressions/);
+    assert.equal(eslint('a.ts', '--prune-suppressions').status, 0);
+    assert.deepEqual(suppressions(), { 'a.ts': entry({ 'escapes/no-double-cast': 1 }) });
+    assert.equal(eslint('a.ts').status, 0);
+  });
+
+  it('fails a new file with a cast', () => {
+    writeFileSync(path.join(dir, 'b.ts'), casts(1));
+    const run = eslint('a.ts', 'b.ts');
+    assert.equal(run.status, 1);
+    assert.match(run.stdout, /b\.ts/);
+    assert.doesNotMatch(run.stdout, /a\.ts/);
+  });
+});
