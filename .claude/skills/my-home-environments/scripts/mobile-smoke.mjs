@@ -1407,16 +1407,35 @@ async function smoke(out, homeId) {
     const resetButton = clock.getByRole('button', { name: 'Back to live' });
     await page.evaluate(() => {
       const seen = [];
+      const began = performance.now();
       const name = (node) =>
         node instanceof window.Element
           ? `${node.localName}${node.className && typeof node.className === 'string' ? `.${node.className.trim().split(/\s+/).join('.')}` : ''}${node.getAttribute('aria-label') ? `[${node.getAttribute('aria-label')}]` : ''}`
           : String(node);
-      for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
+      for (const type of [
+        'touchstart',
+        'touchend',
+        'touchcancel',
+        'pointerdown',
+        'pointerup',
+        'pointercancel',
+        'mousedown',
+        'mouseup',
+        'click',
+        'contextmenu',
+      ]) {
         document.addEventListener(
           type,
-          (event) => seen.push(`${type}@${name(event.composedPath()[0])}`),
+          (event) =>
+            seen.push(
+              `${type}@${name(event.composedPath()[0])}+${Math.round(performance.now() - began)}`,
+            ),
           { capture: true },
         );
+        window.addEventListener(type, (event) => {
+          if (event.defaultPrevented) seen.push(`${type} prevented`);
+        });
+      }
       globalThis.__backToLiveEvents = seen;
     });
     const resetPlace = await resetButton.evaluate((button) => {
