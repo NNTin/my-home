@@ -1,6 +1,6 @@
 import type { ParamValues } from '@my-home/shared';
 import { BOARD, FRONT_GAP, LACQUER, carcass, handle, wood } from '../../cabinet';
-import { box, colorParam, plank } from '../../parts';
+import { box, colorParam, plank, under } from '../../parts';
 import { definePiece, type Part } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 import { glassDoor, ledStrip, stripLight } from '../work-room';
@@ -63,15 +63,16 @@ export default definePiece({
       }
       for (let shelf = 1; shelf <= shelves; shelf++) {
         const shelfY = bottom + (height * shelf) / (shelves + 1);
+        const board = box(
+          [x, shelfY, 0],
+          [width - 2 * BOARD, BOARD, depth - 3 * BOARD],
+          color,
+          'board',
+          material,
+        );
         body.push(
-          box(
-            [x, shelfY, 0],
-            [width - 2 * BOARD, BOARD, depth - 3 * BOARD],
-            color,
-            'board',
-            material,
-          ),
-          ledStrip([x, shelfY - BOARD, face - 0.045], width - 4 * BOARD, light),
+          board,
+          under(board, ledStrip([x, shelfY, face - 0.045], width - 4 * BOARD, light)),
         );
       }
       body.push(

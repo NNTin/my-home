@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin } from 'vite';
+import { minifySync, type Plugin } from 'vite';
 import { packageRoot, stripCore } from './sakuga-plugin';
 
 export const VIEWER_ELEMENTS = ['button'] as const;
@@ -22,6 +22,14 @@ export function viewerHudSource(
       return index === 0 ? source : stripCore(source, file);
     })
     .join('\n');
+}
+
+export function viewerHudScript(): string {
+  const { code, errors } = minifySync('viewer-hud.js', viewerHudSource(), { module: false });
+  if (errors.length > 0) {
+    throw new Error(errors.map(({ message }) => message).join('\n'));
+  }
+  return code;
 }
 
 const inScript = (code: string) => code.replaceAll(/<\/(script)/gi, '<\\/$1');
@@ -93,7 +101,7 @@ export function viewerFile(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: VIEWER_FILE,
-        source: oneFile({ html, scripts, styles, hud: viewerHudSource() }),
+        source: oneFile({ html, scripts, styles, hud: viewerHudScript() }),
       });
     },
   };
