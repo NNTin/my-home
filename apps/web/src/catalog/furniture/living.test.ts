@@ -1,15 +1,15 @@
 import { catalog, effectiveParams, furnitureSize } from '@my-home/shared';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { pieces } from '../registry';
 import type { Part } from '../types';
 
 function draw(id: string, overrides: Record<string, unknown> = {}): Part[] {
-  const type = catalog.get(id)!;
+  const type = catalog.get(id);
+  const piece = pieces.get(id);
+  assert(type && piece);
   const { values } = effectiveParams(type, overrides);
   const size = furnitureSize(values);
-  return pieces
-    .get(id)!
-    .parts(values, { width: size.width, height: size.height, wallDepth: size.depth });
+  return piece.parts(values, { width: size.width, height: size.height, wallDepth: size.depth });
 }
 
 const xs = (parts: Part[]) =>
@@ -36,11 +36,39 @@ describe('the corner sofa', () => {
 describe('the TV lowboard', () => {
   it('centres its handle on the flap and mirrors the open bay', () => {
     const left = draw('furniture.tv-lowboard');
-    const flap = left.find((p) => p.role === 'leaf')!;
-    const handle = left.find((p) => p.role === 'handle')!;
+    const flap = left.find((p) => p.role === 'leaf');
+    const handle = left.find((p) => p.role === 'handle');
+    assert(flap && handle);
     expect(handle.center[0]).toBeCloseTo(flap.center[0]);
     expect(flap.center[0]).toBeGreaterThan(0);
     expect(xs(draw('furniture.tv-lowboard', { baySide: 'right' }))).toEqual(mirrored(left));
+  });
+});
+
+describe('the display cabinet', () => {
+  it.each([
+    ['glazed-upper', 2, 1],
+    ['glazed-lower', 1, -1],
+    ['glazed-left', 1, 0],
+  ] as const)('lights the %s display layout', (layout, panes, relativeHeight) => {
+    const type = catalog.get('furniture.display-cabinet');
+    const piece = pieces.get('furniture.display-cabinet');
+    assert(type && piece);
+    const { values } = effectiveParams(type, {
+      layout,
+      height: 2,
+      lightColor: '#f0e2b9',
+    });
+    const parts = draw('furniture.display-cabinet', values);
+    const glass = parts.filter((part) => part.role === 'glass');
+    expect(glass).toHaveLength(panes);
+    const [pane] = glass;
+    assert(pane);
+    expect(Math.sign(pane.center[1] - 1)).toBe(relativeHeight);
+    expect(parts.some((part) => part.color === '#f0e2b9' && part.material?.glow)).toBe(true);
+    expect(piece.emits?.(values, { width: 1, height: 2, wallDepth: 0.3 })).toEqual([
+      expect.objectContaining({ color: '#f0e2b9' }),
+    ]);
   });
 });
 
@@ -49,7 +77,7 @@ describe('the nesting coffee tables', () => {
     const parts = draw('furniture.coffee-table-pair');
     const loose = parts.filter((p) => p.loose);
     expect(loose.length).toBeGreaterThan(0);
-    const glassAt = (list: Part[]) => list.find((p) => p.role === 'glass')!.center[1];
+    const glassAt = (list: Part[]) => list.find((p) => p.role === 'glass')?.center[1];
     expect(glassAt(loose)).toBeCloseTo(0.437);
     expect(glassAt(parts.filter((p) => !p.loose))).toBeCloseTo(0.377);
   });
@@ -59,9 +87,12 @@ describe('the nesting coffee tables', () => {
     const after = draw('furniture.coffee-table-pair', { sideX: 0.2, sideZ: 0.5 });
     expect(after.filter((p) => !p.loose)).toEqual(before.filter((p) => !p.loose));
     const shift = (parts: Part[]) => parts.filter((p) => p.loose).map((p) => p.center);
+    const original = shift(before);
     shift(after).forEach((c, i) => {
-      expect(c[0] - shift(before)[i]![0]).toBeCloseTo(1);
-      expect(c[2] - shift(before)[i]![2]).toBeCloseTo(0.5);
+      const start = original[i];
+      assert(start);
+      expect(c[0] - start[0]).toBeCloseTo(1);
+      expect(c[2] - start[2]).toBeCloseTo(0.5);
     });
   });
 

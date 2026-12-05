@@ -303,6 +303,7 @@ in its colour (D81).
 | `appliance.washing-machine` | floor                | 60 × 60 × 85 cm; from 120 cm of height a dryer stacked on it       |                                        |
 | `bath.trolley`              | floor                | 48 × 30 × 72 cm, wood, four castors, a rail frame round the top    | shelves (2 to 4, slatted)              |
 | `bath.mirror-cabinet`       | wall, bottom at 134  | 57 × 72 × 15 cm, white body, mirrored doors                        | doors (1 to 3)                         |
+| `bath.laundry-hamper`       | floor                | 33 × 32 × 56 cm, tapered off-white basket with a lid and handhold  | colour and size                        |
 
 - A **corner piece** stands with its back and one side at walls: `corner` says which side. The tub's front is a
   quarter of an ellipse about that corner; the shower's glass is on the front and on the other side.
@@ -348,11 +349,12 @@ defaults, each placement sets its own.
 Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6ba55550`, `66f083f7`, `4a2f0645`,
 `29fa6dc9`) and the owner's reference pictures of the tables. Kind `furniture`, category "Living room".
 
-| Type                          | Mounting | Defaults                                                                                           | Basic besides colours and sizes                      |
-| ----------------------------- | -------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `furniture.corner-sofa`       | floor    | 272 cm long, 175 cm with the chaise, 89 cm chaise, 90 high, seat 106 deep, padded arm, chrome feet | chaise side, bed pulled out (0–100 %)                |
-| `furniture.tv-lowboard`       | floor    | 178 × 36 × 33 cm, oak, an open bay of 58 cm with a shelf, one flap with a long dark handle         | open bay side                                        |
-| `furniture.coffee-table-pair` | floor    | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn |
+| Type                          | Mounting      | Defaults                                                                                           | Basic besides colours and sizes                                         |
+| ----------------------------- | ------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `furniture.corner-sofa`       | floor         | 272 cm long, 175 cm with the chaise, 89 cm chaise, 90 high, seat 106 deep, padded arm, chrome feet | chaise side, bed pulled out (0–100 %)                                   |
+| `furniture.tv-lowboard`       | floor         | 178 × 36 × 33 cm, oak, an open bay of 58 cm with a shelf, one flap with a long dark handle         | open bay side                                                           |
+| `furniture.display-cabinet`   | floor or wall | 115 × 36 × 200 cm, two lit glazed bays above solid doors                                           | glazed upper, glazed lower or glazed-left layout and shelf light colour |
+| `furniture.coffee-table-pair` | floor         | a long table 90 × 40 × 38 cm with a shelf, a square table 50 × 50 × 44 cm; glass tops, dark frames | the square table's place (across, forwards) and turn                    |
 
 - The **corner sofa**'s footprint is three pieces (the seat with its back and arm, the chaise, the pulled-out
   bed), not its bounding box: a table stands in the corner between the chaise and the bed. The bed reaches at
@@ -367,12 +369,13 @@ Modelled from the owner's photos of the living room (`1e6b09e1`, `c8ca1908`, `6b
 Modelled from the owner's photos of the work room (`7a062c8e`, `0c05d024`, `dad26277`, `878e335b`, `39b60bac`,
 `f2e66653`) with the approved perspective sheets as aids. Kind `furniture`, category "Work room".
 
-| Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                       |
-| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `furniture.hutch`            | floor    | 108 × 41 × 180 cm, white with an oak worktop at 90 cm and an oak back, an upper cabinet 23 deep, 38 high | worktop height, upper depth and height, strip colour  |
-| `furniture.cube-tower-doors` | floor    | 77 × 39 × 147 cm, 2 × 4 cubes: two rows of glass doors, a row of two drawers per cube, a row of doors    | columns, rows, rows of glass doors, drawers and doors |
-| `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                         |
-| `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour  |
+| Type                         | Mounting | Defaults                                                                                                 | Basic besides colours and sizes                          |
+| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `furniture.hutch`            | floor    | 108 × 41 × 180 cm, white with an oak worktop at 90 cm and an oak back, an upper cabinet 23 deep, 38 high | worktop height, upper depth and height, strip colour     |
+| `furniture.cube-tower-doors` | floor    | 77 × 39 × 147 cm, 2 × 4 cubes: two rows of glass doors, a row of two drawers per cube, a row of doors    | columns, rows, rows of glass doors, drawers and doors    |
+| `furniture.cube-tower-open`  | floor    | 77 × 39 × 147 cm, 2 × 4 open cubes                                                                       | columns, rows                                            |
+| `furniture.printer-cabinet`  | floor    | 90 × 42 × 63 cm on brass feet, two arched-panel doors with round knobs, open compartments with a shelf   | open side, LED strip (back, under, none), its colour     |
+| `furniture.desk`             | floor    | 140 × 70 cm worktop at 75 cm, panel sides                                                                | worktop height, sit/stand T-base and privacy panel width |
 
 - The **two cube towers** are two catalogue items, each placed, moved, saved and exported on its own; they share
   the frame and its inserts in code (`cubeTower` in `apps/web/src/catalog/furniture/work-room.ts`). Inserts fill

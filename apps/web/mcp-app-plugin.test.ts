@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { oneFile, VIEWER_ELEMENTS, viewerHudSource } from './mcp-app-plugin';
+import { runInNewContext } from 'node:vm';
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it, vi } from 'vitest';
+import { oneFile, VIEWER_ELEMENTS, viewerHudScript, viewerHudSource } from './mcp-app-plugin';
 import { COMPONENT_END } from './sakuga-plugin';
 
 const html =
@@ -49,5 +51,13 @@ describe('the HUD elements of the viewer', () => {
     const source = viewerHudSource(undefined, ['button', 'badge']);
     expect(source.match(/\/\/ >>> sakuga core/g)).toHaveLength(1);
     expect(source).toContain("fx.define('sakuga-badge'");
+  });
+
+  it('ships a smaller classic script that registers the button', () => {
+    const script = viewerHudScript();
+    expect(gzipSync(script).length).toBeLessThan(gzipSync(viewerHudSource()).length);
+    const define = vi.fn();
+    runInNewContext(script, { window: { SakugaFX: { Base: class {}, define } } });
+    expect(define).toHaveBeenCalledExactlyOnceWith('sakuga-button', expect.any(Function));
   });
 });

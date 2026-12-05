@@ -145,6 +145,7 @@ describe('furniture types', () => {
     const types = furniture.categories.flatMap((c) => c.types);
     expect(types.map((t) => t.id)).toEqual([
       'bath.corner-tub',
+      'bath.laundry-hamper',
       'bath.mirror-cabinet',
       'bath.ledge',
       'bath.shower',
@@ -170,6 +171,7 @@ describe('furniture types', () => {
       'kitchen.wall-shelf',
       'fixture.downlight',
       'furniture.corner-sofa',
+      'furniture.display-cabinet',
       'furniture.coffee-table-pair',
       'furniture.rug',
       'furniture.sofa',

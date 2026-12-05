@@ -1,0 +1,29 @@
+import { defineType } from '../types';
+import { choice, color, length } from './specs';
+
+export const displayCabinet = defineType({
+  id: 'furniture.display-cabinet',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'Display cabinet',
+  description: 'Lit display cabinet with glazed and solid fronts for floor or wall mounting.',
+  icon: '🗄️',
+  category: 'Living room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Cabinet colour', '#f1f0eb'),
+    lightColor: color('Shelf light colour', '#dfedca'),
+    width: length('Width', 1.15, 0.45, 1.8),
+    height: length('Height', 2, 0.7, 2.25),
+    depth: length('Depth', 0.36, 0.2, 0.55),
+    layout: choice('Front layout', {
+      'glazed-upper': 'Two glazed bays over solid doors',
+      'glazed-lower': 'Solid door over a glazed bay',
+      'glazed-left': 'Glazed column beside a solid door',
+    }),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+  allowance: { front: 0.03, why: 'The pull projects from the cabinet front.' },
+});

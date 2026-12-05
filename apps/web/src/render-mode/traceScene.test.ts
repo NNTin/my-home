@@ -1,12 +1,18 @@
 import { HomeModel, HomeSeed } from '@my-home/shared';
-import { DirectionalLight, Mesh, PointLight, Texture, type MeshStandardMaterial } from 'three';
+import {
+  Color,
+  DirectionalLight,
+  Mesh,
+  PointLight,
+  Texture,
+  type MeshStandardMaterial,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import seedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
 import type { Visibility } from '../builder/visibility';
 import { furniture } from '../catalog/furniture';
-import { STRIP_LIGHT } from '../catalog/furniture/work-room';
 import { createContext, defaultSettings } from '../editor/operations';
 import { FinishMaterials } from '../finishes/materials';
 import { FinishTextures } from '../finishes/textures';
@@ -127,13 +133,25 @@ describe('the scene render mode traces', () => {
     expect(suns).toHaveLength(1);
     expect((suns[0] as DirectionalLight).intensity).toBe(traced.rig.sun.intensity);
     expect(lamps.length).toBeGreaterThan(0);
-    expect(built.lamps).toBe(lamps.length);
-    for (const lamp of lamps) {
-      expect(lamp.decay).toBe(2);
-      expect(lamp.distance).toBeGreaterThan(0);
-      const drawn = [65, STRIP_LIGHT.intensity].map((i) => i * traced.rig.lamps.intensity);
-      expect(drawn.some((i) => Math.abs(lamp.intensity - i) < 1e-6)).toBe(true);
-    }
+    const emitters = sceneEmitters(traced.placements, lampRooms(traced.scene));
+    expect(built.lamps).toBe(emitters.length);
+    expect(
+      lamps.map((lamp) => ({
+        decay: lamp.decay,
+        color: lamp.color,
+        distance: lamp.distance,
+        intensity: lamp.intensity,
+        position: lamp.position.toArray(),
+      })),
+    ).toEqual(
+      emitters.map((emitter) => ({
+        decay: 2,
+        color: new Color(emitter.color),
+        distance: emitter.range,
+        intensity: emitter.intensity * traced.rig.lamps.intensity,
+        position: emitter.position,
+      })),
+    );
     expect(built.scene.environment).toBeDefined();
     expect(built.scene.environmentIntensity).toBe(traced.rig.environment);
     expect(built.scene.background).toBeNull();

@@ -172,4 +172,33 @@ export const mirrorCabinet = defineType({
   footprint: 'rectangle',
 });
 
-export const bath = [cornerTub, shower, toilet, vanity, ledge, trolley, mirrorCabinet];
+export const laundryHamper = defineType({
+  id: 'bath.laundry-hamper',
+  kind: 'furniture',
+  family: 'bath',
+  name: 'Laundry hamper',
+  description: 'A tapered, rounded rectangular hamper with woven-look sides and a perforated lid.',
+  icon: '🧺',
+  category: 'Bath room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Colour', '#e9e5d8'),
+    width: length('Width', 0.33, 0.25, 0.55),
+    depth: length('Depth', 0.32, 0.24, 0.5),
+    height: length('Height', 0.56, 0.35, 0.75),
+  },
+  snapping: { wall: 'none' },
+  footprint: 'rectangle',
+});
+
+export const bath = [
+  cornerTub,
+  shower,
+  toilet,
+  vanity,
+  ledge,
+  trolley,
+  mirrorCabinet,
+  laundryHamper,
+];

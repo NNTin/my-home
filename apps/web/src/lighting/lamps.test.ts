@@ -257,7 +257,8 @@ describe('the lamps of "Our home"', () => {
     const emitting = new Set(views.filter((v) => (v.emitters ?? []).length > 0).map((v) => v.id));
     const ceiling = items.filter((i) => i.typeId === 'fixture.downlight');
     const rgb = items.filter((i) => catalog.get(i.typeId)?.light);
-    const lights = [...ceiling, ...rgb];
+    const displays = items.filter((i) => i.typeId === 'furniture.display-cabinet');
+    const lights = [...ceiling, ...rgb, ...displays];
     expect(ceiling.length).toBeGreaterThan(0);
     expect(rgb.map((i) => i.typeId).sort()).toEqual([
       'furniture.hutch',
@@ -270,7 +271,12 @@ describe('the lamps of "Our home"', () => {
       if (ceiling.some((i) => i.id === e.id)) expect(e.position[1]).toBeLessThan(view.position[1]);
       else expect(e.position[1]).toBeGreaterThan(view.position[1]);
       expect(e.roomId).toMatch(/^souterrain-/);
-      expect(e.range).toBeGreaterThan(2);
+      if (displays.some((i) => i.id === e.id)) {
+        expect(e.roomId).toBe('souterrain-living-room');
+        expect(e.range).toBeLessThanOrEqual(1.4);
+      } else {
+        expect(e.range).toBeGreaterThan(2);
+      }
       expect(e.range).toBeLessThanOrEqual(6);
       if (e.roomId === 'souterrain-kitchen') expect(e.range).toBeLessThan(5);
       const own = homeRooms.find((r) => r.id === e.roomId)!;
