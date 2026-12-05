@@ -1,7 +1,14 @@
-import { distanceField } from './field';
-import { between, corrected, type PlanTransform } from './frame';
-import type { LocateMap } from './map';
-import { runToEnd, sample, type PlanPoint } from './match';
+import { distanceField, type DistanceField } from './field';
+import {
+  between,
+  corrected,
+  headingOf,
+  toHome,
+  type Correction,
+  type PlanTransform,
+} from './frame';
+import { scoredSegments, type LocateMap, type Segment } from './map';
+import { distinctRival, runToEnd, sample, type Candidate, type PlanPoint } from './match';
 import { DEFAULT_PARAMS, withOverrides, type LocateParams } from './params';
 import {
   addPoints,
@@ -10,7 +17,6 @@ import {
   judgeCheck,
   judgeFix,
   planPointsFrom,
-  type PointBuffer,
 } from './pipeline';
 import { depthSamplerOf, type Recording, type RecordingLine } from './recording';
 
@@ -30,6 +36,28 @@ export interface ReplayOptions {
   overrides?: Readonly<Record<string, number>>;
   map?: LocateMap;
   free?: boolean;
+  observe?: (window: ReplayEvidence) => void;
+}
+
+export interface ReplayPoint extends PlanPoint {
+  origin?: PlanPoint;
+}
+
+export interface ReplayPose extends PlanPoint {
+  yaw: number;
+}
+
+export interface ReplayEvidence {
+  row: ReplayRow;
+  points: readonly ReplayPoint[];
+  correction: Correction | null;
+  before: ReplayPose | null;
+  after: ReplayPose | null;
+  rivalPose: ReplayPose | null;
+  best: number | null;
+  rival: number | null;
+  rivalMoveCm: number | null;
+  rivalTurnDeg: number | null;
 }
 
 export interface ReplayRow {
@@ -59,35 +87,153 @@ export interface ReplayResult {
   };
 }
 
+export function replaySegments(map: LocateMap, min?: number): readonly Segment[] {
+  return min === undefined ? map.scored : scoredSegments(map.segments, min);
+}
+
 const depthLines = (recording: Recording) =>
   recording.lines.filter((line): line is DepthLine => line.kind === 'depth');
 
-function pointsOf(lines: readonly DepthLine[], params: LocateParams): PlanPoint[] {
-  const buffer: PointBuffer = new Map();
-  for (const line of lines)
-    addPoints(
-      buffer,
-      planPointsFrom(
-        depthSamplerOf(line),
-        line.projection,
-        line.view,
-        line.floorX,
-        line.plan,
-        params,
-      ),
+function pointsOf(lines: readonly DepthLine[], params: LocateParams, withOrigins: boolean) {
+  const buffer = new Map<string, ReplayPoint>();
+  for (const line of lines) {
+    const points = planPointsFrom(
+      depthSamplerOf(line),
+      line.projection,
+      line.view,
+      line.floorX,
+      line.plan,
       params,
     );
+    const origin = withOrigins ? poseOf(line, line.plan) : undefined;
+    addPoints(buffer, origin ? points.map((point) => ({ ...point, origin })) : points, params);
+  }
   return sample([...buffer.values()], params.mostPoints);
 }
 
-function moved(
-  plan: PlanTransform,
-  line: DepthLine | undefined,
-  refined: Parameters<typeof corrected>[1] | null,
-) {
+function cameraOf(line: DepthLine) {
+  const { 8: backX, 10: backZ, 12: x, 13: y, 14: z } = line.view;
+  if (
+    backX === undefined ||
+    backZ === undefined ||
+    x === undefined ||
+    y === undefined ||
+    z === undefined
+  )
+    throw new Error('incomplete depth frame pose');
+  return { x, y, z, yaw: headingOf(-backX, -backZ) };
+}
+
+function poseOf(line: DepthLine, plan: PlanTransform): ReplayPose {
+  const camera = cameraOf(line);
+  const { x, z } = toHome(plan, camera.x, camera.y, camera.z);
+  return { x, z, yaw: camera.yaw + plan.yaw };
+}
+
+function moved(line: DepthLine | undefined, refined: Parameters<typeof corrected>[1] | null) {
   if (!refined || !line) return { moveCm: null, turnDeg: null };
-  const shift = between(plan, corrected(plan, refined), line.view[12]!, line.view[14]!);
+  const { x, z } = cameraOf(line);
+  const shift = between(line.plan, corrected(line.plan, refined), x, z);
   return { moveCm: shift.moveM * 100, turnDeg: shift.turnRad * DEG };
+}
+
+function recordedWindows(lines: readonly RecordingLine[]): ReplayWindow[] {
+  return lines.flatMap((line) => {
+    if (line.kind !== 'attempt' && line.kind !== 'check') return [];
+    return [
+      {
+        kind: line.kind,
+        from: line.from,
+        to: line.to,
+        wide: line.kind === 'attempt' || line.wide,
+        recorded: line.outcome,
+      },
+    ];
+  });
+}
+
+function judgeWindow(
+  window: ReplayWindow,
+  field: DistanceField,
+  segments: readonly Segment[],
+  points: readonly PlanPoint[],
+  params: LocateParams,
+) {
+  if (window.kind === 'attempt') {
+    const candidates = runToEnd(fixSearch(field, segments, points, params));
+    return { ...judgeFix(field, segments, points, candidates, params), candidates };
+  }
+  const candidates = runToEnd(checkSearch(field, segments, points, window.wide, params));
+  const searchWindow = window.wide ? params.fixWindow : params.checkWindow;
+  return {
+    ...judgeCheck(field, segments, points, candidates, searchWindow, params),
+    candidates,
+    strict: null,
+    margin: null,
+  };
+}
+
+function observeWindow(
+  observe: NonNullable<ReplayOptions['observe']>,
+  row: ReplayRow,
+  points: readonly ReplayPoint[],
+  last: DepthLine | undefined,
+  correction: Correction | null,
+  candidates: readonly Candidate[],
+  params: LocateParams,
+) {
+  const best = candidates[0];
+  const rival = distinctRival(candidates, params.distinctM, params.distinctRad);
+  const camera = last ? cameraOf(last) : null;
+  const rivalPlan = last && rival ? corrected(last.plan, rival) : null;
+  const rivalShift =
+    last && best && camera && rivalPlan
+      ? between(corrected(last.plan, best), rivalPlan, camera.x, camera.z)
+      : null;
+  observe({
+    row,
+    points,
+    correction,
+    before: last ? poseOf(last, last.plan) : null,
+    after: last && correction ? poseOf(last, corrected(last.plan, correction)) : null,
+    rivalPose: last && rivalPlan ? poseOf(last, rivalPlan) : null,
+    best: best?.share ?? null,
+    rival: rival?.share ?? null,
+    rivalMoveCm: rivalShift ? rivalShift.moveM * 100 : null,
+    rivalTurnDeg: rivalShift ? rivalShift.turnRad * DEG : null,
+  });
+}
+
+function replayWindow(
+  window: ReplayWindow,
+  lines: readonly DepthLine[],
+  field: DistanceField,
+  segments: readonly Segment[],
+  params: LocateParams,
+  observe: ReplayOptions['observe'],
+): ReplayRow {
+  const last = lines.at(-1);
+  const points = pointsOf(lines, params, observe !== undefined);
+  const min = window.kind === 'attempt' ? params.fixMinPoints : params.fixMinPoints / 3;
+  const judged =
+    last && points.length >= min ? judgeWindow(window, field, segments, points, params) : null;
+  const correction = judged?.refined ?? null;
+  const row: ReplayRow = {
+    kind: window.kind,
+    from: window.from,
+    to: window.to,
+    frames: lines.length,
+    points: points.length,
+    recorded: window.recorded,
+    share: correction && judged ? judged.share : null,
+    strict: judged?.strict ?? null,
+    margin: judged?.margin ?? null,
+    ...moved(last, correction),
+    outcome: judged?.outcome ?? 'few wall points',
+  };
+  if (observe)
+    observeWindow(observe, row, points, last, correction, judged?.candidates ?? [], params);
+  return row;
 }
 
 export function replayLocate(recording: Recording, options: ReplayOptions = {}): ReplayResult {
@@ -95,103 +241,23 @@ export function replayLocate(recording: Recording, options: ReplayOptions = {}):
     { ...DEFAULT_PARAMS, ...recording.header.params },
     options.overrides ?? {},
   );
+  const searchSteps = [params.fixWindow, params.fineWindow, params.checkWindow].flatMap(
+    ({ step, turnStep }) => [step, turnStep],
+  );
+  if ([...searchSteps, params.sampleStep, params.fixCollectMs].some((step) => step <= 0))
+    throw new Error('replay sampling intervals and search steps must be positive');
   const map = options.map ?? recording.header.map;
-  const field = distanceField(map.scored);
+  const segments = replaySegments(map, options.overrides?.scoredMinM);
+  const field = distanceField(segments);
   const depth = depthLines(recording);
-  const windows: ReplayWindow[] = options.free
-    ? freeWindows(depth, params)
-    : recording.lines.flatMap((line): ReplayWindow[] =>
-        line.kind === 'attempt'
-          ? [
-              {
-                kind: 'attempt' as const,
-                from: line.from,
-                to: line.to,
-                wide: true,
-                recorded: line.outcome,
-              },
-            ]
-          : line.kind === 'check'
-            ? [
-                {
-                  kind: 'check' as const,
-                  from: line.from,
-                  to: line.to,
-                  wide: line.wide,
-                  recorded: line.outcome,
-                },
-              ]
-            : [],
-      );
-  const rows: ReplayRow[] = [];
-  for (const window of windows) {
-    const used = options.free ? null : window.kind === 'attempt' ? 'fix' : 'check';
+  const windows = options.free ? freeWindows(depth, params) : recordedWindows(recording.lines);
+  const rows = windows.map((window) => {
+    const used = window.kind === 'attempt' ? 'fix' : 'check';
     const lines = depth.filter(
-      (line) =>
-        line.t >= window.from && line.t <= window.to && (used === null || line.use === used),
+      (line) => line.t >= window.from && line.t <= window.to && (options.free || line.use === used),
     );
-    const last = lines.at(-1);
-    const points = pointsOf(lines, params);
-    const base: Omit<ReplayRow, 'share' | 'strict' | 'margin' | 'moveCm' | 'turnDeg' | 'outcome'> =
-      {
-        kind: window.kind,
-        from: window.from,
-        to: window.to,
-        frames: lines.length,
-        points: points.length,
-        recorded: window.recorded,
-      };
-    if (
-      !last ||
-      points.length < (window.kind === 'attempt' ? params.fixMinPoints : params.fixMinPoints / 3)
-    ) {
-      rows.push({
-        ...base,
-        share: null,
-        strict: null,
-        margin: null,
-        moveCm: null,
-        turnDeg: null,
-        outcome: 'few wall points',
-      });
-      continue;
-    }
-    if (window.kind === 'attempt') {
-      const judged = judgeFix(
-        field,
-        map.scored,
-        points,
-        runToEnd(fixSearch(field, map.scored, points, params)),
-        params,
-      );
-      rows.push({
-        ...base,
-        share: judged.refined ? judged.share : null,
-        strict: judged.strict,
-        margin: judged.margin,
-        ...moved(last.plan, last, judged.refined),
-        outcome: judged.outcome,
-      });
-    } else {
-      const candidates = runToEnd(checkSearch(field, map.scored, points, window.wide, params));
-      const judged = judgeCheck(
-        field,
-        map.scored,
-        points,
-        candidates,
-        window.wide ? params.fixWindow : params.checkWindow,
-        params,
-      );
-      rows.push({
-        ...base,
-        share: judged.refined ? judged.share : null,
-        strict: null,
-        margin: null,
-        ...moved(last.plan, last, judged.refined),
-        outcome: judged.outcome,
-      });
-    }
-  }
+    return replayWindow(window, lines, field, segments, params, options.observe);
+  });
   const attempts = rows.filter((row) => row.kind === 'attempt');
   const shares = attempts.flatMap((row) => (row.share === null ? [] : [row.share]));
   const margins = attempts.flatMap((row) => (row.margin === null ? [] : [row.margin]));

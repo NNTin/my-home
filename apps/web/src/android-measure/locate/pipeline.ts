@@ -28,16 +28,23 @@ export function planPointsFrom(
 ): PlanPoint[] {
   const points = wallPoints(depth, projection, viewMatrix, floorX, params.sampleStep, params);
   return thin(
-    points.map((q) => toHome(t, q.x, q.y, q.z)),
+    points.map((q) => {
+      const { x, z } = toHome(t, q.x, q.y, q.z);
+      return { x, z };
+    }),
     params.thinCellM,
   );
 }
 
-export function addPoints(buffer: PointBuffer, points: readonly PlanPoint[], params: LocateParams) {
+export function addPoints<T extends PlanPoint>(
+  buffer: Map<string, T>,
+  points: readonly T[],
+  params: LocateParams,
+) {
   for (const p of points) {
     if (buffer.size >= params.bufferMost) break;
     const key = `${Math.round(p.x / params.thinCellM)}:${Math.round(p.z / params.thinCellM)}`;
-    if (!buffer.has(key)) buffer.set(key, { x: p.x, z: p.z });
+    if (!buffer.has(key)) buffer.set(key, p);
   }
 }
 

@@ -60,7 +60,8 @@ stored without compression (their contents are compressed already), so standard 
 - **the start:** the walk-mode figure (home id, position, level, yaw) and its age;
 - **the map as used:** the home model's SHA-256, and the map itself (every segment with its weight, the
   scored ones and the known points), so a replay matches against the very map of the session even after
-  the model changes;
+  the model changes. New maps add a feature ID where available and a level and face for walls. Older
+  recordings can still be replayed and reported by scored segment number;
 - **the parameters:** every threshold and window of the matcher, by name, as the session used them.
 
 **`frames.ndjson.gz`**, one object per line, each with `t` (ms since the start) and `kind`:
@@ -123,7 +124,8 @@ field, the points, the match). The replay uses them unchanged:
   `data/homes/home.json` with `map: 'current'`, to see what a model fix changes.
 - **A command for workers**: `pnpm locate:replay <path> [--set name=value]… [--map current] [--free]` prints
   the attempts and checks as the measure page's Markdown table, plus a summary (best share, margin, how far
-  the best poses scatter). It reads only the given path and writes nothing but to standard output.
+  the best poses scatter). Optional diagnostics explain weak fixes and compare captured and candidate
+  geometry. `--overlay` adds a local HTML plan. [Using the replay diagnostics](../android.md#diagnosing-model-mismatches-with-replay)
 - **Tests** use synthetic recordings made in the test from a small room of known walls: frames with known
   poses, depth images rendered from those walls, clutter and noise. The replay must find the known pose, an
   override must change the outcome as expected, and a recording of another format version is refused. No

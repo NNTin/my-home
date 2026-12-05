@@ -534,6 +534,34 @@ git or onto GitHub.
 - **The guard:** `pnpm lint` (`tools/android/cli.mjs check-tree`) fails on a tracked file named
   `my-home-locate-*.zip` or a ZIP holding a recording, and `.gitignore` lists the name.
 
+### Diagnosing model mismatches with replay
+
+1. Use **Record this session** during a Locate run. Take another observation from a different
+   position or direction. Use **I am here** at a landmark that can be independently checked.
+   Download the ZIP and use its local path on the machine doing the replay.
+2. Run `pnpm locate:replay /tmp/my-home-locate-….zip --diagnose --overlay` and open the printed local
+   HTML file. The report shows the best and distinct rival scores, surface assignments, and tracking resets
+   alongside each replay window. The plans show the sampled points before and after fitting, the phone's
+   pose at the final depth frame, and any recorded landmark taps. Landmark taps use the phone's recorded
+   alignment, so compare them with a separate measurement before using them to judge accuracy.
+3. Use `--compare-model current` or `--compare-model /tmp/candidate-home.json` to replay the same observations
+   against another model with unchanged settings. Use `--compare-setting scoring.full=0.2` to vary one setting
+   with the model held fixed. The comparison pairs windows by their time range and reports gained and lost
+   accepted outcomes. Recorded-window replay uses the transforms from the phone for each window. It measures
+   the effect on individual fixes and checks, without simulating how earlier corrections would change
+   the rest of the walk. Use `--free` when testing a different collection interval.
+4. Inspect a repeated offset against an independent measurement before proposing a correction. The report
+   identifies the feature by model ID when available, with a scored segment number as a fallback for older
+   recordings. Positive offsets lie to the right when looking from the segment start towards its end.
+   Coverage is the length of observed 10 cm bins along the segment, and spread is the middle half of the
+   signed distances. A repeated offset requires supported measurements in separate windows with accepted
+   fits and wall observations from more than one direction. For ambiguous or sparse observations, request
+   a measurement or another view of the feature.
+
+Keep the ZIP, reports and plan overlays local. An overlay is written to a private temporary directory and
+contains the model and observed plan points. A model PR should use independently checked measurements and
+feature IDs, with a compact summary of what changed in replay.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs
