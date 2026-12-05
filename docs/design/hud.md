@@ -780,7 +780,7 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   rounds). `check:bundle` already measures every classic script in `index.html` against `first`.
 - **The main chunk** keeps its `maxGrowthGzipBytes` (50 kB over `d4df5df`; 60 kB since HUD v2's key settings, decided in advance
   for HUD v2, `docs/design/hud-v2/visual-design.md` V55; 70 kB since 2026-12-02, when `main` stood at +59.9 kB
-  and textures from the image store brought it to +61.1 kB, decided by the orchestrator with the owner informed). On `91b4dca` it is 459.0 kB, +38.4 kB:
+  and textures from the image store brought it to +61.1 kB, decided by the orchestrator with the owner informed; 75 kB since 2026-12-05, when `main` stood at 490.6 kB, +70.0 kB, after the size ratchets, the viewer's first owner modules added 0.7 kB and the remaining owners are expected to add 1 to 2 kB, decided by the orchestrator with the owner informed). On `91b4dca` it is 459.0 kB, +38.4 kB:
   11.6 kB are left, and the wrappers and the fallback are about 4 kB. If a family's PR finds the limit in reach,
   it asks the owner for a new baseline with the numbers, and does not move code out of the main chunk to make
   room.
