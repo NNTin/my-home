@@ -53,7 +53,7 @@ and per rule. ESLint then:
   lowers.
 
 `tools/eslint/escapes/ratchet.mjs` closes what ESLint leaves open. In `pnpm lint` it fails an entry of a rule that
-is not one of the table above, and an entry of a file that no longer exists. In CI's `check` job it compares the
+is not one of the table above or of the size rules (`docs/size.md`, held by the same baseline), and an entry of a file that no longer exists. In CI's `check` job it compares the
 baseline of the pull request with the base: a count that grows fails, `--suppress-all` included, and a file that
 moves keeps its count only when the rule's total does not grow.
 
@@ -69,7 +69,7 @@ ahead, and the owner's approval asked in the pull request:
 // eslint-disable-next-line no-console -- the program prints its report; until 2027-01-31, approved by the owner
 ```
 
-The rule fails it after the date. `react-hooks`, `import-layers`, `escapes` and `comments` rules are never
+The rule fails it after the date. `react-hooks`, `import-layers`, `escapes`, `comments` and `size` rules are never
 disabled. A rule that needs many exceptions is the wrong rule: say so in the pull request instead.
 
 ## The typed wrappers

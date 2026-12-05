@@ -9,6 +9,7 @@ import { hud } from './tools/eslint/hud-colours.mjs';
 import { importLayers } from './tools/eslint/import-layers.mjs';
 import * as layers from './tools/eslint/layers.mjs';
 import { PIECES_BLOCKS } from './tools/eslint/pieces/index.mjs';
+import { SIZE_BLOCKS } from './tools/eslint/size/index.mjs';
 import { SKILLS_BLOCKS } from './tools/eslint/skills/index.mjs';
 import { STALE_ASYNC_RULES, staleAsync } from './tools/eslint/stale-async/index.mjs';
 import { WAITS_BLOCKS } from './tools/eslint/waits/index.mjs';
@@ -148,6 +149,7 @@ export default tseslint.config(
   ...PIECES_BLOCKS,
   ...SKILLS_BLOCKS,
   ...ESCAPES_BLOCKS,
+  ...SIZE_BLOCKS,
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],
     ignores: ['packages/sakuga-vfx/**'],

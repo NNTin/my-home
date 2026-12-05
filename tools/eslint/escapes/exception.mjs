@@ -1,5 +1,5 @@
 const DIRECTIVE = /^\s*eslint-disable(?:-next-line|-line)?(?=\s|$)(.*)$/s;
-const HELD = /(?:^|[\s,])((?:react-hooks|import-layers|escapes|comments)\/[\w-]+)/;
+const HELD = /(?:^|[\s,])((?:react-hooks|import-layers|escapes|comments|size)\/[\w-]+)/;
 const FORM =
   /^ eslint-disable-next-line \S+ -- \S.*; until (\d{4}-\d{2}-\d{2}), approved by the owner$/;
 const DAY = 24 * 60 * 60 * 1000;
@@ -15,7 +15,8 @@ export const exception = {
       held:
         '{{ rule }} is never disabled. For react-hooks, read a value through useEffectEvent; for ' +
         'import-layers, move the file (docs/architecture.md); for a cast, use a type guard, a zod parse ' +
-        'or the typed wrapper of the library (docs/escapes.md).',
+        'or the typed wrapper of the library (docs/escapes.md); for size, move the state or the code to its ' +
+        'owner module (docs/size.md).',
       form:
         'An eslint-disable is an exception with an end: `// eslint-disable-next-line <rule> -- <reason>; ' +
         'until YYYY-MM-DD, approved by the owner`, at most {{ days }} days ahead, and only with the ' +

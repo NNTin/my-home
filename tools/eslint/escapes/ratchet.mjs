@@ -2,16 +2,24 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SIZE_RULES } from '../size/index.mjs';
 import { RATCHETED_RULES, TYPE_AWARE_RULES } from './index.mjs';
 
 export const FILES = {
-  'eslint-suppressions.json': RATCHETED_RULES,
+  'eslint-suppressions.json': [...RATCHETED_RULES, ...SIZE_RULES],
   'eslint-suppressions.types.json': TYPE_AWARE_RULES.filter((rule) => !/-promises$/.test(rule)),
 };
 
-const ALTERNATIVES =
+const ESCAPE_ALTERNATIVES =
   'Fix the new report instead: a type guard, a zod parse at the boundary, the typed wrapper module of ' +
   'the library, a typed builder for a test fake (docs/escapes.md).';
+
+const SIZE_ALTERNATIVES =
+  'Fix the new report instead: move the state and actions to the owner module of their feature folder, ' +
+  'a part of the file or function to a module of its own, a branch to a function named for it ' +
+  '(docs/size.md).';
+
+const alternatives = (rule) => (rule.startsWith('size/') ? SIZE_ALTERNATIVES : ESCAPE_ALTERNATIVES);
 
 const totals = (suppressions) => {
   const sums = {};
@@ -45,7 +53,7 @@ export const growth = (name, before, after, held = (_rule) => true) => {
     if (held(rule) && count > (was[rule] ?? 0))
       found.push(
         `${name}: ${rule} grew from ${was[rule] ?? 0} to ${count}. The baseline only goes down. ` +
-          ALTERNATIVES,
+          alternatives(rule),
       );
   for (const [file, rules] of Object.entries(after))
     for (const [rule, { count }] of Object.entries(rules)) {
@@ -53,10 +61,10 @@ export const growth = (name, before, after, held = (_rule) => true) => {
       const old = before[file]?.[rule]?.count;
       if (old !== undefined && count > old)
         found.push(
-          `${name}: ${file} has ${count} of ${rule}, more than its ${old}. ${ALTERNATIVES}`,
+          `${name}: ${file} has ${count} of ${rule}, more than its ${old}. ${alternatives(rule)}`,
         );
       else if (old === undefined && (is[rule] ?? 0) > (was[rule] ?? 0))
-        found.push(`${name}: ${file} is new with ${count} of ${rule}. ${ALTERNATIVES}`);
+        found.push(`${name}: ${file} is new with ${count} of ${rule}. ${alternatives(rule)}`);
     }
   return found;
 };
@@ -64,12 +72,24 @@ export const growth = (name, before, after, held = (_rule) => true) => {
 const git = (repo, args) =>
   execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
-const RULES_MODULE = 'tools/eslint/escapes/index.mjs';
+const RULES_MODULES = ['tools/eslint/escapes/index.mjs', 'tools/eslint/size/index.mjs'];
 
 export const heldRules = (source) =>
   new Set(
-    [...source.matchAll(/'((?:@typescript-eslint|escapes)\/[\w-]+)'/g)].map((match) => match[1]),
+    [...source.matchAll(/'((?:@typescript-eslint|escapes|size)\/[\w-]+)'/g)].map(
+      (match) => match[1],
+    ),
   );
+
+const heldAt = (repo, commit) => {
+  const held = new Set();
+  for (const module of RULES_MODULES) {
+    const listed = git(repo, ['ls-tree', '--name-only', commit, '--', module]).trim();
+    if (listed !== '')
+      for (const rule of heldRules(git(repo, ['show', `${commit}:${module}`]))) held.add(rule);
+  }
+  return held;
+};
 
 const at = (repo, commit, file) => {
   const listed = git(repo, ['ls-tree', '--name-only', commit, '--', file]).trim();
@@ -93,9 +113,7 @@ export const main = (
     found.push(...shape(name, now, (entry) => existsSync(path.join(repo, entry))));
     const before = forked === null ? null : at(repo, forked, name);
     if (before !== null) {
-      const listed = git(repo, ['ls-tree', '--name-only', forked, '--', RULES_MODULE]).trim();
-      const held =
-        listed === '' ? new Set() : heldRules(git(repo, ['show', `${forked}:${RULES_MODULE}`]));
+      const held = heldAt(repo, forked);
       const head = at(repo, argv[2], name) ?? {};
       found.push(...growth(name, before, head, (rule) => held.has(rule)));
     }
