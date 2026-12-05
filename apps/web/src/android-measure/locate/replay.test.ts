@@ -225,12 +225,9 @@ describe('diagnosing localization and model geometry', () => {
     const segments = [...shifted, anotherLevel];
     const before = diagnoseReplay(recording, { map: { segments, scored: segments, known: [] } });
     const after = diagnoseReplay(recording, {});
-    expect(before.repeats).toEqual([
-      expect.objectContaining({
-        surface: expect.objectContaining({ segment: shiftedInner }),
-        windows: [1, 2],
-      }),
-    ]);
+    expect(before.repeats).toHaveLength(1);
+    expect(before.repeats[0]?.surface.segment).toEqual(shiftedInner);
+    expect(before.repeats[0]?.windows).toEqual([1, 2]);
     expect(before.repeats[0]?.min).toBeCloseTo(0.18, 1);
     expect(before.repeats[0]?.max).toBeCloseTo(0.18, 1);
     expect(after.repeats).toEqual([]);

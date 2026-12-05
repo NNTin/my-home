@@ -39,7 +39,7 @@ export function planPointsFrom(
 export function addPoints<T extends PlanPoint>(
   buffer: Map<string, T>,
   points: readonly T[],
-  params: LocateParams,
+  params: Pick<LocateParams, 'bufferMost' | 'thinCellM'>,
 ) {
   for (const p of points) {
     if (buffer.size >= params.bufferMost) break;
@@ -75,13 +75,14 @@ export const checkSearch = (
     ? fixSearch(field, scored, points, params)
     : search(field, scored, points, params.checkWindow, params.scoring);
 
-export type FixOutcome = 'accepted' | 'no pose' | 'low matching' | 'small margin';
+export type FixOutcome = 'accepted' | 'position only' | 'no pose' | 'low matching' | 'small margin';
 
 export interface FixJudgement {
   refined: Correction | null;
   share: number;
   strict: number | null;
   margin: number;
+  positionMargin?: number;
   outcome: FixOutcome;
 }
 

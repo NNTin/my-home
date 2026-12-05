@@ -24,7 +24,7 @@ function windowLine(window: WindowDiagnostic, number: number): string {
     evidence.rivalMoveCm !== null && evidence.rivalTurnDeg !== null
       ? `${evidence.rivalMoveCm.toFixed(1)} cm / ${evidence.rivalTurnDeg.toFixed(1)}°`
       : '–';
-  return `| ${number} | ${pct(evidence.best)} / ${pct(evidence.rival)} | ${separation} | ${closePoints(window)} / ${matched} / ${points.length - matched} | ${resets} | ${limitation ?? '–'} |`;
+  return `| ${number} | ${pct(evidence.best)} / ${pct(evidence.rival)} | ${separation} | ${pct(evidence.row.positionMargin ?? null)} | ${closePoints(window)} / ${matched} / ${points.length - matched} | ${resets} | ${limitation ?? '–'} |`;
 }
 
 export function diagnosticsMarkdown(diagnostics: ReplayDiagnostics): string {
@@ -41,8 +41,8 @@ export function diagnosticsMarkdown(diagnostics: ReplayDiagnostics): string {
   return [
     '### Observation diagnostics',
     '',
-    '| Window | Best / distinct rival | Rival separation | Within 5 cm / associated total / unassigned | Resets | Limitation |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| Window | Best / distinct rival | Rival separation | Position margin | Within 5 cm / associated total / unassigned | Resets | Limitation |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...windows.map((window, index) => windowLine(window, index + 1)),
     '',
     `- Recorded landmark taps: ${taps.length} with a saved pose.`,

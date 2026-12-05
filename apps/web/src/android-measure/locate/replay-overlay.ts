@@ -85,7 +85,7 @@ function windowCard(window: WindowDiagnostic, diagnostics: ReplayDiagnostics, in
   const time = `${(row.from / 1000).toFixed(2)}–${(row.to / 1000).toFixed(2)} s`;
   return [
     `<details${index === 0 ? ' open' : ''}><summary>Window ${index + 1} · ${row.kind} · ${time} · ${html(row.outcome)}</summary>`,
-    `<p>Last depth-frame pose before fitting: ${poseDescription(before)}. After fitting: ${poseDescription(after)}.</p>`,
+    `<p>Last depth-frame pose before fitting: ${poseDescription(before)}. After fitting: ${poseDescription(after)}.${row.outcome === 'position only' ? ' The fitted yaw remains a hypothesis.' : ''}</p>`,
     window.limitation ? `<p>Evidence limitation: ${html(window.limitation)}.</p>` : '',
     plan(window, diagnostics),
     '<ul>',

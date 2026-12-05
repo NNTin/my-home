@@ -15,12 +15,13 @@ import {
   diagnosticsMarkdown,
 } from './src/android-measure/locate/replay-report';
 
-export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free]
+export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
 Replays the locating of a recording made on the measure page (docs/design/locate-recording.md).
 --set     overrides a parameter, e.g. --set fixShare=0.3 --set scoring.full=0.2 --set fixWindow.reach=2.5
 --map     current: match against data/homes/home.json instead of the map recorded with the session
 --free    decide the attempt windows anew (every fixCollectMs) instead of replaying the recorded ones
+--recover use floor-wide recovery on older recordings with --map current
 --diagnose         show coverage, tracking limitations and offsets by model segment
 --overlay          also write private, local plan overlays and print their path
 --compare-model    compare model geometry with the same observations and settings
@@ -35,6 +36,7 @@ export interface ReplayArgs {
   overrides: Record<string, number>;
   map: 'recorded' | 'current';
   free: boolean;
+  recover?: true;
   diagnose?: true;
   overlay?: true;
   compare?: Comparison;
@@ -72,6 +74,7 @@ export function parseArgs(argv: readonly string[]): ReplayArgs {
         throw new Error('--map is current or recorded');
       args.map = which;
     } else if (arg === '--free') args.free = true;
+    else if (arg === '--recover') args.recover = true;
     else if (arg === '--diagnose') args.diagnose = true;
     else if (arg === '--overlay') args.overlay = true;
     else if (arg === '--compare-model' || arg === '--compare-setting')
@@ -142,7 +145,12 @@ async function detailedReplay(
     candidate?.revision === recording.header.modelSha256 && candidate
       ? addFeatureIds(recording.header.map, candidate.map)
       : undefined;
-  const options = { overrides: args.overrides, free: args.free, map: model?.map ?? recordedMap };
+  const options = {
+    overrides: args.overrides,
+    free: args.free,
+    recover: args.recover,
+    map: model?.map ?? recordedMap,
+  };
   const baseline = diagnoseReplay(recording, options);
   const label = model ? 'Selected model' : 'Recorded model';
   const revision = model?.revision ?? recording.header.modelSha256;
@@ -193,6 +201,7 @@ export async function main(
   const result = replayLocate(recording, {
     overrides: args.overrides,
     free: args.free,
+    recover: args.recover,
     ...(model && { map: model.map }),
   });
   return `${replayMarkdown(result)}\n`;

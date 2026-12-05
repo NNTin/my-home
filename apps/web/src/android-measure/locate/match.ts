@@ -1,4 +1,4 @@
-import { rotate } from '@my-home/shared';
+import { angleDiff, rotate } from '@my-home/shared';
 import { cellAt, distanceAt, nearestAt, type DistanceField } from './field';
 import { applyCorrection, type Correction } from './frame';
 import type { Segment } from './map';
@@ -187,7 +187,7 @@ export function distinctRival(
   return candidates.find(
     (c) =>
       Math.hypot(c.dx - best.dx, c.dz - best.dz) > distinctM ||
-      Math.abs(c.dyaw - best.dyaw) > distinctRad,
+      Math.abs(angleDiff(c.dyaw, best.dyaw)) > distinctRad,
   );
 }
 

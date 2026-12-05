@@ -490,6 +490,12 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   (`locate/match.ts`). It is accepted at 35 % with a margin of 0.08 over the best pose at least
   0.6 m or 15° away; otherwise it asks to turn again. Each attempt also records the strict share
   (5 cm), for comparison.
+- **Recovering from the wrong room.** The first scan reserves room in the point buffer for each camera
+  heading, so the early frames leave space for the rest of the turn. If the nearby search cannot establish a
+  fix, Locate tests positions and headings across the starting level. It uses longer depth returns across
+  different directions and penalizes candidates where measured rays would pass through model walls.
+  When plausible headings disagree but the positions agree, Locate reports a position with an uncertain
+  heading and keeps looking for a full fix. The camera overlay resumes once orientation is established.
 - **Checks** run every 10 s, after 2 m walked, on entering another room, after a tracking reset and
   on "Check now": depth is resumed for a second, the search runs in ±0.3 m and ±5° (after a tracking reset, whose
   transform is applied when the browser gives one, in the first fix's window), spread over frames like the first fix, and a correction
@@ -550,6 +556,8 @@ git or onto GitHub.
    accepted outcomes. Recorded-window replay uses the transforms from the phone for each window. It measures
    the effect on individual fixes and checks, without simulating how earlier corrections would change
    the rest of the walk. Use `--free` when testing a different collection interval.
+   To test floor-wide recovery on an older recording, add `--map current --recover`. New recordings include
+   the room outlines used for recovery.
 4. Inspect a repeated offset against an independent measurement before proposing a correction. The report
    identifies the feature by model ID when available, with a scored segment number as a fallback for older
    recordings. Positive offsets lie to the right when looking from the segment start towards its end.

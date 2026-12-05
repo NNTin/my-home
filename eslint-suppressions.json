@@ -592,10 +592,10 @@
       "count": 10
     },
     "size/complexity": {
-      "count": 76
+      "count": 67
     },
     "size/max-lines": {
-      "count": 413
+      "count": 406
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {

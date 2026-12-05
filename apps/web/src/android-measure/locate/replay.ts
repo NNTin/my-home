@@ -10,15 +10,10 @@ import {
 import { scoredSegments, type LocateMap, type Segment } from './map';
 import { distinctRival, runToEnd, sample, type Candidate, type PlanPoint } from './match';
 import { DEFAULT_PARAMS, withOverrides, type LocateParams } from './params';
-import {
-  addPoints,
-  checkSearch,
-  fixSearch,
-  judgeCheck,
-  judgeFix,
-  planPointsFrom,
-} from './pipeline';
+import { addPoints, checkSearch, judgeCheck, planPointsFrom } from './pipeline';
+import { firstFix, recoveryFor, type Recovery } from './recovery';
 import { depthSamplerOf, type Recording, type RecordingLine } from './recording';
+import { addSweep, sweepPoints, type RayPoint, type Sweep } from './sweep';
 
 const DEG = 180 / Math.PI;
 
@@ -36,6 +31,7 @@ export interface ReplayOptions {
   overrides?: Readonly<Record<string, number>>;
   map?: LocateMap;
   free?: boolean;
+  recover?: boolean;
   observe?: (window: ReplayEvidence) => void;
 }
 
@@ -69,6 +65,7 @@ export interface ReplayRow {
   share: number | null;
   strict: number | null;
   margin: number | null;
+  positionMargin?: number;
   moveCm: number | null;
   turnDeg: number | null;
   outcome: string;
@@ -109,6 +106,22 @@ function pointsOf(lines: readonly DepthLine[], params: LocateParams, withOrigins
     addPoints(buffer, origin ? points.map((point) => ({ ...point, origin })) : points, params);
   }
   return sample([...buffer.values()], params.mostPoints);
+}
+
+function sweepOf(lines: readonly DepthLine[], params: LocateParams): RayPoint[] {
+  const sweep: Sweep = new Map();
+  for (const line of lines) {
+    const points = planPointsFrom(
+      depthSamplerOf(line),
+      line.projection,
+      line.view,
+      line.floorX,
+      line.plan,
+      params,
+    );
+    addSweep(sweep, points, line.view, line.plan, params);
+  }
+  return sweepPoints(sweep, params.mostPoints);
 }
 
 function cameraOf(line: DepthLine) {
@@ -158,11 +171,11 @@ function judgeWindow(
   segments: readonly Segment[],
   points: readonly PlanPoint[],
   params: LocateParams,
+  recovery: Recovery | undefined,
+  rays: readonly RayPoint[],
 ) {
-  if (window.kind === 'attempt') {
-    const candidates = runToEnd(fixSearch(field, segments, points, params));
-    return { ...judgeFix(field, segments, points, candidates, params), candidates };
-  }
+  if (window.kind === 'attempt')
+    return runToEnd(firstFix(field, segments, points, params, recovery, rays));
   const candidates = runToEnd(checkSearch(field, segments, points, window.wide, params));
   const searchWindow = window.wide ? params.fixWindow : params.checkWindow;
   return {
@@ -170,6 +183,7 @@ function judgeWindow(
     candidates,
     strict: null,
     margin: null,
+    positionMargin: undefined,
   };
 }
 
@@ -211,12 +225,16 @@ function replayWindow(
   segments: readonly Segment[],
   params: LocateParams,
   observe: ReplayOptions['observe'],
+  recovery: Recovery | undefined,
 ): ReplayRow {
   const last = lines.at(-1);
-  const points = pointsOf(lines, params, observe !== undefined);
+  const rays = recovery && window.kind === 'attempt' ? sweepOf(lines, params) : undefined;
+  const points = rays ?? pointsOf(lines, params, observe !== undefined);
   const min = window.kind === 'attempt' ? params.fixMinPoints : params.fixMinPoints / 3;
   const judged =
-    last && points.length >= min ? judgeWindow(window, field, segments, points, params) : null;
+    last && points.length >= min
+      ? judgeWindow(window, field, segments, points, params, recovery, rays ?? [])
+      : null;
   const correction = judged?.refined ?? null;
   const row: ReplayRow = {
     kind: window.kind,
@@ -228,6 +246,7 @@ function replayWindow(
     share: correction && judged ? judged.share : null,
     strict: judged?.strict ?? null,
     margin: judged?.margin ?? null,
+    ...(judged?.positionMargin === undefined ? {} : { positionMargin: judged.positionMargin }),
     ...moved(last, correction),
     outcome: judged?.outcome ?? 'few wall points',
   };
@@ -247,6 +266,9 @@ export function replayLocate(recording: Recording, options: ReplayOptions = {}):
   if ([...searchSteps, params.sampleStep, params.fixCollectMs].some((step) => step <= 0))
     throw new Error('replay sampling intervals and search steps must be positive');
   const map = options.map ?? recording.header.map;
+  const recovery = options.recover || recording.header.map.recovery ? recoveryFor(map) : undefined;
+  if (options.recover && !recovery)
+    throw new Error('floor-wide recovery needs room geometry, use --map current');
   const segments = replaySegments(map, options.overrides?.scoredMinM);
   const field = distanceField(segments);
   const depth = depthLines(recording);
@@ -256,7 +278,7 @@ export function replayLocate(recording: Recording, options: ReplayOptions = {}):
     const lines = depth.filter(
       (line) => line.t >= window.from && line.t <= window.to && (options.free || line.use === used),
     );
-    return replayWindow(window, lines, field, segments, params, options.observe);
+    return replayWindow(window, lines, field, segments, params, options.observe, recovery);
   });
   const attempts = rows.filter((row) => row.kind === 'attempt');
   const shares = attempts.flatMap((row) => (row.share === null ? [] : [row.share]));
@@ -297,6 +319,7 @@ const num = (value: number | null, unit: string) =>
 
 export function replayMarkdown(result: ReplayResult): string {
   const { summary } = result;
+  const positions = result.rows.filter((row) => row.outcome === 'position only').length;
   return [
     '| # | Kind | Window | Depth frames | Points | Tolerant / strict | Margin | Best pose moves the start | Outcome | On the phone |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -306,5 +329,6 @@ export function replayMarkdown(result: ReplayResult): string {
     ),
     '',
     `- attempts ${summary.attempts}, accepted ${summary.accepted}; best tolerant share ${pct(summary.bestShare)}, best margin ${pct(summary.bestMargin)}; best poses scatter over ${num(summary.scatterCm, 'cm')}`,
+    ...(positions ? [`- position found with uncertain heading in ${positions} windows`] : []),
   ].join('\n');
 }

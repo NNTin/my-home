@@ -64,6 +64,7 @@ function diagnoseWindow(
   const during = resets.filter(({ t }) => t >= row.from && t <= row.to).length;
   let limitation: string | null = null;
   if (during > 0) limitation = 'tracking reset in this window';
+  else if (row.outcome === 'position only') limitation = 'position found, heading ambiguous';
   else if (row.outcome === 'small margin') limitation = 'competing poses fit these observations';
   else if (row.outcome !== 'accepted') limitation = row.outcome;
   else if (

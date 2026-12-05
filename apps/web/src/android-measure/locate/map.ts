@@ -1,4 +1,4 @@
-import type { DimensionSource, HomeModel, Point } from '@my-home/shared';
+import type { DimensionSource, HomeModel, Point, Vec2 } from '@my-home/shared';
 
 export interface Segment {
   ax: number;
@@ -20,6 +20,7 @@ export interface LocateMap {
   segments: Segment[];
   scored: Segment[];
   known: KnownPoint[];
+  recovery?: { levelId: string; areas: Vec2[][] };
 }
 
 export const SOURCE_WEIGHT: Readonly<Record<DimensionSource, number>> = {
@@ -133,7 +134,11 @@ export function locateMap(
       if (!known.some((seen) => Math.hypot(seen.x - point.x, seen.z - point.z) < 0.05))
         known.push(point);
   const scored = scoredSegments(segments, scoredMinM);
-  return { segments, scored, known };
+  const areas = home.rooms
+    .filter((room) => room.levelId === levelId)
+    .map((room) => room.outline.map((point): Vec2 => [point.x.value, point.z.value]));
+  const recovery = levelId && areas.length > 0 ? { levelId, areas } : undefined;
+  return { segments, scored, known, ...(recovery && { recovery }) };
 }
 
 export const scoredSegments = (segments: readonly Segment[], minM: number) =>
