@@ -40,6 +40,7 @@ export function wallPoints(
   floorY: number,
   step = SAMPLE_STEP,
   limits: PointLimits = LIMITS,
+  visit?: (point: XrPoint, u: number) => void,
 ): XrPoint[] {
   const inverse = new Matrix4().fromArray(Array.from(projection)).invert();
   const pose = new Matrix4().fromArray(Array.from(transform));
@@ -60,7 +61,9 @@ export function wallPoints(
       local.applyMatrix4(pose);
       const above = local.y - floorY;
       if (above < limits.bandLowM || above > limits.bandHighM) continue;
-      points.push({ x: local.x, y: local.y, z: local.z });
+      const point = { x: local.x, y: local.y, z: local.z };
+      if (visit) visit(point, u);
+      else points.push(point);
     }
   return points;
 }

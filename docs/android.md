@@ -460,8 +460,9 @@ Chrome; the app is asked only for its thermal status.
 Step 8 of the measurement page measures locating in the home before the AR view is built
 ([design](design/android-integration.md#locating-in-the-home)). It runs in the page, in Chrome.
 
-- **The start** is the walk mode of the same tab: walk the figure to where you stand and face it
-  the way the phone looks. Every save of the walk also keeps the figure as the locate start
+- **The start** is the walk mode of the same tab. Select the floor there before opening Locate.
+  The saved position and heading are used for diagnostics and for the older matcher outside the modeled rooms.
+  Every save of the walk also keeps the figure as the locate start
   (`loadLocateStart` in `walk/walkSession.ts`), which leaving walk mode does not clear, so the
   measure page can be opened afterwards; it is cleared once a session reaches a first fix, and
   is too old after two hours. The page shows whether a start is ready and how old it is, and a
@@ -480,7 +481,16 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   chain-link and trellis, and outbuildings, weighted by provenance. A distance field on a 5 cm grid
   (`locate/field.ts`) scores points against it. Its lines are drawn over the camera, coloured by
   provenance.
-- **The first fix** uses the tolerant match the owner chose (design: Re-evaluating locating): the
+- **Walking on a modeled floor.** Start after the floor prompt and walk through the rooms with the camera
+  facing ahead. Locate retains depth views from different positions and headings and checks multiple
+  whole-path alignments against the floor plan. Approximate door openings allow some leeway. Fixed kitchen
+  and bathroom placements add weak supporting evidence. The first position needs agreement as the phone
+  moves through a later view. Once verified, the camera's relative motion updates the position between
+  checks. The room label stays open near a modeled boundary. The camera overlay appears when the heading
+  also resolves, and tracking goes back to searching after a tracking loss. Search runs in a web worker
+  so that it can continue while the XR view renders.
+- **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
+  match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall
   points 0.3 to 2 m above the floor and 0.5 to 5 m away (`locate/points.ts`) while the user turns
   through 300° (or for 12 s). Only wall faces of 1 m or more are scored. A point gets full credit
@@ -490,13 +500,13 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   (`locate/match.ts`). It is accepted at 35 % with a margin of 0.08 over the best pose at least
   0.6 m or 15° away; otherwise it asks to turn again. Each attempt also records the strict share
   (5 cm), for comparison.
-- **Recovering from the wrong room.** The first scan reserves room in the point buffer for each camera
+- **Older floor-wide recovery.** The first scan reserves room in the point buffer for each camera
   heading, so the early frames leave space for the rest of the turn. If the nearby search cannot establish a
   fix, Locate tests positions and headings across the starting level. It uses longer depth returns across
   different directions and penalizes candidates where measured rays would pass through model walls.
   When plausible headings disagree but the positions agree, Locate reports a position with an uncertain
   heading and keeps looking for a full fix. The camera overlay resumes once orientation is established.
-- **Checks** run every 10 s, after 2 m walked, on entering another room, after a tracking reset and
+- **Checks in the older matcher** run every 10 s, after 2 m walked, on entering another room, after a tracking reset and
   on "Check now": depth is resumed for a second, the search runs in ±0.3 m and ±5° (after a tracking reset, whose
   transform is applied when the browser gives one, in the first fix's window), spread over frames like the first fix, and a correction
   with 35 % tolerant matching is blended in over a second.
@@ -569,6 +579,24 @@ git or onto GitHub.
 Keep the ZIP, reports and plan overlays local. An overlay is written to a private temporary directory and
 contains the model and observed plan points. A model PR should use independently checked measurements and
 feature IDs, with a compact summary of what changed in replay.
+
+For continuous walking, run `pnpm locate:replay /tmp/my-home-locate-….zip --map current --trajectory`.
+This reads the current home and its catalogue placements, runs the walking tracker over the recording
+in time order, and reports the first verified position followed by sampled positions. It includes depth
+from both the old attempt windows and the gaps between them. The reported first position is measured in
+recording time with immediate search completion. The live worker takes additional time.
+
+For a live timing and accuracy test, enable **Record this session** before starting Locate indoors.
+Use **Mark phone position** while holding the phone's camera still directly above a marked floor
+point. Repeat at several points across the walk and note the room and the independently measured
+horizontal coordinates for each marker number. Use the same physical datum and axes as the home
+model when taking measurements. **I am here** still checks the point you aim at against modeled
+geometry.
+
+The replay report includes live time to first position, frame intervals, worker compute time, total
+search round-trip time and the estimates at numbered markers. Compare those estimates to the
+independently measured coordinates. A marker without a live fix remains in the report. Keep the
+recording, report and measurements local.
 
 ## The build
 

@@ -3,6 +3,8 @@ import type { LocateMap } from './map';
 import type { Candidate } from './match';
 import type { LocateParams } from './params';
 import type { DepthSampler } from './points';
+import type { TrackedPose, TrackingStatus } from './trajectory';
+import type { TrajectoryFit } from './trajectory-fit';
 
 export const RECORDING_FORMAT = 1;
 export const RECORDING_MOST_MS = 5 * 60_000;
@@ -86,6 +88,19 @@ export type RecordingLine = Timed &
       }
     | { kind: 'reset'; transform: { x: number; y: number; z: number; yaw: number } | null }
     | { kind: 'tap'; point: { x: number; y: number; z: number } }
+    | { kind: 'walk-pose'; status: TrackingStatus; position: TrackedPose | null }
+    | {
+        kind: 'walk-search';
+        captured: number;
+        from: number;
+        workerMs: number;
+        global: boolean;
+        views: number;
+        best: TrajectoryFit | null;
+        margin: number | null;
+        status: TrackingStatus;
+      }
+    | { kind: 'walk-mark'; n: number; poseAt: number; position: TrackedPose | null }
     | { kind: 'prompt'; text: string }
   );
 
