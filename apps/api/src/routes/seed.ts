@@ -6,6 +6,7 @@ import {
   SeedParams,
   SeedSyncReport,
   seedIssues,
+  type HomeId,
 } from '@my-home/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';
@@ -22,7 +23,7 @@ export const SEED_REPLACED_ON_DEPLOY =
 export const seedRoutes =
   (db: Db, config: Pick<Config, 'agentUsernames'>): FastifyPluginAsyncZod =>
   async (app) => {
-    const model = async (homeId: string, reader: Db = db) => {
+    const model = async (homeId: HomeId, reader: Db = db) => {
       const found = await homeStore(reader).get(homeId);
       if (!found) throw notFound('Home', homeId);
       return found;

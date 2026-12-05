@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { GeneratedImageId } from '../finishes/custom-texture';
-import { Id } from './home-model';
+import { HomeId, Id } from './home-model';
 import { MAX_PHOTO_NOTE_LENGTH, PhotoImageInfo, PhotoTag } from './photos';
 import { SubjectQuery, SubjectRef, Subjects } from './subjects';
 import { Actor } from './userdata';
@@ -53,7 +53,7 @@ const Params = z.record(z.string(), z.unknown());
 
 export const GeneratedImage = z.object({
   id: GeneratedImageId,
-  homeId: Id,
+  homeId: HomeId,
   kind: GeneratedImageKind,
   status: GeneratedImageStatus,
   generator: ImageGenerator,

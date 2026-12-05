@@ -10,6 +10,7 @@ import { readHomeFile, seedHomes } from '../src/db/seed';
 import { openingOverrides, placements } from '../src/db/userdata-schema';
 import { mockHomeFile, testSeedFiles } from './fixtures';
 import { clearUserdata, createTestApp, injector } from './helpers';
+import { HomeId } from '@my-home/shared';
 
 describe('where-used and the catalogue', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -49,13 +50,13 @@ describe('where-used and the catalogue', () => {
     const removed = await place({ typeId: 'furniture.chair' });
     await inject('DELETE', `/api/homes/mock-home/placements/${removed.id}?version=1`);
     await ctx.database.db.insert(openingOverrides).values({
-      homeId: 'mock-home',
+      homeId: HomeId.parse('mock-home'),
       useId: 'old-window',
       typeId: 'window.casement',
       params: { sashes: 2 },
     });
     await ctx.database.db.insert(placements).values({
-      homeId: 'mock-home',
+      homeId: HomeId.parse('mock-home'),
       id: 'souterrain-sofa-1',
       typeId: 'furniture.sofa',
       name: 'Old sofa',

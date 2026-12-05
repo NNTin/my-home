@@ -44,6 +44,9 @@ export const Id = z
   .meta({ id: 'Id' });
 export type Id = z.infer<typeof Id>;
 
+export const HomeId = Id.brand<'HomeId'>();
+export type HomeId = z.infer<typeof HomeId>;
+
 export const Point = z
   .strictObject({ x: Dimension, z: Dimension })
   .meta({ id: 'Point', description: 'A plan point (x east, z south) in metres.' });
@@ -377,7 +380,7 @@ export type Fence = z.infer<typeof Fence>;
 const HomeModelShape = z.strictObject({
   $schema: z.string().optional(),
   schemaVersion: z.literal(HOME_SCHEMA_VERSION),
-  id: Id,
+  id: HomeId,
   name: Name,
   description: z.string().max(2000).optional(),
   building: Building,

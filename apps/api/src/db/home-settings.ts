@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import type { HomeModel, HomeSettings, UseState } from '@my-home/shared';
 import { eq } from 'drizzle-orm';
 import { lockRows, versionedWrite, writeLocked } from '../write';
@@ -8,7 +9,7 @@ import { homeSettings, type HomeSettingsRow } from './userdata-schema';
 
 const WORDS = { is: 'the settings are', was: 'the settings were' };
 
-const toHomeSettings = (homeId: string, row: HomeSettingsRow | undefined): HomeSettings => ({
+const toHomeSettings = (homeId: HomeId, row: HomeSettingsRow | undefined): HomeSettings => ({
   homeId,
   magneticDeclination: row?.magneticDeclination ?? null,
   version: row?.version ?? 0,
@@ -28,23 +29,23 @@ export function withSettings(model: HomeModel, settings: HomeSettings): HomeMode
 }
 
 export function homeSettingsStore(db: Db) {
-  const find = async (tx: Db | Tx, homeId: string) => {
+  const find = async (tx: Db | Tx, homeId: HomeId) => {
     const [row] = await tx.select().from(homeSettings).where(eq(homeSettings.homeId, homeId));
     return row;
   };
 
   return {
-    async find(homeId: string): Promise<HomeSettings> {
+    async find(homeId: HomeId): Promise<HomeSettings> {
       return toHomeSettings(homeId, await find(db, homeId));
     },
 
-    async get(homeId: string): Promise<HomeSettings> {
+    async get(homeId: HomeId): Promise<HomeSettings> {
       await requireHome(db, homeId);
       return toHomeSettings(homeId, await find(db, homeId));
     },
 
     async put(
-      homeId: string,
+      homeId: HomeId,
       input: { version: number; magneticDeclination: HomeSettings['magneticDeclination'] },
       actor: HistoryActor,
     ): Promise<HomeSettings> {
@@ -76,9 +77,9 @@ export function homeSettingsStore(db: Db) {
       return toHomeSettings(homeId, row);
     },
 
-    state: async (homeId: string) => settingsState(await find(db, homeId)),
+    state: async (homeId: HomeId) => settingsState(await find(db, homeId)),
 
-    async lockState(tx: Tx, homeId: string) {
+    async lockState(tx: Tx, homeId: HomeId) {
       const [row] = await lockRows(tx, homeSettings, eq(homeSettings.homeId, homeId));
       return row && { row, state: settingsState(row) };
     },

@@ -8,6 +8,7 @@ import { readHomeFile, seed, seedHomes } from '../src/db/seed';
 import { mockHomeFile } from './fixtures';
 import { REPLACED_ON_DEPLOY } from '../src/routes/homes';
 import { clearUserdata, createTestApp } from './helpers';
+import { HomeId } from '@my-home/shared';
 
 const mockHome = await readHomeFile(mockHomeFile);
 const clone = (overrides: Partial<HomeModel> = {}): HomeModel => ({
@@ -55,7 +56,7 @@ describe('homes API', () => {
 
     it('loads another file, and replaces only when asked', async () => {
       await seed(ctx.database.db, { file: mockHomeFile });
-      const other = clone({ id: 'other-home', name: 'Other home' });
+      const other = clone({ id: HomeId.parse('other-home'), name: 'Other home' });
       const file = await writeTempHome(other);
       expect(await seed(ctx.database.db, { file })).toEqual({
         id: 'other-home',
@@ -95,8 +96,8 @@ describe('homes API', () => {
     });
 
     it('honours and validates the limit query', async () => {
-      await inject('POST', '/api/homes/import', clone({ id: 'a' }));
-      await inject('POST', '/api/homes/import', clone({ id: 'b' }));
+      await inject('POST', '/api/homes/import', clone({ id: HomeId.parse('a') }));
+      await inject('POST', '/api/homes/import', clone({ id: HomeId.parse('b') }));
       const limited = await inject('GET', '/api/homes?limit=1');
       expect(ListHomesResponse.parse(limited.json()).items).toHaveLength(1);
 
@@ -182,7 +183,7 @@ describe('homes API', () => {
 
     it('rejects a body whose id differs from the URL', async () => {
       await seed(ctx.database.db, { file: mockHomeFile });
-      const res = await inject('PUT', '/api/homes/mock-home', clone({ id: 'other' }));
+      const res = await inject('PUT', '/api/homes/mock-home', clone({ id: HomeId.parse('other') }));
       expect(res.statusCode).toBe(400);
       expect(ApiError.parse(res.json()).issues).toEqual([
         { path: 'id', message: 'Body id "other" does not match the URL id "mock-home"' },

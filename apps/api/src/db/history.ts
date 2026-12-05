@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
   describeChanges,
@@ -18,7 +19,7 @@ export type HistoryActor =
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 export interface RecordInput {
-  homeId: string;
+  homeId: HomeId;
   useId: string;
   useKind: UseKind;
   action: HistoryAction;
@@ -48,7 +49,7 @@ export async function recordHistory(tx: Tx | Db, input: RecordInput): Promise<Hi
   return row!;
 }
 
-export const listHistoryRows = (db: Db | Tx, homeId: string, useId: string) =>
+export const listHistoryRows = (db: Db | Tx, homeId: HomeId, useId: string) =>
   db
     .select()
     .from(history)

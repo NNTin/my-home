@@ -22,6 +22,7 @@ import {
   SearchResults,
 } from '../src/read/shapes';
 import { createTestApp, injector } from './helpers';
+import { HomeId } from '@my-home/shared';
 
 const seed = HomeSeed.parse(
   JSON.parse(await readFile(join(homesFolder, 'home.seed.json'), 'utf8')),
@@ -94,7 +95,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     const [row] = await ctx.database.db
       .select()
       .from(placements)
-      .where(and(eq(placements.homeId, 'home'), isNull(placements.removedAt)))
+      .where(and(eq(placements.homeId, HomeId.parse('home')), isNull(placements.removedAt)))
       .orderBy(asc(placements.id))
       .limit(1);
     return row;

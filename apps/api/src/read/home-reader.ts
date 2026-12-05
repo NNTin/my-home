@@ -12,9 +12,10 @@ import {
   type ParamValues,
   type Placement,
   type Use,
+  HomeId,
 } from '@my-home/shared';
 import { viewerScene, type ViewerScene } from '@my-home/shared/viewer';
-import { found, gone, refused } from '../core/errors';
+import { found, gone, notFound, refused } from '../core/errors';
 import { homeStore } from '../db/homes';
 import { noteStore } from '../db/notes';
 import { placementStore } from '../db/placements';
@@ -49,21 +50,21 @@ export interface ReadOptions {
   retentionDays: number;
 }
 
-type HomeId = string | undefined;
+type HomeChoice = string | undefined;
 
 export interface HomeReader {
-  overview(homeId: HomeId): Promise<HomeOverview>;
-  rooms(homeId: HomeId, filter: RoomFilter): Promise<Page<RoomSummary>>;
-  room(homeId: HomeId, roomId: string): Promise<RoomDetail>;
-  openings(homeId: HomeId, filter: OpeningFilter): Promise<Page<OpeningAnswer>>;
-  furniture(homeId: HomeId, filter: FurnitureFilter): Promise<Page<FurnitureAnswer>>;
-  catalogTypes(homeId: HomeId, filter: CatalogTypeFilter): Promise<Page<CatalogTypeAnswer>>;
-  catalogType(homeId: HomeId, typeId: string): Promise<CatalogTypeDetail>;
-  search(homeId: HomeId, input: SearchInput): Promise<Page<SearchMatch>>;
-  viewerScene(homeId: HomeId): Promise<ViewerScene>;
-  shownHome(homeId: HomeId, roomId: string | undefined): Promise<ShownHome>;
+  overview(homeId: HomeChoice): Promise<HomeOverview>;
+  rooms(homeId: HomeChoice, filter: RoomFilter): Promise<Page<RoomSummary>>;
+  room(homeId: HomeChoice, roomId: string): Promise<RoomDetail>;
+  openings(homeId: HomeChoice, filter: OpeningFilter): Promise<Page<OpeningAnswer>>;
+  furniture(homeId: HomeChoice, filter: FurnitureFilter): Promise<Page<FurnitureAnswer>>;
+  catalogTypes(homeId: HomeChoice, filter: CatalogTypeFilter): Promise<Page<CatalogTypeAnswer>>;
+  catalogType(homeId: HomeChoice, typeId: string): Promise<CatalogTypeDetail>;
+  search(homeId: HomeChoice, input: SearchInput): Promise<Page<SearchMatch>>;
+  viewerScene(homeId: HomeChoice): Promise<ViewerScene>;
+  shownHome(homeId: HomeChoice, roomId: string | undefined): Promise<ShownHome>;
   planDrawing(
-    homeId: HomeId,
+    homeId: HomeChoice,
     options: {
       roomId?: string | undefined;
       width?: PlanWidth | undefined;
@@ -145,9 +146,9 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
   const uses = useStore(db, options);
   const placed = placementStore(db, options);
   const notes = noteStore(db);
-  const loaded = new Map<string, Promise<Loaded>>();
+  const loaded = new Map<HomeId, Promise<Loaded>>();
 
-  const read = async (id: string): Promise<Loaded> => {
+  const read = async (id: HomeId): Promise<Loaded> => {
     const model = found(await homes.get(id), 'Home', id);
     const inModel = new Set(modelUses(model).map((u) => u.id));
     const current = (await uses.list(id, {})).filter((u) => u.source === 'db' || inModel.has(u.id));
@@ -161,9 +162,12 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
     };
   };
 
-  const load = async (homeId: HomeId): Promise<Loaded> => {
-    const id = homeId ?? (await homes.list(1))[0]?.id;
-    if (id === undefined) throw gone('This environment has no home');
+  const load = async (homeId: HomeChoice): Promise<Loaded> => {
+    const chosen = homeId ?? (await homes.list(1))[0]?.id;
+    if (chosen === undefined) throw gone('This environment has no home');
+    const parsed = HomeId.safeParse(chosen);
+    if (!parsed.success) throw notFound('Home', chosen);
+    const id = parsed.data;
     let home = loaded.get(id);
     if (!home) {
       home = read(id);

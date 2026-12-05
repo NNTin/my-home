@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openPiece, rowOf } from '../test/piecePage';
 import { relativeTime } from './History';
+import { HomeId } from '@my-home/shared';
 
 vi.mock('./Inspector', () => ({ Inspector: () => <div data-testid="inspector" /> }));
 vi.mock('../catalog-page/renderThumbnail', () => ({
@@ -18,7 +19,7 @@ const put = (version: number, params: Record<string, string | number>) =>
 
 const ownerEntry: HistoryEntry = {
   id: '11111111-1111-4111-8111-111111111111',
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   useId: kitchen,
   useKind: 'opening',
   action: 'update',

@@ -7,6 +7,7 @@ import { FinishId } from '../finishes/types';
 import { interiorLevelId } from '../model/finish-defaults';
 import {
   HOME_SCHEMA_VERSION,
+  HomeId,
   Id,
   WallKind,
   type Dimension,
@@ -37,7 +38,7 @@ export const ViewerFinish = z.strictObject({
 export type ViewerFinish = z.infer<typeof ViewerFinish>;
 
 export const ViewerHome = z.strictObject({
-  id: Id,
+  id: HomeId,
   name: Name,
   building: z.strictObject({
     id: Id,

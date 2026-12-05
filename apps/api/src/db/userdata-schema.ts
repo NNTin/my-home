@@ -1,4 +1,4 @@
-import type { Bearing, ParamValues, PlacementMounting, UseState } from '@my-home/shared';
+import type { Bearing, HomeId, ParamValues, PlacementMounting, UseState } from '@my-home/shared';
 import {
   bigint,
   doublePrecision,
@@ -33,7 +33,7 @@ export const placementCommands = userdata.table(
 export const placements = userdata.table(
   'placements',
   {
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     id: text('id').notNull(),
     typeId: text('type_id').notNull(),
     name: text('name').notNull(),
@@ -61,7 +61,7 @@ export type PlacementRow = typeof placements.$inferSelect;
 export const openingOverrides = userdata.table(
   'opening_overrides',
   {
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     useId: text('use_id').notNull(),
     typeId: text('type_id').notNull(),
     params: jsonb('params').$type<ParamValues>().notNull().default({}),
@@ -78,7 +78,7 @@ export const history = userdata.table(
   {
     id: text('id').primaryKey(),
     seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     useId: text('use_id').notNull(),
     useKind: text('use_kind').notNull(),
     action: text('action').notNull(),
@@ -100,7 +100,7 @@ export type HistoryRow = typeof history.$inferSelect;
 export const issuedIds = userdata.table(
   'issued_ids',
   {
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     id: text('id').notNull(),
     issuedAt: timestamptz('issued_at').notNull().defaultNow(),
   },
@@ -111,7 +111,7 @@ export const notes = userdata.table(
   'notes',
   {
     id: text('id').primaryKey(),
-    homeId: text('home_id'),
+    homeId: text('home_id').$type<HomeId>(),
     subjectKind: text('subject_kind').notNull(),
     subjectId: text('subject_id').notNull(),
     body: text('body').notNull(),
@@ -126,7 +126,7 @@ export const notes = userdata.table(
 export type NoteRow = typeof notes.$inferSelect;
 
 export const homeSettings = userdata.table('home_settings', {
-  homeId: text('home_id').primaryKey(),
+  homeId: text('home_id').$type<HomeId>().primaryKey(),
   magneticDeclination: jsonb('magnetic_declination').$type<Bearing | null>(),
   version: integer('version').notNull().default(1),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
@@ -136,7 +136,7 @@ export type HomeSettingsRow = typeof homeSettings.$inferSelect;
 export const imports = userdata.table(
   'imports',
   {
-    homeId: text('home_id').notNull(),
+    homeId: text('home_id').$type<HomeId>().notNull(),
     source: text('source').notNull(),
     at: timestamptz('at').notNull().defaultNow(),
     detail: jsonb('detail').$type<Record<string, unknown>>().notNull().default({}),

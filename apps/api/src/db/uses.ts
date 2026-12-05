@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import {
   catalog,
   effectiveParams,
@@ -71,7 +72,7 @@ const withStatus = (use: Omit<Use, 'status'>): Use => ({
   status: use.problems.length > 0 ? 'needs-attention' : 'ok',
 });
 
-function gitUse(homeId: string, model: HomeModel, use: ModelUse, o?: OpeningOverrideRow): Use {
+function gitUse(homeId: HomeId, model: HomeModel, use: ModelUse, o?: OpeningOverrideRow): Use {
   const type = catalog.get(use.typeId)!;
   const { values, ignored } = effectiveParams(type, o?.params);
   const problems: string[] = [];
@@ -97,7 +98,7 @@ function gitUse(homeId: string, model: HomeModel, use: ModelUse, o?: OpeningOver
   });
 }
 
-function orphanOverride(homeId: string, o: OpeningOverrideRow): Use {
+function orphanOverride(homeId: HomeId, o: OpeningOverrideRow): Use {
   const type = catalog.get(o.typeId);
   return withStatus({
     id: o.useId,
@@ -178,13 +179,13 @@ export function useStore(db: Db, options: { retentionDays: number }) {
   const overrideRows = openingOverrideStore(db);
   const settingsRows = homeSettingsStore(db);
 
-  const model = async (homeId: string) => {
+  const model = async (homeId: HomeId) => {
     const found = await homeRows.get(homeId);
     if (!found) throw notFound('Home', homeId);
     return found;
   };
 
-  const uses = async (homeId: string, m: HomeModel): Promise<Use[]> => {
+  const uses = async (homeId: HomeId, m: HomeModel): Promise<Use[]> => {
     const overrides = await db
       .select()
       .from(openingOverrides)
@@ -206,7 +207,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
     ];
   };
 
-  const useOf = async (homeId: string, m: HomeModel, useId: string): Promise<Use | undefined> => {
+  const useOf = async (homeId: HomeId, m: HomeModel, useId: string): Promise<Use | undefined> => {
     const [p] = await db
       .select()
       .from(placements)
@@ -215,7 +216,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
     return (await uses(homeId, m)).find((u) => u.id === useId);
   };
 
-  const subject = async (homeId: string, m: HomeModel, useId: string) => {
+  const subject = async (homeId: HomeId, m: HomeModel, useId: string) => {
     if (useId === homeId) {
       return { kind: 'home' as const, typeId: undefined, state: await settingsRows.state(homeId) };
     }
@@ -242,7 +243,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
     levelName: (id: string) => m.levels.find((l) => l.id === id)?.name,
   });
 
-  const entries = async (homeId: string, m: HomeModel, useId: string): Promise<HistoryEntry[]> => {
+  const entries = async (homeId: HomeId, m: HomeModel, useId: string): Promise<HistoryEntry[]> => {
     const s = await subject(homeId, m, useId);
     if (!s) throw notFound('Use', useId);
     const rows = await listHistoryRows(db, homeId, useId);
@@ -258,7 +259,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
   };
 
   return {
-    async list(homeId: string, query: ListUsesQuery): Promise<Use[]> {
+    async list(homeId: HomeId, query: ListUsesQuery): Promise<Use[]> {
       const all = await uses(homeId, await model(homeId));
       return all.filter(
         (u) =>
@@ -267,12 +268,12 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       );
     },
 
-    async history(homeId: string, useId: string): Promise<HistoryEntry[]> {
+    async history(homeId: HomeId, useId: string): Promise<HistoryEntry[]> {
       return entries(homeId, await model(homeId), useId);
     },
 
     async undo(
-      homeId: string,
+      homeId: HomeId,
       useId: string,
       entryId: string,
       actor: HistoryActor,
@@ -406,7 +407,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       return counts;
     },
 
-    useOf: async (homeId: string, useId: string) => useOf(homeId, await model(homeId), useId),
+    useOf: async (homeId: HomeId, useId: string) => useOf(homeId, await model(homeId), useId),
   };
 }
 export type UseStore = ReturnType<typeof useStore>;

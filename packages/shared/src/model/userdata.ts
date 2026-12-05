@@ -9,7 +9,7 @@ import {
   type CatalogType,
 } from '../catalog';
 import { MAX_ELEVATION } from './mounting';
-import { Bearing, Id } from './home-model';
+import { Bearing, HomeId, Id } from './home-model';
 import { ApiError } from './homes';
 import { Subject, SubjectQuery } from './subjects';
 
@@ -46,7 +46,7 @@ export type UseState = z.infer<typeof UseState>;
 
 export const Placement = z.object({
   id: Id,
-  homeId: Id,
+  homeId: HomeId,
   typeId: TypeId,
   name: z.string(),
   levelId: Id,
@@ -65,7 +65,7 @@ export const Placement = z.object({
 export type Placement = z.infer<typeof Placement>;
 
 export const OpeningOverride = z.object({
-  homeId: Id,
+  homeId: HomeId,
   useId: Id,
   typeId: TypeId,
   params: ParamValues,
@@ -79,7 +79,7 @@ export type UseStatus = z.infer<typeof UseStatus>;
 
 export const Use = z.object({
   id: Id,
-  homeId: Id,
+  homeId: HomeId,
   typeId: TypeId,
   kind: CatalogKind,
   source: z.enum(['git', 'db']),
@@ -108,7 +108,7 @@ export type Change = z.infer<typeof Change>;
 
 export const HistoryEntry = z.object({
   id: z.uuid(),
-  homeId: Id,
+  homeId: HomeId,
   useId: Id,
   useKind: UseKind,
   action: HistoryAction,
@@ -126,7 +126,7 @@ export const HistoryEntry = z.object({
 export type HistoryEntry = z.infer<typeof HistoryEntry>;
 
 export const HomeSettings = z.object({
-  homeId: Id,
+  homeId: HomeId,
   magneticDeclination: Bearing.nullable(),
   version: z.number().int().nonnegative(),
   updatedAt: Timestamp.nullable(),
@@ -139,11 +139,11 @@ export const PutHomeSettingsBody = z.strictObject({
 });
 export type PutHomeSettingsBody = z.infer<typeof PutHomeSettingsBody>;
 
-export const UseHomeParams = z.object({ homeId: Id });
+export const UseHomeParams = z.object({ homeId: HomeId });
 export const HomeSettingsParams = UseHomeParams;
-export const PlacementParams = z.object({ homeId: Id, id: Id });
-export const UseParams = z.object({ homeId: Id, useId: Id });
-export const HistoryEntryParams = z.object({ homeId: Id, useId: Id, entryId: z.uuid() });
+export const PlacementParams = z.object({ homeId: HomeId, id: Id });
+export const UseParams = z.object({ homeId: HomeId, useId: Id });
+export const HistoryEntryParams = z.object({ homeId: HomeId, useId: Id, entryId: z.uuid() });
 
 export const WhoAmIResponse = z.object({
   username: z.string().nullable(),
@@ -276,7 +276,7 @@ const NoteBody = z.string().trim().min(1).max(MAX_NOTE_LENGTH);
 
 export const Note = z.object({
   id: z.uuid(),
-  homeId: Id.nullable(),
+  homeId: HomeId.nullable(),
   subject: Subject,
   body: NoteBody,
   createdBy: Actor,
@@ -288,7 +288,7 @@ export type Note = z.infer<typeof Note>;
 
 export const NoteParams = z.object({ id: z.uuid() });
 
-export const ListNotesQuery = z.object({ subject: SubjectQuery, homeId: Id.optional() });
+export const ListNotesQuery = z.object({ subject: SubjectQuery, homeId: HomeId.optional() });
 export type ListNotesQuery = z.input<typeof ListNotesQuery>;
 
 export const ListNotesResponse = z.object({ items: z.array(Note) });
@@ -296,7 +296,7 @@ export type ListNotesResponse = z.infer<typeof ListNotesResponse>;
 
 export const CreateNoteBody = z.strictObject({
   subject: Subject,
-  homeId: Id.nullish(),
+  homeId: HomeId.nullish(),
   body: NoteBody,
 });
 export type CreateNoteBody = z.input<typeof CreateNoteBody>;

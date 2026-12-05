@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testPlacement } from '../test/fixtures';
 import { lastBody, openPiece, rowOf } from '../test/piecePage';
 import type { InspectorProps } from './Inspector';
+import { HomeId } from '@my-home/shared';
 
 let inspector: InspectorProps | undefined;
 vi.mock('./Inspector', () => ({
@@ -19,7 +20,7 @@ vi.mock('../catalog-page/renderThumbnail', () => ({
 
 const kitchen = 'souterrain-kitchen-window';
 const override = (params: OpeningOverride['params'], version = 1): OpeningOverride => ({
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   useId: kitchen,
   typeId: 'window.casement',
   params,

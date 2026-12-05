@@ -21,6 +21,7 @@ import { clearMedia, createTestApp, testImage, uploadPayload } from './helpers';
 import { mockHomeFile } from './fixtures';
 import { z } from 'zod';
 import { rowsOf } from '../src/db/rows';
+import { HomeId } from '@my-home/shared';
 
 const inBedroom = { x: -3, y: -1, z: 2.5 };
 const inKitchen = { x: 3, y: -1, z: -2 };
@@ -615,7 +616,7 @@ describe('photos API', () => {
 
   describe('soft references to rooms and levels', () => {
     const replaceModel = async (change: (model: HomeModel) => void) => {
-      const model = (await homeStore(ctx.database.db).get('mock-home'))!;
+      const model = (await homeStore(ctx.database.db).get(HomeId.parse('mock-home')))!;
       change(model);
       const res = await inject('PUT', '/api/homes/mock-home', model);
       expect(res.statusCode, res.body).toBe(200);
@@ -742,7 +743,7 @@ describe('photos API', () => {
         ['souterrain-bedroom-window', expect.any(String), 'current'],
       ]);
 
-      const model = (await homeStore(ctx.database.db).get('mock-home'))!;
+      const model = (await homeStore(ctx.database.db).get(HomeId.parse('mock-home')))!;
       model.openings = model.openings.filter((o) => o.id !== bedroomWindow.id);
       expect((await inject('PUT', '/api/homes/mock-home', model)).statusCode).toBe(200);
       await inject('DELETE', `/api/homes/mock-home/placements/${bed.id}?version=1`);

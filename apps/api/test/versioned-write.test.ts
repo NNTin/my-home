@@ -16,6 +16,7 @@ import { history, openingOverrides } from '../src/db/userdata-schema';
 import { versionedWrite } from '../src/write';
 import { mockHomeFile, testSeedFiles } from './fixtures';
 import { clearUserdata, createTestApp, injector } from './helpers';
+import { HomeId } from '@my-home/shared';
 
 const use = 'souterrain-living-window';
 const overrides = (home: string) => `/api/homes/${home}/opening-overrides`;
@@ -40,7 +41,7 @@ describe('a versioned write', () => {
     ctx.database.db
       .select()
       .from(openingOverrides)
-      .where(and(eq(openingOverrides.homeId, home), eq(openingOverrides.useId, use)));
+      .where(and(eq(openingOverrides.homeId, HomeId.parse(home)), eq(openingOverrides.useId, use)));
   const entries = async (useId = use) =>
     ListHistoryResponse.parse(
       (await inject('GET', `/api/homes/mock-home/uses/${useId}/history`)).json(),
@@ -96,7 +97,7 @@ describe('a versioned write', () => {
     expect(Gone.parse(nowhere.json())).toMatchObject({ kind: 'gone' });
 
     const model = await readHomeFile(mockHomeFile);
-    await homeStore(ctx.database.db).upsert({ ...model, id: 'other-home' });
+    await homeStore(ctx.database.db).upsert({ ...model, id: HomeId.parse('other-home') });
     const stale = await put(1, 3, 'other-home');
     expect(stale.statusCode).toBe(409);
     expect(Conflict.parse(stale.json())).toMatchObject({ currentVersion: 0 });
@@ -105,13 +106,21 @@ describe('a versioned write', () => {
 
     const written = versionedWrite(ctx.database.db, {
       table: openingOverrides,
-      row: and(eq(openingOverrides.homeId, 'gone-home'), eq(openingOverrides.useId, use))!,
+      row: and(
+        eq(openingOverrides.homeId, HomeId.parse('gone-home')),
+        eq(openingOverrides.useId, use),
+      )!,
       expected: 0,
       words: { is: 'the override is', was: 'the override was' },
-      within: (tx) => requireHome(tx, 'gone-home'),
+      within: (tx) => requireHome(tx, HomeId.parse('gone-home')),
       absent: 'first write',
       change: () => ({
-        insert: { homeId: 'gone-home', useId: use, typeId: 'window.casement', params: {} },
+        insert: {
+          homeId: HomeId.parse('gone-home'),
+          useId: use,
+          typeId: 'window.casement',
+          params: {},
+        },
       }),
       record: async () => undefined,
     });
@@ -122,10 +131,13 @@ describe('a versioned write', () => {
   it('refuses a row that is not there when the store says a first write is none', async () => {
     const written = versionedWrite(ctx.database.db, {
       table: openingOverrides,
-      row: and(eq(openingOverrides.homeId, 'mock-home'), eq(openingOverrides.useId, use))!,
+      row: and(
+        eq(openingOverrides.homeId, HomeId.parse('mock-home')),
+        eq(openingOverrides.useId, use),
+      )!,
       expected: undefined,
       words: { is: 'the override is', was: 'the override was' },
-      within: (tx) => requireHome(tx, 'mock-home'),
+      within: (tx) => requireHome(tx, HomeId.parse('mock-home')),
       absent: () => gone('No override yet'),
       change: () => ({ set: { params: {} } }),
       record: async () => undefined,
@@ -136,13 +148,21 @@ describe('a versioned write', () => {
   it('takes the write back when its history row fails', async () => {
     const written = versionedWrite(ctx.database.db, {
       table: openingOverrides,
-      row: and(eq(openingOverrides.homeId, 'mock-home'), eq(openingOverrides.useId, use))!,
+      row: and(
+        eq(openingOverrides.homeId, HomeId.parse('mock-home')),
+        eq(openingOverrides.useId, use),
+      )!,
       expected: 0,
       words: { is: 'the override is', was: 'the override was' },
-      within: (tx) => requireHome(tx, 'mock-home'),
+      within: (tx) => requireHome(tx, HomeId.parse('mock-home')),
       absent: 'first write',
       change: () => ({
-        insert: { homeId: 'mock-home', useId: use, typeId: 'window.casement', params: {} },
+        insert: {
+          homeId: HomeId.parse('mock-home'),
+          useId: use,
+          typeId: 'window.casement',
+          params: {},
+        },
       }),
       record: async () => {
         throw new Error('no history');
@@ -237,7 +257,7 @@ describe('a versioned write', () => {
     it('refuses a placement of another home by its id', async () => {
       const bed = await place();
       const model = await readHomeFile(mockHomeFile);
-      await homeStore(ctx.database.db).upsert({ ...model, id: 'other-home' });
+      await homeStore(ctx.database.db).upsert({ ...model, id: HomeId.parse('other-home') });
       const foreign = await inject('PATCH', `/api/homes/other-home/placements/${bed.id}`, {
         version: 1,
         params: { width: 1.8 },

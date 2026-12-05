@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Id } from './home-model';
+import { HomeId, Id } from './home-model';
 
 export const HomeSummary = z.object({
   id: Id,
@@ -20,7 +20,7 @@ export const ListHomesResponse = z.object({
 });
 export type ListHomesResponse = z.infer<typeof ListHomesResponse>;
 
-export const HomeParams = z.object({ id: Id });
+export const HomeParams = z.object({ id: HomeId });
 export type HomeParams = z.infer<typeof HomeParams>;
 
 export const ApiError = z.object({

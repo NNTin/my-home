@@ -11,6 +11,7 @@ import { history, issuedIds, notes, placements } from '../src/db/userdata-schema
 import { homesFolder } from '../src/paths';
 import { mockHomeFile, testSeedFiles } from './fixtures';
 import { clearUserdata, createTestApp, injector } from './helpers';
+import { HomeId } from '@my-home/shared';
 
 const seedFile = join(homesFolder, 'home.seed.json');
 const gitSeed = HomeSeed.parse(JSON.parse(await readFile(seedFile, 'utf8')));
@@ -47,7 +48,10 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     return res.body;
   };
   const historyRows = (homeId = 'home') =>
-    ctx.database.db.select().from(history).where(eq(history.homeId, homeId));
+    ctx.database.db
+      .select()
+      .from(history)
+      .where(eq(history.homeId, HomeId.parse(homeId)));
 
   beforeAll(async () => {
     ctx = await createTestApp();
@@ -91,7 +95,10 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
   it('marks every seed id as issued, so the app never hands one out again', async () => {
     await release();
     const ids = (
-      await ctx.database.db.select().from(issuedIds).where(eq(issuedIds.homeId, 'home'))
+      await ctx.database.db
+        .select()
+        .from(issuedIds)
+        .where(eq(issuedIds.homeId, HomeId.parse('home')))
     ).map((r) => r.id);
     for (const p of gitSeed.placements) expect(ids).toContain(p.id);
     const cabinet = gitSeed.placements.find((p) => p.id === 'souterrain-tall-cabinet-1')!;
@@ -180,7 +187,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     const [trashed] = await ctx.database.db
       .select()
       .from(placements)
-      .where(and(eq(placements.homeId, 'home'), eq(placements.id, extra.json().id)));
+      .where(and(eq(placements.homeId, HomeId.parse('home')), eq(placements.id, extra.json().id)));
     expect(trashed!.removedAt).not.toBeNull();
     const [deleted] = await ctx.database.db
       .select()

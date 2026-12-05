@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { count, eq } from 'drizzle-orm';
 import { atomically } from '../write';
 import type { Db } from './types';
@@ -14,13 +15,13 @@ import {
 } from './userdata-schema';
 
 export interface PurgeReport {
-  homeId: string;
+  homeId: HomeId;
   removed: Record<string, number>;
   photoIds: string[];
   photoRequests: number;
 }
 
-export async function purgeHome(db: Db, homeId: string): Promise<PurgeReport> {
+export async function purgeHome(db: Db, homeId: HomeId): Promise<PurgeReport> {
   return atomically(db, async (tx) => {
     const removed: Record<string, number> = {};
     const del = async (name: string, run: () => Promise<{ id?: unknown }[]>) => {

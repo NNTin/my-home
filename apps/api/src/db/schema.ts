@@ -1,4 +1,4 @@
-import type { HomeModel } from '@my-home/shared';
+import type { HomeId, HomeModel } from '@my-home/shared';
 import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 const timestamps = {
@@ -10,7 +10,7 @@ const timestamps = {
 };
 
 export const homes = pgTable('homes', {
-  id: text('id').primaryKey(),
+  id: text('id').$type<HomeId>().primaryKey(),
   name: text('name').notNull(),
   schemaVersion: integer('schema_version').notNull(),
   model: jsonb('model').$type<HomeModel>().notNull(),

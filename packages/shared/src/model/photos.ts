@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Id, insideOutline, type Polygon } from './home-model';
+import { HomeId, Id, insideOutline, type Polygon } from './home-model';
 import { Subject, SubjectQuery, SubjectRef, Subjects } from './subjects';
 import { Actor, ActorSource } from './userdata';
 
@@ -129,7 +129,7 @@ export type RoomRef = z.infer<typeof RoomRef>;
 
 export const Photo = z.object({
   id: Id,
-  homeId: Id,
+  homeId: HomeId,
   levelId: Id.nullable(),
   pose: PhotoPose,
   poseRoll: PoseRoll.default(0),
@@ -221,7 +221,7 @@ export const PhotoPoseChangeParams = z.object({ id: Id, changeId: z.uuid() });
 export const UndoPhotoPoseResponse = z.object({ change: PhotoPoseChange, photo: Photo });
 export type UndoPhotoPoseResponse = z.infer<typeof UndoPhotoPoseResponse>;
 
-export const PhotoHomeParams = z.object({ homeId: Id });
+export const PhotoHomeParams = z.object({ homeId: HomeId });
 export const PhotoParams = z.object({ id: Id });
 
 const Near = z
@@ -263,7 +263,7 @@ const Reason = z.string().trim().min(1).max(MAX_PHOTO_NOTE_LENGTH);
 
 export const PhotoRequest = z.object({
   id: Id,
-  homeId: Id,
+  homeId: HomeId,
   levelId: Id.nullable(),
   roomId: Id.nullable(),
   roomName: z.string().nullable(),

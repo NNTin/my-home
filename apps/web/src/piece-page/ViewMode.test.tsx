@@ -5,6 +5,7 @@ import { isEditMode } from '../editMode/editMode';
 import { navigate } from '../routing';
 import { testPlacement } from '../test/fixtures';
 import { openPiece, rowOf, writes } from '../test/piecePage';
+import { HomeId } from '@my-home/shared';
 
 vi.mock('./Inspector', () => ({ Inspector: () => <div data-testid="inspector" /> }));
 vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
@@ -15,7 +16,7 @@ vi.mock('../catalog-page/renderThumbnail', () => ({
 
 const kitchen = 'souterrain-kitchen-window';
 const override: OpeningOverride = {
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   useId: kitchen,
   typeId: 'window.casement',
   params: { sashes: 2 },

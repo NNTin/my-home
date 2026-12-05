@@ -1,16 +1,19 @@
-import type {
-  GeneratedImage,
-  HistoryEntry,
-  Note,
-  Photo,
-  PhotoRequest,
-  Placement,
-  Use,
+import {
+  HomeId,
+  type GeneratedImage,
+  type HistoryEntry,
+  type Note,
+  type Photo,
+  type PhotoRequest,
+  type Placement,
+  type Use,
 } from '@my-home/shared';
 import { Api } from './client/api';
 import { SiteClient } from './client/site';
 import type { Connect } from './commands/context';
 import { BOT, clientDeps, fakeFetch, siteToken } from './testing';
+
+const HOME = HomeId.parse('home');
 
 const AT = '2026-01-02T03:04:05.000Z';
 const IMAGE = { contentType: 'image/webp', width: 4, height: 3, byteSize: 10 };
@@ -22,7 +25,7 @@ export function gid(n: number): string {
 export function photo(id: string, overrides: Partial<Photo> = {}): Photo {
   return {
     id,
-    homeId: 'home',
+    homeId: HOME,
     levelId: 'souterrain',
     pose: { position: { x: 1, y: -1, z: 2 }, yaw: 0.5, pitch: 0 },
     poseRoll: 0,
@@ -62,7 +65,7 @@ export function generated(
 ): GeneratedImage {
   return {
     id: gid(n),
-    homeId: 'home',
+    homeId: HOME,
     kind,
     status,
     generator: kind === 'model-render' ? 'my-home' : 'codex',
@@ -91,7 +94,7 @@ export function generated(
 export function use(id: string, overrides: Partial<Use> = {}): Use {
   return {
     id,
-    homeId: 'home',
+    homeId: HOME,
     typeId: 'furniture.bed',
     kind: 'furniture',
     source: 'db',
@@ -113,7 +116,7 @@ export function use(id: string, overrides: Partial<Use> = {}): Use {
 export function placement(id: string, overrides: Partial<Placement> = {}): Placement {
   return {
     id,
-    homeId: 'home',
+    homeId: HOME,
     typeId: 'furniture.bed',
     name: 'Bedroom · Bed',
     levelId: 'souterrain',
@@ -137,7 +140,7 @@ export const ENTRY = '00000000-0000-4000-8000-000000000001';
 export function historyEntry(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
   return {
     id: ENTRY,
-    homeId: 'home',
+    homeId: HOME,
     useId: 'souterrain-bed-1',
     useKind: 'placement',
     action: 'update',
@@ -158,7 +161,7 @@ export function historyEntry(overrides: Partial<HistoryEntry> = {}): HistoryEntr
 export function photoRequest(id: string): PhotoRequest {
   return {
     id,
-    homeId: 'home',
+    homeId: HOME,
     levelId: null,
     roomId: null,
     roomName: null,

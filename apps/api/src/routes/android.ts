@@ -1,4 +1,4 @@
-import { HOME_SCHEMA_VERSION } from '@my-home/shared';
+import { HOME_SCHEMA_VERSION, HomeId } from '@my-home/shared';
 import {
   AndroidContext,
   AndroidContextQuery,
@@ -95,7 +95,8 @@ export const androidRoutes =
       async (request, reply) => {
         const principalId = principal(request.headers);
         const { nonce, homeId } = request.query;
-        const home = homeId === undefined ? undefined : await homes.get(homeId);
+        const id = homeId === undefined ? undefined : HomeId.safeParse(homeId);
+        const home = id?.success ? await homes.get(id.data) : undefined;
         if (homeId !== undefined && home === undefined) throw notFound('Home', homeId);
         const key = config.androidContextKey;
         const context: AndroidContext = {

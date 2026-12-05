@@ -8,6 +8,7 @@ import {
 import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.json';
 import type { EditorItem } from '../editor/item';
 import type { Operation } from '../editor/operations';
+import { HomeId } from '@my-home/shared';
 
 export const mockHome = HomeModel.parse(mockHomeJson);
 
@@ -32,7 +33,7 @@ export const editorItem = (overrides: Partial<EditorItem> = {}): EditorItem => (
 
 export const testPlacement = (overrides: Partial<Placement> = {}): Placement => ({
   id: 'souterrain-bed-1',
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   typeId: 'furniture.bed',
   name: 'Bedroom · Bed',
   levelId: 'souterrain',
@@ -52,7 +53,7 @@ export const testPlacement = (overrides: Partial<Placement> = {}): Placement => 
 
 export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
   id: 'photo-1',
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   poseRoll: 0,
   poseProjectionMode: 'symmetric',
   capture: null,
@@ -80,7 +81,7 @@ export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
 
 export const testGeneratedImage = (overrides: Partial<GeneratedImage> = {}): GeneratedImage => ({
   id: 'ai-00000000-0000-4000-8000-000000000001',
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   kind: 'cleanup',
   status: 'pending',
   generator: 'codex',
@@ -108,7 +109,7 @@ export const testGeneratedImage = (overrides: Partial<GeneratedImage> = {}): Gen
 
 export const testRequest = (overrides: Partial<PhotoRequest> = {}): PhotoRequest => ({
   id: 'request-1',
-  homeId: 'mock-home',
+  homeId: HomeId.parse('mock-home'),
   levelId: 'souterrain',
   roomId: 'souterrain-kitchen',
   roomName: 'Kitchen',

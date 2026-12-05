@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
   Photo,
@@ -179,7 +180,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
   const generated = generatedImageStore(db, options);
 
   const modelRooms = async (
-    homeId: string,
+    homeId: HomeId,
     source: Db | Tx = db,
   ): Promise<ModelRooms | undefined> => {
     const [row] = await source
@@ -287,7 +288,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     tx: Db | Tx,
     photoId: string,
     requestId: string,
-    homeId: string,
+    homeId: HomeId,
   ) => {
     const [request] = await tx
       .select({ kind: photoRequests.subjectKind, id: photoRequests.subjectId })
@@ -376,7 +377,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     return row && (await toRequests([row]))[0];
   };
 
-  const fulfilOpenRequest = (tx: Pick<Db, 'update'>, requestId: string, homeId: string) =>
+  const fulfilOpenRequest = (tx: Pick<Db, 'update'>, requestId: string, homeId: HomeId) =>
     tx
       .update(photoRequests)
       .set({ status: 'fulfilled', closedAt: new Date(), updatedAt: new Date() })
@@ -485,7 +486,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
 
   const store = {
     async create(
-      homeId: string,
+      homeId: HomeId,
       meta: CreateMeta,
       processed: ProcessedImage,
     ): Promise<Photo | undefined> {
@@ -495,7 +496,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     },
 
     async createOnce(
-      homeId: string,
+      homeId: HomeId,
       meta: CreateMeta & { id: string },
       process: () => Promise<ProcessedImage>,
       receipt: CaptureReceipt,
@@ -535,7 +536,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
 
     async insert(
       tx: Tx,
-      homeId: string,
+      homeId: HomeId,
       meta: CreateMeta,
       processed: ProcessedImage,
       model: Awaited<ReturnType<typeof modelRooms>>,
@@ -583,7 +584,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return inserted;
     },
 
-    async list(homeId: string, query: ListQuery): Promise<{ items: Photo[]; total: number }> {
+    async list(homeId: HomeId, query: ListQuery): Promise<{ items: Photo[]; total: number }> {
       const where = and(
         eq(photos.homeId, homeId),
         isNull(photos.deletedAt),
@@ -767,7 +768,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     },
 
     async createRequest(
-      homeId: string,
+      homeId: HomeId,
       body: CreateRequest,
       actor: Pick<ResolvedActor, 'actor'>,
     ): Promise<PhotoRequest> {
@@ -809,7 +810,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return (await toRequests([row!]))[0]!;
     },
 
-    async listRequests(homeId: string, status: PhotoRequestStatus | 'all') {
+    async listRequests(homeId: HomeId, status: PhotoRequestStatus | 'all') {
       const rows = await db
         .select()
         .from(photoRequests)
@@ -879,7 +880,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row ? 'not-in-trash' : 'not-found';
     },
 
-    async trash(homeId: string) {
+    async trash(homeId: HomeId) {
       const model = await modelRooms(homeId);
       const photoRows = await db
         .select()
@@ -899,7 +900,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       };
     },
 
-    async emptyTrash(homeId: string) {
+    async emptyTrash(homeId: HomeId) {
       const purgedPhotos = await db
         .delete(photos)
         .where(and(eq(photos.homeId, homeId), isNotNull(photos.deletedAt)))
