@@ -6,6 +6,9 @@ export interface Segment {
   bx: number;
   bz: number;
   weight: number;
+  featureId?: string;
+  levelId?: string;
+  face?: -1 | 1;
 }
 
 export interface KnownPoint {
@@ -44,6 +47,7 @@ function cut(length: number, gaps: readonly (readonly [number, number])[]): [num
 }
 
 function polyline(
+  featureId: string,
   points: readonly Point[],
   weight: number,
   closed: boolean,
@@ -55,7 +59,14 @@ function polyline(
     if (skip.has(index)) continue;
     const a = points[index]!;
     const b = points[(index + 1) % points.length]!;
-    segments.push({ ax: a.x.value, az: a.z.value, bx: b.x.value, bz: b.z.value, weight });
+    segments.push({
+      ax: a.x.value,
+      az: a.z.value,
+      bx: b.x.value,
+      bz: b.z.value,
+      weight,
+      featureId,
+    });
   }
   return segments;
 }
@@ -83,7 +94,7 @@ export function locateMap(
         (opening) => [opening.offset.value, opening.offset.value + opening.width.value] as const,
       );
     const weight = weightOf(wall.start);
-    for (const side of [-1, 1]) {
+    for (const side of [-1, 1] as const) {
       const ox = -uz * half * side;
       const oz = ux * half * side;
       for (const [from, to] of cut(length, gaps))
@@ -93,16 +104,20 @@ export function locateMap(
           bx: ax + ux * to + ox,
           bz: az + uz * to + oz,
           weight,
+          featureId: wall.id,
+          levelId: wall.levelId,
+          face: side,
         });
     }
   }
   for (const fence of home.fences ?? []) {
     if (SEE_THROUGH_FENCES.has(fence.kind)) continue;
-    segments.push(...polyline(fence.path, weightOf(fence.path[0]!), false, new Set()));
+    segments.push(...polyline(fence.id, fence.path, weightOf(fence.path[0]!), false, new Set()));
   }
   for (const building of home.outbuildings ?? [])
     segments.push(
       ...polyline(
+        building.id,
         building.footprint,
         weightOf(building.footprint[0]!),
         true,
@@ -117,9 +132,12 @@ export function locateMap(
     ])
       if (!known.some((seen) => Math.hypot(seen.x - point.x, seen.z - point.z) < 0.05))
         known.push(point);
-  const scored = segments.filter((s) => Math.hypot(s.bx - s.ax, s.bz - s.az) >= scoredMinM);
+  const scored = scoredSegments(segments, scoredMinM);
   return { segments, scored, known };
 }
+
+export const scoredSegments = (segments: readonly Segment[], minM: number) =>
+  segments.filter((s) => Math.hypot(s.bx - s.ax, s.bz - s.az) >= minM);
 
 export function nearestKnown(
   known: readonly KnownPoint[],
