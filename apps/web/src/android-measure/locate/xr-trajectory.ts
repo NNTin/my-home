@@ -2,12 +2,13 @@ import { fetchHome, placementsApi } from '../../api';
 import type { LocateResult } from '../locate-report';
 import type { PlanTransform } from './frame';
 import type { LocateMap } from './map';
+import type { Recorder } from './recorder';
 import { TrajectoryTracker } from './trajectory';
-import type { TrajectoryFit } from './trajectory-fit';
 import { trajectoryMap } from './trajectory-map';
 import { observeDepth, separation, walkingPose, type WalkingPose } from './trajectory-views';
-import type { TrajectoryRequest } from './trajectory-worker';
+import type { TrajectoryRequest, TrajectoryResponse } from './trajectory-worker';
 import { depthOf, depthSampler } from './xr-scan';
+import { recordWalk } from './xr-walk-recording';
 
 async function optionalPlacements(homeId: string, signal: AbortSignal) {
   try {
@@ -26,10 +27,17 @@ export async function fetchTrajectoryReferences(homeId: string, signal: AbortSig
   return { home, placements };
 }
 
-export function startTrajectory(map: LocateMap, result: LocateResult, session: XRSession) {
+export function startTrajectory(
+  map: LocateMap,
+  result: LocateResult,
+  session: XRSession,
+  recorder: Recorder | null,
+  row: HTMLElement,
+) {
   const model = trajectoryMap(map);
   if (!model) return null;
   const tracker = new TrajectoryTracker(model);
+  const diagnostics = recorder && recordWalk(recorder, row);
   const report: NonNullable<LocateResult['walking']> = {
     status: 'pending',
     firstMs: null,
@@ -54,6 +62,7 @@ export function startTrajectory(map: LocateMap, result: LocateResult, session: X
   function fail() {
     dispose();
     tracker.reset();
+    diagnostics?.reset();
     failed = true;
     result.error ??= 'Walking position search stopped';
   }
@@ -62,15 +71,17 @@ export function startTrajectory(map: LocateMap, result: LocateResult, session: X
     if (busy || failed) return;
     const work = tracker.takeWork();
     if (!work) return;
+    const from = performance.now();
     try {
       const worker = (search ??= new Worker(new URL('./trajectory-worker.ts', import.meta.url), {
         type: 'module',
       }));
-      worker.onmessage = ({ data }: MessageEvent<TrajectoryFit[]>) => {
+      worker.onmessage = ({ data }: MessageEvent<TrajectoryResponse>) => {
         if (worker !== search) return;
-        const decision = tracker.complete(work, data);
+        const decision = tracker.complete(work, data.fits);
         if (decision.best) report.evaluations++;
         busy = false;
+        diagnostics?.search(from, data.computeMs, work.input, decision);
       };
       const onError = () => {
         if (worker === search) fail();
@@ -87,6 +98,7 @@ export function startTrajectory(map: LocateMap, result: LocateResult, session: X
   function reset() {
     if (!latest) return false;
     tracker.reset();
+    diagnostics?.reset();
     latest = null;
     dispose();
     report.status = 'lost';
@@ -139,6 +151,7 @@ export function startTrajectory(map: LocateMap, result: LocateResult, session: X
       schedule();
       const position = tracker.position(pose);
       report.status = position?.status ?? (tracker.status === 'lost' ? 'lost' : 'pending');
+      diagnostics?.frame(now, report.status, position);
       if (position) {
         report.firstMs ??= now - started;
         if (position.room) rooms.add(position.room);

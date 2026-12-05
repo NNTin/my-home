@@ -7,6 +7,15 @@ const COLOURS = {
   low: [1, 0.75, 0.25],
 } as const;
 
+export function button(parent: HTMLElement, text: string, onClick: () => void): HTMLButtonElement {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.textContent = text;
+  element.addEventListener('click', onClick);
+  parent.append(element);
+  return element;
+}
+
 export function mapLines(map: LocateMap, t: PlanTransform, floorY: number): number[] {
   const lines: number[] = [];
   const push = (x: number, y: number, z: number, c: readonly [number, number, number]) => {

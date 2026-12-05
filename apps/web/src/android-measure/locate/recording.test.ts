@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildRecording,
   crc32,
@@ -14,6 +14,9 @@ import {
   type RecordingHeader,
 } from './recording';
 import { DEFAULT_PARAMS } from './params';
+import { startRecorder } from './recorder';
+import { walkRecordingMarkdown } from './walk-recording-report';
+import { recordWalk } from './xr-walk-recording';
 
 const header = (): Omit<RecordingHeader, 'endedAt' | 'stoppedBy'> & {
   endedAt: string;
@@ -92,6 +95,52 @@ describe('the recording file', () => {
     await expect(
       readRecording(zipStored([{ name: 'x.txt', bytes: new Uint8Array([1]) }])),
     ).rejects.toThrow('not a locate recording');
+  });
+
+  it('reports the live search and marked phone position from their recorded times', async () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0);
+    try {
+      const recorder = startRecorder();
+      const row = document.createElement('div');
+      const live = recordWalk(recorder, row);
+      const mark = row.querySelector('button');
+      const position = { x: 1.25, z: 2.5, yaw: null, room: 'Study', status: 'position' } as const;
+      clock.mockReturnValue(1200);
+      live.frame(1200, 'pending', null);
+      clock.mockReturnValue(1800);
+      live.search(
+        1250,
+        480,
+        { global: true, views: [], path: [], prior: [] },
+        { t: 1210, best: undefined, margin: 0.11, status: 'position', position },
+      );
+      clock.mockReturnValue(1825);
+      live.frame(1825, 'position', position);
+      clock.mockReturnValue(1985);
+      live.frame(1985, 'position', position);
+      clock.mockReturnValue(2000);
+      mark?.click();
+      clock.mockReturnValue(2085);
+      live.frame(2085, 'lost', null);
+      clock.mockReturnValue(2100);
+      mark?.click();
+      clock.mockReturnValue(2400);
+      mark?.click();
+      expect(mark?.textContent).toBe('Wait for camera tracking');
+      const archived = await recorder.finish(header());
+      const read = await readRecording(archived.bytes);
+      const report = walkRecordingMarkdown(read);
+      expect(report).toContain('First live position at 1.825 s, Study.');
+      expect(report).toContain(
+        '| 1.800 | 1.210 | floor | 0 | 480.0 | 550 | – | 0.110 | position |',
+      );
+      expect(report).toContain('| 1 | 2.000 | 15 | 1.250 | 2.500 | Study |');
+      expect(report).toContain('| 2 | 2.100 | 15 | – | – | – |');
+      expect(read.lines.filter(({ kind }) => kind === 'walk-mark')).toHaveLength(2);
+      expect(walkRecordingMarkdown({ ...read, lines: [] })).toBe('');
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('is named by its start, as the guard against committing it expects', () => {

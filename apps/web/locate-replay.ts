@@ -19,6 +19,7 @@ import {
   trajectoryMarkdown,
 } from './src/android-measure/locate/trajectory-replay';
 import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
+import { walkRecordingMarkdown } from './src/android-measure/locate/walk-recording-report';
 
 export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
@@ -222,8 +223,12 @@ export async function main(
   const recording = await readRecording(new Uint8Array(await read(args.file)));
   const model =
     args.map === 'current' ? await loadModel('current', recording, args, read) : undefined;
-  if (args.trajectory)
-    return `${trajectoryMarkdown(replayTrajectory(recording, model?.map ?? recording.header.map))}\n`;
+  if (args.trajectory) {
+    const replay = trajectoryMarkdown(
+      replayTrajectory(recording, model?.map ?? recording.header.map),
+    );
+    return `${[replay, walkRecordingMarkdown(recording)].filter(Boolean).join('\n\n')}\n`;
+  }
   if (args.diagnose || args.compare || args.overlay)
     return detailedReplay(recording, args, read, model);
   const result = replayLocate(recording, {

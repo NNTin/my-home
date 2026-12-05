@@ -586,6 +586,18 @@ in time order, and reports the first verified position followed by sampled posit
 from both the old attempt windows and the gaps between them. The reported first position is measured in
 recording time with immediate search completion. The live worker takes additional time.
 
+For a live timing and accuracy test, enable **Record this session** before starting Locate indoors.
+Use **Mark phone position** while holding the phone's camera still directly above a marked floor
+point. Repeat at several points across the walk and note the room and the independently measured
+horizontal coordinates for each marker number. Use the same physical datum and axes as the home
+model when taking measurements. **I am here** still checks the point you aim at against modeled
+geometry.
+
+The replay report includes live time to first position, frame intervals, worker compute time, total
+search round-trip time and the estimates at numbered markers. Compare those estimates to the
+independently measured coordinates. A marker without a live fix remains in the report. Keep the
+recording, report and measurements local.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

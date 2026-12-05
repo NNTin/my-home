@@ -26,7 +26,7 @@ import { firstFix, recoveryFor, type FirstFix } from './recovery';
 import { startRecorder, type Recorder } from './recorder';
 import { rounded } from './recording';
 import { withTrajectoryObjects } from './trajectory-objects';
-import { mapLines } from './xr-overlay';
+import { button, mapLines } from './xr-overlay';
 import { finishLocateRecording } from './xr-recording';
 import { depthOf, depthRecord, pointCollection } from './xr-scan';
 import { fetchTrajectoryReferences, startTrajectory } from './xr-trajectory';
@@ -66,15 +66,6 @@ type Phase = 'floor' | 'fix' | 'searching' | 'located';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const timing = (values: readonly number[]) => ({ median: median(values), p95: p95(values) });
-
-function button(parent: HTMLElement, text: string, onClick: () => void): HTMLButtonElement {
-  const element = document.createElement('button');
-  element.type = 'button';
-  element.textContent = text;
-  element.addEventListener('click', onClick);
-  parent.append(element);
-  return element;
-}
 
 const candidatesOf = (candidates: readonly Candidate[]): Candidate[] =>
   candidates.slice(0, RECORDED_CANDIDATES).map((c) => ({
@@ -245,7 +236,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let lastHeading: number | null = null;
   const recovery = recoveryFor(map);
   const collection = pointCollection(params, recovery !== undefined);
-  const walking = startTrajectory(map, result, session);
+  const walking = startTrajectory(map, result, session, recorder, row);
   const placeName = (camera: { x: number; y: number; z: number }, plan: PlanTransform) => {
     const here = toHome(plan, camera.x, camera.y, camera.z);
     return (

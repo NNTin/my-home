@@ -1,4 +1,4 @@
-import { fitTrajectory, type TrajectoryInput } from './trajectory-fit';
+import { fitTrajectory, type TrajectoryFit, type TrajectoryInput } from './trajectory-fit';
 import type { TrajectoryMap } from './trajectory-map';
 
 export interface TrajectoryRequest {
@@ -6,6 +6,13 @@ export interface TrajectoryRequest {
   input: TrajectoryInput;
 }
 
+export interface TrajectoryResponse {
+  fits: TrajectoryFit[];
+  computeMs: number;
+}
+
 self.onmessage = ({ data }: MessageEvent<TrajectoryRequest>) => {
-  self.postMessage(fitTrajectory(data.map, data.input));
+  const started = performance.now();
+  const fits = fitTrajectory(data.map, data.input);
+  self.postMessage({ fits, computeMs: performance.now() - started } satisfies TrajectoryResponse);
 };
