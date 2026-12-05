@@ -152,6 +152,15 @@ describe('seating and tables', () => {
     expect(wide[0]!.rotationY).toBe(Math.PI / 2);
   });
 
+  it('raises the sit/stand worktop and its privacy panel together', () => {
+    const low = draw('furniture.desk', { base: 'sit-stand', height: 0.62, screenWidth: 0.52 });
+    const high = draw('furniture.desk', { base: 'sit-stand', height: 1.2, screenWidth: 0.52 });
+    expect(boundsOf(low.parts).min[1]).toBeCloseTo(0);
+    expect(boundsOf(high.parts).min[1]).toBeCloseTo(0);
+    expect(boundsOf(high.parts).max[1] - boundsOf(low.parts).max[1]).toBeCloseTo(1.2 - 0.62);
+    expect(high.parts.some((part) => part.role === 'leaf')).toBe(false);
+  });
+
   it('a bed’s mattress ends at its height, under two pillows and a duvet; the headboard is 1.8 times as high', () => {
     const { parts, size } = draw('furniture.bed');
     const soft = parts.filter((p) => p.shape === 'roundedBox');

@@ -52,6 +52,30 @@ export const cubeTowerOpen = tower({
   params: cubeFrame,
 });
 
+export const desk = defineType({
+  id: 'furniture.desk',
+  kind: 'furniture',
+  family: 'furniture',
+  name: 'Desk',
+  description: 'Work desk with panel sides or an adjustable T-base and an optional privacy panel.',
+  icon: '🖥️',
+  category: 'Work room',
+  placement: 'floor',
+  mounting: 'floor',
+  params: {
+    color: color('Colour', '#c9b18f'),
+    width: length('Width', 1.4, 0.8, 2.2),
+    depth: length('Depth', 0.7, 0.5, 0.9),
+    height: length('Worktop height', 0.75, 0.62, 1.25),
+    base: choice('Base', { panels: 'Panel sides', 'sit-stand': 'Sit/stand T-base' }),
+    baseColor: color('T-base colour', '#858889'),
+    screenWidth: length('Privacy panel width', 0, 0, 1.8),
+  },
+  snapping: { wall: 'back' },
+  footprint: 'rectangle',
+  allowance: { above: 0.34, why: 'The privacy panel sits above the worktop.' },
+});
+
 export const hutch = defineType({
   id: 'furniture.hutch',
   kind: 'furniture',

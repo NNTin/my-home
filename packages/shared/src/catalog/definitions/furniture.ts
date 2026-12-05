@@ -1,5 +1,7 @@
 import type { ParamValues } from '../params';
 import { defineType, type PlanPiece } from '../types';
+import { displayCabinet } from './display-cabinet';
+import { desk } from './work-room';
 import { angle, choice, color, count, fixedLength, fraction, length } from './specs';
 
 export const bed = defineType({
@@ -109,26 +111,6 @@ export const wardrobe = defineType({
   snapping: { wall: 'back' },
   footprint: 'rectangle',
   allowance: { front: 0.026, why: 'The door handles.' },
-});
-
-export const desk = defineType({
-  id: 'furniture.desk',
-  kind: 'furniture',
-  family: 'furniture',
-  name: 'Desk',
-  description: 'Work desk; usually against a wall.',
-  icon: '🖥️',
-  category: 'Work room',
-  placement: 'floor',
-  mounting: 'floor',
-  params: {
-    color: color('Colour', '#c9b18f'),
-    width: length('Width', 1.4, 0.8, 2.2),
-    depth: length('Depth', 0.7, 0.5, 0.9),
-    height: fixedLength('Height', 0.75),
-  },
-  snapping: { wall: 'back' },
-  footprint: 'rectangle',
 });
 
 export const shoeCabinet = defineType({
@@ -411,4 +393,5 @@ export const furniture = [
   cornerSofa,
   tvLowboard,
   coffeeTablePair,
+  displayCabinet,
 ];

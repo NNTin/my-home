@@ -36,6 +36,8 @@ const CASES: [string, Record<string, unknown>, number][] = [
   ['bath.mirror-cabinet', {}, 2],
   ['bath.mirror-cabinet', { width: 0.4, height: 0.4, depth: 0.1, doors: 3 }, 2],
   ['bath.mirror-cabinet', { width: 1.2, height: 0.9, depth: 0.22, doors: 1 }, 2],
+  ['bath.laundry-hamper', {}, 1],
+  ['bath.laundry-hamper', { width: 0.25, depth: 0.24, height: 0.35 }, 1],
   ['appliance.washing-machine', {}, 2],
   ['appliance.washing-machine', { width: 0.55, height: 0.8, depth: 0.45 }, 2],
   ['appliance.washing-machine', { width: 0.7, height: 1.8, depth: 0.7 }, 2],

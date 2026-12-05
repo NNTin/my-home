@@ -626,6 +626,28 @@
   },
   {
    "kind": "furniture",
+   "id": "souterrain-desk-1",
+   "polygon": [
+    [
+     5.16,
+     -9.39
+    ],
+    [
+     6.31,
+     -9.39
+    ],
+    [
+     6.31,
+     -8.63
+    ],
+    [
+     5.16,
+     -8.63
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
    "id": "souterrain-dining-table-1",
    "polygon": [
     [
@@ -643,6 +665,72 @@
     [
      3.95,
      -1.55
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-display-cabinet-1",
+   "polygon": [
+    [
+     0.49,
+     -1.785
+    ],
+    [
+     0.49,
+     -2.565
+    ],
+    [
+     0.85,
+     -2.565
+    ],
+    [
+     0.85,
+     -1.785
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-display-cabinet-2",
+   "polygon": [
+    [
+     0.49,
+     -2.58
+    ],
+    [
+     0.49,
+     -3.06
+    ],
+    [
+     0.85,
+     -3.06
+    ],
+    [
+     0.85,
+     -2.58
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-display-cabinet-3",
+   "polygon": [
+    [
+     5.91,
+     -2.72
+    ],
+    [
+     5.91,
+     -2.1
+    ],
+    [
+     5.67,
+     -2.1
+    ],
+    [
+     5.67,
+     -2.72
     ]
    ]
   },
@@ -687,6 +775,28 @@
     [
      6.31,
      -7.805
+    ]
+   ]
+  },
+  {
+   "kind": "furniture",
+   "id": "souterrain-laundry-hamper-1",
+   "polygon": [
+    [
+     6.79,
+     -8.06
+    ],
+    [
+     6.79,
+     -8.36
+    ],
+    [
+     7.09,
+     -8.36
+    ],
+    [
+     7.09,
+     -8.06
     ]
    ]
   },
