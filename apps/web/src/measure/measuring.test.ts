@@ -1,6 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { NOT_MEASURING, measuringReducer, useMeasuring, type Measuring } from './measuring';
+import {
+  NOT_MEASURING,
+  measuringReducer,
+  useMeasuring,
+  type Measuring,
+  type MeasuringAction,
+} from './measuring';
 
 const A = [0, 0, 0] as const;
 const B = [3, 0, 4] as const;
@@ -46,12 +52,13 @@ describe('the measuring owner', () => {
   });
 
   it('ignores a pick, a clear, a cross and a stop when off', () => {
-    for (const action of [
+    const actions: MeasuringAction[] = [
       { type: 'pick', point: A },
       { type: 'clear' },
       { type: 'cross', cross: [0, 0] },
       { type: 'stop' },
-    ] as const)
+    ];
+    for (const action of actions)
       expect(measuringReducer(NOT_MEASURING, action)).toBe(NOT_MEASURING);
   });
 
