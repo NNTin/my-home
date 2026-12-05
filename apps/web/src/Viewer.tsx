@@ -12,11 +12,11 @@ import {
   type PhotoPose,
   type PhotoRequest,
 } from '@my-home/shared';
+import { useNotice } from './hud/notice';
 import { SkNotice } from './hud/SkToast';
 import {
   lazy,
   Suspense,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -79,6 +79,7 @@ import { SelectionLabel } from './overlay/SelectionLabel';
 import { SkIconButton } from './hud/SkIconButton';
 import { Minimap } from './walk/Minimap';
 import { focusOnRoom, openingSides, roomFloorAt } from './placements/rooms';
+import { useSelection } from './placements/selection';
 import {
   FurniturePanel,
   type FlaggedItem,
@@ -134,7 +135,7 @@ import { groundLevelId, minimapLevels } from './walk/minimap';
 import { buildWalkWorld, placeAt, standAt, startPose, type FurnitureBlocker } from './walk/world';
 import { loadingProgress } from './loading/loading';
 import { MeasureBar } from './measure/MeasureBar';
-import { NO_MEASUREMENT, withPoint, type Measurement } from './measure/measure';
+import { useMeasuring } from './measure/measuring';
 
 const shownLevels = (scene: HomeScene, v: Visibility) =>
   scene.levels.filter((l) => l.index <= v.maxLevelIndex && !v.hiddenLevels.includes(l.id));
@@ -178,8 +179,6 @@ const ConnectAiPanel = lazy(async () => ({ default: (await panels()).ConnectAiPa
 type Views = typeof import('./views/render-views');
 type Photos = typeof import('./photos-panel/PhotosPanel');
 const NONE: never[] = [];
-
-const HIGHLIGHT_MS = 2000;
 
 function initialWalk(): WalkView | undefined {
   const value = new URLSearchParams(window.location.search).get('walk');
@@ -529,50 +528,33 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
 
   const pieces = useMemo(() => scenePieces(scene), [scene]);
   const pieceDraws = useMemo(() => new Map(scenePieceDraws(scene).map((p) => [p.id, p])), [scene]);
-  const [selectedPieceId, setSelectedPieceId] = useState<string>();
-  const [selectedRoomId, setSelectedRoomId] = useState<string>();
+  const selection = useSelection();
+  const selectedPieceId = selection.pieceId;
   const selectedPiece = selectedPieceId === undefined ? undefined : pieces.get(selectedPieceId);
   if (!editing && surface === 'add') setSurface(undefined);
   if (!editing && phoneFurniture === 'add') {
     setPhoneFurniture(undefined);
     setSnap('collapsed');
   }
-  const [highlight, setHighlight] = useState<string>();
-  useEffect(() => {
-    if (highlight === undefined) return;
-    return inScope((scope) => void scope.after(HIGHLIGHT_MS, () => setHighlight(undefined)));
-  }, [highlight]);
-  const [notice, setNotice] = useState<{ message: string }>();
-  const dragRefusal = useRef<string | undefined>(undefined);
-  const showNotice = useCallback((message: string) => setNotice({ message }), []);
-  const selectedRoom = editing ? undefined : scene.roomFloors.find((r) => r.id === selectedRoomId);
+  const { notice, show: showNotice, hold: holdRefusal, release: releaseRefusal } = useNotice();
+  const selectedRoom = editing
+    ? undefined
+    : scene.roomFloors.find((r) => r.id === selection.roomId);
   const selectRoomAt = (point: Vec3) => {
-    const room = roomFloorAt(scene, visibility, point);
-    setSelectedRoomId(room?.id);
-    setSelectedPieceId(undefined);
+    selection.selectRoom(roomFloorAt(scene, visibility, point)?.id);
     dispatch({ type: 'select' });
   };
   const selectPiece = (id: string | undefined) => {
-    if (id !== undefined) setSelectedRoomId(undefined);
-    setSelectedPieceId(id);
-    if (id !== undefined) {
-      setHighlight(id);
-      dispatch({ type: 'select' });
-    }
+    if (id === undefined) return selection.clearPiece();
+    selection.selectPiece(id);
+    dispatch({ type: 'select' });
   };
   const [frame, setFrame] = useState<FrameRequest & { key: number }>();
-  const [measuring, setMeasuring] = useState(false);
-  const [measured, setMeasured] = useState<{ points: Measurement; missed: boolean }>({
-    points: NO_MEASUREMENT,
-    missed: false,
-  });
-  const [cross, setCross] = useState<[number, number]>([0.5, 0.5]);
-  const pickAt = useRef<((x: number, y: number) => void) | undefined>(undefined);
+  const measurement = useMeasuring();
+  const { measuring: measured } = measurement;
+  const measuring = measured.on;
   const measureApplies = !walking && !editing && !rendering;
-  if (measuring && !measureApplies) {
-    setMeasuring(false);
-    setMeasured({ points: NO_MEASUREMENT, missed: false });
-  }
+  if (measuring && !measureApplies) measurement.stop();
   const startMeasure = () => {
     setLevelOpen(false);
     if (mobile) setPhoneTools(false);
@@ -580,27 +562,16 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       closePhotos();
       setSurface(undefined);
     }
-    setSelectedPieceId(undefined);
-    setSelectedRoomId(undefined);
+    selection.clear();
     dispatch({ type: 'select' });
-    setMeasured({ points: NO_MEASUREMENT, missed: false });
-    setCross([0.5, 0.5]);
-    setMeasuring(true);
+    measurement.start();
   };
   const stopMeasure = () => {
-    setMeasuring(false);
-    setMeasured({ points: NO_MEASUREMENT, missed: false });
+    measurement.stop();
     document.querySelector<HTMLElement>(mobile ? '.stage-tools .hud-tools' : '.hud-tools')?.focus();
   };
-  const measure = measuring
-    ? {
-        points: measured.points,
-        pickRef: pickAt,
-        onPick: (point: Vec3 | undefined) =>
-          setMeasured((m) =>
-            point ? { points: withPoint(m.points, point), missed: false } : { ...m, missed: true },
-          ),
-      }
+  const measure = measured.on
+    ? { points: measured.points, pickRef: measurement.pickRef, onPick: measurement.pick }
     : undefined;
 
   const [focusId, setFocusId] = useState(() => (walkView ? undefined : initialFocus()));
@@ -624,7 +595,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         setVisibility((v) =>
           focusVisibility(scene, v, { levelId: level.id, ...(apartmentId && { apartmentId }) }),
         );
-        setSelectedPieceId(undefined);
+        selection.clearPiece();
         dispatch({ type: 'select', id: item.id });
         setSurface('furniture');
         const center: Vec3 = [item.position.x, level.elevation + size.height / 2, item.position.z];
@@ -765,17 +736,17 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   };
 
   const held = (outcome: Operation) => {
-    dragRefusal.current = outcome.ok ? undefined : outcome.reason;
+    holdRefusal(outcome.ok ? undefined : outcome.reason);
     if (outcome.ok) dispatch({ type: 'dragMove', item: outcome.item });
   };
 
   const handlers: FurnitureHandlers = {
     onSelect: (id) => {
-      setSelectedPieceId(undefined);
+      selection.clearPiece();
       dispatch({ type: 'select', ...(id !== undefined && { id }) });
     },
     onMoveStart: (id) => {
-      setSelectedPieceId(undefined);
+      selection.clearPiece();
       dispatch({ type: 'dragStart', id });
     },
     onRotateStart: (id) => dispatch({ type: 'dragStart', id }),
@@ -812,8 +783,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       held(turnPiece(ctx, items, current, r));
     },
     onDragEnd: () => {
-      if (dragRefusal.current !== undefined) showNotice(dragRefusal.current);
-      dragRefusal.current = undefined;
+      releaseRefusal();
       dispatch({ type: 'dragEnd' });
     },
   };
@@ -945,7 +915,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
   const inspect: FurnitureHandlers = {
     ...idle,
     onSelect: (id) => {
-      setSelectedRoomId(undefined);
+      selection.clearRoom();
       handlers.onSelect(id);
     },
   };
@@ -1117,10 +1087,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         if (
           editor.selectedId !== undefined ||
           selectedPieceId !== undefined ||
-          selectedRoomId !== undefined
+          selection.roomId !== undefined
         ) {
-          setSelectedPieceId(undefined);
-          setSelectedRoomId(undefined);
+          selection.clear();
           dispatch({ type: 'select' });
           return true;
         }
@@ -1474,7 +1443,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
                 ? undefined
                 : {
                     onSelectPiece: selectPiece,
-                    highlightId: highlight,
+                    highlightId: selection.highlight,
                     ...(!editing && { onSelectRoom: selectRoomAt }),
                   }
             }
@@ -1486,14 +1455,14 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
             lightsOff={lightsOff}
             measure={measure}
           />
-          {measuring && (
+          {measured.on && (
             <MeasureBar
               points={measured.points}
               missed={measured.missed}
-              cross={cross}
-              onCross={setCross}
-              onPickCross={() => pickAt.current?.(...cross)}
-              onClear={() => setMeasured({ points: NO_MEASUREMENT, missed: false })}
+              cross={measured.cross}
+              onCross={measurement.moveCross}
+              onPickCross={measurement.pickCross}
+              onClear={measurement.clear}
               onDone={stopMeasure}
             />
           )}
@@ -1535,9 +1504,9 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               href={inspected.href}
               onDetails={showFurniture}
               onClose={() => {
-                setSelectedRoomId(undefined);
+                selection.clearRoom();
                 if (selectedItem) dispatch({ type: 'select' });
-                else setSelectedPieceId(undefined);
+                else selection.clearPiece();
               }}
             />
           )}

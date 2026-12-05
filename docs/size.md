@@ -43,3 +43,13 @@ Each piece of a component's state belongs to the feature it is about, and the co
 - **States that depend on each other are one state:** where two cannot both be true, the state is a union, so
   the impossible combination cannot be written.
 - **What is derived is computed,** in the module or where it is read, never stored next to its source.
+
+## The viewer's owners
+
+`apps/web/src/Viewer.tsx` composes these; each is tested by its own `*.test.ts` next to it:
+
+| Owner     | Module                    | State                                                               |
+| --------- | ------------------------- | ------------------------------------------------------------------- |
+| Feedback  | `hud/notice.ts`           | the notice shown; a drag's refusal, held until the drag ends        |
+| Measuring | `measure/measuring.ts`    | off, or on with its points, a miss and the cross                    |
+| Selection | `placements/selection.ts` | nothing, a piece or a room; the highlight of a piece, until it ends |
