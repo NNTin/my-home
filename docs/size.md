@@ -48,8 +48,9 @@ Each piece of a component's state belongs to the feature it is about, and the co
 
 `apps/web/src/Viewer.tsx` composes these; each is tested by its own `*.test.ts` next to it:
 
-| Owner     | Module                    | State                                                               |
-| --------- | ------------------------- | ------------------------------------------------------------------- |
-| Feedback  | `hud/notice.ts`           | the notice shown; a drag's refusal, held until the drag ends        |
-| Measuring | `measure/measuring.ts`    | off, or on with its points, a miss and the cross                    |
-| Selection | `placements/selection.ts` | nothing, a piece or a room; the highlight of a piece, until it ends |
+| Owner       | Module                      | State                                                                                                                                         |
+| ----------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feedback    | `hud/notice.ts`             | the notice shown; a drag's refusal, held until the drag ends                                                                                  |
+| Measuring   | `measure/measuring.ts`      | off, or on with its points, a miss and the cross                                                                                              |
+| Selection   | `placements/selection.ts`   | nothing, a piece or a room; the highlight of a piece, until it ends                                                                           |
+| Named views | `named-views/namedViews.ts` | the views chunk, a view asked by the address, the view shown (on or left) with the visibility from before it, the backdrop, render on, saving |
