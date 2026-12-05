@@ -98,7 +98,7 @@ import { TopBar } from './overlay/TopBar';
 import { useKeyboardViewport } from './overlay/useKeyboardViewport';
 import { useLayoutMode } from './hud/useLayoutMode';
 import { ViewPanel } from './overlay/ViewPanel';
-import { backdropRequested, rigFor, type Backdrop } from './lighting/rig';
+import { rigFor } from './lighting/rig';
 import { clockText, solarDirection } from './lighting/sceneTime';
 import { useSceneTime } from './lighting/useSceneTime';
 import { SceneClock } from './overlay/SceneClock';
@@ -123,8 +123,8 @@ import type { FurnitureHandlers } from './scene/FurnitureLayer';
 import { furnitureViews } from './scene/furnitureViews';
 import type { PhotoMarkerView, RequestGhostView, Viewpoint } from './scene/PhotoMarkers';
 import { Scene } from './scene/Scene';
-import type { SaveImage, ViewCamera } from './views/ImageExport';
 import type { NamedView } from './views/named';
+import { shownName, useNamedViews } from './named-views/namedViews';
 import { calibrationTargets } from './walk/calibration';
 import type { Figure } from './walk/figure';
 import { useWalk } from './walk/useWalk';
@@ -133,7 +133,6 @@ import { WalkHud, type DeclinationSource, type WalkView } from './walk/WalkHud';
 import { loadWalkSession } from './walk/walkSession';
 import { groundLevelId, minimapLevels } from './walk/minimap';
 import { buildWalkWorld, placeAt, standAt, startPose, type FurnitureBlocker } from './walk/world';
-import { loadingProgress } from './loading/loading';
 import { MeasureBar } from './measure/MeasureBar';
 import { useMeasuring } from './measure/measuring';
 
@@ -176,7 +175,6 @@ const panels = () => import('./panels/panels');
 const AddFurniturePanel = lazy(async () => ({ default: (await panels()).AddFurniturePanel }));
 const ConnectAiPanel = lazy(async () => ({ default: (await panels()).ConnectAiPanel }));
 
-type Views = typeof import('./views/render-views');
 type Photos = typeof import('./photos-panel/PhotosPanel');
 const NONE: never[] = [];
 
@@ -232,33 +230,19 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     setWalkView(undefined);
     setRestored(undefined);
   };
-  const [views, setViews] = useState<Views>();
-  const [view, setView] = useState<{ view: NamedView; on: boolean; before: Visibility }>();
-  const [viewAsked, setViewAsked] = useState(
-    () => new URLSearchParams(window.location.search).get('view') !== null,
-  );
-  const saveImage = useRef<SaveImage | undefined>(undefined);
-  const [saving, setSaving] = useState(false);
-  const [rendering, setRendering] = useState(false);
-  const viewCamera = useRef<ViewCamera | undefined>(undefined);
-  const saveRender = useRef<SaveImage | undefined>(undefined);
-  const [chosenBackdrop, setBackdrop] = useState<Backdrop | undefined>(() =>
-    backdropRequested(window.location.search),
-  );
-  useEffect(
-    () =>
-      inScope(async (scope) => {
-        let chunk;
-        try {
-          chunk = await import('./views/render-views');
-        } catch {
-          if (!scope.ended) setViewAsked(false);
-        }
-        if (chunk && !scope.ended) setViews(chunk);
-        loadingProgress('views');
-      }),
-    [],
-  );
+  const namedViews = useNamedViews();
+  const named = shownName(namedViews);
+  const {
+    chunk: views,
+    view,
+    asked: viewAsked,
+    backdrop: chosenBackdrop,
+    saving,
+    rendering,
+    saveImage,
+    viewCamera,
+    saveRender,
+  } = namedViews;
   const [photosChunk, setPhotosChunk] = useState<Photos>();
   useEffect(
     () =>
@@ -609,7 +593,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
 
   const openView = (next: NamedView, camera = true) => {
     if (!views) return;
-    setView((now) => ({ view: next, on: true, before: now?.before ?? chosenVisibility }));
+    namedViews.open(next, chosenVisibility);
     setVisibility((v) => ({
       ...views.viewVisibility(scene, next),
       showRoomNames: v.showRoomNames,
@@ -622,12 +606,12 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
       const { before } = view;
       setVisibility((v) => ({ ...before, showRoomNames: v.showRoomNames }));
     }
-    setView(undefined);
+    namedViews.close();
     resetView.current?.();
   };
-  const leaveView = () => setView((now) => (now?.on ? { ...now, on: false } : now));
+  const leaveView = namedViews.leave;
   if (viewAsked && views && !walking) {
-    setViewAsked(false);
+    namedViews.answer();
     const asked = views.parseView(window.location.search, scene);
     if (asked) openView(asked, focusId !== undefined || initialFocus() === undefined);
   }
@@ -636,10 +620,6 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     setWaited(!waited);
     if (waited && view?.on) openView(view.view);
   }
-  const named = view?.on ? view.view : undefined;
-  useEffect(() => {
-    if (!viewAsked) views?.writeViewUrl(named);
-  }, [views, named, viewAsked]);
 
   const edit = (label: string, next: EditorItem[], selectedId?: string | null) =>
     editing &&
@@ -932,7 +912,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     },
     onWalk: () => {
       setLevelOpen(false);
-      setRendering(false);
+      namedViews.render(false);
       setWalkView('first');
     },
     photoCount: photos.photos.length,
@@ -1310,30 +1290,19 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
         const now = view?.view;
         if (!next) closeView();
         else if (now?.kind === 'section' && next.kind === 'section' && now.look === next.look)
-          setView((v) => v && { ...v, view: next });
+          namedViews.replace(next);
         else openView(next);
       }}
       backdrop={shownBackdrop}
-      onBackdrop={setBackdrop}
+      onBackdrop={namedViews.chooseBackdrop}
       levelId={view && view.view.kind !== 'cutaway' ? undefined : level?.id}
       saving={saving}
-      onSave={() => {
-        const save = saveRender.current ?? saveImage.current;
-        if (!save || saving) return;
-        setSaving(true);
-        const made = save(presented?.view.kind ?? 'free');
-        const saved = async () => {
-          try {
-            await made;
-          } catch {
-            showNotice('The image could not be saved');
-          } finally {
-            setSaving(false);
-          }
-        };
-        void saved();
-      }}
-      onRender={mobile || viewed ? undefined : () => setRendering((on) => !on)}
+      onSave={() =>
+        namedViews.save(presented?.view.kind ?? 'free', () =>
+          showNotice('The image could not be saved'),
+        )
+      }
+      onRender={mobile || viewed ? undefined : namedViews.toggleRender}
       rendering={rendering}
     />
   );
@@ -1493,7 +1462,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               lightsOff={lightsOff}
               camera={viewCamera}
               saveRef={saveRender}
-              onClose={() => setRendering(false)}
+              onClose={() => namedViews.render(false)}
               onNotice={showNotice}
             />
           )}
