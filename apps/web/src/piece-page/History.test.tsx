@@ -46,7 +46,7 @@ async function openHistory() {
 
 const rows = () =>
   [...document.querySelectorAll('.history-list li')].map((li) =>
-    li.textContent!.replace(/^[^·]*· /, ''),
+    li.textContent.replace(/^[^·]*· /, ''),
   );
 
 describe('the history of a use', () => {

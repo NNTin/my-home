@@ -440,7 +440,7 @@ describe('the client of the render service (createRenderer)', () => {
       viewer: VIEWER,
       host: HOST,
       failed: (why) => void down.push(why),
-      fetch: (() => Promise.reject(new TypeError('fetch failed'))) as typeof fetch,
+      fetch: () => Promise.reject(new TypeError('fetch failed')),
     }).warm(scene);
     await vi.waitFor(() => expect(down).toEqual(['warm: fetch failed']));
   });
@@ -452,7 +452,7 @@ describe('the client of the render service (createRenderer)', () => {
       viewer: VIEWER,
       host: HOST,
       failed: (why) => void said.push(why),
-      fetch: (() => Promise.reject(new TypeError('fetch failed'))) as typeof fetch,
+      fetch: () => Promise.reject(new TypeError('fetch failed')),
     });
     await expect(renderer.shots(scene, shots)).rejects.toThrow(Unavailable);
     expect(said).toEqual(['render: fetch failed']);

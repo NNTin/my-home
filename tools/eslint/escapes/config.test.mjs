@@ -3,11 +3,12 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { RATCHETED_RULES } from './index.mjs';
+import { RATCHETED_RULES, TYPE_AWARE_RULES } from './index.mjs';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const eslint = new ESLint({ cwd: root });
 const held = new ESLint({ cwd: root, applySuppressions: true });
+const typed = new ESLint({ cwd: root, overrideConfigFile: `${root}/eslint.types.config.js` });
 
 const TYPESCRIPT_ONLY = [
   'escapes/no-double-cast',
@@ -27,6 +28,23 @@ const lintAs = async (file, code) => {
 };
 
 describe('the ratcheted rules in the configuration', () => {
+  it('have the type-aware set as errors for the web app, the api, its tests, the shared package and the skills', async () => {
+    for (const file of [
+      'apps/web/src/Viewer.tsx',
+      'apps/api/src/db/client.ts',
+      'apps/api/test/mcp.test.ts',
+      'packages/shared/src/catalog/effective.ts',
+      '.claude/skills/my-home-environments/src/client/curl.ts',
+    ]) {
+      const config = await typed.calculateConfigForFile(`${root}/${file}`);
+      assert.deepEqual(
+        TYPE_AWARE_RULES.map((rule) => config.rules?.[rule]?.[0] ?? 0),
+        TYPE_AWARE_RULES.map(() => 2),
+        file,
+      );
+    }
+  });
+
   it('are errors for the TypeScript of the apps, the shared package and the skills, tests too', async () => {
     for (const file of [
       'apps/api/src/db/client.ts',
@@ -60,6 +78,17 @@ describe('the ratcheted rules in the configuration', () => {
       /eslint -c eslint\.types\.config\.js [^&]*--suppressions-location eslint-suppressions\.types\.json/,
     );
     assert.match(scripts.lint, /node tools\/eslint\/escapes\/ratchet\.mjs &&/);
+    for (const group of [
+      'apps/web/src .claude/skills',
+      'apps/api/src apps/api/test',
+      'packages/shared/src',
+    ])
+      assert.ok(
+        scripts.lint.includes(
+          `eslint -c eslint.types.config.js ${group} --suppressions-location eslint-suppressions.types.json`,
+        ),
+        group,
+      );
     const ci = readFileSync(`${root}/.github/workflows/ci.yml`, 'utf8');
     assert.match(ci, /node tools\/eslint\/escapes\/ratchet\.mjs --diff "\$BASE" "\$HEAD"/);
   });

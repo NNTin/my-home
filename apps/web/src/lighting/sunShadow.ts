@@ -1,12 +1,4 @@
-import {
-  Box3,
-  Matrix4,
-  Vector3,
-  type DirectionalLight,
-  type Mesh,
-  type Object3D,
-  type OrthographicCamera,
-} from 'three';
+import { Box3, Matrix4, Vector3, type DirectionalLight, type Mesh, type Object3D } from 'three';
 
 const MARGIN = 0.5;
 const BIAS_METRES = 0.0495;
@@ -50,7 +42,7 @@ export function fitShadowCamera(light: DirectionalLight, bounds: Box3): boolean 
     min.min(corner);
     max.max(corner);
   }
-  const camera = light.shadow.camera as OrthographicCamera;
+  const camera = light.shadow.camera;
   camera.left = min.x - MARGIN;
   camera.right = max.x + MARGIN;
   camera.bottom = min.y - MARGIN;

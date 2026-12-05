@@ -617,7 +617,7 @@ export function fakeApi({
         DELETE: { deletedAt: at, purgeAt: new Date(Date.parse(at) + RETENTION_MS).toISOString() },
         restore: { deletedAt: null, purgeAt: null },
       };
-      const updated = { ...item, ...patch[action], updatedAt: at } as GeneratedImage;
+      const updated = { ...item, ...patch[action], updatedAt: at };
       generated.set(id, updated);
       return json(updated);
     }
@@ -687,7 +687,7 @@ export function fakeApi({
         };
       }
       const { poseReason, ...changes } = (patch[action] ?? {}) as { poseReason?: string };
-      const updated = { ...item, ...changes, updatedAt: at } as Photo | PhotoRequest;
+      const updated = { ...item, ...changes, updatedAt: at };
       items.set(id, updated);
       if (action === 'PATCH' && m[1] === 'photos' && body?.pose) {
         poseChanges.push({

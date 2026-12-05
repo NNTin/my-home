@@ -200,7 +200,7 @@ describe('generated images API', () => {
       const id = 'ai-11111111-2222-4333-8444-555555555555';
       expect((await upload({ id })).id).toBe(id);
       expect((await post(meta({ id }))).statusCode).toBe(409);
-      expect((await post(meta({ id: 'photo-like-id' as never }))).statusCode).toBe(400);
+      expect((await post(meta({ id: 'photo-like-id' }))).statusCode).toBe(400);
     });
 
     it('links a retry to the image it supersedes and keeps both', async () => {

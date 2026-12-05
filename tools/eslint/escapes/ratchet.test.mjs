@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { growth, main, shape } from './ratchet.mjs';
+import { growth, heldRules, main, shape } from './ratchet.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -53,6 +53,24 @@ describe('the growth of the suppressions between two commits', () => {
 });
 
 describe('the shape of the suppressions', () => {
+  it('never holds a promise rule in the type-aware baseline: those were errors without exceptions before', () => {
+    const found = shape(
+      'eslint-suppressions.types.json',
+      {
+        'a.ts': entry({
+          '@typescript-eslint/no-floating-promises': 1,
+          '@typescript-eslint/no-unsafe-call': 1,
+        }),
+      },
+      () => true,
+    );
+    assert.equal(found.length, 1);
+    assert.match(
+      found[0],
+      /suppresses @typescript-eslint\/no-floating-promises, which is not a ratcheted rule/,
+    );
+  });
+
   it('fails a rule that is not ratcheted and a file that is gone', () => {
     const found = shape(
       's.json',
@@ -150,6 +168,11 @@ describe('the growth check of a pull request', () => {
   };
 
   git('init', '-q', '-b', 'main');
+  mkdirSync(path.join(dir, 'tools/eslint/escapes'), { recursive: true });
+  writeFileSync(
+    path.join(dir, 'tools/eslint/escapes/index.mjs'),
+    "export const RATCHETED_RULES = ['escapes/no-non-null'];\n",
+  );
   writeFileSync(path.join(dir, 'a.ts'), 'export {};');
   writeFileSync(path.join(dir, 'b.ts'), 'export {};');
   writeFileSync(path.join(dir, 'eslint-suppressions.types.json'), '{}');
@@ -177,5 +200,72 @@ describe('the growth check of a pull request', () => {
       errors.some((line) => /a\.ts has 6 of escapes\/no-non-null, more than its 5/.test(line)),
     );
     assert.equal(git('merge-base', pruned, grown), forked);
+  });
+});
+
+describe('a rule turned on by the pull request', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'escapes-new-rule-'));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => {
+    const run = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout.trim();
+  };
+  const write = (file, text) => {
+    mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    writeFileSync(path.join(dir, file), text);
+  };
+  const commit = (message) => {
+    git('add', '-A');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', message);
+    return git('rev-parse', 'HEAD');
+  };
+  const check = (base, head) => {
+    const errors = [];
+    const status = main(['--diff', base, head], { cwd: dir, error: (e) => errors.push(e) });
+    return { status, errors };
+  };
+
+  git('init', '-q', '-b', 'main');
+  write('a.ts', 'export {};');
+  write('tools/eslint/escapes/index.mjs', "export const R = ['escapes/no-non-null'];\n");
+  write(
+    'eslint-suppressions.json',
+    JSON.stringify({ 'a.ts': entry({ 'escapes/no-non-null': 2 }) }),
+  );
+  write('eslint-suppressions.types.json', '{}');
+  const base = commit('the base holds no-non-null');
+
+  it('reads the rules the base holds from its rules module', () => {
+    assert.deepEqual(
+      [...heldRules("['escapes/no-non-null', '@typescript-eslint/no-unsafe-call']")],
+      ['escapes/no-non-null', '@typescript-eslint/no-unsafe-call'],
+    );
+  });
+
+  it('lets the pull request that turns a rule on bring its first baseline', () => {
+    git('checkout', '-q', '-b', 'typed', base);
+    write(
+      'tools/eslint/escapes/index.mjs',
+      "export const R = ['escapes/no-non-null'];\nexport const T = ['@typescript-eslint/no-unsafe-call'];\n",
+    );
+    write(
+      'eslint-suppressions.types.json',
+      JSON.stringify({ 'a.ts': entry({ '@typescript-eslint/no-unsafe-call': 3 }) }),
+    );
+    const head = commit('turn on no-unsafe-call');
+    assert.deepEqual(check(base, head), { status: 0, errors: [] });
+  });
+
+  it('still fails a rule the base held that grows in the same pull request', () => {
+    write(
+      'eslint-suppressions.json',
+      JSON.stringify({ 'a.ts': entry({ 'escapes/no-non-null': 3 }) }),
+    );
+    const head = commit('one more !');
+    const { status, errors } = check(base, head);
+    assert.equal(status, 1);
+    assert.ok(errors.some((line) => /escapes\/no-non-null grew from 2 to 3/.test(line)));
+    assert.ok(!errors.some((line) => /no-unsafe-call/.test(line)));
   });
 });

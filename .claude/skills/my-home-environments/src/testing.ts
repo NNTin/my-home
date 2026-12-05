@@ -37,7 +37,7 @@ export function fakeFetch(route: Route): FakeFetch {
       headers: { ...reply.headers, ...(reply.location ? { location: reply.location } : {}) },
     });
   };
-  return { fetch: fetch as typeof globalThis.fetch, calls };
+  return { fetch: fetch, calls };
 }
 
 export const NOW = Date.parse('2026-12-03T12:00:00Z');

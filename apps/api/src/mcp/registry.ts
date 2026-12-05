@@ -70,7 +70,7 @@ export interface Tool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.Z
 }
 
 export const defineTool = <I extends z.ZodType, O extends z.ZodType>(tool: Tool<I, O>): Tool =>
-  tool as unknown as Tool;
+  tool;
 
 export interface ToolDescriptor {
   name: string;

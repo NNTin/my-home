@@ -24,6 +24,22 @@ outside them (ESLint ignores it).
 `comments/no-comments` already refuses `prettier-ignore`, a file-wide `eslint-disable`, and a disable that does
 not name one rule with a reason (`tools/eslint/comments.mjs`).
 
+## The type-aware rules
+
+`eslint.types.config.js` holds the rules that need the types of the program, for `apps/web/src`, `apps/api`
+(`src` and `test`), `packages/shared/src` and the skills:
+
+| Rule                                                                                                                             | What it reports                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `@typescript-eslint/no-floating-promises`, `no-misused-promises`                                                                 | a promise nobody waits for (`docs/scope.md`); never in the baseline |
+| `@typescript-eslint/no-unsafe-assignment`, `no-unsafe-member-access`, `no-unsafe-call`, `no-unsafe-return`, `no-unsafe-argument` | an `any` that flows on: parse it with a zod schema, or type it      |
+| `@typescript-eslint/no-unnecessary-type-assertion`                                                                               | a cast to the type the value already has: delete it                 |
+| `@typescript-eslint/switch-exhaustiveness-check`                                                                                 | a `switch` over a union that misses a member, `default` or not      |
+
+`pnpm lint` runs it once per group (`apps/web/src` with the skills, `apps/api`, `packages/shared/src`): one
+process for all of them runs out of memory. It takes about 2 minutes on the NUC, 1 minute more than the two
+promise rules for the web app alone did. The commit hook and the editors do not run it.
+
 ## The baseline
 
 The baseline is ESLint's own bulk suppressions: `eslint-suppressions.json` for `eslint .`, and

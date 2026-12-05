@@ -54,7 +54,7 @@ export function basicOverridesSchema(type: CatalogType): z.ZodType<ParamValues> 
       if (missing.length === 1) {
         ctx.addIssue({ code: 'custom', path: [missing[0]!], message: TEXTURE_PAIR_MESSAGE });
       }
-    }) as unknown as z.ZodType<ParamValues>;
+    });
 }
 
 export function effectiveParams(

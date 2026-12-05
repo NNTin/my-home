@@ -2,9 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RATCHETED_RULES } from './index.mjs';
+import { RATCHETED_RULES, TYPE_AWARE_RULES } from './index.mjs';
 
-export const FILES = ['eslint-suppressions.json', 'eslint-suppressions.types.json'];
+export const FILES = {
+  'eslint-suppressions.json': RATCHETED_RULES,
+  'eslint-suppressions.types.json': TYPE_AWARE_RULES.filter((rule) => !/-promises$/.test(rule)),
+};
 
 const ALTERNATIVES =
   'Fix the new report instead: a type guard, a zod parse at the boundary, the typed wrapper module of ' +
@@ -17,7 +20,7 @@ const totals = (suppressions) => {
   return sums;
 };
 
-export const shape = (name, suppressions, exists) => {
+export const shape = (name, suppressions, exists, allowed = FILES[name] ?? RATCHETED_RULES) => {
   const found = [];
   for (const [file, rules] of Object.entries(suppressions)) {
     if (!exists(file))
@@ -25,27 +28,28 @@ export const shape = (name, suppressions, exists) => {
         `${name}: ${file} no longer exists. Run the lint command with --prune-suppressions.`,
       );
     for (const rule of Object.keys(rules))
-      if (!RATCHETED_RULES.includes(rule))
+      if (!allowed.includes(rule))
         found.push(
           `${name}: ${file} suppresses ${rule}, which is not a ratcheted rule ` +
-            `(${RATCHETED_RULES.join(', ')}). Fix what it reports and remove the entry.`,
+            `in ${name} (${allowed.join(', ')}). Fix what it reports and remove the entry.`,
         );
   }
   return found;
 };
 
-export const growth = (name, before, after) => {
+export const growth = (name, before, after, held = (_rule) => true) => {
   const found = [];
   const was = totals(before);
   const is = totals(after);
   for (const [rule, count] of Object.entries(is))
-    if (count > (was[rule] ?? 0))
+    if (held(rule) && count > (was[rule] ?? 0))
       found.push(
         `${name}: ${rule} grew from ${was[rule] ?? 0} to ${count}. The baseline only goes down. ` +
           ALTERNATIVES,
       );
   for (const [file, rules] of Object.entries(after))
     for (const [rule, { count }] of Object.entries(rules)) {
+      if (!held(rule)) continue;
       const old = before[file]?.[rule]?.count;
       if (old !== undefined && count > old)
         found.push(
@@ -60,6 +64,13 @@ export const growth = (name, before, after) => {
 const git = (repo, args) =>
   execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
+const RULES_MODULE = 'tools/eslint/escapes/index.mjs';
+
+export const heldRules = (source) =>
+  new Set(
+    [...source.matchAll(/'((?:@typescript-eslint|escapes)\/[\w-]+)'/g)].map((match) => match[1]),
+  );
+
 const at = (repo, commit, file) => {
   const listed = git(repo, ['ls-tree', '--name-only', commit, '--', file]).trim();
   return listed === '' ? null : JSON.parse(git(repo, ['show', `${commit}:${file}`]));
@@ -72,7 +83,7 @@ export const main = (
   const repo = git(cwd, ['rev-parse', '--show-toplevel']).trim();
   const found = [];
   const forked = argv[0] === '--diff' ? git(repo, ['merge-base', argv[1], argv[2]]).trim() : null;
-  for (const name of FILES) {
+  for (const name of Object.keys(FILES)) {
     const file = path.join(repo, name);
     if (!existsSync(file)) {
       found.push(`${name} is missing: the lint command reads it.`);
@@ -81,7 +92,13 @@ export const main = (
     const now = JSON.parse(readFileSync(file, 'utf8'));
     found.push(...shape(name, now, (entry) => existsSync(path.join(repo, entry))));
     const before = forked === null ? null : at(repo, forked, name);
-    if (before !== null) found.push(...growth(name, before, at(repo, argv[2], name) ?? {}));
+    if (before !== null) {
+      const listed = git(repo, ['ls-tree', '--name-only', forked, '--', RULES_MODULE]).trim();
+      const held =
+        listed === '' ? new Set() : heldRules(git(repo, ['show', `${forked}:${RULES_MODULE}`]));
+      const head = at(repo, argv[2], name) ?? {};
+      found.push(...growth(name, before, head, (rule) => held.has(rule)));
+    }
   }
   for (const problem of found) error(problem);
   return found.length > 0 ? 1 : 0;

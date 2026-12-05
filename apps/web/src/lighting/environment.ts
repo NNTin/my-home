@@ -37,7 +37,7 @@ export function studioScene(): Scene {
   const scene = new Scene();
   const box = new BoxGeometry(1, 1, 1);
   const room = new Mesh(box, lit(WALL_RADIANCE));
-  (room.material as MeshBasicMaterial).side = BackSide;
+  room.material.side = BackSide;
   room.scale.setScalar(ROOM * 2);
   scene.add(room);
   const floor = new Mesh(box, lit(FLOOR_RADIANCE));

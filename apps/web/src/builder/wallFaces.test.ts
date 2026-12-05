@@ -47,7 +47,7 @@ const wall = (over: Partial<WallFacesInput> = {}): WallFacesInput => ({
   runs: {
     1: [{ from: 0, to: 4, roomId: 'a', finish: paint }],
     [-1]: [{ from: 0, to: 4, finish: facade }],
-  } as WallFacesInput['runs'],
+  },
   ends: [{}, {}],
   finish: facade,
   cutFinish: dark,
@@ -182,7 +182,7 @@ describe('the faces of one wall', () => {
             { from: 2.3, to: 4, roomId: 'b', finish: paint },
           ],
           [-1]: [{ from: 0, to: 4, finish: facade }],
-        } as WallFacesInput['runs'],
+        },
       }),
     );
     const key = (p: Vec3) => p.join();

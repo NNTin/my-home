@@ -4,7 +4,6 @@ import { useOrbitControls } from '../controls/orbit';
 import { useHost } from '../hud/useElement';
 import { hint, useBindings } from '../keys/bindings';
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import type { Vec3 } from '../geom/types';
 import { compassRotation, northUpPosition, type CompassMarker } from './compass';
 
 export function CompassRose({
@@ -76,8 +75,8 @@ export function CompassTracker({
     controls.addEventListener('change', update);
     northUpRef.current = () => {
       const [x, y, z] = northUpPosition(
-        camera.position.toArray() as Vec3,
-        controls.target.toArray() as Vec3,
+        camera.position.toArray(),
+        controls.target.toArray(),
         northBearing,
       );
       camera.position.set(x, y, z);
