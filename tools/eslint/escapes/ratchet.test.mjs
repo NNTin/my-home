@@ -268,4 +268,23 @@ describe('a rule turned on by the pull request', () => {
     assert.ok(errors.some((line) => /escapes\/no-non-null grew from 2 to 3/.test(line)));
     assert.ok(!errors.some((line) => /no-unsafe-call/.test(line)));
   });
+  it('lets the pull request that adds the size rules bring their baseline, and holds it afterwards', () => {
+    git('checkout', '-q', '-b', 'size', base);
+    write('tools/eslint/size/index.mjs', "export const S = ['size/max-state'];\n");
+    write(
+      'eslint-suppressions.json',
+      JSON.stringify({ 'a.ts': entry({ 'escapes/no-non-null': 2, 'size/max-state': 4 }) }),
+    );
+    const sized = commit('turn on size/max-state');
+    assert.deepEqual(check(base, sized), { status: 0, errors: [] });
+    write(
+      'eslint-suppressions.json',
+      JSON.stringify({ 'a.ts': entry({ 'escapes/no-non-null': 2, 'size/max-state': 5 }) }),
+    );
+    const head = commit('one more state');
+    const { status, errors } = check(sized, head);
+    assert.equal(status, 1);
+    assert.ok(errors.some((line) => /size\/max-state grew from 4 to 5/.test(line)));
+    assert.ok(errors.some((line) => /owner module of their feature folder/.test(line)));
+  });
 });

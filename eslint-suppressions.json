@@ -1,12 +1,114 @@
 {
+  ".claude/skills/my-home-ai-images/src/ai-image.test.ts": {
+    "size/complexity": {
+      "count": 6
+    },
+    "size/max-lines": {
+      "count": 112
+    }
+  },
+  ".claude/skills/my-home-ai-images/src/commands/ai-image.ts": {
+    "size/complexity": {
+      "count": 70
+    },
+    "size/max-depth": {
+      "count": 2
+    },
+    "size/max-lines": {
+      "count": 538
+    }
+  },
   ".claude/skills/my-home-ai-images/src/files.ts": {
     "escapes/no-caught-cast": {
       "count": 1
     }
   },
+  ".claude/skills/my-home-environments/scripts/camera-smoke.mjs": {
+    "size/complexity": {
+      "count": 3
+    }
+  },
+  ".claude/skills/my-home-environments/scripts/catalog-smoke.mjs": {
+    "size/complexity": {
+      "count": 92
+    },
+    "size/max-depth": {
+      "count": 8
+    },
+    "size/max-lines": {
+      "count": 854
+    }
+  },
+  ".claude/skills/my-home-environments/scripts/compass-smoke.mjs": {
+    "size/complexity": {
+      "count": 7
+    },
+    "size/max-lines": {
+      "count": 171
+    }
+  },
+  ".claude/skills/my-home-environments/scripts/mcp-app-smoke.mjs": {
+    "size/max-lines": {
+      "count": 147
+    }
+  },
+  ".claude/skills/my-home-environments/scripts/mobile-smoke.mjs": {
+    "size/complexity": {
+      "count": 59
+    },
+    "size/max-lines": {
+      "count": 1603
+    }
+  },
+  ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
+    "size/complexity": {
+      "count": 4
+    },
+    "size/max-lines": {
+      "count": 194
+    }
+  },
+  ".claude/skills/my-home-environments/src/client/site.ts": {
+    "size/complexity": {
+      "count": 6
+    },
+    "size/max-lines": {
+      "count": 4
+    }
+  },
+  ".claude/skills/my-home-environments/src/commands/mcp.ts": {
+    "size/complexity": {
+      "count": 13
+    }
+  },
+  ".claude/skills/my-home-environments/src/commands/smoke.ts": {
+    "size/complexity": {
+      "count": 5
+    }
+  },
+  ".claude/skills/my-home-environments/src/commands/uses.ts": {
+    "size/complexity": {
+      "count": 30
+    }
+  },
   ".claude/skills/my-home-environments/src/env-status/check.test.ts": {
     "escapes/no-non-null": {
       "count": 1
+    }
+  },
+  ".claude/skills/my-home-environments/src/mcp/mcp.test.ts": {
+    "size/complexity": {
+      "count": 2
+    }
+  },
+  ".claude/skills/my-home-photo-modelling/src/commands/fetch.ts": {
+    "size/complexity": {
+      "count": 6
+    }
+  },
+  ".claude/skills/my-home-photo-modelling/src/commands/pose.ts": {
+    "size/complexity": {
+      "count": 5
     }
   },
   "apps/api/src/core/errors.ts": {
@@ -17,11 +119,17 @@
   "apps/api/src/db/access.ts": {
     "escapes/no-non-null": {
       "count": 8
+    },
+    "size/max-lines": {
+      "count": 151
     }
   },
   "apps/api/src/db/generated-images.ts": {
     "escapes/no-non-null": {
       "count": 3
+    },
+    "size/max-lines": {
+      "count": 107
     }
   },
   "apps/api/src/db/history.ts": {
@@ -47,11 +155,23 @@
   "apps/api/src/db/photos.ts": {
     "escapes/no-non-null": {
       "count": 8
+    },
+    "size/complexity": {
+      "count": 21
+    },
+    "size/max-lines": {
+      "count": 482
     }
   },
   "apps/api/src/db/placements.ts": {
     "escapes/no-non-null": {
       "count": 10
+    },
+    "size/complexity": {
+      "count": 12
+    },
+    "size/max-lines": {
+      "count": 183
     }
   },
   "apps/api/src/db/release.ts": {
@@ -62,6 +182,9 @@
   "apps/api/src/db/seed-sync.ts": {
     "escapes/no-non-null": {
       "count": 2
+    },
+    "size/max-lines": {
+      "count": 12
     }
   },
   "apps/api/src/db/sync.ts": {
@@ -82,6 +205,9 @@
   "apps/api/src/mcp/registry.ts": {
     "escapes/no-non-null": {
       "count": 3
+    },
+    "size/complexity": {
+      "count": 3
     }
   },
   "apps/api/src/mcp/route.ts": {
@@ -97,6 +223,9 @@
   "apps/api/src/read/home-reader.ts": {
     "escapes/no-non-null": {
       "count": 3
+    },
+    "size/max-lines": {
+      "count": 114
     }
   },
   "apps/api/src/read/plan-drawing.ts": {
@@ -216,6 +345,9 @@
   "apps/api/test/oauth.test.ts": {
     "escapes/no-non-null": {
       "count": 14
+    },
+    "size/max-lines": {
+      "count": 45
     }
   },
   "apps/api/test/opening-overrides.test.ts": {
@@ -234,6 +366,9 @@
     },
     "escapes/no-non-null": {
       "count": 21
+    },
+    "size/max-lines": {
+      "count": 5
     }
   },
   "apps/api/test/placements.test.ts": {
@@ -312,36 +447,82 @@
   "apps/web/src/App.test.tsx": {
     "escapes/no-non-null": {
       "count": 27
+    },
+    "size/no-root-file": {
+      "count": 1
+    }
+  },
+  "apps/web/src/ConnectAi.test.tsx": {
+    "size/no-root-file": {
+      "count": 1
     }
   },
   "apps/web/src/Furniture.test.tsx": {
     "escapes/no-non-null": {
       "count": 28
+    },
+    "size/no-root-file": {
+      "count": 1
     }
   },
   "apps/web/src/GeneratedImages.test.tsx": {
     "escapes/no-non-null": {
       "count": 14
+    },
+    "size/no-root-file": {
+      "count": 1
     }
   },
   "apps/web/src/Mobile.test.tsx": {
     "escapes/no-non-null": {
       "count": 14
+    },
+    "size/no-root-file": {
+      "count": 1
     }
   },
   "apps/web/src/Photos.test.tsx": {
     "escapes/no-non-null": {
       "count": 57
+    },
+    "size/no-root-file": {
+      "count": 1
     }
   },
   "apps/web/src/Viewer.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/complexity": {
+      "count": 206
+    },
+    "size/max-component-lines": {
+      "count": 1355
+    },
+    "size/max-lines": {
+      "count": 1298
+    },
+    "size/max-state": {
+      "count": 45
     }
   },
   "apps/web/src/android-app/AndroidApp.test.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    }
+  },
+  "apps/web/src/android-measure/android-measure.tsx": {
+    "size/complexity": {
+      "count": 8
+    },
+    "size/max-component-lines": {
+      "count": 351
+    },
+    "size/max-lines": {
+      "count": 167
+    },
+    "size/max-state": {
+      "count": 22
     }
   },
   "apps/web/src/android-measure/client.test.ts": {
@@ -362,6 +543,15 @@
   "apps/web/src/android-measure/hands/android-hands.ts": {
     "escapes/no-non-null": {
       "count": 9
+    },
+    "size/complexity": {
+      "count": 81
+    },
+    "size/max-depth": {
+      "count": 3
+    },
+    "size/max-lines": {
+      "count": 95
     }
   },
   "apps/web/src/android-measure/hands/mesh.ts": {
@@ -400,6 +590,12 @@
     },
     "escapes/no-non-null": {
       "count": 10
+    },
+    "size/complexity": {
+      "count": 76
+    },
+    "size/max-lines": {
+      "count": 413
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {
@@ -420,6 +616,9 @@
   "apps/web/src/android-measure/locate/match.ts": {
     "escapes/no-non-null": {
       "count": 39
+    },
+    "size/max-depth": {
+      "count": 1
     }
   },
   "apps/web/src/android-measure/locate/params.ts": {
@@ -464,6 +663,9 @@
   "apps/web/src/android-measure/report.ts": {
     "escapes/no-non-null": {
       "count": 4
+    },
+    "size/complexity": {
+      "count": 7
     }
   },
   "apps/web/src/android-measure/surface.test.ts": {
@@ -515,6 +717,12 @@
     },
     "escapes/no-non-null": {
       "count": 14
+    },
+    "size/complexity": {
+      "count": 14
+    },
+    "size/max-lines": {
+      "count": 573
     }
   },
   "apps/web/src/builder/drawList.test.ts": {
@@ -528,6 +736,9 @@
     },
     "escapes/no-non-null": {
       "count": 3
+    },
+    "size/max-lines": {
+      "count": 177
     }
   },
   "apps/web/src/builder/finishes.test.ts": {
@@ -568,6 +779,9 @@
   "apps/web/src/builder/wallFaces.ts": {
     "escapes/no-non-null": {
       "count": 28
+    },
+    "size/complexity": {
+      "count": 2
     }
   },
   "apps/web/src/builder/windowSides.test.ts": {
@@ -591,6 +805,9 @@
   "apps/web/src/capture/CaptureSheet.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/max-component-lines": {
+      "count": 116
     }
   },
   "apps/web/src/catalog-page/Catalog.test.tsx": {
@@ -629,6 +846,9 @@
   "apps/web/src/catalog/fence.ts": {
     "escapes/no-non-null": {
       "count": 4
+    },
+    "size/max-depth": {
+      "count": 1
     }
   },
   "apps/web/src/catalog/furniture/hall.test.ts": {
@@ -734,6 +954,11 @@
       "count": 15
     }
   },
+  "apps/web/src/colour-wheel/ColourWheel.tsx": {
+    "size/max-component-lines": {
+      "count": 38
+    }
+  },
   "apps/web/src/compass/Compass.test.tsx": {
     "escapes/no-non-null": {
       "count": 1
@@ -769,6 +994,11 @@
       "count": 1
     }
   },
+  "apps/web/src/editor/editorState.ts": {
+    "size/complexity": {
+      "count": 14
+    }
+  },
   "apps/web/src/editor/history.test.ts": {
     "escapes/no-non-null": {
       "count": 9
@@ -800,6 +1030,9 @@
   "apps/web/src/editor/operations.ts": {
     "escapes/no-non-null": {
       "count": 4
+    },
+    "size/max-lines": {
+      "count": 155
     }
   },
   "apps/web/src/editor/placement.test.ts": {
@@ -822,6 +1055,11 @@
       "count": 11
     }
   },
+  "apps/web/src/finishes/materials.ts": {
+    "size/complexity": {
+      "count": 5
+    }
+  },
   "apps/web/src/finishes/textures.test.ts": {
     "escapes/no-non-null": {
       "count": 4
@@ -830,6 +1068,9 @@
   "apps/web/src/focus.test.tsx": {
     "escapes/no-non-null": {
       "count": 54
+    },
+    "size/no-root-file": {
+      "count": 1
     }
   },
   "apps/web/src/hud-measure/hud-measure.tsx": {
@@ -845,6 +1086,9 @@
   "apps/web/src/hud/fallback.ts": {
     "escapes/no-non-null": {
       "count": 3
+    },
+    "size/max-lines": {
+      "count": 182
     }
   },
   "apps/web/src/keys/bindings.test.tsx": {
@@ -860,6 +1104,9 @@
   "apps/web/src/lighting/lamps.test.ts": {
     "escapes/no-non-null": {
       "count": 10
+    },
+    "size/max-depth": {
+      "count": 1
     }
   },
   "apps/web/src/lighting/lamps.ts": {
@@ -884,6 +1131,14 @@
   },
   "apps/web/src/mcp-app/ViewerApp.test.tsx": {
     "escapes/no-non-null": {
+      "count": 28
+    }
+  },
+  "apps/web/src/mcp-app/ViewerApp.tsx": {
+    "size/complexity": {
+      "count": 6
+    },
+    "size/max-component-lines": {
       "count": 28
     }
   },
@@ -964,11 +1219,20 @@
   "apps/web/src/overlay/FurniturePanel.tsx": {
     "escapes/no-non-null": {
       "count": 2
+    },
+    "size/complexity": {
+      "count": 18
+    },
+    "size/max-component-lines": {
+      "count": 70
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/max-component-lines": {
+      "count": 95
     }
   },
   "apps/web/src/overlay/Sheet.test.tsx": {
@@ -984,6 +1248,11 @@
       "count": 47
     }
   },
+  "apps/web/src/panels/KeyboardShortcuts.tsx": {
+    "size/max-component-lines": {
+      "count": 42
+    }
+  },
   "apps/web/src/panels/PerfReadout.test.tsx": {
     "escapes/no-non-null": {
       "count": 2
@@ -997,6 +1266,15 @@
   "apps/web/src/photos-panel/PhotosPanel.tsx": {
     "escapes/no-non-null": {
       "count": 3
+    },
+    "size/complexity": {
+      "count": 14
+    },
+    "size/max-component-lines": {
+      "count": 340
+    },
+    "size/max-lines": {
+      "count": 355
     }
   },
   "apps/web/src/photos/generated.ts": {
@@ -1057,6 +1335,9 @@
   "apps/web/src/piece-page/PiecePage.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/max-component-lines": {
+      "count": 47
     }
   },
   "apps/web/src/piece-page/Place.test.tsx": {
@@ -1087,6 +1368,9 @@
   "apps/web/src/piece-page/UseEditor.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/max-component-lines": {
+      "count": 37
     }
   },
   "apps/web/src/piece-page/Uses.test.tsx": {
@@ -1097,6 +1381,9 @@
   "apps/web/src/piece-page/Uses.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/complexity": {
+      "count": 8
     }
   },
   "apps/web/src/piece-page/playground.ts": {
@@ -1159,6 +1446,11 @@
       "count": 2
     }
   },
+  "apps/web/src/render-mode/Gate.tsx": {
+    "size/max-component-lines": {
+      "count": 48
+    }
+  },
   "apps/web/src/render-mode/cut.test.ts": {
     "escapes/no-non-null": {
       "count": 14
@@ -1167,6 +1459,9 @@
   "apps/web/src/render-mode/cut.ts": {
     "escapes/no-non-null": {
       "count": 30
+    },
+    "size/max-depth": {
+      "count": 1
     }
   },
   "apps/web/src/render-mode/gate.test.ts": {
@@ -1229,6 +1524,14 @@
       "count": 25
     }
   },
+  "apps/web/src/scene/Frame.tsx": {
+    "size/max-component-lines": {
+      "count": 166
+    },
+    "size/max-state": {
+      "count": 3
+    }
+  },
   "apps/web/src/scene/RoomLabels.test.tsx": {
     "escapes/no-non-null": {
       "count": 3
@@ -1241,6 +1544,9 @@
   },
   "apps/web/src/scene/Scene.tsx": {
     "escapes/no-non-null": {
+      "count": 2
+    },
+    "size/complexity": {
       "count": 2
     }
   },
@@ -1282,6 +1588,9 @@
   "apps/web/src/test/fakeApi.ts": {
     "escapes/no-non-null": {
       "count": 40
+    },
+    "size/complexity": {
+      "count": 83
     }
   },
   "apps/web/src/test/piecePage.tsx": {
@@ -1313,6 +1622,9 @@
   "apps/web/src/test/pieces/monotone.ts": {
     "escapes/no-non-null": {
       "count": 6
+    },
+    "size/max-depth": {
+      "count": 1
     }
   },
   "apps/web/src/test/pieces/pieces.test.ts": {
@@ -1323,6 +1635,9 @@
   "apps/web/src/test/pieces/properties.ts": {
     "escapes/no-non-null": {
       "count": 29
+    },
+    "size/complexity": {
+      "count": 1
     }
   },
   "apps/web/src/views/Stage.test.ts": {
@@ -1388,6 +1703,16 @@
       "count": 17
     }
   },
+  "apps/web/src/vision/classifier.ts": {
+    "size/max-lines": {
+      "count": 239
+    }
+  },
+  "apps/web/src/vision/labels.ts": {
+    "size/max-lines": {
+      "count": 75
+    }
+  },
   "apps/web/src/vision/suggestions.test.ts": {
     "escapes/no-non-null": {
       "count": 3
@@ -1406,17 +1731,40 @@
       "count": 9
     }
   },
+  "apps/web/src/walk/Minimap.tsx": {
+    "size/complexity": {
+      "count": 11
+    },
+    "size/max-component-lines": {
+      "count": 128
+    }
+  },
   "apps/web/src/walk/WalkHud.test.tsx": {
     "escapes/no-double-cast": {
       "count": 1
     },
     "escapes/no-non-null": {
       "count": 31
+    },
+    "size/max-lines": {
+      "count": 258
     }
   },
   "apps/web/src/walk/WalkHud.tsx": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/complexity": {
+      "count": 37
+    },
+    "size/max-component-lines": {
+      "count": 439
+    },
+    "size/max-lines": {
+      "count": 318
+    },
+    "size/max-state": {
+      "count": 10
     }
   },
   "apps/web/src/walk/calibration.test.ts": {
@@ -1454,6 +1802,27 @@
       "count": 10
     }
   },
+  "apps/web/src/walk/useCompass.ts": {
+    "size/max-component-lines": {
+      "count": 82
+    },
+    "size/max-state": {
+      "count": 3
+    }
+  },
+  "apps/web/src/walk/useWalk.ts": {
+    "size/max-component-lines": {
+      "count": 1
+    },
+    "size/max-state": {
+      "count": 4
+    }
+  },
+  "apps/web/src/walk/walkSession.ts": {
+    "size/complexity": {
+      "count": 4
+    }
+  },
   "apps/web/src/walk/world.test.ts": {
     "escapes/no-non-null": {
       "count": 19
@@ -1462,11 +1831,22 @@
   "apps/web/src/walk/world.ts": {
     "escapes/no-non-null": {
       "count": 11
+    },
+    "size/complexity": {
+      "count": 7
+    },
+    "size/max-lines": {
+      "count": 10
     }
   },
   "packages/shared/src/android/android.test.ts": {
     "escapes/no-non-null": {
       "count": 7
+    }
+  },
+  "packages/shared/src/android/index.ts": {
+    "size/max-lines": {
+      "count": 96
     }
   },
   "packages/shared/src/catalog/catalog.test.ts": {
@@ -1480,6 +1860,9 @@
   "packages/shared/src/catalog/catalog.ts": {
     "escapes/no-non-null": {
       "count": 1
+    },
+    "size/complexity": {
+      "count": 16
     }
   },
   "packages/shared/src/catalog/definitions/specs.ts": {
@@ -1544,11 +1927,17 @@
     },
     "escapes/no-non-null": {
       "count": 154
+    },
+    "size/max-lines": {
+      "count": 385
     }
   },
   "packages/shared/src/model/home-model.ts": {
     "escapes/no-non-null": {
       "count": 6
+    },
+    "size/max-lines": {
+      "count": 519
     }
   },
   "packages/shared/src/model/home-seed.test.ts": {
@@ -1587,6 +1976,15 @@
   "packages/shared/src/model/placement-check.ts": {
     "escapes/no-non-null": {
       "count": 9
+    },
+    "size/complexity": {
+      "count": 24
+    },
+    "size/max-depth": {
+      "count": 6
+    },
+    "size/max-lines": {
+      "count": 71
     }
   },
   "packages/shared/src/model/plan-maths.test.ts": {
@@ -1614,6 +2012,11 @@
       "count": 8
     }
   },
+  "packages/shared/src/model/userdata.ts": {
+    "size/complexity": {
+      "count": 27
+    }
+  },
   "packages/shared/src/model/uses.ts": {
     "escapes/no-non-null": {
       "count": 1
@@ -1622,6 +2025,29 @@
   "packages/shared/src/viewer/scene.test.ts": {
     "escapes/no-non-null": {
       "count": 13
+    }
+  },
+  "tools/android/distribution-smoke.mjs": {
+    "size/complexity": {
+      "count": 3
+    }
+  },
+  "tools/check-bundle.mjs": {
+    "size/complexity": {
+      "count": 13
+    }
+  },
+  "tools/comments/scan.mjs": {
+    "size/complexity": {
+      "count": 20
+    },
+    "size/max-lines": {
+      "count": 87
+    }
+  },
+  "tools/eslint/import-layers.mjs": {
+    "size/complexity": {
+      "count": 5
     }
   }
 }

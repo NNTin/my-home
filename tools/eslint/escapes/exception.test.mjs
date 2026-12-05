@@ -45,12 +45,13 @@ describe('escapes/exception', () => {
       assert.equal(lint(code, 'a.ts').length, 1, code);
   });
 
-  it('fails any disable of the hooks, the layers, the escapes and the comments rules', () => {
+  it('fails any disable of the hooks, the layers, the escapes, the comments and the size rules', () => {
     for (const rule of [
       'react-hooks/exhaustive-deps',
       'import-layers/order',
       'escapes/no-double-cast',
       'comments/no-comments',
+      'size/max-state',
     ]) {
       const code = `// eslint-disable-next-line ${rule} -- a; until 2027-01-31, approved by the owner\nf();`;
       const messages = lint(code, 'a.ts');
