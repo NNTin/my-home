@@ -2,6 +2,7 @@ import type { PlanTransform } from './frame';
 import { sample } from './match';
 import type { LocateParams } from './params';
 import { addPoints, planPointsFrom, type PointBuffer } from './pipeline';
+import type { DepthSampler } from './points';
 import { rounded, toBase64, type RecordingLine } from './recording';
 import { addSweep, sweepPoints, sweepSize, type Sweep } from './sweep';
 
@@ -13,6 +14,18 @@ function depthAt(info: XRCPUDepthInformation, u: number, v: number): number | nu
   } catch {
     return null;
   }
+}
+
+export function depthOf(frame: XRFrame, view: XRView) {
+  try {
+    return frame.getDepthInformation(view) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function depthSampler(info: XRCPUDepthInformation): DepthSampler {
+  return { width: info.width, height: info.height, depthAt: (u, v) => depthAt(info, u, v) };
 }
 
 export function pointCollection(params: LocateParams, recover: boolean) {
@@ -27,10 +40,9 @@ export function pointCollection(params: LocateParams, recover: boolean) {
       return buffer.size + sweepSize(sweep);
     },
     read(info: XRCPUDepthInformation, view: XRView, floor: number, plan: PlanTransform, use: Use) {
-      const { width, height } = info;
       const matrix = view.transform.matrix;
       const points = planPointsFrom(
-        { width, height, depthAt: (u, v) => depthAt(info, u, v) },
+        depthSampler(info),
         view.projectionMatrix,
         matrix,
         floor,

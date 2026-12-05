@@ -20,7 +20,13 @@ export interface LocateMap {
   segments: Segment[];
   scored: Segment[];
   known: KnownPoint[];
-  recovery?: { levelId: string; areas: Vec2[][] };
+  recovery?: {
+    levelId: string;
+    areas: Vec2[][];
+    names?: string[];
+    pathWalls?: Segment[];
+    objects?: Segment[];
+  };
 }
 
 export const SOURCE_WEIGHT: Readonly<Record<DimensionSource, number>> = {
@@ -32,6 +38,7 @@ export const SOURCE_WEIGHT: Readonly<Record<DimensionSource, number>> = {
 
 const SEE_THROUGH_FENCES = new Set(['chain-link', 'trellis']);
 const MIN_PIECE_M = 0.1;
+const DOOR_TOLERANCE_M = 0.38;
 export const SCORED_MIN_M = 1;
 
 const weightOf = (point: Point) => SOURCE_WEIGHT[point.x.source];
@@ -72,12 +79,55 @@ function polyline(
   return segments;
 }
 
+function pathPieces(
+  home: HomeModel,
+  wall: HomeModel['walls'][number],
+  length: number,
+  ux: number,
+  uz: number,
+): Segment[] {
+  const doors = home.openings
+    .filter(
+      (opening) =>
+        opening.wallId === wall.id && (opening.type === 'door' || opening.type === 'french-door'),
+    )
+    .map(
+      (opening) =>
+        [
+          Math.max(0, opening.offset.value - DOOR_TOLERANCE_M),
+          Math.min(length, opening.offset.value + opening.width.value + DOOR_TOLERANCE_M),
+        ] as const,
+    );
+  const { x, z } = wall.start;
+  return cut(length, doors).map(([from, to]) => ({
+    ax: x.value + ux * from,
+    az: z.value + uz * from,
+    bx: x.value + ux * to,
+    bz: z.value + uz * to,
+    weight: weightOf(wall.start),
+    featureId: wall.id,
+  }));
+}
+
+function knownFrom(segments: readonly Segment[]): KnownPoint[] {
+  const known: KnownPoint[] = [];
+  for (const segment of segments)
+    for (const point of [
+      { x: segment.ax, z: segment.az },
+      { x: segment.bx, z: segment.bz },
+    ])
+      if (!known.some((seen) => Math.hypot(seen.x - point.x, seen.z - point.z) < 0.05))
+        known.push(point);
+  return known;
+}
+
 export function locateMap(
   home: HomeModel,
   levelId: string | undefined,
   scoredMinM = SCORED_MIN_M,
 ): LocateMap {
   const segments: Segment[] = [];
+  const pathWalls: Segment[] = [];
   for (const wall of home.walls) {
     if (wall.levelId !== levelId && wall.kind !== 'exterior') continue;
     const ax = wall.start.x.value;
@@ -95,6 +145,7 @@ export function locateMap(
         (opening) => [opening.offset.value, opening.offset.value + opening.width.value] as const,
       );
     const weight = weightOf(wall.start);
+    if (wall.levelId === levelId) pathWalls.push(...pathPieces(home, wall, length, ux, uz));
     for (const side of [-1, 1] as const) {
       const ox = -uz * half * side;
       const oz = ux * half * side;
@@ -125,19 +176,16 @@ export function locateMap(
         new Set(building.openEdges ?? []),
       ),
     );
-  const known: KnownPoint[] = [];
-  for (const segment of segments)
-    for (const point of [
-      { x: segment.ax, z: segment.az },
-      { x: segment.bx, z: segment.bz },
-    ])
-      if (!known.some((seen) => Math.hypot(seen.x - point.x, seen.z - point.z) < 0.05))
-        known.push(point);
+  const known = knownFrom(segments);
   const scored = scoredSegments(segments, scoredMinM);
-  const areas = home.rooms
-    .filter((room) => room.levelId === levelId)
-    .map((room) => room.outline.map((point): Vec2 => [point.x.value, point.z.value]));
-  const recovery = levelId && areas.length > 0 ? { levelId, areas } : undefined;
+  const rooms = home.rooms.filter((room) => room.levelId === levelId);
+  const areas = rooms.map((room) =>
+    room.outline.map((point): Vec2 => [point.x.value, point.z.value]),
+  );
+  const recovery =
+    levelId && areas.length > 0
+      ? { levelId, areas, names: rooms.map((room) => room.name), pathWalls }
+      : undefined;
   return { segments, scored, known, ...(recovery && { recovery }) };
 }
 

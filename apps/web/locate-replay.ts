@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HomeModel } from '@my-home/shared';
+import { HomeModel, HomeSeed } from '@my-home/shared';
 import { locateMap, type LocateMap, type Segment } from './src/android-measure/locate/map';
 import { DEFAULT_PARAMS, withOverrides } from './src/android-measure/locate/params';
 import { readRecording, type Recording } from './src/android-measure/locate/recording';
@@ -14,14 +14,21 @@ import {
   comparisonMarkdown,
   diagnosticsMarkdown,
 } from './src/android-measure/locate/replay-report';
+import {
+  replayTrajectory,
+  trajectoryMarkdown,
+} from './src/android-measure/locate/trajectory-replay';
+import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
 
 export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
+  pnpm locate:replay <recording.zip> --map current --trajectory
 Replays the locating of a recording made on the measure page (docs/design/locate-recording.md).
 --set     overrides a parameter, e.g. --set fixShare=0.3 --set scoring.full=0.2 --set fixWindow.reach=2.5
 --map     current: match against data/homes/home.json instead of the map recorded with the session
 --free    decide the attempt windows anew (every fixCollectMs) instead of replaying the recorded ones
 --recover use floor-wide recovery on older recordings with --map current
+--trajectory       replay walking poses and publish positions in time order
 --diagnose         show coverage, tracking limitations and offsets by model segment
 --overlay          also write private, local plan overlays and print their path
 --compare-model    compare model geometry with the same observations and settings
@@ -37,6 +44,7 @@ export interface ReplayArgs {
   map: 'recorded' | 'current';
   free: boolean;
   recover?: true;
+  trajectory?: true;
   diagnose?: true;
   overlay?: true;
   compare?: Comparison;
@@ -62,6 +70,21 @@ function comparison(
     : { kind: 'setting', setting: setting(value) };
 }
 
+function validateOptions(args: ReplayArgs) {
+  if (
+    args.trajectory &&
+    (args.free ||
+      args.recover ||
+      args.compare ||
+      args.overlay ||
+      args.diagnose ||
+      Object.keys(args.overrides).length)
+  )
+    throw new Error('--trajectory uses the walking matcher with its own settings');
+  if (args.compare?.kind === 'setting') withOverrides(DEFAULT_PARAMS, args.compare.setting);
+  withOverrides(DEFAULT_PARAMS, args.overrides);
+}
+
 export function parseArgs(argv: readonly string[]): ReplayArgs {
   const args: ReplayArgs = { file: '', overrides: {}, map: 'recorded', free: false };
   let file: string | undefined;
@@ -75,6 +98,7 @@ export function parseArgs(argv: readonly string[]): ReplayArgs {
       args.map = which;
     } else if (arg === '--free') args.free = true;
     else if (arg === '--recover') args.recover = true;
+    else if (arg === '--trajectory') args.trajectory = true;
     else if (arg === '--diagnose') args.diagnose = true;
     else if (arg === '--overlay') args.overlay = true;
     else if (arg === '--compare-model' || arg === '--compare-setting')
@@ -84,13 +108,13 @@ export function parseArgs(argv: readonly string[]): ReplayArgs {
     else throw new Error(`one recording at a time, not also ${arg}`);
   }
   if (!file) throw new Error('which recording?');
-  if (args.compare?.kind === 'setting') withOverrides(DEFAULT_PARAMS, args.compare.setting);
-  withOverrides(DEFAULT_PARAMS, args.overrides);
+  validateOptions(args);
   return { ...args, file };
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const CURRENT_HOME = path.join(here, '../../data/homes/home.json');
+const CURRENT_SEED = path.join(here, '../../data/homes/home.seed.json');
 
 type Read = (file: string) => Promise<Uint8Array>;
 
@@ -103,10 +127,12 @@ async function loadModel(file: string, recording: Recording, args: ReplayArgs, r
     { ...DEFAULT_PARAMS, ...recording.header.params },
     args.overrides,
   );
-  return {
-    map: locateMap(home, recording.header.start.figure.levelId, scoredMinM),
-    revision: createHash('sha256').update(JSON.stringify(home)).digest('hex'),
-  };
+  let map = locateMap(home, recording.header.start.figure.levelId, scoredMinM);
+  if (args.trajectory && file === 'current') {
+    const seed = HomeSeed.parse(JSON.parse(new TextDecoder().decode(await read(CURRENT_SEED))));
+    if (seed.homeId === home.id) map = withTrajectoryObjects(map, seed.placements);
+  }
+  return { map, revision: createHash('sha256').update(JSON.stringify(home)).digest('hex') };
 }
 
 async function saveOverlay(text: string) {
@@ -196,6 +222,8 @@ export async function main(
   const recording = await readRecording(new Uint8Array(await read(args.file)));
   const model =
     args.map === 'current' ? await loadModel('current', recording, args, read) : undefined;
+  if (args.trajectory)
+    return `${trajectoryMarkdown(replayTrajectory(recording, model?.map ?? recording.header.map))}\n`;
   if (args.diagnose || args.compare || args.overlay)
     return detailedReplay(recording, args, read, model);
   const result = replayLocate(recording, {

@@ -516,12 +516,11 @@ export default function AndroidMeasurePage() {
 
       <h2>8. Locate</h2>
       <p>
-        In the viewer, walk the figure to where you stand and face it the way the phone looks, then
-        come back here (the start is kept after walk mode ends). Start, point at the floor, look
-        around slowly until it finds you, then walk through rooms and outside. On a room corner,
-        doorway or building corner, aim the centre at it on the floor and tap I am here. Each
-        session is kept, also across a reload. Raw depth asks ARCore for unsmoothed depth; try it
-        after the plain one.
+        Save a start on your floor in the viewer’s walk mode, then return here. Start Locate, point
+        at the floor, and walk with the camera facing ahead. For an outdoor start, place the figure
+        near your position facing the same way, then turn slowly when prompted. Once located, aim at
+        a corner or doorway on the floor and tap I am here to check it. Sessions survive a reload.
+        Raw depth asks ARCore for unsmoothed depth.
       </p>
       <p role="status">
         {locateStart

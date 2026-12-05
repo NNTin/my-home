@@ -1,6 +1,5 @@
-import { normalizeAngle, pointInPolygon, type HomeModel } from '@my-home/shared';
+import { normalizeAngle, pointInPolygon } from '@my-home/shared';
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { fetchHome } from '../../api';
 import type { Scope } from '../../scope/scope';
 import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
 import { clearPending, markPending, type DepthRequest } from '../locate-kept';
@@ -17,17 +16,20 @@ import {
   headingOf,
   priorFrom,
   toHome,
-  toXr,
   type PlanTransform,
 } from './frame';
-import { locateMap, nearestKnown, type LocateMap } from './map';
+import { locateMap, nearestKnown } from './map';
 import { stepWithin, type Candidate, type PlanPoint, type SearchWindow } from './match';
 import { DEFAULT_PARAMS, type LocateParams } from './params';
 import { checkSearch, judgeCheck } from './pipeline';
 import { firstFix, recoveryFor, type FirstFix } from './recovery';
-import { DEPTH_BETWEEN_HZ, startRecorder, type Recorder } from './recorder';
-import { recordingName, rounded } from './recording';
-import { depthRecord, pointCollection } from './xr-scan';
+import { startRecorder, type Recorder } from './recorder';
+import { rounded } from './recording';
+import { withTrajectoryObjects } from './trajectory-objects';
+import { mapLines } from './xr-overlay';
+import { finishLocateRecording } from './xr-recording';
+import { depthOf, depthRecord, pointCollection } from './xr-scan';
+import { fetchTrajectoryReferences, startTrajectory } from './xr-trajectory';
 
 export interface LocateOptions {
   overlay: HTMLElement;
@@ -74,35 +76,6 @@ function button(parent: HTMLElement, text: string, onClick: () => void): HTMLBut
   return element;
 }
 
-const COLOURS: Readonly<Record<string, readonly [number, number, number]>> = {
-  high: [0.3, 1, 0.55],
-  mid: [0.35, 0.75, 1],
-  low: [1, 0.75, 0.25],
-};
-
-function mapLines(map: LocateMap, t: PlanTransform, floorY: number): number[] {
-  const lines: number[] = [];
-  const push = (x: number, y: number, z: number, c: readonly [number, number, number]) => {
-    const p = toXr(t, x, y, z);
-    lines.push(p.x, p.y, p.z, c[0], c[1], c[2]);
-  };
-  for (const s of map.segments) {
-    const c = s.weight >= 1 ? COLOURS.high! : s.weight >= 0.8 ? COLOURS.mid! : COLOURS.low!;
-    for (const y of [floorY, floorY + 2]) {
-      push(s.ax, y, s.az, c);
-      push(s.bx, y, s.bz, c);
-    }
-    for (const [x, z] of [
-      [s.ax, s.az],
-      [s.bx, s.bz],
-    ] as const) {
-      push(x, floorY, z, c);
-      push(x, floorY + 2, z, c);
-    }
-  }
-  return lines;
-}
-
 const candidatesOf = (candidates: readonly Candidate[]): Candidate[] =>
   candidates.slice(0, RECORDED_CANDIDATES).map((c) => ({
     dx: +c.dx.toFixed(3),
@@ -130,18 +103,19 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     return {
       outcome: {
         failed:
-          'no walk-mode start: in the viewer, walk the figure to where you stand and face it the way the phone looks, then come back here',
+          'no walk-mode start: save a position in the viewer’s walk mode, then come back here',
       },
     };
-  let home: HomeModel;
+  let references: Awaited<ReturnType<typeof fetchTrajectoryReferences>>;
   try {
-    home = await fetchHome(start.homeId, scope.signal);
+    references = await fetchTrajectoryReferences(start.homeId, scope.signal);
   } catch (error) {
     return { outcome: { failed: `the home model: ${message(error)}` } };
   }
   const figure = start.figure;
   const built = performance.now();
-  const map = locateMap(home, figure.levelId, params.scoredMinM);
+  const { home, placements } = references;
+  const map = withTrajectoryObjects(locateMap(home, figure.levelId, params.scoredMinM), placements);
   const field = distanceField(map.scored);
   const scored = map.scored;
   const rooms = home.rooms
@@ -271,6 +245,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let lastHeading: number | null = null;
   const recovery = recoveryFor(map);
   const collection = pointCollection(params, recovery !== undefined);
+  const walking = startTrajectory(map, result, session);
   const placeName = (camera: { x: number; y: number; z: number }, plan: PlanTransform) => {
     const here = toHome(plan, camera.x, camera.y, camera.z);
     return (
@@ -286,7 +261,8 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     if (found.outcome === 'position only' && found.refined)
       result.fix.positionArea = placeName(camera, corrected(plan, found.refined));
   };
-  const overlayPlan = () => (result.fix.positionArea && phase !== 'located' ? null : current);
+  const overlayPlan = () =>
+    phase !== 'located' && (walking || result.fix.positionArea) ? null : current;
   let steps: Generator<void, FirstFix> | null = null;
   let searchPoints: PlanPoint[] = [];
   let checkWanted = false;
@@ -343,6 +319,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
 
   button(row, 'I am here', () => {
     if (!centre || !current || !prior) return;
+    if (walking && phase !== 'located') return;
     result.taps.count++;
     recorder?.line({ kind: 'tap', point: { ...centre } });
     const errorUnder = (t: PlanTransform | null, into: number[]) => {
@@ -359,9 +336,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       errorUnder(fixed, tapFix);
     }
   });
-  button(row, 'Check now', () => {
-    checkWanted = true;
-  });
+  if (!walking)
+    button(row, 'Check now', () => {
+      checkWanted = true;
+    });
 
   const ending = sessionEnding(session, end, scope);
   let failedBy: string | null = null;
@@ -400,6 +378,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     }
     space.addEventListener('reset', (event) => {
       result.resets++;
+      walking?.reset();
       const moved = event.transform;
       let applied: { x: number; y: number; z: number; yaw: number } | null = null;
       if (moved && current) {
@@ -427,14 +406,6 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     });
     const limit = scope.after(MOST_MS, () => void ending.stop(`the ${MOST_MS / 60_000} min limit`));
     session.addEventListener('end', () => limit());
-
-    const depthOf = (frame: XRFrame, view: XRView) => {
-      try {
-        return frame.getDepthInformation(view) ?? null;
-      } catch {
-        return null;
-      }
-    };
 
     const recordDepth = (
       info: XRCPUDepthInformation,
@@ -468,11 +439,13 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       const text =
         phase === 'floor'
           ? 'Point the phone at the floor'
-          : phase === 'fix'
-            ? `Turn around slowly, all the way, looking at the walls (${Math.round(turned * DEG)}° of ${Math.round(params.fixTurnRad * DEG)}°, ${collection.size} points)${result.fix.attempts > 1 ? `, attempt ${result.fix.attempts}` : ''}`
-            : phase === 'searching'
-              ? 'Finding you in the model…'
-              : 'Located. Walk through the rooms and outside; on a room corner, doorway or building corner, aim the centre at it on the floor and tap I am here.';
+          : walking
+            ? walking.text
+            : phase === 'fix'
+              ? `Turn around slowly, all the way, looking at the walls (${Math.round(turned * DEG)}° of ${Math.round(params.fixTurnRad * DEG)}°, ${collection.size} points)${result.fix.attempts > 1 ? `, attempt ${result.fix.attempts}` : ''}`
+              : phase === 'searching'
+                ? 'Finding you in the model…'
+                : 'Located. Walk through the rooms and outside; on a room corner, doorway or building corner, aim the centre at it on the floor and tap I am here.';
       if (prompt.textContent !== text) prompt.textContent = text;
       if (phase !== lastPrompt) {
         lastPrompt = phase;
@@ -483,17 +456,90 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           ? ', recording'
           : ', recording stopped'
         : '';
-      const line = result.fix.positionArea
-        ? `Last scan found a position near ${result.fix.positionArea} · heading uncertain${recordingNote}`
-        : `checks ${result.checks.count} (${result.checks.accepted} accepted), taps ${result.taps.count}, walked ${result.walkedM.toFixed(1)} m${recordingNote}`;
+      const line = result.walking
+        ? `${result.walking.evaluations} position checks · walked ${result.walkedM.toFixed(1)} m${recordingNote}`
+        : result.fix.positionArea
+          ? `Last scan found a position near ${result.fix.positionArea} · heading uncertain${recordingNote}`
+          : `checks ${result.checks.count} (${result.checks.accepted} accepted), taps ${result.taps.count}, walked ${result.walkedM.toFixed(1)} m${recordingNote}`;
       if (status.textContent !== line) status.textContent = line;
+    };
+
+    const paint = (view: XRView) => {
+      const matrix = new Matrix4()
+        .fromArray(Array.from(view.projectionMatrix))
+        .multiply(new Matrix4().fromArray(Array.from(view.transform.inverse.matrix)));
+      const viewport = layer.getViewport(view) ?? { x: 0, y: 0, width: 1, height: 1 };
+      const plan = overlayPlan();
+      const lines = plan && floorX !== null ? mapLines(map, plan, floorX + plan.ty) : [];
+      draw(
+        layer.framebuffer,
+        viewport,
+        new Float32Array(matrix.elements),
+        { triangles: [], lines },
+        [],
+        [0, 0, 0, 0],
+      );
+    };
+
+    const renderFrame = (view: XRView) => {
+      paint(view);
+      showStatus();
+    };
+
+    const followWalk = (frame: XRFrame, view: XRView, now: number) => {
+      if (!walking || floorX === null || !current) return false;
+      const base = current;
+      const plan = walking.frame(
+        frame,
+        view,
+        now,
+        floorX,
+        base,
+        recorder?.depthDue() ?? false,
+        (info) => recordDepth(info, view, base, 'between'),
+      );
+      phase = plan ? 'located' : 'fix';
+      if (plan) {
+        current = plan;
+        if (!fixed) clearLocateStart();
+        fixed ??= plan;
+      }
+      return true;
+    };
+
+    const startOnFloor = (time: number, now: number, view: XRView, hitY: number | undefined) => {
+      const { position: camera, matrix } = view.transform;
+      const measured = hitY !== undefined && hitY < camera.y - 0.5;
+      if (measured) floorX = hitY;
+      else if (time - (firstFrame ?? time) > FLOOR_AFTER_MS) floorX = 0;
+      if (floorX === null) return;
+      recorder?.line({ kind: 'floor', floorX, how: measured ? 'hit test' : 'local-floor' });
+      prior = priorFrom(
+        figure,
+        { x: camera.x, z: camera.z, forwardX: -(matrix[8] ?? 0), forwardZ: -(matrix[10] ?? 1) },
+        floorX,
+      );
+      current = prior;
+      phase = 'fix';
+      fixStarted = now;
+      attemptStarted = now;
+      collectFrom = sinceStart(now);
+      turned = 0;
+      lastHeading = null;
+      collectingUntil = now + params.fixCollectMs;
+      collection.clear();
+      result.fix.attempts = 1;
     };
 
     const onFrame = (time: number, frame: XRFrame) => {
       session.requestAnimationFrame(onFrame);
       const pose = frame.getViewerPose(space);
-      const view = pose?.views[0];
-      if (!view) return;
+      const view = pose?.emulatedPosition ? undefined : pose?.views[0];
+      if (!view) {
+        if (walking?.reset()) recorder?.line({ kind: 'reset', transform: null });
+        showStatus();
+        return;
+      }
       firstFrame ??= time;
       if (lastTime !== null) frameTimes.push(time - lastTime);
       lastTime = time;
@@ -526,29 +572,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         if (image) recorder.camera(reader(image));
       }
 
-      if (phase === 'floor') {
-        const how = hit && hit.transform.position.y < camera.y - 0.5 ? 'hit test' : null;
-        if (how) floorX = hit!.transform.position.y;
-        else if (time - firstFrame > FLOOR_AFTER_MS) floorX = 0;
-        if (floorX !== null) {
-          recorder?.line({ kind: 'floor', floorX, how: how ?? 'local-floor' });
-          prior = priorFrom(
-            figure,
-            { x: camera.x, z: camera.z, forwardX: -m[8]!, forwardZ: -m[10]! },
-            floorX,
-          );
-          current = prior;
-          phase = 'fix';
-          fixStarted = now;
-          attemptStarted = now;
-          collectFrom = sinceStart(now);
-          turned = 0;
-          lastHeading = null;
-          collectingUntil = now + params.fixCollectMs;
-          collection.clear();
-          result.fix.attempts = 1;
-        }
-      }
+      if (phase === 'floor') startOnFloor(time, now, view, hit?.transform.position.y);
 
       if (blend && current) {
         const f = Math.min(1, (now - blend.startedAt) / BLEND_MS);
@@ -562,6 +586,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         if (f >= 1) blend = null;
       }
 
+      if (followWalk(frame, view, now)) {
+        renderFrame(view);
+        return;
+      }
       const collecting = phase === 'fix' || checkStarted > 0;
       if (!collecting && current && floorX !== null && recorder?.depthDue()) {
         const info = depthOf(frame, view);
@@ -752,22 +780,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         }
       }
 
-      const matrix = new Matrix4()
-        .fromArray(Array.from(view.projectionMatrix))
-        .multiply(new Matrix4().fromArray(Array.from(view.transform.inverse.matrix)));
-      const viewport = layer.getViewport(view) ?? { x: 0, y: 0, width: 1, height: 1 };
-      const plan = overlayPlan();
-      const lines = plan && floorX !== null ? mapLines(map, plan, floorX + plan.ty) : [];
-      draw(
-        layer.framebuffer,
-        viewport,
-        new Float32Array(matrix.elements),
-        { triangles: [], lines },
-        [],
-        [0, 0, 0, 0],
-      );
-
-      showStatus();
+      renderFrame(view);
     };
     session.requestAnimationFrame(onFrame);
     await finished;
@@ -786,7 +799,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     panel.remove();
     reticle.remove();
   }
-  result.areas = areas.size;
+  result.areas = result.walking?.rooms ?? areas.size;
   result.frame = timing(frameTimes);
   result.checks.correctionCm = timing(checkCm);
   result.checks.correctionDeg = timing(checkDeg);
@@ -798,39 +811,12 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   result.seconds = (performance.now() - started) / 1000;
   result.endedBy = failedBy ?? ending.endedBy();
   if (!recorder) return { outcome: result };
-  const cameraGranted = result.granted.includes('camera-access');
-  const file = await recorder.finish({
-    format: 1,
-    startedAt: startedAt.toISOString(),
+  return finishLocateRecording(recorder, result, {
+    startedAt,
     commit: options.commit ?? null,
-    channel: options.channel,
-    browser: navigator.userAgent,
-    depth: { ...result.depth, betweenChecksHz: DEPTH_BETWEEN_HZ },
-    planeDetection: result.planeDetection,
-    camera: { granted: cameraGranted, videoType: recorder.videoType },
-    start: {
-      homeId: start.homeId,
-      figure: {
-        x: figure.x,
-        y: figure.y,
-        z: figure.z,
-        yaw: figure.yaw,
-        ...(figure.levelId !== undefined && { levelId: figure.levelId }),
-      },
-      ageS: result.start.ageS,
-    },
+    start: { homeId: start.homeId, figure, ageS: result.start.ageS },
     modelSha256,
     map,
     params,
   });
-  const name = recordingName(startedAt);
-  result.recording = {
-    name,
-    bytes: file.bytes.length,
-    seconds: file.seconds,
-    video: file.video,
-    camera: cameraGranted,
-    stoppedBy: file.stoppedBy,
-  };
-  return { outcome: result, recording: { name, bytes: file.bytes, seconds: file.seconds } };
 }

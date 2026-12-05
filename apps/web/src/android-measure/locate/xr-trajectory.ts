@@ -1,0 +1,161 @@
+import { fetchHome, placementsApi } from '../../api';
+import type { LocateResult } from '../locate-report';
+import type { PlanTransform } from './frame';
+import type { LocateMap } from './map';
+import { TrajectoryTracker } from './trajectory';
+import type { TrajectoryFit } from './trajectory-fit';
+import { trajectoryMap } from './trajectory-map';
+import { observeDepth, separation, walkingPose, type WalkingPose } from './trajectory-views';
+import type { TrajectoryRequest } from './trajectory-worker';
+import { depthOf, depthSampler } from './xr-scan';
+
+async function optionalPlacements(homeId: string, signal: AbortSignal) {
+  try {
+    return (await placementsApi.list(homeId, signal)).items;
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchTrajectoryReferences(homeId: string, signal: AbortSignal) {
+  const [home, placements] = await Promise.all([
+    fetchHome(homeId, signal),
+    optionalPlacements(homeId, signal),
+  ]);
+  signal.throwIfAborted();
+  return { home, placements };
+}
+
+export function startTrajectory(map: LocateMap, result: LocateResult, session: XRSession) {
+  const model = trajectoryMap(map);
+  if (!model) return null;
+  const tracker = new TrajectoryTracker(model);
+  const report: NonNullable<LocateResult['walking']> = {
+    status: 'pending',
+    firstMs: null,
+    evaluations: 0,
+    rooms: 0,
+  };
+  result.walking = report;
+  const rooms = new Set<string>();
+  let latest: WalkingPose | null = null;
+  let started: number | undefined;
+  let search: Worker | null = null;
+  let busy = false;
+  let failed = false;
+
+  function dispose() {
+    search?.terminate();
+    search = null;
+    busy = false;
+  }
+  session.addEventListener('end', dispose, { once: true });
+
+  function fail() {
+    dispose();
+    tracker.reset();
+    failed = true;
+    result.error ??= 'Walking position search stopped';
+  }
+
+  function schedule() {
+    if (busy || failed) return;
+    const work = tracker.takeWork();
+    if (!work) return;
+    try {
+      const worker = (search ??= new Worker(new URL('./trajectory-worker.ts', import.meta.url), {
+        type: 'module',
+      }));
+      worker.onmessage = ({ data }: MessageEvent<TrajectoryFit[]>) => {
+        if (worker !== search) return;
+        const decision = tracker.complete(work, data);
+        if (decision.best) report.evaluations++;
+        busy = false;
+      };
+      const onError = () => {
+        if (worker === search) fail();
+      };
+      worker.onerror = onError;
+      worker.onmessageerror = onError;
+      busy = true;
+      worker.postMessage({ map: tracker.map, input: work.input } satisfies TrajectoryRequest);
+    } catch {
+      fail();
+    }
+  }
+
+  function reset() {
+    if (!latest) return false;
+    tracker.reset();
+    latest = null;
+    dispose();
+    report.status = 'lost';
+    return true;
+  }
+
+  function collect(
+    frame: XRFrame,
+    view: XRView,
+    pose: WalkingPose,
+    floorY: number,
+    recordDue: boolean,
+    record: (info: XRCPUDepthInformation) => void,
+  ) {
+    const wanted = tracker.wantsDepth(pose);
+    if (!wanted && !recordDue) return;
+    const info = depthOf(frame, view);
+    if (!info) return;
+    const observation = wanted
+      ? observeDepth(pose, depthSampler(info), view.projectionMatrix, view.transform.matrix, floorY)
+      : null;
+    if (observation || recordDue) record(info);
+    if (observation) tracker.observe(observation);
+  }
+
+  return {
+    reset,
+    frame(
+      frame: XRFrame,
+      view: XRView,
+      now: number,
+      floor: number,
+      base: PlanTransform,
+      recordDue: boolean,
+      record: (info: XRCPUDepthInformation) => void,
+    ): PlanTransform | null {
+      const pose = walkingPose(view.transform.matrix, now);
+      if (!pose) {
+        reset();
+        return null;
+      }
+      started ??= now;
+      tracker.step(pose);
+      if (latest) {
+        const distance = separation(latest, pose);
+        if (distance < 1) result.walkedM += distance;
+      }
+      latest = pose;
+      collect(frame, view, pose, floor, recordDue, record);
+      schedule();
+      const position = tracker.position(pose);
+      report.status = position?.status ?? (tracker.status === 'lost' ? 'lost' : 'pending');
+      if (position) {
+        report.firstMs ??= now - started;
+        if (position.room) rooms.add(position.room);
+        report.rooms = rooms.size;
+      }
+      const plan = position?.status === 'tracking' ? tracker.plan : null;
+      return plan ? { ...plan, ty: base.ty } : null;
+    },
+    get text() {
+      if (failed) return 'Position search stopped';
+      const position = latest && tracker.position(latest);
+      if (!position)
+        return tracker.status === 'lost'
+          ? 'Finding your position again as you walk…'
+          : 'Walk through the rooms with the camera facing ahead';
+      const room = position.room ?? 'Near a room boundary';
+      return position.status === 'tracking' ? room : `${room} · heading uncertain`;
+    },
+  };
+}

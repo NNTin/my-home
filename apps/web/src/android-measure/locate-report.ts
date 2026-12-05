@@ -69,6 +69,12 @@ export interface LocateResult {
   seconds: number;
   endedBy: string;
   error: string | null;
+  walking?: {
+    status: 'pending' | 'position' | 'tracking' | 'lost';
+    firstMs: number | null;
+    evaluations: number;
+    rooms: number;
+  };
   recording?: {
     name: string;
     bytes: number;
@@ -109,6 +115,8 @@ export function headline(outcome: LocateOutcome | undefined): string | undefined
   if ('failed' in outcome) return `Locate failed before AR: ${outcome.failed}`;
   if (!outcome.supported)
     return `Locate is not available here: ${outcome.error ?? 'no reason given'}`;
+  if (outcome.walking)
+    return outcome.walking.firstMs === null ? 'No verified position during this walk.' : undefined;
   if (outcome.fix.share === null && outcome.fix.positionArea)
     return `Locate found a position near ${outcome.fix.positionArea}. Heading is still uncertain.`;
   if (outcome.fix.share === null)
@@ -139,6 +147,11 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
     `- first fix: ${fix.share === null ? 'none' : `after ${num(fix.ms, 'ms', 0)}, attempt ${fix.attempts}`}; ${fix.points} wall points; matching ${share(fix.share)}, margin to the next pose ${share(fix.margin)}; moved the start by ${num(fix.moveCm, 'cm')} and ${num(fix.turnDeg, '°')}`,
     ...(fix.positionArea ? [`- position near ${fix.positionArea}, heading uncertain`] : []),
     ...attemptLines(fix.tries),
+    ...(result.walking
+      ? [
+          `- walking localization: ${result.walking.status}, first position ${num(result.walking.firstMs, 'ms', 0)}, ${result.walking.evaluations} evaluations, ${result.walking.rooms} rooms`,
+        ]
+      : []),
     `- checks: ${checks.count}, accepted ${checks.accepted}${rejected ? `, rejected: ${rejected}` : ''}; correction ${timing(checks.correctionCm, 'cm')}, ${timing(checks.correctionDeg, '°', 2)}; matching ${timing(checks.sharePct, '%', 0)}; check time ${timing(checks.ms, 'ms', 0)}`,
     `- "I am here": ${taps.count} taps, ${taps.matched} within 1 m of a known point; error from the start ${timing(taps.priorCm, 'cm')}, after the first fix ${timing(taps.fixCm, 'cm')}, with the checks ${timing(taps.currentCm, 'cm')}`,
     `- walked ${result.walkedM.toFixed(1)} m through ${result.areas} rooms or areas; tracking resets: ${result.resets} (${result.resetsWithTransform} with a transform, applied)`,
