@@ -305,6 +305,26 @@
       "params": {}
     },
     {
+      "id": "souterrain-desk-1",
+      "typeId": "furniture.desk",
+      "name": "Work room · sit/stand desk",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.735,
+        "z": -9.01
+      },
+      "rotationY": 0,
+      "params": {
+        "base": "sit-stand",
+        "baseColor": "#8f9091",
+        "color": "#f0e2c6",
+        "depth": 0.76,
+        "height": 0.76,
+        "screenWidth": 0.52,
+        "width": 1.15
+      }
+    },
+    {
       "id": "souterrain-dining-table-1",
       "typeId": "furniture.dining-table",
       "name": "Living room · dining table",
@@ -317,6 +337,58 @@
       "params": {
         "depth": 0.8,
         "width": 1.8
+      }
+    },
+    {
+      "id": "souterrain-display-cabinet-1",
+      "typeId": "furniture.display-cabinet",
+      "name": "Living room · white display cabinet",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.67,
+        "z": -2.175
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "height": 2.09,
+        "width": 0.78
+      }
+    },
+    {
+      "id": "souterrain-display-cabinet-2",
+      "typeId": "furniture.display-cabinet",
+      "name": "Living room · narrow white display cabinet",
+      "levelId": "souterrain",
+      "position": {
+        "x": 0.67,
+        "z": -2.82
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "height": 2.09,
+        "layout": "glazed-lower",
+        "width": 0.48
+      }
+    },
+    {
+      "id": "souterrain-display-cabinet-3",
+      "typeId": "furniture.display-cabinet",
+      "name": "Living room · oak wall display cabinet",
+      "levelId": "souterrain",
+      "position": {
+        "x": 5.79,
+        "z": -2.41
+      },
+      "rotationY": -1.5707963267948966,
+      "mounting": "wall",
+      "elevation": 0.79,
+      "params": {
+        "color": "#a78660",
+        "depth": 0.24,
+        "height": 1.21,
+        "layout": "glazed-left",
+        "lightColor": "#fff0cc",
+        "width": 0.62
       }
     },
     {
@@ -777,6 +849,22 @@
       "params": {
         "height": 0.8,
         "width": 1.5
+      }
+    },
+    {
+      "id": "souterrain-laundry-hamper-1",
+      "typeId": "bath.laundry-hamper",
+      "name": "Bath room · laundry hamper",
+      "levelId": "souterrain",
+      "position": {
+        "x": 6.94,
+        "z": -8.21
+      },
+      "rotationY": 1.5707963267948966,
+      "params": {
+        "depth": 0.3,
+        "height": 0.55,
+        "width": 0.3
       }
     },
     {

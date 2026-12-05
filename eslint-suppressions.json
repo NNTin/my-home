@@ -861,11 +861,6 @@
       "count": 2
     }
   },
-  "apps/web/src/catalog/furniture/living.test.ts": {
-    "escapes/no-non-null": {
-      "count": 7
-    }
-  },
   "apps/web/src/catalog/furniture/seating.test.ts": {
     "escapes/no-non-null": {
       "count": 47

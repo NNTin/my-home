@@ -42,6 +42,7 @@ describe('catalogSections', () => {
         'Bath room',
         [
           'Corner bathtub',
+          'Laundry hamper',
           'Mirror cabinet',
           'Tiled ledge',
           'Walk-in shower',
@@ -69,7 +70,14 @@ describe('catalogSections', () => {
       ],
       [
         'Living room',
-        ['Corner sofa', 'Nesting coffee tables', 'Rug or mat', 'Sofa', 'TV lowboard'],
+        [
+          'Corner sofa',
+          'Display cabinet',
+          'Nesting coffee tables',
+          'Rug or mat',
+          'Sofa',
+          'TV lowboard',
+        ],
       ],
       [
         'Work room',

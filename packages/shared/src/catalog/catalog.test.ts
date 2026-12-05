@@ -53,6 +53,7 @@ describe('catalog', () => {
       'furniture.corner-sofa',
       'furniture.tv-lowboard',
       'furniture.coffee-table-pair',
+      'furniture.display-cabinet',
       'furniture.hutch',
       'furniture.cube-tower-doors',
       'furniture.cube-tower-open',
@@ -72,6 +73,7 @@ describe('catalog', () => {
       'bath.ledge',
       'bath.trolley',
       'bath.mirror-cabinet',
+      'bath.laundry-hamper',
       'fixture.downlight',
       'fixture.radiator',
       'garden.pergola',
@@ -173,7 +175,7 @@ describe('catalog', () => {
       'furniture.chair': ['color'],
       'furniture.dining-table': ['color', 'legColor', 'width', 'depth'],
       'furniture.wardrobe': ['color', 'width', 'height', 'depth'],
-      'furniture.desk': ['color', 'width', 'depth'],
+      'furniture.desk': ['color', 'width', 'depth', 'height', 'base', 'baseColor', 'screenWidth'],
       'furniture.shoe-cabinet': ['color', 'width', 'height', 'depth', 'doors'],
       'furniture.shoe-rack': ['color', 'barColor', 'width', 'depth', 'height', 'tiers'],
       'furniture.storage-shelf': [
@@ -188,6 +190,7 @@ describe('catalog', () => {
       'furniture.rug': ['color', 'borderColor', 'width', 'depth'],
       'furniture.corner-sofa': ['color', 'width', 'depth', 'chaiseWidth', 'chaise', 'pullOut'],
       'furniture.tv-lowboard': ['color', 'width', 'depth', 'height', 'bay', 'baySide'],
+      'furniture.display-cabinet': ['color', 'lightColor', 'width', 'height', 'depth', 'layout'],
       'furniture.coffee-table-pair': [
         'color',
         'width',
@@ -292,6 +295,7 @@ describe('catalog', () => {
       'bath.ledge': ['color', 'topColor', 'width', 'depth', 'height'],
       'bath.trolley': ['color', 'width', 'depth', 'height', 'shelves'],
       'bath.mirror-cabinet': ['color', 'width', 'height', 'depth', 'doors'],
+      'bath.laundry-hamper': ['color', 'width', 'depth', 'height'],
       'fixture.downlight': ['trimColor', 'diameter', 'light'],
       'fixture.radiator': ['color', 'width', 'height', 'depth', 'valveSide'],
       'garden.pergola': [
@@ -659,14 +663,18 @@ describe('effectiveParams', () => {
       width: 1.8,
       color: '#AABBCC',
     });
-    expect(values).toEqual({ color: '#aabbcc', width: 1.8, depth: 0.7, height: 0.75 });
+    expect(values).toEqual({
+      ...defaultParams(type('furniture.desk')),
+      color: '#aabbcc',
+      width: 1.8,
+    });
     expect(ignored).toEqual([]);
   });
 
   it('drops invalid, design and unknown keys into `ignored`', () => {
     const { values, ignored } = effectiveParams(type('furniture.desk'), {
       width: 9,
-      height: 1,
+      height: 2,
       legs: 4,
       depth: 0.6,
     });

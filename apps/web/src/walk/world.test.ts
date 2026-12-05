@@ -1,9 +1,11 @@
-import { HomeModel, planRoomAt } from '@my-home/shared';
+import { HomeModel, HomeSeed, planRoomAt } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
+import realSeedJson from '../../../../data/homes/home.seed.json';
 import { buildHome } from '../builder/buildHome';
 import type { Vec2 } from '../geom/types';
-import { createContext } from '../editor/operations';
+import { createContext, typeOf, worldFootprints } from '../editor/operations';
+import { elevationOfItem, mountingOfItem } from '../editor/item';
 import { furniture } from '../catalog/furniture';
 import { mockHome } from '../test/fixtures';
 import {
@@ -21,7 +23,8 @@ import {
 const home = HomeModel.parse(structuredClone(realHomeJson));
 const scene = buildHome(home);
 const world = buildWalkWorld(home, scene);
-const plans = createContext(home, furniture).plans;
+const context = createContext(home, furniture);
+const { plans } = context;
 const SOUTERRAIN = -2.6;
 const PATIO = -1.65;
 
@@ -83,6 +86,39 @@ describe('walking through the souterrain apartment', () => {
     ];
     for (const [room, from, to] of through) {
       expect(roomOf(go(stand(...from), [to])), room).toBe(room);
+    }
+  });
+
+  it('keeps the work room, bathroom and living room routes open with seeded furniture', () => {
+    const seed = HomeSeed.parse(realSeedJson);
+    const blockers = seed.placements.flatMap((item): FurnitureBlocker[] => {
+      const type = typeOf(context, item);
+      if (!type || type.outdoor || type.open || mountingOfItem(item) !== 'floor') return [];
+      return worldFootprints(context, item).map((polygon) => ({
+        levelId: item.levelId,
+        polygon,
+        height: type.size.height,
+        bottom: elevationOfItem(item),
+      }));
+    });
+    const furnished = buildWalkWorld(home, scene, blockers);
+    const routes: [Vec2, Vec2[]][] = [
+      [[4.575, -6.6], [[4.575, -8.7]]],
+      [[7.725, -6.6], [[7.725, -8.55]]],
+      [
+        [4.525, -6.6],
+        [
+          [4.525, -3.6],
+          [3.6, -3.35],
+          [2.4, -2.62],
+          [1.32, -2.32],
+        ],
+      ],
+    ];
+    for (const [from, route] of routes) {
+      const end = go(stand(...from), route, furnished);
+      expect(end.x).toBeCloseTo(route.at(-1)?.[0] ?? 0, 1);
+      expect(end.z).toBeCloseTo(route.at(-1)?.[1] ?? 0, 1);
     }
   });
 
