@@ -592,10 +592,10 @@
       "count": 10
     },
     "size/complexity": {
-      "count": 76
+      "count": 67
     },
     "size/max-lines": {
-      "count": 413
+      "count": 406
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {
@@ -648,16 +648,6 @@
   "apps/web/src/android-measure/locate/recording.ts": {
     "escapes/no-non-null": {
       "count": 10
-    }
-  },
-  "apps/web/src/android-measure/locate/replay.test.ts": {
-    "escapes/no-non-null": {
-      "count": 18
-    }
-  },
-  "apps/web/src/android-measure/locate/replay.ts": {
-    "escapes/no-non-null": {
-      "count": 2
     }
   },
   "apps/web/src/android-measure/report.ts": {

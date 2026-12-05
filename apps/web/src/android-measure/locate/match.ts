@@ -1,4 +1,4 @@
-import { rotate } from '@my-home/shared';
+import { angleDiff, rotate } from '@my-home/shared';
 import { cellAt, distanceAt, nearestAt, type DistanceField } from './field';
 import { applyCorrection, type Correction } from './frame';
 import type { Segment } from './map';
@@ -177,20 +177,25 @@ export function runToEnd<T>(steps: Generator<void, T>): T {
   }
 }
 
-export function margin(
+export function distinctRival(
   candidates: readonly Candidate[],
   distinctM = DISTINCT_M,
   distinctRad = DISTINCT_RAD,
-): number {
+): Candidate | undefined {
   const best = candidates[0];
-  if (!best) return 0;
-  const other = candidates.find(
+  if (!best) return undefined;
+  return candidates.find(
     (c) =>
       Math.hypot(c.dx - best.dx, c.dz - best.dz) > distinctM ||
-      Math.abs(c.dyaw - best.dyaw) > distinctRad,
+      Math.abs(angleDiff(c.dyaw, best.dyaw)) > distinctRad,
   );
-  return best.share - (other?.share ?? 0);
 }
+
+export const margin = (
+  candidates: readonly Candidate[],
+  distinctM = DISTINCT_M,
+  distinctRad = DISTINCT_RAD,
+) => (candidates[0]?.share ?? 0) - (distinctRival(candidates, distinctM, distinctRad)?.share ?? 0);
 
 function solve3(a: number[][], b: number[]): number[] | null {
   const m = a.map((row, i) => [...row, b[i]!]);

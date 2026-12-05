@@ -490,6 +490,12 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   (`locate/match.ts`). It is accepted at 35 % with a margin of 0.08 over the best pose at least
   0.6 m or 15° away; otherwise it asks to turn again. Each attempt also records the strict share
   (5 cm), for comparison.
+- **Recovering from the wrong room.** The first scan reserves room in the point buffer for each camera
+  heading, so the early frames leave space for the rest of the turn. If the nearby search cannot establish a
+  fix, Locate tests positions and headings across the starting level. It uses longer depth returns across
+  different directions and penalizes candidates where measured rays would pass through model walls.
+  When plausible headings disagree but the positions agree, Locate reports a position with an uncertain
+  heading and keeps looking for a full fix. The camera overlay resumes once orientation is established.
 - **Checks** run every 10 s, after 2 m walked, on entering another room, after a tracking reset and
   on "Check now": depth is resumed for a second, the search runs in ±0.3 m and ±5° (after a tracking reset, whose
   transform is applied when the browser gives one, in the first fix's window), spread over frames like the first fix, and a correction
@@ -533,6 +539,36 @@ git or onto GitHub.
   Its tests use synthetic recordings only.
 - **The guard:** `pnpm lint` (`tools/android/cli.mjs check-tree`) fails on a tracked file named
   `my-home-locate-*.zip` or a ZIP holding a recording, and `.gitignore` lists the name.
+
+### Diagnosing model mismatches with replay
+
+1. Use **Record this session** during a Locate run. Take another observation from a different
+   position or direction. Use **I am here** at a landmark that can be independently checked.
+   Download the ZIP and use its local path on the machine doing the replay.
+2. Run `pnpm locate:replay /tmp/my-home-locate-….zip --diagnose --overlay` and open the printed local
+   HTML file. The report shows the best and distinct rival scores, surface assignments, and tracking resets
+   alongside each replay window. The plans show the sampled points before and after fitting, the phone's
+   pose at the final depth frame, and any recorded landmark taps. Landmark taps use the phone's recorded
+   alignment, so compare them with a separate measurement before using them to judge accuracy.
+3. Use `--compare-model current` or `--compare-model /tmp/candidate-home.json` to replay the same observations
+   against another model with unchanged settings. Use `--compare-setting scoring.full=0.2` to vary one setting
+   with the model held fixed. The comparison pairs windows by their time range and reports gained and lost
+   accepted outcomes. Recorded-window replay uses the transforms from the phone for each window. It measures
+   the effect on individual fixes and checks, without simulating how earlier corrections would change
+   the rest of the walk. Use `--free` when testing a different collection interval.
+   To test floor-wide recovery on an older recording, add `--map current --recover`. New recordings include
+   the room outlines used for recovery.
+4. Inspect a repeated offset against an independent measurement before proposing a correction. The report
+   identifies the feature by model ID when available, with a scored segment number as a fallback for older
+   recordings. Positive offsets lie to the right when looking from the segment start towards its end.
+   Coverage is the length of observed 10 cm bins along the segment, and spread is the middle half of the
+   signed distances. A repeated offset requires supported measurements in separate windows with accepted
+   fits and wall observations from more than one direction. For ambiguous or sparse observations, request
+   a measurement or another view of the feature.
+
+Keep the ZIP, reports and plan overlays local. An overlay is written to a private temporary directory and
+contains the model and observed plan points. A model PR should use independently checked measurements and
+feature IDs, with a compact summary of what changed in replay.
 
 ## The build
 
