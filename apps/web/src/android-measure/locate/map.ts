@@ -16,6 +16,12 @@ export interface KnownPoint {
   z: number;
 }
 
+export interface ModeledDoor extends Segment {
+  id: string;
+  wallId: string;
+  halfThickness: number;
+}
+
 export interface LocateMap {
   segments: Segment[];
   scored: Segment[];
@@ -25,6 +31,7 @@ export interface LocateMap {
     areas: Vec2[][];
     names?: string[];
     pathWalls?: Segment[];
+    doors?: ModeledDoor[];
     objects?: Segment[];
   };
 }
@@ -79,6 +86,40 @@ function polyline(
   return segments;
 }
 
+function isDoor(opening: HomeModel['openings'][number]) {
+  return opening.type === 'door' || opening.type === 'french-door';
+}
+
+function modeledDoors(home: HomeModel, levelId: string): ModeledDoor[] {
+  const walls = new Map(
+    home.walls.filter((wall) => wall.levelId === levelId).map((w) => [w.id, w]),
+  );
+  return home.openings.filter(isDoor).flatMap((door) => {
+    const wall = walls.get(door.wallId);
+    if (!wall) return [];
+    const { x, z } = wall.start;
+    const dx = wall.end.x.value - x.value;
+    const dz = wall.end.z.value - z.value;
+    const length = Math.hypot(dx, dz);
+    if (length < MIN_PIECE_M) return [];
+    const from = Math.max(0, door.offset.value) / length;
+    const to = Math.min(length, door.offset.value + door.width.value) / length;
+    if ((to - from) * length < MIN_PIECE_M) return [];
+    return [
+      {
+        id: door.id,
+        wallId: wall.id,
+        ax: x.value + dx * from,
+        az: z.value + dz * from,
+        bx: x.value + dx * to,
+        bz: z.value + dz * to,
+        halfThickness: wall.thickness.value / 2,
+        weight: weightOf(wall.start),
+      },
+    ];
+  });
+}
+
 function pathPieces(
   home: HomeModel,
   wall: HomeModel['walls'][number],
@@ -87,10 +128,7 @@ function pathPieces(
   uz: number,
 ): Segment[] {
   const doors = home.openings
-    .filter(
-      (opening) =>
-        opening.wallId === wall.id && (opening.type === 'door' || opening.type === 'french-door'),
-    )
+    .filter((opening) => opening.wallId === wall.id && isDoor(opening))
     .map(
       (opening) =>
         [
@@ -184,7 +222,13 @@ export function locateMap(
   );
   const recovery =
     levelId && areas.length > 0
-      ? { levelId, areas, names: rooms.map((room) => room.name), pathWalls }
+      ? {
+          levelId,
+          areas,
+          names: rooms.map((room) => room.name),
+          pathWalls,
+          doors: modeledDoors(home, levelId),
+        }
       : undefined;
   return { segments, scored, known, ...(recovery && { recovery }) };
 }
