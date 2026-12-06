@@ -4,6 +4,36 @@ export async function loadingScreenGone(page, timeout = 30_000) {
   await page.waitForSelector('#boot', { state: 'detached', timeout });
 }
 
+export async function waitForViewerSurface(page, timeout) {
+  try {
+    await page.waitForSelector(SCENE, { timeout });
+  } catch (error) {
+    const state = await page
+      .evaluate(
+        (selector) => ({
+          boot: document.documentElement.dataset.appBoot,
+          session: document.documentElement.dataset.appSession,
+          viewer: document.querySelector('.viewer') !== null,
+          status: document
+            .querySelector('.app [aria-label="Status"]')
+            ?.textContent?.trim()
+            .slice(0, 200),
+          canvases: [...document.querySelectorAll(selector)].map((canvas) => ({
+            width: canvas.clientWidth,
+            height: canvas.clientHeight,
+            visibility: window.getComputedStyle(canvas).visibility,
+          })),
+        }),
+        SCENE,
+      )
+      .catch(() => undefined);
+    throw new Error(
+      `${error.message}\nViewer on timeout: ${JSON.stringify(state) ?? 'unavailable'}`,
+      { cause: error },
+    );
+  }
+}
+
 export function missedTouches(elements, min) {
   const [W, H] = [document.documentElement.clientWidth, document.documentElement.clientHeight];
   const scroll = [window.scrollX, window.scrollY];

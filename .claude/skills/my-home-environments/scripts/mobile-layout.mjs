@@ -151,3 +151,15 @@ export async function acceptPlacementDraft(page, inspect) {
   await review.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
   await saved(page);
 }
+
+export async function comparisonBounds(review) {
+  const canvases = review.locator('.layout-comparison .layout-scene canvas');
+  await canvases.first().waitFor({ timeout: TIMEOUT.REACTS });
+  await canvases.nth(1).waitFor({ timeout: TIMEOUT.REACTS });
+  return canvases.evaluateAll((elements) =>
+    elements.map((canvas) => {
+      const { left, right, top, width, height } = canvas.getBoundingClientRect();
+      return { left, right, top, width, height };
+    }),
+  );
+}

@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { stopwatch } from './parts.mjs';
-import { loadingScreenGone, SCENE } from './scene.mjs';
+import { loadingScreenGone, SCENE, waitForViewerSurface } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, imagesShown, settled as viewSettled } from './waits.mjs';
 import { launch, playwright, playwrightVersion } from './browser.mjs';
@@ -156,7 +156,8 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
     if (status >= 400)
       throw new Error(`${host} answered ${status} for the page: the environment, not the view`);
     const viewer = new URL(page.url()).pathname === '/';
-    await page.waitForSelector(viewer ? SCENE : 'h1', { timeout: TIMEOUT.APPEARS });
+    if (viewer) await waitForViewerSurface(page, TIMEOUT.APPEARS);
+    else await page.waitForSelector('h1', { timeout: TIMEOUT.APPEARS });
     lap('load');
     console.log(`title ${await page.title()}`);
     await loadingScreenGone(page, TIMEOUT.PAGE).catch(() =>

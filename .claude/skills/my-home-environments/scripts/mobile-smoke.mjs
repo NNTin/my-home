@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
-import { acceptPlacementDraft, interceptMobileLayout } from './mobile-layout.mjs';
+import { acceptPlacementDraft, comparisonBounds, interceptMobileLayout } from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
@@ -1738,14 +1738,11 @@ async function smoke(out, homeId) {
     await reviewButton.waitFor({ timeout: TIMEOUT.REACTS });
     check('adding furniture leaves an unsaved draft', active().length === 0 && decisions() === 0);
     await acceptPlacementDraft(page, async (review) => {
-      const before = review.getByRole('region', { name: 'Before' }).locator(':scope canvas');
-      const after = review.getByRole('region', { name: 'After' }).locator(':scope canvas');
-      await before.waitFor({ timeout: TIMEOUT.REACTS });
-      await after.waitFor({ timeout: TIMEOUT.REACTS });
-      const [left, right] = await Promise.all([before.boundingBox(), after.boundingBox()]);
+      const [left, right] = await comparisonBounds(review);
       check(
         'review shows saved and draft 3D views side by side',
-        left && right && left.x + left.width <= right.x && Math.abs(left.y - right.y) <= 1,
+        left && right && left.right <= right.left && Math.abs(left.top - right.top) <= 1,
+        JSON.stringify([left, right]),
       );
       check(
         'opening the comparison leaves the placement unsaved',

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-const { SCENE, loadingScreenGone } = await import(
+const { SCENE, loadingScreenGone, waitForViewerSurface } = await import(
   pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'scene.mjs')).href
 );
 let passed = 0;
@@ -45,6 +45,21 @@ await check('a screen that stays is an error the caller sees', async () => {
     },
   };
   await assert.rejects(loadingScreenGone(page, 1), /timeout/);
+});
+
+await check('a missing viewer surface keeps its timeout and reports startup state', async () => {
+  const page = {
+    waitForSelector: async (selector, options) => {
+      assert.equal(selector, SCENE);
+      assert.equal(options.timeout, 1234);
+      throw new Error('test timeout');
+    },
+    evaluate: async (_read, selector) => {
+      assert.equal(selector, SCENE);
+      return { boot: 'loading', viewer: false, canvases: [] };
+    },
+  };
+  await assert.rejects(waitForViewerSurface(page, 1234), /test timeout\nViewer on timeout:.*"boot":"loading"/);
 });
 
 console.log(`${passed} passed`);
