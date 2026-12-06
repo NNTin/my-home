@@ -585,17 +585,14 @@
     }
   },
   "apps/web/src/android-measure/locate/android-locate.ts": {
-    "escapes/no-double-cast": {
-      "count": 2
-    },
     "escapes/no-non-null": {
       "count": 4
     },
     "size/complexity": {
-      "count": 62
+      "count": 59
     },
     "size/max-lines": {
-      "count": 384
+      "count": 357
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {

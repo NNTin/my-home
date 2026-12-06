@@ -19,17 +19,20 @@ import {
   trajectoryMarkdown,
 } from './src/android-measure/locate/trajectory-replay';
 import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
+import { geometryFromManifest } from './walk-geometry-cli';
 import { walkRecordingMarkdown } from './src/android-measure/locate/walk-recording-report';
 
 export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
   pnpm locate:replay <recording.zip> --map current --trajectory
+  pnpm locate:replay --walk-geometry <manifest.json>
 Replays the locating of a recording made on the measure page (docs/design/locate-recording.md).
 --set     overrides a parameter, e.g. --set fixShare=0.3 --set scoring.full=0.2 --set fixWindow.reach=2.5
 --map     current: match against data/homes/home.json instead of the map recorded with the session
 --free    decide the attempt windows anew (every fixCollectMs) instead of replaying the recorded ones
 --recover use floor-wide recovery on older recordings with --map current
 --trajectory       replay walking poses and publish positions in time order
+--walk-geometry    compare wall and doorway measurements across separately anchored walks
 --diagnose         show coverage, tracking limitations and offsets by model segment
 --overlay          also write private, local plan overlays and print their path
 --compare-model    compare model geometry with the same observations and settings
@@ -219,6 +222,11 @@ export async function main(
   argv: readonly string[],
   read: Read = (file) => readFile(file),
 ): Promise<string> {
+  if (argv[0] === '--walk-geometry') {
+    const file = argv[1];
+    if (!file || argv.length !== 2) throw new Error('--walk-geometry needs one manifest path');
+    return geometryFromManifest(file, read);
+  }
   const args = parseArgs(argv);
   const recording = await readRecording(new Uint8Array(await read(args.file)));
   const model =

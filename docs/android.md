@@ -482,13 +482,17 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   (`locate/field.ts`) scores points against it. Its lines are drawn over the camera, coloured by
   provenance.
 - **Walking on a modeled floor.** Start after the floor prompt and walk through the rooms with the camera
-  facing ahead. Locate retains depth views from different positions and headings and checks multiple
+  facing ahead. Locate can start collecting on WebXR's local floor after a short wait when the camera
+  height is plausible. A stable floor hit can refine that estimate before the first fix. Locate retains
+  depth views from different positions and headings and checks multiple
   whole-path alignments against the floor plan. Approximate door openings allow some leeway. Fixed kitchen
   and bathroom placements add weak supporting evidence. The first position needs agreement as the phone
   moves through a later view. Once verified, the camera's relative motion updates the position between
-  checks. The room label stays open near a modeled boundary. The camera overlay appears when the heading
-  also resolves, and tracking goes back to searching after a tracking loss. Search runs in a web worker
-  so that it can continue while the XR view renders.
+  checks. Large corrections need extra depth evidence, and accepted updates during continuous tracking
+  blend into the displayed pose. The room label uses recent movement through doorways and candidate
+  agreement. When it cannot resolve the current room, Locate can show the last confirmed room.
+  The camera overlay appears when the heading also resolves, and tracking goes back to searching after
+  a tracking loss. Search runs in a web worker so that it can continue while the XR view renders.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
   match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall
@@ -593,10 +597,34 @@ horizontal coordinates for each marker number. Use the same physical datum and a
 model when taking measurements. **I am here** still checks the point you aim at against modeled
 geometry.
 
-The replay report includes live time to first position, frame intervals, worker compute time, total
-search round-trip time and the estimates at numbered markers. Compare those estimates to the
+The replay report includes live time to first position, time from first motion when recorded, frame
+intervals, worker compute time, total search round-trip time, correction and room-transition events,
+and the estimates at numbered markers. Compare those estimates to the
 independently measured coordinates. A marker without a live fix remains in the report. Keep the
 recording, report and measurements local.
+
+### Measuring geometry from repeated walks
+
+Record separate walks on the same floor against the same model revision. Walk past the feature from
+different positions or directions. Mark independently measured floor points before and after the
+views to measure. Each uninterrupted tracking section needs at least two numbered marks at least
+1.5 m apart. Three or more well-spaced marks let the tool check whether one alignment fits all
+the references. Use the same physical datum and horizontal axes as the home model.
+
+Create a private JSON manifest with a `walks` array. Each entry has a `recording` path and a `marks`
+array of objects with the recorded marker number `n` and independently measured `x` and `z` in
+metres. Paths are relative to the manifest. Run
+`pnpm locate:replay --walk-geometry /tmp/walks.json`.
+
+The report groups depth evidence by model feature and walk. It shows signed offsets, viewing
+positions along each feature, coverage, spread, and agreement across walks. It derives a repeated
+door width when both jambs have agreeing evidence on the same walks. To measure a room span, add an
+optional `spans` array of objects with `label`, `from`, and `to`. Use the opposing wall face keys from
+the feature table, in the form `wall:<feature-id>:<face>`.
+
+Set `compareModel` to the path of a candidate home JSON to measure the same observations against
+that geometry. Review repeated discrepancies and confirm a proposed edit against a separate walk
+before updating the home through a data PR. Keep the manifest, ZIPs, and report local.
 
 ## The build
 

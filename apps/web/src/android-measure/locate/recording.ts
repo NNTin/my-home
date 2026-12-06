@@ -1,10 +1,11 @@
 import type { PlanTransform } from './frame';
 import type { LocateMap } from './map';
-import type { Candidate } from './match';
+import type { Candidate, PlanPoint } from './match';
 import type { LocateParams } from './params';
 import type { DepthSampler } from './points';
-import type { TrackedPose, TrackingStatus } from './trajectory';
+import type { TrackedPose, TrackingDecision, TrackingStatus } from './trajectory';
 import type { TrajectoryFit } from './trajectory-fit';
+import type { AlignmentAdjustment } from './walk-alignment';
 
 export const RECORDING_FORMAT = 1;
 export const RECORDING_MOST_MS = 5 * 60_000;
@@ -89,6 +90,7 @@ export type RecordingLine = Timed &
     | { kind: 'reset'; transform: { x: number; y: number; z: number; yaw: number } | null }
     | { kind: 'tap'; point: { x: number; y: number; z: number } }
     | { kind: 'walk-pose'; status: TrackingStatus; position: TrackedPose | null }
+    | { kind: 'walk-motion' }
     | {
         kind: 'walk-search';
         captured: number;
@@ -99,8 +101,10 @@ export type RecordingLine = Timed &
         best: TrajectoryFit | null;
         margin: number | null;
         status: TrackingStatus;
+        adjustment?: AlignmentAdjustment;
+        verification?: TrackingDecision['verification'];
       }
-    | { kind: 'walk-mark'; n: number; poseAt: number; position: TrackedPose | null }
+    | { kind: 'walk-mark'; n: number; poseAt: number; position: TrackedPose | null; xr?: PlanPoint }
     | { kind: 'prompt'; text: string }
   );
 

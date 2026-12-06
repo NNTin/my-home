@@ -6,7 +6,6 @@ import { clearPending, markPending, type DepthRequest } from '../locate-kept';
 import type { LocateOutcome, LocateResult } from '../locate-report';
 import { roomRenderer } from '../hands/draw';
 import { sessionEnding } from '../hands/ending';
-import { cameraReader, readbackSize } from '../hands/readback';
 import { median, p95 } from '../hands/stats';
 import { distanceField } from './field';
 import {
@@ -26,8 +25,9 @@ import { firstFix, recoveryFor, type FirstFix } from './recovery';
 import { startRecorder, type Recorder } from './recorder';
 import { rounded } from './recording';
 import { withTrajectoryObjects } from './trajectory-objects';
+import { legacyFloor, WalkFloor } from './walk-floor';
 import { button, mapLines } from './xr-overlay';
-import { finishLocateRecording } from './xr-recording';
+import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from './xr-recording';
 import { depthOf, depthRecord, pointCollection } from './xr-scan';
 import { fetchTrajectoryReferences, startTrajectory } from './xr-trajectory';
 
@@ -54,37 +54,16 @@ export interface LocateRun {
 }
 
 const MOST_MS = 15 * 60_000;
-const FLOOR_AFTER_MS = 3000;
 const BLEND_MS = 1000;
 const SEARCH_BUDGET_MS = 12;
 const KNOWN_WITHIN_M = 1;
 const DEG = 180 / Math.PI;
 const MOST_TRIES = 50;
-const RECORDED_CANDIDATES = 20;
 
 type Phase = 'floor' | 'fix' | 'searching' | 'located';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const timing = (values: readonly number[]) => ({ median: median(values), p95: p95(values) });
-
-const candidatesOf = (candidates: readonly Candidate[]): Candidate[] =>
-  candidates.slice(0, RECORDED_CANDIDATES).map((c) => ({
-    dx: +c.dx.toFixed(3),
-    dz: +c.dz.toFixed(3),
-    dyaw: +c.dyaw.toFixed(5),
-    pivotX: +c.pivotX.toFixed(3),
-    pivotZ: +c.pivotZ.toFixed(3),
-    share: +c.share.toFixed(4),
-  }));
-
-async function sha256Of(text: string): Promise<string | null> {
-  try {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  } catch {
-    return null;
-  }
-}
 
 export default async function measureLocate(options: LocateOptions): Promise<LocateRun> {
   const { overlay, end, scope } = options;
@@ -237,6 +216,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   const recovery = recoveryFor(map);
   const collection = pointCollection(params, recovery !== undefined);
   const walking = startTrajectory(map, result, session, recorder, row);
+  const walkingFloor = walking ? new WalkFloor() : null;
   const placeName = (camera: { x: number; y: number; z: number }, plan: PlanTransform) => {
     const here = toHome(plan, camera.x, camera.y, camera.z);
     return (
@@ -348,12 +328,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     const viewer = await session.requestReferenceSpace('viewer');
     centreSource = await session.requestHitTestSource?.({ space: viewer });
     const draw = roomRenderer(gl);
-    const binding = recorder
-      ? (new XRWebGLBinding(session, gl) as unknown as {
-          getCameraImage(camera: object): WebGLTexture | null;
-        })
-      : null;
-    let reader: ((image: WebGLTexture) => ImageData) | null = null;
+    const recordCamera = cameraRecording(recorder, session, gl);
     result.granted = [...(session.enabledFeatures ?? [])];
     result.planeDetection = result.granted.includes('plane-detection');
     try {
@@ -500,11 +475,14 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
 
     const startOnFloor = (time: number, now: number, view: XRView, hitY: number | undefined) => {
       const { position: camera, matrix } = view.transform;
-      const measured = hitY !== undefined && hitY < camera.y - 0.5;
-      if (measured) floorX = hitY;
-      else if (time - (firstFrame ?? time) > FLOOR_AFTER_MS) floorX = 0;
-      if (floorX === null) return;
-      recorder?.line({ kind: 'floor', floorX, how: measured ? 'hit test' : 'local-floor' });
+      const elapsed = time - (firstFrame ?? time);
+      const floor = walkingFloor
+        ? walkingFloor.observe(elapsed, camera.y, hitY)
+        : legacyFloor(elapsed, camera.y, hitY);
+      if (!floor) return;
+      if (floorX !== null && walking?.reset()) recorder?.line({ kind: 'reset', transform: null });
+      floorX = floor.y;
+      recorder?.line({ kind: 'floor', floorX, how: floor.how });
       prior = priorFrom(
         figure,
         { x: camera.x, z: camera.z, forwardX: -(matrix[8] ?? 0), forwardZ: -(matrix[10] ?? 1) },
@@ -553,17 +531,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         plan: current ? { ...current } : null,
       });
 
-      const xrCamera = (view as unknown as { camera?: { width: number; height: number } }).camera;
-      if (recorder?.cameraDue() && binding && xrCamera) {
-        if (!reader) {
-          const size = readbackSize(xrCamera.width, xrCamera.height, 360);
-          reader = cameraReader(gl, size.width, size.height);
-        }
-        const image = binding.getCameraImage(xrCamera);
-        if (image) recorder.camera(reader(image));
-      }
+      recordCamera?.(view);
 
-      if (phase === 'floor') startOnFloor(time, now, view, hit?.transform.position.y);
+      if (phase === 'floor' || (walking && !fixed))
+        startOnFloor(time, now, view, hit?.transform.position.y);
 
       if (blend && current) {
         const f = Math.min(1, (now - blend.startedAt) / BLEND_MS);

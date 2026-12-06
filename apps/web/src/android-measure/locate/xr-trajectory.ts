@@ -47,6 +47,7 @@ export function startTrajectory(
   result.walking = report;
   const rooms = new Set<string>();
   let latest: WalkingPose | null = null;
+  let published: ReturnType<TrajectoryTracker['position']> = null;
   let started: number | undefined;
   let search: Worker | null = null;
   let busy = false;
@@ -78,7 +79,7 @@ export function startTrajectory(
       }));
       worker.onmessage = ({ data }: MessageEvent<TrajectoryResponse>) => {
         if (worker !== search) return;
-        const decision = tracker.complete(work, data.fits);
+        const decision = tracker.complete(work, data.fits, performance.now());
         if (decision.best) report.evaluations++;
         busy = false;
         diagnostics?.search(from, data.computeMs, work.input, decision);
@@ -100,6 +101,7 @@ export function startTrajectory(
     tracker.reset();
     diagnostics?.reset();
     latest = null;
+    published = null;
     dispose();
     report.status = 'lost';
     return true;
@@ -150,8 +152,9 @@ export function startTrajectory(
       collect(frame, view, pose, floor, recordDue, record);
       schedule();
       const position = tracker.position(pose);
+      published = position;
       report.status = position?.status ?? (tracker.status === 'lost' ? 'lost' : 'pending');
-      diagnostics?.frame(now, report.status, position);
+      diagnostics?.frame(now, report.status, position, pose);
       if (position) {
         report.firstMs ??= now - started;
         if (position.room) rooms.add(position.room);
@@ -162,12 +165,14 @@ export function startTrajectory(
     },
     get text() {
       if (failed) return 'Position search stopped';
-      const position = latest && tracker.position(latest);
+      const position = published;
       if (!position)
         return tracker.status === 'lost'
           ? 'Finding your position again as you walk…'
           : 'Walk through the rooms with the camera facing ahead';
-      const room = position.room ?? 'Near a room boundary';
+      const room =
+        position.room ??
+        (position.lastRoom ? `Room uncertain · last in ${position.lastRoom}` : 'Room uncertain');
       return position.status === 'tracking' ? room : `${room} · heading uncertain`;
     },
   };

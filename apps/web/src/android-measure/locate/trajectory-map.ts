@@ -11,6 +11,7 @@ const MAX_GRID = 2_500;
 export interface TrajectoryMap {
   walls: Segment[];
   crossings: Segment[];
+  openCrossings: Segment[];
   ranges: DistanceField;
   floor: DistanceField;
   objects?: DistanceField;
@@ -70,6 +71,19 @@ function gridOf(floor: DistanceField) {
   return positions;
 }
 
+function paddedOpening(door: Segment): Segment {
+  const dx = door.bx - door.ax;
+  const dz = door.bz - door.az;
+  const pad = 0.38 / Math.hypot(dx, dz);
+  return {
+    ...door,
+    ax: door.ax - pad * dx,
+    az: door.az - pad * dz,
+    bx: door.bx + pad * dx,
+    bz: door.bz + pad * dz,
+  };
+}
+
 export function trajectoryMap(map: LocateMap): TrajectoryMap | undefined {
   const { recovery } = map;
   if (!recovery?.areas.length || !recovery.pathWalls) return undefined;
@@ -79,6 +93,7 @@ export function trajectoryMap(map: LocateMap): TrajectoryMap | undefined {
   return {
     walls,
     crossings: recovery.pathWalls,
+    openCrossings: (recovery.doors ?? []).map(paddedOpening),
     ranges: distanceField(walls, FIELD_CELL_M, 0.55),
     floor,
     objects: recovery.objects?.length

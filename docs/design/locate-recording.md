@@ -66,19 +66,20 @@ stored without compression (their contents are compressed already), so standard 
 
 **`frames.ndjson.gz`**, one object per line, each with `t` (ms since the start) and `kind`:
 
-| Kind          | Content                                                                                                                                      |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frame`       | index, the viewer pose (position and orientation), the view's projection, the phase, the video time                                          |
-| `depth`       | frame index, width, height, `rawValueToMeters`, `normDepthBufferFromNormView`, data (base64 of the raw buffer)                               |
-| `floor`       | the floor height and how it was found                                                                                                        |
-| `attempt`     | each first-fix attempt: points used, the 20 best candidates (offset, turn, share), the refined pose, both shares, the margin, the outcome    |
-| `check`       | each check: why it ran, points used, the best candidates, the refined pose, share, outcome or reason                                         |
-| `reset`       | each reference-space reset, with its transform if any                                                                                        |
-| `tap`         | each "I am here": the floor point in XR and the errors as reported                                                                           |
-| `walk-pose`   | sampled live tracking state and published horizontal pose, with a sample on each change of state or room                                     |
-| `walk-search` | each completed walking search, with the last depth time, request time, worker compute time, search scope, number of depth views and best fit |
-| `walk-mark`   | numbered phone-position marker, with the time and estimate from the last XR frame                                                            |
-| `prompt`      | each change of the on-screen prompt                                                                                                          |
+| Kind          | Content                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `frame`       | index, the viewer pose (position and orientation), the view's projection, the phase, the video time                                        |
+| `depth`       | frame index, width, height, `rawValueToMeters`, `normDepthBufferFromNormView`, data (base64 of the raw buffer)                             |
+| `floor`       | the floor height and how it was found                                                                                                      |
+| `attempt`     | each first-fix attempt: points used, the 20 best candidates (offset, turn, share), the refined pose, both shares, the margin, the outcome  |
+| `check`       | each check: why it ran, points used, the best candidates, the refined pose, share, outcome or reason                                       |
+| `reset`       | each reference-space reset, with its transform if any                                                                                      |
+| `tap`         | each "I am here": the floor point in XR and the errors as reported                                                                         |
+| `walk-pose`   | sampled live tracking state and published horizontal pose, with a sample on each change of state, room or room uncertainty                 |
+| `walk-motion` | first camera displacement beyond 25 cm from the start of walking depth collection                                                          |
+| `walk-search` | completed walking search with capture and compute times, search scope, depth views, best fit and optional verification or alignment update |
+| `walk-mark`   | numbered phone-position marker, with the raw XR position, estimate and time from the last XR frame                                         |
+| `prompt`      | each change of the on-screen prompt                                                                                                        |
 
 **Sizes.** A depth image is 160 × 90 values of 2 bytes, about 29 kB; base64 and gzip leave about 20 kB. At 5
 to 10 reads a second that is 6 to 12 MB a minute; the video adds about 6 MB a minute. A 5-minute recording is
