@@ -1,17 +1,3 @@
-.layout-edit-entry {
-  position: absolute;
-  top: 0.8rem;
-  left: 0.8rem;
-  z-index: 8;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.viewer.mobile .layout-edit-entry {
-  top: calc(3.75rem + env(safe-area-inset-top, 0px));
-}
-
 .layout-workbench {
   position: fixed;
   inset: 0;

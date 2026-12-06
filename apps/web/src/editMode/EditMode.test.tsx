@@ -15,11 +15,11 @@ vi.mock('../scene/Scene', () => ({
   },
 }));
 
-vi.mock('../scene/LayoutScene', () => ({
+vi.mock('../layout-review/LayoutScene', () => ({
   LayoutScene: ({
     label,
     model,
-  }: Parameters<typeof import('../scene/LayoutScene').LayoutScene>[0]) => (
+  }: Parameters<typeof import('../layout-review/LayoutScene').LayoutScene>[0]) => (
     <section aria-label={label}>{model.openings[0]?.offset.value}</section>
   ),
 }));

@@ -18,7 +18,7 @@ vi.mock('./scene/Scene', () => ({
   },
 }));
 
-vi.mock('./scene/LayoutScene', () => ({ LayoutScene: () => null }));
+vi.mock('./layout-review/LayoutScene', () => ({ LayoutScene: () => null }));
 
 const furniture = () => lastScene?.furniture ?? [];
 const panel = () => within(screen.getByRole('region', { name: 'Furniture' }));

@@ -14,10 +14,10 @@ import { fetchHome, layoutApi, placementsApi } from '../api';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
 import type { LayoutFeature } from './LayoutFields';
+import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
 import type { OverrideMap } from '../placements/useOpeningOverrides';
 
-export type WorkbenchMode = 'edit' | 'review';
 export interface WorkbenchProps {
   homeId: string;
   initialFloor?: string | undefined;

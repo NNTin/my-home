@@ -1,12 +1,13 @@
 import type { HomeModel } from '@my-home/shared';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import type { OverrideMap } from '../placements/useOpeningOverrides';
 import type { PlacementsController } from '../placements/usePlacements';
 import { inScope } from '../scope/scope';
 import { guardUnsavedEdits } from '../routing/navigationGuard';
-import LayoutWorkbench from './LayoutWorkbench';
-import type { WorkbenchMode } from './useLayoutDraft';
+import type { WorkbenchMode } from '../editMode/editMode';
+
+const LayoutWorkbench = lazy(() => import('../layout-review/LayoutWorkbench'));
 
 export function LayoutEditEntry({
   active,
@@ -60,7 +61,13 @@ export function LayoutEditEntry({
     });
   }, [dirty]);
   return (
-    <>
+    <Suspense
+      fallback={
+        <div className="layout-edit-entry" role="status">
+          Opening layout editor…
+        </div>
+      }
+    >
       {active && (
         <div className="layout-edit-entry">
           <SkButton size="compact" disabled={placements.loading} onClick={() => open('edit')}>
@@ -92,6 +99,6 @@ export function LayoutEditEntry({
           onReject={placements.discard}
         />
       )}
-    </>
+    </Suspense>
   );
 }

@@ -9,9 +9,9 @@ import { useOrbitControls } from '../controls/orbit';
 import type { EditorItem } from '../editor/item';
 import { createContext } from '../editor/operations';
 import type { OverrideMap } from '../placements/useOpeningOverrides';
-import { FurnitureLayer } from './FurnitureLayer';
-import { ShellMeshes } from './ShellMeshes';
-import { furnitureViews } from './furnitureViews';
+import { FurnitureLayer } from '../scene/FurnitureLayer';
+import { ShellMeshes } from '../scene/ShellMeshes';
+import { furnitureViews } from '../scene/furnitureViews';
 import type { LayoutCameraLink } from './layoutCamera';
 
 const ignore = () => {};
