@@ -28,7 +28,11 @@ export interface WorkbenchProps {
   afterItems: EditorItem[];
   overrides: OverrideMap;
   onDirty(dirty: boolean): void;
-  onAccept(model: HomeModel, items: Placement[], created?: Record<string, string>): void;
+  onAccept(
+    model: HomeModel | undefined,
+    items: Placement[],
+    created?: Record<string, string>,
+  ): void;
   onRebase(items: Placement[]): void;
   onReject(): void;
 }
@@ -181,7 +185,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
         return;
       }
       const [model, { items }, saved] = await Promise.all([
-        fetchHome(homeId, scope.signal),
+        dirty ? fetchHome(homeId, scope.signal) : undefined,
         placementsApi.list(homeId, scope.signal),
         layoutApi.get(homeId, scope.signal),
       ]);

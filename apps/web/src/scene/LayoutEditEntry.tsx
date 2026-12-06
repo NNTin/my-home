@@ -93,7 +93,7 @@ export function LayoutEditEntry({
           onDirty={setGeometryDirty}
           onAccept={(model, items, created) => {
             placements.receive(items, created);
-            onSaved?.(model);
+            if (model) onSaved?.(model);
           }}
           onRebase={placements.rebase}
           onReject={placements.discard}

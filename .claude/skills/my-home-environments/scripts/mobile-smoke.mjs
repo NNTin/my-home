@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { acceptPlacementDraft, interceptMobileLayout } from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
@@ -11,7 +12,6 @@ import {
   figureCondition,
   holding,
   reacted,
-  saved as placementsSaved,
   settled as viewSettled,
   sheetAt,
   until,
@@ -1131,10 +1131,6 @@ async function smoke(out, homeId) {
   const browser = await launch();
   let page;
   const blocked = [];
-  const fake = new Map();
-  let answered = 0;
-  const now = () => new Date().toISOString();
-  const active = () => [...fake.values()].filter((p) => p.removedAt === null);
   const target = homeId ? `/?home=${encodeURIComponent(homeId)}` : '/';
   const lap = stopwatch();
   const parts = selectParts('mobile', PARTS);
@@ -1176,70 +1172,7 @@ async function smoke(out, homeId) {
     });
     await addSiteScript(context, traceStates);
     await addSiteScript(context, countDraws);
-    await context.route('**/*', async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (url.host !== host) return route.continue();
-      if (answeredInfrastructure(route, host)) return;
-      const method = request.method();
-      const headers = { ...request.headers(), authorization: `Bearer ${token}` };
-      const json = (status, body) =>
-        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-      const placements = /^\/api\/homes\/([^/]+)\/placements(?:\/([^/]+)(\/restore)?)?$/.exec(
-        url.pathname,
-      );
-      if (method === 'GET' || method === 'HEAD') {
-        if (!placements || placements[2]) return route.continue({ headers });
-        const response = await route.fetch({ headers });
-        const body = await response.json();
-        return json(response.status(), { items: [...body.items, ...fake.values()] });
-      }
-      if (placements) {
-        answered++;
-        const homeId = decodeURIComponent(placements[1]);
-        const id = placements[2] && decodeURIComponent(placements[2]);
-        const current = id && fake.get(id);
-        if (!id && method === 'POST') {
-          const body = request.postDataJSON();
-          const n = fake.size + 1;
-          const created = {
-            id: `mobile-smoke-${n}`,
-            homeId,
-            typeId: body.typeId,
-            name: body.name ?? `Mobile smoke · ${n}`,
-            levelId: body.levelId,
-            roomId: null,
-            position: body.position,
-            rotationY: body.rotationY ?? 0,
-            mounting: body.mounting ?? 'floor',
-            elevation: body.elevation ?? 0,
-            params: body.params ?? {},
-            version: 1,
-            createdAt: now(),
-            updatedAt: now(),
-            removedAt: null,
-            purgeAt: null,
-          };
-          fake.set(created.id, created);
-          return json(201, created);
-        }
-        if (!current) {
-          blocked.push(`${method} ${url.pathname}`);
-          return route.abort();
-        }
-        const removed = method === 'DELETE';
-        const patch =
-          method === 'PATCH'
-            ? { ...request.postDataJSON() }
-            : { removedAt: removed ? now() : null };
-        delete patch.version;
-        const next = { ...current, ...patch, version: current.version + 1, updatedAt: now() };
-        fake.set(id, next);
-        return json(200, next);
-      }
-      blocked.push(`${method} ${url.pathname}`);
-      return route.abort();
-    });
+    const { active, decisions } = await interceptMobileLayout(context, { host, token, blocked });
     page = await context.newPage();
     await page.clock.setFixedTime(REFERENCE_TIME);
     const errors = [];
@@ -1331,10 +1264,6 @@ async function smoke(out, homeId) {
         .getByRole('switch', { name: 'Edit', exact: true, checked: on })
         .waitFor({ timeout: TIMEOUT.REACTS })
         .catch(() => {});
-    const written = async () => {
-      await reacted(page);
-      await placementsSaved(page).catch((error) => console.log(`      (${error.message})`));
-    };
     const finger = await context.newCDPSession(page);
     const touch = (type, x, y) =>
       finger.send('Input.dispatchTouchEvent', {
@@ -1796,12 +1725,6 @@ async function smoke(out, homeId) {
     const addPicker = page.getByRole('region', { name: 'Add furniture' });
     const toolbar = page.getByRole('toolbar', { name: /: edit$/ });
     await addButton.tap();
-    const created = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'POST' &&
-        /\/api\/homes\/[^/]+\/placements$/.test(new URL(response.url()).pathname),
-      { timeout: TIMEOUT.ANSWER },
-    );
     const catalog = addPicker.locator('.catalog-item');
     await catalog.first().waitFor({ timeout: TIMEOUT.REACTS });
     const solid = catalog.filter({ hasText: /wardrobe|desk|table/i });
@@ -1811,7 +1734,24 @@ async function smoke(out, homeId) {
       'a tap in the catalog places an item, selects it and closes the picker',
       !(await addPicker.isVisible()) && (await snap()) === 'collapsed',
     );
-    check('the placement is saved', (await created).ok());
+    const reviewButton = page.getByRole('button', { name: 'Review unsaved changes' });
+    await reviewButton.waitFor({ timeout: TIMEOUT.REACTS });
+    check('adding furniture leaves an unsaved draft', active().length === 0 && decisions() === 0);
+    await acceptPlacementDraft(page, async (review) => {
+      const before = review.getByRole('region', { name: 'Before' }).locator(':scope canvas');
+      const after = review.getByRole('region', { name: 'After' }).locator(':scope canvas');
+      await before.waitFor({ timeout: TIMEOUT.REACTS });
+      await after.waitFor({ timeout: TIMEOUT.REACTS });
+      const [left, right] = await Promise.all([before.boundingBox(), after.boundingBox()]);
+      check(
+        'review shows saved and draft 3D views side by side',
+        left && right && left.x + left.width <= right.x && Math.abs(left.y - right.y) <= 1,
+      );
+      check(
+        'opening the comparison leaves the placement unsaved',
+        active().length === 0 && decisions() === 0,
+      );
+    });
     await openPhonePanel(page, 'Furniture controls');
     await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     check('the item is saved as one placement', active().length === 1, `${active().length}`);
@@ -1839,17 +1779,16 @@ async function smoke(out, homeId) {
       smallTools.join(', '),
     );
 
-    const items = async () => active();
     const afterSave = async () => {
-      await written();
-      return items();
+      await acceptPlacementDraft(page);
+      return active();
     };
     const onItem = async () => {
       const at = await toolbar.boundingBox();
       return { x: at.x + at.width / 2, y: at.y + at.height / 2 + 44 + 1 };
     };
 
-    const [placed] = await items();
+    const [placed] = active();
     await atRest();
     const from = await onItem();
     void touch('touchStart', from.x, from.y);
@@ -1862,6 +1801,31 @@ async function smoke(out, homeId) {
     }
     await touch('touchEnd');
     const distance = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+    async function checkViewDrag() {
+      await editButton.tap();
+      await editIs(false);
+      check(
+        'leaving edit mode takes the tools and the indicator away',
+        (await toolbar.count()) === 0 && (await editBadge.count()) === 0 && !(await editing()),
+      );
+      const beforeView = active()[0];
+      const writesBefore = decisions();
+      void touch('touchStart', dropped.x, dropped.y);
+      for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0]) {
+        await touch('touchMove', dropped.x, dropped.y + step * 3);
+        await reacted(page);
+      }
+      await touch('touchEnd');
+      await atRest();
+      const afterView = active()[0];
+      check(
+        'a drag in view mode moves nothing',
+        distance(afterView, beforeView) < 0.01 &&
+          afterView.rotationY === beforeView.rotationY &&
+          decisions() === writesBefore &&
+          !(await reviewButton.isVisible()),
+      );
+    }
     const [moved] = await afterSave();
     check(
       'dragging the item with a finger moves it',
@@ -1882,8 +1846,14 @@ async function smoke(out, homeId) {
       'a long press opens the furniture panel on the item',
       (await snap()) === 'half' && (await furniture.getByLabel('Selected item').isVisible()),
     );
-    const [stayed] = await afterSave();
-    check('the long press does not move it', distance(stayed, turned) < 0.01);
+    const [stayed] = active();
+    check(
+      'the long press does not move it',
+      distance(stayed, turned) < 0.01 && !(await reviewButton.isVisible()),
+    );
+    await page.getByRole('button', { name: 'Close the panel' }).tap();
+    await snapped('collapsed');
+    await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
 
     await toolbar.getByRole('button', { name: 'Duplicate' }).tap();
     check('the toolbar duplicates it', (await afterSave()).length === 2);
@@ -1891,22 +1861,14 @@ async function smoke(out, homeId) {
     check('the toolbar deletes the copy', (await afterSave()).length === 1);
     check('without a selection the toolbar is gone', (await toolbar.count()) === 0);
 
-    const wallCreated = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'POST' &&
-        /\/api\/homes\/[^/]+\/placements$/.test(new URL(response.url()).pathname),
-      { timeout: TIMEOUT.ANSWER },
-    );
     await addButton.tap();
     await addPicker.getByRole('button', { name: /Wall cabinet/ }).tap();
-    const wallResponse = await wallCreated;
-    const posted = wallResponse.request().postDataJSON();
+    const cabinet = (await afterSave()).find(({ typeId }) => typeId === 'kitchen.wall-cabinet');
     check(
       'a wall cabinet is placed on a wall at its height',
-      posted.mounting === 'wall' && posted.elevation === 1.33,
-      `${posted.mounting} ${posted.elevation}`,
+      cabinet?.mounting === 'wall' && cabinet.elevation === 1.33,
+      `${cabinet?.mounting} ${cabinet?.elevation}`,
     );
-    const cabinetId = (await wallResponse.json()).id;
     await openPhonePanel(page, 'Furniture controls');
     await saved().waitFor({ timeout: TIMEOUT.ANSWER });
     const height = furniture.getByLabel('Height above the floor in cm');
@@ -1914,9 +1876,9 @@ async function smoke(out, homeId) {
     await page.getByRole('button', { name: 'Close the panel' }).tap();
     await snapped('collapsed');
     await toolbar.waitFor({ timeout: TIMEOUT.REACTS });
-    const elevation = () => fake.get(cabinetId)?.elevation;
+    const elevation = () => active().find((row) => row.id === cabinet?.id)?.elevation;
     const heightIs = async (value) => {
-      await written();
+      await acceptPlacementDraft(page);
       return Math.abs((elevation() ?? 0) - value) < 1e-6;
     };
     await toolbar.getByRole('button', { name: 'Raise 5 cm' }).tap();
@@ -1925,28 +1887,7 @@ async function smoke(out, homeId) {
     check('▼ lowers it by 5 cm', await heightIs(1.33), `${elevation()}`);
     await toolbar.getByRole('button', { name: 'Delete' }).tap();
     check('and the toolbar deletes it', (await afterSave()).length === 1);
-    await editButton.tap();
-    await editIs(false);
-    check(
-      'leaving edit mode takes the tools and the indicator away',
-      (await toolbar.count()) === 0 && (await editBadge.count()) === 0 && !(await editing()),
-    );
-    const beforeView = (await items())[0];
-    const writesBefore = answered;
-    void touch('touchStart', dropped.x, dropped.y);
-    for (const step of [1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0]) {
-      await touch('touchMove', dropped.x, dropped.y + step * 3);
-      await reacted(page);
-    }
-    await touch('touchEnd');
-    await atRest();
-    const afterView = (await afterSave())[0];
-    check(
-      'a drag in view mode moves nothing',
-      distance(afterView, beforeView) < 0.01 &&
-        afterView.rotationY === beforeView.rotationY &&
-        answered === writesBefore,
-    );
+    await checkViewDrag();
     await openPhonePanel(page, 'Furniture controls');
     await snapped('half');
 
@@ -2033,9 +1974,9 @@ async function smoke(out, homeId) {
       errors.slice(0, 5).map(redact).join(' | '),
     );
     check(
-      'every placement write was answered in the browser',
-      answered >= 5,
-      `${answered} answered`,
+      'placement accepts were answered in the browser',
+      decisions() >= 5,
+      `${decisions()} accepted`,
     );
     check('nothing was written', blocked.length === 0, blocked.join(', '));
     console.log(`screenshot ${out}`);

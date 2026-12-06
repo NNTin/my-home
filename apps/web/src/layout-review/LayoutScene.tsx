@@ -104,7 +104,7 @@ export function LayoutScene({
         <ambientLight intensity={1.4} />
         <directionalLight position={[5, 10, 4]} intensity={1.8} />
         <ShellMeshes scene={scene} visibility={visibility} />
-        <FurnitureLayer items={objects} handlers={handlers} />
+        <FurnitureLayer items={objects} handlers={handlers} editable={false} />
         <OrbitControls makeDefault enableDamping={false} maxPolarAngle={Math.PI * 0.95} />
         <CameraPeer link={link} />
       </Canvas>
