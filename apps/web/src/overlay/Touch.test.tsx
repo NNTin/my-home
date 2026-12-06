@@ -261,16 +261,12 @@ describe('the foot of the 3D view on a phone', () => {
     expect(screen.queryByRole('button', { name: 'Views' })).not.toBeInTheDocument();
   });
 
-  it('says that an edit is being saved while the sheet is closed', async () => {
+  it('shows that edits are unsaved while the sheet is closed', async () => {
     await openWithBed('portrait');
     expect(screen.queryByRole('status', { name: 'Status' })).not.toBeInTheDocument();
     act(() => lastScene!.handlers.onSelect('bed-1'));
     act(() => lastScene!.toolbar!.onRotate(1));
-    expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent('Saving…');
-    await vi.waitFor(
-      () => expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent('Saved'),
-      { timeout: 3000 },
-    );
+    expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent('Unsaved changes');
   });
 });
 

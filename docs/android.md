@@ -623,8 +623,16 @@ optional `spans` array of objects with `label`, `from`, and `to`. Use the opposi
 the feature table, in the form `wall:<feature-id>:<face>`.
 
 Set `compareModel` to the path of a candidate home JSON to measure the same observations against
-that geometry. Review repeated discrepancies and confirm a proposed edit against a separate walk
-before updating the home through a data PR. Keep the manifest, ZIPs, and report local.
+that geometry. Review repeated discrepancies and confirm a proposed edit against a separate walk.
+Keep the manifest, ZIPs, and report local.
+
+To prepare a proposal for the viewer, set `baseModel` to the exported home JSON used for the walks
+and run `pnpm locate:replay --walk-geometry /tmp/walks.json --proposal > /tmp/layout-proposal.json`.
+This needs at least two separately anchored walks. With `compareModel`, the proposal includes the
+candidate's room, wall, door and window edits for that floor. Without it, the tool proposes door
+width and offset changes from agreeing jamb measurements. Open **Edit → Edit layout → Load AR
+proposal** to review and explicitly accept or reject it. The proposal file carries edited geometry
+and alignment provenance. Recordings and marker coordinates stay local.
 
 ## The build
 

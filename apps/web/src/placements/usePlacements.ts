@@ -1,8 +1,10 @@
 import { inScope } from '../scope/scope';
+import type { Placement } from '@my-home/shared';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { placementsApi } from '../api';
 import { editorReducer, initialEditorState, type EditorAction } from '../editor/editorState';
 import type { EditorItem } from '../editor/item';
+import { rebasePlacements } from './placementEdits';
 import { PlacementSync, type OpStore, type PlacementsClient, type SyncState } from './sync';
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -26,6 +28,7 @@ export function usePlacements(
   visibleAgain: number,
   api: PlacementsClient = placementsApi,
   ops?: OpStore,
+  staged = false,
 ) {
   const [editor, dispatch] = useReducer(editorReducer, undefined, () => initialEditorState());
   const [loading, setLoading] = useState(true);
@@ -63,16 +66,16 @@ export function usePlacements(
   }, [api, homeId, sync]);
 
   useEffect(() => {
-    if (loading || editor.drag) return;
+    if (staged || loading || editor.drag) return;
     sync.edit(editor.items);
-  }, [editor.items, editor.drag, loading, sync]);
+  }, [editor.items, editor.drag, loading, staged, sync]);
 
   const items = useRef(editor.items);
   useEffect(() => {
     items.current = editor.items;
   });
   useEffect(() => {
-    if (visibleAgain === 0 || !sync.idle) return;
+    if (visibleAgain === 0 || !sync.idle || (staged && sync.proposal(items.current).length)) return;
     return inScope(async (scope) => {
       try {
         const { items: placements } = await api.list(homeId);
@@ -83,7 +86,7 @@ export function usePlacements(
         return;
       }
     });
-  }, [api, homeId, sync, visibleAgain]);
+  }, [api, homeId, staged, sync, visibleAgain]);
 
   const mounted = useRef(false);
   useEffect(() => {
@@ -96,12 +99,34 @@ export function usePlacements(
     };
   }, [sync]);
 
+  const proposal = useMemo(
+    () => (staged && !loading && !editor.drag ? sync.proposal(editor.items) : []),
+    [editor.drag, editor.items, loading, staged, sync],
+  );
   return {
     loading,
     error,
     editor,
-    syncState,
+    syncState: proposal.length ? { ...syncState, status: 'draft' as const } : syncState,
+    before: () => sync.savedItems(),
+    changes: () => proposal,
+    discard: () => dispatch({ type: 'refresh', items: sync.savedItems() }),
+    receive: (list: Placement[], created?: Record<string, string>) => {
+      const received = sync.refresh(list);
+      if (!received) return;
+      const selected = editor.selectedId && created?.[editor.selectedId];
+      dispatch({ type: 'refresh', items: received });
+      if (selected) dispatch({ type: 'select', id: selected });
+    },
+    rebase: (list: Placement[]) => {
+      const items = rebasePlacements(list, editor.items, proposal);
+      if (!sync.refresh(list)) throw new Error('Wait for the previous furniture sync, then retry.');
+      dispatch({ type: 'refresh', items });
+    },
     dispatch: dispatch as (action: EditorAction) => void,
   };
 }
 export type PlacementsController = ReturnType<typeof usePlacements>;
+
+export const useStagedPlacements = (homeId: string, visibleAgain: number) =>
+  usePlacements(homeId, visibleAgain, placementsApi, undefined, true);

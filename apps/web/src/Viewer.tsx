@@ -72,8 +72,8 @@ import {
 import { chordOf, keptByTarget, type ActionId } from './keys/actions';
 import { boundAction, hint, useBindings } from './keys/bindings';
 import { rotationFromDrag } from './editor/snapping';
-import { EditBadge } from './editMode/EditToggle';
 import { useEditMode } from './editMode/editMode';
+import { editToolsMode, ViewerEditTools } from './scene/ViewerEditTools';
 import { HudCorners, type Surface } from './overlay/HudCorners';
 import { SelectionLabel } from './overlay/SelectionLabel';
 import { SkIconButton } from './hud/SkIconButton';
@@ -92,7 +92,6 @@ import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToo
 import { Hints } from './overlay/Hints';
 import { Sheet, sheetSize, type SheetSnap } from './overlay/Sheet';
 import { StageTools } from './overlay/StageTools';
-import { EditActions } from './overlay/EditActions';
 import { ToolsMenu } from './overlay/ToolsMenu';
 import { TopBar } from './overlay/TopBar';
 import { useKeyboardViewport } from './overlay/useKeyboardViewport';
@@ -113,7 +112,7 @@ import {
   type FrameRequest,
 } from './placements/focus';
 import { useOpeningOverrides } from './placements/useOpeningOverrides';
-import { usePlacements, useVisibleAgain } from './placements/usePlacements';
+import { useStagedPlacements, useVisibleAgain } from './placements/usePlacements';
 import { aspectOf, fovHOf, frustumCorners } from './photos/frustum';
 import type { OverlaySettings, PhotosTab } from './photos-panel/PhotosPanel';
 import { openRequests } from './photos/requests';
@@ -204,9 +203,10 @@ interface Props {
   model: HomeModel;
   homes: HomeSummary[];
   onSelectHome(id: string): void;
+  onLayoutSaved?(model: HomeModel): void;
 }
 
-export function Viewer({ model, homes, onSelectHome }: Props) {
+export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const visibleAgain = useVisibleAgain();
   const overrides = useOpeningOverrides(model.id, visibleAgain);
   const scene = useMemo(() => buildHome(model, overrides), [model, overrides]);
@@ -326,7 +326,7 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
     [model, northBearing],
   );
 
-  const placements = usePlacements(model.id, visibleAgain);
+  const placements = useStagedPlacements(model.id, visibleAgain);
   const { editor, dispatch } = placements;
   const [editing] = useEditMode();
   useEffect(() => {
@@ -1479,18 +1479,17 @@ export function Viewer({ model, homes, onSelectHome }: Props) {
               }}
             />
           )}
-          {!walking && <EditBadge />}
-          {editing && !walking && !rendering && (
-            <EditActions
-              open={addOpen}
-              canUndo={canUndo(editor)}
-              canRedo={canRedo(editor)}
-              onAdd={toggleAdd}
-              onUndo={() => dispatch({ type: 'undo' })}
-              onRedo={() => dispatch({ type: 'redo' })}
-              tone={hudTone}
-            />
-          )}
+          <ViewerEditTools
+            mode={editToolsMode(editing, walking, rendering)}
+            tone={hudTone}
+            homeId={model.id}
+            floor={level?.id}
+            placements={placements}
+            overrides={overrides}
+            onSaved={onLayoutSaved}
+            open={addOpen}
+            onAdd={toggleAdd}
+          />
           {!walking && (
             <SkIconButton
               className="map-entry"

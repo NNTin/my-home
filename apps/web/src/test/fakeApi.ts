@@ -24,6 +24,7 @@ import {
 } from '@my-home/shared';
 import type { AccessStatus } from '@my-home/shared/access-status';
 import { vi } from 'vitest';
+import { fakeLayout } from './fakeLayout';
 import { mockHome } from './fixtures';
 
 const json = (body: unknown, status = 200) =>
@@ -105,8 +106,9 @@ export function fakeApi({
       },
       409,
     );
-  const modelOf = (id: string) =>
+  const initialModel = (id: string) =>
     (models[id] ?? (id === 'mock-home' ? mockHome : undefined)) as HomeModel | undefined;
+  const modelOf = (id: string): HomeModel | undefined => layout.findModel(id);
   const createPlacement = (homeId: HomeId, body: Record<string, unknown>): Placement => {
     const type = catalog.get(body.typeId as string)!;
     const levelId = body.levelId as string;
@@ -352,7 +354,7 @@ export function fakeApi({
     return [...gitUses, ...orphans, ...active];
   };
 
-  const handle = async (url: string, init: RequestInit = {}) => {
+  const handle = async (url: string, init: RequestInit = {}): Promise<Response> => {
     const method = init.method ?? 'GET';
     const body = init.body ? JSON.parse(init.body as string) : undefined;
     let m: RegExpExecArray | null;
@@ -757,7 +759,18 @@ export function fakeApi({
     return notFound(`No route for ${method} ${url}`);
   };
 
-  const fetchMock = vi.fn(handle);
+  const layout = fakeLayout(initialModel, handle);
+  const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+    if (url.includes('/layout')) {
+      const response = await layout.request(
+        url,
+        init.method ?? 'GET',
+        init.body && JSON.parse(String(init.body)),
+      );
+      if (response) return response;
+    }
+    return handle(url, init);
+  });
   vi.stubGlobal('fetch', fetchMock);
   return {
     fetch: fetchMock,
