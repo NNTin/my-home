@@ -1,15 +1,25 @@
-import { ApiError, ListPlacementsResponse, Placement } from '@my-home/shared';
-import { LayoutBaseline, LayoutProposal, type LayoutEditInput } from '@my-home/shared';
+import {
+  ApiError,
+  HomeId,
+  LayoutBaseline,
+  LayoutProposal,
+  ListPlacementsResponse,
+  Placement,
+  type LayoutEditInput,
+} from '@my-home/shared';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { layoutHeads, layoutProposals } from '../src/db/layout-schema';
+import { homeStore } from '../src/db/homes';
+import { purgeHome } from '../src/db/purge';
 import { resetDatabase } from '../src/db/reset';
-import { readHomeFile, seed } from '../src/db/seed';
+import { readHomeFile } from '../src/db/seed';
 import { syncHomes } from '../src/db/sync';
 import { mockHomeFile } from './fixtures';
 import { createTestApp, injector } from './helpers';
 
-const model = await readHomeFile(mockHomeFile);
-const url = '/api/homes/mock-home/layout';
+const homeId = HomeId.parse('layout-test-home');
+const model = { ...(await readHomeFile(mockHomeFile)), id: homeId };
+const homeUrl = `/api/homes/${homeId}`;
+const url = `${homeUrl}/layout`;
 const proposalUrl = (id: string) => `${url}/proposals/${id}`;
 function testFeature<T>(items: readonly T[]): T {
   const first = items[0];
@@ -25,12 +35,17 @@ beforeAll(async () => {
   ctx = await createTestApp();
   request = injector(ctx);
 });
-afterAll(() => ctx.app.close());
+afterAll(async () => {
+  try {
+    await purgeHome(ctx.database.db, homeId);
+  } finally {
+    await ctx.app.close();
+  }
+});
 
 async function seedBaseline() {
-  await ctx.database.db.delete(layoutProposals);
-  await ctx.database.db.delete(layoutHeads);
-  await seed(ctx.database.db, { file: mockHomeFile, replace: true });
+  await purgeHome(ctx.database.db, homeId);
+  await homeStore(ctx.database.db).insert(model);
   return LayoutBaseline.parse((await request('GET', url)).json());
 }
 
@@ -66,7 +81,7 @@ it('stores exact versions, applies only the latest reviewed one, and survives a 
   expect((await request('GET', `${proposalUrl('manual')}?version=1`)).json()).toEqual(first);
   expect((await take('manual', 1)).statusCode).toBe(409);
   expect((await take('manual', second.version, false)).statusCode).toBe(409);
-  expect((await request('GET', '/api/homes/mock-home')).json()).toEqual(saved.model);
+  expect((await request('GET', homeUrl)).json()).toEqual(saved.model);
 
   const applied = LayoutProposal.parse((await take('manual', second.version)).json());
   expect(applied).toMatchObject({ status: 'accepted', after: second.after });
@@ -75,7 +90,7 @@ it('stores exact versions, applies only the latest reviewed one, and survives a 
   await resetDatabase(ctx.database.db);
   await ctx.database.migrate();
   await syncHomes(ctx.database.db, { models: [model] });
-  expect((await request('GET', '/api/homes/mock-home')).json()).toEqual(second.after);
+  expect((await request('GET', homeUrl)).json()).toEqual(second.after);
   expect((await request('GET', url)).json()).toEqual({
     revision: applied.acceptedRevision,
     managed: true,
@@ -131,7 +146,7 @@ it('rejects invalid batches and requires verified AR alignment and an owner', as
 
 it('rolls back geometry and successful placement writes if a later edit conflicts', async () => {
   const saved = await seedBaseline();
-  const placementUrl = '/api/homes/mock-home/placements';
+  const placementUrl = `${homeUrl}/placements`;
   const chair = { typeId: 'furniture.chair', levelId: 'souterrain', position: { x: -3, z: -2 } };
   const created = Placement.parse((await request('POST', placementUrl, chair)).json());
   const input = {
