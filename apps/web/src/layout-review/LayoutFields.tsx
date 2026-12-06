@@ -3,13 +3,12 @@ import { useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkInput } from '../hud/SkInput';
+import { dimension } from './dragGeometry';
 
 export type LayoutFeature =
   | { kind: 'rooms'; item: Room }
   | { kind: 'walls'; item: Wall }
   | { kind: 'openings'; item: Opening };
-
-const dimension = (value: number): Dimension => ({ value, source: 'mock' });
 
 function Metres({
   label,
@@ -20,14 +19,17 @@ function Metres({
   value: Dimension;
   onChange(value: Dimension): void;
 }) {
-  const [text, setText] = useState(String(value.value));
+  const [input, setInput] = useState<{ text: string; value: number }>();
+  const text = input?.value === value.value ? input.text : String(value.value);
   return (
     <SkInput
       label={`${label} (m)`}
       value={text}
       onInput={(next) => {
-        setText(next);
-        if (next.trim() && Number.isFinite(Number(next))) onChange(dimension(Number(next)));
+        const number = Number(next);
+        const valid = next.trim() && Number.isFinite(number);
+        setInput({ text: next, value: valid ? number : value.value });
+        if (valid && number !== value.value) onChange(dimension(number));
       }}
     />
   );
@@ -64,7 +66,7 @@ export function featuresOn(model: HomeModel, floor: string): LayoutFeature[] {
   ];
 }
 
-const featureKey = ({ kind, item }: LayoutFeature) => `${kind}:${item.id}`;
+export const featureKey = ({ kind, item }: LayoutFeature) => `${kind}:${item.id}`;
 function featureName(feature: LayoutFeature) {
   if (feature.kind === 'rooms') return `Room · ${feature.item.name}`;
   if (feature.kind === 'walls') return `Wall · ${feature.item.id}`;
@@ -200,24 +202,25 @@ function OpeningFields({
 export function LayoutFields({
   model,
   floor,
-  onFloor,
+  features,
+  feature,
+  onSelect,
   onEdit,
 }: {
   model: HomeModel;
   floor: string;
-  onFloor(id: string): void;
+  features: LayoutFeature[];
+  feature: LayoutFeature | undefined;
+  onSelect(key: string): void;
   onEdit(feature: LayoutFeature): void;
 }) {
-  const [selected, setSelected] = useState('');
-  const features = featuresOn(model, floor);
-  const feature = features.find((item) => featureKey(item) === selected) ?? features[0];
   return (
     <aside className="layout-form" aria-label="Geometry">
       <SkField label="Feature">
         <select
           aria-label="Feature"
           value={feature ? featureKey(feature) : ''}
-          onChange={(event) => setSelected(event.target.value)}
+          onChange={(event) => onSelect(event.target.value)}
         >
           {features.map((entry) => (
             <option key={featureKey(entry)} value={featureKey(entry)}>
@@ -226,7 +229,6 @@ export function LayoutFields({
           ))}
         </select>
       </SkField>
-      <LayoutFloor levels={model.levels} floor={floor} onFloor={onFloor} />
       {feature?.kind === 'rooms' && (
         <RoomFields
           key={feature.item.id}

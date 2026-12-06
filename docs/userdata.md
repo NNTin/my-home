@@ -285,10 +285,15 @@ removal restores it. An entry can be undone once: a unique index on `undoes_id` 
 
 ## Layout revisions
 
-In the viewer, Edit mode keeps furniture and geometry changes in a draft. **Edit layout** edits
-room outlines, walls, doors and windows, and imports proposals from repeated AR walks. In **Review
-changes**, both 3D views use the same floor and camera. Drag, pan or zoom in either view. Accept
-publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft open.
+In the viewer, Edit mode keeps furniture and geometry changes in a draft. Open **Edit layout** and
+select a room on the floor plan. Drag a square handle to resize the room and move connected walls
+and adjacent room boundaries. Drag a door or window along its wall. Select it and drag either end
+to change its width. The 3D draft updates as you drag. Open **Dimensions and AR import** for exact
+values or to load a proposal from repeated AR walks.
+
+In **Review changes**, both 3D views use the same floor and camera. Drag, pan or zoom in either
+view. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
+open.
 
 ```mermaid
 flowchart LR

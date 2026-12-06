@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HomeId, HomeModel, Id, Opening, Room, Wall } from './home-model';
+import { HomeId, HomeModel, Id, Opening, Room, Wall, type Polygon } from './home-model';
 import { CreatePlacementBody, UpdatePlacementBody } from './userdata';
 
 export const GeometryEdits = z.strictObject({
@@ -96,4 +96,38 @@ export function previewGeometry(model: HomeModel, changes: GeometryEdits): HomeM
     walls: replaceFeatures(model.walls, changes.walls),
     openings: replaceFeatures(model.openings, changes.openings),
   };
+}
+
+type Point = [number, number];
+const cross = (a: Point, b: Point, c: Point) =>
+  (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const separates = (a: number, b: number, c: number, d: number) =>
+  Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
+
+function intersects(a: Point, b: Point, c: Point, d: Point) {
+  return (
+    !separates(a[0], b[0], c[0], d[0]) &&
+    !separates(a[1], b[1], c[1], d[1]) &&
+    cross(a, b, c) * cross(a, b, d) <= 0 &&
+    cross(c, d, a) * cross(c, d, b) <= 0
+  );
+}
+
+export function validRoomOutline(outline: Polygon) {
+  const points = outline.map(({ x, z }): Point => [x.value, z.value]);
+  const first = points[0];
+  if (!first || points.length > 1000) return false;
+  const next = [...points.slice(1), first];
+  const edges = points.map((a, i) => [a, next[i] ?? first] as const);
+  const twiceArea = edges.reduce((total, [a, b]) => total + cross(first, a, b), 0);
+  return (
+    Math.abs(twiceArea) > 1e-8 &&
+    edges.every(
+      ([a, b], i) =>
+        (a[0] !== b[0] || a[1] !== b[1]) &&
+        !edges.some(
+          ([c, d], j) => j > i + 1 && (i > 0 || j < edges.length - 1) && intersects(a, b, c, d),
+        ),
+    )
+  );
 }

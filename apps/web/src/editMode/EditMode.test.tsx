@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { openingSegment, roomEdges } from '../layout-review/dragGeometry';
+import { middle, planProjection, roomHandle } from '../layout-review/layoutPlan';
 import type { SceneProps } from '../scene/Scene';
 import { fakeApi } from '../test/fakeApi';
 import { mockHome, testPlacement } from '../test/fixtures';
@@ -20,7 +22,17 @@ vi.mock('../layout-review/LayoutScene', () => ({
     label,
     model,
   }: Parameters<typeof import('../layout-review/LayoutScene').LayoutScene>[0]) => (
-    <section aria-label={label}>{model.openings[0]?.offset.value}</section>
+    <section
+      aria-label={label}
+      data-hall-wall={
+        model.walls.find(({ id }) => id === 'souterrain-wall-hall-west')?.start.x.value
+      }
+      data-bedroom-window={
+        model.openings.find(({ id }) => id === 'souterrain-bedroom-window')?.width.value
+      }
+    >
+      {model.openings[0]?.offset.value}
+    </section>
   ),
 }));
 
@@ -190,6 +202,65 @@ describe('edit mode on a desktop', () => {
     expect(api.calls('POST', /decision$/)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
     expect(await screen.findByRole('region', { name: 'Draft' })).toHaveTextContent('1.7');
+  });
+
+  it('drags a shared room boundary, a door and a window directly in the draft plan', async () => {
+    const api = await open();
+    const width = 580;
+    const height = 460;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, width, height),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    const floor = 'souterrain';
+    fireEvent.change(await screen.findByLabelText('Floor'), { target: { value: floor } });
+    const canvas = screen.getByLabelText('Floor plan editing surface');
+    const { project } = planProjection(mockHome, floor, width, height);
+    function pointer(point: [number, number]) {
+      const [clientX, clientY] = project(point);
+      return { button: 0, pointerId: 1, clientX, clientY };
+    }
+    function dragPlan(from: [number, number], by: number) {
+      const to = pointer([from[0] + by, from[1]]);
+      fireEvent.pointerDown(canvas, pointer(from));
+      fireEvent.pointerMove(canvas, to);
+      fireEvent.pointerUp(canvas, to);
+    }
+    const living = mockHome.rooms.find(({ id }) => id === 'souterrain-living-room');
+    const door = mockHome.openings.find(({ id }) => id === 'souterrain-patio-door');
+    const window = mockHome.openings.find(({ id }) => id === 'souterrain-bedroom-window');
+    const roomEdge =
+      living && roomEdges(living).find(({ start, end }) => start[0] === -0.5 && end[0] === -0.5);
+    const doorWall = mockHome.walls.find(({ id }) => id === door?.wallId);
+    const windowWall = mockHome.walls.find(({ id }) => id === window?.wallId);
+    if (!roomEdge || !door || !window || !doorWall || !windowWall)
+      throw new Error('Expected the test geometry');
+
+    const selectRoom = pointer([-3, -2]);
+    fireEvent.pointerDown(canvas, selectRoom);
+    fireEvent.pointerUp(canvas, selectRoom);
+    dragPlan(roomHandle(roomEdge), 0.3);
+    const draft = screen.getByRole('region', { name: 'Draft' });
+    await vi.waitFor(() => expect(draft).toHaveAttribute('data-hall-wall', '-0.2'));
+
+    dragPlan(middle(openingSegment(doorWall, door)), 0.2);
+    await vi.waitFor(() => expect(draft).toHaveTextContent('1.85'));
+    const mark = openingSegment(windowWall, window);
+    const selectWindow = pointer(middle(mark));
+    fireEvent.pointerDown(canvas, selectWindow);
+    fireEvent.pointerUp(canvas, selectWindow);
+    dragPlan(mark.end, 0.3);
+    await vi.waitFor(() => expect(draft).toHaveAttribute('data-bedroom-window', '1.8'));
+    expect(writes(api)).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    expect(screen.getByRole('region', { name: 'Before' })).toHaveAttribute(
+      'data-hall-wall',
+      '-0.5',
+    );
+    expect(screen.getByRole('region', { name: 'After' })).toHaveAttribute('data-hall-wall', '-0.2');
   });
 
   it('puts an item back when edit mode ends in the middle of a drag', async () => {

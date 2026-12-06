@@ -1,5 +1,5 @@
-import { formatPath, HomeModel, type HomeModel as Model, type Room } from '@my-home/shared';
-import { previewGeometry, type LayoutEditInput } from '@my-home/shared';
+import { formatPath, HomeModel, type HomeModel as Model } from '@my-home/shared';
+import { previewGeometry, validRoomOutline, type LayoutEditInput } from '@my-home/shared';
 import { refused } from '../core/errors';
 import { sameJson } from './history';
 
@@ -13,40 +13,6 @@ function changedIds<T extends { id: string }>(saved: T[], edits: T[] | undefined
         ),
     )
     .map(({ id }) => id);
-}
-
-type Point = [number, number];
-const cross = (a: Point, b: Point, c: Point) =>
-  (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-const separates = (a: number, b: number, c: number, d: number) =>
-  Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
-
-function intersects(a: Point, b: Point, c: Point, d: Point) {
-  return (
-    !separates(a[0], b[0], c[0], d[0]) &&
-    !separates(a[1], b[1], c[1], d[1]) &&
-    cross(a, b, c) * cross(a, b, d) <= 0 &&
-    cross(c, d, a) * cross(c, d, b) <= 0
-  );
-}
-
-function validOutline({ outline }: Room) {
-  const points = outline.map(({ x, z }): Point => [x.value, z.value]);
-  const first = points[0];
-  if (!first || points.length > 1000) return false;
-  const next = [...points.slice(1), first];
-  const edges = points.map((a, i) => [a, next[i] ?? first] as const);
-  const twiceArea = edges.reduce((total, [a, b]) => total + cross(first, a, b), 0);
-  return (
-    Math.abs(twiceArea) > 1e-8 &&
-    edges.every(
-      ([a, b], i) =>
-        (a[0] !== b[0] || a[1] !== b[1]) &&
-        !edges.some(
-          ([c, d], j) => j > i + 1 && (i > 0 || j < edges.length - 1) && intersects(a, b, c, d),
-        ),
-    )
-  );
 }
 
 function featureIssues(before: Model, after: Model, { geometry, levelId }: LayoutEditInput) {
@@ -94,7 +60,7 @@ export function checkedLayout(before: Model, input: LayoutEditInput) {
   if (input.levelId && !before.levels.some(({ id }) => id === input.levelId))
     issues.push({ path: 'levelId', message: 'Unknown floor' });
   for (const room of input.geometry.rooms ?? []) {
-    if (!validOutline(room))
+    if (!validRoomOutline(room.outline))
       issues.push({
         path: `geometry.rooms.${room.id}.outline`,
         message: 'Use a non-intersecting outline with nonzero area',

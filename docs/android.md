@@ -630,8 +630,8 @@ To prepare a proposal for the viewer, set `baseModel` to the exported home JSON 
 and run `pnpm locate:replay --walk-geometry /tmp/walks.json --proposal > /tmp/layout-proposal.json`.
 This needs at least two separately anchored walks. With `compareModel`, the proposal includes the
 candidate's room, wall, door and window edits for that floor. Without it, the tool proposes door
-width and offset changes from agreeing jamb measurements. Open **Edit → Edit layout → Load AR
-proposal** to review and explicitly accept or reject it. The proposal file carries edited geometry
+width and offset changes from agreeing jamb measurements. Open **Edit → Edit layout → Dimensions
+and AR import → Load AR proposal** to review and explicitly accept or reject it. The proposal file carries edited geometry
 and alignment provenance. Recordings and marker coordinates stay local.
 
 ## The build

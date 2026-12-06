@@ -69,6 +69,33 @@ function hasGeometry(changes: GeometryEdits) {
   return Object.values(changes).some((items) => items.length > 0);
 }
 
+function mergeFeatures<T extends { id: string }>(saved?: T[], next?: T[]) {
+  const byId = new Map((saved ?? []).map((item) => [item.id, item]));
+  for (const item of next ?? []) byId.set(item.id, item);
+  return [...byId.values()];
+}
+
+function mergeGeometry(saved: GeometryEdits, next: GeometryEdits): GeometryEdits {
+  return {
+    rooms: mergeFeatures(saved.rooms, next.rooms),
+    walls: mergeFeatures(saved.walls, next.walls),
+    openings: mergeFeatures(saved.openings, next.openings),
+  };
+}
+
+function useGeometryPreview(
+  model: HomeModel | undefined,
+  geometry: GeometryEdits,
+  gesture: GeometryEdits | undefined,
+) {
+  const staged = useMemo(() => model && previewGeometry(model, geometry), [model, geometry]);
+  const after = useMemo(
+    () => (staged && gesture ? previewGeometry(staged, gesture) : staged),
+    [staged, gesture],
+  );
+  return { staged, after };
+}
+
 async function hashOf(model: HomeModel) {
   const bytes = await crypto.subtle.digest(
     'SHA-256',
@@ -106,6 +133,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const [baseline, setBaseline] = useState<LayoutBaseline>();
   const [floor, setFloor] = useState(props.initialFloor ?? '');
   const [geometry, setGeometry] = useState<GeometryEdits>({});
+  const [gesture, setGesture] = useState<GeometryEdits>();
   const [scan, setScan] = useState<ArGeometryImport>();
   const source = scan?.source ?? { kind: 'manual' as const };
   const [id, setId] = useState(newProposal);
@@ -131,10 +159,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
     baseline?.model.levels.find(({ id }) => id === floor)?.id ??
     baseline?.model.levels[0]?.id ??
     '';
-  const after = useMemo(
-    () => baseline && previewGeometry(baseline.model, geometry),
-    [baseline, geometry],
-  );
+  const { staged, after } = useGeometryPreview(baseline?.model, geometry, gesture);
 
   const prepare = useEffectEvent(() => {
     if (!baseline || reviewed || (!dirty && !placementEdits.length)) return;
@@ -237,7 +262,8 @@ export function useLayoutDraft(props: WorkbenchProps) {
   return {
     baseline,
     before: reviewed?.before ?? baseline?.model,
-    after: reviewed?.after ?? after,
+    after: review ? (reviewed?.after ?? after) : after,
+    staged,
     selected,
     setFloor,
     dirty,
@@ -247,11 +273,14 @@ export function useLayoutDraft(props: WorkbenchProps) {
     reviewed,
     uncertain: source.kind === 'ar' && source.alignment === 'uncertain',
     edit: (feature: LayoutFeature) => setGeometry((current) => updateFeature(current, feature)),
+    previewDrag: setGesture,
+    commitDrag: (edits: GeometryEdits) => {
+      if (hasGeometry(edits)) setGeometry((current) => mergeGeometry(current, edits));
+    },
     decide,
     reject,
     reload,
     importScan,
-    scan,
   };
 }
 

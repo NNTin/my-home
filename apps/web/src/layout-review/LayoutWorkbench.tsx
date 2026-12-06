@@ -1,9 +1,10 @@
 import type { HomeModel } from '@my-home/shared';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { chunkLoaded } from '../published/states';
-import { LayoutFields, LayoutFloor } from './LayoutFields';
+import { featureKey, featuresOn, LayoutFields, LayoutFloor } from './LayoutFields';
+import { LayoutPlan } from './LayoutPlan';
 import { LayoutScene } from './LayoutScene';
 import { sharedLayoutCamera } from './layoutCamera';
 import { useLayoutDraft, type WorkbenchProps } from './useLayoutDraft';
@@ -33,6 +34,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
   const { mode, onMode } = props;
   const draft = useLayoutDraft(props);
   const { before, after, baseline, selected, setFloor, review, busy, error, uncertain } = draft;
+  const preview = useDeferredValue(after);
   const link = useMemo(() => baseline && cameraFor(baseline.model, selected), [baseline, selected]);
   if (!mode) return null;
   const hasChanges = draft.dirty || props.placementEdits.length > 0;
@@ -44,9 +46,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
       <header className="layout-header">
         <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
         <div className="layout-actions">
-          {review && before && (
-            <LayoutFloor levels={before.levels} floor={selected} onFloor={setFloor} />
-          )}
+          {before && <LayoutFloor levels={before.levels} floor={selected} onFloor={setFloor} />}
           {link && <CameraActions link={link} />}
           <SkButton disabled={busy} onClick={close}>
             Back to viewer
@@ -66,11 +66,11 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
               link={link}
             />
           ) : (
-            <LayoutSidebar draft={draft} model={after} />
+            <LayoutSidebar draft={draft} model={after} framing={draft.staged ?? before} />
           )}
           <LayoutScene
             label={review ? 'After' : 'Draft'}
-            model={after}
+            model={review ? after : (preview ?? after)}
             floor={selected}
             items={props.afterItems}
             overrides={props.overrides}
@@ -102,28 +102,54 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
 
 type Draft = ReturnType<typeof useLayoutDraft>;
 
-function LayoutSidebar({ draft, model }: { draft: Draft; model: HomeModel }) {
+function LayoutSidebar({
+  draft,
+  model,
+  framing,
+}: {
+  draft: Draft;
+  model: HomeModel;
+  framing: HomeModel;
+}) {
+  const [selected, setSelected] = useState('');
+  const features = featuresOn(model, draft.selected);
+  const feature = features.find((item) => featureKey(item) === selected) ?? features[0];
   return (
-    <div className="layout-sidebar">
-      <LayoutFields
-        key={draft.scan?.modelSha256 ?? 'manual'}
+    <div className="layout-plan-pane">
+      <LayoutPlan
+        key={draft.selected}
         model={model}
+        framing={framing}
         floor={draft.selected}
-        onFloor={draft.setFloor}
-        onEdit={draft.edit}
+        selected={feature ? featureKey(feature) : ''}
+        disabled={draft.busy}
+        onSelect={setSelected}
+        onPreview={draft.previewDrag}
+        onCommit={draft.commitDrag}
       />
-      <label className="layout-scan-file">
-        Load AR proposal
-        <input
-          type="file"
-          accept=".json,application/json"
-          disabled={draft.busy}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) draft.importScan(file);
-          }}
+      <details className="layout-sidebar">
+        <summary>Dimensions and AR import</summary>
+        <LayoutFields
+          model={model}
+          floor={draft.selected}
+          features={features}
+          feature={feature}
+          onSelect={setSelected}
+          onEdit={draft.edit}
         />
-      </label>
+        <label className="layout-scan-file">
+          Load AR proposal
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={draft.busy}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) draft.importScan(file);
+            }}
+          />
+        </label>
+      </details>
     </div>
   );
 }
