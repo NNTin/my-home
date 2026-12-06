@@ -1,9 +1,10 @@
 import type { HomeId } from '@my-home/shared';
 import { count, eq } from 'drizzle-orm';
-import { atomically } from '../write';
+import { atomically, lockRows } from '../write';
 import type { Db } from './types';
 import { photoRequests, photos } from './media-schema';
 import { homes } from './schema';
+import { layoutHeads, layoutProposals } from './layout-schema';
 import {
   history,
   homeSettings,
@@ -23,6 +24,7 @@ export interface PurgeReport {
 
 export async function purgeHome(db: Db, homeId: HomeId): Promise<PurgeReport> {
   return atomically(db, async (tx) => {
+    await lockRows(tx, homes, eq(homes.id, homeId));
     const removed: Record<string, number> = {};
     const del = async (name: string, run: () => Promise<{ id?: unknown }[]>) => {
       removed[name] = (await run()).length;
@@ -54,6 +56,8 @@ export async function purgeHome(db: Db, homeId: HomeId): Promise<PurgeReport> {
     await del('userdata.imports', () =>
       tx.delete(imports).where(eq(imports.homeId, homeId)).returning({ id: imports.source }),
     );
+    await tx.delete(layoutProposals).where(eq(layoutProposals.homeId, homeId));
+    await tx.delete(layoutHeads).where(eq(layoutHeads.homeId, homeId));
     await del('public.homes', () =>
       tx.delete(homes).where(eq(homes.id, homeId)).returning({ id: homes.id }),
     );

@@ -28,6 +28,7 @@ export const LAZY_CHUNKS = [
   'android-measure',
   'colour-wheel',
   'panels',
+  'LayoutWorkbench',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

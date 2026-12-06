@@ -1,7 +1,11 @@
 import type { Config } from '../core/config';
+import { atomically, lockRows } from '../write';
+import { eq } from 'drizzle-orm';
 import type { Database } from './client';
 import { purgeHome } from './purge';
+import { layoutHeads } from './layout-schema';
 import { resetDatabase } from './reset';
+import { homes } from './schema';
 import {
   describeSeedGeometry,
   describeSeedSync,
@@ -16,6 +20,20 @@ import { describeSync, homeFiles, loadHomeFiles, syncHomes, type SyncReport } fr
 export interface ReleaseLog {
   info(line: string): void;
   warn(line: string): void;
+}
+
+function syncReleaseSeeds(db: Database['db'], seeds: SeedInput[]) {
+  return atomically(db, async (tx) => {
+    for (const id of seeds.map(({ model }) => model.id).sort())
+      await lockRows(tx, homes, eq(homes.id, id));
+    const managed = new Set(
+      (await tx.select({ id: layoutHeads.homeId }).from(layoutHeads)).map(({ id }) => id),
+    );
+    return syncSeeds(
+      tx,
+      seeds.filter(({ model }) => !managed.has(model.id)),
+    );
+  });
 }
 
 export async function runRelease(
@@ -67,7 +85,7 @@ export async function runRelease(
   const { info, warn } = describeSync(report);
   info.forEach((line) => log.info(line));
   warn.forEach((line) => log.warn(line));
-  const seeded = await syncSeeds(database.db, seeds);
+  const seeded = await syncReleaseSeeds(database.db, seeds);
   describeSeedSync(seeded).forEach((line) => log.info(line));
   describeSeedGeometry(seeded).forEach((line) => log.warn(line));
   for (const id of config.purgeHomes) {

@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
+import { canLeaveEdits } from '../routing/navigationGuard';
+
+export type WorkbenchMode = 'edit' | 'review';
 
 let editing = false;
 const listeners = new Set<() => void>();
-
 export function setEditMode(on: boolean) {
   if (on === editing) return;
+  if (!on && !canLeaveEdits()) return;
   editing = on;
   listeners.forEach((l) => l());
 }

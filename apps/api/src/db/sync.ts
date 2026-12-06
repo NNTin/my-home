@@ -1,12 +1,13 @@
 import { readdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
-import type { HomeModel } from '@my-home/shared';
+import { HomeModel } from '@my-home/shared';
 import { asc, eq } from 'drizzle-orm';
 import { homesFolder } from '../paths';
-import { atomically, lockRows } from '../write';
+import { atomically, lockRows, type TxOf } from '../write';
 import type { Db } from './types';
 import { sameJson } from './history';
-import { homeStore } from './homes';
+import { writeHomeProjection } from './homes';
+import { layoutHeads } from './layout-schema';
 import { homes } from './schema';
 import { readHomeFile } from './seed';
 import { isSeedFile } from './seed-sync';
@@ -57,34 +58,45 @@ export async function syncHomes(
   options: { retentionDays?: number } = {},
 ): Promise<SyncReport> {
   const models = 'models' in input ? input.models : await loadHomeFiles(input.files);
-  const statuses = await atomically(db, async (tx) => {
-    const store = homeStore(tx);
-    const result: SyncResult['status'][] = [];
-    for (const model of models) {
-      const [stored] = await lockRows(tx, homes, eq(homes.id, model.id));
-      if (stored && stored.name === model.name && sameJson(stored.model, model)) {
-        result.push('unchanged');
-      } else {
-        result.push((await store.upsert(model)) === 'created' ? 'inserted' : 'replaced');
-      }
+  const { statuses, managed } = await atomically(db, async (tx) => {
+    const managed = await tx.select({ id: layoutHeads.homeId }).from(layoutHeads);
+    const byId = new Map(models.map((model) => [model.id, model]));
+    const ids = new Set([...byId.keys(), ...managed.map(({ id }) => id)]);
+    const statuses = new Map<string, SyncResult['status']>();
+    for (const id of ids) {
+      const [stored] = await lockRows(tx, homes, eq(homes.id, id));
+      const [head] = await tx.select().from(layoutHeads).where(eq(layoutHeads.homeId, id));
+      const model = head ? HomeModel.parse(head.model) : byId.get(id);
+      if (!model) continue;
+      statuses.set(id, await materializeHome(tx, model, stored?.model, stored?.name));
     }
-    return result;
+    return { statuses, managed };
   });
 
   const uses = useStore(db, { retentionDays: options.retentionDays ?? 30 });
   const report: SyncReport = { homes: [], notInGit: [] };
-  for (const [i, model] of models.entries()) {
+  for (const model of models) {
     const attention = await uses.list(model.id, { status: 'needs-attention' });
     report.homes.push({
       id: model.id,
-      status: statuses[i]!,
+      status: statuses.get(model.id) ?? 'unchanged',
       needsAttention: attention.map((u) => u.id),
     });
   }
-  const synced = new Set(models.map((m) => m.id));
+  const synced = new Set([...models.map((m) => m.id), ...managed.map(({ id }) => id)]);
   const stored = await db.select({ id: homes.id }).from(homes).orderBy(asc(homes.id));
   report.notInGit = stored.map((h) => h.id).filter((id) => !synced.has(id));
   return report;
+}
+
+async function materializeHome(
+  tx: TxOf<Db>,
+  model: HomeModel,
+  before: HomeModel | undefined,
+  name: string | undefined,
+): Promise<SyncResult['status']> {
+  if (before && name === model.name && sameJson(before, model)) return 'unchanged';
+  return writeHomeProjection(tx, model, Boolean(before));
 }
 
 export function describeSync(report: SyncReport): { info: string[]; warn: string[] } {

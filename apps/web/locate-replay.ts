@@ -25,7 +25,7 @@ import { walkRecordingMarkdown } from './src/android-measure/locate/walk-recordi
 export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
   pnpm locate:replay <recording.zip> --map current --trajectory
-  pnpm locate:replay --walk-geometry <manifest.json>
+  pnpm locate:replay --walk-geometry <manifest.json> [--proposal]
 Replays the locating of a recording made on the measure page (docs/design/locate-recording.md).
 --set     overrides a parameter, e.g. --set fixShare=0.3 --set scoring.full=0.2 --set fixWindow.reach=2.5
 --map     current: match against data/homes/home.json instead of the map recorded with the session
@@ -224,8 +224,10 @@ export async function main(
 ): Promise<string> {
   if (argv[0] === '--walk-geometry') {
     const file = argv[1];
-    if (!file || argv.length !== 2) throw new Error('--walk-geometry needs one manifest path');
-    return geometryFromManifest(file, read);
+    const proposal = argv[2] === '--proposal';
+    if (!file || argv.length !== (proposal ? 3 : 2))
+      throw new Error('--walk-geometry needs one manifest path and optional --proposal');
+    return geometryFromManifest(file, read, proposal);
   }
   const args = parseArgs(argv);
   const recording = await readRecording(new Uint8Array(await read(args.file)));

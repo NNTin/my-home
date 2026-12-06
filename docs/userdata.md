@@ -283,6 +283,38 @@ removal restores it. An entry can be undone once: a unique index on `undoes_id` 
   ceiling piece is outside every room;
 - the effective values do not fit (sashes for the hole, a footprint for its room, a piece under its ceiling).
 
+## Layout revisions
+
+In the viewer, Edit mode keeps furniture and geometry changes in a draft. **Edit layout** edits
+room outlines, walls, doors and windows, and imports proposals from repeated AR walks. In **Review
+changes**, both 3D views use the same floor and camera. Drag, pan or zoom in either view. Accept
+publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft open.
+
+```mermaid
+flowchart LR
+  Manual["Viewer draft"] --> Validate["Validate against the saved revision"]
+  AR["AR proposal"] --> Validate
+  Validate --> Pending["Pending proposal version"]
+  Pending --> Review["Before and After in 3D"]
+  Review -->|Accept| Saved["Publish the reviewed batch"]
+  Review -->|Reject| Discard["Discard the draft"]
+  Review -->|Continue editing| Manual
+```
+
+In an owner session, `GET /api/homes/:homeId/layout` returns the baseline and revision.
+`PUT /api/homes/:homeId/layout/proposals/:proposalId` validates a batch and creates a pending
+version. Send the current proposal version, or zero for a new ID. Use `GET` at that path with
+`?version=` to read exact snapshots of an earlier version. `POST` to the same path with
+`/decision` and the reviewed version to accept or reject. A stale base or version returns a
+conflict. After refreshing the baseline, the user reviews the retained draft again. AR proposals
+require verified alignment before acceptance.
+
+An owner explicitly confirms app-managed layouts on the first geometry acceptance. The API stores
+the accepted revision in `userdata.layout_heads`, updates the home read by the viewer and Locate,
+and applies any accompanying furniture edits in the same transaction. An acceptance that changes
+only furniture leaves the home in its existing storage mode. For Git-managed homes the next
+deployment can still replace placements from git. See [Deployment](deployment.md#homes-come-from-git).
+
 ## Home settings
 
 Per-home settings stored on top of the home model from git, which every deploy replaces: today only the

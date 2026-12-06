@@ -1,0 +1,231 @@
+import type { HomeModel } from '@my-home/shared';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { SkButton } from '../hud/SkButton';
+import { SkCheckbox } from '../hud/SkCheckbox';
+import { chunkLoaded } from '../published/states';
+import { LayoutFields, LayoutFloor } from './LayoutFields';
+import { LayoutScene } from './LayoutScene';
+import { sharedLayoutCamera } from './layoutCamera';
+import { useLayoutDraft, type WorkbenchProps } from './useLayoutDraft';
+import './layout-review.css';
+
+chunkLoaded('LayoutWorkbench');
+
+function cameraFor(model: HomeModel, floor: string) {
+  const local = model.rooms
+    .filter(({ levelId }) => levelId === floor)
+    .flatMap(({ outline }) => outline);
+  const points = local.length > 0 ? local : model.building.footprint;
+  const xs = points.map(({ x }) => x.value);
+  const zs = points.map(({ z }) => z.value);
+  const y = model.levels.find(({ id }) => id === floor)?.elevation.value ?? 0;
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const size = Math.max(2, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+  return sharedLayoutCamera({
+    target: [cx, y + 0.3, cz],
+    position: [cx + size * 0.42, y + size * 0.9, cz + size * 0.6],
+    zoom: 1,
+  });
+}
+
+export default function LayoutWorkbench(props: WorkbenchProps) {
+  const { mode, onMode } = props;
+  const draft = useLayoutDraft(props);
+  const { before, after, baseline, selected, setFloor, review, busy, error, uncertain } = draft;
+  const link = useMemo(() => baseline && cameraFor(baseline.model, selected), [baseline, selected]);
+  if (!mode) return null;
+  const hasChanges = draft.dirty || props.placementEdits.length > 0;
+  const close = () => {
+    if (!busy) onMode(undefined);
+  };
+  return (
+    <LayoutDialog close={close}>
+      <header className="layout-header">
+        <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
+        <div className="layout-actions">
+          {review && before && (
+            <LayoutFloor levels={before.levels} floor={selected} onFloor={setFloor} />
+          )}
+          {link && <CameraActions link={link} />}
+          <SkButton disabled={busy} onClick={close}>
+            Back to viewer
+          </SkButton>
+        </div>
+      </header>
+      <LayoutFeedback error={error} busy={busy} uncertain={uncertain} />
+      {before && after && link && (
+        <div className={`layout-workspace ${review ? 'layout-comparison' : 'layout-editor'}`}>
+          {review ? (
+            <LayoutScene
+              label="Before"
+              model={before}
+              floor={selected}
+              items={props.beforeItems}
+              overrides={props.overrides}
+              link={link}
+            />
+          ) : (
+            <LayoutSidebar draft={draft} model={after} />
+          )}
+          <LayoutScene
+            label={review ? 'After' : 'Draft'}
+            model={after}
+            floor={selected}
+            items={props.afterItems}
+            overrides={props.overrides}
+            link={link}
+          />
+        </div>
+      )}
+      <footer className="layout-footer">
+        {review ? (
+          <ReviewActions draft={draft} hasChanges={hasChanges} onEdit={() => onMode('edit')} />
+        ) : (
+          <SkButton
+            variant="primary"
+            disabled={busy || !baseline || !hasChanges}
+            onClick={() => onMode('review')}
+          >
+            Review changes
+          </SkButton>
+        )}
+        {!baseline && error && (
+          <SkButton disabled={busy} onClick={draft.reload}>
+            Refresh saved layout
+          </SkButton>
+        )}
+      </footer>
+    </LayoutDialog>
+  );
+}
+
+type Draft = ReturnType<typeof useLayoutDraft>;
+
+function LayoutSidebar({ draft, model }: { draft: Draft; model: HomeModel }) {
+  return (
+    <div className="layout-sidebar">
+      <LayoutFields
+        key={draft.scan?.modelSha256 ?? 'manual'}
+        model={model}
+        floor={draft.selected}
+        onFloor={draft.setFloor}
+        onEdit={draft.edit}
+      />
+      <label className="layout-scan-file">
+        Load AR proposal
+        <input
+          type="file"
+          accept=".json,application/json"
+          disabled={draft.busy}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) draft.importScan(file);
+          }}
+        />
+      </label>
+    </div>
+  );
+}
+
+function ReviewActions({
+  draft,
+  hasChanges,
+  onEdit,
+}: {
+  draft: Draft;
+  hasChanges: boolean;
+  onEdit(): void;
+}) {
+  const [manage, setManage] = useState(false);
+  const { reviewed, busy, uncertain, baseline, dirty } = draft;
+  const needsManage = dirty && baseline?.managed === false;
+  const canAccept = Boolean(reviewed && (!needsManage || manage) && !uncertain && !busy);
+  return (
+    <>
+      {needsManage && (
+        <SkCheckbox checked={manage} onChange={setManage} disabled={busy}>
+          Save layout revisions in the app for this home
+        </SkCheckbox>
+      )}
+      <div className="layout-actions">
+        <SkButton
+          variant="primary"
+          disabled={!canAccept}
+          onClick={() => {
+            if (reviewed && canAccept)
+              draft.decide({ action: 'accept', version: reviewed.version, manageLayout: manage });
+          }}
+        >
+          Accept changes
+        </SkButton>
+        <SkButton disabled={busy || !hasChanges} onClick={draft.reject}>
+          Reject changes
+        </SkButton>
+        <SkButton disabled={busy} onClick={onEdit}>
+          Continue editing
+        </SkButton>
+        {draft.error && baseline && (
+          <SkButton disabled={busy} onClick={draft.reload}>
+            Refresh saved layout
+          </SkButton>
+        )}
+      </div>
+    </>
+  );
+}
+
+function LayoutFeedback({ error, busy, uncertain }: Pick<Draft, 'error' | 'busy' | 'uncertain'>) {
+  return (
+    <div>
+      {error && (
+        <p className="layout-feedback" role="alert">
+          {error}
+        </p>
+      )}
+      {busy && (
+        <p className="layout-feedback" role="status">
+          Checking changes…
+        </p>
+      )}
+      {uncertain && (
+        <p className="layout-feedback" role="status">
+          The scan needs a confirmed alignment before acceptance.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function LayoutDialog({ children, close }: { children: ReactNode; close(): void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="layout-workbench"
+      aria-labelledby="layout-title"
+      onKeyDown={(event) => event.stopPropagation()}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}
+
+function CameraActions({ link }: { link: ReturnType<typeof sharedLayoutCamera> }) {
+  return (
+    <>
+      <SkButton onClick={() => link.raise(0.5)}>Raise camera</SkButton>
+      <SkButton onClick={() => link.raise(-0.5)}>Lower camera</SkButton>
+      <SkButton onClick={link.reset}>Reset view</SkButton>
+    </>
+  );
+}

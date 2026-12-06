@@ -1,0 +1,92 @@
+import { HomeId, Placement, type HomeModel } from '@my-home/shared';
+import {
+  LayoutDecision,
+  LayoutEditInput,
+  previewGeometry,
+  type LayoutProposal,
+} from '@my-home/shared';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+export function fakeLayout(
+  modelOf: (id: string) => HomeModel | undefined,
+  handle: (url: string, init?: RequestInit) => Promise<Response>,
+) {
+  const layouts = new Map<string, { model: HomeModel; revision: string; managed: boolean }>();
+  const proposals = new Map<string, { proposal: LayoutProposal; edits: LayoutEditInput }>();
+  const findModel = (home: string) => layouts.get(home)?.model ?? modelOf(home);
+
+  async function applyPlacements(
+    homeId: HomeId,
+    edits: LayoutEditInput,
+    created: Record<string, string>,
+  ) {
+    for (const edit of edits.placements ?? []) {
+      const base = `/api/homes/${homeId}/placements`;
+      const url = edit.kind === 'create' ? base : `${base}/${edit.id}`;
+      const result = await (edit.kind === 'remove'
+        ? handle(`${url}?version=${edit.version}`, { method: 'DELETE' })
+        : handle(url, {
+            method: edit.kind === 'create' ? 'POST' : 'PATCH',
+            body: JSON.stringify(edit.body),
+          }));
+      if (!result.ok) return result;
+      if (edit.kind === 'create') created[edit.id] = Placement.parse(await result.json()).id;
+    }
+  }
+
+  return {
+    findModel,
+    async request(url: string, method: string, body: unknown) {
+      const match = /^\/api\/homes\/([^/]+)\/layout(?:\/proposals\/([^/]+)(\/decision)?)?$/.exec(
+        url,
+      );
+      if (!match?.[1]) return;
+      const homeId = HomeId.parse(decodeURIComponent(match[1]));
+      const model = findModel(homeId);
+      if (!model) return json({ message: 'Home not found' }, 404);
+      const baseline = layouts.get(homeId) ?? { model, revision: 'seed', managed: false };
+      const id = match[2];
+      if (!id) return json(baseline);
+      const key = `${homeId}/${id}`;
+      if (method === 'PUT') {
+        const edits = LayoutEditInput.parse(body);
+        const after = previewGeometry(model, edits.geometry);
+        const proposal: LayoutProposal = {
+          id,
+          version: edits.version + 1,
+          baseRevision: baseline.revision,
+          before: model,
+          after,
+          affected: [...Object.values(edits.geometry).flat(), ...(edits.placements ?? [])].map(
+            ({ id }) => id,
+          ),
+          source: edits.source,
+          status: 'pending',
+        };
+        proposals.set(key, { proposal, edits });
+        return json(proposal);
+      }
+      const found = proposals.get(key);
+      if (!found) return json({ message: 'Proposal not found' }, 404);
+      const { proposal, edits } = found;
+      if (match[3]) {
+        const decision = LayoutDecision.parse(body);
+        if (decision.action === 'accept') {
+          const created: Record<string, string> = {};
+          const failed = await applyPlacements(homeId, edits, created);
+          if (failed) return failed;
+          proposal.createdPlacements = created;
+          layouts.set(homeId, {
+            model: proposal.after,
+            revision: key,
+            managed: Boolean(decision.manageLayout) || baseline.managed,
+          });
+        }
+        proposal.status = decision.action === 'accept' ? 'accepted' : 'rejected';
+      }
+      return json(proposal);
+    },
+  };
+}

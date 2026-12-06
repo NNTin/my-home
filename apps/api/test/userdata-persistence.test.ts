@@ -18,6 +18,8 @@ const TABLES = [
   'home_settings',
   'imports',
   'issued_ids',
+  'layout_heads',
+  'layout_proposals',
   'notes',
   'opening_overrides',
   'placement_commands',
@@ -98,10 +100,9 @@ describe('the userdata schema outlives resets and other branches', () => {
         where table_schema = 'userdata' order by table_name`,
         z.object({ table: z.string() }),
       );
-      expect(tables.map((t) => t.table)).toEqual(TABLES);
-
       await ctx.database.migrate();
       await seedHomes(ctx.database.db, { files: testSeedFiles });
+      expect(tables.map((t) => t.table)).toEqual(TABLES);
       expect(await snapshot()).toEqual(before);
     }
     expect((await place()).id).toBe('souterrain-bed-3');

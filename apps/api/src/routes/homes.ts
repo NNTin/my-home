@@ -50,7 +50,7 @@ export const homeRoutes =
         schema: {
           params: HomeParams,
           body: HomeModel,
-          response: { 200: HomeModel, ...fails.invalid, ...fails.gone },
+          response: { 200: HomeModel, ...fails.invalid, ...fails.gone, ...fails.conflict },
         },
       },
       async (request, reply) => {
@@ -69,7 +69,10 @@ export const homeRoutes =
     app.post(
       '/homes/import',
       {
-        schema: { body: HomeModel, response: { 200: HomeModel, 201: HomeModel, ...fails.invalid } },
+        schema: {
+          body: HomeModel,
+          response: { 200: HomeModel, 201: HomeModel, ...fails.invalid, ...fails.conflict },
+        },
       },
       async (request, reply) => {
         const status = await store.upsert(request.body);

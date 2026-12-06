@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import type { SceneProps } from '../scene/Scene';
 import { fakeApi } from '../test/fakeApi';
-import { testPlacement } from '../test/fixtures';
+import { mockHome, testPlacement } from '../test/fixtures';
 import { stubScreen } from '../test/screen';
 import { isEditMode } from './editMode';
 
@@ -13,6 +13,15 @@ vi.mock('../scene/Scene', () => ({
     lastScene = props;
     return <div data-testid="scene" />;
   },
+}));
+
+vi.mock('../layout-review/LayoutScene', () => ({
+  LayoutScene: ({
+    label,
+    model,
+  }: Parameters<typeof import('../layout-review/LayoutScene').LayoutScene>[0]) => (
+    <section aria-label={label}>{model.openings[0]?.offset.value}</section>
+  ),
 }));
 
 const furniture = () => lastScene?.furniture ?? [];
@@ -123,11 +132,20 @@ describe('edit mode on a desktop', () => {
 
     drag([-2, -2]);
     expect(furniture()[0]!.position[0]).toBeCloseTo(-2, 0);
-    await vi.waitFor(() => expect(writes(api).length).toBeGreaterThan(0), { timeout: 3000 });
+    expect(writes(api)).toEqual([]);
     act(() => lastScene!.handlers.onSelect('bed-1'));
     key('r');
     expect(furniture()[0]!.rotationY).not.toBe(bed.rotationY);
 
+    fireEvent.click(toggle());
+    expect(isEditMode()).toBe(true);
+    await screen.findByRole('region', { name: 'Before' });
+    expect(screen.getByRole('region', { name: 'After' })).toBeVisible();
+    const reject = screen.getByRole('button', { name: 'Reject changes' });
+    await vi.waitFor(() => expect(reject).toBeEnabled());
+    fireEvent.click(reject);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(furniture()[0]?.rotationY).toBe(bed.rotationY);
     fireEvent.click(toggle());
     expect(isEditMode()).toBe(false);
     expect(badge()).not.toBeInTheDocument();
@@ -139,6 +157,39 @@ describe('edit mode on a desktop', () => {
     expect(furniture()[0]!.position).toEqual(after.position);
     expect(furniture()[0]!.rotationY).toBe(after.rotationY);
     expect(screen.queryByRole('button', { name: 'Add furniture' })).not.toBeInTheDocument();
+  });
+
+  it('compares a geometry draft with the saved model, then explicitly accepts it', async () => {
+    const api = await open();
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    const first = mockHome.openings[0];
+    if (!first) throw new Error('Expected a test opening');
+    fireEvent.change(await screen.findByLabelText('Feature'), {
+      target: { value: `openings:${first.id}` },
+    });
+    const offset = screen.getByLabelText('Offset from wall start (m)');
+    fireEvent.input(offset, { target: { value: '1.7' } });
+    expect(screen.getByRole('region', { name: 'Draft' })).toHaveTextContent('1.7');
+    expect(writes(api)).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    expect(screen.getByRole('region', { name: 'Before' })).toHaveTextContent(
+      String(first.offset.value),
+    );
+    expect(screen.getByRole('region', { name: 'After' })).toHaveTextContent('1.7');
+    const saveToApp = screen.getByRole('checkbox', {
+      name: 'Save layout revisions in the app for this home',
+    });
+    expect(screen.getByRole('button', { name: 'Accept changes' })).toBeDisabled();
+    await vi.waitFor(() => expect(saveToApp).toBeEnabled());
+    fireEvent.click(saveToApp);
+    const accept = screen.getByRole('button', { name: 'Accept changes' });
+    await vi.waitFor(() => expect(accept).toBeEnabled());
+    fireEvent.click(accept);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.calls('POST', /decision$/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    expect(await screen.findByRole('region', { name: 'Draft' })).toHaveTextContent('1.7');
   });
 
   it('puts an item back when edit mode ends in the middle of a drag', async () => {
@@ -208,6 +259,7 @@ describe('edit mode on a phone', () => {
     act(() => lastScene!.toolbar!.onRotate(1));
     expect(furniture()[0]!.rotationY).not.toBe(bed.rotationY);
 
+    key('z', { ctrlKey: true });
     fireEvent.click(toggle());
     expect(lastScene?.toolbar).toBeUndefined();
     expect(lastScene?.editable).toBe(false);
