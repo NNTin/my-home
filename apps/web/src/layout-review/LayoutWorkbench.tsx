@@ -2,11 +2,14 @@ import type { HomeModel } from '@my-home/shared';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
+import { chunkLoaded } from '../published/states';
 import { LayoutFields, LayoutFloor } from './LayoutFields';
 import { LayoutScene } from './LayoutScene';
 import { sharedLayoutCamera } from './layoutCamera';
 import { useLayoutDraft, type WorkbenchProps } from './useLayoutDraft';
 import './layout-review.css';
+
+chunkLoaded('LayoutWorkbench');
 
 function cameraFor(model: HomeModel, floor: string) {
   const local = model.rooms
