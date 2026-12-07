@@ -309,14 +309,20 @@ flowchart LR
 ```
 
 In an owner session, `GET /api/homes/:homeId/layout` returns the baseline and revision.
-`PUT /api/homes/:homeId/layout/proposals/:proposalId` validates a batch and creates a pending
-version. Send the current proposal version, or zero for a new ID. Use `GET` at that path with
-`?version=` to read exact snapshots of an earlier version. `POST` to the same path with
-`/decision` and the reviewed version to accept or reject. A stale base or version returns a
-conflict. After refreshing the baseline, the user reviews the retained draft again. A proposal stays
-pinned to the revision it was created against: once the saved layout has moved on, a new version
-for the same ID returns a `proposalBase` conflict, and the client starts a new proposal ID. AR
-proposals require verified alignment before acceptance.
+`PUT /api/homes/:homeId/layout/proposals/:proposalId` takes a `LayoutEditInput`
+(`@my-home/shared/layout`): `{ baseRevision, version, operations, placements?, source, levelId? }`.
+The server resolves the [layout operations](#layout-operations) against the saved revision, checks the
+result and creates a pending version: the `LayoutProposal` with `before`, `after`, `affected`, the
+`operations` and their `consequences` (what followed, and the ceilings, stairs and furniture to check).
+An invalid batch returns 400 with one issue per feature, its message starting with the operation
+(`Operation 2: …`), and nothing is stored. Send the current proposal version, or zero for a new ID. Use
+`GET` at that path with `?version=` to read exact snapshots of an earlier version. `POST` to the same path
+with `/decision` and the reviewed version to accept or reject. A stale base or version returns a conflict.
+After refreshing the baseline, the user reviews the retained draft again. A proposal stays pinned to the
+revision it was created against: once the saved layout has moved on, a new version for the same ID returns
+a `proposalBase` conflict, and the client starts a new proposal ID. AR proposals require verified alignment
+before acceptance. A proposal stored before operations existed (whole features instead of operations) reads
+as rejected.
 
 ### Layout operations
 
@@ -361,17 +367,15 @@ AR scans use the same endpoints as the manual editor; only `source` differs. The
 
 1. `GET /api/homes/:homeId/layout` returns `{ revision, managed, model }`. Align the walks against
    that `model` (the walk-geometry tool takes it as `baseModel`).
-2. Measure the geometry from repeated walks and build an `ArGeometryImport` (`packages/shared`,
-   `model/layout.ts`): `homeId`, `levelId`, `modelSha256` (SHA-256 of the home JSON the walks were
-   aligned to), `geometry` and `source`. `pnpm locate:replay --walk-geometry … --proposal` writes it
+2. Measure the geometry from repeated walks and build an `ArGeometryImport` (`@my-home/shared/layout`):
+   `homeId`, `levelId`, `modelSha256` (SHA-256 of the home JSON the walks were aligned to), `geometry` and
+   `source`. `pnpm locate:replay --walk-geometry … --proposal` writes it
    ([Android](android.md#measuring-geometry-from-repeated-walks)).
 3. `PUT /api/homes/:homeId/layout/proposals/:proposalId` with a `LayoutEditInput`:
-   `{ baseRevision, version: 0, levelId, geometry, source: { kind: 'ar', alignment, evidence } }`.
-   `geometry` holds whole `rooms`, `walls` and `openings` with their existing IDs; features left
-   out stay as saved. The API validates the batch against the saved revision (room outlines,
-   referenced walls and levels, openings that fit their host wall) and answers with the
-   `LayoutProposal`: `before`, `after`, `affected` feature IDs and the new `version`. Invalid
-   geometry returns 400 with one issue per feature path, and nothing is stored.
+   `{ baseRevision, version: 0, levelId, operations, source: { kind: 'ar', alignment, evidence } }`, for
+   example `[{ kind: 'setOpening', openingId, offset: 1.42, width: 0.88, note: 'two walks' }]` for a door
+   measured from both jambs, or `[{ kind: 'moveWall', wallId, by: 0.04 }]` for a measured wall face. The API
+   resolves and checks the operations against the saved revision and answers with the `LayoutProposal`.
 4. Another scan of the same feature adds evidence: `PUT` the same ID with the current `version`.
    The `before` snapshot stays the revision the first scan was aligned to.
 5. `POST …/proposals/:proposalId/decision` with `{ action: 'accept', version }` or
@@ -380,7 +384,8 @@ AR scans use the same endpoints as the manual editor; only `source` differs. The
    git-managed home needs `manageLayout: true`.
 
 In the viewer, **Load AR proposal** reads the import file, checks `modelSha256` against the home the
-viewer reads, and opens it as a draft for the same review. Recordings and marker coordinates never
+viewer reads, and opens it as a draft for the same review. The viewer turns a draft into operations before
+it sends it and refuses an edit that no operation expresses (a single room corner, a wall height). Recordings and marker coordinates never
 reach the API.
 
 An owner explicitly confirms app-managed layouts on the first geometry acceptance. The API stores

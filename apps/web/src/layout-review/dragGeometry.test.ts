@@ -1,4 +1,5 @@
-import { HomeModel, previewGeometry } from '@my-home/shared';
+import { HomeModel } from '@my-home/shared';
+import { previewGeometry } from '@my-home/shared/layout';
 import { expect, it } from 'vitest';
 import { mockHome } from '../test/fixtures';
 import { dragOpening, dragRoomEdge, roomEdges } from './dragGeometry';

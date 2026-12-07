@@ -6,7 +6,6 @@ import {
   type Room,
   type Wall,
 } from './home-model';
-import { validRoomOutline } from './layout';
 import {
   alongWalls,
   axesOf,
@@ -14,6 +13,7 @@ import {
   outlineWinding,
   placeOnWall,
   SLACK_M,
+  validRoomOutline,
   vec,
 } from './layout-geometry';
 import { LAYOUT_LIMITS, type LayoutOperationIssue } from './layout-operations';

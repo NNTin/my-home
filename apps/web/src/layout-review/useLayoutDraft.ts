@@ -1,16 +1,16 @@
+import type { HomeModel, Placement, PlacementEdit } from '@my-home/shared';
 import {
   ArGeometryImport,
   previewGeometry,
   type GeometryEdits,
-  type HomeModel,
   type LayoutBaseline,
   type LayoutDecision,
   type LayoutProposal,
-  type Placement,
-  type PlacementEdit,
-} from '@my-home/shared';
+} from '@my-home/shared/layout';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { fetchHome, layoutApi, placementsApi } from '../api';
+import { fetchHome, placementsApi } from '../api';
+import { geometryOperations } from './geometryOperations';
+import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
 import type { LayoutFeature } from './LayoutFields';
@@ -172,7 +172,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
           {
             baseRevision: baseline.revision,
             version: prepared?.proposal.version ?? 0,
-            geometry,
+            operations: geometryOperations(baseline.model, geometry),
             placements: placementEdits,
             source,
             ...(scan && { levelId: scan.levelId }),

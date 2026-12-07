@@ -6,7 +6,7 @@ import {
   LayoutProposal,
   LayoutProposalParams,
   LayoutProposalQuery,
-} from '@my-home/shared';
+} from '@my-home/shared/layout';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { resolveActor } from '../core/actor';

@@ -1,4 +1,5 @@
-import { length, sub, type GeometryEdits, type HomeModel } from '@my-home/shared';
+import { length, sub, type HomeModel } from '@my-home/shared';
+import type { GeometryEdits } from '@my-home/shared/layout';
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { dragOpening, dragRoomEdge, roomDragLimit, type DragGeometry } from './dragGeometry';
 import { drawPlan, pickPlan, planGeometry, planProjection, type Projection } from './layoutPlan';

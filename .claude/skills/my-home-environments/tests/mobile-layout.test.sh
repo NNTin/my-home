@@ -47,7 +47,7 @@ const chair = {
   kind: 'create', id: 'new-1',
   body: { typeId: 'furniture.chair', levelId: 'floor', position: { x: 0, z: 0 } },
 };
-const draft = { baseRevision: revision, version: 0, geometry: {}, placements: [chair], source: { kind: 'manual' } };
+const draft = { baseRevision: revision, version: 0, operations: [], placements: [chair], source: { kind: 'manual' } };
 const proposed = await ask('PUT', proposalUrl, draft);
 assert.equal(proposed.status, 'pending');
 assert.deepEqual(fixture.active(), []);

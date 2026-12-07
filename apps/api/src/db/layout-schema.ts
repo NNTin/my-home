@@ -1,5 +1,5 @@
 import type { HomeId, HomeModel } from '@my-home/shared';
-import type { LayoutEditInput, LayoutProposal } from '@my-home/shared';
+import type { LayoutEditInput, LayoutProposal } from '@my-home/shared/layout';
 import { integer, jsonb, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { userdata } from './userdata-schema';
 

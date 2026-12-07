@@ -4,10 +4,8 @@ import {
   length,
   scale,
   sub,
-  validRoomOutline,
   wallLength,
   type Dimension,
-  type GeometryEdits,
   type HomeModel,
   type Opening,
   type Point,
@@ -15,6 +13,7 @@ import {
   type Vec2,
   type Wall,
 } from '@my-home/shared';
+import { validRoomOutline, type GeometryEdits } from '@my-home/shared/layout';
 import { toVec2 } from '../geom/plan';
 
 export const dimension = (value: number): Dimension => ({ value, source: 'mock' });

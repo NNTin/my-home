@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { HomeModel, type HomeId } from '@my-home/shared';
+import { HomeModel, seedGeometryIssues, describeGeometryIssue, type HomeId } from '@my-home/shared';
 import {
   LayoutProposal,
+  resolveLayout,
   type LayoutBaseline,
+  type LayoutConsequence,
   type LayoutDecision,
   type LayoutEditInput,
-} from '@my-home/shared';
+} from '@my-home/shared/layout';
 import { and, desc, eq } from 'drizzle-orm';
 import type { ResolvedActor } from '../core/actor';
 import { conflict, found, refused } from '../core/errors';
@@ -13,8 +15,8 @@ import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
 import { sameJson } from './history';
 import { writeHomeProjection } from './homes';
 import { layoutHeads, layoutProposals } from './layout-schema';
-import { checkedLayout } from './layout-validation';
 import { placementStore } from './placements';
+import { exportSeed } from './seed-sync';
 import { homes } from './schema';
 import type { Db } from './types';
 
@@ -49,6 +51,50 @@ async function versionOf(db: Db, homeId: HomeId, id: string, version?: number) {
     .orderBy(desc(layoutProposals.version))
     .limit(1);
   return row;
+}
+
+const LegacyProposal = LayoutProposal.omit({ operations: true, consequences: true });
+
+function storedProposal(snapshot: unknown): LayoutProposal {
+  const current = LayoutProposal.safeParse(snapshot);
+  if (current.success) return current.data;
+  const legacy = LegacyProposal.parse(snapshot);
+  const status = legacy.status === 'accepted' ? 'accepted' : 'rejected';
+  return { ...legacy, operations: [], consequences: [], status };
+}
+
+function resolvedLayout(model: HomeModel, input: LayoutEditInput) {
+  const resolved = resolveLayout(model, input.operations);
+  const placements = input.placements ?? [];
+  const issues = resolved.ok
+    ? []
+    : resolved.issues.map(({ operation, path, message }) => ({
+        path,
+        message: operation === null ? message : `Operation ${operation + 1}: ${message}`,
+      }));
+  if (new Set(placements.map(({ id }) => id)).size !== placements.length)
+    issues.push({ path: 'placements', message: 'A placement can only appear once in a proposal' });
+  if (!resolved.ok || issues.length)
+    throw refused('invalid', 'The proposed layout contains invalid changes', issues);
+  if (!resolved.affected.length && !placements.length)
+    throw refused('invalid', 'The proposal contains no changes');
+  return resolved;
+}
+
+async function furnitureConsequences(tx: TxOf<Db>, before: HomeModel, after: HomeModel) {
+  if (sameJson(before, after)) return [];
+  const seed = await exportSeed(tx, before);
+  const key = (issue: { pieceId: string; rule: string }) => `${issue.pieceId}:${issue.rule}`;
+  const known = new Set(seedGeometryIssues(seed, before).map(key));
+  return seedGeometryIssues(seed, after)
+    .filter((issue) => issue.severity === 'error' && !known.has(key(issue)))
+    .map((issue): LayoutConsequence => ({
+      operation: 0,
+      feature: 'placement',
+      id: issue.pieceId,
+      effect: 'check',
+      message: describeGeometryIssue(issue),
+    }));
 }
 
 const staleVersion = (version: number) =>
@@ -108,7 +154,7 @@ export function layoutStore(db: Db, retentionDays: number) {
   return {
     baseline: (homeId: HomeId) => current(db, homeId, false),
     async read(homeId: HomeId, id: string, version?: number) {
-      return LayoutProposal.parse(
+      return storedProposal(
         found(await versionOf(db, homeId, id, version), 'Layout proposal', id).snapshot,
       );
     },
@@ -116,10 +162,9 @@ export function layoutStore(db: Db, retentionDays: number) {
       return atomically(db, async (tx) => {
         const saved = await current(tx, homeId, true);
         const previous = await versionOf(tx, homeId, id);
-        if (previous && sameJson(previous.input, input))
-          return LayoutProposal.parse(previous.snapshot);
+        if (previous && sameJson(previous.input, input)) return storedProposal(previous.snapshot);
         if ((previous?.version ?? 0) !== input.version) throw staleVersion(previous?.version ?? 0);
-        if (previous && previous.snapshot.status !== 'pending')
+        if (previous && storedProposal(previous.snapshot).status !== 'pending')
           throw staleVersion(previous.version);
         if (input.baseRevision !== saved.revision) throw staleBase();
         if (
@@ -127,15 +172,23 @@ export function layoutStore(db: Db, retentionDays: number) {
           previous.input.baseRevision !== input.baseRevision
         )
           throw pinnedBase();
-        const { after, affected } = checkedLayout(saved.model, input);
-        if (!affected.length) throw refused('invalid', 'The proposal contains no changes');
+        const resolved = resolvedLayout(saved.model, input);
+        const consequences = [
+          ...resolved.consequences,
+          ...(await furnitureConsequences(tx, saved.model, resolved.after)),
+        ];
         const proposal: LayoutProposal = {
           id,
           version: input.version + 1,
           baseRevision: saved.revision,
           before: saved.model,
-          after,
-          affected,
+          after: resolved.after,
+          affected: [
+            ...resolved.affected,
+            ...(input.placements ?? []).map(({ id: placementId }) => placementId),
+          ],
+          operations: input.operations,
+          consequences,
           source: input.source,
           status: 'pending',
         };
@@ -154,7 +207,7 @@ export function layoutStore(db: Db, retentionDays: number) {
         const saved = await current(tx, homeId, true);
         const row = found(await versionOf(tx, homeId, id), 'Layout proposal', id);
         if (row.version !== decision.version) throw staleVersion(row.version);
-        const proposal = LayoutProposal.parse(row.snapshot);
+        const proposal = storedProposal(row.snapshot);
         const status = decision.action === 'accept' ? 'accepted' : 'rejected';
         if (proposal.status === status) return proposal;
         if (proposal.status !== 'pending')

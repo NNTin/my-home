@@ -1,14 +1,9 @@
-import {
-  ApiError,
-  HomeId,
-  LayoutBaseline,
-  LayoutProposal,
-  ListPlacementsResponse,
-  Placement,
-  type LayoutEditInput,
-} from '@my-home/shared';
+import { ApiError, HomeId, ListPlacementsResponse, Placement } from '@my-home/shared';
+import { LayoutBaseline, LayoutProposal, type LayoutEditInput } from '@my-home/shared/layout';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { homeStore } from '../src/db/homes';
+import { layoutProposals } from '../src/db/layout-schema';
 import { purgeHome } from '../src/db/purge';
 import { resetDatabase } from '../src/db/reset';
 import { readHomeFile } from '../src/db/seed';
@@ -27,7 +22,8 @@ function testFeature<T>(items: readonly T[]): T {
   return first;
 }
 const door = testFeature(model.openings);
-const moved = { ...door, offset: { ...door.offset, value: door.offset.value + 0.05 } };
+const shifted = (by: number) => Math.round((door.offset.value + by) * 1000) / 1000;
+const moved = { ...door, offset: { value: shifted(0.05), source: 'measured' as const } };
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let request: ReturnType<typeof injector>;
 
@@ -53,7 +49,7 @@ const inputFor = (baseRevision: string): LayoutEditInput => ({
   baseRevision,
   version: 0,
   levelId: 'souterrain',
-  geometry: { openings: [moved] },
+  operations: [{ kind: 'setOpening', openingId: door.id, offset: shifted(0.05) }],
   source: { kind: 'manual' },
 });
 const take = (id: string, version: number, manageLayout = true) =>
@@ -70,10 +66,10 @@ it('stores exact versions, applies only the latest reviewed one, and survives a 
   const revised = {
     ...input,
     version: 1,
-    geometry: {
-      ...input.geometry,
-      walls: [{ ...testFeature(model.walls), thickness: { value: 0.31, source: 'mock' } }],
-    },
+    operations: [
+      ...input.operations,
+      { kind: 'setWallThickness', wallId: 'souterrain-wall-hall-west', thickness: 0.15 },
+    ],
   };
   const second = LayoutProposal.parse(
     (await request('PUT', proposalUrl('manual'), revised)).json(),
@@ -104,20 +100,22 @@ it('rejects invalid batches and requires verified AR alignment and an owner', as
   expect(
     (await request('PUT', proposalUrl('guest'), input, { 'x-my-home-actor': 'agent' })).statusCode,
   ).toBe(403);
-  const room = testFeature(model.rooms);
   const invalid = await request('PUT', proposalUrl('invalid'), {
     ...input,
-    geometry: {
-      rooms: [
-        { ...room, outline: [room.outline[0], room.outline[2], room.outline[1], room.outline[3]] },
-      ],
-      openings: [{ ...door, width: { ...door.width, value: 99 } }],
-    },
+    operations: [
+      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -2.2 },
+      { kind: 'setOpening', openingId: door.id, offset: 9.9 },
+    ],
   });
   expect(invalid.statusCode).toBe(400);
-  const paths = ApiError.parse(invalid.json()).issues?.map(({ path }) => path) ?? [];
-  expect(paths).toContain(`geometry.rooms.${room.id}.outline`);
-  expect(paths.some((path) => path?.includes('openings'))).toBe(true);
+  const issues = ApiError.parse(invalid.json()).issues ?? [];
+  expect(issues.map(({ path }) => path)).toContain('rooms.souterrain-hallway.outline');
+  expect(issues.some(({ message }) => message.startsWith('Operation 2: '))).toBe(true);
+  const exterior = await request('PUT', proposalUrl('invalid'), {
+    ...input,
+    operations: [{ kind: 'moveWall', wallId: 'souterrain-wall-back', by: 0.1 }],
+  });
+  expect(ApiError.parse(exterior.json()).issues?.[0]?.message).toContain('exterior');
   expect((await request('GET', proposalUrl('invalid'))).statusCode).toBe(404);
 
   const ar = { kind: 'ar', alignment: 'uncertain', evidence: ['Two walks'] };
@@ -136,6 +134,7 @@ it('rejects invalid batches and requires verified AR alignment and an owner', as
     ).json(),
   );
   expect(review.after.openings[0]).toEqual(moved);
+  expect(review.operations).toEqual(input.operations);
   const rejected = await request('POST', `${proposalUrl('scan')}/decision`, {
     action: 'reject',
     version: 2,
@@ -200,11 +199,47 @@ it('keeps a proposal pinned to its base and says so when the saved layout moved 
   });
   expect(moved.statusCode).toBe(409);
   expect(moved.json()).toMatchObject({ kind: 'conflict', conflicts: ['proposalBase'] });
-  const further = { ...door, offset: { ...door.offset, value: door.offset.value + 0.1 } };
   const fresh = await request('PUT', proposalUrl('fresh'), {
     ...input,
     baseRevision: applied.acceptedRevision,
-    geometry: { openings: [further] },
+    operations: [{ kind: 'setOpening', openingId: door.id, offset: shifted(0.1) }],
   });
   expect(fresh.statusCode).toBe(200);
+});
+
+it('reports furniture that a wall move leaves misplaced', async () => {
+  const saved = await seedBaseline();
+  const placementUrl = `${homeUrl}/placements`;
+  const chair = { typeId: 'furniture.chair', levelId: 'souterrain', position: { x: 0, z: -2 } };
+  const created = Placement.parse((await request('POST', placementUrl, chair)).json());
+  const proposal = LayoutProposal.parse(
+    (
+      await request('PUT', proposalUrl('furniture'), {
+        ...inputFor(saved.revision),
+        operations: [{ kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -0.3 }],
+      })
+    ).json(),
+  );
+  expect(proposal.consequences).toContainEqual(
+    expect.objectContaining({ feature: 'placement', id: created.id, effect: 'check' }),
+  );
+  expect(proposal.consequences).toContainEqual(
+    expect.objectContaining({ feature: 'wall', id: 'souterrain-wall-living-bedroom' }),
+  );
+});
+
+it('reads a proposal stored before operations as rejected', async () => {
+  const saved = await seedBaseline();
+  expect((await request('PUT', proposalUrl('legacy'), inputFor(saved.revision))).statusCode).toBe(
+    200,
+  );
+  await ctx.database.db
+    .update(layoutProposals)
+    .set({ snapshot: sql`${layoutProposals.snapshot} - 'operations' - 'consequences'` })
+    .where(and(eq(layoutProposals.homeId, homeId), eq(layoutProposals.id, 'legacy')));
+  expect((await request('GET', proposalUrl('legacy'))).json()).toMatchObject({
+    status: 'rejected',
+    operations: [],
+  });
+  expect((await take('legacy', 1)).statusCode).toBe(409);
 });
