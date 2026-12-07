@@ -95,7 +95,7 @@ function rebasedOpening(opening: Opening, before: Wall, after: Wall, provenance:
   const shift = sub(vec(after.start), vec(before.start));
   const offset = opening.offset.value - dot(shift, axesOf(before).along);
   if (Math.abs(offset - opening.offset.value) < SAME_M) return undefined;
-  return { ...opening, offset: dimensionOf(Math.max(0, offset), provenance) };
+  return { ...opening, offset: dimensionOf(offset, provenance) };
 }
 
 function record(

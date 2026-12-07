@@ -98,7 +98,7 @@ function setOpening(draft: LayoutDraft, op: z.infer<typeof SetOpening>, index: n
       : dimensionOf(next, provenance);
   replaceOpening(draft, index, {
     ...opening,
-    offset: value(Math.max(0, offset), opening.offset),
+    offset: value(offset, opening.offset),
     width: value(op.width, opening.width),
     height: value(op.height, opening.height),
     sill: value(op.sill, opening.sill),

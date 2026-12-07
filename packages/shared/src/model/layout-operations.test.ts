@@ -294,6 +294,15 @@ describe('openings', () => {
     expect(found(junction, { text: 'run into' })).toBe(true);
   });
 
+  it('refuses an anchored resize that would start before the wall instead of clamping it', () => {
+    const issues = refused(home(), [
+      { kind: 'setOpening', openingId: 'souterrain-living-window', width: 4, anchor: 'centre' },
+    ]);
+    expect(
+      found(issues, { operation: 0, id: 'souterrain-living-window', text: 'past the end' }),
+    ).toBe(true);
+  });
+
   it('adds, moves and removes openings, and refuses unknown or duplicate ids', () => {
     const { after, affected } = resolved(home(), [
       { kind: 'removeOpening', openingId: 'souterrain-bathroom-door' },
