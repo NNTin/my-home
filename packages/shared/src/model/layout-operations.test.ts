@@ -199,6 +199,48 @@ describe('moveRoomEdge', () => {
     expect(xz(wall(after, 'souterrain-wall-kitchen-bathroom').start)).toEqual([1.5, 0.8]);
   });
 
+  it('grows an L-shaped room whose centroid lies across the moved edge', () => {
+    const before = home();
+    const living = before.rooms.find(({ id }) => id === 'souterrain-living-room');
+    const hallWest = wall(before, 'souterrain-wall-hall-west');
+    if (!living) throw new Error('no living room');
+    const at = (x: number, z: number): Point => ({
+      x: { value: x, source: 'mock' },
+      z: { value: z, source: 'mock' },
+    });
+    before.rooms = [
+      ...before.rooms,
+      {
+        ...living,
+        id: 'souterrain-l-room',
+        name: 'L room',
+        outline: [at(-5, -4), at(-1, -4), at(-1, -3), at(-4, -3), at(-4, 0), at(-5, 0)],
+      },
+    ];
+    before.walls = [
+      ...before.walls,
+      { ...hallWest, id: 'souterrain-wall-l-inner', start: at(-4, -3), end: at(-1, -3) },
+      { ...hallWest, id: 'souterrain-wall-l-arm', start: at(-4, -3), end: at(-4, 0) },
+    ];
+    const { after } = resolved(before, [
+      {
+        kind: 'moveRoomEdge',
+        roomId: 'souterrain-l-room',
+        wallId: 'souterrain-wall-l-inner',
+        by: 0.1,
+      },
+    ]);
+    expect(room(after, 'souterrain-l-room')).toEqual([
+      [-5, -4],
+      [-1, -4],
+      [-1, -2.9],
+      [-4, -2.9],
+      [-4, 0],
+      [-5, 0],
+    ]);
+    expect(xz(wall(after, 'souterrain-wall-l-arm').start)).toEqual([-4, -2.9]);
+  });
+
   it('refuses a wall that is not on the room and an exterior side', () => {
     const elsewhere = refused(home(), [
       {

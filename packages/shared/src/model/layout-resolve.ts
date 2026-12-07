@@ -18,7 +18,7 @@ import type {
   SetOpening,
   SetWallThickness,
 } from './layout-operations';
-import { centroid, dot, pointInPolygon, sub } from './plan-maths';
+import { add, pointInPolygon, scale, sub } from './plan-maths';
 import type { z } from 'zod';
 
 export type LayoutResolution =
@@ -56,26 +56,32 @@ function setWallThickness(draft: LayoutDraft, op: z.infer<typeof SetWallThicknes
   touch(draft, index, wall.id);
 }
 
-const roomBorders = (room: Room, wall: Parameters<typeof onWall>[1]) =>
-  room.outline.some((point, i) => {
-    const next = room.outline[(i + 1) % room.outline.length] ?? point;
-    return onWall(vec(point), wall, 0.3) && onWall(vec(next), wall, 0.3);
-  });
+function borderSide(room: Room, wall: Parameters<typeof onWall>[1]) {
+  const points = room.outline.map(vec);
+  const { normal } = axesOf(wall);
+  for (const [i, a] of points.entries()) {
+    const b = points[(i + 1) % points.length] ?? a;
+    if (!onWall(a, wall, 0.3) || !onWall(b, wall, 0.3)) continue;
+    const middle = scale(add(a, b), 0.5);
+    if (pointInPolygon(add(middle, scale(normal, 0.05)), points)) return 1;
+    if (pointInPolygon(sub(middle, scale(normal, 0.05)), points)) return -1;
+  }
+  return undefined;
+}
 
 function moveRoomEdge(draft: LayoutDraft, op: z.infer<typeof MoveRoomEdge>, index: number) {
   const room = draft.model.rooms.find(({ id }) => id === op.roomId);
   if (!room) return refuse(draft, index, op.roomId, `Unknown room "${op.roomId}"`);
   const wall = wallFor(draft, index, op.wallId);
   if (!wall) return;
-  if (wall.levelId !== room.levelId || !roomBorders(room, wall))
+  const side = wall.levelId === room.levelId ? borderSide(room, wall) : undefined;
+  if (side === undefined)
     return refuse(
       draft,
       index,
       wall.id,
       `Wall "${wall.id}" is not on an edge of room "${room.id}"`,
     );
-  const { start, normal } = axesOf(wall);
-  const side = Math.sign(dot(sub(centroid(room.outline.map(vec)), start), normal)) || 1;
   moveWallLine(draft, wall, -side * op.by, index, provenanceOf(op));
 }
 
