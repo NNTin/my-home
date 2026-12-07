@@ -318,6 +318,43 @@ pinned to the revision it was created against: once the saved layout has moved o
 for the same ID returns a `proposalBase` conflict, and the client starts a new proposal ID. AR
 proposals require verified alignment before acceptance.
 
+### Layout operations
+
+`packages/shared` (`model/layout-operations.ts`, `layout-resolve.ts`, `layout-invariants.ts`) describes a
+layout change as a list of operations on stable feature IDs, in metres. `resolveLayout(model, operations)`
+applies them in order and returns the edited model, the IDs it changed and the consequences, or the issues that
+refuse it, each naming the operation (its index in the list) and the feature.
+
+| Operation                                                                    | Effect                                                                                              |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `moveWall { wallId, by }`                                                    | Moves an interior wall along its normal `(−dz, dx)`, where `(dx, dz)` is its start→end direction.   |
+| `setWallThickness { wallId, thickness }`                                     | Sets the thickness of an interior wall, 0.05–0.6 m, around its centre line.                         |
+| `moveRoomEdge { roomId, wallId, by }`                                        | Moves the wall on that side of the room; a positive `by` makes the room larger.                     |
+| `setOpening { openingId, offset?, width?, height?, sill?, anchor? }`         | Slides or resizes a door or window. A new width keeps its `start` (the default), `centre` or `end`. |
+| `moveOpening { openingId, toWallId, offset }`                                | Moves a door or window to another wall on the same floor.                                           |
+| `addOpening { id, name, wallId, type, typeId, offset, width, height, sill }` | Adds a door or window with a new ID.                                                                |
+| `removeOpening { openingId }`                                                | Removes a door or window.                                                                           |
+
+Each operation may carry `source` (default `measured`) and `note`, the provenance of the values it writes.
+
+A wall move carries the line it belongs to (the collinear walls joined end to end), the ends of the walls that
+meet it, the room sides along it and the corners on it. A point slides along the wall or room side it belongs
+to, so a T-junction stays a T-junction. A door or window keeps its place in the room when its wall grows or
+shrinks at the start. The consequences list what followed and the ceilings and stairs to check.
+
+The result is refused when it would:
+
+- change an exterior wall or the footprint (both are surveyed; doors and windows on exterior walls stay
+  editable), or pull a room side off the exterior wall it lies on;
+- make rooms overlap, fold a room over itself, give it a side shorter than 0.3 m, or pull a room side off its
+  wall;
+- shorten a wall below 0.1 m, turn it round, or detach it from a wall it met;
+- put a door or window past its wall's end or top, over another opening or across a wall that meets its wall;
+  widths are 0.3–4 m, heights 0.3–3 m, sills 0–2.5 m;
+- break a home model rule (catalogue types, names, references).
+
+The checks compare with the saved model, so an imperfection it already had is not reported.
+
 ### AR scan refinement
 
 AR scans use the same endpoints as the manual editor; only `source` differs. The flow:
