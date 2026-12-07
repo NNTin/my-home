@@ -2,6 +2,7 @@ import type { HomeModel } from '@my-home/shared';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
+import { SkIconButton } from '../hud/SkIconButton';
 import { chunkLoaded } from '../published/states';
 import { featureKey, featuresOn, LayoutFields, LayoutFloor } from './LayoutFields';
 import { LayoutPlan } from './LayoutPlan';
@@ -45,13 +46,6 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
     <LayoutDialog close={close}>
       <header className="layout-header">
         <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
-        <div className="layout-actions">
-          {before && <LayoutFloor levels={before.levels} floor={selected} onFloor={setFloor} />}
-          {link && <CameraActions link={link} />}
-          <SkButton disabled={busy} onClick={close}>
-            Back to viewer
-          </SkButton>
-        </div>
       </header>
       <LayoutFeedback error={error} busy={busy} uncertain={uncertain} />
       {before && after && link && (
@@ -76,6 +70,14 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
             overrides={props.overrides}
             link={link}
           />
+          <LayoutHud
+            levels={before.levels}
+            floor={selected}
+            onFloor={setFloor}
+            onReset={link.reset}
+            busy={busy}
+            close={close}
+          />
         </div>
       )}
       <footer className="layout-footer">
@@ -93,6 +95,11 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
         {!baseline && error && (
           <SkButton disabled={busy} onClick={draft.reload}>
             Refresh saved layout
+          </SkButton>
+        )}
+        {!link && (
+          <SkButton disabled={busy} onClick={close}>
+            Back to viewer
           </SkButton>
         )}
       </footer>
@@ -246,12 +253,47 @@ function LayoutDialog({ children, close }: { children: ReactNode; close(): void 
   );
 }
 
-function CameraActions({ link }: { link: ReturnType<typeof sharedLayoutCamera> }) {
+function LayoutHud({
+  levels,
+  floor,
+  onFloor,
+  onReset,
+  busy,
+  close,
+}: {
+  levels: HomeModel['levels'];
+  floor: string;
+  onFloor(id: string): void;
+  onReset(): void;
+  busy: boolean;
+  close(): void;
+}) {
   return (
     <>
-      <SkButton onClick={() => link.raise(0.5)}>Raise camera</SkButton>
-      <SkButton onClick={() => link.raise(-0.5)}>Lower camera</SkButton>
-      <SkButton onClick={link.reset}>Reset view</SkButton>
+      <div className="hud-corner layout-hud-floor">
+        <LayoutFloor levels={levels} floor={floor} onFloor={onFloor} />
+      </div>
+      <div className="hud-corner layout-hud-view" role="toolbar" aria-label="View">
+        <SkIconButton
+          size="compact"
+          appearance="clear"
+          tone="dark"
+          backing
+          icon="reset"
+          label="Reset view"
+          onClick={onReset}
+        />
+        <SkIconButton
+          size="compact"
+          appearance="clear"
+          tone="dark"
+          backing
+          icon="close"
+          label="Back to viewer"
+          disabled={busy}
+          onClick={close}
+        />
+      </div>
     </>
   );
 }

@@ -56,6 +56,10 @@ const staleVersion = (version: number) =>
     currentVersion: version,
     conflicts: ['proposal'],
   });
+const pinnedBase = () =>
+  conflict('This proposal is pinned to an older saved layout. Start a new proposal against it.', {
+    conflicts: ['proposalBase'],
+  });
 const staleBase = () =>
   conflict('The saved layout has changed. Refresh the comparison against the latest layout.', {
     conflicts: ['baseRevision'],
@@ -122,7 +126,7 @@ export function layoutStore(db: Db, retentionDays: number) {
           previous?.input.baseRevision !== undefined &&
           previous.input.baseRevision !== input.baseRevision
         )
-          throw staleBase();
+          throw pinnedBase();
         const { after, affected } = checkedLayout(saved.model, input);
         if (!affected.length) throw refused('invalid', 'The proposal contains no changes');
         const proposal: LayoutProposal = {

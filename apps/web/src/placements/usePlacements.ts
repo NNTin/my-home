@@ -7,6 +7,7 @@ import type { EditorItem } from '../editor/item';
 import { rebasePlacements } from './placementEdits';
 import { PlacementSync, type OpStore, type PlacementsClient, type SyncState } from './sync';
 
+const BUSY = 'Wait for the previous furniture sync, then retry.';
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export function useVisibleAgain(): number {
@@ -112,15 +113,15 @@ export function usePlacements(
     changes: () => proposal,
     discard: () => dispatch({ type: 'refresh', items: sync.savedItems() }),
     receive: (list: Placement[], created?: Record<string, string>) => {
-      const received = sync.refresh(list);
-      if (!received) return;
+      const received = sync.settle(list);
+      if (!received) throw new Error(BUSY);
       const selected = editor.selectedId && created?.[editor.selectedId];
       dispatch({ type: 'refresh', items: received });
       if (selected) dispatch({ type: 'select', id: selected });
     },
     rebase: (list: Placement[]) => {
       const items = rebasePlacements(list, editor.items, proposal);
-      if (!sync.refresh(list)) throw new Error('Wait for the previous furniture sync, then retry.');
+      if (!sync.settle(list)) throw new Error(BUSY);
       dispatch({ type: 'refresh', items });
     },
     dispatch: dispatch as (action: EditorAction) => void,

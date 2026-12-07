@@ -167,8 +167,14 @@ export class PlacementSync {
 
   refresh(placements: Placement[]): EditorItem[] | undefined {
     if (!this.idle) return undefined;
+    return this.settle(placements);
+  }
+
+  settle(placements: Placement[]): EditorItem[] | undefined {
+    if (this.loop.running) return undefined;
     this.setServer(placements);
     this.persist();
+    this.update();
     return [...this.desired.values()];
   }
 

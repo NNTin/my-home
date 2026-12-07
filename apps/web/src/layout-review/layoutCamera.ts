@@ -21,11 +21,6 @@ export function sharedLayoutCamera(initial: LayoutCamera) {
     },
     move,
     reset: () => move(initial),
-    raise(metres: number) {
-      const [x, y, z] = pose.position;
-      const [tx, ty, tz] = pose.target;
-      move({ position: [x, y + metres, z], target: [tx, ty + metres, tz], zoom: pose.zoom });
-    },
   };
 }
 

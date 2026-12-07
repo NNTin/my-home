@@ -215,9 +215,9 @@ export function useLayoutDraft(props: WorkbenchProps) {
         layoutApi.get(homeId, scope.signal),
       ]);
       if (scope.ended) return;
-      props.onAccept(model, items, decided.createdPlacements);
       setBaseline(saved);
       reset();
+      props.onAccept(model, items, decided.createdPlacements);
     });
   }
 

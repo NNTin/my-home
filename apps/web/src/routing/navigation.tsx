@@ -23,8 +23,9 @@ const entryState = (): EntryState => {
 export function navigate(to: string, { replace = false }: { replace?: boolean } = {}): void {
   const target = new URL(to, window.location.href);
   const current = window.location;
-  if (target.href === current.href || !canLeaveEdits()) return;
+  if (target.href === current.href) return;
   const pageChanged = target.pathname !== current.pathname;
+  if (pageChanged && !canLeaveEdits()) return;
   if (replace) window.history.replaceState(window.history.state, '', target);
   else {
     window.history.replaceState({ ...entryState(), scrollY: window.scrollY }, '');

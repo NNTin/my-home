@@ -9,21 +9,18 @@ import type { WorkbenchMode } from '../editMode/editMode';
 
 const LayoutWorkbench = lazy(() => import('../layout-review/LayoutWorkbench'));
 
-export function LayoutEditEntry({
-  active,
-  homeId,
-  floor,
-  placements,
-  overrides,
-  onSaved,
-}: {
-  active: boolean;
+export interface LayoutEditProps {
   homeId: string;
   floor?: string | undefined;
   placements: PlacementsController;
   overrides: OverrideMap;
   onSaved?: ((model: HomeModel) => void) | undefined;
-}) {
+}
+
+export function useLayoutEditEntry(
+  { homeId, floor, placements, overrides, onSaved }: LayoutEditProps,
+  tone: 'dark' | 'light',
+) {
   const [started, setStarted] = useState(false);
   const [mode, setMode] = useState<WorkbenchMode>();
   const [geometryDirty, setGeometryDirty] = useState(false);
@@ -60,26 +57,33 @@ export function LayoutEditEntry({
       );
     });
   }, [dirty]);
-  return (
+  const buttons = (
+    <>
+      <SkButton
+        size="compact"
+        appearance="clear"
+        tone={tone}
+        backing
+        disabled={placements.loading}
+        onClick={() => open('edit')}
+      >
+        Edit layout
+      </SkButton>
+      {dirty && (
+        <SkButton size="compact" variant="primary" onClick={() => open('review')}>
+          Review unsaved changes
+        </SkButton>
+      )}
+    </>
+  );
+  const workbench = (
     <Suspense
       fallback={
-        <div className="layout-edit-entry" role="status">
+        <div className="layout-edit-loading" role="status">
           Opening layout editor…
         </div>
       }
     >
-      {active && (
-        <div className="layout-edit-entry">
-          <SkButton size="compact" disabled={placements.loading} onClick={() => open('edit')}>
-            Edit layout
-          </SkButton>
-          {dirty && (
-            <SkButton size="compact" variant="primary" onClick={() => open('review')}>
-              Review unsaved changes
-            </SkButton>
-          )}
-        </div>
-      )}
       {started && (
         <LayoutWorkbench
           homeId={homeId}
@@ -101,4 +105,5 @@ export function LayoutEditEntry({
       )}
     </Suspense>
   );
+  return { buttons, workbench };
 }

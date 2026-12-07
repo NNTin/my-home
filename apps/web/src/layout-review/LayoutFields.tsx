@@ -265,7 +265,7 @@ export function LayoutFloor({
   onFloor(id: string): void;
 }) {
   return (
-    <SkField label="Floor">
+    <SkField label="Floor" size="compact">
       <select aria-label="Floor" value={floor} onChange={(event) => onFloor(event.target.value)}>
         {levels.map(({ id, name }) => (
           <option key={id} value={id}>

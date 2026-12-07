@@ -186,3 +186,25 @@ it('rolls back geometry and successful placement writes if a later edit conflict
   expect(placements).toHaveLength(2);
   expect(placements).toContainEqual(expect.objectContaining({ id: created.id, rotationY: 1 }));
 });
+
+it('keeps a proposal pinned to its base and says so when the saved layout moved on', async () => {
+  const saved = await seedBaseline();
+  const input = inputFor(saved.revision);
+  expect((await request('PUT', proposalUrl('pinned'), input)).statusCode).toBe(200);
+  expect((await request('PUT', proposalUrl('ahead'), input)).statusCode).toBe(200);
+  const applied = LayoutProposal.parse((await take('ahead', 1)).json());
+  const moved = await request('PUT', proposalUrl('pinned'), {
+    ...input,
+    version: 1,
+    baseRevision: applied.acceptedRevision,
+  });
+  expect(moved.statusCode).toBe(409);
+  expect(moved.json()).toMatchObject({ kind: 'conflict', conflicts: ['proposalBase'] });
+  const further = { ...door, offset: { ...door.offset, value: door.offset.value + 0.1 } };
+  const fresh = await request('PUT', proposalUrl('fresh'), {
+    ...input,
+    baseRevision: applied.acceptedRevision,
+    geometry: { openings: [further] },
+  });
+  expect(fresh.statusCode).toBe(200);
+});

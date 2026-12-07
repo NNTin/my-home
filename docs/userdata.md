@@ -285,14 +285,16 @@ removal restores it. An entry can be undone once: a unique index on `undoes_id` 
 
 ## Layout revisions
 
-In the viewer, Edit mode keeps furniture and geometry changes in a draft. Open **Edit layout** and
+In the viewer, Edit mode keeps furniture and geometry changes in a draft. **Edit layout** sits in
+the edit toolbar at the bottom right, beside **+ Add**. Open it and
 select a room on the floor plan. Drag a square handle to resize the room and move connected walls
 and adjacent room boundaries. Drag a door or window along its wall. Select it and drag either end
 to change its width. The 3D draft updates as you drag. Open **Dimensions and AR import** for exact
 values or to load a proposal from repeated AR walks.
 
-In **Review changes**, both 3D views use the same floor and camera. Drag, pan or zoom in either
-view. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
+In **Review changes**, both 3D views use the same floor and camera. Drag, pan or zoom (mouse
+wheel) in either view. The floor picker sits at the top right of the 3D views, **Reset view** and
+**Back to viewer** at their bottom right. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
 open.
 
 ```mermaid
@@ -311,8 +313,38 @@ In an owner session, `GET /api/homes/:homeId/layout` returns the baseline and re
 version. Send the current proposal version, or zero for a new ID. Use `GET` at that path with
 `?version=` to read exact snapshots of an earlier version. `POST` to the same path with
 `/decision` and the reviewed version to accept or reject. A stale base or version returns a
-conflict. After refreshing the baseline, the user reviews the retained draft again. AR proposals
-require verified alignment before acceptance.
+conflict. After refreshing the baseline, the user reviews the retained draft again. A proposal stays
+pinned to the revision it was created against: once the saved layout has moved on, a new version
+for the same ID returns a `proposalBase` conflict, and the client starts a new proposal ID. AR
+proposals require verified alignment before acceptance.
+
+### AR scan refinement
+
+AR scans use the same endpoints as the manual editor; only `source` differs. The flow:
+
+1. `GET /api/homes/:homeId/layout` returns `{ revision, managed, model }`. Align the walks against
+   that `model` (the walk-geometry tool takes it as `baseModel`).
+2. Measure the geometry from repeated walks and build an `ArGeometryImport` (`packages/shared`,
+   `model/layout.ts`): `homeId`, `levelId`, `modelSha256` (SHA-256 of the home JSON the walks were
+   aligned to), `geometry` and `source`. `pnpm locate:replay --walk-geometry … --proposal` writes it
+   ([Android](android.md#measuring-geometry-from-repeated-walks)).
+3. `PUT /api/homes/:homeId/layout/proposals/:proposalId` with a `LayoutEditInput`:
+   `{ baseRevision, version: 0, levelId, geometry, source: { kind: 'ar', alignment, evidence } }`.
+   `geometry` holds whole `rooms`, `walls` and `openings` with their existing IDs; features left
+   out stay as saved. The API validates the batch against the saved revision (room outlines,
+   referenced walls and levels, openings that fit their host wall) and answers with the
+   `LayoutProposal`: `before`, `after`, `affected` feature IDs and the new `version`. Invalid
+   geometry returns 400 with one issue per feature path, and nothing is stored.
+4. Another scan of the same feature adds evidence: `PUT` the same ID with the current `version`.
+   The `before` snapshot stays the revision the first scan was aligned to.
+5. `POST …/proposals/:proposalId/decision` with `{ action: 'accept', version }` or
+   `{ action: 'reject', version }`. An AR proposal with `alignment: 'uncertain'` is refused (422)
+   until a version with `alignment: 'verified'` is put. The first accepted geometry change of a
+   git-managed home needs `manageLayout: true`.
+
+In the viewer, **Load AR proposal** reads the import file, checks `modelSha256` against the home the
+viewer reads, and opens it as a draft for the same review. Recordings and marker coordinates never
+reach the API.
 
 An owner explicitly confirms app-managed layouts on the first geometry acceptance. The API stores
 the accepted revision in `userdata.layout_heads`, updates the home read by the viewer and Locate,
