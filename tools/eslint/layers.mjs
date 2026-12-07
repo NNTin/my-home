@@ -63,7 +63,13 @@ export const packages = [
   },
   {
     root: 'packages/shared',
-    layers: [['finishes', 'access', 'android'], ['catalog'], ['model'], ['viewer'], ['(root)']],
+    layers: [
+      ['finishes', 'access', 'android'],
+      ['catalog'],
+      ['model'],
+      ['viewer', 'layout'],
+      ['(root)'],
+    ],
     lazy: [],
   },
 ];
@@ -74,6 +80,7 @@ export const sharedEntries = [
   '@my-home/shared/access-status',
   '@my-home/shared/android',
   '@my-home/shared/finish-listing',
+  '@my-home/shared/layout',
   '@my-home/shared/viewer',
 ];
 

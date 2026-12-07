@@ -21,5 +21,3 @@ export * from './subjects';
 export * from './trash';
 export * from './userdata';
 export * from './uses';
-export * from './layout-operations';
-export * from './layout-resolve';

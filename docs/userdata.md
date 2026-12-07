@@ -320,7 +320,7 @@ proposals require verified alignment before acceptance.
 
 ### Layout operations
 
-`packages/shared` (`model/layout-operations.ts`, `layout-resolve.ts`, `layout-invariants.ts`) describes a
+`@my-home/shared/layout` (`packages/shared/src/model/layout-operations.ts`, `layout-resolve.ts`, `layout-invariants.ts`) describes a
 layout change as a list of operations on stable feature IDs, in metres. `resolveLayout(model, operations)`
 applies them in order and returns the edited model, the IDs it changed and the consequences, or the issues that
 refuse it, each naming the operation (its index in the list) and the feature.

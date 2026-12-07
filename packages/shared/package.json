@@ -9,6 +9,7 @@
     "./access-status": "./src/access/status.ts",
     "./android": "./src/android/index.ts",
     "./finish-listing": "./src/finishes/listing.ts",
+    "./layout": "./src/layout/index.ts",
     "./viewer": "./src/viewer/index.ts"
   },
   "scripts": {
