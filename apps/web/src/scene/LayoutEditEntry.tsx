@@ -96,8 +96,8 @@ export function useLayoutEditEntry(
           overrides={overrides}
           onDirty={setGeometryDirty}
           onAccept={(model, items, created) => {
-            placements.receive(items, created);
             if (model) onSaved?.(model);
+            placements.receive(items, created);
           }}
           onRebase={placements.rebase}
           onReject={placements.discard}
