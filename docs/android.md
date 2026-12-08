@@ -462,10 +462,10 @@ Step 8 of the measurement page measures locating in the home before the AR view 
 
 - **The start** is the walk mode of the same tab. Select the floor there before opening Locate.
   The saved position and heading are used for diagnostics and for the older matcher outside the modeled rooms.
-  Every save of the walk also keeps the figure as the locate start
-  (`loadLocateStart` in `walk/walkSession.ts`), which leaving walk mode does not clear, so the
+  Walk mode keeps the figure as the locate start whenever it moves or turns, with the room it
+  stands in (`saveLocateStart` in `walk/walkSession.ts`). Leaving walk mode does not clear it, so the
   measure page can be opened afterwards; it is cleared once a session reaches a first fix, and
-  is too old after two hours. The page shows whether a start is ready and how old it is, and a
+  is too old after two hours. The page shows the start's room and how old it is, and a
   session that fails or finds no first fix is shown in a headline above the report.
 - **The session** requires `local-floor` and `depth-sensing` with CPU-optimised usage, which on
   Android is ARCore's depth; a phone without it is reported as not available, with no fallback.
