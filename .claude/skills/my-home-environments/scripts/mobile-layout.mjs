@@ -1,0 +1,218 @@
+import { answeredInfrastructure } from './infrastructure.mjs';
+import { SCENE } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import { saved } from './waits.mjs';
+
+const REVISION = 'mobile-smoke-layout';
+
+function createPlacement(homeId, index, body) {
+  const at = new Date().toISOString();
+  return {
+    id: `mobile-smoke-${index}`,
+    homeId,
+    name: body.name ?? `Mobile smoke · ${index}`,
+    typeId: body.typeId,
+    levelId: body.levelId,
+    roomId: null,
+    position: body.position,
+    rotationY: body.rotationY ?? 0,
+    mounting: body.mounting ?? 'floor',
+    elevation: body.elevation ?? 0,
+    params: body.params ?? {},
+    version: 1,
+    createdAt: at,
+    updatedAt: at,
+    removedAt: null,
+    purgeAt: null,
+  };
+}
+
+function applyEdits(homeId, previous, edits) {
+  const placements = new Map(previous);
+  const created = [];
+  for (const edit of edits) {
+    if (edit.kind === 'create') {
+      const row = createPlacement(homeId, placements.size + 1, edit.body);
+      placements.set(row.id, row);
+      created.push([edit.id, row.id]);
+      continue;
+    }
+    const current = placements.get(edit.id);
+    const updatedAt = new Date().toISOString();
+    const patch =
+      edit.kind === 'update' ? edit.body : { version: edit.version, removedAt: updatedAt };
+    const { version, ...changes } = patch;
+    if (!current || current.removedAt || current.version !== version) return;
+    placements.set(edit.id, { ...current, ...changes, version: version + 1, updatedAt });
+  }
+  return { placements, created: Object.fromEntries(created) };
+}
+
+function layoutResponse(proposals, model, method, id, action, input) {
+  if (!id && method === 'GET') return { revision: REVISION, managed: false, model };
+  const existing = proposals.get(id);
+  if (id && !action && method === 'PUT' && Array.isArray(input?.operations)) {
+    if (input.baseRevision !== REVISION || input.version !== (existing?.version ?? 0)) return;
+    const edits = input.placements ?? [];
+    if (!edits.length && !input.operations.length) return;
+    const proposal = {
+      id,
+      version: input.version + 1,
+      baseRevision: REVISION,
+      source: input.source,
+      status: 'pending',
+      before: model,
+      after: model,
+      affected: edits.map((edit) => edit.id),
+      operations: input.operations,
+      consequences: [],
+    };
+    proposals.set(id, { version: proposal.version, proposal, edits });
+    return proposal;
+  }
+}
+
+export async function interceptMobileLayout(context, { host, token, blocked }) {
+  const proposals = new Map();
+  const operations = [];
+  let model;
+  let placements = new Map();
+  let accepted = 0;
+  const decide = (id, input) => {
+    const pending = proposals.get(id);
+    if (
+      !pending ||
+      pending.proposal.status !== 'pending' ||
+      pending.version !== input?.version ||
+      input.action !== 'accept'
+    )
+      return;
+    const result = applyEdits(model.id, placements, pending.edits);
+    if (!result) return;
+    placements = result.placements;
+    accepted++;
+    operations.push(...pending.proposal.operations);
+    pending.proposal = {
+      ...pending.proposal,
+      status: 'accepted',
+      acceptedRevision: REVISION,
+      createdPlacements: result.created,
+    };
+    return pending.proposal;
+  };
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.host !== host) return route.continue();
+    if (answeredInfrastructure(route, host)) return;
+    const method = request.method();
+    const headers = { ...request.headers(), authorization: `Bearer ${token}` };
+    const json = (body, status = 200) =>
+      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    const layout = /^(\/api\/homes\/[^/]+)\/layout(?:\/proposals\/([^/]+)(\/decision)?)?$/.exec(
+      url.pathname,
+    );
+    if (layout && !model && method === 'GET' && !layout[2]) {
+      const response = await route.fetch({ url: new URL(layout[1], url).href, headers });
+      if (!response.ok()) return route.fulfill({ response });
+      model = await response.json();
+    }
+    if (layout && model) {
+      const [, , id, action] = layout;
+      const input = request.postDataJSON();
+      const proposal = layoutResponse(proposals, model, method, id, action, input);
+      if (proposal) return json(proposal);
+      if (action && method === 'POST') {
+        const decided = decide(id, input);
+        if (decided) return json(decided);
+      }
+    }
+    if (method === 'GET' && /^\/api\/homes\/[^/]+\/placements$/.test(url.pathname)) {
+      const response = await route.fetch({ headers });
+      if (!response.ok()) return route.fulfill({ response });
+      const { items } = await response.json();
+      return json({
+        items: [...items, ...placements.values()].filter((row) => row.removedAt === null),
+      });
+    }
+    if (method === 'GET' || method === 'HEAD') return route.continue({ headers });
+    blocked.push(`${method} ${url.pathname}`);
+    return route.abort();
+  });
+  return {
+    active: () => [...placements.values()].filter((row) => row.removedAt === null),
+    decisions: () => accepted,
+    operations: () => [...operations],
+  };
+}
+
+export async function acceptPlacementDraft(page, inspect) {
+  await page
+    .getByRole('button', { name: 'Review unsaved changes' })
+    .tap({ timeout: TIMEOUT.REACTS });
+  const review = page.getByRole('dialog', { name: 'Review layout changes' });
+  await review.waitFor({ timeout: TIMEOUT.APPEARS });
+  if (inspect) await inspect(review);
+  await review.getByRole('button', { name: 'Accept changes' }).tap({ timeout: TIMEOUT.ANSWER });
+  await review.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
+  await saved(page);
+}
+
+export async function comparisonPanes(review) {
+  const after = review.getByRole('region', { name: 'After' });
+  const before = review.getByRole('region', { name: 'Before' });
+  await after.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
+  const width = await review.evaluate((dialog) => dialog.getBoundingClientRect().width);
+  const afterBox = await after.boundingBox();
+  const afterAlone = (await before.count()) === 0;
+  await review.getByRole('radio', { name: 'Before' }).tap({ timeout: TIMEOUT.REACTS });
+  await before.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
+  const beforeAlone = (await after.count()) === 0;
+  await review.getByRole('radio', { name: 'After' }).tap({ timeout: TIMEOUT.REACTS });
+  const full = Boolean(afterBox && afterBox.width >= width * 0.9);
+  return { ok: afterAlone && beforeAlone && full, afterAlone, beforeAlone, full };
+}
+
+const noSideways = (page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+export async function phoneLayoutEdit(page, check, operations) {
+  const tap = (locator) => locator.tap({ timeout: TIMEOUT.REACTS });
+  await tap(page.getByRole('button', { name: 'Edit layout' }));
+  const editor = page.getByRole('dialog', { name: 'Edit layout' });
+  await editor.waitFor({ timeout: TIMEOUT.APPEARS });
+  const plan = editor.getByLabel('Floor plan editing surface');
+  await plan.waitFor({ timeout: TIMEOUT.APPEARS });
+  await tap(editor.getByRole('radio', { name: '3D' }));
+  const draft = editor.getByRole('region', { name: 'Draft' });
+  await draft.waitFor({ timeout: TIMEOUT.REACTS });
+  check('a phone shows the plan or the 3D draft, one at a time', (await plan.count()) === 0);
+  await tap(editor.getByRole('radio', { name: 'Plan' }));
+  await tap(editor.getByText('Dimensions and AR import'));
+  const feature = editor.getByLabel('Feature');
+  const opening = await feature
+    .locator('option')
+    .evaluateAll((options) => options.map((o) => o.value).find((v) => v.startsWith('openings:')));
+  await feature.selectOption(opening);
+  await tap(editor.getByRole('button', { name: 'Offset from wall start: 1 cm more' }));
+  await tap(editor.getByRole('button', { name: 'Review changes' }));
+  const review = page.getByRole('dialog', { name: 'Review layout changes' });
+  await review.getByRole('region', { name: 'After' }).waitFor({ timeout: TIMEOUT.ANSWER });
+  await tap(review.getByRole('radio', { name: 'Before' }));
+  await review.getByRole('region', { name: 'Before' }).waitFor({ timeout: TIMEOUT.REACTS });
+  check('review shows Before and After one at a time on a phone', await noSideways(page));
+  const manage = 'Save layout revisions in the app for this home';
+  await tap(review.getByText(manage));
+  check(
+    'tapping its label ticks the save-revisions box',
+    await review.getByRole('checkbox', { name: manage }).isChecked(),
+  );
+  await tap(review.getByRole('button', { name: 'Accept changes' }));
+  await review.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
+  const accepted = operations().at(-1);
+  check(
+    'a door offset edited on a phone is accepted as one operation',
+    accepted?.kind === 'setOpening' && accepted.offset !== undefined,
+    JSON.stringify(accepted),
+  );
+}

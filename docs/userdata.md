@@ -283,6 +283,126 @@ removal restores it. An entry can be undone once: a unique index on `undoes_id` 
   ceiling piece is outside every room;
 - the effective values do not fit (sashes for the hole, a footprint for its room, a piece under its ceiling).
 
+## Layout revisions
+
+In the viewer, Edit mode keeps furniture and geometry changes in a draft. **Edit layout** sits in
+the edit toolbar at the bottom right, beside **+ Add**. The layout draft is a list of
+[layout operations](#layout-operations): each drag or typed value adds one (repeated edits of the same
+thing merge), the 3D draft shows them as they would be saved, and **Undo last layout change** removes
+the last one. Select a room on the floor plan and drag a square handle to move that side; the wall
+behind it, the rooms on its other face and the walls that meet it follow. A side on an exterior wall
+does not move. Drag a door or window along its wall, or either end of a selected one to change its
+width. A drag stops where the change would be refused (see the limits below) and the line above the
+plan says why. Open **Dimensions and AR import** for exact values: a room's sides move in 5 cm steps,
+an interior wall takes a thickness, a door or window its offset, width, height, sill and host wall; a
+value that would be refused is not applied and its reason shows under the field. The same section loads
+a proposal from repeated AR walks.
+
+In **Review changes**, both 3D views use the same floor and camera, and a list says what else the
+change moves and which ceilings, stairs and furniture to check. Drag, pan or zoom (mouse
+wheel) in either view. The floor picker sits at the top right of the 3D views, **Reset view** and
+**Back to viewer** at their bottom right. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
+open.
+
+```mermaid
+flowchart LR
+  Manual["Viewer draft"] --> Validate["Validate against the saved revision"]
+  AR["AR proposal"] --> Validate
+  Validate --> Pending["Pending proposal version"]
+  Pending --> Review["Before and After in 3D"]
+  Review -->|Accept| Saved["Publish the reviewed batch"]
+  Review -->|Reject| Discard["Discard the draft"]
+  Review -->|Continue editing| Manual
+```
+
+The routes and their shapes are in `apps/api/openapi.json` (OpenAPI 3.1, generated; see the README). In an owner
+session, `GET /api/homes/:homeId/layout` returns the baseline and revision.
+`PUT /api/homes/:homeId/layout/proposals/:proposalId` takes a `LayoutEditInput`
+(`@my-home/shared/layout`): `{ baseRevision, version, operations, placements?, source, levelId? }`.
+The server resolves the [layout operations](#layout-operations) against the saved revision, checks the
+result and creates a pending version: the `LayoutProposal` with `before`, `after`, `affected`, the
+`operations` and their `consequences` (what followed, and the ceilings, stairs and furniture to check).
+An invalid batch returns 400 with one issue per feature, its message starting with the operation
+(`Operation 2: …`), and nothing is stored. Send the current proposal version, or zero for a new ID. Use
+`GET` at that path with `?version=` to read exact snapshots of an earlier version. `POST` to the same path
+with `/decision` and the reviewed version to accept or reject. A stale base or version returns a conflict.
+After refreshing the baseline, the user reviews the retained draft again. A proposal stays pinned to the
+revision it was created against: once the saved layout has moved on, a new version for the same ID returns
+a `proposalBase` conflict, and the client starts a new proposal ID. AR proposals require verified alignment
+before acceptance. A proposal stored before operations existed (whole features instead of operations) reads
+as rejected.
+
+### Layout operations
+
+`@my-home/shared/layout` (`packages/shared/src/model/layout-operations.ts`, `layout-resolve.ts`, `layout-invariants.ts`) describes a
+layout change as a list of operations on stable feature IDs, in metres. `resolveLayout(model, operations)`
+applies them in order and returns the edited model, the IDs it changed and the consequences, or the issues that
+refuse it, each naming the operation (its index in the list) and the feature.
+
+| Operation                                                                            | Effect                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `moveWall { wallId, by }`                                                            | Moves an interior wall along its normal `(−dz, dx)`, where `(dx, dz)` is its start→end direction.                                                                                                                        |
+| `setWallThickness { wallId, thickness }`                                             | Sets the thickness of an interior wall, 0.05–0.6 m, around its centre line.                                                                                                                                              |
+| `moveRoomEdge { roomId, wallId, by }`                                                | Moves the wall on that side of the room; a positive `by` makes the room larger.                                                                                                                                          |
+| `setOpening { openingId, offset?, width?, height?, sill?, anchor? }`                 | Slides or resizes a door or window. A new width keeps its `start` (the default), `centre` or `end`.                                                                                                                      |
+| `moveOpening { openingId, toWallId, offset }`                                        | Moves a door or window to another wall on the same floor.                                                                                                                                                                |
+| `addOpening { id, name, wallId, type, typeId, offset, width, height, sill }`         | Adds a door or window with a new ID.                                                                                                                                                                                     |
+| `removeOpening { openingId }`                                                        | Removes a door or window.                                                                                                                                                                                                |
+| `splitRoom { roomId, from, to, newRoomId, newRoomName, wallId, thickness, height? }` | Divides a room with a new interior wall from `from` to `to`, two points on its sides; the larger part keeps the room's ID, the other gets `newRoomId`. The wall height defaults to that of the wall the split starts on. |
+| `mergeRooms { roomIds: [a, b] }`                                                     | Joins two rooms that share a whole side into `a`; the interior walls along that side go, with their doors and windows (exterior walls cannot).                                                                           |
+
+Each operation may carry `source` (default `measured`) and `note`, the provenance of the values it writes.
+
+A wall move carries the line it belongs to (the collinear walls joined end to end), the ends of the walls that
+meet it, the room sides along it and the corners on it. A point slides along the wall or room side it belongs
+to, so a T-junction stays a T-junction. A door or window keeps its place in the room when its wall grows or
+shrinks at the start. The consequences list what followed and the ceilings and stairs to check.
+
+The result is refused when it would:
+
+- change an exterior wall or the footprint (both are surveyed; doors and windows on exterior walls stay
+  editable), or pull a room side off the exterior wall it lies on;
+- make rooms overlap, fold a room over itself, give it a side shorter than 0.3 m, or pull a room side off its
+  wall;
+- shorten a wall below 0.1 m, turn it round, or detach it from a wall it met;
+- put a door or window past its wall's end or top, over another opening or across a wall that meets its wall;
+  widths are 0.3–4 m, heights 0.3–3 m, sills 0–2.5 m;
+- break a home model rule (catalogue types, names, references).
+
+The checks compare with the saved model, so an imperfection it already had is not reported.
+
+### AR scan refinement
+
+AR scans use the same endpoints as the manual editor; only `source` differs. The flow:
+
+1. `GET /api/homes/:homeId/layout` returns `{ revision, managed, model }`. Align the walks against
+   that `model` (the walk-geometry tool takes it as `baseModel`).
+2. Measure the geometry from repeated walks. `pnpm locate:replay --walk-geometry … --proposal` writes an
+   `ArLayoutImport` (`@my-home/shared/layout`): `homeId`, `levelId`, `modelSha256` (SHA-256 of the home JSON
+   the walks were aligned to), the `operations`, `source` and `leftOut` (what the evidence did not support,
+   and why; [Android](android.md#measuring-geometry-from-repeated-walks)).
+3. `PUT /api/homes/:homeId/layout/proposals/:proposalId` with a `LayoutEditInput`:
+   `{ baseRevision, version: 0, levelId, operations, source: { kind: 'ar', alignment, evidence } }`, for
+   example `[{ kind: 'setOpening', openingId, offset: 1.42, width: 0.88, note: 'two walks' }]` for a door
+   measured from both jambs, or `[{ kind: 'moveWall', wallId, by: 0.04 }]` for a measured wall face. The API
+   resolves and checks the operations against the saved revision and answers with the `LayoutProposal`.
+4. Another scan of the same feature adds evidence: `PUT` the same ID with the current `version`.
+   The `before` snapshot stays the revision the first scan was aligned to.
+5. `POST …/proposals/:proposalId/decision` with `{ action: 'accept', version }` or
+   `{ action: 'reject', version }`. An AR proposal with `alignment: 'uncertain'` is refused (422)
+   until a version with `alignment: 'verified'` is put. The first accepted geometry change of a
+   git-managed home needs `manageLayout: true`.
+
+In the viewer, **Load AR proposal** reads the import file, checks `modelSha256` against the home the
+viewer reads, and opens its operations as the draft for the same review. Recordings and marker coordinates never
+reach the API.
+
+An owner explicitly confirms app-managed layouts on the first geometry acceptance. The API stores
+the accepted revision in `userdata.layout_heads`, updates the home read by the viewer and Locate,
+and applies any accompanying furniture edits in the same transaction. An acceptance that changes
+only furniture leaves the home in its existing storage mode. For Git-managed homes the next
+deployment can still replace placements from git. See [Deployment](deployment.md#homes-come-from-git).
+
 ## Home settings
 
 Per-home settings stored on top of the home model from git, which every deploy replaces: today only the

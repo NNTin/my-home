@@ -6,6 +6,7 @@ import { SignedOutNotice } from './overlay/SignedOut';
 import { beginLoading, stopLoading, loadingProgress } from './loading/loading';
 import { href, keptQuery, Link, useDocumentTitle, useRoute } from './routing';
 import { androidMeasureRequested } from './routing/androidMeasureRequested';
+import { canLeaveEdits } from './routing/navigationGuard';
 import { Viewer } from './Viewer';
 import { saveWalkSession } from './walk/walkSession';
 
@@ -74,6 +75,7 @@ function HomeViewer() {
   }, [homeId]);
 
   const selectHome = (id: string) => {
+    if (!canLeaveEdits()) return;
     const url = new URL(window.location.href);
     url.searchParams.set('home', id);
     window.history.replaceState(null, '', url);
@@ -88,6 +90,9 @@ function HomeViewer() {
           model={state.model}
           homes={state.homes}
           onSelectHome={selectHome}
+          onLayoutSaved={(model) =>
+            setState((current) => (current.status === 'ready' ? { ...current, model } : current))
+          }
         />
       ) : state.status === 'loading' ? null : (
         <section className="overlay" aria-label="Status">

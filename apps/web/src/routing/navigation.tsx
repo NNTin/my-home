@@ -1,4 +1,5 @@
 import { createScope } from '../scope/scope';
+import { canLeaveEdits } from './navigationGuard';
 import {
   useLayoutEffect,
   useMemo,
@@ -24,6 +25,7 @@ export function navigate(to: string, { replace = false }: { replace?: boolean } 
   const current = window.location;
   if (target.href === current.href) return;
   const pageChanged = target.pathname !== current.pathname;
+  if (pageChanged && !canLeaveEdits()) return;
   if (replace) window.history.replaceState(window.history.state, '', target);
   else {
     window.history.replaceState({ ...entryState(), scrollY: window.scrollY }, '');

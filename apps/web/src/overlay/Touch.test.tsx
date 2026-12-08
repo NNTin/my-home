@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
-import { toolbarInView, toolbarPosition } from '../scene/FurnitureLayer';
+import { HUD_ROW_HEIGHT, toolbarInView, toolbarPosition } from '../scene/FurnitureLayer';
 import { markerScale, markerTapRadius } from '../scene/PhotoMarkers';
 import type { SceneProps } from '../scene/Scene';
 import { fakeApi } from '../test/fakeApi';
@@ -189,7 +189,11 @@ describe('toolbarPosition', () => {
     expect(toolbarPosition([10, 300], view)[0]).toBe(164);
     expect(toolbarPosition([385, 300], view)[0]).toBe(226);
     expect(toolbarPosition([195, 20], view)[1]).toBe(28);
-    expect(toolbarPosition([195, 900], view)[1]).toBe(572);
+    expect(toolbarPosition([195, 900], view)[1]).toBe(512);
+  });
+  it('keeps clear of the row of controls at the bottom of the view (Edit, Views, Tools)', () => {
+    const [, y] = toolbarPosition([340, 590], view);
+    expect(y + 24).toBeLessThanOrEqual(view.height - HUD_ROW_HEIGHT);
   });
   it('is centred in a view narrower than itself', () => {
     expect(toolbarPosition([10, 300], { width: 300, height: 600 })[0]).toBe(150);
@@ -261,16 +265,12 @@ describe('the foot of the 3D view on a phone', () => {
     expect(screen.queryByRole('button', { name: 'Views' })).not.toBeInTheDocument();
   });
 
-  it('says that an edit is being saved while the sheet is closed', async () => {
+  it('shows that edits are unsaved while the sheet is closed', async () => {
     await openWithBed('portrait');
     expect(screen.queryByRole('status', { name: 'Status' })).not.toBeInTheDocument();
     act(() => lastScene!.handlers.onSelect('bed-1'));
     act(() => lastScene!.toolbar!.onRotate(1));
-    expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent('Saving…');
-    await vi.waitFor(
-      () => expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent('Saved'),
-      { timeout: 3000 },
-    );
+    expect(screen.getByRole('status', { name: 'Status' })).toHaveTextContent('Unsaved changes');
   });
 });
 

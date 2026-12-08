@@ -15,6 +15,7 @@
     "colour-wheel": { "maxGzipBytes": 8000, "required": true },
     "sakuga-colour-wheel": { "maxGzipBytes": 3000, "required": true },
     "panels": { "maxGzipBytes": 10000, "required": true },
+    "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "android-measure": { "maxGzipBytes": 20000, "required": true },
     "android-locate": { "maxGzipBytes": 30000, "required": true },
     "android-hands": {

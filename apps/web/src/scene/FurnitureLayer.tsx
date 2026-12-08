@@ -52,6 +52,7 @@ const TOUCH_RING_WIDTH = 0.34;
 const TOOLBAR_HALF_WIDTH = 160;
 const TOOLBAR_HEIGHT = 48;
 const TOOLBAR_LIFT = 44;
+export const HUD_ROW_HEIGHT = 64;
 
 export function toolbarPosition(
   anchor: [number, number],
@@ -61,7 +62,11 @@ export function toolbarPosition(
     max < min ? (min + max) / 2 : Math.max(min, Math.min(max, value));
   return [
     clamp(anchor[0], TOOLBAR_HALF_WIDTH + 4, size.width - TOOLBAR_HALF_WIDTH - 4),
-    clamp(anchor[1] - TOOLBAR_LIFT, TOOLBAR_HEIGHT / 2 + 4, size.height - TOOLBAR_HEIGHT / 2 - 4),
+    clamp(
+      anchor[1] - TOOLBAR_LIFT,
+      TOOLBAR_HEIGHT / 2 + 4,
+      size.height - HUD_ROW_HEIGHT - TOOLBAR_HEIGHT / 2,
+    ),
   ];
 }
 

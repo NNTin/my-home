@@ -157,7 +157,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   3D view is clear of the top bar and the sheet, the first-run hints are dismissed, a tap opens and closes each
   panel, a fresh visit is in **view mode** (a drag moves nothing) until **Edit** is pressed, the level switcher cuts the building away, a furniture item is placed and then dragged, rotated,
   long-pressed, duplicated and deleted with real touch events, walk mode is entered and left, and held across
-  the sheet is at the side. It also counts WebGL draw calls (nothing is drawn while nothing moves, a finger
+  the sheet is at the side. Furniture edits stay in a draft until accepted from the side-by-side 3D review.
+  It also counts WebGL draw calls (nothing is drawn while nothing moves, a finger
   or "Reset view" draws again), checks the canvas' pixel ratio (at most 1.5), that every control has a name,
   and that the web app manifest and its icons are served, and that there is no layout manager. The View panel's
   **Quality** control has its three named values and remembers the chosen one. Then the frame loop
@@ -191,9 +192,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
   manifest; shown again without the token, it says it is signed out, the browser finds no manifest, and it asks
   nothing but `/api/whoami` (no polling, no refetch); shown again with the token, the notice goes and the
   manifest is back. A redirect to the sign-on that the browser blocks (CORS, `net::ERR_FAILED`) is a console error
-  and fails the part. Read-only: every
-  placement write is **answered inside the browser** (as the api would, merged into the placement reads), every
-  other write is refused there.
+  and fails the part. The smoke answers layout proposals and decisions inside the browser and merges accepted
+  placements into subsequent reads. It refuses other writes.
 - `catalog-smoke.sh <staging|preview> [--out file.png] [--home ID]`: the catalogue pages (`docs/catalog.md`) at 1440x900 and
   at 390x844 with touch. The control-panel or top-bar entry opens `/catalog`; both kinds are shown, every card
   has its number of uses, the finishes are listed (each textured one with a CC0 source), thumbnails are rendered

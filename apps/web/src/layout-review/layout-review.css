@@ -1,0 +1,244 @@
+.layout-workbench {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  z-index: 90;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  padding: clamp(0.7rem, 2vw, 1.6rem);
+  gap: 0.6rem;
+}
+
+.layout-header,
+.layout-footer,
+.layout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.layout-header,
+.layout-footer {
+  justify-content: space-between;
+}
+
+.layout-header h2,
+.layout-scene h3 {
+  margin: 0;
+}
+
+.layout-feedback {
+  margin: 0;
+  white-space: pre-line;
+  max-height: 5rem;
+  overflow: auto;
+}
+
+.layout-workspace {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  grid-row: 3;
+  gap: 0.65rem;
+}
+
+.layout-comparison {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.layout-editor {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+.layout-plan-pane,
+.layout-plan {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  gap: 0.4rem;
+}
+
+.layout-plan-pane {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.layout-plan {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.layout-plan-help {
+  margin: 0;
+  min-block-size: 2.8em;
+  font-size: 0.85rem;
+}
+
+.layout-plan-surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+  border: var(--hud-rule);
+}
+
+.layout-plan-surface:active {
+  cursor: grabbing;
+}
+
+.layout-scene {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  border: var(--hud-rule);
+  overflow: hidden;
+}
+
+.layout-scene h3 {
+  padding: 0.55rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.layout-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.layout-sidebar {
+  overflow: auto;
+  max-height: 12rem;
+}
+
+.layout-sidebar summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+
+.layout-form,
+.layout-field-list,
+.layout-scan-file {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.layout-scan-file {
+  margin-block-start: 1rem;
+}
+
+.layout-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.layout-footer {
+  grid-row: 4;
+}
+
+.layout-hud-floor {
+  top: 0.5rem;
+  right: 0.75rem;
+}
+
+.layout-hud-floor select {
+  background: var(--sk-card);
+}
+
+.layout-hud-view {
+  right: 0.75rem;
+  bottom: 0.75rem;
+  gap: 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .layout-editor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.layout-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.layout-field-error {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+}
+
+.layout-consequences {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  max-height: 6rem;
+  overflow: auto;
+  font-size: 0.85rem;
+}
+
+.layout-stepper {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.layout-stepper > sakuga-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.layout-workbench.phone {
+  padding: 0.5rem;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.layout-workbench.phone .layout-workspace {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.layout-workbench.phone .layout-plan-pane {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.layout-workbench.phone .layout-sidebar {
+  max-height: 40vh;
+}
+
+.layout-workbench.phone .layout-footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--sk-card);
+  padding-block: 0.4rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+}
+
+.layout-workbench.phone .layout-footer sakuga-button,
+.layout-workbench.phone .layout-side sakuga-button,
+.layout-workbench.phone .layout-stepper sakuga-button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.layout-workbench.phone .layout-footer .layout-actions > sakuga-button {
+  flex: 1 1 auto;
+}
+
+.layout-phone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

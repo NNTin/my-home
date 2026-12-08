@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { openingSegment, roomEdges } from '../layout-review/dragGeometry';
+import { middle, planProjection, roomHandle } from '../layout-review/layoutPlan';
 import type { SceneProps } from '../scene/Scene';
 import { fakeApi } from '../test/fakeApi';
-import { testPlacement } from '../test/fixtures';
+import { mockHome, testPlacement } from '../test/fixtures';
 import { stubScreen } from '../test/screen';
 import { isEditMode } from './editMode';
 
@@ -13,6 +15,25 @@ vi.mock('../scene/Scene', () => ({
     lastScene = props;
     return <div data-testid="scene" />;
   },
+}));
+
+vi.mock('../layout-review/LayoutScene', () => ({
+  LayoutScene: ({
+    label,
+    model,
+  }: Parameters<typeof import('../layout-review/LayoutScene').LayoutScene>[0]) => (
+    <section
+      aria-label={label}
+      data-hall-wall={
+        model.walls.find(({ id }) => id === 'souterrain-wall-hall-west')?.start.x.value
+      }
+      data-bedroom-window={
+        model.openings.find(({ id }) => id === 'souterrain-bedroom-window')?.width.value
+      }
+    >
+      {model.openings[0]?.offset.value}
+    </section>
+  ),
 }));
 
 const furniture = () => lastScene?.furniture ?? [];
@@ -123,11 +144,20 @@ describe('edit mode on a desktop', () => {
 
     drag([-2, -2]);
     expect(furniture()[0]!.position[0]).toBeCloseTo(-2, 0);
-    await vi.waitFor(() => expect(writes(api).length).toBeGreaterThan(0), { timeout: 3000 });
+    expect(writes(api)).toEqual([]);
     act(() => lastScene!.handlers.onSelect('bed-1'));
     key('r');
     expect(furniture()[0]!.rotationY).not.toBe(bed.rotationY);
 
+    fireEvent.click(toggle());
+    expect(isEditMode()).toBe(true);
+    await screen.findByRole('region', { name: 'Before' });
+    expect(screen.getByRole('region', { name: 'After' })).toBeVisible();
+    const reject = screen.getByRole('button', { name: 'Reject changes' });
+    await vi.waitFor(() => expect(reject).toBeEnabled());
+    fireEvent.click(reject);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(furniture()[0]?.rotationY).toBe(bed.rotationY);
     fireEvent.click(toggle());
     expect(isEditMode()).toBe(false);
     expect(badge()).not.toBeInTheDocument();
@@ -139,6 +169,98 @@ describe('edit mode on a desktop', () => {
     expect(furniture()[0]!.position).toEqual(after.position);
     expect(furniture()[0]!.rotationY).toBe(after.rotationY);
     expect(screen.queryByRole('button', { name: 'Add furniture' })).not.toBeInTheDocument();
+  });
+
+  it('compares a geometry draft with the saved model, then explicitly accepts it', async () => {
+    const api = await open();
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    const first = mockHome.openings[0];
+    if (!first) throw new Error('Expected a test opening');
+    fireEvent.change(await screen.findByLabelText('Feature'), {
+      target: { value: `openings:${first.id}` },
+    });
+    const offset = screen.getByLabelText('Offset from wall start (m)');
+    fireEvent.input(offset, { target: { value: '1.7' } });
+    expect(screen.getByRole('region', { name: 'Draft' })).toHaveTextContent('1.7');
+    expect(writes(api)).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    expect(screen.getByRole('region', { name: 'Before' })).toHaveTextContent(
+      String(first.offset.value),
+    );
+    expect(screen.getByRole('region', { name: 'After' })).toHaveTextContent('1.7');
+    const saveToApp = screen.getByRole('checkbox', {
+      name: 'Save layout revisions in the app for this home',
+    });
+    expect(screen.getByRole('button', { name: 'Accept changes' })).toBeDisabled();
+    await vi.waitFor(() => expect(saveToApp).toBeEnabled());
+    fireEvent.click(saveToApp);
+    const accept = screen.getByRole('button', { name: 'Accept changes' });
+    await vi.waitFor(() => expect(accept).toBeEnabled());
+    fireEvent.click(accept);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.calls('POST', /decision$/)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    expect(await screen.findByRole('region', { name: 'Draft' })).toHaveTextContent('1.7');
+  });
+
+  it('drags a shared room boundary, a door and a window directly in the draft plan', async () => {
+    const api = await open();
+    const width = 580;
+    const height = 460;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, width, height),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    const floor = 'souterrain';
+    fireEvent.change(await screen.findByLabelText('Floor'), { target: { value: floor } });
+    const canvas = screen.getByLabelText('Floor plan editing surface');
+    const { project } = planProjection(mockHome, floor, width, height);
+    function pointer(point: [number, number]) {
+      const [clientX, clientY] = project(point);
+      return { button: 0, pointerId: 1, clientX, clientY };
+    }
+    function dragPlan(from: [number, number], by: number) {
+      const to = pointer([from[0] + by, from[1]]);
+      fireEvent.pointerDown(canvas, pointer(from));
+      fireEvent.pointerMove(canvas, to);
+      fireEvent.pointerUp(canvas, to);
+    }
+    const living = mockHome.rooms.find(({ id }) => id === 'souterrain-living-room');
+    const door = mockHome.openings.find(({ id }) => id === 'souterrain-patio-door');
+    const window = mockHome.openings.find(({ id }) => id === 'souterrain-bedroom-window');
+    const roomEdge =
+      living && roomEdges(living).find(({ start, end }) => start[0] === -0.5 && end[0] === -0.5);
+    const doorWall = mockHome.walls.find(({ id }) => id === door?.wallId);
+    const windowWall = mockHome.walls.find(({ id }) => id === window?.wallId);
+    if (!roomEdge || !door || !window || !doorWall || !windowWall)
+      throw new Error('Expected the test geometry');
+
+    const selectRoom = pointer([-3, -2]);
+    fireEvent.pointerDown(canvas, selectRoom);
+    fireEvent.pointerUp(canvas, selectRoom);
+    dragPlan(roomHandle(roomEdge), 0.3);
+    const draft = screen.getByRole('region', { name: 'Draft' });
+    await vi.waitFor(() => expect(draft).toHaveAttribute('data-hall-wall', '-0.2'));
+
+    dragPlan(middle(openingSegment(doorWall, door)), 0.2);
+    await vi.waitFor(() => expect(draft).toHaveTextContent('1.85'));
+    const mark = openingSegment(windowWall, window);
+    const selectWindow = pointer(middle(mark));
+    fireEvent.pointerDown(canvas, selectWindow);
+    fireEvent.pointerUp(canvas, selectWindow);
+    dragPlan(mark.end, 0.3);
+    await vi.waitFor(() => expect(draft).toHaveAttribute('data-bedroom-window', '1.8'));
+    expect(writes(api)).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    expect(screen.getByRole('region', { name: 'Before' })).toHaveAttribute(
+      'data-hall-wall',
+      '-0.5',
+    );
+    expect(screen.getByRole('region', { name: 'After' })).toHaveAttribute('data-hall-wall', '-0.2');
   });
 
   it('puts an item back when edit mode ends in the middle of a drag', async () => {
@@ -154,11 +276,39 @@ describe('edit mode on a desktop', () => {
 });
 
 describe('edit mode on a phone', () => {
+  it('edits the layout one view at a time, with steppers, and reviews before and after in turn', async () => {
+    await open('portrait');
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    await screen.findByLabelText('Floor plan editing surface');
+    expect(screen.queryByRole('region', { name: 'Draft' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: '3D' }));
+    expect(screen.getByRole('region', { name: 'Draft' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Floor plan editing surface')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Plan' }));
+    const first = mockHome.openings[0];
+    if (!first) throw new Error('Expected a test opening');
+    fireEvent.change(screen.getByLabelText('Feature'), {
+      target: { value: `openings:${first.id}` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Offset from wall start: 1 cm more' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    const moved = String(Math.round((first.offset.value + 0.01) * 1000) / 1000);
+    expect(await screen.findByRole('region', { name: 'After' })).toHaveTextContent(moved);
+    expect(screen.queryByRole('region', { name: 'Before' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Before' }));
+    expect(screen.getByRole('region', { name: 'Before' })).toHaveTextContent(
+      String(first.offset.value),
+    );
+    expect(screen.queryByRole('region', { name: 'After' })).toBeNull();
+  });
+
   it('has "Edit" in the stage tools, not the top bar; a tap shows the piece, not the tools', async () => {
     await open('portrait');
     expect(lastScene?.touch).toBe(true);
     expect(lastScene?.editable).toBe(false);
     expect(toggle().closest('.stage-tools')).not.toBeNull();
+    expect(toggle().closest('.stage-tools')?.firstElementChild).toHaveClass('status-chip');
     expect(
       within(screen.getByRole('toolbar', { name: 'Mode and level' })).queryByRole('switch'),
     ).toBeNull();
@@ -208,6 +358,7 @@ describe('edit mode on a phone', () => {
     act(() => lastScene!.toolbar!.onRotate(1));
     expect(furniture()[0]!.rotationY).not.toBe(bed.rotationY);
 
+    key('z', { ctrlKey: true });
     fireEvent.click(toggle());
     expect(lastScene?.toolbar).toBeUndefined();
     expect(lastScene?.editable).toBe(false);

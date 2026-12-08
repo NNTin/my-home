@@ -623,8 +623,25 @@ optional `spans` array of objects with `label`, `from`, and `to`. Use the opposi
 the feature table, in the form `wall:<feature-id>:<face>`.
 
 Set `compareModel` to the path of a candidate home JSON to measure the same observations against
-that geometry. Review repeated discrepancies and confirm a proposed edit against a separate walk
-before updating the home through a data PR. Keep the manifest, ZIPs, and report local.
+that geometry. Review repeated discrepancies and confirm a proposed edit against a separate walk.
+Keep the manifest, ZIPs, and report local.
+
+To prepare a proposal for the viewer, set `baseModel` to the exported home JSON used for the walks
+and run `pnpm locate:replay --walk-geometry /tmp/walks.json --proposal > /tmp/layout-proposal.json`.
+This needs at least two separately anchored walks. The file is an `ArLayoutImport`
+(`@my-home/shared/layout`): [layout operations](userdata.md#layout-operations) with their evidence.
+
+- A wall whose faces were measured repeatedly, and moved together, becomes `moveWall` by the median
+  offset along the wall's normal. Faces that moved apart are a thickness question and are left out.
+- A doorway whose two jambs were measured on the same walks becomes `setOpening` with the new offset
+  and width.
+- Changes under 2 cm, exterior walls (surveyed and fixed) and anything the layout checks refuse are left
+  out. `leftOut` in the file says why.
+
+Each operation carries `source: 'measured'` and a note with the walks and the spread. `compareModel` stays
+a report: it measures the same walks against a candidate home, but proposes nothing. Open **Edit → Edit
+layout → Dimensions and AR import → Load AR proposal** to review and explicitly accept or reject it.
+Recordings and marker coordinates stay local.
 
 ## The build
 

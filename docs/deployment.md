@@ -52,14 +52,15 @@ flowchart LR
    2. staging only (`RESET_PUBLIC=true`, guarded by `ALLOW_DATABASE_RESET=true`): it drops the `public` and
       `drizzle` schemas (the homes and their migration journal);
    3. it migrates `public`, `media`, `userdata` and `access`;
-   4. it syncs the homes from git (see [Homes come from git](#homes-come-from-git)) and logs one line per home;
-   5. it makes each home's placements, opening overrides and notes match its seed (see
-      [The seed comes from git](#the-seed-comes-from-git)): `release: home "home" seed unchanged`.
+   4. it syncs Git-managed homes from git and restores app-managed layouts from `userdata` (see
+      [Homes come from git](#homes-come-from-git));
+   5. it makes each Git-managed home's placements, opening overrides and notes match its seed (see
+      [The seed comes from git](#the-seed-comes-from-git)).
 
    It never touches the `media` schema and, in `userdata`, only what the seed holds: **photos, photo requests,
    home settings, history and issued ids survive every deploy**, whichever branch is deployed
-   ([photos.md](photos.md#persistence), [userdata.md](userdata.md#persistence)); placements, overrides and notes
-   are what the deployed commit's seed says.
+   ([photos.md](photos.md#persistence), [userdata.md](userdata.md#persistence)). App-managed layouts,
+   their proposals and their home-scoped userdata survive the reset and sync.
 
 4. `deploy` waits until `https://<host>/api/health/live` reports the commit **and** the release of the chart it
    pushed (`wait-for-release.sh`). The commit alone would pass at once for a commit the environment already
@@ -113,9 +114,13 @@ of deployments, with its `android-…` tag as the ref.
 
 ## Homes come from git
 
-`data/homes/*.json` in the deployed commit is the only source of the house structure. **Changing the house = a pull
-request to `data/homes`**; edits through `PUT /api/homes/:id` or `POST /api/homes/import` are replaced on the next
-deploy (the api says so in a `Warning` header).
+`data/homes/*.json` in the deployed commit is the default source of the house structure. To change
+a Git-managed home permanently, open a pull request to `data/homes`. Edits through `PUT /api/homes/:id`
+or `POST /api/homes/import` are replaced on the next deploy (the api says so in a `Warning` header).
+An owner can opt a home into app-managed layouts when accepting its first geometry proposal. The
+deployed app then uses the accepted model in `userdata.layout_heads`, including when the release job
+rebuilds the public homes table. The legacy whole-home write endpoints return a conflict for these homes.
+See [Layout revisions](userdata.md#layout-revisions) for the review flow.
 
 - **What is synced:** the chart value `homes.files` (`HOME_FILES`). By default both environments sync only `home.json`; an explicit `homes.files` overrides it.
   Without `HOME_FILES`, `dist/release.js` syncs every `data/homes/*.json`, `home.json` first.
@@ -125,11 +130,11 @@ deploy (the api says so in a `Warning` header).
 - **Homes not in git** (an agent's import on staging) are left alone, with a warning in the log. Nothing is ever
   deleted, except a home named in `PURGE_HOMES` (the chart value `homes.purge`; staging defaults to `mock-home`, the
   retired test home; production to nothing): its stored home and its `userdata` rows (placements, overrides, notes,
-  history, settings, imports) go in one transaction, with the row counts in the log, and it refuses a home that is
+  history, settings, imports and layout revisions) go in one transaction. The release refuses a home that is
   in the synced files. Photos and photo requests are never deleted: the log only lists them.
 - **What survives:** everything in `media` (photos and photo requests) and the home settings
   (`userdata.home_settings`: the magnetic declination entered in walk mode, an overlay on git's value with history
-  and undo, [userdata.md](userdata.md)). Placements, opening overrides and notes follow the seed (next section).
+  and undo, [userdata.md](userdata.md)). Git-managed placements, opening overrides and notes follow the seed.
 - **A use whose opening disappears from git** (an override on a removed window) is never deleted. It shows as
   `needs-attention` ("not in the home model") in where-used, and the release log counts and names it. Its notes and
   photo links stay and resolve as `missing`.
@@ -140,9 +145,9 @@ deploy (the api says so in a `Warning` header).
 ## The seed comes from git
 
 `data/homes/<home>.seed.json` next to each home file (`home.seed.json`) is the source of how the catalogue is
-used in the home: the furnished default. **Git is authoritative**, on staging and production alike: every deploy
-makes the environment's `userdata` match the deployed commit's seed. **An edit in the app or by an agent is a draft
-until it is exported into a pull request; a deploy overwrites unexported edits.**
+used in the home. For Git-managed homes, each deploy makes their placements, overrides and notes
+match the deployed commit's seed. Export in-app changes to a pull request to keep them across deploys.
+The release skips home-scoped seed sync for app-managed homes.
 
 - **What is in it:** the active placements (id, type, name, level, position, rotation, mounting and elevation
   when not on the floor at 0, basic params; the room follows from the position), the opening overrides (window and door basic params, with the use's type) and the

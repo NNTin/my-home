@@ -31,7 +31,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 10    | `walk`, `photos-panel`                                                                                    | the photos panel (lazy)                                                                                                                                                                                                                              |
 | 11    | `overlay`, `capture`, `android-app`, `colour-wheel`, `panels`                                             | the viewer's HUD, the photo capture (lazy), the Android entry of Tools (lazy), the colour wheel of RGB lights (lazy), the panels opened on demand (lazy)                                                                                             |
 | 12    | `scene`                                                                                                   | composes the 3D view                                                                                                                                                                                                                                 |
-| 13    | `views`                                                                                                   | the named views (lazy)                                                                                                                                                                                                                               |
+| 13    | `views`, `layout-review`                                                                                  | named views and the 3D layout review, both loaded on demand                                                                                                                                                                                          |
 | 14    | `render-mode`, `catalog-page`, `hud-measure`, `connect-page`, `mcp-app`, `android-measure`, `named-views` | lazy pages and render mode; the MCP App's viewer, a page of its own; the Android measurement page; the owner of the named view shown, the render and the export (`docs/size.md`), above `views` for its types and not lazy, so the viewer imports it |
 | 15    | `piece-page`                                                                                              | lazy                                                                                                                                                                                                                                                 |
 | 16    | `(root)`                                                                                                  | `main.tsx`, `App.tsx`, `Viewer.tsx`                                                                                                                                                                                                                  |
@@ -57,7 +57,7 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 | 0     | `finishes`, `access`, `android` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`) |
 | 1     | `catalog`                       | the catalogue types                                                                                                                      |
 | 2     | `model`                         | the home model, the seed, the api's shapes                                                                                               |
-| 3     | `viewer`                        | the scene the MCP App's viewer loads (the entry `./viewer`)                                                                              |
+| 3     | `viewer`, `layout`              | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`)                                |
 | 4     | `(root)`                        | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                 |
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
@@ -83,6 +83,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `android-app/AndroidApp`                | `overlay/ToolsMenu.tsx`                                   |
 | `colour-wheel/colour-wheel`             | `overlay/FurniturePanel.tsx`, `piece-page/Playground.tsx` |
 | `panels/panels`                         | `Viewer.tsx`, `overlay/ToolsMenu.tsx`, `scene/Scene.tsx`  |
+| `layout-review/LayoutWorkbench`         | `scene/LayoutEditEntry.tsx`                               |
 | `render-mode/render-path`               | `views/RenderMode.tsx`                                    |
 | `render-mode/render-denoise`            | `render-mode/tracer.ts`                                   |
 | `catalog-page/CatalogPage`              | `App.tsx`                                                 |
@@ -103,7 +104,7 @@ that the same rules hold for it: nothing of the main chunk imports it, and it ma
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`). What the main chunk does read of such a module gets
+(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`). What the main chunk does read of such a module gets
 an entry of its own again: the Tools badge reads `@my-home/shared/access-status`, not the whole of `access`.
 
 ## The rules
@@ -114,7 +115,7 @@ an entry of its own again: the Tools badge reads `@my-home/shared/access-status`
    `packages/shared/test-fixtures/`, nothing else. A file beside `src` in the same package (`bundle-budget.json`)
    is inside.
 2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access`,
-   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing` and `@my-home/shared/viewer`. The apps
+   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing`, `@my-home/shared/layout` and `@my-home/shared/viewer`. The apps
    never import each other.
 3. **No production file imports a test file** (`*.test.ts`, `src/test/`, `test-setup.ts`, a package's `test/`).
 

@@ -14,6 +14,7 @@ export interface StageStatus {
 }
 
 const saveText: Record<Exclude<SaveStatus, 'saved'>, string> = {
+  draft: 'Unsaved changes',
   pending: 'Saving…',
   saving: 'Saving…',
   offline: 'Offline: changes kept on this phone',
@@ -28,7 +29,7 @@ export function stageStatusText(status: StageStatus): { text: string; warn: bool
   if (status.save === 'saved') return status.edited ? { text: 'Saved', warn: false } : undefined;
   return {
     text: saveText[status.save],
-    warn: status.save !== 'pending' && status.save !== 'saving',
+    warn: status.save !== 'pending' && status.save !== 'saving' && status.save !== 'draft',
   };
 }
 
@@ -53,6 +54,7 @@ export function StageTools({
 }) {
   return (
     <div className="stage-tools">
+      <StatusBadge status={status} />
       <EditToggle className="stage-edit" />
       <SkIconButton
         className="hud-views"
@@ -86,7 +88,6 @@ export function StageTools({
           <HudIcon name="reset" /> Reset view
         </SkButton>
       )}
-      <StatusBadge status={status} />
       {toolsOpen && tools}
     </div>
   );

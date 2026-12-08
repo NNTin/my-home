@@ -100,6 +100,7 @@ interface Props {
 
 const statusText: Record<SyncStatus, string> = {
   saved: 'All changes saved',
+  draft: 'Unsaved changes',
   pending: 'Unsaved changes…',
   saving: 'Saving…',
   offline: 'Offline: changes kept in this browser, retrying',

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScope, type Scope } from '../scope/scope';
+import { guardUnsavedEdits } from './navigationGuard';
 import {
   href,
   keptQuery,
@@ -237,5 +238,24 @@ describe('Link', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Handled' }));
     expect(leftToBrowser).toEqual([true, true, false]);
     expect(window.location.pathname).toBe('/');
+  });
+});
+
+describe('unsaved edits guard', () => {
+  it('opens the review for a page change and lets query or hash changes through', () => {
+    const review = vi.fn();
+    const release = guardUnsavedEdits(review);
+    window.history.replaceState(null, '', '/');
+    navigate('/?home=other');
+    expect(window.location.search).toBe('?home=other');
+    navigate('/?home=other#plan');
+    expect(window.location.hash).toBe('#plan');
+    expect(review).not.toHaveBeenCalled();
+    navigate('/catalog');
+    expect(window.location.pathname).toBe('/');
+    expect(review).toHaveBeenCalledOnce();
+    release();
+    navigate('/catalog');
+    expect(window.location.pathname).toBe('/catalog');
   });
 });

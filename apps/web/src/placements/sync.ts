@@ -5,13 +5,25 @@ import {
   type Placement,
   type UpdatePlacementBody,
 } from '@my-home/shared';
-import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
+import type { PlacementEdit } from '@my-home/shared';
+import type { EditorItem } from '../editor/item';
+import {
+  canonical,
+  changedFields,
+  createBody,
+  pendingOps,
+  proposalEdit,
+  toEditorItem,
+  type Known,
+  type PendingOp,
+} from './placementEdits';
+export { changedFields, pendingOps, toEditorItem, type PendingOp } from './placementEdits';
 import { saveLoop, work, type SaveLoop } from '../save';
 import { publisher } from '../published/states';
 import { storedIfPossible } from '../storage/storedIfPossible';
 
 export type SyncStatus =
-  'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
+  'saved' | 'draft' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
 
 export interface SyncState {
   status: SyncStatus;
@@ -20,6 +32,8 @@ export interface SyncState {
   restored: boolean;
 }
 
+type SyncedState = SyncState & { status: Exclude<SyncStatus, 'draft'> };
+
 export interface PlacementsClient {
   list(homeId: string): Promise<ListPlacementsResponse>;
   create(homeId: string, body: CreatePlacementBody): Promise<Placement>;
@@ -27,11 +41,6 @@ export interface PlacementsClient {
   remove(homeId: string, id: string, version: number): Promise<Placement>;
   restore(homeId: string, id: string): Promise<Placement>;
 }
-
-export type PendingOp =
-  | { op: 'create'; id: string; item: EditorItem }
-  | { op: 'update'; id: string; item: EditorItem; baseVersion: number; restore?: boolean }
-  | { op: 'delete'; id: string; baseVersion: number };
 
 export interface OpStore {
   read(homeId: string): PendingOp[];
@@ -79,70 +88,6 @@ function isOp(value: unknown): value is PendingOp {
   return v.op === 'delete' && typeof v.baseVersion === 'number';
 }
 
-export function toEditorItem(p: Placement): EditorItem {
-  return {
-    id: p.id,
-    typeId: p.typeId,
-    name: p.name,
-    levelId: p.levelId,
-    ...(p.roomId !== null && { roomId: p.roomId }),
-    position: { x: p.position.x, z: p.position.z },
-    rotationY: p.rotationY,
-    ...(p.mounting !== 'floor' && { mounting: p.mounting }),
-    ...(p.mounting !== 'ceiling' && p.elevation !== 0 && { elevation: p.elevation }),
-    params: { ...p.params },
-  };
-}
-
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_, v: unknown) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
-      : v,
-  );
-
-export function changedFields(
-  server: EditorItem,
-  item: EditorItem,
-): Omit<UpdatePlacementBody, 'version'> {
-  const body: Omit<UpdatePlacementBody, 'version'> = {};
-  if (item.name !== '' && item.name !== server.name) body.name = item.name;
-  if (item.levelId !== server.levelId) body.levelId = item.levelId;
-  if (item.position.x !== server.position.x || item.position.z !== server.position.z) {
-    body.position = { x: item.position.x, z: item.position.z };
-  }
-  if (item.rotationY !== server.rotationY) body.rotationY = item.rotationY;
-  if (mountingOfItem(item) !== mountingOfItem(server)) body.mounting = mountingOfItem(item);
-  if (elevationOfItem(item) !== elevationOfItem(server)) body.elevation = elevationOfItem(item);
-  if (canonical(item.params) !== canonical(server.params)) body.params = { ...item.params };
-  return body;
-}
-
-interface Known {
-  item: EditorItem;
-  version: number;
-  removed: boolean;
-}
-
-export function pendingOps(
-  known: ReadonlyMap<string, Known>,
-  desired: ReadonlyMap<string, EditorItem>,
-): PendingOp[] {
-  const ops: PendingOp[] = [];
-  for (const [id, item] of desired) {
-    const k = known.get(id);
-    if (!k) ops.push({ op: 'create', id, item });
-    else if (k.removed) ops.push({ op: 'update', id, item, baseVersion: k.version, restore: true });
-    else if (Object.keys(changedFields(k.item, item)).length > 0) {
-      ops.push({ op: 'update', id, item, baseVersion: k.version });
-    }
-  }
-  for (const [id, k] of known) {
-    if (!k.removed && !desired.has(id)) ops.push({ op: 'delete', id, baseVersion: k.version });
-  }
-  return ops;
-}
-
 export interface SyncOptions {
   homeId: string;
   api: PlacementsClient;
@@ -162,7 +107,7 @@ export class PlacementSync {
   private refused = false;
   private done: string | undefined;
   private readonly loop: SaveLoop;
-  private state: SyncState = { status: 'saved', restored: false };
+  private state: SyncedState = { status: 'saved', restored: false };
   private readonly ops: OpStore;
   private readonly retryMs: number;
   private readonly saved = publisher('save');
@@ -222,9 +167,24 @@ export class PlacementSync {
 
   refresh(placements: Placement[]): EditorItem[] | undefined {
     if (!this.idle) return undefined;
+    return this.settle(placements);
+  }
+
+  settle(placements: Placement[]): EditorItem[] | undefined {
+    if (this.loop.running) return undefined;
     this.setServer(placements);
     this.persist();
+    this.update();
     return [...this.desired.values()];
+  }
+
+  savedItems(): EditorItem[] {
+    return [...this.known.values()].filter((row) => !row.removed).map(({ item }) => item);
+  }
+
+  proposal(items: readonly EditorItem[]): PlacementEdit[] {
+    const desired = new Map(items.map((item) => [item.id, item]));
+    return pendingOps(this.known, desired).flatMap((op) => proposalEdit(this.known, op));
   }
 
   edit(items: readonly EditorItem[]) {
@@ -275,7 +235,7 @@ export class PlacementSync {
     this.ops.write(this.options.homeId, this.pending());
   }
 
-  private set(state: SyncState) {
+  private set(state: SyncedState) {
     this.state = state;
     this.saved.set(state.status);
     this.options.onChange(state);
@@ -283,10 +243,10 @@ export class PlacementSync {
 
   private update() {
     const { restored, error, changedElsewhere } = this.state;
-    const base: SyncState = { status: 'saved', restored };
+    const base: SyncedState = { status: 'saved', restored };
     if (changedElsewhere) base.changedElsewhere = changedElsewhere;
     const open = this.pending();
-    let next: SyncState;
+    let next: SyncedState;
     if (this.loop.busy && open.length > 0) next = { ...base, status: 'saving' };
     else if (this.loop.signedOut && open.length > 0) next = { ...base, status: 'signed-out' };
     else if (this.loop.offline && open.length > 0) next = { ...base, status: 'offline' };
@@ -324,16 +284,7 @@ export class PlacementSync {
           const { api, homeId } = this.options;
           if (op.op === 'create') {
             const { item } = op;
-            const created = await api.create(homeId, {
-              typeId: item.typeId,
-              levelId: item.levelId,
-              position: item.position,
-              rotationY: item.rotationY,
-              mounting: mountingOfItem(item),
-              elevation: elevationOfItem(item),
-              params: item.params,
-              ...(item.name !== '' && { name: item.name }),
-            });
+            const created = await api.create(homeId, createBody(item));
             this.remember(created);
             this.aliases.set(op.id, created.id);
             const now = this.desired.get(op.id);
@@ -358,7 +309,8 @@ export class PlacementSync {
             this.remember(restored);
             version = restored.version;
           }
-          const k = this.known.get(op.id)!;
+          const k = this.known.get(op.id);
+          if (!k) return;
           const body = changedFields(k.item, op.item);
           if (Object.keys(body).length === 0) return;
           this.remember(await api.update(homeId, op.id, { version, ...body }));
