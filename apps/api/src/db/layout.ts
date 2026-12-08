@@ -2,13 +2,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { HomeModel, seedGeometryIssues, describeGeometryIssue, type HomeId } from '@my-home/shared';
 import {
   LayoutProposal,
+  ProposalSource,
   resolveLayout,
   type LayoutBaseline,
   type LayoutConsequence,
   type LayoutDecision,
   type LayoutEditInput,
 } from '@my-home/shared/layout';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { ResolvedActor } from '../core/actor';
 import { conflict, found, refused } from '../core/errors';
 import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
@@ -159,29 +160,42 @@ export function layoutStore(db: Db, retentionDays: number) {
     baseline: (homeId: HomeId) => current(db, homeId, false),
     async list(homeId: HomeId, { source, status }: LayoutProposalFilter) {
       const saved = await current(db, homeId, false);
-      const rows = await db
-        .select()
+      const snapshot = layoutProposals.snapshot;
+      const latest = db
+        .selectDistinctOn([layoutProposals.id], {
+          id: layoutProposals.id,
+          version: layoutProposals.version,
+          status: sql<LayoutProposal['status']>`case when ${snapshot} -> 'operations' is null
+            then 'rejected' else ${snapshot} ->> 'status' end`.as('status'),
+          baseRevision: sql<string>`${snapshot} ->> 'baseRevision'`.as('base_revision'),
+          source: sql<unknown>`${snapshot} -> 'source'`.as('source'),
+          kind: sql<string>`${snapshot} -> 'source' ->> 'kind'`.as('kind'),
+          changes: sql<number>`coalesce(jsonb_array_length(${snapshot} -> 'operations'), 0)`.as(
+            'changes',
+          ),
+        })
         .from(layoutProposals)
         .where(eq(layoutProposals.homeId, homeId))
-        .orderBy(desc(layoutProposals.version));
-      const latest = new Map<string, LayoutProposal>();
-      for (const row of rows)
-        if (!latest.has(row.id)) latest.set(row.id, storedProposal(row.snapshot));
-      return [...latest.values()]
-        .filter(
-          (p) =>
-            p.baseRevision === saved.revision &&
-            (!status || p.status === status) &&
-            (!source || p.source.kind === source),
-        )
-        .map(({ id, version, baseRevision, status: state, source: from, operations }) => ({
-          id,
-          version,
-          baseRevision,
-          status: state,
-          source: from,
-          changes: operations.length,
-        }));
+        .orderBy(layoutProposals.id, desc(layoutProposals.version))
+        .as('latest');
+      const rows = await db
+        .select()
+        .from(latest)
+        .where(
+          and(
+            eq(latest.baseRevision, saved.revision),
+            status ? eq(latest.status, status) : undefined,
+            source ? eq(latest.kind, source) : undefined,
+          ),
+        );
+      return rows.map((row) => ({
+        id: row.id,
+        version: row.version,
+        baseRevision: row.baseRevision,
+        status: row.status,
+        source: ProposalSource.parse(row.source),
+        changes: Number(row.changes),
+      }));
     },
     async read(homeId: HomeId, id: string, version?: number) {
       return storedProposal(

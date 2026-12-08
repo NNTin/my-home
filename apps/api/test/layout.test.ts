@@ -247,6 +247,12 @@ it('reads a proposal stored before operations as rejected', async () => {
     operations: [],
   });
   expect((await take('legacy', 1)).statusCode).toBe(409);
+  const listed = LayoutProposalList.parse((await request('GET', `${url}/proposals`)).json());
+  expect(listed.items).toEqual([
+    expect.objectContaining({ id: 'legacy', status: 'rejected', changes: 0 }),
+  ]);
+  const waiting = await request('GET', `${url}/proposals?status=pending`);
+  expect(LayoutProposalList.parse(waiting.json()).items).toEqual([]);
 });
 
 it('lists the latest version of each pending AR proposal for the saved layout', async () => {
