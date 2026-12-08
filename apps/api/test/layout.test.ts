@@ -1,4 +1,4 @@
-import { ApiError, HomeId, ListPlacementsResponse, Placement } from '@my-home/shared';
+import { ApiError, HomeId, HomeModel, ListPlacementsResponse, Placement } from '@my-home/shared';
 import { LayoutBaseline, LayoutProposal, type LayoutEditInput } from '@my-home/shared/layout';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -268,7 +268,7 @@ it('returns a managed home to its layout in git and rejects the proposals still 
   expect(baseline.model.openings.find(({ id }) => id === door.id)?.offset.value).toBe(
     door.offset.value,
   );
-  const home = (await request('GET', homeUrl)).json() as typeof model;
+  const home = HomeModel.parse((await request('GET', homeUrl)).json());
   expect(home.openings.find(({ id }) => id === door.id)?.offset.value).toBe(door.offset.value);
   expect(LayoutBaseline.parse((await request('GET', url)).json())).toEqual(baseline);
   expect(LayoutProposal.parse((await request('GET', proposalUrl('waiting'))).json()).status).toBe(

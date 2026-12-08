@@ -8,7 +8,7 @@ import {
   type LayoutDecision,
   type LayoutEditInput,
 } from '@my-home/shared/layout';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { ResolvedActor } from '../core/actor';
 import { conflict, found, refused } from '../core/errors';
 import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
@@ -158,22 +158,17 @@ export function layoutStore(db: Db, retentionDays: number) {
         await current(tx, homeId, true);
         await tx.delete(layoutHeads).where(eq(layoutHeads.homeId, homeId));
         await writeHomeProjection(tx, git, true);
-        const rows = await tx
-          .select()
-          .from(layoutProposals)
-          .where(eq(layoutProposals.homeId, homeId))
-          .orderBy(desc(layoutProposals.version));
-        const seen = new Set<string>();
-        for (const row of rows) {
-          if (seen.has(row.id)) continue;
-          seen.add(row.id);
-          const proposal = storedProposal(row.snapshot);
-          if (proposal.status !== 'pending') continue;
-          await tx
-            .update(layoutProposals)
-            .set({ snapshot: { ...proposal, status: 'rejected' } })
-            .where(and(key(homeId, row.id), eq(layoutProposals.version, row.version)));
-        }
+        await tx.execute(sql`
+          update ${layoutProposals}
+          set snapshot = jsonb_set(snapshot, '{status}', '"rejected"')
+          where home_id = ${homeId}
+            and (id, version) in (
+              select distinct on (id) id, version from ${layoutProposals}
+              where home_id = ${homeId}
+              order by id, version desc
+            )
+            and snapshot ->> 'status' = 'pending'
+            and snapshot -> 'operations' is not null`);
         return current(tx, homeId, false);
       });
     },
