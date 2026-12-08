@@ -315,7 +315,8 @@ flowchart LR
   Review -->|Continue editing| Manual
 ```
 
-In an owner session, `GET /api/homes/:homeId/layout` returns the baseline and revision.
+The routes and their shapes are in `apps/api/openapi.json` (OpenAPI 3.1, generated; see the README). In an owner
+session, `GET /api/homes/:homeId/layout` returns the baseline and revision.
 `PUT /api/homes/:homeId/layout/proposals/:proposalId` takes a `LayoutEditInput`
 (`@my-home/shared/layout`): `{ baseRevision, version, operations, placements?, source, levelId? }`.
 The server resolves the [layout operations](#layout-operations) against the saved revision, checks the

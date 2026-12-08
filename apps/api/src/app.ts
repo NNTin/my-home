@@ -1,4 +1,5 @@
-import Fastify from 'fastify';
+import Fastify, { type FastifyInstance, type RawServerDefault } from 'fastify';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   serializerCompiler,
   validatorCompiler,
@@ -37,6 +38,14 @@ export function loggerOptions(config: Config): LoggerOptions {
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
 
+export type AppInstance = FastifyInstance<
+  RawServerDefault,
+  IncomingMessage,
+  ServerResponse,
+  Logger,
+  ZodTypeProvider
+>;
+
 export interface AppDeps {
   documents?: ClientDocuments;
   now?: () => Date;
@@ -44,6 +53,7 @@ export interface AppDeps {
   viewer?: () => string | undefined;
   renderer?: (viewer: string) => Renderer | undefined;
   toolFailed?: (tool: string, error: unknown) => void;
+  describe?: (app: AppInstance) => PromiseLike<unknown>;
 }
 
 export async function buildApp(
@@ -59,6 +69,7 @@ export async function buildApp(
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(errorHandler);
+  if (deps.describe) await deps.describe(app);
 
   await app.register(
     async (api) => {

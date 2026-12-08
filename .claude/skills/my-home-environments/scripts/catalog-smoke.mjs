@@ -1,7 +1,7 @@
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
-import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
+import { loadingScreenGone, missedTouchAtRest, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { chunkLoaded, reacted, settled, until } from './waits.mjs';
 import { launch } from './browser.mjs';
@@ -289,25 +289,7 @@ async function smoke(out, homeId) {
         await entry.waitFor({ timeout: TIMEOUT.APPEARS });
         if (device.hasTouch) {
           const box = await entry.boundingBox();
-          const missed = await entry.evaluate((e, min) => {
-            const owner = e.getRootNode().host ?? e;
-            const r = e.getBoundingClientRect();
-            const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
-            const [w, h] = [Math.max(r.width, min) / 2 - 1, Math.max(r.height, min) / 2 - 1];
-            return [
-              [cx - w, cy],
-              [cx + w, cy],
-              [cx, cy - h],
-              [cx, cy + h],
-              [cx, cy],
-            ].filter(([x, y]) => {
-              const hit = document.elementFromPoint(
-                Math.min(Math.max(x, 0), document.documentElement.clientWidth - 1),
-                Math.min(Math.max(y, 0), document.documentElement.clientHeight - 1),
-              );
-              return !(hit && (hit === owner || owner.contains(hit)));
-            }).length;
-          }, TOUCH);
+          const missed = await missedTouchAtRest(entry, TOUCH);
           check(
             `${label}: the top bar's Catalogue takes a touch at least ${TOUCH} px across`,
             box && missed === 0,
