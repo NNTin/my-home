@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { inScope } from '../scope/scope';
-import { evaluateWalk, type EvidenceSummary } from './locate/walk-evidence-run';
+import type { EvidenceSummary } from './locate/walk-evidence-run';
 import { forgetWalks, walkEvidenceStore, type WalkEvidence } from './locate/walk-evidence-store';
 import type { PassReading } from './locate/walk-evidence-pass';
 
@@ -70,7 +70,7 @@ function LayoutEvidence() {
     if (!evidence) return;
     return inScope(async (scope) => {
       try {
-        const summary = await evaluateWalk(evidence, scope.signal);
+        const summary = await evidence.evaluate(scope.signal);
         if (!scope.ended) setReading({ of: evidence, summary });
       } catch (error) {
         if (!scope.ended)

@@ -25,7 +25,7 @@ import { startRecorder, type Recorder } from './recorder';
 import { rounded } from './recording';
 import type { LocateOptions, LocateRun } from './locate-run';
 import { withTrajectoryObjects } from './trajectory-objects';
-import { walkEvidence } from './walk-evidence-store';
+import { walkEvidence } from './walk-evidence-run';
 import { legacyFloor, WalkFloor } from './walk-floor';
 import { button, mapLines } from './xr-overlay';
 import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from './xr-recording';

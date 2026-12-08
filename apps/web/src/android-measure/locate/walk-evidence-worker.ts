@@ -1,6 +1,7 @@
 import type { HomeModel, SeedPlacement } from '@my-home/shared';
 import type { EvidencePass } from './walk-evidence';
 import { featuresOf, furnitureOf } from './walk-evidence-features';
+import { gate, type GateResult } from './walk-evidence-gate';
 import { readPass, type PassReading } from './walk-evidence-pass';
 
 export interface EvidenceRequest {
@@ -8,15 +9,18 @@ export interface EvidenceRequest {
   levelId: string;
   placements: readonly SeedPlacement[];
   passes: readonly EvidencePass[];
+  kept: readonly PassReading[];
 }
 
 export interface EvidenceResponse {
   readings: PassReading[];
+  result: GateResult;
 }
 
 self.onmessage = ({ data }: MessageEvent<EvidenceRequest>) => {
   const features = featuresOf(data.home, data.levelId);
   const furniture = furnitureOf(data.placements, data.levelId);
   const readings = data.passes.map((pass) => readPass(features, furniture, pass));
-  self.postMessage({ readings } satisfies EvidenceResponse);
+  const result = gate(data.home, data.levelId, [...data.kept, ...readings]);
+  self.postMessage({ readings, result } satisfies EvidenceResponse);
 };

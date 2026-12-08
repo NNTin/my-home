@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { mockHome } from '../../test/fixtures';
-import { forgetWalks, keptKey, keptWalks, walkEvidence } from './walk-evidence-store';
+import { walkEvidence } from './walk-evidence-run';
+import { forgetWalks, keptKey, keptWalks } from './walk-evidence-store';
 
 afterEach(() => localStorage.clear());
 

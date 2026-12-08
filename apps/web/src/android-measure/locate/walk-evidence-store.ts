@@ -1,12 +1,21 @@
 import type { HomeModel, SeedPlacement } from '@my-home/shared';
 import type { EvidencePass } from './walk-evidence';
 import type { PassReading } from './walk-evidence-pass';
+import type { GateResult } from './walk-evidence-gate';
+
+export interface EvidenceSummary {
+  walks: number;
+  passes: PassReading[];
+  result: GateResult;
+  proposal?: { id: string; changes: number };
+}
 
 export interface WalkEvidence {
   home: HomeModel;
   placements: readonly SeedPlacement[];
   levelId: string;
   passes: EvidencePass[];
+  evaluate(signal: AbortSignal): Promise<EvidenceSummary>;
 }
 
 export interface Kept {
@@ -31,16 +40,6 @@ export function keptWalks(homeId: string, levelId: string, revision: string): Ke
 
 export const forgetWalks = (homeId: string, levelId: string) =>
   localStorage.removeItem(keptKey(homeId, levelId));
-
-export function walkEvidence(
-  walking: { evidence(): EvidencePass[] } | null,
-  home: HomeModel,
-  placements: readonly SeedPlacement[],
-  levelId: string | undefined,
-): { evidence?: WalkEvidence } {
-  const passes = walking?.evidence() ?? [];
-  return levelId && passes.length ? { evidence: { home, placements, levelId, passes } } : {};
-}
 
 type Listener = () => void;
 let offered: WalkEvidence | null = null;

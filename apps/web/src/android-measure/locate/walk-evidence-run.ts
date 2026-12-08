@@ -2,32 +2,24 @@ import { HomeModel } from '@my-home/shared';
 import type { LayoutBaseline, LayoutEditInput } from '@my-home/shared/layout';
 import { layoutApi } from '../../api/layout';
 import { attempt, savedOrThrow } from '../../save';
-import { gate, type GateResult } from './walk-evidence-gate';
-import type { PassReading } from './walk-evidence-pass';
+import type { GateResult } from './walk-evidence-gate';
 import type { EvidenceRequest, EvidenceResponse } from './walk-evidence-worker';
-import { keptKey, keptWalks, type WalkEvidence } from './walk-evidence-store';
+import type { EvidencePass } from './walk-evidence';
+import { keptKey, keptWalks, type EvidenceSummary, type WalkEvidence } from './walk-evidence-store';
 
-export interface EvidenceSummary {
-  walks: number;
-  passes: PassReading[];
-  result: GateResult;
-  proposal?: { id: string; changes: number };
-}
+export type { EvidenceSummary } from './walk-evidence-store';
 
 const MOST_WALKS = 10;
 const MOST_TRIES = 9;
 
 function readInWorker(request: EvidenceRequest, signal: AbortSignal) {
-  return new Promise<PassReading[]>((resolve, reject) => {
+  return new Promise<EvidenceResponse>((resolve, reject) => {
     const worker = new Worker(new URL('./walk-evidence-worker.ts', import.meta.url), {
       type: 'module',
     });
     const done = () => worker.terminate();
     signal.addEventListener('abort', () => (done(), reject(signal.reason)), { once: true });
-    worker.onmessage = ({ data }: MessageEvent<EvidenceResponse>) => (
-      done(),
-      resolve(data.readings)
-    );
+    worker.onmessage = ({ data }: MessageEvent<EvidenceResponse>) => (done(), resolve(data));
     worker.onerror = () => (done(), reject(new Error('reading the walk failed')));
     worker.postMessage(request);
   });
@@ -86,20 +78,40 @@ export async function evaluateWalk(
   const baseline = savedOrThrow(await attempt(() => layoutApi.get(home.id, signal)));
   if (!same(baseline.model, home))
     throw new Error('the saved layout changed while you walked; walk again to measure it');
-  const passes = await readInWorker(
-    { home: baseline.model, levelId, placements, passes: evidence.passes },
-    signal,
-  );
   const kept = keptWalks(home.id, levelId, baseline.revision);
   const walk = evidence.passes[0]?.walk ?? new Date().toISOString();
-  kept.walks = [...kept.walks.filter((w) => w.walk !== walk), { walk, passes }].slice(-MOST_WALKS);
-  localStorage.setItem(keptKey(home.id, levelId), JSON.stringify(kept));
-  const result = gate(
-    baseline.model,
-    levelId,
-    kept.walks.flatMap((w) => w.passes),
+  const others = kept.walks.filter((w) => w.walk !== walk);
+  const { readings: passes, result } = await readInWorker(
+    {
+      home: baseline.model,
+      levelId,
+      placements,
+      passes: evidence.passes,
+      kept: others.flatMap((w) => w.passes),
+    },
+    signal,
   );
+  kept.walks = [...others, { walk, passes }].slice(-MOST_WALKS);
+  localStorage.setItem(keptKey(home.id, levelId), JSON.stringify(kept));
   const summary = { walks: kept.walks.length, passes, result };
   if (!result.operations.length) return summary;
   return { ...summary, proposal: await propose(baseline, levelId, result, signal) };
+}
+
+export function walkEvidence(
+  walking: { evidence(): EvidencePass[] } | null,
+  home: WalkEvidence['home'],
+  placements: WalkEvidence['placements'],
+  levelId: string | undefined,
+): { evidence?: WalkEvidence } {
+  const passes = walking?.evidence() ?? [];
+  if (!levelId || !passes.length) return {};
+  const evidence: WalkEvidence = {
+    home,
+    placements,
+    levelId,
+    passes,
+    evaluate: (signal) => evaluateWalk(evidence, signal),
+  };
+  return { evidence };
 }
