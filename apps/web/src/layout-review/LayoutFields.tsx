@@ -42,18 +42,30 @@ function Metres({
 }) {
   const [input, setInput] = useState<{ text: string; refusal?: string | undefined }>();
   const text = input?.text ?? String(value.value);
+  const step = (by: number) => {
+    const next = Math.round((value.value + by) * 1000) / 1000;
+    setInput({ text: String(next), refusal: onChange(next) });
+  };
   return (
     <div>
-      <SkInput
-        label={`${label} (m)`}
-        value={text}
-        onInput={(next) => {
-          const number = Number(next);
-          const valid = next.trim() !== '' && Number.isFinite(number);
-          const refusal = valid && number !== value.value ? onChange(number) : undefined;
-          setInput({ text: next, refusal });
-        }}
-      />
+      <div className="layout-stepper">
+        <SkInput
+          label={`${label} (m)`}
+          value={text}
+          onInput={(next) => {
+            const number = Number(next);
+            const valid = next.trim() !== '' && Number.isFinite(number);
+            const refusal = valid && number !== value.value ? onChange(number) : undefined;
+            setInput({ text: next, refusal });
+          }}
+        />
+        <SkButton size="compact" aria-label={`${label}: 1 cm less`} onClick={() => step(-0.01)}>
+          −1 cm
+        </SkButton>
+        <SkButton size="compact" aria-label={`${label}: 1 cm more`} onClick={() => step(0.01)}>
+          +1 cm
+        </SkButton>
+      </div>
       <Refusal message={input?.refusal} />
     </div>
   );

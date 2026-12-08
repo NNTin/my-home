@@ -1,11 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
-import { acceptPlacementDraft, comparisonBounds, interceptMobileLayout } from './mobile-layout.mjs';
+import {
+  acceptPlacementDraft,
+  comparisonBounds,
+  interceptMobileLayout,
+  phoneLayoutEdit,
+} from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { closeWithLastScreen, openPhonePanel, traceStates, withScreen } from './smoke-page.mjs';
+import {
+  closeWithLastScreen,
+  countDraws,
+  openPhonePanel,
+  traceStates,
+  withScreen,
+} from './smoke-page.mjs';
 import {
   chunkLoaded,
   drawnDuring,
@@ -70,25 +81,6 @@ const PARTS = [
   ]),
 ];
 const PROBE = '/api/whoami';
-
-function countDraws() {
-  window.__draws = 0;
-  window.__drawAt = [];
-  for (const name of [
-    'drawElements',
-    'drawArrays',
-    'drawElementsInstanced',
-    'drawArraysInstanced',
-  ]) {
-    const original = WebGL2RenderingContext.prototype[name];
-    WebGL2RenderingContext.prototype[name] = function (...args) {
-      window.__draws++;
-      const now = performance.now();
-      if (now - (window.__drawAt.at(-1) ?? -Infinity) > 4) window.__drawAt.push(now);
-      return original.apply(this, args);
-    };
-  }
-}
 
 async function frameChecks(browser, { device, base, host, homeId }) {
   const phone = device === 'phone';
@@ -1151,7 +1143,11 @@ async function smoke(out, homeId) {
     });
     await addSiteScript(context, traceStates);
     await addSiteScript(context, countDraws);
-    const { active, decisions } = await interceptMobileLayout(context, { host, token, blocked });
+    const {
+      active,
+      decisions,
+      operations: layoutOperations,
+    } = await interceptMobileLayout(context, { host, token, blocked });
     page = await context.newPage();
     await page.clock.setFixedTime(REFERENCE_TIME);
     const errors = [];
@@ -1863,6 +1859,7 @@ async function smoke(out, homeId) {
     check('▼ lowers it by 5 cm', await heightIs(1.33), `${elevation()}`);
     await toolbar.getByRole('button', { name: 'Delete' }).tap();
     check('and the toolbar deletes it', (await afterSave()).length === 1);
+    await phoneLayoutEdit(page, check, layoutOperations);
     await checkViewDrag();
     await openPhonePanel(page, 'Furniture controls');
     await snapped('half');

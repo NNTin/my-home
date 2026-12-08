@@ -276,6 +276,33 @@ describe('edit mode on a desktop', () => {
 });
 
 describe('edit mode on a phone', () => {
+  it('edits the layout one view at a time, with steppers, and reviews before and after in turn', async () => {
+    await open('portrait');
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    await screen.findByLabelText('Floor plan editing surface');
+    expect(screen.queryByRole('region', { name: 'Draft' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: '3D' }));
+    expect(screen.getByRole('region', { name: 'Draft' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Floor plan editing surface')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Plan' }));
+    const first = mockHome.openings[0];
+    if (!first) throw new Error('Expected a test opening');
+    fireEvent.change(screen.getByLabelText('Feature'), {
+      target: { value: `openings:${first.id}` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Offset from wall start: 1 cm more' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    const moved = String(Math.round((first.offset.value + 0.01) * 1000) / 1000);
+    expect(await screen.findByRole('region', { name: 'After' })).toHaveTextContent(moved);
+    expect(screen.queryByRole('region', { name: 'Before' })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Before' }));
+    expect(screen.getByRole('region', { name: 'Before' })).toHaveTextContent(
+      String(first.offset.value),
+    );
+    expect(screen.queryByRole('region', { name: 'After' })).toBeNull();
+  });
+
   it('has "Edit" in the stage tools, not the top bar; a tap shows the piece, not the tools', async () => {
     await open('portrait');
     expect(lastScene?.touch).toBe(true);
