@@ -59,13 +59,16 @@ export function LayoutWorkspace(props: WorkspaceProps) {
   return (
     <div className={`layout-workspace ${review ? 'layout-comparison' : 'layout-editor'}`}>
       {phone && (
-        <SkSegmented<Pane>
-          className="layout-pane-switch"
-          label={review ? 'Compare' : 'Edit view'}
-          options={review ? REVIEW_PANES : EDIT_PANES}
-          value={shown}
-          onChange={setPane}
-        />
+        <div className="layout-phone-bar">
+          <SkSegmented<Pane>
+            className="layout-pane-switch"
+            label={review ? 'Compare' : 'Edit view'}
+            options={review ? REVIEW_PANES : EDIT_PANES}
+            value={shown}
+            onChange={setPane}
+          />
+          <LayoutFloor levels={before.levels} floor={draft.selected} onFloor={draft.setFloor} />
+        </div>
       )}
       {review
         ? visible('before') && scene('Before', before, props.beforeItems)
@@ -75,6 +78,7 @@ export function LayoutWorkspace(props: WorkspaceProps) {
       {visible(review ? 'after' : 'scene') &&
         scene(review ? 'After' : 'Draft', after, props.afterItems)}
       <LayoutHud
+        floorInHud={!phone}
         levels={before.levels}
         floor={draft.selected}
         onFloor={draft.setFloor}
@@ -140,6 +144,7 @@ function LayoutSidebar({
 }
 
 function LayoutHud({
+  floorInHud,
   levels,
   floor,
   onFloor,
@@ -147,6 +152,7 @@ function LayoutHud({
   busy,
   close,
 }: {
+  floorInHud: boolean;
   levels: HomeModel['levels'];
   floor: string;
   onFloor(id: string): void;
@@ -156,9 +162,11 @@ function LayoutHud({
 }) {
   return (
     <>
-      <div className="hud-corner layout-hud-floor">
-        <LayoutFloor levels={levels} floor={floor} onFloor={onFloor} />
-      </div>
+      {floorInHud && (
+        <div className="hud-corner layout-hud-floor">
+          <LayoutFloor levels={levels} floor={floor} onFloor={onFloor} />
+        </div>
+      )}
       <div className="hud-corner layout-hud-view" role="toolbar" aria-label="View">
         <SkIconButton
           size="compact"

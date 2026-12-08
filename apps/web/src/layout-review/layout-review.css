@@ -234,3 +234,11 @@
 .layout-workbench.phone .layout-footer .layout-actions > sakuga-button {
   flex: 1 1 auto;
 }
+
+.layout-phone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
