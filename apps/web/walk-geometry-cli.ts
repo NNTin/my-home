@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { HomeModel } from '@my-home/shared';
-import { arGeometryProposal } from './walk-geometry-proposal';
+import { arLayoutProposal } from './walk-geometry-proposal';
 import { locateMap, type LocateMap } from './src/android-measure/locate/map';
 import { readRecording, type Recording } from './src/android-measure/locate/recording';
 import {
@@ -166,19 +166,18 @@ export async function geometryFromManifest(file: string, read: Read, proposal = 
   const { header, walks } = await loadWalks(manifest.walks, directory, read);
   const loadModel = async (name: string) =>
     HomeModel.parse(decode(await read(path.resolve(directory, name))));
-  const candidate = manifest.compareModel && (await loadModel(manifest.compareModel));
   if (proposal) {
     if (!manifest.baseModel)
       throw new Error('Set baseModel to the saved layout used by the recordings');
-    const change = arGeometryProposal({
+    const change = arLayoutProposal({
       before: await loadModel(manifest.baseModel),
-      candidate: candidate || undefined,
       scans: walks,
       map: header.map,
       modelSha256: header.modelSha256,
     });
     return `${JSON.stringify(change, null, 2)}\n`;
   }
+  const candidate = manifest.compareModel && (await loadModel(manifest.compareModel));
   const result = [
     `## Captured geometry · ${header.modelSha256 ?? 'revision unavailable'}`,
     'Only depth between independently measured markers in one uninterrupted tracking section is used. Signed wall offsets follow the left normal of each directed model wall. Jamb offsets follow the wall from the start to the end of the opening.',

@@ -1,13 +1,12 @@
 import type { HomeModel, Placement, PlacementEdit } from '@my-home/shared';
 import {
-  ArGeometryImport,
+  ArLayoutImport,
   type LayoutBaseline,
   type LayoutDecision,
   type LayoutProposal,
 } from '@my-home/shared/layout';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fetchHome, placementsApi } from '../api';
-import { geometryOperations } from './geometryOperations';
 import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
@@ -79,7 +78,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const { homeId, mode, onMode, placementEdits, onDirty } = props;
   const [baseline, setBaseline] = useState<LayoutBaseline>();
   const [floor, setFloor] = useState(props.initialFloor ?? '');
-  const [scan, setScan] = useState<ArGeometryImport>();
+  const [scan, setScan] = useState<ArLayoutImport>();
   const source = scan?.source ?? { kind: 'manual' as const };
   const [id, setId] = useState(newProposal);
   const [prepared, setPrepared] = useState<{ proposal: LayoutProposal; key: string }>();
@@ -193,7 +192,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   function importScan(file: File) {
     void run(async (scope) => {
       if (!baseline) return;
-      const parsed = ArGeometryImport.parse(JSON.parse(await file.text()));
+      const parsed = ArLayoutImport.parse(JSON.parse(await file.text()));
       if (parsed.homeId !== homeId) throw new Error('This AR proposal belongs to another home');
       await requireArBaseline(homeId, parsed.modelSha256, scope.signal);
       if (scope.ended) return;
@@ -201,7 +200,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
         return;
       setScan(parsed);
       setFloor(parsed.levelId);
-      setOperations(geometryOperations(baseline.model, parsed.geometry));
+      setOperations(parsed.operations);
     });
   }
 

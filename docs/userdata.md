@@ -377,10 +377,10 @@ AR scans use the same endpoints as the manual editor; only `source` differs. The
 
 1. `GET /api/homes/:homeId/layout` returns `{ revision, managed, model }`. Align the walks against
    that `model` (the walk-geometry tool takes it as `baseModel`).
-2. Measure the geometry from repeated walks and build an `ArGeometryImport` (`@my-home/shared/layout`):
-   `homeId`, `levelId`, `modelSha256` (SHA-256 of the home JSON the walks were aligned to), `geometry` and
-   `source`. `pnpm locate:replay --walk-geometry … --proposal` writes it
-   ([Android](android.md#measuring-geometry-from-repeated-walks)).
+2. Measure the geometry from repeated walks. `pnpm locate:replay --walk-geometry … --proposal` writes an
+   `ArLayoutImport` (`@my-home/shared/layout`): `homeId`, `levelId`, `modelSha256` (SHA-256 of the home JSON
+   the walks were aligned to), the `operations`, `source` and `leftOut` (what the evidence did not support,
+   and why; [Android](android.md#measuring-geometry-from-repeated-walks)).
 3. `PUT /api/homes/:homeId/layout/proposals/:proposalId` with a `LayoutEditInput`:
    `{ baseRevision, version: 0, levelId, operations, source: { kind: 'ar', alignment, evidence } }`, for
    example `[{ kind: 'setOpening', openingId, offset: 1.42, width: 0.88, note: 'two walks' }]` for a door
@@ -394,8 +394,7 @@ AR scans use the same endpoints as the manual editor; only `source` differs. The
    git-managed home needs `manageLayout: true`.
 
 In the viewer, **Load AR proposal** reads the import file, checks `modelSha256` against the home the
-viewer reads, and opens it as a draft for the same review. The viewer turns a draft into operations before
-it sends it and refuses an edit that no operation expresses (a single room corner, a wall height). Recordings and marker coordinates never
+viewer reads, and opens its operations as the draft for the same review. Recordings and marker coordinates never
 reach the API.
 
 An owner explicitly confirms app-managed layouts on the first geometry acceptance. The API stores
