@@ -1,8 +1,7 @@
 import { HomeModel } from '@my-home/shared';
-import { previewGeometry } from '@my-home/shared/layout';
+import { previewGeometry, resolveLayout, type LayoutOperation } from '@my-home/shared/layout';
 import { expect, it } from 'vitest';
 import { mockHome } from '../test/fixtures';
-import { dragOpening, dragRoomEdge, roomEdges } from './dragGeometry';
 import { geometryOperations } from './geometryOperations';
 
 function feature<T>(item: T | undefined): T {
@@ -10,24 +9,15 @@ function feature<T>(item: T | undefined): T {
   return item;
 }
 
-it('turns a room side drag into one wall move', () => {
-  const room = feature(mockHome.rooms.find(({ id }) => id === 'souterrain-living-room'));
-  const boundary = feature(
-    roomEdges(room).find(({ start, end }) => start[0] === -0.5 && end[0] === -0.5),
-  );
-  const patches = feature(dragRoomEdge(mockHome, boundary)([0.3, 0]));
-  expect(geometryOperations(mockHome, patches)).toEqual([
-    { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -0.3 },
-  ]);
-});
-
-it('turns an opening drag into a setOpening', () => {
-  const door = feature(mockHome.openings.find(({ id }) => id === 'souterrain-patio-door'));
-  const wall = feature(mockHome.walls.find(({ id }) => id === door.wallId));
-  const moved = feature(dragOpening(mockHome, wall, door, 'move')([0.5, 0])?.openings?.[0]);
-  expect(geometryOperations(mockHome, { openings: [moved] })).toEqual([
-    { kind: 'setOpening', openingId: door.id, offset: moved.offset.value },
-  ]);
+it('turns an imported model change back into the operations that make it', () => {
+  const operations: LayoutOperation[] = [
+    { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -0.2 },
+    { kind: 'setOpening', openingId: 'souterrain-patio-door', offset: 1.9 },
+  ];
+  const result = resolveLayout(mockHome, operations);
+  if (!result.ok) throw new Error('Expected the operations to resolve');
+  const { rooms, walls, openings } = result.after;
+  expect(geometryOperations(mockHome, { rooms, walls, openings })).toEqual(operations);
 });
 
 it('refuses edits that no operation expresses', () => {

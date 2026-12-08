@@ -84,13 +84,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
         {review ? (
           <ReviewActions draft={draft} hasChanges={hasChanges} onEdit={() => onMode('edit')} />
         ) : (
-          <SkButton
-            variant="primary"
-            disabled={busy || !baseline || !hasChanges}
-            onClick={() => onMode('review')}
-          >
-            Review changes
-          </SkButton>
+          <EditActions draft={draft} hasChanges={hasChanges} onReview={() => onMode('review')} />
         )}
         {!baseline && error && (
           <SkButton disabled={busy} onClick={draft.reload}>
@@ -131,6 +125,7 @@ function LayoutSidebar({
         selected={feature ? featureKey(feature) : ''}
         disabled={draft.busy}
         onSelect={setSelected}
+        check={draft.check}
         onPreview={draft.previewDrag}
         onCommit={draft.commitDrag}
       />
@@ -142,7 +137,7 @@ function LayoutSidebar({
           features={features}
           feature={feature}
           onSelect={setSelected}
-          onEdit={draft.edit}
+          onApply={draft.apply}
         />
         <label className="layout-scan-file">
           Load AR proposal
@@ -176,6 +171,7 @@ function ReviewActions({
   const canAccept = Boolean(reviewed && (!needsManage || manage) && !uncertain && !busy);
   return (
     <>
+      <Consequences draft={draft} />
       {needsManage && (
         <SkCheckbox checked={manage} onChange={setManage} disabled={busy}>
           Save layout revisions in the app for this home
@@ -205,6 +201,45 @@ function ReviewActions({
         )}
       </div>
     </>
+  );
+}
+
+function EditActions({
+  draft,
+  hasChanges,
+  onReview,
+}: {
+  draft: Draft;
+  hasChanges: boolean;
+  onReview(): void;
+}) {
+  return (
+    <div className="layout-actions">
+      <SkButton
+        variant="primary"
+        disabled={draft.busy || !draft.baseline || !hasChanges}
+        onClick={onReview}
+      >
+        Review changes
+      </SkButton>
+      <SkButton disabled={draft.busy || !draft.operations.length} onClick={draft.undo}>
+        Undo last layout change
+      </SkButton>
+    </div>
+  );
+}
+
+function Consequences({ draft }: { draft: Draft }) {
+  const items = draft.reviewed?.consequences ?? [];
+  if (!items.length) return null;
+  const shown = items.slice(0, 8);
+  return (
+    <ul className="layout-consequences" aria-label="What else changes">
+      {shown.map((item) => (
+        <li key={`${item.operation}:${item.feature}:${item.id}:${item.effect}`}>{item.message}</li>
+      ))}
+      {items.length > shown.length && <li>and {items.length - shown.length} more</li>}
+    </ul>
   );
 }
 

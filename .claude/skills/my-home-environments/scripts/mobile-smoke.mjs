@@ -5,6 +5,7 @@ import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
+import { openPhonePanel } from './phone-panel.mjs';
 import {
   chunkLoaded,
   drawnDuring,
@@ -343,11 +344,6 @@ async function copyReadout(page, { device, where, draws, perf }) {
     `${after.draws - before.draws} draw calls, ${after.frames - before.frames} frames; ${row('Draw calls, last 3 s')}`,
   );
   console.log(`the readout copied ${where}:\n${text}`);
-}
-
-async function openPhonePanel(page, name) {
-  await page.getByRole('button', { name: 'Tools', exact: true }).tap();
-  await page.getByRole('region', { name: 'Tools' }).getByRole('button', { name }).tap();
 }
 
 async function tierSwitch(page, { device, where, perf, settled }) {

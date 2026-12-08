@@ -1,19 +1,17 @@
 import type { HomeModel, Placement, PlacementEdit } from '@my-home/shared';
 import {
   ArGeometryImport,
-  previewGeometry,
-  type GeometryEdits,
   type LayoutBaseline,
   type LayoutDecision,
   type LayoutProposal,
 } from '@my-home/shared/layout';
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fetchHome, placementsApi } from '../api';
 import { geometryOperations } from './geometryOperations';
 import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
-import type { LayoutFeature } from './LayoutFields';
+import { useOperationDraft } from './useOperationDraft';
 import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
 import type { OverrideMap } from '../placements/useOpeningOverrides';
@@ -44,57 +42,6 @@ function layoutMessage(error: unknown) {
 }
 
 const newProposal = () => `proposal-${crypto.randomUUID()}`;
-
-function updateFeature(changes: GeometryEdits, feature: LayoutFeature): GeometryEdits {
-  if (feature.kind === 'rooms')
-    return {
-      ...changes,
-      rooms: [...(changes.rooms ?? []).filter(({ id }) => id !== feature.item.id), feature.item],
-    };
-  if (feature.kind === 'walls')
-    return {
-      ...changes,
-      walls: [...(changes.walls ?? []).filter(({ id }) => id !== feature.item.id), feature.item],
-    };
-  return {
-    ...changes,
-    openings: [
-      ...(changes.openings ?? []).filter(({ id }) => id !== feature.item.id),
-      feature.item,
-    ],
-  };
-}
-
-function hasGeometry(changes: GeometryEdits) {
-  return Object.values(changes).some((items) => items.length > 0);
-}
-
-function mergeFeatures<T extends { id: string }>(saved?: T[], next?: T[]) {
-  const byId = new Map((saved ?? []).map((item) => [item.id, item]));
-  for (const item of next ?? []) byId.set(item.id, item);
-  return [...byId.values()];
-}
-
-function mergeGeometry(saved: GeometryEdits, next: GeometryEdits): GeometryEdits {
-  return {
-    rooms: mergeFeatures(saved.rooms, next.rooms),
-    walls: mergeFeatures(saved.walls, next.walls),
-    openings: mergeFeatures(saved.openings, next.openings),
-  };
-}
-
-function useGeometryPreview(
-  model: HomeModel | undefined,
-  geometry: GeometryEdits,
-  gesture: GeometryEdits | undefined,
-) {
-  const staged = useMemo(() => model && previewGeometry(model, geometry), [model, geometry]);
-  const after = useMemo(
-    () => (staged && gesture ? previewGeometry(staged, gesture) : staged),
-    [staged, gesture],
-  );
-  return { staged, after };
-}
 
 async function hashOf(model: HomeModel) {
   const bytes = await crypto.subtle.digest(
@@ -132,15 +79,15 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const { homeId, mode, onMode, placementEdits, onDirty } = props;
   const [baseline, setBaseline] = useState<LayoutBaseline>();
   const [floor, setFloor] = useState(props.initialFloor ?? '');
-  const [geometry, setGeometry] = useState<GeometryEdits>({});
-  const [gesture, setGesture] = useState<GeometryEdits>();
   const [scan, setScan] = useState<ArGeometryImport>();
   const source = scan?.source ?? { kind: 'manual' as const };
   const [id, setId] = useState(newProposal);
   const [prepared, setPrepared] = useState<{ proposal: LayoutProposal; key: string }>();
   const { busy, error, run, setError } = useOperation();
-  const dirty = hasGeometry(geometry);
-  const changes = JSON.stringify([geometry, placementEdits, source, baseline?.revision]);
+  const draft = useOperationDraft(baseline?.model);
+  const { operations, setOperations, staged, after, issues } = draft;
+  const dirty = operations.length > 0;
+  const changes = JSON.stringify([operations, placementEdits, source, baseline?.revision]);
   const reviewed = prepared?.key === changes ? prepared.proposal : undefined;
 
   useEffect(() => {
@@ -159,7 +106,6 @@ export function useLayoutDraft(props: WorkbenchProps) {
     baseline?.model.levels.find(({ id }) => id === floor)?.id ??
     baseline?.model.levels[0]?.id ??
     '';
-  const { staged, after } = useGeometryPreview(baseline?.model, geometry, gesture);
 
   const prepare = useEffectEvent(() => {
     if (!baseline || reviewed || (!dirty && !placementEdits.length)) return;
@@ -172,7 +118,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
           {
             baseRevision: baseline.revision,
             version: prepared?.proposal.version ?? 0,
-            operations: geometryOperations(baseline.model, geometry),
+            operations,
             placements: placementEdits,
             source,
             ...(scan && { levelId: scan.levelId }),
@@ -191,7 +137,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   }, [review, baseReady]);
 
   function reset() {
-    setGeometry({});
+    setOperations([]);
     setPrepared(undefined);
     setScan(undefined);
     setId(newProposal());
@@ -255,7 +201,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
         return;
       setScan(parsed);
       setFloor(parsed.levelId);
-      setGeometry(parsed.geometry);
+      setOperations(geometryOperations(baseline.model, parsed.geometry));
     });
   }
 
@@ -268,15 +214,17 @@ export function useLayoutDraft(props: WorkbenchProps) {
     setFloor,
     dirty,
     busy,
-    error,
+    error: error ?? (issues[0] && `The draft no longer fits the saved layout: ${issues[0]}`),
     review,
     reviewed,
     uncertain: source.kind === 'ar' && source.alignment === 'uncertain',
-    edit: (feature: LayoutFeature) => setGeometry((current) => updateFeature(current, feature)),
-    previewDrag: setGesture,
-    commitDrag: (edits: GeometryEdits) => {
-      if (hasGeometry(edits)) setGeometry((current) => mergeGeometry(current, edits));
-    },
+    operations,
+    issues,
+    check: draft.check,
+    apply: draft.apply,
+    undo: draft.undo,
+    previewDrag: draft.setGesture,
+    commitDrag: draft.commit,
     decide,
     reject,
     reload,
