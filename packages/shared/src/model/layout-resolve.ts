@@ -1,6 +1,7 @@
 import type { HomeModel, Opening, Polygon, Room } from './home-model';
 import { axesOf, dimensionOf, onWall, vec, type Provenance } from './layout-geometry';
 import { checkLayout } from './layout-invariants';
+import { mergeRooms, splitRoom } from './layout-split-merge';
 import {
   fixedWallMessage,
   moveWallLine,
@@ -164,6 +165,10 @@ function apply(draft: LayoutDraft, op: LayoutOperation, index: number) {
       return addOpening(draft, op, index);
     case 'removeOpening':
       return removeOpening(draft, op.openingId, index);
+    case 'splitRoom':
+      return splitRoom(draft, op, index, provenanceOf(op));
+    case 'mergeRooms':
+      return mergeRooms(draft, op.roomIds, index);
   }
 }
 
@@ -225,12 +230,13 @@ export function resolveLayout(
     touched: new Map(),
     consequences: [],
     issues: [],
+    reshaped: new Set(),
   };
   for (const [index, op] of operations.entries()) {
     apply(draft, op, index);
     if (draft.issues.length) return { ok: false, issues: draft.issues };
   }
-  const issues = checkLayout(before, draft.model, draft.touched);
+  const issues = checkLayout(before, draft.model, draft.touched, draft.reshaped);
   if (issues.length) return { ok: false, issues };
   const after = draft.model;
   return {

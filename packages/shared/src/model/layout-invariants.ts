@@ -1,32 +1,13 @@
-import {
-  formatPath,
-  HomeModel,
-  wallLength,
-  type Opening,
-  type Room,
-  type Wall,
-} from './home-model';
-import {
-  alongWalls,
-  axesOf,
-  onWall,
-  outlineWinding,
-  placeOnWall,
-  SLACK_M,
-  validRoomOutline,
-  vec,
-} from './layout-geometry';
+import { formatPath, HomeModel, wallLength, type Opening, type Wall } from './home-model';
+import { axesOf, onWall, placeOnWall, SLACK_M, vec } from './layout-geometry';
 import { LAYOUT_LIMITS, type LayoutOperationIssue } from './layout-operations';
-import { distanceToSegment, dot, length, pointInPolygon, sub, type Vec2 } from './plan-maths';
+import { dot } from './plan-maths';
 
-type Touched = ReadonlyMap<string, number>;
-type Report = (id: string, path: string, message: string, operation?: number) => void;
+import { rooms, type Report, type Touched } from './layout-rooms';
 
 const byId = <T extends { id: string }>(items: readonly T[]) =>
   new Map(items.map((i) => [i.id, i]));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const edges = (points: Vec2[]) =>
-  points.map((p, i): [Vec2, Vec2] => [p, points[(i + 1) % points.length] ?? p]);
 
 function fixedGeometry(before: HomeModel, after: HomeModel, report: Report) {
   if (!same(before.building.footprint, after.building.footprint))
@@ -88,108 +69,6 @@ function junctions(before: HomeModel, after: HomeModel, report: Report) {
     );
     if (lost)
       report(wallId, `walls.${wallId}`, `Wall "${wallId}" would come loose from wall "${lost}"`);
-  }
-}
-
-const supported = ([a, b]: [Vec2, Vec2], walls: readonly Wall[], footprint: Vec2[]) =>
-  [0.1, 0.3, 0.5, 0.7, 0.9].every((t) => {
-    const p: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    return (
-      walls.some((wall) => onWall(p, wall)) ||
-      edges(footprint).some(([c, d]) => distanceToSegment(p, c, d) <= SLACK_M)
-    );
-  });
-
-function strictlyInside(points: Vec2[], other: Vec2[]) {
-  const probes = [
-    ...points,
-    ...edges(points).map(([a, b]): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]),
-  ];
-  return probes.some(
-    (p) =>
-      pointInPolygon(p, other) &&
-      edges(other).every(([c, d]) => distanceToSegment(p, c, d) > 0.005),
-  );
-}
-
-const overlapping = (a: Room, b: Room) =>
-  strictlyInside(a.outline.map(vec), b.outline.map(vec)) ||
-  strictlyInside(b.outline.map(vec), a.outline.map(vec));
-
-function roomShape(room: Room, was: Room, report: Report) {
-  const path = `rooms.${room.id}.outline`;
-  const points = room.outline.map(vec);
-  if (
-    !validRoomOutline(room.outline) ||
-    outlineWinding(points) !== outlineWinding(was.outline.map(vec))
-  )
-    return report(room.id, path, `Room "${room.id}" would fold over itself`);
-  const old = edges(was.outline.map(vec));
-  edges(points).forEach(([a, b], i) => {
-    const [c, d] = old[i] ?? [a, b];
-    if (length(sub(b, a)) < LAYOUT_LIMITS.roomEdge && length(sub(d, c)) >= LAYOUT_LIMITS.roomEdge)
-      report(
-        room.id,
-        path,
-        `Room "${room.id}" would have a side shorter than ${LAYOUT_LIMITS.roomEdge} m`,
-      );
-  });
-}
-
-function roomBoundaries(
-  room: Room,
-  was: Room,
-  before: HomeModel,
-  after: HomeModel,
-  report: Report,
-) {
-  const wallsOf = (model: HomeModel) => model.walls.filter((w) => w.levelId === room.levelId);
-  const oldEdges = edges(was.outline.map(vec));
-  const footprint = (model: HomeModel) => model.building.footprint.map(vec);
-  edges(room.outline.map(vec)).forEach((edge, i) => {
-    const old = oldEdges[i];
-    if (!old || !supported(old, wallsOf(before), footprint(before))) return;
-    if (!supported(edge, wallsOf(after), footprint(after)))
-      report(
-        room.id,
-        `rooms.${room.id}.outline`,
-        `A side of room "${room.id}" would leave its wall`,
-      );
-  });
-}
-
-function exteriorSides(room: Room, was: Room, before: HomeModel, report: Report) {
-  const fixed = before.walls.filter((w) => w.levelId === room.levelId && w.kind === 'exterior');
-  const now = edges(room.outline.map(vec));
-  edges(was.outline.map(vec)).forEach(([a, b], i) => {
-    const [c, d] = now[i] ?? [a, b];
-    if (same([a, b], [c, d]) || !alongWalls(a, b, fixed) || alongWalls(c, d, fixed)) return;
-    report(
-      room.id,
-      `rooms.${room.id}.outline`,
-      `A side of room "${room.id}" would leave the exterior wall it lies on`,
-    );
-  });
-}
-
-function rooms(before: HomeModel, after: HomeModel, touched: Touched, report: Report) {
-  const previous = byId(before.rooms);
-  for (const room of after.rooms) {
-    const was = previous.get(room.id);
-    if (!was || !touched.has(room.id)) continue;
-    roomShape(room, was, report);
-    exteriorSides(room, was, before, report);
-    roomBoundaries(room, was, before, after, report);
-    for (const other of after.rooms) {
-      const otherWas = previous.get(other.id);
-      if (other.id === room.id || other.levelId !== room.levelId || !otherWas) continue;
-      if (overlapping(room, other) && !overlapping(was, otherWas))
-        report(
-          room.id,
-          `rooms.${room.id}.outline`,
-          `Room "${room.id}" would overlap room "${other.id}"`,
-        );
-    }
   }
 }
 
@@ -300,6 +179,7 @@ export function checkLayout(
   before: HomeModel,
   after: HomeModel,
   touched: Touched,
+  reshaped: ReadonlySet<string> = new Set(),
 ): LayoutOperationIssue[] {
   const issues: LayoutOperationIssue[] = [];
   const report: Report = (id, path, message, blamed) => {
@@ -310,7 +190,7 @@ export function checkLayout(
   fixedGeometry(before, after, report);
   wallShapes(before, after, touched, report);
   junctions(before, after, report);
-  rooms(before, after, touched, report);
+  rooms(before, after, touched, report, reshaped);
   openings(before, after, touched, report);
   if (!issues.length) modelRules(after, report);
   return issues;

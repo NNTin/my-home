@@ -3502,6 +3502,118 @@
                             },
                             "required": ["kind", "openingId"],
                             "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["splitRoom"]
+                              },
+                              "roomId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "from": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  }
+                                },
+                                "required": ["x", "z"],
+                                "additionalProperties": false
+                              },
+                              "to": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  }
+                                },
+                                "required": ["x", "z"],
+                                "additionalProperties": false
+                              },
+                              "newRoomId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "newRoomName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "wallId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 0.6
+                              },
+                              "height": {
+                                "type": "number",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": ["mock", "estimated-from-photo", "measured"]
+                              },
+                              "note": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "roomId",
+                              "from",
+                              "to",
+                              "newRoomId",
+                              "newRoomName",
+                              "wallId",
+                              "thickness"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["mergeRooms"]
+                              },
+                              "roomIds": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "$ref": "#/components/schemas/Id"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/Id"
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "required": ["kind", "roomIds"],
+                            "additionalProperties": false
                           }
                         ]
                       }
@@ -4133,6 +4245,118 @@
                           },
                           "required": ["kind", "openingId"],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["splitRoom"]
+                            },
+                            "roomId": {
+                              "$ref": "#/components/schemas/IdInput"
+                            },
+                            "from": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "minimum": -1000,
+                                  "maximum": 1000
+                                },
+                                "z": {
+                                  "type": "number",
+                                  "minimum": -1000,
+                                  "maximum": 1000
+                                }
+                              },
+                              "required": ["x", "z"],
+                              "additionalProperties": false
+                            },
+                            "to": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "minimum": -1000,
+                                  "maximum": 1000
+                                },
+                                "z": {
+                                  "type": "number",
+                                  "minimum": -1000,
+                                  "maximum": 1000
+                                }
+                              },
+                              "required": ["x", "z"],
+                              "additionalProperties": false
+                            },
+                            "newRoomId": {
+                              "$ref": "#/components/schemas/IdInput"
+                            },
+                            "newRoomName": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "wallId": {
+                              "$ref": "#/components/schemas/IdInput"
+                            },
+                            "thickness": {
+                              "type": "number",
+                              "minimum": 0.05,
+                              "maximum": 0.6
+                            },
+                            "height": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 6
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": ["mock", "estimated-from-photo", "measured"]
+                            },
+                            "note": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "roomId",
+                            "from",
+                            "to",
+                            "newRoomId",
+                            "newRoomName",
+                            "wallId",
+                            "thickness"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["mergeRooms"]
+                            },
+                            "roomIds": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "$ref": "#/components/schemas/IdInput"
+                                },
+                                {
+                                  "$ref": "#/components/schemas/IdInput"
+                                }
+                              ],
+                              "items": false,
+                              "minItems": 2,
+                              "maxItems": 2
+                            }
+                          },
+                          "required": ["kind", "roomIds"],
+                          "additionalProperties": false
                         }
                       ]
                     }
@@ -4663,6 +4887,118 @@
                               }
                             },
                             "required": ["kind", "openingId"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["splitRoom"]
+                              },
+                              "roomId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "from": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  }
+                                },
+                                "required": ["x", "z"],
+                                "additionalProperties": false
+                              },
+                              "to": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  }
+                                },
+                                "required": ["x", "z"],
+                                "additionalProperties": false
+                              },
+                              "newRoomId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "newRoomName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "wallId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 0.6
+                              },
+                              "height": {
+                                "type": "number",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": ["mock", "estimated-from-photo", "measured"]
+                              },
+                              "note": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "roomId",
+                              "from",
+                              "to",
+                              "newRoomId",
+                              "newRoomName",
+                              "wallId",
+                              "thickness"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["mergeRooms"]
+                              },
+                              "roomIds": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "$ref": "#/components/schemas/Id"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/Id"
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "required": ["kind", "roomIds"],
                             "additionalProperties": false
                           }
                         ]
@@ -5372,6 +5708,118 @@
                               }
                             },
                             "required": ["kind", "openingId"],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["splitRoom"]
+                              },
+                              "roomId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "from": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  }
+                                },
+                                "required": ["x", "z"],
+                                "additionalProperties": false
+                              },
+                              "to": {
+                                "type": "object",
+                                "properties": {
+                                  "x": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  },
+                                  "z": {
+                                    "type": "number",
+                                    "minimum": -1000,
+                                    "maximum": 1000
+                                  }
+                                },
+                                "required": ["x", "z"],
+                                "additionalProperties": false
+                              },
+                              "newRoomId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "newRoomName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "wallId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "thickness": {
+                                "type": "number",
+                                "minimum": 0.05,
+                                "maximum": 0.6
+                              },
+                              "height": {
+                                "type": "number",
+                                "minimum": 1,
+                                "maximum": 6
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": ["mock", "estimated-from-photo", "measured"]
+                              },
+                              "note": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "roomId",
+                              "from",
+                              "to",
+                              "newRoomId",
+                              "newRoomName",
+                              "wallId",
+                              "thickness"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["mergeRooms"]
+                              },
+                              "roomIds": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "$ref": "#/components/schemas/Id"
+                                  },
+                                  {
+                                    "$ref": "#/components/schemas/Id"
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "required": ["kind", "roomIds"],
                             "additionalProperties": false
                           }
                         ]

@@ -20,6 +20,7 @@ export interface LayoutDraft {
   touched: Map<string, number>;
   consequences: LayoutConsequence[];
   issues: LayoutOperationIssue[];
+  reshaped: Set<string>;
 }
 
 export function refuse(draft: LayoutDraft, operation: number, id: string, message: string) {
