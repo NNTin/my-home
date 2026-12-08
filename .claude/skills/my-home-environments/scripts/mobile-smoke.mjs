@@ -5,7 +5,7 @@ import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { closeWithLastScreen, openPhonePanel } from './smoke-page.mjs';
+import { closeWithLastScreen, openPhonePanel, traceStates, withScreen } from './smoke-page.mjs';
 import {
   chunkLoaded,
   drawnDuring,
@@ -70,23 +70,6 @@ const PARTS = [
   ]),
 ];
 const PROBE = '/api/whoami';
-
-function traceStates() {
-  window.__stateLog = [];
-  new MutationObserver((changes) => {
-    for (const change of changes)
-      if (change.target === document.documentElement)
-        window.__stateLog.push({
-          t: Math.round(performance.now()),
-          name: change.attributeName.slice('data-app-'.length),
-          value: document.documentElement.getAttribute(change.attributeName),
-        });
-  }).observe(document, {
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['data-app-view', 'data-app-tier'],
-  });
-}
 
 function countDraws() {
   window.__draws = 0;
@@ -361,7 +344,7 @@ async function tierSwitch(page, { device, where, perf, settled }) {
   await group.waitFor({ timeout: TIMEOUT.REACTS }).catch(() => {});
   const choose = async (name) => {
     const radio = group.getByLabel(name, { exact: true });
-    await radio.scrollIntoViewIfNeeded();
+    await withScreen(page, () => radio.scrollIntoViewIfNeeded());
     await (phone ? radio.tap() : radio.check());
   };
   const [fast, beautiful] = phone ? ['Fast', 'Always beautiful'] : ['Fast', 'Beautiful'];

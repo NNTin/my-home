@@ -30,22 +30,62 @@ export async function openPhonePanel(page, name) {
   await tools.getByRole('button', { name }).tap();
 }
 
+export function traceStates() {
+  window.__stateLog = [];
+  window.__taps = [];
+  const labelOf = (el) =>
+    el?.getAttribute?.('label') ??
+    el?.getAttribute?.('aria-label') ??
+    el?.textContent?.trim().slice(0, 40) ??
+    el?.tagName;
+  new MutationObserver((changes) => {
+    for (const change of changes)
+      if (change.target === document.documentElement)
+        window.__stateLog.push({
+          t: Math.round(performance.now()),
+          name: change.attributeName.slice('data-app-'.length),
+          value: document.documentElement.getAttribute(change.attributeName),
+        });
+  }).observe(document, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-app-view', 'data-app-tier', 'data-app-sheet'],
+  });
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      const control = event
+        .composedPath()
+        .find((el) => el instanceof Element && /^(SAKUGA-|BUTTON|A$|CANVAS)/.test(el.tagName));
+      window.__taps.push({ t: Math.round(performance.now()), on: labelOf(control) });
+      if (window.__taps.length > 40) window.__taps.shift();
+    },
+    { capture: true },
+  );
+}
+
 function describeScreen() {
   const named = (el) =>
+    el.getAttribute('label') ??
     el.getAttribute('aria-label') ??
     el.getAttribute('aria-labelledby') ??
     el.textContent?.trim().slice(0, 40) ??
     el.tagName;
   const visible = (el) => el.getClientRects().length > 0;
   return {
+    at: Math.round(performance.now()),
     dialogs: [...document.querySelectorAll('dialog[open]')].map(named),
     regions: [...document.querySelectorAll('[role="region"]')].filter(visible).map(named),
     focused: document.activeElement ? named(document.activeElement) : undefined,
     sheet: document.documentElement.dataset.appSheet,
-    buttons: [...document.querySelectorAll('button, [role="button"]')]
+    buttons: [
+      ...document.querySelectorAll('sakuga-button, sakuga-icon-button, button, [role="button"]'),
+    ]
       .filter(visible)
       .map(named)
       .slice(0, 40),
+    sheetChanges: (window.__stateLog ?? []).filter(({ name }) => name === 'sheet').slice(-8),
+    taps: (window.__taps ?? []).slice(-10),
   };
 }
 
@@ -55,4 +95,16 @@ export async function closeWithLastScreen(browser, page) {
     console.log(`last screen ${JSON.stringify(screen) ?? 'unavailable'}`);
   }
   await browser.close();
+}
+
+export async function withScreen(page, step) {
+  try {
+    return await step();
+  } catch (error) {
+    const screen = await page.evaluate(describeScreen).catch(() => undefined);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`${message}\nScreen on failure: ${JSON.stringify(screen) ?? 'unavailable'}`, {
+      cause: error,
+    });
+  }
 }
