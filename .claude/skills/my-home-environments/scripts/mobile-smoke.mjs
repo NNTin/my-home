@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import {
   acceptPlacementDraft,
-  comparisonBounds,
+  comparisonPanes,
   interceptMobileLayout,
   phoneLayoutEdit,
 } from './mobile-layout.mjs';
@@ -1713,11 +1713,11 @@ async function smoke(out, homeId) {
     await reviewButton.waitFor({ timeout: TIMEOUT.REACTS });
     check('adding furniture leaves an unsaved draft', active().length === 0 && decisions() === 0);
     await acceptPlacementDraft(page, async (review) => {
-      const [left, right] = await comparisonBounds(review);
+      const panes = await comparisonPanes(review);
       check(
-        'review shows saved and draft 3D views side by side',
-        left && right && left.right <= right.left && Math.abs(left.top - right.top) <= 1,
-        JSON.stringify([left, right]),
+        'review shows the saved and draft 3D views one at a time, full width',
+        panes.ok,
+        JSON.stringify(panes),
       );
       check(
         'opening the comparison leaves the placement unsaved',

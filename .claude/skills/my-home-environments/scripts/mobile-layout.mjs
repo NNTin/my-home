@@ -1,4 +1,5 @@
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { saved } from './waits.mjs';
 
@@ -157,16 +158,19 @@ export async function acceptPlacementDraft(page, inspect) {
   await saved(page);
 }
 
-export async function comparisonBounds(review) {
-  const canvases = review.locator('.layout-comparison .layout-scene canvas');
-  await canvases.first().waitFor({ timeout: TIMEOUT.REACTS });
-  await canvases.nth(1).waitFor({ timeout: TIMEOUT.REACTS });
-  return canvases.evaluateAll((elements) =>
-    elements.map((canvas) => {
-      const { left, right, top, width, height } = canvas.getBoundingClientRect();
-      return { left, right, top, width, height };
-    }),
-  );
+export async function comparisonPanes(review) {
+  const after = review.getByRole('region', { name: 'After' });
+  const before = review.getByRole('region', { name: 'Before' });
+  await after.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
+  const width = await review.evaluate((dialog) => dialog.getBoundingClientRect().width);
+  const afterBox = await after.boundingBox();
+  const afterAlone = (await before.count()) === 0;
+  await review.getByRole('radio', { name: 'Before' }).tap({ timeout: TIMEOUT.REACTS });
+  await before.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
+  const beforeAlone = (await after.count()) === 0;
+  await review.getByRole('radio', { name: 'After' }).tap({ timeout: TIMEOUT.REACTS });
+  const full = Boolean(afterBox && afterBox.width >= width * 0.9);
+  return { ok: afterAlone && beforeAlone && full, afterAlone, beforeAlone, full };
 }
 
 const noSideways = (page) =>
