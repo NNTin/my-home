@@ -127,10 +127,13 @@ describe('the recording file', () => {
       clock.mockReturnValue(2400);
       mark?.click();
       expect(mark?.textContent).toBe('Wait for camera tracking');
+      for (let i = 0; i < 2; i++)
+        recorder.line({ kind: 'depth-missing', reason: 'no depth for this frame' });
       const archived = await recorder.finish(header());
       const read = await readRecording(archived.bytes);
       const report = walkRecordingMarkdown(read);
       expect(report).toContain('First live position at 1.825 s, Study.');
+      expect(report).toContain('- Depth asked for but missing 2 times: no depth for this frame ×2');
       expect(report).toContain(
         '| 1.800 | 1.210 | floor | 0 | 480.0 | 550 | – | 0.110 | position |',
       );

@@ -553,7 +553,9 @@ git or onto GitHub.
 - **Record this session** (off by default) also asks for `camera-access`, keeps depth on and reads
   it at 5 a second between checks, draws the camera image at 10 frames a second into a WebM video
   (`locate/recorder.ts`), and logs every frame's pose, every depth read with its raw buffer, the
-  floor, each attempt and check with its 20 best candidates, resets, taps and prompts. It stops at
+  floor, each attempt and check with its 20 best candidates, resets, taps and prompts. A depth read
+  that was due while walking but came back empty is logged with its reason (`depth-missing`), and the
+  walk report gives the depth frame count, the longest gap and those reasons. It stops at
   5 minutes or 120 MB. After End AR the step offers **Download recording** for the file
   `my-home-locate-<date>-<time>.zip` (a stored ZIP of `recording.json`, `frames.ndjson.gz` and
   `video.webm`, `locate/recording.ts`). A reload before the download loses it. The report says the

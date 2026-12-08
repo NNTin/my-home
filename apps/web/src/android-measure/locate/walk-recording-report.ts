@@ -26,6 +26,23 @@ function corrections(searches: Extract<RecordingLine, { kind: 'walk-search' }>[]
   ];
 }
 
+function depthCoverage(lines: readonly RecordingLine[]) {
+  const depth = lines.filter((line) => line.kind === 'depth');
+  const missing = lines.filter((line) => line.kind === 'depth-missing');
+  let longest = { from: 0, to: 0 };
+  depth.slice(1).forEach(({ t }, i) => {
+    const from = depth[i]?.t ?? t;
+    if (t - from > longest.to - longest.from) longest = { from, to: t };
+  });
+  const reasons = new Map<string, number>();
+  for (const { reason } of missing) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+  const why = [...reasons].map(([reason, n]) => `${reason} ×${n}`).join(', ');
+  return [
+    `- Depth frames ${depth.length}; longest gap ${seconds(longest.to - longest.from)} s (from ${seconds(longest.from)} s)`,
+    ...(missing.length ? [`- Depth asked for but missing ${missing.length} times: ${why}`] : []),
+  ];
+}
+
 export function walkRecordingMarkdown({ header, lines }: Recording) {
   const poses = lines.filter((line) => line.kind === 'walk-pose');
   const searches = lines.filter((line) => line.kind === 'walk-search');
@@ -53,6 +70,7 @@ export function walkRecordingMarkdown({ header, lines }: Recording) {
     `- Recorded XR frame interval ${timing(gaps)}`,
     `- Worker compute time ${timing(searches.map(({ workerMs }) => workerMs))}`,
     `- Search round-trip time ${timing(searches.map(({ t, from }) => t - from))}`,
+    ...depthCoverage(lines),
     '',
     '| Time (s) | Live state | Room | Reason |',
     '| --- | --- | --- | --- |',

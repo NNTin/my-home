@@ -139,6 +139,34 @@ A wall line or an opening is proposed only when all of these hold:
   it again", "living room pass: exterior walls read +9 cm, alignment not good enough", "kitchen door jambs: seen
   under 3 views".
 
+## How to record for F3
+
+The owner records new walks once this lands, on the measure page, step 8 "Locate", with **Record this session** on.
+
+- **Start where Locate finds you.** Walk the figure in the viewer to where you stand, then start. Wait for
+  the room name before walking; a pass only counts from the live fix on.
+- **Which rooms.** Living room, corridor and kitchen first: those are the rooms of the first two
+  recordings. Then the work room and bath room off the corridor. Each pass must see an exterior wall
+  (window walls count) well enough to check itself, so in every room turn to face an outside wall for a
+  few seconds.
+- **Walk pattern.** In each room, stand about 1.5 m from a wall, face it, and walk slowly along it, about
+  2 m, keeping the phone at chest height and level. Do this for each wall you want measured. At a doorway,
+  stop in front of it so both sides of the frame are in view, then pass through and look back at it from
+  the other side.
+- **Speed.** Slow: about half walking pace, and turn slowly (a full turn in no less than 10 s). Pause a
+  second when the room name changes.
+- **Depth coverage per wall.** At least 3 s facing each wall, from two places at least 0.5 m apart, and at
+  least 0.5 m of the wall in view below the ceiling and above the furniture.
+- **Repeat passes.** Do the same walk twice, as two separate sessions, the second in the opposite
+  direction. A change is proposed only when two walks agree.
+- **Keep each session under 3 minutes**, without stopping the camera in between. An ARCore reset (the
+  room name disappears and comes back) starts a new pass, which is fine.
+
+The recorder changes in the first pull request, so that the new recordings say why depth went missing.
+The first walk had no depth at all for 19 s while the tracker kept running. Every depth read that was
+due but came back empty is now recorded with its reason (`depth-missing`). The walk report shows the
+depth frame count, the longest gap and those reasons. Nothing else about recording changes.
+
 ## How it is checked
 
 - Synthetic walks in tests: a wall moved 6 cm in the model is found on two walks and becomes `moveWall`. A door

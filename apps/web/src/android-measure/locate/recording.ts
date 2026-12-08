@@ -106,6 +106,7 @@ export type RecordingLine = Timed &
       }
     | { kind: 'walk-mark'; n: number; poseAt: number; position: TrackedPose | null; xr?: PlanPoint }
     | { kind: 'prompt'; text: string }
+    | { kind: 'depth-missing'; reason: string }
   );
 
 export interface Recording {
