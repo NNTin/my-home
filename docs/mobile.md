@@ -87,6 +87,22 @@ The toolbar is DOM floating over the canvas (drei `Html`). R3F listens for point
 the canvas, so events on such DOM reach the scene too: handlers in the scene check `onCanvas()`
 (`scene/canvasEvent.ts`) first, or a tap on a toolbar button would also clear the selection.
 
+## Editing the layout
+
+In Edit mode, **Edit layout** opens the layout editor full screen ([layout revisions](userdata.md#layout-revisions)).
+On a phone it shows one view at a time:
+
+- **Plan / 3D** switches between the floor plan and the 3D draft; in review, **Before / After** switches between
+  the saved layout and the draft, both with the same camera.
+- On the plan, a first tap selects a room, wall, door or window; dragging then works on the selected one only, so a
+  scroll or a stray touch never moves anything. Handles take a touch 44 px across. Pinch zooms the plan around the
+  fingers (up to 6×), two fingers pan it, and pinching back out returns to the whole floor.
+- **Dimensions and AR import** holds the selected feature's values; every value has **−1 cm** and **+1 cm**
+  buttons, and a room's sides move in 5 cm steps. Each step is one layout operation and is refused, with the reason
+  under the field, when the layout would no longer be valid.
+- **Review changes**, **Undo last layout change**, **Accept**, **Reject** and **Continue editing** stay at the
+  bottom of the screen, at least 44 px high.
+
 ## Hints and status
 
 - **First-run hints** show once per browser on a phone: how to move the view, where the panels are, how to start

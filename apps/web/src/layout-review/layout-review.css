@@ -187,3 +187,58 @@
   overflow: auto;
   font-size: 0.85rem;
 }
+
+.layout-stepper {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.layout-stepper > sakuga-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.layout-workbench.phone {
+  padding: 0.5rem;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.layout-workbench.phone .layout-workspace {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.layout-workbench.phone .layout-plan-pane {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.layout-workbench.phone .layout-sidebar {
+  max-height: 40vh;
+}
+
+.layout-workbench.phone .layout-footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--sk-card);
+  padding-block: 0.4rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+}
+
+.layout-workbench.phone .layout-footer sakuga-button,
+.layout-workbench.phone .layout-side sakuga-button,
+.layout-workbench.phone .layout-stepper sakuga-button {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.layout-workbench.phone .layout-footer .layout-actions > sakuga-button {
+  flex: 1 1 auto;
+}
+
+.layout-phone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

@@ -1,4 +1,5 @@
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { saved } from './waits.mjs';
 
@@ -53,7 +54,7 @@ function layoutResponse(proposals, model, method, id, action, input) {
   if (id && !action && method === 'PUT' && Array.isArray(input?.operations)) {
     if (input.baseRevision !== REVISION || input.version !== (existing?.version ?? 0)) return;
     const edits = input.placements ?? [];
-    if (!edits.length || input.operations.length) return;
+    if (!edits.length && !input.operations.length) return;
     const proposal = {
       id,
       version: input.version + 1,
@@ -63,7 +64,7 @@ function layoutResponse(proposals, model, method, id, action, input) {
       before: model,
       after: model,
       affected: edits.map((edit) => edit.id),
-      operations: [],
+      operations: input.operations,
       consequences: [],
     };
     proposals.set(id, { version: proposal.version, proposal, edits });
@@ -73,6 +74,7 @@ function layoutResponse(proposals, model, method, id, action, input) {
 
 export async function interceptMobileLayout(context, { host, token, blocked }) {
   const proposals = new Map();
+  const operations = [];
   let model;
   let placements = new Map();
   let accepted = 0;
@@ -89,6 +91,7 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
     if (!result) return;
     placements = result.placements;
     accepted++;
+    operations.push(...pending.proposal.operations);
     pending.proposal = {
       ...pending.proposal,
       status: 'accepted',
@@ -139,6 +142,7 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
   return {
     active: () => [...placements.values()].filter((row) => row.removedAt === null),
     decisions: () => accepted,
+    operations: () => [...operations],
   };
 }
 
@@ -154,14 +158,61 @@ export async function acceptPlacementDraft(page, inspect) {
   await saved(page);
 }
 
-export async function comparisonBounds(review) {
-  const canvases = review.locator('.layout-comparison .layout-scene canvas');
-  await canvases.first().waitFor({ timeout: TIMEOUT.REACTS });
-  await canvases.nth(1).waitFor({ timeout: TIMEOUT.REACTS });
-  return canvases.evaluateAll((elements) =>
-    elements.map((canvas) => {
-      const { left, right, top, width, height } = canvas.getBoundingClientRect();
-      return { left, right, top, width, height };
-    }),
+export async function comparisonPanes(review) {
+  const after = review.getByRole('region', { name: 'After' });
+  const before = review.getByRole('region', { name: 'Before' });
+  await after.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
+  const width = await review.evaluate((dialog) => dialog.getBoundingClientRect().width);
+  const afterBox = await after.boundingBox();
+  const afterAlone = (await before.count()) === 0;
+  await review.getByRole('radio', { name: 'Before' }).tap({ timeout: TIMEOUT.REACTS });
+  await before.locator(SCENE).first().waitFor({ timeout: TIMEOUT.REACTS });
+  const beforeAlone = (await after.count()) === 0;
+  await review.getByRole('radio', { name: 'After' }).tap({ timeout: TIMEOUT.REACTS });
+  const full = Boolean(afterBox && afterBox.width >= width * 0.9);
+  return { ok: afterAlone && beforeAlone && full, afterAlone, beforeAlone, full };
+}
+
+const noSideways = (page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+export async function phoneLayoutEdit(page, check, operations) {
+  const tap = (locator) => locator.tap({ timeout: TIMEOUT.REACTS });
+  await tap(page.getByRole('button', { name: 'Edit layout' }));
+  const editor = page.getByRole('dialog', { name: 'Edit layout' });
+  await editor.waitFor({ timeout: TIMEOUT.APPEARS });
+  const plan = editor.getByLabel('Floor plan editing surface');
+  await plan.waitFor({ timeout: TIMEOUT.APPEARS });
+  await tap(editor.getByRole('radio', { name: '3D' }));
+  const draft = editor.getByRole('region', { name: 'Draft' });
+  await draft.waitFor({ timeout: TIMEOUT.REACTS });
+  check('a phone shows the plan or the 3D draft, one at a time', (await plan.count()) === 0);
+  await tap(editor.getByRole('radio', { name: 'Plan' }));
+  await tap(editor.getByText('Dimensions and AR import'));
+  const feature = editor.getByLabel('Feature');
+  const opening = await feature
+    .locator('option')
+    .evaluateAll((options) => options.map((o) => o.value).find((v) => v.startsWith('openings:')));
+  await feature.selectOption(opening);
+  await tap(editor.getByRole('button', { name: 'Offset from wall start: 1 cm more' }));
+  await tap(editor.getByRole('button', { name: 'Review changes' }));
+  const review = page.getByRole('dialog', { name: 'Review layout changes' });
+  await review.getByRole('region', { name: 'After' }).waitFor({ timeout: TIMEOUT.ANSWER });
+  await tap(review.getByRole('radio', { name: 'Before' }));
+  await review.getByRole('region', { name: 'Before' }).waitFor({ timeout: TIMEOUT.REACTS });
+  check('review shows Before and After one at a time on a phone', await noSideways(page));
+  const manage = 'Save layout revisions in the app for this home';
+  await tap(review.getByText(manage));
+  check(
+    'tapping its label ticks the save-revisions box',
+    await review.getByRole('checkbox', { name: manage }).isChecked(),
+  );
+  await tap(review.getByRole('button', { name: 'Accept changes' }));
+  await review.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
+  const accepted = operations().at(-1);
+  check(
+    'a door offset edited on a phone is accepted as one operation',
+    accepted?.kind === 'setOpening' && accepted.offset !== undefined,
+    JSON.stringify(accepted),
   );
 }

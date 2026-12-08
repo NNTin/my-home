@@ -2,11 +2,9 @@ import type { HomeModel } from '@my-home/shared';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
-import { SkIconButton } from '../hud/SkIconButton';
 import { chunkLoaded } from '../published/states';
-import { featureKey, featuresOn, LayoutFields, LayoutFloor } from './LayoutFields';
-import { LayoutPlan } from './LayoutPlan';
-import { LayoutScene } from './LayoutScene';
+import { useLayoutMode } from '../hud/useLayoutMode';
+import { LayoutWorkspace } from './LayoutWorkspace';
 import { sharedLayoutCamera } from './layoutCamera';
 import { useLayoutDraft, type WorkbenchProps } from './useLayoutDraft';
 import './layout-review.css';
@@ -33,8 +31,9 @@ function cameraFor(model: HomeModel, floor: string) {
 
 export default function LayoutWorkbench(props: WorkbenchProps) {
   const { mode, onMode } = props;
+  const phone = useLayoutMode() !== 'desktop';
   const draft = useLayoutDraft(props);
-  const { before, after, baseline, selected, setFloor, review, busy, error, uncertain } = draft;
+  const { before, after, baseline, selected, review, busy, error, uncertain } = draft;
   const preview = useDeferredValue(after);
   const link = useMemo(() => baseline && cameraFor(baseline.model, selected), [baseline, selected]);
   if (!mode) return null;
@@ -43,42 +42,23 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
     if (!busy) onMode(undefined);
   };
   return (
-    <LayoutDialog close={close}>
+    <LayoutDialog close={close} phone={phone}>
       <header className="layout-header">
         <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
       </header>
       <LayoutFeedback error={error} busy={busy} uncertain={uncertain} />
       {before && after && link && (
-        <div className={`layout-workspace ${review ? 'layout-comparison' : 'layout-editor'}`}>
-          {review ? (
-            <LayoutScene
-              label="Before"
-              model={before}
-              floor={selected}
-              items={props.beforeItems}
-              overrides={props.overrides}
-              link={link}
-            />
-          ) : (
-            <LayoutSidebar draft={draft} model={after} framing={draft.staged ?? before} />
-          )}
-          <LayoutScene
-            label={review ? 'After' : 'Draft'}
-            model={review ? after : (preview ?? after)}
-            floor={selected}
-            items={props.afterItems}
-            overrides={props.overrides}
-            link={link}
-          />
-          <LayoutHud
-            levels={before.levels}
-            floor={selected}
-            onFloor={setFloor}
-            onReset={link.reset}
-            busy={busy}
-            close={close}
-          />
-        </div>
+        <LayoutWorkspace
+          draft={draft}
+          phone={phone}
+          before={before}
+          after={review ? after : (preview ?? after)}
+          link={link}
+          beforeItems={props.beforeItems}
+          afterItems={props.afterItems}
+          overrides={props.overrides}
+          close={close}
+        />
       )}
       <footer className="layout-footer">
         {review ? (
@@ -102,59 +82,6 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
 }
 
 type Draft = ReturnType<typeof useLayoutDraft>;
-
-function LayoutSidebar({
-  draft,
-  model,
-  framing,
-}: {
-  draft: Draft;
-  model: HomeModel;
-  framing: HomeModel;
-}) {
-  const [selected, setSelected] = useState('');
-  const features = featuresOn(model, draft.selected);
-  const feature = features.find((item) => featureKey(item) === selected) ?? features[0];
-  return (
-    <div className="layout-plan-pane">
-      <LayoutPlan
-        key={draft.selected}
-        model={model}
-        framing={framing}
-        floor={draft.selected}
-        selected={feature ? featureKey(feature) : ''}
-        disabled={draft.busy}
-        onSelect={setSelected}
-        check={draft.check}
-        onPreview={draft.previewDrag}
-        onCommit={draft.commitDrag}
-      />
-      <details className="layout-sidebar">
-        <summary>Dimensions and AR import</summary>
-        <LayoutFields
-          model={model}
-          floor={draft.selected}
-          features={features}
-          feature={feature}
-          onSelect={setSelected}
-          onApply={draft.apply}
-        />
-        <label className="layout-scan-file">
-          Load AR proposal
-          <input
-            type="file"
-            accept=".json,application/json"
-            disabled={draft.busy}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) draft.importScan(file);
-            }}
-          />
-        </label>
-      </details>
-    </div>
-  );
-}
 
 function ReviewActions({
   draft,
@@ -265,7 +192,15 @@ function LayoutFeedback({ error, busy, uncertain }: Pick<Draft, 'error' | 'busy'
   );
 }
 
-function LayoutDialog({ children, close }: { children: ReactNode; close(): void }) {
+function LayoutDialog({
+  children,
+  close,
+  phone,
+}: {
+  children: ReactNode;
+  close(): void;
+  phone: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
@@ -275,7 +210,7 @@ function LayoutDialog({ children, close }: { children: ReactNode; close(): void 
   return (
     <dialog
       ref={dialog}
-      className="layout-workbench"
+      className={`layout-workbench${phone ? ' phone' : ''}`}
       aria-labelledby="layout-title"
       onKeyDown={(event) => event.stopPropagation()}
       onCancel={(event) => {
@@ -285,50 +220,5 @@ function LayoutDialog({ children, close }: { children: ReactNode; close(): void 
     >
       {children}
     </dialog>
-  );
-}
-
-function LayoutHud({
-  levels,
-  floor,
-  onFloor,
-  onReset,
-  busy,
-  close,
-}: {
-  levels: HomeModel['levels'];
-  floor: string;
-  onFloor(id: string): void;
-  onReset(): void;
-  busy: boolean;
-  close(): void;
-}) {
-  return (
-    <>
-      <div className="hud-corner layout-hud-floor">
-        <LayoutFloor levels={levels} floor={floor} onFloor={onFloor} />
-      </div>
-      <div className="hud-corner layout-hud-view" role="toolbar" aria-label="View">
-        <SkIconButton
-          size="compact"
-          appearance="clear"
-          tone="dark"
-          backing
-          icon="reset"
-          label="Reset view"
-          onClick={onReset}
-        />
-        <SkIconButton
-          size="compact"
-          appearance="clear"
-          tone="dark"
-          backing
-          icon="close"
-          label="Back to viewer"
-          disabled={busy}
-          onClick={close}
-        />
-      </div>
-    </>
   );
 }

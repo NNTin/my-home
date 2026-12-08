@@ -54,6 +54,7 @@ export function StageTools({
 }) {
   return (
     <div className="stage-tools">
+      <StatusBadge status={status} />
       <EditToggle className="stage-edit" />
       <SkIconButton
         className="hud-views"
@@ -87,7 +88,6 @@ export function StageTools({
           <HudIcon name="reset" /> Reset view
         </SkButton>
       )}
-      <StatusBadge status={status} />
       {toolsOpen && tools}
     </div>
   );

@@ -3,8 +3,11 @@ import type { LayoutOperation } from '@my-home/shared/layout';
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { dragOpening, dragRoomEdge, type Check, type DragOperation } from './dragGeometry';
 import { drawPlan, pickPlan, planGeometry, planProjection, type Projection } from './layoutPlan';
+import { usePlanZoom, zoomed } from './planZoom';
 
 type PlanPointer = PointerEvent<HTMLCanvasElement>;
+const MOUSE_REACH = 14;
+const TOUCH_REACH = 22;
 type Size = { width: number; height: number };
 
 function usePlanSize() {
@@ -61,8 +64,11 @@ function usePlanDrag(props: Props, plan: ReturnType<typeof planGeometry>, projec
     if (!projection || disabled || event.button !== 0 || drag.current) return;
     setNotice(undefined);
     const origin = position(event, projection);
-    const picked = pickPlan(plan, selected, origin, 14 / projection.pixelsPerMetre);
+    const touch = event.pointerType === 'touch';
+    const reach = (touch ? TOUCH_REACH : MOUSE_REACH) / projection.pixelsPerMetre;
+    const picked = pickPlan(plan, selected, origin, reach);
     onSelect(picked.selected);
+    if (touch && picked.selected !== selected) return;
     const target = picked.drag;
     if (!target) return;
     const change =
@@ -93,17 +99,25 @@ function usePlanDrag(props: Props, plan: ReturnType<typeof planGeometry>, projec
     if (commit && active.last) onCommit(active.last);
   }
 
-  return { start, move, finish, notice };
+  function cancel() {
+    if (!drag.current) return;
+    drag.current = undefined;
+    onPreview(undefined);
+  }
+
+  return { start, move, finish, cancel, notice };
 }
 
 export function LayoutPlan(props: Props) {
   const { model, framing, floor, selected } = props;
   const { ref, size } = usePlanSize();
   const plan = useMemo(() => planGeometry(model, floor), [model, floor]);
-  const projection = useMemo(
+  const zoom = usePlanZoom();
+  const whole = useMemo(
     () => size && planProjection(framing, floor, size.width, size.height),
     [framing, floor, size],
   );
+  const projection = useMemo(() => whole && zoomed(whole, zoom.view), [whole, zoom.view]);
   const drag = usePlanDrag(props, plan, projection);
   useLayoutEffect(() => {
     const node = ref.current;
@@ -115,16 +129,22 @@ export function LayoutPlan(props: Props) {
     <div className="layout-plan">
       <p className="layout-plan-help" role="status">
         {drag.notice ??
-          'Select a room and drag a square to resize it. Drag a door or window to move it, or drag an end to resize it.'}
+          'Select a room and drag a square to resize it. Drag a door or window to move it, or drag an end to resize it. On a touch screen, tap first to select, and pinch or use two fingers to zoom and pan.'}
       </p>
       <canvas
         ref={ref}
         className="layout-plan-surface"
         aria-label="Floor plan editing surface"
-        onPointerDown={drag.start}
-        onPointerMove={drag.move}
-        onPointerUp={(event) => drag.finish(event, true)}
-        onPointerCancel={(event) => drag.finish(event, false)}
+        onPointerDown={(event) => (zoom.down(event) ? drag.cancel() : drag.start(event))}
+        onPointerMove={(event) => zoom.move(event) || drag.move(event)}
+        onPointerUp={(event) => {
+          zoom.up(event);
+          drag.finish(event, true);
+        }}
+        onPointerCancel={(event) => {
+          zoom.up(event);
+          drag.finish(event, false);
+        }}
         onLostPointerCapture={(event) => drag.finish(event, false)}
       />
     </div>

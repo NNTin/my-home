@@ -108,3 +108,22 @@ export async function withScreen(page, step) {
     });
   }
 }
+
+export function countDraws() {
+  window.__draws = 0;
+  window.__drawAt = [];
+  for (const name of [
+    'drawElements',
+    'drawArrays',
+    'drawElementsInstanced',
+    'drawArraysInstanced',
+  ]) {
+    const original = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function (...args) {
+      window.__draws++;
+      const now = performance.now();
+      if (now - (window.__drawAt.at(-1) ?? -Infinity) > 4) window.__drawAt.push(now);
+      return original.apply(this, args);
+    };
+  }
+}

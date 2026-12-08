@@ -1,11 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
-import { acceptPlacementDraft, comparisonBounds, interceptMobileLayout } from './mobile-layout.mjs';
+import {
+  acceptPlacementDraft,
+  comparisonPanes,
+  interceptMobileLayout,
+  phoneLayoutEdit,
+} from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { closeWithLastScreen, openPhonePanel, traceStates, withScreen } from './smoke-page.mjs';
+import {
+  closeWithLastScreen,
+  countDraws,
+  openPhonePanel,
+  traceStates,
+  withScreen,
+} from './smoke-page.mjs';
 import {
   chunkLoaded,
   drawnDuring,
@@ -70,25 +81,6 @@ const PARTS = [
   ]),
 ];
 const PROBE = '/api/whoami';
-
-function countDraws() {
-  window.__draws = 0;
-  window.__drawAt = [];
-  for (const name of [
-    'drawElements',
-    'drawArrays',
-    'drawElementsInstanced',
-    'drawArraysInstanced',
-  ]) {
-    const original = WebGL2RenderingContext.prototype[name];
-    WebGL2RenderingContext.prototype[name] = function (...args) {
-      window.__draws++;
-      const now = performance.now();
-      if (now - (window.__drawAt.at(-1) ?? -Infinity) > 4) window.__drawAt.push(now);
-      return original.apply(this, args);
-    };
-  }
-}
 
 async function frameChecks(browser, { device, base, host, homeId }) {
   const phone = device === 'phone';
@@ -1151,7 +1143,11 @@ async function smoke(out, homeId) {
     });
     await addSiteScript(context, traceStates);
     await addSiteScript(context, countDraws);
-    const { active, decisions } = await interceptMobileLayout(context, { host, token, blocked });
+    const {
+      active,
+      decisions,
+      operations: layoutOperations,
+    } = await interceptMobileLayout(context, { host, token, blocked });
     page = await context.newPage();
     await page.clock.setFixedTime(REFERENCE_TIME);
     const errors = [];
@@ -1717,11 +1713,11 @@ async function smoke(out, homeId) {
     await reviewButton.waitFor({ timeout: TIMEOUT.REACTS });
     check('adding furniture leaves an unsaved draft', active().length === 0 && decisions() === 0);
     await acceptPlacementDraft(page, async (review) => {
-      const [left, right] = await comparisonBounds(review);
+      const panes = await comparisonPanes(review);
       check(
-        'review shows saved and draft 3D views side by side',
-        left && right && left.right <= right.left && Math.abs(left.top - right.top) <= 1,
-        JSON.stringify([left, right]),
+        'review shows the saved and draft 3D views one at a time, full width',
+        panes.ok,
+        JSON.stringify(panes),
       );
       check(
         'opening the comparison leaves the placement unsaved',
@@ -1863,6 +1859,7 @@ async function smoke(out, homeId) {
     check('▼ lowers it by 5 cm', await heightIs(1.33), `${elevation()}`);
     await toolbar.getByRole('button', { name: 'Delete' }).tap();
     check('and the toolbar deletes it', (await afterSave()).length === 1);
+    await phoneLayoutEdit(page, check, layoutOperations);
     await checkViewDrag();
     await openPhonePanel(page, 'Furniture controls');
     await snapped('half');
