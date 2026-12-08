@@ -1,6 +1,7 @@
 import {
   LayoutBaseline,
   LayoutProposal,
+  LayoutProposalList,
   type LayoutDecision,
   type LayoutEditInput,
 } from '@my-home/shared/layout';
@@ -13,6 +14,12 @@ const proposal = (homeId: string, id: string) =>
 export const layoutApi = {
   get: (homeId: string, signal?: AbortSignal) =>
     request('GET', layout(homeId), LayoutBaseline, { signal }),
+  list: (homeId: string, filter: { source?: 'ar' | 'manual'; status?: 'pending' }) =>
+    request(
+      'GET',
+      `${layout(homeId)}/proposals?${new URLSearchParams(filter).toString()}`,
+      LayoutProposalList,
+    ),
   read: (homeId: string, id: string, signal?: AbortSignal) =>
     request('GET', proposal(homeId, id), LayoutProposal, { signal }),
   put: (homeId: string, id: string, body: LayoutEditInput, signal?: AbortSignal) =>

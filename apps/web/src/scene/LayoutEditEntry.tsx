@@ -6,6 +6,7 @@ import type { PlacementsController } from '../placements/usePlacements';
 import { inScope } from '../scope/scope';
 import { guardUnsavedEdits } from '../routing/navigationGuard';
 import type { WorkbenchMode } from '../editMode/editMode';
+import { takeStoredProposal } from '../routing/layoutProposalRequested';
 
 const LayoutWorkbench = lazy(() => import('../layout-review/LayoutWorkbench'));
 
@@ -21,8 +22,9 @@ export function useLayoutEditEntry(
   { homeId, floor, placements, overrides, onSaved }: LayoutEditProps,
   tone: 'dark' | 'light',
 ) {
-  const [started, setStarted] = useState(false);
-  const [mode, setMode] = useState<WorkbenchMode>();
+  const [stored] = useState(takeStoredProposal);
+  const [started, setStarted] = useState(Boolean(stored));
+  const [mode, setMode] = useState<WorkbenchMode | undefined>(stored ? 'review' : undefined);
   const [geometryDirty, setGeometryDirty] = useState(false);
   const placementEdits = placements.changes();
   const dirty = geometryDirty || placementEdits.length > 0;
@@ -101,6 +103,7 @@ export function useLayoutEditEntry(
           }}
           onRebase={placements.rebase}
           onReject={placements.discard}
+          storedProposal={stored}
         />
       )}
     </Suspense>

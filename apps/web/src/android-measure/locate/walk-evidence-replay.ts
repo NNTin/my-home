@@ -1,22 +1,16 @@
 import type { HomeModel } from '@my-home/shared';
 import type { LocateMap } from './map';
-import { wallPoints } from './points';
 import { depthSamplerOf, type Recording } from './recording';
 import { replayTrajectory, type DepthLine } from './trajectory-replay';
 import { walkingPose } from './trajectory-views';
 import type { PlanTransform } from './frame';
-import { BAND, featuresOf, type furnitureOf } from './walk-evidence-features';
-import { PassCollector, type EvidencePoint } from './walk-evidence';
+import { featuresOf, type furnitureOf } from './walk-evidence-features';
+import { evidencePoints, PassCollector } from './walk-evidence';
 import { readPass, type PassReading } from './walk-evidence-pass';
 import type { GateResult } from './walk-evidence-gate';
 
-const POINT_STEP = 3;
-
-export function depthPoints(line: DepthLine): EvidencePoint[] {
-  return wallPoints(depthSamplerOf(line), line.projection, line.view, line.floorX, POINT_STEP)
-    .map(({ x, y, z }) => ({ x, z, h: y - line.floorX }))
-    .filter(({ h }) => h >= BAND.low && h <= BAND.high);
-}
+export const depthPoints = (line: DepthLine) =>
+  evidencePoints(depthSamplerOf(line), line.projection, line.view, line.floorX);
 
 export function passesOf(
   recording: Recording,
