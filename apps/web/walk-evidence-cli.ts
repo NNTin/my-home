@@ -1,0 +1,42 @@
+import path from 'node:path';
+import { HomeModel, HomeSeed } from '@my-home/shared';
+import { locateMap } from './src/android-measure/locate/map';
+import { DEFAULT_PARAMS } from './src/android-measure/locate/params';
+import { readRecording } from './src/android-measure/locate/recording';
+import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
+import { furnitureOf } from './src/android-measure/locate/walk-evidence-features';
+import { gate } from './src/android-measure/locate/walk-evidence-gate';
+import { evidenceMarkdown, passesOf } from './src/android-measure/locate/walk-evidence-replay';
+
+type Read = (file: string) => Promise<Uint8Array>;
+const json = (bytes: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(bytes));
+
+export async function autoProposal(
+  files: readonly string[],
+  read: Read,
+  { home, seed }: { home: string; seed: string },
+): Promise<string> {
+  if (!files.length) throw new Error('--auto-proposal needs one or more recordings');
+  const model = HomeModel.parse(json(await read(home)));
+  const placements = HomeSeed.parse(json(await read(seed))).placements;
+  const passes = [];
+  const walks: string[] = [];
+  let levelId: string | undefined;
+  for (const file of files) {
+    const recording = await readRecording(await read(file));
+    if (recording.header.start.homeId !== model.id)
+      throw new Error(`${path.basename(file)} was recorded for another home`);
+    const level = recording.header.start.figure.levelId;
+    if (!level) throw new Error(`${path.basename(file)} does not say which floor it was on`);
+    if (levelId && level !== levelId) throw new Error('the recordings are on different floors');
+    levelId = level;
+    const map = withTrajectoryObjects(
+      locateMap(model, level, DEFAULT_PARAMS.scoredMinM),
+      placements,
+    );
+    const walk = path.basename(file).replace(/\.zip$/, '');
+    walks.push(walk);
+    passes.push(...passesOf(recording, map, model, furnitureOf(placements, level), walk));
+  }
+  return `${evidenceMarkdown(walks, passes, gate(model, levelId ?? '', passes))}\n`;
+}

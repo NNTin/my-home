@@ -660,6 +660,22 @@ a report: it measures the same walks against a candidate home, but proposes noth
 layout → Dimensions and AR import → Load AR proposal** to review and explicitly accept or reject it.
 Recordings and marker coordinates stay local.
 
+### Layout evidence without marks
+
+The phone is to propose corrections on its own, from the live fix and without marks
+([design/ar-layout-proposal.md](design/ar-layout-proposal.md)). The same code runs on recordings:
+`pnpm locate:replay --auto-proposal <walk-1.zip> <walk-2.zip>` replays each walk through the walking
+tracker against the current model and seed. It keeps the stretches of 8 s or more with a live fix as
+passes, and refines each pass against the walls, with the exterior walls carrying the alignment and
+furniture left out.
+
+- A pass is usable only when the exterior walls it saw read within ±4 cm, each measured with itself left
+  out of the fit.
+- A wall line or doorway becomes an operation only when two separate walks agree within 4 cm and the
+  change is at least 2 cm and twice the passes' control reading.
+
+The report lists every pass, every feature it measured, the operations, and what was held back and why.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs
