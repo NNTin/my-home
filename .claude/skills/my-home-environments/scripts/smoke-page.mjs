@@ -56,3 +56,15 @@ export async function closeWithLastScreen(browser, page) {
   }
   await browser.close();
 }
+
+export async function withScreen(page, step) {
+  try {
+    return await step();
+  } catch (error) {
+    const screen = await page.evaluate(describeScreen).catch(() => undefined);
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`${message}\nScreen on failure: ${JSON.stringify(screen) ?? 'unavailable'}`, {
+      cause: error,
+    });
+  }
+}
