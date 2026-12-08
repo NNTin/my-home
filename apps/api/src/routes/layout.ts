@@ -1,4 +1,4 @@
-import { UseHomeParams } from '@my-home/shared';
+import { UseHomeParams, type HomeId, type HomeModel } from '@my-home/shared';
 import {
   LayoutBaseline,
   LayoutDecision,
@@ -13,12 +13,20 @@ import { resolveActor } from '../core/actor';
 import type { Config } from '../core/config';
 import { fails, refused } from '../core/errors';
 import { layoutStore } from '../db/layout';
+import { homeFiles, loadHomeFiles } from '../db/sync';
 import type { Db } from '../db/types';
 
 type LayoutConfig = Pick<Config, 'agentUsernames' | 'env' | 'userdataTrashRetentionDays'>;
 
+export type GitHome = (homeId: HomeId) => Promise<HomeModel | undefined>;
+
+export async function gitHomeFromFiles(homeId: HomeId) {
+  const models = await loadHomeFiles(await homeFiles(undefined));
+  return models.find(({ id }) => id === homeId);
+}
+
 export const layoutRoutes =
-  (db: Db, config: LayoutConfig): FastifyPluginAsyncZod =>
+  (db: Db, config: LayoutConfig, gitHome: GitHome = gitHomeFromFiles): FastifyPluginAsyncZod =>
   async (app) => {
     const store = layoutStore(db, config.userdataTrashRetentionDays);
     function owner(request: FastifyRequest) {
@@ -43,6 +51,19 @@ export const layoutRoutes =
       (request) => {
         owner(request);
         return store.baseline(request.params.homeId);
+      },
+    );
+
+    app.delete(
+      '/homes/:homeId/layout',
+      {
+        schema: { params: UseHomeParams, response: { 200: LayoutBaseline, ...failures } },
+      },
+      async (request) => {
+        owner(request);
+        const git = await gitHome(request.params.homeId);
+        if (!git) throw refused('unfit', 'This home has no layout in git to return to');
+        return store.returnToGit(request.params.homeId, git);
       },
     );
 

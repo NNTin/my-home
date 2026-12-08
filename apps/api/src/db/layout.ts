@@ -8,7 +8,7 @@ import {
   type LayoutDecision,
   type LayoutEditInput,
 } from '@my-home/shared/layout';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { ResolvedActor } from '../core/actor';
 import { conflict, found, refused } from '../core/errors';
 import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
@@ -153,6 +153,25 @@ function ensureAcceptable(saved: LayoutBaseline, proposal: LayoutProposal, manag
 export function layoutStore(db: Db, retentionDays: number) {
   return {
     baseline: (homeId: HomeId) => current(db, homeId, false),
+    returnToGit(homeId: HomeId, git: HomeModel) {
+      return atomically(db, async (tx) => {
+        await current(tx, homeId, true);
+        await tx.delete(layoutHeads).where(eq(layoutHeads.homeId, homeId));
+        await writeHomeProjection(tx, git, true);
+        await tx.execute(sql`
+          update ${layoutProposals}
+          set snapshot = jsonb_set(snapshot, '{status}', '"rejected"')
+          where home_id = ${homeId}
+            and (id, version) in (
+              select distinct on (id) id, version from ${layoutProposals}
+              where home_id = ${homeId}
+              order by id, version desc
+            )
+            and snapshot ->> 'status' = 'pending'
+            and snapshot -> 'operations' is not null`);
+        return current(tx, homeId, false);
+      });
+    },
     async read(homeId: HomeId, id: string, version?: number) {
       return storedProposal(
         found(await versionOf(db, homeId, id, version), 'Layout proposal', id).snapshot,

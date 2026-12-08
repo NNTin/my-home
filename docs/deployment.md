@@ -120,6 +120,8 @@ or `POST /api/homes/import` are replaced on the next deploy (the api says so in 
 An owner can opt a home into app-managed layouts when accepting its first geometry proposal. The
 deployed app then uses the accepted model in `userdata.layout_heads`, including when the release job
 rebuilds the public homes table. The legacy whole-home write endpoints return a conflict for these homes.
+**Return to the git layout** in Edit layout ends this: the home follows `data/homes` and its seed again from the
+next deploy on, and at once in the app.
 See [Layout revisions](userdata.md#layout-revisions) for the review flow.
 
 - **What is synced:** the chart value `homes.files` (`HOME_FILES`). By default both environments sync only `home.json`; an explicit `homes.files` overrides it.

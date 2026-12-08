@@ -48,6 +48,14 @@ export function fakeLayout(
       if (!model) return json({ message: 'Home not found' }, 404);
       const baseline = layouts.get(homeId) ?? { model, revision: 'seed', managed: false };
       const id = match[2];
+      if (!id && method === 'DELETE') {
+        layouts.delete(homeId);
+        for (const [key, { proposal }] of proposals)
+          if (key.startsWith(`${homeId}/`) && proposal.status === 'pending')
+            proposal.status = 'rejected';
+        const git = modelOf(homeId);
+        return git ? json({ model: git, revision: 'seed', managed: false }) : json({}, 404);
+      }
       if (!id) return json(baseline);
       const key = `${homeId}/${id}`;
       if (method === 'PUT') {

@@ -13,6 +13,8 @@ const proposal = (homeId: string, id: string) =>
 export const layoutApi = {
   get: (homeId: string, signal?: AbortSignal) =>
     request('GET', layout(homeId), LayoutBaseline, { signal }),
+  returnToGit: (homeId: string, signal?: AbortSignal) =>
+    request('DELETE', layout(homeId), LayoutBaseline, { signal }),
   read: (homeId: string, id: string, signal?: AbortSignal) =>
     request('GET', proposal(homeId, id), LayoutProposal, { signal }),
   put: (homeId: string, id: string, body: LayoutEditInput, signal?: AbortSignal) =>

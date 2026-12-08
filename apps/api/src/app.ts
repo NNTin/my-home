@@ -18,7 +18,7 @@ import { clientDocuments, type ClientDocuments } from './routes/client-document'
 import { generatedImageRoutes } from './routes/generated-images';
 import { healthRoutes } from './routes/health';
 import { homeRoutes } from './routes/homes';
-import { layoutRoutes } from './routes/layout';
+import { layoutRoutes, type GitHome } from './routes/layout';
 import { noteRoutes } from './routes/notes';
 import { oauthRoutes, wellKnownRoutes } from './routes/oauth';
 import { openingOverrideRoutes } from './routes/opening-overrides';
@@ -54,6 +54,7 @@ export interface AppDeps {
   renderer?: (viewer: string) => Renderer | undefined;
   toolFailed?: (tool: string, error: unknown) => void;
   describe?: (app: AppInstance) => PromiseLike<unknown>;
+  gitHome?: GitHome;
 }
 
 export async function buildApp(
@@ -75,7 +76,7 @@ export async function buildApp(
     async (api) => {
       await api.register(healthRoutes(database, config));
       await api.register(homeRoutes(database.db, config));
-      await api.register(layoutRoutes(database.db, config));
+      await api.register(layoutRoutes(database.db, config, deps.gitHome));
       await api.register(photoRoutes(database.db, config));
       await api.register(generatedImageRoutes(database.db, config));
       await api.register(catalogRoutes(database.db, config));

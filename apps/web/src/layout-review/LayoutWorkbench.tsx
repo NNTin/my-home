@@ -1,4 +1,5 @@
 import type { HomeModel } from '@my-home/shared';
+import { RETURN_TO_GIT } from './gitLayout';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
@@ -152,6 +153,16 @@ function EditActions({
       <SkButton disabled={draft.busy || !draft.operations.length} onClick={draft.undo}>
         Undo last layout change
       </SkButton>
+      {draft.baseline?.managed && (
+        <SkButton
+          disabled={draft.busy}
+          onClick={() => {
+            if (window.confirm(RETURN_TO_GIT)) void draft.returnToGit();
+          }}
+        >
+          Return to the git layout
+        </SkButton>
+      )}
     </div>
   );
 }
