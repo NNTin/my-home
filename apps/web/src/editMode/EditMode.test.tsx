@@ -308,6 +308,7 @@ describe('edit mode on a phone', () => {
     expect(lastScene?.touch).toBe(true);
     expect(lastScene?.editable).toBe(false);
     expect(toggle().closest('.stage-tools')).not.toBeNull();
+    expect(toggle().closest('.stage-tools')?.firstElementChild).toHaveClass('status-chip');
     expect(
       within(screen.getByRole('toolbar', { name: 'Mode and level' })).queryByRole('switch'),
     ).toBeNull();
