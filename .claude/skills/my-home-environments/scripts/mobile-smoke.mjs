@@ -5,7 +5,7 @@ import { siteBase } from './site-base.mjs';
 import { recordCheck, selectParts, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { closeWithLastShot, openPhonePanel } from './smoke-page.mjs';
+import { closeWithLastScreen, openPhonePanel } from './smoke-page.mjs';
 import {
   chunkLoaded,
   drawnDuring,
@@ -1978,7 +1978,7 @@ async function smoke(out, homeId) {
 
     await deviceChecks();
   } finally {
-    await closeWithLastShot(browser, page, out);
+    await closeWithLastScreen(browser, page);
   }
 }
 

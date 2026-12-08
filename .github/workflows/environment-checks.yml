@@ -319,14 +319,6 @@ jobs:
         run: |
           [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$STAGING_RELEASE"
           "$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}
-      - name: Upload the mobile smoke's last screen
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() && steps.token.outputs.present == 'true' && matrix.check == 'mobile'
-        with:
-          name: mobile-last-screen-${{ inputs.revision }}-shard-${{ steps.token.outputs.part }}
-          path: staging-checks/*-last.png
-          if-no-files-found: ignore
-          retention-days: 14
       - name: Upload the visual diff's canvas shots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.token.outputs.present == 'true' && matrix.check == 'visual-diff'
