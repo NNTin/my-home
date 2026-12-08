@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
-import { HomeModel } from '@my-home/shared';
-import { ArLayoutImport, resolveLayout, type LayoutOperation } from '@my-home/shared/layout';
+import { dot, HomeModel, type Vec2, type Wall } from '@my-home/shared';
+import {
+  ArLayoutImport,
+  axesOf,
+  resolveLayout,
+  wallLine,
+  type LayoutOperation,
+} from '@my-home/shared/layout';
 import type { LocateMap } from './src/android-measure/locate/map';
 import { median } from './src/android-measure/hands/stats';
 import {
@@ -35,35 +41,56 @@ function faceShift(row: GeometryRow | undefined) {
   return median(row.evidence.map(({ offsetM }) => offsetM)) ?? undefined;
 }
 
+function lineShifts(line: readonly Wall[], measured: Measurements) {
+  const [first] = line;
+  const normal: Vec2 = first ? axesOf(first).normal : [0, 0];
+  const rows: GeometryRow[] = [];
+  const shifts: number[] = [];
+  for (const wall of line) {
+    const turn = Math.sign(dot(axesOf(wall).normal, normal)) || 1;
+    for (const face of [-1, 1]) {
+      const row = measured.rows.get(`wall:${wall.id}:${face}`);
+      if (!row) continue;
+      rows.push(row);
+      const shift = faceShift(row);
+      if (shift !== undefined) shifts.push(shift * turn);
+    }
+  }
+  return { rows, shifts };
+}
+
 function wallMoves(before: HomeModel, levelId: string, measured: Measurements): Found {
   const found: Found = { operations: [], leftOut: [] };
-  for (const wall of before.walls.filter((w) => w.levelId === levelId)) {
-    const faces = [-1, 1].map((face) => measured.rows.get(`wall:${wall.id}:${face}`));
-    const shifts = faces.map(faceShift).filter((shift) => shift !== undefined);
+  const level = before.walls.filter((w) => w.levelId === levelId);
+  const done = new Set<string>();
+  for (const wall of level) {
+    if (done.has(wall.id)) continue;
+    const line = wallLine(level, wall);
+    for (const member of line) done.add(member.id);
+    const name = `Wall ${line.map(({ id }) => id).join(' + ')}`;
+    const { rows, shifts } = lineShifts(line, measured);
     if (!shifts.length) {
-      if (faces.some(Boolean))
-        found.leftOut.push(`Wall ${wall.id}: its faces did not agree across walks`);
+      if (rows.length) found.leftOut.push(`${name}: its faces did not agree across walks`);
       continue;
     }
     if (Math.max(...shifts) - Math.min(...shifts) > FACES_AGREE_M) {
       found.leftOut.push(
-        `Wall ${wall.id}: its two faces moved apart (${shifts.map(cm).join(', ')}), a thickness question`,
+        `${name}: its faces moved apart (${shifts.map(cm).join(', ')}), a thickness question`,
       );
       continue;
     }
-    const by = mm(shifts.reduce((sum, shift) => sum + shift, 0) / shifts.length);
+    const by = mm(median(shifts) ?? 0);
     if (Math.abs(by) < MIN_CHANGE_M) continue;
-    if (wall.kind === 'exterior') {
-      found.leftOut.push(`Wall ${wall.id}: measured ${cm(by)} off, but exterior walls are fixed`);
+    if (line.some(({ kind }) => kind === 'exterior')) {
+      found.leftOut.push(`${name}: measured ${cm(by)} off, but exterior walls are fixed`);
       continue;
     }
-    const rows = faces.filter((row): row is GeometryRow => row !== undefined);
     found.operations.push({
       kind: 'moveWall',
       wallId: wall.id,
       by,
       source: 'measured',
-      note: `Wall face measured ${cm(by)} off: ${evidenceNote(rows)}`,
+      note: `Wall line measured ${cm(by)} off: ${evidenceNote(rows)}`,
     });
   }
   return found;

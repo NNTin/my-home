@@ -87,7 +87,7 @@ it('leaves out what the evidence or the layout does not support, and says why', 
     expect.stringContaining(
       'souterrain-wall-back: measured 6.0 cm off, but exterior walls are fixed',
     ),
-    expect.stringContaining('souterrain-wall-hall-west: its two faces moved apart'),
+    expect.stringContaining('souterrain-wall-hall-west: its faces moved apart'),
     expect.stringContaining('souterrain-wall-living-bedroom: its faces did not agree'),
     expect.stringContaining('souterrain-living-door: both jambs were not measured'),
   ]);
@@ -121,4 +121,43 @@ it('refuses another layout revision and a single walk', () => {
       source: { kind: 'ar', alignment: 'verified' },
     }).success,
   ).toBe(true);
+});
+
+it('moves a line of joined collinear walls once, whichever way its segments run', () => {
+  const hallEast = mockHome.walls.find(({ id }) => id === 'souterrain-wall-hall-east');
+  if (!hallEast) throw new Error('Expected the hall east wall');
+  const joint = { x: hallEast.start.x, z: { value: 0, source: 'mock' as const } };
+  const split = {
+    ...mockHome,
+    walls: [
+      ...mockHome.walls.filter(({ id }) => id !== hallEast.id),
+      { ...hallEast, id: 'hall-east-north', end: joint },
+      { ...hallEast, id: 'hall-east-south', start: hallEast.end, end: joint },
+    ],
+    openings: mockHome.openings.filter(({ wallId }) => wallId !== hallEast.id),
+  };
+  const together = operationsFromMeasurements(
+    split,
+    map,
+    measured([
+      row('wall:hall-east-north:1', [0.04, 0.04, 0.04]),
+      row('wall:hall-east-south:-1', [-0.04, -0.04, -0.04]),
+    ]),
+  );
+  expect(together.leftOut).toEqual([]);
+  expect(together.operations).toEqual([
+    expect.objectContaining({ kind: 'moveWall', wallId: 'hall-east-north', by: 0.04 }),
+  ]);
+  const apart = operationsFromMeasurements(
+    split,
+    map,
+    measured([
+      row('wall:hall-east-north:1', [0.04, 0.04, 0.04]),
+      row('wall:hall-east-south:-1', [0.04, 0.04, 0.04]),
+    ]),
+  );
+  expect(apart.operations).toEqual([]);
+  expect(apart.leftOut).toEqual([
+    expect.stringContaining('hall-east-north + hall-east-south: its faces moved apart'),
+  ]);
 });
