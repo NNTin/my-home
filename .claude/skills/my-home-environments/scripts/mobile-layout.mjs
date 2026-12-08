@@ -201,8 +201,11 @@ export async function phoneLayoutEdit(page, check, operations) {
   await tap(review.getByRole('radio', { name: 'Before' }));
   await review.getByRole('region', { name: 'Before' }).waitFor({ timeout: TIMEOUT.REACTS });
   check('review shows Before and After one at a time on a phone', await noSideways(page));
-  await tap(
-    review.getByRole('checkbox', { name: 'Save layout revisions in the app for this home' }),
+  const manage = 'Save layout revisions in the app for this home';
+  await tap(review.getByText(manage));
+  check(
+    'tapping its label ticks the save-revisions box',
+    await review.getByRole('checkbox', { name: manage }).isChecked(),
   );
   await tap(review.getByRole('button', { name: 'Accept changes' }));
   await review.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
