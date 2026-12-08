@@ -94,6 +94,29 @@ export const RemoveOpening = z.strictObject({
   openingId: Id,
 });
 
+const PlanPoint = z.strictObject({
+  x: z.number().min(-1000).max(1000),
+  z: z.number().min(-1000).max(1000),
+});
+
+export const SplitRoom = z.strictObject({
+  kind: z.literal('splitRoom'),
+  roomId: Id,
+  from: PlanPoint,
+  to: PlanPoint,
+  newRoomId: Id,
+  newRoomName: Name,
+  wallId: Id,
+  thickness: Metres(LAYOUT_LIMITS.wallThickness.min, LAYOUT_LIMITS.wallThickness.max),
+  height: Metres(1, 6).optional(),
+  ...provenance,
+});
+
+export const MergeRooms = z.strictObject({
+  kind: z.literal('mergeRooms'),
+  roomIds: z.tuple([Id, Id]),
+});
+
 export const LayoutOperation = z.discriminatedUnion('kind', [
   MoveWall,
   SetWallThickness,
@@ -102,6 +125,8 @@ export const LayoutOperation = z.discriminatedUnion('kind', [
   MoveOpening,
   AddOpening,
   RemoveOpening,
+  SplitRoom,
+  MergeRooms,
 ]);
 export type LayoutOperation = z.infer<typeof LayoutOperation>;
 export type LayoutOperationKind = LayoutOperation['kind'];
