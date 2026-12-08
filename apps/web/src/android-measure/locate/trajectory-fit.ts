@@ -2,7 +2,7 @@ import { angleDiff, normalizeAngle, rotate, type Vec2 } from '@my-home/shared';
 import { distanceAt } from './field';
 import { type PlanTransform } from './frame';
 import { sample, type PlanPoint } from './match';
-import { firstIntersection, type TrajectoryMap } from './trajectory-map';
+import { firstIntersection, trajectoryRoom, type TrajectoryMap } from './trajectory-map';
 import { separation, type WalkingView } from './trajectory-views';
 
 const DEG = Math.PI / 180;
@@ -235,6 +235,26 @@ function seedsAround(plan: PlanTransform, pivot: PlanPoint): Seed[] {
   );
 }
 
+const centre = (area: readonly Vec2[]): PlanPoint => ({
+  x: area.reduce((sum, [x]) => sum + x, 0) / area.length,
+  z: area.reduce((sum, [, z]) => sum + z, 0) / area.length,
+});
+
+function roomTwins(map: TrajectoryMap, best: Seed): Seed[] {
+  const own = map.areas[trajectoryRoom(map, best)];
+  if (!own) return [];
+  const from = centre(own);
+  const offset = { x: best.x - from.x, z: best.z - from.z };
+  return map.areas.flatMap((area) => {
+    if (area === own) return [];
+    const to = centre(area);
+    return [0, Math.PI].map((turn) => {
+      const [x, z] = rotate([offset.x, offset.z], turn);
+      return { x: to.x + x, z: to.z + z, yaw: best.yaw + turn, score: 0 };
+    });
+  });
+}
+
 function settle(map: TrajectoryMap, travel: Travel, seed: Seed): TrajectoryFit {
   let best = refine(map, travel, seed);
   for (let round = 0; round < SETTLE_ROUNDS; round++) {
@@ -294,6 +314,13 @@ export function fitTrajectory(
   const fits = [
     ...separated(rough(starts), FULL_SCORED).map((seed) => refine(map, travel, seed)),
     ...separated(rough(near), HINT_SCORED).map((seed) => settle(map, travel, seed)),
-  ];
-  return fits.sort((a, b) => b.score - a.score);
+  ].sort((a, b) => b.score - a.score);
+  const [best] = fits;
+  if (!global || !best) return fits;
+  const twins = roomTwins(map, seedOf(best, pivot)).map((seed) => settle(map, quick, seed));
+  const kept = separated(
+    twins.map((fit) => seedOf(fit, pivot)),
+    FULL_SCORED,
+  ).map((seed) => settle(map, travel, seed));
+  return [...fits, ...kept].sort((a, b) => b.score - a.score);
 }

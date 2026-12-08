@@ -512,7 +512,9 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     resolve the current room, Locate can show the last confirmed room. The camera overlay appears when
     the heading also resolves. Search runs in a web worker so that it can continue while the XR view
     renders; the floor-wide search first screens every pose with a few rays and scores the best 60 per
-    heading in full.
+    heading in full. It then scores the best pose again at the same place in every other
+    room, also turned by half a turn, so a room of the same shape is always among the rivals and
+    the position is only published once the walk tells them apart.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
   match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall

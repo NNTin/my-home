@@ -153,6 +153,26 @@ describe('continuous Android localization', () => {
     expect(Math.abs(angleDiff(tracked.yaw, 0))).toBeLessThan(0.12);
   }, 30_000);
 
+  it('scores the best pose of a floor-wide search in every other room of the same shape', () => {
+    const map = model(true);
+    for (const count of [3, 5, 8, 12, 16]) {
+      const views = steps()
+        .slice(0, count)
+        .map((at, i) => view(at, i * 800));
+      const path = views.map(({ pose }) => pose);
+      const fits = fitTrajectory(map, { views, path, prior: [], global: true });
+      const [best] = fits;
+      const last = path.at(-1);
+      if (!best || !last) throw new Error('the floor-wide search finds a pose');
+      const at = toHome(best.plan, last.x, 0, last.z);
+      const twin = fits.find(({ plan }) => {
+        const other = toHome(plan, last.x, 0, last.z);
+        return Math.abs(Math.abs(other.x - at.x) - 12) < 0.4 && Math.abs(other.z - at.z) < 0.4;
+      });
+      expect(twin?.score).toBeGreaterThan(best.score - 0.05);
+    }
+  }, 30_000);
+
   it('keeps mirrored-quality alternatives from publishing a wrong room', () => {
     const tracker = new TrajectoryTracker(model(true));
     const result = steps().map((at, i) => submit(tracker, view(at, i * 800)));
