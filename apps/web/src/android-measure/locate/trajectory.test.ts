@@ -160,22 +160,43 @@ describe('continuous Android localization', () => {
     expect(result.every((update) => !update?.position)).toBe(true);
   }, 30_000);
 
-  it('settles similar rooms with the walk-mode start, within its tolerance', () => {
+  it('publishes the walk-mode start at once and refines it nearby, also in similar rooms', () => {
     const roughly = (shift: number) =>
       composePlan({ yaw: 0.12, tx: shift + 0.35, tz: -0.4, ty: 0 }, invertPlan(SESSION));
     for (const shift of [0, 12]) {
       const tracker = new TrajectoryTracker(model(true));
       const walk = steps();
-      tracker.setHint(roughly(shift), view(stepAt(0), 0).pose);
+      const from = view(stepAt(0), 0).pose;
+      tracker.setHint(roughly(shift), from);
+      const begun = tracker.position(from);
+      expect(begun).toMatchObject({ status: 'start', room: shift ? 'Other hall' : 'Hall' });
+      expect(tracker.plan).toBeNull();
       const result = walk.map((at, i) => submit(tracker, view(at, i * 800)));
-      const first = result.find((update) => update?.position);
-      if (!first?.position) throw new Error('the start settles the similar rooms');
+      expect(result.every((update) => !update || update.position)).toBe(true);
+      const first = result.find((update) => update?.position?.status === 'tracking');
+      if (!first?.position) throw new Error('the walls refine the start');
       expect(first.t).toBeLessThanOrEqual(5_600);
-      const at = stepAt(Math.round(first.t / 800));
-      expect(Math.hypot(first.position.x - at.x - shift, first.position.z - at.z)).toBeLessThan(
-        0.3,
-      );
+      expect(first.verification).toBe('the start refined');
+      const end = stepAt(walk.length - 1);
+      const tracked = tracker.position(view(end, (walk.length - 1) * 800).pose);
+      if (!tracked) throw new Error('the refined start is kept through the walk');
+      expect(Math.hypot(tracked.x - end.x - shift, tracked.z - end.z)).toBeLessThan(0.3);
+      expect(tracker.plan).not.toBeNull();
     }
+  }, 30_000);
+
+  it('drops a start the walls contradict and finds the position on the whole floor', () => {
+    const tracker = new TrajectoryTracker(model());
+    const walk = steps();
+    const wrong = composePlan({ yaw: 2.4, tx: 6.2, tz: 4.6, ty: 0 }, invertPlan(SESSION));
+    tracker.setHint(wrong, view(stepAt(0), 0).pose);
+    const result = walk.map((at, i) => submit(tracker, view(at, i * 800)));
+    expect(result.some((update) => update?.status === 'pending')).toBe(true);
+    const end = stepAt(walk.length - 1);
+    const tracked = tracker.position(view(end, (walk.length - 1) * 800).pose);
+    if (!tracked) throw new Error('the floor-wide search takes over');
+    expect(tracked.status).toBe('tracking');
+    expect(Math.hypot(tracked.x - end.x, tracked.z - end.z)).toBeLessThan(0.3);
   }, 30_000);
 
   it('keeps its views across a re-anchored tracking reset and starts over after a long gap', () => {

@@ -1,8 +1,7 @@
 import { angleDiff, normalizeAngle } from '@my-home/shared';
 import { distanceAt } from './field';
 import { IDENTITY, type PlanTransform } from './frame';
-import type { PlanPoint } from './match';
-import { checkTrajectory, type TrajectoryFit, type TrajectoryInput } from './trajectory-fit';
+import { checkTrajectory, type TrajectoryFit } from './trajectory-fit';
 import {
   decideFit,
   plausible,
@@ -29,18 +28,15 @@ import {
   invertPlan,
   moveView,
   preferred,
-  turnCovered,
   type StartHint,
 } from './walk-anchor';
 import { WalkAlignment, type AlignmentAdjustment } from './walk-alignment';
 import { CameraHeight } from './walk-height';
-import { WalkRooms, type RoomReason } from './walk-rooms';
+import { WalkRooms } from './walk-rooms';
+import { startDecision, startProposal, WalkStart } from './walk-start';
+import type { TrackedPose, TrackingDecision, TrackingStatus, Work } from './trajectory-types';
+import { searchReady, verifyCorrection } from './walk-verify';
 
-const START_TRAVEL_M = 1.2;
-const START_VIEWS = 5;
-const HINT_START_VIEWS = 4;
-const HINT_START_TRAVEL_M = 0.6;
-const HINT_START_TURN_RAD = (2 * Math.PI) / 3;
 const CONFIRM_TRAVEL_M = 0.55;
 const CONFIRM_TURN_RAD = Math.PI / 3;
 const REANCHOR_GAP_MS = 2_500;
@@ -50,43 +46,7 @@ const INITIAL_INTERVAL_MS = 1_650;
 const GLOBAL_INTERVAL_MS = 14_000;
 const MAX_WITHOUT_VERIFICATION_MS = 10_000;
 
-export type TrackingStatus = 'pending' | 'position' | 'tracking' | 'lost';
-
-export interface TrackedPose extends PlanPoint {
-  yaw: number | null;
-  room: string | null;
-  lastRoom?: string;
-  roomReason?: RoomReason;
-  status: 'position' | 'tracking';
-}
-
-export interface Work {
-  input: TrajectoryInput;
-  hinted: boolean;
-  capture: WalkingPose;
-  withheld: WalkingView[];
-  tail: WalkingPose[];
-  generation: number;
-}
-
-export interface TrackingDecision {
-  t: number;
-  status: TrackingStatus;
-  best: TrajectoryFit | undefined;
-  margin: number | undefined;
-  position: TrackedPose | null;
-  adjustment?: AlignmentAdjustment;
-  verification?:
-    | 'later views'
-    | 'independent views'
-    | 'needs later views'
-    | 'retained on later views'
-    | 'retained on the walk';
-}
-
-function maxTravel(path: readonly WalkingPose[], capture: WalkingPose) {
-  return path.reduce((longest, pose) => Math.max(longest, separation(capture, pose)), 0);
-}
+export type { TrackedPose, TrackingDecision, TrackingStatus, Work } from './trajectory-types';
 
 export class TrajectoryTracker {
   private readonly scan = new WalkingViews();
@@ -106,6 +66,7 @@ export class TrajectoryTracker {
   private anchor: PlanTransform = IDENTITY;
   private reanchorPending = false;
   private hint: StartHint | null = null;
+  private start: WalkStart | null = null;
   private anchors = 0;
 
   constructor(readonly map: TrajectoryMap) {
@@ -135,6 +96,11 @@ export class TrajectoryTracker {
       plan && raw
         ? { plan: composePlan(plan, invertPlan(this.anchor)), pose: applyPlan(this.anchor, raw) }
         : null;
+    if (!this.hint || this.trusted) return;
+    this.start = new WalkStart(this.hint);
+    this.trusted = startProposal(this.hint);
+    this.alignment.accept(this.hint.plan, this.hint.pose, this.hint.pose.t, 'start');
+    this.trackingStatus = 'start';
   }
 
   reanchor() {
@@ -152,7 +118,7 @@ export class TrajectoryTracker {
     this.generation++;
     this.anchor = IDENTITY;
     this.reanchorPending = false;
-    this.hint = null;
+    this.hint = this.start = null;
     this.scan.clear();
     this.alignment.clear();
     this.rooms.clear();
@@ -187,7 +153,7 @@ export class TrajectoryTracker {
     this.reanchorPending = false;
     const steady =
       raw.y === undefined || floorY === undefined || this.height.check(raw.t, raw.y, floorY);
-    if (this.trusted && pose.t - this.trusted.pose.t > MAX_WITHOUT_VERIFICATION_MS)
+    if (this.trusted && !this.start && pose.t - this.trusted.pose.t > MAX_WITHOUT_VERIFICATION_MS)
       this.loseTrust();
     this.latest = pose;
     if (steady) this.scan.step(pose);
@@ -203,25 +169,21 @@ export class TrajectoryTracker {
 
   takeWork(): Work | null {
     const recent = this.scan.views.at(-1)?.pose;
-    const interval = this.trusted ? SEARCH_INTERVAL_MS : INITIAL_INTERVAL_MS;
+    const settled = this.trusted !== null && !this.start;
+    const interval = this.trusted?.status === 'tracking' ? SEARCH_INTERVAL_MS : INITIAL_INTERVAL_MS;
     if (!recent || recent.t - this.lastSearch < interval) return null;
-    const hinting = !this.trusted && this.hinting;
-    const travel = maxTravel(this.scan.path, recent);
-    const ready =
-      (this.scan.views.length >= START_VIEWS &&
-        (this.trusted !== null || travel >= START_TRAVEL_M)) ||
-      (hinting &&
-        this.scan.views.length >= HINT_START_VIEWS &&
-        (travel >= HINT_START_TRAVEL_M || turnCovered(this.scan.views) >= HINT_START_TURN_RAD));
+    const hinting = this.start !== null || (!this.trusted && this.hinting);
+    const ready = searchReady(this.scan, recent, settled, hinting);
     if (!ready) return null;
-    const global =
-      !this.trusted || this.failed > 0 || recent.t - this.lastGlobal >= GLOBAL_INTERVAL_MS;
+    const global = this.start
+      ? this.start.wantsFloor()
+      : !settled || this.failed > 0 || recent.t - this.lastGlobal >= GLOBAL_INTERVAL_MS;
     this.lastSearch = recent.t;
     if (global) this.lastGlobal = recent.t;
     const recentViews = [...this.scan.views];
     const path = [...this.scan.path];
     const withheld = recentViews.slice(-2);
-    const fitViews = this.trusted ? recentViews.slice(0, -2) : recentViews;
+    const fitViews = settled ? recentViews.slice(0, -2) : recentViews;
     const fitEnd = fitViews.at(-1)?.pose.t ?? recent.t;
     return {
       generation: this.generation,
@@ -259,27 +221,6 @@ export class TrajectoryTracker {
     const checked = this.trusted ? next.fit.plan : previous.fit.plan;
     const check = checkTrajectory(this.map, checked, independent, work.tail);
     return !!check && check.depth >= 0.2 && check.conflicts <= 0.58 && check.outside <= 0.28;
-  }
-
-  private verifyCorrection(next: Proposal, work: Work, at: WalkingPose) {
-    const previous = this.trusted;
-    if (!previous) return 'later views';
-    const a = project(previous.fit.plan, at);
-    const b = project(next.fit.plan, at);
-    if (
-      separation(a, b) <= 0.35 &&
-      Math.abs(angleDiff(next.fit.plan.yaw, previous.fit.plan.yaw)) <= 0.1
-    )
-      return 'later views';
-    const fitEnd = work.input.views.at(-1)?.pose.t ?? next.pose.t;
-    const views = this.scan.views.filter(({ pose }) => pose.t > fitEnd).slice(-3);
-    if (views.length < 2) return 'needs later views';
-    const path = views.map(({ pose }) => pose);
-    const recent = checkTrajectory(this.map, next.fit.plan, views, path);
-    const prior = checkTrajectory(this.map, previous.fit.plan, views, path);
-    return recent && prior && recent.depth >= 0.2 && recent.score >= prior.score + 0.025
-      ? 'independent views'
-      : 'needs later views';
   }
 
   private accept(proposal: Proposal, at: WalkingPose, now: number) {
@@ -355,13 +296,8 @@ export class TrajectoryTracker {
       work.generation !== this.generation ||
       Math.max(now, this.latest?.t ?? capture.t) - capture.t > MAX_WITHOUT_VERIFICATION_MS
     )
-      return {
-        t: capture.t,
-        status: this.status,
-        best: undefined,
-        margin: undefined,
-        position: null,
-      };
+      return startDecision(capture.t, this.status);
+    if (this.start) return this.refineStart(this.start, fits, work, now);
     const { proposal, margin } = decideFit(this.map, preferred(fits, this.prior(work)), capture);
     this.hypotheses = fits.slice(0, 4).map(({ plan }) => plan);
     if (this.trusted) this.hypotheses.push(this.trusted.fit.plan);
@@ -369,7 +305,7 @@ export class TrajectoryTracker {
     let adjustment: AlignmentAdjustment | undefined;
     let verification: TrackingDecision['verification'];
     if (proposal && this.confirm(proposal, work)) {
-      verification = this.verifyCorrection(proposal, work, at);
+      verification = verifyCorrection(this.map, this.scan.views, this.trusted, proposal, work, at);
       if (verification !== 'needs later views') adjustment = this.accept(proposal, at, now);
       else if (this.trusted) {
         this.trusted = { ...this.trusted, pose: capture };
@@ -395,6 +331,30 @@ export class TrajectoryTracker {
     };
   }
 
+  private refineStart(
+    start: WalkStart,
+    fits: readonly TrajectoryFit[],
+    { capture, input }: Work,
+    now: number,
+  ): TrackingDecision {
+    const verdict = start.judge(this.map, fits, capture, input.global);
+    const at = this.latest ?? capture;
+    let adjustment: AlignmentAdjustment | undefined;
+    if (verdict.kind === 'drop') {
+      this.hint = this.start = null;
+      this.loseTrust();
+      this.trackingStatus = 'pending';
+    } else if (verdict.kind === 'refined') {
+      const kind = this.locatedBefore ? 'tracking' : 'first fix';
+      this.trusted = { fit: verdict.fit, pose: capture, alternatives: [], status: 'tracking' };
+      this.trackingStatus = 'tracking';
+      this.locatedBefore = true;
+      adjustment = this.alignment.accept(verdict.fit.plan, at, now, kind);
+    }
+    const position = this.locate(at);
+    return startDecision(capture.t, this.status, fits[0], position, adjustment);
+  }
+
   position(raw: WalkingPose): TrackedPose | null {
     return this.locate(applyPlan(this.anchor, raw));
   }
@@ -411,7 +371,7 @@ export class TrajectoryTracker {
     return {
       x: presented.x,
       z: presented.z,
-      yaw: trusted.status === 'tracking' ? normalizeAngle(pose.yaw + aligned.yaw) : null,
+      yaw: trusted.status === 'position' ? null : normalizeAngle(pose.yaw + aligned.yaw),
       ...this.rooms.observe(pose, trusted.fit.plan, point, alternatives),
       status: trusted.status,
     };

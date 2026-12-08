@@ -144,13 +144,19 @@ const seconds = (t: number) => (t / 1000).toFixed(1);
 const value = (score: number | undefined) => score?.toFixed(3) ?? '–';
 
 export function trajectoryMarkdown(replay: TrajectoryReplay): string {
-  const first = replay.decisions.find(({ position }) => position);
+  const first = replay.decisions.find(({ position }) => position && position.status !== 'start');
+  const started = replay.positions.find(({ position }) => position?.status === 'start');
   return [
     '## Walking trajectory replay',
     '',
     first
       ? `First published position at ${seconds(first.t)} s, ${first.position?.room ?? 'room uncertain'}.`
       : 'Waiting for a verified position throughout the recording.',
+    ...(started
+      ? [
+          `From the walk-mode start at ${seconds(started.t)} s, ${started.position?.room ?? 'room uncertain'}.`,
+        ]
+      : []),
     `Largest between-frame alignment correction during continuous tracking ${replay.maxFrameCorrectionM.toFixed(3)} m.`,
     '',
     '| Time | Decision | Room | Score | Position margin |',

@@ -487,13 +487,17 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   depth views from different positions and headings and checks multiple
   whole-path alignments against the floor plan. Approximate door openings allow some leeway. Fixed kitchen
   and bathroom placements add weak supporting evidence.
-  - _The walk-mode start_ is a prior, not a pose: until the first fix only alignments that put the
-    start within 1.6 m and 50° of the figure compete, unless an alignment elsewhere scores 0.15 more.
-    This settles rooms of the same shape. With the start the first search runs after four views and
-    0.6 m walked or 120° turned; without it after five views and 1.2 m.
-  - _The first position_ needs a second, consistent search and agreement with depth views the search
-    did not use, after 0.55 m walked or 60° turned.
-  - _Once verified_, the camera's relative motion updates the position between checks. The verified
+  - _The walk-mode start_ is where the owner says they stand: "I am here, refine it". Its position
+    and heading are published at once, marked as coming from the start (`start`), and held for the
+    whole session. Searches then look only near it, within 1.6 m and 50°, from four views and 0.6 m
+    walked or 120° turned. Two searches in a row that agree refine it into a tracked position
+    (`tracking`), and each later agreeing pair corrects it, blended in. Every second search also
+    looks at the whole floor. The start is dropped, and the floor-wide search below takes over, when
+    three searches in a row find no plausible pose near it, or when a pose elsewhere scores 0.4
+    more than the best one near it on two floor-wide searches in a row.
+  - _Without a start, or after it is dropped, the first position_ needs a second, consistent search
+    and agreement with depth views the search did not use, after 0.55 m walked or 60° turned.
+  - _Once verified that way_, the camera's relative motion updates the position between checks. The verified
     alignment is the prior of later searches in the same way, so a far rival must score 0.15 more to
     move it, while a nearby correction is confirmed by two consistent searches and accepted when later
     views fit it better. Accepted updates blend into the displayed pose. The verified position is kept

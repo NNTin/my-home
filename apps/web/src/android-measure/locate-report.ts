@@ -70,7 +70,7 @@ export interface LocateResult {
   endedBy: string;
   error: string | null;
   walking?: {
-    status: 'pending' | 'position' | 'tracking' | 'lost';
+    status: 'pending' | 'start' | 'position' | 'tracking' | 'lost';
     firstMs: number | null;
     evaluations: number;
     rooms: number;
