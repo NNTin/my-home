@@ -513,13 +513,13 @@
   },
   "apps/web/src/android-measure/android-measure.tsx": {
     "size/complexity": {
-      "count": 8
+      "count": 7
     },
     "size/max-component-lines": {
-      "count": 350
+      "count": 340
     },
     "size/max-lines": {
-      "count": 166
+      "count": 158
     },
     "size/max-state": {
       "count": 22
@@ -592,7 +592,7 @@
       "count": 59
     },
     "size/max-lines": {
-      "count": 357
+      "count": 341
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {
