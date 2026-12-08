@@ -1,5 +1,5 @@
 import type { Point, Room, Wall } from './home-model';
-import { alongWalls, dimensionOf, onWall, vec, type Provenance } from './layout-geometry';
+import { alongWalls, dimensionOf, onWall, SLACK_M, vec, type Provenance } from './layout-geometry';
 import { refuse, touch, type LayoutDraft } from './layout-move-wall';
 import type { LayoutConsequence } from './layout-operations';
 import { distanceToSegment, length, pointInPolygon, sub, type Vec2 } from './plan-maths';
@@ -147,6 +147,15 @@ export function splitRoom(
   });
 }
 
+function beyond(wall: Wall, from: Vec2, to: Vec2) {
+  const run = sub(to, from);
+  const span = length(run);
+  const along = (p: Vec2) => ((p[0] - from[0]) * run[0] + (p[1] - from[1]) * run[1]) / (span || 1);
+  return [vec(wall.start), vec(wall.end)].some(
+    (p) => along(p) < -SLACK_M || along(p) > span + SLACK_M,
+  );
+}
+
 function sharedSide(a: readonly Vec2[], b: readonly Vec2[]) {
   for (const [i, p] of a.entries()) {
     const q = a[(i + 1) % a.length] ?? p;
@@ -179,6 +188,14 @@ export function mergeRooms(draft: LayoutDraft, roomIds: readonly [string, string
   );
   const fixed = along.find(({ kind }) => kind === 'exterior');
   if (fixed) return refuse(draft, index, fixed.id, `Wall "${fixed.id}" is an exterior wall`);
+  const longer = along.find((wall) => beyond(wall, side.from, side.to));
+  if (longer)
+    return refuse(
+      draft,
+      index,
+      longer.id,
+      `Wall "${longer.id}" continues past the side "${first.id}" and "${second.id}" share; it cannot go with the merge`,
+    );
   const ownA = corners(side.i, side.i, a.length).map((k) => first.outline[k]);
   const ownB = corners((side.j + 1) % b.length, side.j, b.length)
     .slice(0, -1)

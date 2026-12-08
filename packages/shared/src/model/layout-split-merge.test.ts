@@ -113,3 +113,20 @@ it('refuses to merge rooms without a whole shared side', () => {
   if (!result.ok) expect(result.issues[0]?.message).toContain('must share a whole side');
   expect(LayoutOperation.safeParse({ kind: 'mergeRooms', roomIds: ['a'] }).success).toBe(false);
 });
+
+it('refuses a merge when the wall between the rooms continues past their shared side', () => {
+  const before = home();
+  before.walls = before.walls.map((wall) =>
+    wall.id === 'souterrain-wall-living-bedroom'
+      ? { ...wall, end: { ...wall.end, x: { ...wall.end.x, value: 0.8 } } }
+      : wall,
+  );
+  const result = resolveLayout(before, [
+    { kind: 'mergeRooms', roomIds: ['souterrain-living-room', 'souterrain-bedroom'] },
+  ]);
+  expect(result.ok).toBe(false);
+  if (!result.ok)
+    expect(result.issues[0]?.message).toContain(
+      'Wall "souterrain-wall-living-bedroom" continues past the side',
+    );
+});
