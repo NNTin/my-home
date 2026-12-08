@@ -21,6 +21,7 @@ const HINT_REACH_M = 1.6;
 const HINT_STEP_M = 0.2;
 const HINT_TURN_DEG = 50;
 const HINT_TURN_STEP_DEG = 5;
+const SETTLE_ROUNDS = 6;
 
 interface Seed extends PlanPoint {
   yaw: number;
@@ -234,6 +235,16 @@ function seedsAround(plan: PlanTransform, pivot: PlanPoint): Seed[] {
   );
 }
 
+function settle(map: TrajectoryMap, travel: Travel, seed: Seed): TrajectoryFit {
+  let best = refine(map, travel, seed);
+  for (let round = 0; round < SETTLE_ROUNDS; round++) {
+    const next = refine(map, travel, seedOf(best, travel.pivot));
+    if (next.score <= best.score) break;
+    best = next;
+  }
+  return best;
+}
+
 function refine(map: TrajectoryMap, travel: Travel, seed: Seed): TrajectoryFit {
   let best = scoreSeed(map, travel, seed);
   for (const dx of [-0.15, 0, 0.15])
@@ -281,8 +292,8 @@ export function fitTrajectory(
   const rough = (seeds: readonly Seed[]) =>
     seeds.map((seed) => seedOf(refine(map, quick, seed), pivot));
   const fits = [
-    ...separated(rough(starts), FULL_SCORED),
-    ...separated(rough(near), HINT_SCORED),
-  ].map((seed) => refine(map, travel, seed));
+    ...separated(rough(starts), FULL_SCORED).map((seed) => refine(map, travel, seed)),
+    ...separated(rough(near), HINT_SCORED).map((seed) => settle(map, travel, seed)),
+  ];
   return fits.sort((a, b) => b.score - a.score);
 }

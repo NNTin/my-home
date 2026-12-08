@@ -19,13 +19,14 @@ import {
   trajectoryMarkdown,
 } from './src/android-measure/locate/trajectory-replay';
 import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
+import { replayedOverlay } from './src/android-measure/locate/trajectory-overlay-replay';
 import { autoProposal } from './walk-evidence-cli';
 import { geometryFromManifest } from './walk-geometry-cli';
 import { walkRecordingMarkdown } from './src/android-measure/locate/walk-recording-report';
 
 export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
-  pnpm locate:replay <recording.zip> --map current --trajectory
+  pnpm locate:replay <recording.zip> --map current --trajectory [--overlay]
   pnpm locate:replay --walk-geometry <manifest.json> [--proposal]
   pnpm locate:replay --auto-proposal <recording.zip>…
 Replays the locating of a recording made on the measure page (docs/design/locate-recording.md).
@@ -37,7 +38,8 @@ Replays the locating of a recording made on the measure page (docs/design/locate
 --walk-geometry    compare wall and doorway measurements across separately anchored walks
 --auto-proposal    run the phone's automatic layout evidence and proposal gate on walks (current model)
 --diagnose         show coverage, tracking limitations and offsets by model segment
---overlay          also write private, local plan overlays and print their path
+--overlay          also write private, local plan overlays and print their path; with --trajectory, the walked
+                   path over the floor plan with a time slider
 --compare-model    compare model geometry with the same observations and settings
 --compare-setting  compare a single changed setting with the model held fixed
 Give the recording's absolute path (for example /tmp/my-home-locate-20261205-101500.zip).`;
@@ -83,7 +85,6 @@ function validateOptions(args: ReplayArgs) {
     (args.free ||
       args.recover ||
       args.compare ||
-      args.overlay ||
       args.diagnose ||
       Object.keys(args.overrides).length)
   )
@@ -242,7 +243,10 @@ export async function main(
     const replay = trajectoryMarkdown(
       replayTrajectory(recording, model?.map ?? recording.header.map),
     );
-    return `${[replay, walkRecordingMarkdown(recording)].filter(Boolean).join('\n\n')}\n`;
+    const page = args.overlay
+      ? `Private local trajectory overlay: \`${await saveOverlay(replayedOverlay(recording, model?.map ?? recording.header.map, `Locate walk ${path.basename(args.file)}`))}\`.`
+      : '';
+    return `${[replay, walkRecordingMarkdown(recording), page].filter(Boolean).join('\n\n')}\n`;
   }
   if (args.diagnose || args.compare || args.overlay)
     return detailedReplay(recording, args, read, model);

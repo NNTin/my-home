@@ -462,10 +462,10 @@ Step 8 of the measurement page measures locating in the home before the AR view 
 
 - **The start** is the walk mode of the same tab. Select the floor there before opening Locate.
   The saved position and heading are used for diagnostics and for the older matcher outside the modeled rooms.
-  Every save of the walk also keeps the figure as the locate start
-  (`loadLocateStart` in `walk/walkSession.ts`), which leaving walk mode does not clear, so the
+  Walk mode keeps the figure as the locate start whenever it moves or turns, with the room it
+  stands in (`saveLocateStart` in `walk/walkSession.ts`). Leaving walk mode does not clear it, so the
   measure page can be opened afterwards; it is cleared once a session reaches a first fix, and
-  is too old after two hours. The page shows whether a start is ready and how old it is, and a
+  is too old after two hours. The page shows the start's room and how old it is, and a
   session that fails or finds no first fix is shown in a headline above the report.
 - **The session** requires `local-floor` and `depth-sensing` with CPU-optimised usage, which on
   Android is ARCore's depth; a phone without it is reported as not available, with no fallback.
@@ -487,13 +487,17 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   depth views from different positions and headings and checks multiple
   whole-path alignments against the floor plan. Approximate door openings allow some leeway. Fixed kitchen
   and bathroom placements add weak supporting evidence.
-  - _The walk-mode start_ is a prior, not a pose: until the first fix only alignments that put the
-    start within 1.6 m and 50° of the figure compete, unless an alignment elsewhere scores 0.15 more.
-    This settles rooms of the same shape. With the start the first search runs after four views and
-    0.6 m walked or 120° turned; without it after five views and 1.2 m.
-  - _The first position_ needs a second, consistent search and agreement with depth views the search
-    did not use, after 0.55 m walked or 60° turned.
-  - _Once verified_, the camera's relative motion updates the position between checks. The verified
+  - _The walk-mode start_ is where the owner says they stand: "I am here, refine it". Its position
+    and heading are published at once, marked as coming from the start (`start`), and held for the
+    whole session. Searches then look only near it, within 1.6 m and 50°, from four views and 0.6 m
+    walked or 120° turned. Two searches in a row that agree refine it into a tracked position
+    (`tracking`), and each later agreeing pair corrects it, blended in. Every second search also
+    looks at the whole floor. The start is dropped, and the floor-wide search below takes over, when
+    three searches in a row find no plausible pose near it, or when a pose elsewhere scores 0.4
+    more than the best one near it on two floor-wide searches in a row.
+  - _Without a start, or after it is dropped, the first position_ needs a second, consistent search
+    and agreement with depth views the search did not use, after 0.55 m walked or 60° turned.
+  - _Once verified that way_, the camera's relative motion updates the position between checks. The verified
     alignment is the prior of later searches in the same way, so a far rival must score 0.15 more to
     move it, while a nearby correction is confirmed by two consistent searches and accepted when later
     views fit it better. Accepted updates blend into the displayed pose. The verified position is kept
@@ -608,6 +612,12 @@ in time order with the recorded walk-mode start, and reports the first verified 
 sampled positions. It includes depth
 from both the old attempt windows and the gaps between them. The reported first position is measured in
 recording time with immediate search completion. The live worker takes additional time.
+
+Add `--overlay` to also write a private, local HTML page and print its path: the walked path over the
+floor plan, coloured by the room published, with heading arrows, the walk-mode start, each fix, loss and
+tracking reset, the stretches without depth with the reasons recorded for them, and a time slider that
+shows the pose, the state and the candidates of the last search at that moment. A stretch without a
+published position is drawn dashed, placed with the nearest alignment. Keep the page local.
 
 For a live timing and accuracy test, enable **Record this session** before starting Locate indoors.
 Use **Mark phone position** while holding the phone's camera still directly above a marked floor

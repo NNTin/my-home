@@ -12,7 +12,7 @@ interface Adjustment {
   durationMs: number;
   distanceM: number;
   turnDeg: number;
-  kind: 'first fix' | 'tracking' | 'recovery';
+  kind: 'start' | 'first fix' | 'tracking' | 'recovery';
 }
 
 interface Blend {
@@ -64,7 +64,7 @@ export class WalkAlignment {
       MAX_BLEND_MS,
       Math.max(MIN_BLEND_MS, distanceM * 950, Math.abs(turnDeg) * 55),
     );
-    if (kind === 'tracking') this.blend = { from, to, pivot, at: now, durationMs };
+    if (kind !== 'recovery') this.blend = { from, to, pivot, at: now, durationMs };
     return { at: now, durationMs: this.blend ? durationMs : 0, distanceM, turnDeg, kind };
   }
 }

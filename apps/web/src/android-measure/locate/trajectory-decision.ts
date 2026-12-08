@@ -13,7 +13,7 @@ export interface Proposal {
   fit: TrajectoryFit;
   alternatives: TrajectoryFit[];
   pose: WalkingPose;
-  status: 'position' | 'tracking';
+  status: 'start' | 'position' | 'tracking';
 }
 
 export const project = (plan: PlanTransform, pose: WalkingPose) => toHome(plan, pose.x, 0, pose.z);

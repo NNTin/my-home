@@ -3,6 +3,8 @@ import {
   LOCATE_START_KEY,
   clearLocateStart,
   loadLocateStart,
+  locateStartLabel,
+  saveLocateStart,
   loadWalkSession,
   saveWalkSession,
   WALK_SESSION_KEY,
@@ -80,9 +82,18 @@ describe('walkSession', () => {
 
   it('keeps the locate start after walk mode ends, until it is cleared or too old', () => {
     saveWalkSession(walk);
+    saveLocateStart('mock-home', figure, 'Hallway · Souterrain');
     saveWalkSession(undefined);
     expect(loadWalkSession('mock-home')).toBeUndefined();
-    expect(loadLocateStart()).toMatchObject({ homeId: 'mock-home', figure });
+    expect(loadLocateStart()).toMatchObject({
+      homeId: 'mock-home',
+      figure,
+      place: 'Hallway · Souterrain',
+    });
+    expect(locateStartLabel(loadLocateStart())).toBe('Walk start: Hallway · Souterrain, 0 min old');
+    saveLocateStart('mock-home', figure);
+    expect(loadLocateStart()).not.toHaveProperty('place');
+    expect(locateStartLabel(undefined)).toContain('none');
     expect(loadLocateStart(Date.now() + WALK_SESSION_MAX_AGE_MS + 1)).toBeUndefined();
     clearLocateStart();
     expect(loadLocateStart()).toBeUndefined();

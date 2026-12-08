@@ -513,13 +513,13 @@
   },
   "apps/web/src/android-measure/android-measure.tsx": {
     "size/complexity": {
-      "count": 8
+      "count": 6
     },
     "size/max-component-lines": {
-      "count": 350
+      "count": 346
     },
     "size/max-lines": {
-      "count": 166
+      "count": 162
     },
     "size/max-state": {
       "count": 22
@@ -1732,16 +1732,16 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 37
+      "count": 36
     },
     "size/max-component-lines": {
-      "count": 439
+      "count": 417
     },
     "size/max-lines": {
-      "count": 318
+      "count": 297
     },
     "size/max-state": {
-      "count": 10
+      "count": 8
     }
   },
   "apps/web/src/walk/calibration.test.ts": {
