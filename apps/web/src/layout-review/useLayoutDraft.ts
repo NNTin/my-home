@@ -1,15 +1,11 @@
 import type { HomeModel, Placement, PlacementEdit } from '@my-home/shared';
-import {
-  ArLayoutImport,
-  type LayoutBaseline,
-  type LayoutDecision,
-  type LayoutProposal,
-} from '@my-home/shared/layout';
+import type { LayoutBaseline, LayoutDecision, LayoutProposal } from '@my-home/shared/layout';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fetchHome, placementsApi } from '../api';
 import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
+import { requireArBaseline, useArProposals } from './useArProposals';
 import { useOperationDraft } from './useOperationDraft';
 import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
@@ -32,6 +28,7 @@ export interface WorkbenchProps {
   ): void;
   onRebase(items: Placement[]): void;
   onReject(): void;
+  storedProposal?: string | undefined;
 }
 
 function layoutMessage(error: unknown) {
@@ -41,14 +38,7 @@ function layoutMessage(error: unknown) {
 }
 
 const newProposal = () => `proposal-${crypto.randomUUID()}`;
-
-async function hashOf(model: HomeModel) {
-  const bytes = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(JSON.stringify(model)),
-  );
-  return [...new Uint8Array(bytes)].map((n) => n.toString(16).padStart(2, '0')).join('');
-}
+const MANUAL = { kind: 'manual' as const };
 
 function useOperation() {
   const active = useRef<Scope | undefined>(undefined);
@@ -78,15 +68,30 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const { homeId, mode, onMode, placementEdits, onDirty } = props;
   const [baseline, setBaseline] = useState<LayoutBaseline>();
   const [floor, setFloor] = useState(props.initialFloor ?? '');
-  const [scan, setScan] = useState<ArLayoutImport>();
-  const source = scan?.source ?? { kind: 'manual' as const };
   const [id, setId] = useState(newProposal);
   const [prepared, setPrepared] = useState<{ proposal: LayoutProposal; key: string }>();
   const { busy, error, run, setError } = useOperation();
   const draft = useOperationDraft(baseline?.model);
   const { operations, setOperations, staged, after, issues } = draft;
   const dirty = operations.length > 0;
-  const changes = JSON.stringify([operations, placementEdits, source, baseline?.revision]);
+  const keyOf = (ops: unknown, from: unknown) =>
+    JSON.stringify([ops, placementEdits, from, baseline?.revision]);
+  const ar = useArProposals({
+    ...props,
+    baseline,
+    run,
+    dirty,
+    onLoad({ operations: loaded, levelId, proposal }) {
+      setFloor(levelId ?? floor);
+      setOperations(loaded);
+      if (!proposal) return;
+      setId(proposal.id);
+      setPrepared({ proposal, key: keyOf(loaded, proposal.source) });
+      onMode('review');
+    },
+  });
+  const source = ar.source ?? MANUAL;
+  const changes = keyOf(operations, source);
   const reviewed = prepared?.key === changes ? prepared.proposal : undefined;
 
   useEffect(() => {
@@ -109,7 +114,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const prepare = useEffectEvent(() => {
     if (!baseline || reviewed || (!dirty && !placementEdits.length)) return;
     void run(async (scope) => {
-      await requireArBaseline(homeId, scan?.modelSha256, scope.signal);
+      await requireArBaseline(homeId, ar.scan?.modelSha256, scope.signal);
       const result = await attempt(() =>
         layoutApi.put(
           homeId,
@@ -120,7 +125,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
             operations,
             placements: placementEdits,
             source,
-            ...(scan && { levelId: scan.levelId }),
+            ...(ar.scan && { levelId: ar.scan.levelId }),
           },
           scope.signal,
         ),
@@ -138,7 +143,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   function reset() {
     setOperations([]);
     setPrepared(undefined);
-    setScan(undefined);
+    ar.clear();
     setId(newProposal());
     onMode(undefined);
   }
@@ -179,28 +184,13 @@ export function useLayoutDraft(props: WorkbenchProps) {
         placementsApi.list(homeId, scope.signal),
       ]);
       if (scope.ended) return;
-      await requireArBaseline(homeId, scan?.modelSha256, scope.signal);
+      await requireArBaseline(homeId, ar.scan?.modelSha256, scope.signal);
       if (scope.ended) return;
       props.onRebase(items);
       setBaseline(current);
       setPrepared(undefined);
       setId(newProposal());
       onMode('edit');
-    });
-  }
-
-  function importScan(file: File) {
-    void run(async (scope) => {
-      if (!baseline) return;
-      const parsed = ArLayoutImport.parse(JSON.parse(await file.text()));
-      if (parsed.homeId !== homeId) throw new Error('This AR proposal belongs to another home');
-      await requireArBaseline(homeId, parsed.modelSha256, scope.signal);
-      if (scope.ended) return;
-      if (dirty && !window.confirm('Replace the current geometry draft with this AR proposal?'))
-        return;
-      setScan(parsed);
-      setFloor(parsed.levelId);
-      setOperations(parsed.operations);
     });
   }
 
@@ -227,17 +217,8 @@ export function useLayoutDraft(props: WorkbenchProps) {
     decide,
     reject,
     reload,
-    importScan,
+    importScan: ar.importScan,
+    waiting: ar.waiting,
+    openProposal: ar.openProposal,
   };
-}
-
-async function requireArBaseline(
-  homeId: string,
-  expected: string | undefined,
-  signal: AbortSignal,
-) {
-  if (expected && (await hashOf(await fetchHome(homeId, signal))) !== expected)
-    throw new Error(
-      'This AR proposal uses a different layout. Re-evaluate the scan against the saved layout.',
-    );
 }

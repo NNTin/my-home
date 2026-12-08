@@ -1,9 +1,8 @@
 import { normalizeAngle, pointInPolygon } from '@my-home/shared';
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import type { Scope } from '../../scope/scope';
 import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
-import { clearPending, markPending, type DepthRequest } from '../locate-kept';
-import type { LocateOutcome, LocateResult } from '../locate-report';
+import { clearPending, markPending } from '../locate-kept';
+import type { LocateResult } from '../locate-report';
 import { roomRenderer } from '../hands/draw';
 import { sessionEnding } from '../hands/ending';
 import { median, p95 } from '../hands/stats';
@@ -19,39 +18,19 @@ import {
 } from './frame';
 import { locateMap, nearestKnown } from './map';
 import { stepWithin, type Candidate, type PlanPoint, type SearchWindow } from './match';
-import { DEFAULT_PARAMS, type LocateParams } from './params';
+import { DEFAULT_PARAMS } from './params';
 import { checkSearch, judgeCheck } from './pipeline';
 import { firstFix, recoveryFor, type FirstFix } from './recovery';
 import { startRecorder, type Recorder } from './recorder';
 import { rounded } from './recording';
+import type { LocateOptions, LocateRun } from './locate-run';
 import { withTrajectoryObjects } from './trajectory-objects';
+import { walkEvidence } from './walk-evidence-run';
 import { legacyFloor, WalkFloor } from './walk-floor';
 import { button, mapLines } from './xr-overlay';
 import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from './xr-recording';
 import { depthOf, depthRecord, pointCollection } from './xr-scan';
 import { fetchTrajectoryReferences, startTrajectory } from './xr-trajectory';
-
-export interface LocateOptions {
-  overlay: HTMLElement;
-  end: HTMLElement;
-  scope: Scope;
-  channel: string;
-  depth: DepthRequest;
-  record?: boolean;
-  commit?: string | undefined;
-  params?: LocateParams;
-}
-
-export interface LocateRecordingFile {
-  name: string;
-  bytes: Uint8Array<ArrayBuffer>;
-  seconds: number;
-}
-
-export interface LocateRun {
-  outcome: LocateOutcome;
-  recording?: LocateRecordingFile;
-}
 
 const MOST_MS = 15 * 60_000;
 const BLEND_MS = 1000;
@@ -772,8 +751,9 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   result.taps.currentCm = timing(tapCurrent);
   result.seconds = (performance.now() - started) / 1000;
   result.endedBy = failedBy ?? ending.endedBy();
-  if (!recorder) return { outcome: result };
-  return finishLocateRecording(recorder, result, {
+  const evidence = walkEvidence(walking, home, placements, figure.levelId);
+  if (!recorder) return { outcome: result, ...evidence };
+  const recorded = await finishLocateRecording(recorder, result, {
     startedAt,
     commit: options.commit ?? null,
     start: { homeId: start.homeId, figure, ageS: result.start.ageS },
@@ -781,4 +761,5 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     map,
     params,
   });
+  return { ...recorded, ...evidence };
 }

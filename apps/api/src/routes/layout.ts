@@ -4,6 +4,8 @@ import {
   LayoutDecision,
   LayoutEditInput,
   LayoutProposal,
+  LayoutProposalList,
+  LayoutProposalListQuery,
   LayoutProposalParams,
   LayoutProposalQuery,
 } from '@my-home/shared/layout';
@@ -43,6 +45,21 @@ export const layoutRoutes =
       (request) => {
         owner(request);
         return store.baseline(request.params.homeId);
+      },
+    );
+
+    app.get(
+      '/homes/:homeId/layout/proposals',
+      {
+        schema: {
+          params: UseHomeParams,
+          querystring: LayoutProposalListQuery,
+          response: { 200: LayoutProposalList, ...failures },
+        },
+      },
+      async (request) => {
+        owner(request);
+        return { items: await store.list(request.params.homeId, request.query) };
       },
     );
 

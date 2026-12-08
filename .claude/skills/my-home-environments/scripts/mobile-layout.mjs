@@ -48,6 +48,19 @@ function applyEdits(homeId, previous, edits) {
   return { placements, created: Object.fromEntries(created) };
 }
 
+function listedProposals(proposals, url) {
+  if (!/^\/api\/homes\/[^/]+\/layout\/proposals$/.test(url.pathname)) return null;
+  const wanted = (key, value) => !url.searchParams.get(key) || url.searchParams.get(key) === value;
+  const items = [...proposals.values()]
+    .map(({ proposal }) => proposal)
+    .filter(({ status, source }) => wanted('status', status) && wanted('source', source.kind))
+    .map(({ id, version, baseRevision, status, source, operations }) => ({
+      ...{ id, version, baseRevision, status, source },
+      changes: operations.length,
+    }));
+  return { items };
+}
+
 function layoutResponse(proposals, model, method, id, action, input) {
   if (!id && method === 'GET') return { revision: REVISION, managed: false, model };
   const existing = proposals.get(id);
@@ -100,6 +113,11 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
     };
     return pending.proposal;
   };
+  const answerLayout = ([, , id, action], method, input) => {
+    const proposal = layoutResponse(proposals, model, method, id, action, input);
+    if (proposal) return proposal;
+    return action && method === 'POST' ? decide(id, input) : null;
+  };
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -112,21 +130,15 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
     const layout = /^(\/api\/homes\/[^/]+)\/layout(?:\/proposals\/([^/]+)(\/decision)?)?$/.exec(
       url.pathname,
     );
+    const waiting = method === 'GET' && listedProposals(proposals, url);
+    if (waiting) return json(waiting);
     if (layout && !model && method === 'GET' && !layout[2]) {
       const response = await route.fetch({ url: new URL(layout[1], url).href, headers });
       if (!response.ok()) return route.fulfill({ response });
       model = await response.json();
     }
-    if (layout && model) {
-      const [, , id, action] = layout;
-      const input = request.postDataJSON();
-      const proposal = layoutResponse(proposals, model, method, id, action, input);
-      if (proposal) return json(proposal);
-      if (action && method === 'POST') {
-        const decided = decide(id, input);
-        if (decided) return json(decided);
-      }
-    }
+    const answer = layout && model && answerLayout(layout, method, request.postDataJSON());
+    if (answer) return json(answer);
     if (method === 'GET' && /^\/api\/homes\/[^/]+\/placements$/.test(url.pathname)) {
       const response = await route.fetch({ headers });
       if (!response.ok()) return route.fulfill({ response });

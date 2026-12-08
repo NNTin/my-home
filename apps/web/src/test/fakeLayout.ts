@@ -39,6 +39,28 @@ export function fakeLayout(
   return {
     findModel,
     async request(url: string, method: string, body: unknown) {
+      const listed = /^\/api\/homes\/([^/]+)\/layout\/proposals(?:\?(.*))?$/.exec(url);
+      if (listed?.[1] && method === 'GET') {
+        const filter = new URLSearchParams(listed[2] ?? '');
+        const homeId = decodeURIComponent(listed[1]);
+        const items = [...proposals.entries()]
+          .filter(([key]) => key.startsWith(`${homeId}/`))
+          .map(([, { proposal }]) => proposal)
+          .filter(
+            ({ status, source }) =>
+              (!filter.get('status') || status === filter.get('status')) &&
+              (!filter.get('source') || source.kind === filter.get('source')),
+          )
+          .map(({ id, version, baseRevision, status, source, operations }) => ({
+            id,
+            version,
+            baseRevision,
+            status,
+            source,
+            changes: operations.length,
+          }));
+        return json({ items });
+      }
       const match = /^\/api\/homes\/([^/]+)\/layout(?:\/proposals\/([^/]+)(\/decision)?)?$/.exec(
         url,
       );
