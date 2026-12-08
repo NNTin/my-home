@@ -20,6 +20,10 @@ import { exportSeed } from './seed-sync';
 import { homes } from './schema';
 import type { Db } from './types';
 
+type LayoutProposalFilter = Partial<Pick<LayoutProposal, 'status'>> & {
+  source?: LayoutProposal['source']['kind'];
+};
+
 const onHome = (homeId: HomeId) => eq(homes.id, homeId);
 const key = (homeId: HomeId, id: string) =>
   and(eq(layoutProposals.homeId, homeId), eq(layoutProposals.id, id));
@@ -153,6 +157,32 @@ function ensureAcceptable(saved: LayoutBaseline, proposal: LayoutProposal, manag
 export function layoutStore(db: Db, retentionDays: number) {
   return {
     baseline: (homeId: HomeId) => current(db, homeId, false),
+    async list(homeId: HomeId, { source, status }: LayoutProposalFilter) {
+      const saved = await current(db, homeId, false);
+      const rows = await db
+        .select()
+        .from(layoutProposals)
+        .where(eq(layoutProposals.homeId, homeId))
+        .orderBy(desc(layoutProposals.version));
+      const latest = new Map<string, LayoutProposal>();
+      for (const row of rows)
+        if (!latest.has(row.id)) latest.set(row.id, storedProposal(row.snapshot));
+      return [...latest.values()]
+        .filter(
+          (p) =>
+            p.baseRevision === saved.revision &&
+            (!status || p.status === status) &&
+            (!source || p.source.kind === source),
+        )
+        .map(({ id, version, baseRevision, status: state, source: from, operations }) => ({
+          id,
+          version,
+          baseRevision,
+          status: state,
+          source: from,
+          changes: operations.length,
+        }));
+    },
     async read(homeId: HomeId, id: string, version?: number) {
       return storedProposal(
         found(await versionOf(db, homeId, id, version), 'Layout proposal', id).snapshot,
