@@ -75,6 +75,12 @@ Photos are different: they live in the `media` schema with hand-written, expand-
 | `pnpm db:generate`                  | generate a migration from the Drizzle schema   |
 | `pnpm db:migrate` / `pnpm db:seed`  | apply migrations / load a home file            |
 | `pnpm schema:generate`              | regenerate the home model JSON Schema          |
+| `pnpm openapi:generate`             | regenerate the api's `apps/api/openapi.json`   |
+
+`apps/api/openapi.json` is the OpenAPI 3.1 description of every api route: its parameters, body, responses
+(including the shared error shapes) and the bearer authentication. It is generated from the routes' zod schemas
+on an in-memory database and committed; a test in `apps/api` fails when a route or schema change leaves it stale.
+Run `pnpm openapi:generate` after changing a route or a schema in `packages/shared`.
 
 A pre-commit hook (husky + lint-staged) lints and formats staged files.
 
