@@ -286,13 +286,20 @@ removal restores it. An entry can be undone once: a unique index on `undoes_id` 
 ## Layout revisions
 
 In the viewer, Edit mode keeps furniture and geometry changes in a draft. **Edit layout** sits in
-the edit toolbar at the bottom right, beside **+ Add**. Open it and
-select a room on the floor plan. Drag a square handle to resize the room and move connected walls
-and adjacent room boundaries. Drag a door or window along its wall. Select it and drag either end
-to change its width. The 3D draft updates as you drag. Open **Dimensions and AR import** for exact
-values or to load a proposal from repeated AR walks.
+the edit toolbar at the bottom right, beside **+ Add**. The layout draft is a list of
+[layout operations](#layout-operations): each drag or typed value adds one (repeated edits of the same
+thing merge), the 3D draft shows them as they would be saved, and **Undo last layout change** removes
+the last one. Select a room on the floor plan and drag a square handle to move that side; the wall
+behind it, the rooms on its other face and the walls that meet it follow. A side on an exterior wall
+does not move. Drag a door or window along its wall, or either end of a selected one to change its
+width. A drag stops where the change would be refused (see the limits below) and the line above the
+plan says why. Open **Dimensions and AR import** for exact values: a room's sides move in 5 cm steps,
+an interior wall takes a thickness, a door or window its offset, width, height, sill and host wall; a
+value that would be refused is not applied and its reason shows under the field. The same section loads
+a proposal from repeated AR walks.
 
-In **Review changes**, both 3D views use the same floor and camera. Drag, pan or zoom (mouse
+In **Review changes**, both 3D views use the same floor and camera, and a list says what else the
+change moves and which ceilings, stairs and furniture to check. Drag, pan or zoom (mouse
 wheel) in either view. The floor picker sits at the top right of the 3D views, **Reset view** and
 **Back to viewer** at their bottom right. Accept publishes the reviewed batch, Reject discards it, and Continue editing keeps the draft
 open.

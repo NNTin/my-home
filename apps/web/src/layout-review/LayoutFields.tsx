@@ -1,14 +1,35 @@
-import type { Dimension, HomeModel, Opening, Point, Room, Wall } from '@my-home/shared';
+import {
+  wallLength,
+  type Dimension,
+  type HomeModel,
+  type Opening,
+  type Room,
+  type Wall,
+} from '@my-home/shared';
+import { alongWalls, type LayoutOperation } from '@my-home/shared/layout';
 import { useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkInput } from '../hud/SkInput';
-import { dimension } from './dragGeometry';
+import { roomEdges } from './dragGeometry';
 
 export type LayoutFeature =
   | { kind: 'rooms'; item: Room }
   | { kind: 'walls'; item: Wall }
   | { kind: 'openings'; item: Opening };
+
+export type Apply = (operation: LayoutOperation) => string | undefined;
+
+const STEP = 0.05;
+const metres = (value: number) => `${Math.round(value * 100) / 100} m`;
+
+function Refusal({ message }: { message: string | undefined }) {
+  return message ? (
+    <p className="layout-field-error" role="alert">
+      {message}
+    </p>
+  ) : null;
+}
 
 function Metres({
   label,
@@ -17,37 +38,23 @@ function Metres({
 }: {
   label: string;
   value: Dimension;
-  onChange(value: Dimension): void;
+  onChange(value: number): string | undefined;
 }) {
-  const [input, setInput] = useState<{ text: string; value: number }>();
-  const text = input?.value === value.value ? input.text : String(value.value);
+  const [input, setInput] = useState<{ text: string; refusal?: string | undefined }>();
+  const text = input?.text ?? String(value.value);
   return (
-    <SkInput
-      label={`${label} (m)`}
-      value={text}
-      onInput={(next) => {
-        const number = Number(next);
-        const valid = next.trim() && Number.isFinite(number);
-        setInput({ text: next, value: valid ? number : value.value });
-        if (valid && number !== value.value) onChange(dimension(number));
-      }}
-    />
-  );
-}
-
-function Coordinates({
-  point,
-  label,
-  onChange,
-}: {
-  point: Point;
-  label: string;
-  onChange(point: Point): void;
-}) {
-  return (
-    <div className="layout-values">
-      <Metres label={`${label} X`} value={point.x} onChange={(x) => onChange({ ...point, x })} />
-      <Metres label={`${label} Z`} value={point.z} onChange={(z) => onChange({ ...point, z })} />
+    <div>
+      <SkInput
+        label={`${label} (m)`}
+        value={text}
+        onInput={(next) => {
+          const number = Number(next);
+          const valid = next.trim() !== '' && Number.isFinite(number);
+          const refusal = valid && number !== value.value ? onChange(number) : undefined;
+          setInput({ text: next, refusal });
+        }}
+      />
+      <Refusal message={input?.refusal} />
     </div>
   );
 }
@@ -73,78 +80,68 @@ function featureName(feature: LayoutFeature) {
   return `${feature.item.type} · ${feature.item.name}`;
 }
 
-function RoomFields({ room, change }: { room: Room; change(room: Room): void }) {
-  const [generation, setGeneration] = useState(0);
+function roomSides(model: HomeModel, room: Room) {
+  const level = model.walls.filter(({ levelId }) => levelId === room.levelId);
+  return roomEdges(room).map((edge, index) => {
+    const walls = level.filter((wall) => alongWalls(edge.start, edge.end, [wall]));
+    const length = Math.hypot(edge.end[0] - edge.start[0], edge.end[1] - edge.start[1]);
+    return {
+      index,
+      length,
+      wall: walls.find(({ kind }) => kind === 'interior'),
+      fixed: walls.length > 0,
+    };
+  });
+}
+
+function RoomFields({ model, room, apply }: { model: HomeModel; room: Room; apply: Apply }) {
+  const [refusal, setRefusal] = useState<string>();
+  const move = (wallId: string, by: number) =>
+    setRefusal(apply({ kind: 'moveRoomEdge', roomId: room.id, wallId, by }));
   return (
-    <div key={generation} className="layout-field-list">
-      {room.outline.map((point, index) => (
-        <Coordinates
-          key={index}
-          label={`Vertex ${index + 1}`}
-          point={point}
-          onChange={(next) =>
-            change({
-              ...room,
-              outline: room.outline.map((prior, i) => (i === index ? next : prior)),
-            })
-          }
-        />
+    <div className="layout-field-list">
+      {roomSides(model, room).map(({ index, length, wall, fixed }) => (
+        <div key={index} className="layout-side">
+          <span>
+            Side {index + 1}, {metres(length)}
+            {wall ? `, wall ${wall.id}` : fixed ? ', exterior wall (fixed)' : ', no wall'}
+          </span>
+          {wall && (
+            <div className="layout-actions">
+              <SkButton size="compact" onClick={() => move(wall.id, -STEP)}>
+                −5 cm
+              </SkButton>
+              <SkButton size="compact" onClick={() => move(wall.id, STEP)}>
+                +5 cm
+              </SkButton>
+            </div>
+          )}
+        </div>
       ))}
-      <div className="layout-actions">
-        <SkButton
-          onClick={() => {
-            const first = room.outline[0];
-            const last = room.outline.at(-1);
-            if (!first || !last) return;
-            change({
-              ...room,
-              outline: [
-                ...room.outline,
-                {
-                  x: dimension((first.x.value + last.x.value) / 2),
-                  z: dimension((first.z.value + last.z.value) / 2),
-                },
-              ],
-            });
-          }}
-        >
-          Add vertex at end
-        </SkButton>
-        <SkButton
-          disabled={room.outline.length <= 3}
-          onClick={() => {
-            change({ ...room, outline: room.outline.slice(0, -1) });
-            setGeneration((n) => n + 1);
-          }}
-        >
-          Remove last vertex
-        </SkButton>
-      </div>
+      <Refusal message={refusal} />
     </div>
   );
 }
 
-function WallFields({ wall, change }: { wall: Wall; change(wall: Wall): void }) {
+function WallFields({ wall, apply }: { wall: Wall; apply: Apply }) {
+  if (wall.kind === 'exterior')
+    return (
+      <p className="layout-field-list">
+        Exterior wall, {metres(wallLength(wall))} long, {metres(wall.thickness.value)} thick: its
+        position and thickness are surveyed and fixed. Its doors and windows can be edited.
+      </p>
+    );
   return (
     <div className="layout-field-list">
-      <Coordinates
-        label="Start"
-        point={wall.start}
-        onChange={(start) => change({ ...wall, start })}
+      <p>
+        {metres(wallLength(wall))} long. Drag a room side on the plan, or use a room&apos;s sides,
+        to move it.
+      </p>
+      <Metres
+        label="Thickness"
+        value={wall.thickness}
+        onChange={(thickness) => apply({ kind: 'setWallThickness', wallId: wall.id, thickness })}
       />
-      <Coordinates label="End" point={wall.end} onChange={(end) => change({ ...wall, end })} />
-      <div className="layout-values">
-        <Metres
-          label="Height"
-          value={wall.height}
-          onChange={(height) => change({ ...wall, height })}
-        />
-        <Metres
-          label="Thickness"
-          value={wall.thickness}
-          onChange={(thickness) => change({ ...wall, thickness })}
-        />
-      </div>
     </div>
   );
 }
@@ -152,19 +149,31 @@ function WallFields({ wall, change }: { wall: Wall; change(wall: Wall): void }) 
 function OpeningFields({
   opening,
   walls,
-  change,
+  apply,
 }: {
   opening: Opening;
   walls: Wall[];
-  change(opening: Opening): void;
+  apply: Apply;
 }) {
+  const [refusal, setRefusal] = useState<string>();
+  const set = (key: 'offset' | 'width' | 'height' | 'sill') => (value: number) =>
+    apply({ kind: 'setOpening', openingId: opening.id, [key]: value });
   return (
     <div className="layout-field-list">
       <SkField label="Host wall">
         <select
           aria-label="Host wall"
           value={opening.wallId}
-          onChange={(event) => change({ ...opening, wallId: event.target.value })}
+          onChange={(event) =>
+            setRefusal(
+              apply({
+                kind: 'moveOpening',
+                openingId: opening.id,
+                toWallId: event.target.value,
+                offset: opening.offset.value,
+              }),
+            )
+          }
         >
           {walls.map(({ id }) => (
             <option key={id} value={id}>
@@ -173,27 +182,12 @@ function OpeningFields({
           ))}
         </select>
       </SkField>
+      <Refusal message={refusal} />
       <div className="layout-values">
-        <Metres
-          label="Offset from wall start"
-          value={opening.offset}
-          onChange={(offset) => change({ ...opening, offset })}
-        />
-        <Metres
-          label="Width"
-          value={opening.width}
-          onChange={(width) => change({ ...opening, width })}
-        />
-        <Metres
-          label="Height"
-          value={opening.height}
-          onChange={(height) => change({ ...opening, height })}
-        />
-        <Metres
-          label="Sill height"
-          value={opening.sill}
-          onChange={(sill) => change({ ...opening, sill })}
-        />
+        <Metres label="Offset from wall start" value={opening.offset} onChange={set('offset')} />
+        <Metres label="Width" value={opening.width} onChange={set('width')} />
+        <Metres label="Height" value={opening.height} onChange={set('height')} />
+        <Metres label="Sill height" value={opening.sill} onChange={set('sill')} />
       </div>
     </div>
   );
@@ -205,14 +199,14 @@ export function LayoutFields({
   features,
   feature,
   onSelect,
-  onEdit,
+  onApply,
 }: {
   model: HomeModel;
   floor: string;
   features: LayoutFeature[];
   feature: LayoutFeature | undefined;
   onSelect(key: string): void;
-  onEdit(feature: LayoutFeature): void;
+  onApply: Apply;
 }) {
   return (
     <aside className="layout-form" aria-label="Geometry">
@@ -230,25 +224,17 @@ export function LayoutFields({
         </select>
       </SkField>
       {feature?.kind === 'rooms' && (
-        <RoomFields
-          key={feature.item.id}
-          room={feature.item}
-          change={(item) => onEdit({ kind: 'rooms', item })}
-        />
+        <RoomFields key={feature.item.id} model={model} room={feature.item} apply={onApply} />
       )}
       {feature?.kind === 'walls' && (
-        <WallFields
-          key={feature.item.id}
-          wall={feature.item}
-          change={(item) => onEdit({ kind: 'walls', item })}
-        />
+        <WallFields key={feature.item.id} wall={feature.item} apply={onApply} />
       )}
       {feature?.kind === 'openings' && (
         <OpeningFields
           key={feature.item.id}
           opening={feature.item}
           walls={model.walls.filter(({ levelId }) => levelId === floor)}
-          change={(item) => onEdit({ kind: 'openings', item })}
+          apply={onApply}
         />
       )}
     </aside>

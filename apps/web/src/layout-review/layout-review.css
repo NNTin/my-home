@@ -166,3 +166,24 @@
     grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
+
+.layout-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.layout-field-error {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+}
+
+.layout-consequences {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  max-height: 6rem;
+  overflow: auto;
+  font-size: 0.85rem;
+}

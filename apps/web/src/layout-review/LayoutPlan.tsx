@@ -1,7 +1,7 @@
 import { length, sub, type HomeModel } from '@my-home/shared';
-import type { GeometryEdits } from '@my-home/shared/layout';
+import type { LayoutOperation } from '@my-home/shared/layout';
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { dragOpening, dragRoomEdge, roomDragLimit, type DragGeometry } from './dragGeometry';
+import { dragOpening, dragRoomEdge, type Check, type DragOperation } from './dragGeometry';
 import { drawPlan, pickPlan, planGeometry, planProjection, type Projection } from './layoutPlan';
 
 type PlanPointer = PointerEvent<HTMLCanvasElement>;
@@ -37,28 +37,29 @@ interface Props {
   floor: string;
   selected: string;
   disabled: boolean;
+  check: Check;
   onSelect(key: string): void;
-  onPreview(edits: GeometryEdits | undefined): void;
-  onCommit(edits: GeometryEdits): void;
+  onPreview(operation: LayoutOperation | undefined): void;
+  onCommit(operation: LayoutOperation): void;
 }
 
 interface Drag {
   pointer: number;
   projection: Projection;
   origin: ReturnType<typeof position>;
-  change: DragGeometry;
-  last?: GeometryEdits;
+  change: DragOperation;
+  last?: LayoutOperation;
 }
 
 function usePlanDrag(props: Props, plan: ReturnType<typeof planGeometry>, projection?: Projection) {
-  const { disabled, model, selected, onSelect, onPreview, onCommit } = props;
+  const { disabled, model, selected, check, onSelect, onPreview, onCommit } = props;
   const drag = useRef<Drag | undefined>(undefined);
-  const [limited, setLimited] = useState(false);
+  const [notice, setNotice] = useState<string>();
   useLayoutEffect(() => () => onPreview(undefined), [onPreview]);
 
   function start(event: PlanPointer) {
     if (!projection || disabled || event.button !== 0 || drag.current) return;
-    setLimited(false);
+    setNotice(undefined);
     const origin = position(event, projection);
     const picked = pickPlan(plan, selected, origin, 14 / projection.pixelsPerMetre);
     onSelect(picked.selected);
@@ -66,8 +67,9 @@ function usePlanDrag(props: Props, plan: ReturnType<typeof planGeometry>, projec
     if (!target) return;
     const change =
       target.kind === 'edge'
-        ? dragRoomEdge(model, target.edge)
-        : dragOpening(model, target.mark.wall, target.mark.opening, target.handle);
+        ? dragRoomEdge(model, target.edge, check)
+        : dragOpening(target.mark.wall, target.mark.opening, target.handle, check);
+    if (typeof change === 'string') return setNotice(change);
     drag.current = { pointer: event.pointerId, projection, origin, change };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
@@ -77,11 +79,10 @@ function usePlanDrag(props: Props, plan: ReturnType<typeof planGeometry>, projec
     if (!active || active.pointer !== event.pointerId) return;
     const movement = sub(position(event, active.projection), active.origin);
     if (!active.last && length(movement) * active.projection.pixelsPerMetre < 3) return;
-    const next = active.change(movement);
-    setLimited(!next);
-    if (!next) return;
-    active.last = next;
-    onPreview(next);
+    const step = active.change(movement);
+    setNotice(step.limit);
+    active.last = step.operation;
+    onPreview(step.operation);
   }
 
   function finish(event: PlanPointer, commit: boolean) {
@@ -92,7 +93,7 @@ function usePlanDrag(props: Props, plan: ReturnType<typeof planGeometry>, projec
     if (commit && active.last) onCommit(active.last);
   }
 
-  return { start, move, finish, limited };
+  return { start, move, finish, notice };
 }
 
 export function LayoutPlan(props: Props) {
@@ -113,9 +114,8 @@ export function LayoutPlan(props: Props) {
   return (
     <div className="layout-plan">
       <p className="layout-plan-help" role="status">
-        {drag.limited
-          ? roomDragLimit
-          : 'Select a room and drag a square to resize it. Drag a door or window to move it, or drag an end to resize it.'}
+        {drag.notice ??
+          'Select a room and drag a square to resize it. Drag a door or window to move it, or drag an end to resize it.'}
       </p>
       <canvas
         ref={ref}
