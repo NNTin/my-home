@@ -237,3 +237,54 @@ export function siteScript(run, arg) {
 export function addSiteScript(context, run, arg) {
   return context.addInitScript({ content: siteScript(run, arg) });
 }
+
+const pathOf = (request) => `${request.method()} ${new URL(request.url()).pathname}`;
+
+export async function explainedLoad(page, load) {
+  const asked = [];
+  const open = new Map();
+  const ask = (request) => {
+    asked.push(request);
+    open.set(request, performance.now());
+  };
+  const done = (request) => open.delete(request);
+  page.on('request', ask);
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  const from = performance.now();
+  try {
+    return await load();
+  } catch (error) {
+    const counts = new Map();
+    for (const request of asked)
+      counts.set(pathOf(request), (counts.get(pathOf(request)) ?? 0) + 1);
+    const busiest = [...counts]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([path, n]) => `${path} ×${n}`);
+    const waiting = [...open]
+      .slice(0, 8)
+      .map(
+        ([request, at]) => `${pathOf(request)} ${((performance.now() - at) / 1000).toFixed(0)} s`,
+      );
+    const seconds = ((performance.now() - from) / 1000).toFixed(0);
+    throw new Error(
+      `${error.message.split('\n')[0]}\n` +
+        `requests during the wait: ${asked.length} in ${seconds} s, most asked ${busiest.join(', ') || 'none'}\n` +
+        `still unanswered: ${waiting.join(', ') || 'none'}`,
+      { cause: error },
+    );
+  } finally {
+    page.off('request', ask);
+    page.off('requestfinished', done);
+    page.off('requestfailed', done);
+  }
+}
+
+export function explainLoads(page) {
+  for (const name of ['goto', 'reload']) {
+    const load = page[name].bind(page);
+    page[name] = (...args) => explainedLoad(page, () => load(...args));
+  }
+  return page;
+}

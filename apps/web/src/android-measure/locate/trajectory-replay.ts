@@ -11,7 +11,7 @@ import { fitTrajectory, type TrajectoryFit } from './trajectory-fit';
 import { trajectoryMap, type TrajectoryMap } from './trajectory-map';
 import { observeDepth, separation, walkingPose, type WalkingPose } from './trajectory-views';
 
-type DepthLine = Extract<RecordingLine, { kind: 'depth' }>;
+export type DepthLine = Extract<RecordingLine, { kind: 'depth' }>;
 type WalkSample = { t: number; position: TrackedPose | null };
 
 export interface ReplayDecision extends TrackingDecision {
@@ -56,12 +56,14 @@ function requireModel(map: LocateMap): TrajectoryMap {
 export interface TrajectoryOptions {
   hint?: boolean;
   search?: (work: Work, fits: readonly TrajectoryFit[]) => void;
+  depth?: (line: DepthLine, plan: PlanTransform | null) => void;
+  reset?: (t: number) => void;
 }
 
 export function replayTrajectory(
   recording: Recording,
   map: LocateMap,
-  { hint = true, search }: TrajectoryOptions = {},
+  { hint = true, search, depth, reset }: TrajectoryOptions = {},
 ): TrajectoryReplay {
   const model = requireModel(map);
   const tracker = new TrajectoryTracker(model);
@@ -100,6 +102,7 @@ export function replayTrajectory(
     hinted = true;
   }
   function takeDepth(line: DepthLine) {
+    depth?.(line, tracker.plan);
     const pose = walkingPose(line.view, line.t);
     if (!pose || !tracker.wantsDepth(pose)) return;
     const sampler = depthSamplerOf(line);
@@ -116,8 +119,10 @@ export function replayTrajectory(
     decisions.push({ ...tracker.complete(work, fits), computeMs });
   }
   for (const line of recording.lines) {
-    if (line.kind === 'reset') tracker.reanchor();
-    else if (line.kind === 'floor') takeFloor(line.floorX);
+    if (line.kind === 'reset') {
+      tracker.reanchor();
+      reset?.(line.t);
+    } else if (line.kind === 'floor') takeFloor(line.floorX);
     else if (line.kind === 'depth') takeDepth(line);
     else if (line.kind === 'frame') {
       const pose = walkingPose(line.pose, line.t);

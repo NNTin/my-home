@@ -130,7 +130,8 @@ export function startTrajectory(
   ) {
     const wanted = tracker.wantsDepth(pose);
     if (!wanted && !recordDue) return;
-    const info = depthOf(frame, view);
+    const missing = (reason: string) => recorder?.line({ kind: 'depth-missing', reason });
+    const info = depthOf(frame, view, recordDue ? missing : undefined);
     if (!info) return;
     const observation = wanted
       ? observeDepth(

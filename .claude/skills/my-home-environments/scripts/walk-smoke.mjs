@@ -12,7 +12,7 @@ import {
   WALK_HUD,
   watchDuring,
 } from './waits.mjs';
-import { launch } from './browser.mjs';
+import { explainLoads, launch } from './browser.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -49,7 +49,7 @@ async function smoke(out) {
         headers: { ...request.headers(), authorization: `Bearer ${token}` },
       });
     });
-    const page = await context.newPage();
+    const page = explainLoads(await context.newPage());
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
     page.on('console', (message) => {
@@ -521,7 +521,7 @@ async function perfReadoutSideways(browser, { base, host }) {
         headers: { ...request.headers(), authorization: `Bearer ${token}` },
       });
     });
-    const page = await context.newPage();
+    const page = explainLoads(await context.newPage());
     await page.goto(new URL('/?walk=first&perf=1&hints=off', base).href, {
       waitUntil: 'networkidle',
       timeout: TIMEOUT.PAGE,

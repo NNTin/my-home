@@ -553,7 +553,9 @@ git or onto GitHub.
 - **Record this session** (off by default) also asks for `camera-access`, keeps depth on and reads
   it at 5 a second between checks, draws the camera image at 10 frames a second into a WebM video
   (`locate/recorder.ts`), and logs every frame's pose, every depth read with its raw buffer, the
-  floor, each attempt and check with its 20 best candidates, resets, taps and prompts. It stops at
+  floor, each attempt and check with its 20 best candidates, resets, taps and prompts. A depth read
+  that was due while walking but came back empty is logged with its reason (`depth-missing`), and the
+  walk report gives the depth frame count, the longest gap and those reasons. It stops at
   5 minutes or 120 MB. After End AR the step offers **Download recording** for the file
   `my-home-locate-<date>-<time>.zip` (a stored ZIP of `recording.json`, `frames.ndjson.gz` and
   `video.webm`, `locate/recording.ts`). A reload before the download loses it. The report says the
@@ -659,6 +661,22 @@ Each operation carries `source: 'measured'` and a note with the walks and the sp
 a report: it measures the same walks against a candidate home, but proposes nothing. Open **Edit → Edit
 layout → Dimensions and AR import → Load AR proposal** to review and explicitly accept or reject it.
 Recordings and marker coordinates stay local.
+
+### Layout evidence without marks
+
+The phone is to propose corrections on its own, from the live fix and without marks
+([design/ar-layout-proposal.md](design/ar-layout-proposal.md)). The same code runs on recordings:
+`pnpm locate:replay --auto-proposal <walk-1.zip> <walk-2.zip>` replays each walk through the walking
+tracker against the current model and seed. It keeps the stretches of 8 s or more with a live fix as
+passes, and refines each pass against the walls, with the exterior walls carrying the alignment and
+furniture left out.
+
+- A pass is usable only when the exterior walls it saw read within ±4 cm, each measured with itself left
+  out of the fit.
+- A wall line or doorway becomes an operation only when two separate walks agree within 4 cm and the
+  change is at least 2 cm and twice the passes' control reading.
+
+The report lists every pass, every feature it measured, the operations, and what was held back and why.
 
 ## The build
 

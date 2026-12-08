@@ -16,10 +16,13 @@ function depthAt(info: XRCPUDepthInformation, u: number, v: number): number | nu
   }
 }
 
-export function depthOf(frame: XRFrame, view: XRView) {
+export function depthOf(frame: XRFrame, view: XRView, missing?: (reason: string) => void) {
   try {
-    return frame.getDepthInformation(view) ?? null;
-  } catch {
+    const info = frame.getDepthInformation(view) ?? null;
+    if (!info) missing?.('no depth for this frame');
+    return info;
+  } catch (error) {
+    missing?.(error instanceof Error ? `${error.name}: ${error.message}` : String(error));
     return null;
   }
 }
