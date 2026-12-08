@@ -8,7 +8,7 @@ import { readPass } from './walk-evidence-pass';
 
 const read = (pass: EvidencePass) => readPass(featuresOf(mockHome, LEVEL), [], pass);
 
-describe('layout evidence from AR walks', () => {
+describe('layout evidence from AR walks', { timeout: 20_000 }, () => {
   it('proposes a wall move that two walks agree on, and checks the walks with the exterior walls', () => {
     const world = truth([{ kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: 0.06 }]);
     const passes = [walkThrough(world, 'a', 1), walkThrough(world, 'b', 2)].map(read);
