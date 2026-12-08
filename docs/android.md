@@ -613,6 +613,12 @@ sampled positions. It includes depth
 from both the old attempt windows and the gaps between them. The reported first position is measured in
 recording time with immediate search completion. The live worker takes additional time.
 
+Add `--overlay` to also write a private, local HTML page and print its path: the walked path over the
+floor plan, coloured by the room published, with heading arrows, the walk-mode start, each fix, loss and
+tracking reset, the stretches without depth with the reasons recorded for them, and a time slider that
+shows the pose, the state and the candidates of the last search at that moment. A stretch without a
+published position is drawn dashed, placed with the nearest alignment. Keep the page local.
+
 For a live timing and accuracy test, enable **Record this session** before starting Locate indoors.
 Use **Mark phone position** while holding the phone's camera still directly above a marked floor
 point. Repeat at several points across the walk and note the room and the independently measured
