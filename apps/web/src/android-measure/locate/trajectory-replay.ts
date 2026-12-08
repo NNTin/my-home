@@ -1,15 +1,27 @@
-import { toHome, type PlanTransform } from './frame';
+import { priorFrom, toHome, type PlanTransform } from './frame';
 import type { LocateMap } from './map';
-import { depthSamplerOf, type Recording } from './recording';
-import { TrajectoryTracker, type TrackedPose, type TrackingDecision } from './trajectory';
-import { fitTrajectory } from './trajectory-fit';
-import { trajectoryMap } from './trajectory-map';
+import { depthSamplerOf, type Recording, type RecordingLine } from './recording';
+import {
+  TrajectoryTracker,
+  type TrackedPose,
+  type TrackingDecision,
+  type Work,
+} from './trajectory';
+import { fitTrajectory, type TrajectoryFit } from './trajectory-fit';
+import { trajectoryMap, type TrajectoryMap } from './trajectory-map';
 import { observeDepth, separation, walkingPose, type WalkingPose } from './trajectory-views';
 
+type DepthLine = Extract<RecordingLine, { kind: 'depth' }>;
 type WalkSample = { t: number; position: TrackedPose | null };
 
+export interface ReplayDecision extends TrackingDecision {
+  computeMs: number;
+}
+
 export interface TrajectoryReplay {
-  decisions: TrackingDecision[];
+  decisions: ReplayDecision[];
+  reanchors: number;
+  hint: boolean;
   positions: WalkSample[];
   roomChanges: WalkSample[];
   maxFrameCorrectionM: number;
@@ -35,50 +47,92 @@ function correctionAt(
   );
 }
 
-export function replayTrajectory(recording: Recording, map: LocateMap): TrajectoryReplay {
+function requireModel(map: LocateMap): TrajectoryMap {
   const model = trajectoryMap(map);
   if (!model) throw new Error('walking replay needs the room and doorway model, use --map current');
+  return model;
+}
+
+export interface TrajectoryOptions {
+  hint?: boolean;
+  search?: (work: Work, fits: readonly TrajectoryFit[]) => void;
+}
+
+export function replayTrajectory(
+  recording: Recording,
+  map: LocateMap,
+  { hint = true, search }: TrajectoryOptions = {},
+): TrajectoryReplay {
+  const model = requireModel(map);
   const tracker = new TrajectoryTracker(model);
-  const decisions: TrackingDecision[] = [];
+  const decisions: ReplayDecision[] = [];
+  const figure = recording.header.start.figure;
+  let latest: WalkingPose | null = null;
+  const lastPose = (): WalkingPose | null => latest;
+  let hinted = false;
+  let anchors = 0;
   const positions: TrajectoryReplay['positions'] = [];
   const roomChanges: WalkSample[] = [];
   let end: WalkSample | undefined;
   let previousPlan: PlanTransform | null = null;
   let maxFrameCorrectionM = 0;
+  let floorY: number | undefined;
   function takeFrame(pose: WalkingPose) {
-    tracker.step(pose);
+    tracker.step(pose, floorY);
+    latest = pose;
     end = { t: pose.t, position: tracker.position(pose) };
     const plan = end.position ? tracker.plan : null;
+    if (tracker.reanchors !== anchors) {
+      anchors = tracker.reanchors;
+      previousPlan = null;
+    }
     maxFrameCorrectionM = Math.max(maxFrameCorrectionM, correctionAt(previousPlan, plan, pose));
     previousPlan = plan;
     if (roomChanged(roomChanges.at(-1), end)) roomChanges.push(end);
     if (pose.t - (positions.at(-1)?.t ?? -Infinity) >= 1_000) positions.push(end);
   }
+  function takeFloor(floorX: number) {
+    floorY = floorX;
+    const at = lastPose();
+    if (!hint || hinted || !at) return;
+    const camera = { x: at.x, z: at.z, forwardX: -Math.sin(at.yaw), forwardZ: -Math.cos(at.yaw) };
+    tracker.setHint(priorFrom(figure, camera, floorX), at);
+    hinted = true;
+  }
+  function takeDepth(line: DepthLine) {
+    const pose = walkingPose(line.view, line.t);
+    if (!pose || !tracker.wantsDepth(pose)) return;
+    const sampler = depthSamplerOf(line);
+    const floor = tracker.floor ?? line.floorX;
+    const view = observeDepth(pose, sampler, line.projection, line.view, floor);
+    if (!view) return;
+    tracker.observe(view);
+    const work = tracker.takeWork();
+    if (!work) return;
+    const from = performance.now();
+    const fits = fitTrajectory(model, work.input);
+    const computeMs = performance.now() - from;
+    search?.(work, fits);
+    decisions.push({ ...tracker.complete(work, fits), computeMs });
+  }
   for (const line of recording.lines) {
-    if (line.kind === 'reset') {
-      tracker.reset();
-      previousPlan = null;
-    } else if (line.kind === 'frame') {
+    if (line.kind === 'reset') tracker.reanchor();
+    else if (line.kind === 'floor') takeFloor(line.floorX);
+    else if (line.kind === 'depth') takeDepth(line);
+    else if (line.kind === 'frame') {
       const pose = walkingPose(line.pose, line.t);
       if (pose) takeFrame(pose);
-    } else if (line.kind === 'depth') {
-      const pose = walkingPose(line.view, line.t);
-      if (!pose || !tracker.wantsDepth(pose)) continue;
-      const view = observeDepth(
-        pose,
-        depthSamplerOf(line),
-        line.projection,
-        line.view,
-        line.floorX,
-      );
-      if (!view) continue;
-      tracker.observe(view);
-      const work = tracker.takeWork();
-      if (work) decisions.push(tracker.complete(work, fitTrajectory(model, work.input)));
     }
   }
   if (end && end.t > (positions.at(-1)?.t ?? 0)) positions.push(end);
-  return { decisions, positions, roomChanges, maxFrameCorrectionM };
+  return {
+    decisions,
+    positions,
+    roomChanges,
+    maxFrameCorrectionM,
+    reanchors: tracker.reanchors,
+    hint: hinted,
+  };
 }
 
 const seconds = (t: number) => (t / 1000).toFixed(1);

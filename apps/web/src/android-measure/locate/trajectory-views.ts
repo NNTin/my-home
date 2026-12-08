@@ -11,6 +11,7 @@ const COLUMNS = 9;
 export interface WalkingPose extends PlanPoint {
   yaw: number;
   t: number;
+  y?: number;
 }
 
 export interface WalkingView {
@@ -19,10 +20,11 @@ export interface WalkingView {
 }
 
 export function walkingPose(matrix: ArrayLike<number>, t: number): WalkingPose | null {
-  const { 8: backX, 10: backZ, 12: x, 14: z } = matrix;
+  const { 8: backX, 10: backZ, 12: x, 13: y, 14: z } = matrix;
   if (backX === undefined || backZ === undefined || x === undefined || z === undefined) return null;
   if (![x, z, backX, backZ].every(Number.isFinite)) return null;
-  return { x, z, yaw: headingOf(-backX, -backZ), t };
+  const pose = { x, z, yaw: headingOf(-backX, -backZ), t };
+  return y !== undefined && Number.isFinite(y) ? { ...pose, y } : pose;
 }
 
 export const separation = (a: PlanPoint, b: PlanPoint) => Math.hypot(a.x - b.x, a.z - b.z);

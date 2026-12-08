@@ -9,7 +9,18 @@ const DEG = Math.PI / 180;
 const MAX_SEEDS = 32;
 const COARSE_RAYS = 144;
 const COARSE_PATH = 52;
+const SCREEN_RAYS = 28;
+const SCREEN_PATH = 12;
+const SCREEN_KEPT = 60;
 const MAX_DEPTH_GAP_M = 0.5;
+const REFINE_RAYS = 160;
+const REFINE_PATH = 60;
+const FULL_SCORED = 8;
+const HINT_SCORED = 3;
+const HINT_REACH_M = 1.6;
+const HINT_STEP_M = 0.2;
+const HINT_TURN_DEG = 50;
+const HINT_TURN_STEP_DEG = 5;
 
 interface Seed extends PlanPoint {
   yaw: number;
@@ -36,6 +47,7 @@ export interface TrajectoryInput {
   path: readonly PlanPoint[];
   prior: readonly PlanTransform[];
   global: boolean;
+  hint?: PlanTransform;
 }
 
 const subtract = (a: PlanPoint, b: PlanPoint) => ({ x: a.x - b.x, z: a.z - b.z });
@@ -96,14 +108,39 @@ function globalSeeds(map: TrajectoryMap, travel: Travel): Seed[] {
     const yaw = angle * DEG;
     const turned = points.map(({ point }) => relative(point, yaw));
     const walked = path.map((point) => relative(point, yaw));
-    const candidates = map.grid.map((at) => ({
-      ...at,
-      yaw,
-      score: coarseScore(map, at, turned, walked),
-    }));
+    const glance = sample(turned, SCREEN_RAYS);
+    const glanced = sample(walked, SCREEN_PATH);
+    const candidates = map.grid
+      .map((at) => ({ ...at, yaw, score: coarseScore(map, at, glance, glanced) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, SCREEN_KEPT)
+      .map((at) => ({ ...at, score: coarseScore(map, at, turned, walked) }));
     kept.push(...separated(candidates, 7));
   }
   return separated(kept, MAX_SEEDS);
+}
+
+function hintSeeds(map: TrajectoryMap, travel: Travel, hint: PlanTransform): Seed[] {
+  const points = sample(travel.rays, COARSE_RAYS);
+  const path = sample(travel.path, COARSE_PATH);
+  const [px, pz] = relative(travel.pivot, hint.yaw);
+  const centre = { x: px + hint.tx, z: pz + hint.tz };
+  const steps = Math.round(HINT_REACH_M / HINT_STEP_M);
+  const kept: Seed[] = [];
+  for (let turn = -HINT_TURN_DEG; turn <= HINT_TURN_DEG; turn += HINT_TURN_STEP_DEG) {
+    const yaw = hint.yaw + turn * DEG;
+    const turned = points.map(({ point }) => relative(point, yaw));
+    const walked = path.map((point) => relative(point, yaw));
+    const candidates: Seed[] = [];
+    for (let i = -steps; i <= steps; i++)
+      for (let j = -steps; j <= steps; j++) {
+        if (Math.hypot(i, j) * HINT_STEP_M > HINT_REACH_M) continue;
+        const at = { x: centre.x + i * HINT_STEP_M, z: centre.z + j * HINT_STEP_M };
+        candidates.push({ ...at, yaw, score: coarseScore(map, at, turned, walked) });
+      }
+    kept.push(...separated(candidates, 2));
+  }
+  return separated(kept, 6);
 }
 
 function countCrossings(map: TrajectoryMap, positions: readonly PlanPoint[]) {
@@ -215,21 +252,37 @@ function refine(map: TrajectoryMap, travel: Travel, seed: Seed): TrajectoryFit {
   return best;
 }
 
+function seedOf(fit: TrajectoryFit, pivot: PlanPoint): Seed {
+  const [x, z] = relative(pivot, fit.plan.yaw);
+  return { x: x + fit.plan.tx, z: z + fit.plan.tz, yaw: fit.plan.yaw, score: fit.score };
+}
+
 export function fitTrajectory(
   map: TrajectoryMap,
-  { views, path, prior, global }: TrajectoryInput,
+  { views, path, prior, global, hint }: TrajectoryInput,
 ): TrajectoryFit[] {
   const pivot = views[0]?.pose;
   if (!pivot) return [];
   const travel = prepare(pivot, views, path);
+  const quick: Travel = {
+    pivot,
+    rays: sample(travel.rays, REFINE_RAYS),
+    path: sample(travel.path, REFINE_PATH),
+  };
   const starts = global ? globalSeeds(map, travel) : [];
+  const near = hint ? hintSeeds(map, travel, hint) : [];
   for (const plan of prior) {
     const candidates = seedsAround(plan, pivot).map((seed) => ({
       ...seed,
-      score: scoreSeed(map, travel, seed).score,
+      score: scoreSeed(map, quick, seed).score,
     }));
     starts.push(...separated(candidates, 3));
   }
-  const fits = starts.map((seed) => refine(map, travel, seed));
+  const rough = (seeds: readonly Seed[]) =>
+    seeds.map((seed) => seedOf(refine(map, quick, seed), pivot));
+  const fits = [
+    ...separated(rough(starts), FULL_SCORED),
+    ...separated(rough(near), HINT_SCORED),
+  ].map((seed) => refine(map, travel, seed));
   return fits.sort((a, b) => b.score - a.score);
 }

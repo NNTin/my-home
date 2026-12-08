@@ -344,7 +344,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     }
     space.addEventListener('reset', (event) => {
       result.resets++;
-      walking?.reset();
+      walking?.reanchor();
       const moved = event.transform;
       let applied: { x: number; y: number; z: number; yaw: number } | null = null;
       if (moved && current) {
@@ -480,7 +480,6 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         ? walkingFloor.observe(elapsed, camera.y, hitY)
         : legacyFloor(elapsed, camera.y, hitY);
       if (!floor) return;
-      if (floorX !== null && walking?.reset()) recorder?.line({ kind: 'reset', transform: null });
       floorX = floor.y;
       recorder?.line({ kind: 'floor', floorX, how: floor.how });
       prior = priorFrom(
@@ -488,6 +487,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         { x: camera.x, z: camera.z, forwardX: -(matrix[8] ?? 0), forwardZ: -(matrix[10] ?? 1) },
         floorX,
       );
+      walking?.hint(prior, matrix, now);
       current = prior;
       phase = 'fix';
       fixStarted = now;
@@ -505,7 +505,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       const pose = frame.getViewerPose(space);
       const view = pose?.emulatedPosition ? undefined : pose?.views[0];
       if (!view) {
-        if (walking?.reset()) recorder?.line({ kind: 'reset', transform: null });
+        if (walking?.lost()) recorder?.line({ kind: 'reset', transform: null });
         showStatus();
         return;
       }
