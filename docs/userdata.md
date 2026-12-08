@@ -315,6 +315,13 @@ flowchart LR
   Review -->|Continue editing| Manual
 ```
 
+**Return to the git layout** (in **Edit layout**, shown only while the home's layout is app-managed, and only
+after a confirmation) takes a home back to `data/homes/<home>.json`. `DELETE /api/homes/:homeId/layout` (owner)
+drops the accepted layout revision and the app-managed flag, puts the layout in git back as the home's model,
+and rejects every proposal still waiting. The viewer, Locate and later deploys then follow git again, and so does
+the seed sync of the home's placements, overrides and notes. Accepted proposals stay in the history as accepted.
+It answers with the new baseline (`managed: false`), or refuses when the home has no layout in git.
+
 The routes and their shapes are in `apps/api/openapi.json` (OpenAPI 3.1, generated; see the README). In an owner
 session, `GET /api/homes/:homeId/layout` returns the baseline and revision.
 `PUT /api/homes/:homeId/layout/proposals/:proposalId` takes a `LayoutEditInput`

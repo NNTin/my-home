@@ -153,6 +153,30 @@ function ensureAcceptable(saved: LayoutBaseline, proposal: LayoutProposal, manag
 export function layoutStore(db: Db, retentionDays: number) {
   return {
     baseline: (homeId: HomeId) => current(db, homeId, false),
+    returnToGit(homeId: HomeId, git: HomeModel) {
+      return atomically(db, async (tx) => {
+        await current(tx, homeId, true);
+        await tx.delete(layoutHeads).where(eq(layoutHeads.homeId, homeId));
+        await writeHomeProjection(tx, git, true);
+        const rows = await tx
+          .select()
+          .from(layoutProposals)
+          .where(eq(layoutProposals.homeId, homeId))
+          .orderBy(desc(layoutProposals.version));
+        const seen = new Set<string>();
+        for (const row of rows) {
+          if (seen.has(row.id)) continue;
+          seen.add(row.id);
+          const proposal = storedProposal(row.snapshot);
+          if (proposal.status !== 'pending') continue;
+          await tx
+            .update(layoutProposals)
+            .set({ snapshot: { ...proposal, status: 'rejected' } })
+            .where(and(key(homeId, row.id), eq(layoutProposals.version, row.version)));
+        }
+        return current(tx, homeId, false);
+      });
+    },
     async read(homeId: HomeId, id: string, version?: number) {
       return storedProposal(
         found(await versionOf(db, homeId, id, version), 'Layout proposal', id).snapshot,
