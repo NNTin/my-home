@@ -50,10 +50,10 @@ function applyEdits(homeId, previous, edits) {
 function layoutResponse(proposals, model, method, id, action, input) {
   if (!id && method === 'GET') return { revision: REVISION, managed: false, model };
   const existing = proposals.get(id);
-  if (id && !action && method === 'PUT' && input?.geometry) {
+  if (id && !action && method === 'PUT' && Array.isArray(input?.operations)) {
     if (input.baseRevision !== REVISION || input.version !== (existing?.version ?? 0)) return;
     const edits = input.placements ?? [];
-    if (!edits.length || Object.keys(input.geometry).length) return;
+    if (!edits.length || input.operations.length) return;
     const proposal = {
       id,
       version: input.version + 1,
@@ -63,6 +63,8 @@ function layoutResponse(proposals, model, method, id, action, input) {
       before: model,
       after: model,
       affected: edits.map((edit) => edit.id),
+      operations: [],
+      consequences: [],
     };
     proposals.set(id, { version: proposal.version, proposal, edits });
     return proposal;

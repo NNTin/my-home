@@ -786,6 +786,10 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   room.
 - **The first load in all** (index.html, the first scripts, the main chunk and its CSS) was 487.3 kB after
   the loading bar; it becomes about 530 kB. `check:bundle` prints it; no budget is set on the sum.
+- **The layout workbench (`lazy.LayoutWorkbench`): 22 kB** gzipped since 2026-12-07 (15 kB before). It went from 8.4 to
+  15.1 kB when it took the shared layout resolver, invariants and operation schemas (`@my-home/shared/layout`) and
+  the layout API client, which left the main chunk (+74.9 to +74.1 kB); the rest is room for the editor on layout
+  operations. Decided by the orchestrator: a lazy chunk only the editor loads.
 - **The toggle's frames: 12 kB and 360 kB** (8.3 kB and 346 kB today, with room for a re-encode). `check:bundle`
   measures lazy chunks among the `.js` files only today; the rollout gives a lazy entry an optional `ext` (default `.js`)
   and checks that no file of an `ext` entry is named in `index.html` (it is not part of the first load) and that

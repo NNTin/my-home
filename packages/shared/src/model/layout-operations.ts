@@ -108,7 +108,14 @@ export type LayoutOperationKind = LayoutOperation['kind'];
 
 export const LayoutOperations = z.array(LayoutOperation).min(1).max(200);
 
-export const LayoutFeatureKind = z.enum(['room', 'wall', 'opening', 'ceiling', 'stair']);
+export const LayoutFeatureKind = z.enum([
+  'room',
+  'wall',
+  'opening',
+  'ceiling',
+  'stair',
+  'placement',
+]);
 export type LayoutFeatureKind = z.infer<typeof LayoutFeatureKind>;
 
 export const LayoutConsequence = z.strictObject({

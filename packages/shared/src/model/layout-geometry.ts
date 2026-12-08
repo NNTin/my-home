@@ -1,4 +1,4 @@
-import type { DimensionSource, Point, Wall } from './home-model';
+import type { DimensionSource, Point, Polygon, Wall } from './home-model';
 import { add, dot, length, scale, sub, type Vec2 } from './plan-maths';
 
 export const SLACK_M = 0.02;
@@ -115,4 +115,38 @@ export function alongWalls(a: Vec2, b: Vec2, walls: readonly Wall[]) {
     const to = Math.max(...ends.map(({ along }) => along));
     return Math.min(to, axes.length) - Math.max(from, 0) > SLACK_M;
   });
+}
+
+type Pair = [number, number];
+const cross = (a: Pair, b: Pair, c: Pair) =>
+  (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const separates = (a: number, b: number, c: number, d: number) =>
+  Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
+
+function intersects(a: Pair, b: Pair, c: Pair, d: Pair) {
+  return (
+    !separates(a[0], b[0], c[0], d[0]) &&
+    !separates(a[1], b[1], c[1], d[1]) &&
+    cross(a, b, c) * cross(a, b, d) <= 0 &&
+    cross(c, d, a) * cross(c, d, b) <= 0
+  );
+}
+
+export function validRoomOutline(outline: Polygon) {
+  const points = outline.map(({ x, z }): Pair => [x.value, z.value]);
+  const first = points[0];
+  if (!first || points.length > 1000) return false;
+  const next = [...points.slice(1), first];
+  const edges = points.map((a, i) => [a, next[i] ?? first] as const);
+  const twiceArea = edges.reduce((total, [a, b]) => total + cross(first, a, b), 0);
+  return (
+    Math.abs(twiceArea) > 1e-8 &&
+    edges.every(
+      ([a, b], i) =>
+        (a[0] !== b[0] || a[1] !== b[1]) &&
+        !edges.some(
+          ([c, d], j) => j > i + 1 && (i > 0 || j < edges.length - 1) && intersects(a, b, c, d),
+        ),
+    )
+  );
 }

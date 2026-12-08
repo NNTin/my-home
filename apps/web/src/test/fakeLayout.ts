@@ -2,9 +2,9 @@ import { HomeId, Placement, type HomeModel } from '@my-home/shared';
 import {
   LayoutDecision,
   LayoutEditInput,
-  previewGeometry,
+  resolveLayout,
   type LayoutProposal,
-} from '@my-home/shared';
+} from '@my-home/shared/layout';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -52,16 +52,28 @@ export function fakeLayout(
       const key = `${homeId}/${id}`;
       if (method === 'PUT') {
         const edits = LayoutEditInput.parse(body);
-        const after = previewGeometry(model, edits.geometry);
+        const resolved = resolveLayout(model, edits.operations);
+        if (!resolved.ok)
+          return json(
+            {
+              statusCode: 400,
+              error: 'Bad Request',
+              message: 'The proposed layout contains invalid changes',
+              issues: resolved.issues.map(({ path, message }) => ({ path, message })),
+              kind: 'refused',
+              reason: 'invalid',
+            },
+            400,
+          );
         const proposal: LayoutProposal = {
           id,
           version: edits.version + 1,
           baseRevision: baseline.revision,
           before: model,
-          after,
-          affected: [...Object.values(edits.geometry).flat(), ...(edits.placements ?? [])].map(
-            ({ id }) => id,
-          ),
+          after: resolved.after,
+          affected: [...resolved.affected, ...(edits.placements ?? []).map(({ id }) => id)],
+          operations: edits.operations,
+          consequences: resolved.consequences,
           source: edits.source,
           status: 'pending',
         };

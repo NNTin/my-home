@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { HomeModel } from '@my-home/shared';
-import { ArGeometryImport, previewGeometry, type GeometryEdits } from '@my-home/shared';
+import { ArGeometryImport, previewGeometry, type GeometryEdits } from '@my-home/shared/layout';
 import type { LocateMap } from './src/android-measure/locate/map';
 import { median } from './src/android-measure/hands/stats';
 import { doorWidth, measureGeometry } from './src/android-measure/locate/walk-geometry';
