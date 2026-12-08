@@ -29,3 +29,30 @@ export async function openPhonePanel(page, name) {
   }
   await tools.getByRole('button', { name }).tap();
 }
+
+function describeScreen() {
+  const named = (el) =>
+    el.getAttribute('aria-label') ??
+    el.getAttribute('aria-labelledby') ??
+    el.textContent?.trim().slice(0, 40) ??
+    el.tagName;
+  const visible = (el) => el.getClientRects().length > 0;
+  return {
+    dialogs: [...document.querySelectorAll('dialog[open]')].map(named),
+    regions: [...document.querySelectorAll('[role="region"]')].filter(visible).map(named),
+    focused: document.activeElement ? named(document.activeElement) : undefined,
+    sheet: document.documentElement.dataset.appSheet,
+    buttons: [...document.querySelectorAll('button, [role="button"]')]
+      .filter(visible)
+      .map(named)
+      .slice(0, 40),
+  };
+}
+
+export async function closeWithLastScreen(browser, page) {
+  if (page && !page.isClosed()) {
+    const screen = await page.evaluate(describeScreen).catch(() => undefined);
+    console.log(`last screen ${JSON.stringify(screen) ?? 'unavailable'}`);
+  }
+  await browser.close();
+}

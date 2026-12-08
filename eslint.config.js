@@ -24,7 +24,7 @@ const PAGE_GLOBALS = {
   'mcp-app-smoke.mjs': ['document', 'window', 'Image', 'getComputedStyle'],
   'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext', 'MutationObserver'],
   'scene.mjs': ['document', 'window'],
-  'phone-panel.mjs': ['document'],
+  'smoke-page.mjs': ['document'],
   'screenshot.mjs': ['document'],
   'visual-diff.mjs': ['Image', 'ImageData', 'document'],
   'waits.mjs': ['document', 'window', 'requestAnimationFrame'],
