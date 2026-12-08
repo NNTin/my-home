@@ -486,13 +486,29 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   height is plausible. A stable floor hit can refine that estimate before the first fix. Locate retains
   depth views from different positions and headings and checks multiple
   whole-path alignments against the floor plan. Approximate door openings allow some leeway. Fixed kitchen
-  and bathroom placements add weak supporting evidence. The first position needs agreement as the phone
-  moves through a later view. Once verified, the camera's relative motion updates the position between
-  checks. Large corrections need extra depth evidence, and accepted updates during continuous tracking
-  blend into the displayed pose. The room label uses recent movement through doorways and candidate
-  agreement. When it cannot resolve the current room, Locate can show the last confirmed room.
-  The camera overlay appears when the heading also resolves, and tracking goes back to searching after
-  a tracking loss. Search runs in a web worker so that it can continue while the XR view renders.
+  and bathroom placements add weak supporting evidence.
+  - _The walk-mode start_ is a prior, not a pose: until the first fix only alignments that put the
+    start within 1.6 m and 50° of the figure compete, unless an alignment elsewhere scores 0.15 more.
+    This settles rooms of the same shape. With the start the first search runs after four views and
+    0.6 m walked or 120° turned; without it after five views and 1.2 m.
+  - _The first position_ needs a second, consistent search and agreement with depth views the search
+    did not use, after 0.55 m walked or 60° turned.
+  - _Once verified_, the camera's relative motion updates the position between checks. The verified
+    alignment is the prior of later searches in the same way, so a far rival must score 0.15 more to
+    move it, while a nearby correction is confirmed by two consistent searches and accepted when later
+    views fit it better. Accepted updates blend into the displayed pose. The verified position is kept
+    while the whole walk still supports it within 0.09, even when the latest views see little wall.
+  - _A tracking reset_ (a reset event, lost frames or a jump) re-anchors the new camera frame onto the
+    last pose and keeps the views, unless tracking was unsteady before it or the gap is over 2.5 s; then
+    the search starts over.
+  - _Unsteady tracking_: the camera height above the floor is followed over the walk. A frame more than
+    0.45 m from the typical height takes no depth view and adds no travel, and the screen asks to hold
+    the phone up and walk slowly. After a reset the floor is re-derived from the typical height.
+  - The room label uses recent movement through doorways and candidate agreement. When it cannot
+    resolve the current room, Locate can show the last confirmed room. The camera overlay appears when
+    the heading also resolves. Search runs in a web worker so that it can continue while the XR view
+    renders; the floor-wide search first screens every pose with a few rays and scores the best 60 per
+    heading in full.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
   match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall
@@ -586,7 +602,8 @@ feature IDs, with a compact summary of what changed in replay.
 
 For continuous walking, run `pnpm locate:replay /tmp/my-home-locate-….zip --map current --trajectory`.
 This reads the current home and its catalogue placements, runs the walking tracker over the recording
-in time order, and reports the first verified position followed by sampled positions. It includes depth
+in time order with the recorded walk-mode start, and reports the first verified position followed by
+sampled positions. It includes depth
 from both the old attempt windows and the gaps between them. The reported first position is measured in
 recording time with immediate search completion. The live worker takes additional time.
 

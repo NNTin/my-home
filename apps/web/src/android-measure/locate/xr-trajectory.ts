@@ -96,15 +96,28 @@ export function startTrajectory(
     }
   }
 
-  function reset() {
-    if (!latest) return false;
-    tracker.reset();
-    diagnostics?.reset();
-    latest = null;
+  let hinted = false;
+  let lostStreak = false;
+
+  function reanchor() {
+    tracker.reanchor();
+  }
+
+  function lost() {
     published = null;
-    dispose();
     report.status = 'lost';
+    if (lostStreak || !latest) return false;
+    lostStreak = true;
+    tracker.reanchor();
+    diagnostics?.reset();
     return true;
+  }
+
+  function hint(plan: PlanTransform, matrix: ArrayLike<number>, now: number) {
+    const pose = walkingPose(matrix, now);
+    if (hinted || !pose) return;
+    hinted = true;
+    tracker.setHint(plan, pose);
   }
 
   function collect(
@@ -120,14 +133,22 @@ export function startTrajectory(
     const info = depthOf(frame, view);
     if (!info) return;
     const observation = wanted
-      ? observeDepth(pose, depthSampler(info), view.projectionMatrix, view.transform.matrix, floorY)
+      ? observeDepth(
+          pose,
+          depthSampler(info),
+          view.projectionMatrix,
+          view.transform.matrix,
+          tracker.floor ?? floorY,
+        )
       : null;
     if (observation || recordDue) record(info);
     if (observation) tracker.observe(observation);
   }
 
   return {
-    reset,
+    reanchor,
+    lost,
+    hint,
     frame(
       frame: XRFrame,
       view: XRView,
@@ -139,11 +160,12 @@ export function startTrajectory(
     ): PlanTransform | null {
       const pose = walkingPose(view.transform.matrix, now);
       if (!pose) {
-        reset();
+        lost();
         return null;
       }
+      lostStreak = false;
       started ??= now;
-      tracker.step(pose);
+      tracker.step(pose, floor);
       if (latest) {
         const distance = separation(latest, pose);
         if (distance < 1) result.walkedM += distance;
@@ -165,6 +187,7 @@ export function startTrajectory(
     },
     get text() {
       if (failed) return 'Position search stopped';
+      if (!tracker.steady) return 'Camera tracking is unsteady · hold the phone up and walk slowly';
       const position = published;
       if (!position)
         return tracker.status === 'lost'

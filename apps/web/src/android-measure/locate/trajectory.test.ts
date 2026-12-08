@@ -7,8 +7,10 @@ import { TrajectoryTracker } from './trajectory';
 import { fitTrajectory } from './trajectory-fit';
 import { firstIntersection, resolvedRoom, trajectoryMap } from './trajectory-map';
 import type { WalkingPose, WalkingView } from './trajectory-views';
+import { applyPlan, composePlan, invertPlan } from './walk-anchor';
 import { WalkAlignment } from './walk-alignment';
 import { WalkFloor } from './walk-floor';
+import { CameraHeight } from './walk-height';
 import { WalkRooms } from './walk-rooms';
 
 const FRONT: Vec2[] = [
@@ -103,6 +105,24 @@ function steps() {
   ];
 }
 
+const SESSION = { yaw: 0.73, tx: 23, tz: -9, ty: 0 };
+
+function moved(plan: typeof SESSION, observation: WalkingView): WalkingView {
+  return {
+    pose: applyPlan(plan, observation.pose),
+    points: observation.points.map(({ x, z }) => {
+      const at = toHome(plan, x, 0, z);
+      return { x: at.x, z: at.z };
+    }),
+  };
+}
+
+function stepAt(index: number) {
+  const at = steps()[index];
+  if (!at) throw new Error(`the walk has no step ${index}`);
+  return at;
+}
+
 function submit(tracker: TrajectoryTracker, observation: WalkingView) {
   tracker.step(observation.pose);
   tracker.observe(observation);
@@ -117,7 +137,11 @@ describe('continuous Android localization', () => {
     const first = result.find((update) => update?.position);
     if (!first?.position) throw new Error('there should be a verified first fix');
     const reference = steps()[Math.round(first.t / 800)];
-    expect(first.position.room).toBe(reference && reference.x < 4.5 ? 'Hall' : 'Study');
+    if (!reference) throw new Error('the first fix comes during the walk');
+    expect(Math.hypot(first.position.x - reference.x, first.position.z - reference.z)).toBeLessThan(
+      0.3,
+    );
+    expect([reference.x < 4.5 ? 'Hall' : 'Study', null]).toContain(first.position.room);
     const now = { x: 6.7, z: 5.15 };
     const pose: WalkingPose = { ...toSession(now), yaw: 0.73, t: 15_000 };
     tracker.step(pose);
@@ -135,6 +159,83 @@ describe('continuous Android localization', () => {
     expect(result.some((update) => update?.best)).toBe(true);
     expect(result.every((update) => !update?.position)).toBe(true);
   }, 30_000);
+
+  it('settles similar rooms with the walk-mode start, within its tolerance', () => {
+    const roughly = (shift: number) =>
+      composePlan({ yaw: 0.12, tx: shift + 0.35, tz: -0.4, ty: 0 }, invertPlan(SESSION));
+    for (const shift of [0, 12]) {
+      const tracker = new TrajectoryTracker(model(true));
+      const walk = steps();
+      tracker.setHint(roughly(shift), view(stepAt(0), 0).pose);
+      const result = walk.map((at, i) => submit(tracker, view(at, i * 800)));
+      const first = result.find((update) => update?.position);
+      if (!first?.position) throw new Error('the start settles the similar rooms');
+      expect(first.t).toBeLessThanOrEqual(5_600);
+      const at = stepAt(Math.round(first.t / 800));
+      expect(Math.hypot(first.position.x - at.x - shift, first.position.z - at.z)).toBeLessThan(
+        0.3,
+      );
+    }
+  }, 30_000);
+
+  it('keeps its views across a re-anchored tracking reset and starts over after a long gap', () => {
+    const tracker = new TrajectoryTracker(model());
+    const jump = { yaw: 0.4, tx: 3, tz: -2, ty: 0 };
+    const walk = steps();
+    const result = walk.map((at, i) => {
+      const observation = view(at, i * 800);
+      if (i === 4) tracker.reanchor();
+      return submit(tracker, i >= 4 ? moved(jump, observation) : observation);
+    });
+    expect(tracker.reanchors).toBe(1);
+    expect(result.findIndex((update) => update?.position)).toBeLessThan(8);
+    const end = stepAt(walk.length - 1);
+    const last = moved(jump, view(end, (walk.length - 1) * 800)).pose;
+    const tracked = tracker.position(last);
+    if (!tracked) throw new Error('the re-anchored walk keeps its position');
+    expect(Math.hypot(tracked.x - end.x, tracked.z - end.z)).toBeLessThan(0.3);
+    tracker.reanchor();
+    tracker.step({ ...last, t: last.t + 3_000 });
+    expect(tracker.status).toBe('lost');
+    expect(tracker.takeWork()).toBeNull();
+  }, 30_000);
+
+  it('takes no views while the camera height runs away and starts over from such a reset', () => {
+    const tracker = new TrajectoryTracker(model());
+    const walk = steps();
+    for (const [i, at] of walk.slice(0, 9).entries()) {
+      const observation = view(at, i * 800);
+      tracker.step({ ...observation.pose, y: 1.3 }, 0);
+      tracker.observe(observation);
+    }
+    const pose = view(stepAt(9), 9 * 800).pose;
+    expect(tracker.wantsDepth({ ...pose, y: 1.3, t: pose.t + 2_500 })).toBe(true);
+    tracker.step({ ...pose, y: 2.2 }, 0);
+    expect(tracker.steady).toBe(false);
+    expect(tracker.wantsDepth({ ...pose, y: 2.2, t: pose.t + 3_000 })).toBe(false);
+    tracker.reanchor();
+    tracker.step({ ...pose, y: 2.0, t: pose.t + 400 }, 0);
+    expect(tracker.reanchors).toBe(0);
+    expect(tracker.takeWork()).toBeNull();
+    expect(tracker.steady).toBe(true);
+    expect(tracker.floor).toBeCloseTo(0.7);
+  });
+
+  it('follows the typical camera height and re-derives the floor after a reset', () => {
+    const height = new CameraHeight();
+    expect(height.check(0, 0.3, 0)).toBe(false);
+    for (let t = 100; t < 6_000; t += 100)
+      expect(height.check(t, 1.3 + (t % 300) / 3_000, 0)).toBe(true);
+    expect(height.typical).toBeCloseTo(1.33, 1);
+    expect(height.check(6_100, 1.95, 0)).toBe(false);
+    expect(height.unsteadyAt(14_000)).toBe(true);
+    expect(height.unsteadyAt(14_200)).toBe(false);
+    height.reanchor();
+    expect(height.check(20_000, 1.95, 0)).toBe(true);
+    expect(height.floor).toBeCloseTo(1.95 - (height.typical ?? 0));
+    expect(height.check(20_100, 1.9, -0.1)).toBe(true);
+    expect(height.floor).toBe(-0.1);
+  });
 
   it('waits for movement and invalidates outstanding work after a tracking reset', () => {
     const tracker = new TrajectoryTracker(model());
