@@ -29,3 +29,14 @@ export async function openPhonePanel(page, name) {
   }
   await tools.getByRole('button', { name }).tap();
 }
+
+export async function closeWithLastShot(browser, page, out) {
+  if (out && page && !page.isClosed()) {
+    const path = `${out.replace(/\.png$/, '')}-last.png`;
+    await page
+      .screenshot({ path, timeout: TIMEOUT.SHOT })
+      .then(() => console.log(`last screen ${path}`))
+      .catch((error) => console.log(`      (no last screen: ${error.message})`));
+  }
+  await browser.close();
+}
