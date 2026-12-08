@@ -1,77 +1,132 @@
 import { createHash } from 'node:crypto';
 import { HomeModel } from '@my-home/shared';
-import { ArGeometryImport, previewGeometry, type GeometryEdits } from '@my-home/shared/layout';
+import { ArLayoutImport, resolveLayout, type LayoutOperation } from '@my-home/shared/layout';
 import type { LocateMap } from './src/android-measure/locate/map';
 import { median } from './src/android-measure/hands/stats';
-import { doorWidth, measureGeometry } from './src/android-measure/locate/walk-geometry';
+import {
+  doorWidth,
+  measureGeometry,
+  type GeometryRow,
+} from './src/android-measure/locate/walk-geometry';
 import type { AnchoredWalk } from './src/android-measure/locate/walk-geometry-anchors';
 
 export const modelDigest = (model: HomeModel) =>
   createHash('sha256').update(JSON.stringify(model)).digest('hex');
 
-function changed<T extends { id: string }>(before: readonly T[], after: readonly T[]) {
-  const values = new Map(before.map((item) => [item.id, JSON.stringify(item)]));
-  const retained = new Set(after.map(({ id }) => id));
-  if (before.some(({ id }) => !retained.has(id)))
-    throw new Error('Review removed features separately before exporting this geometry proposal');
-  return after.filter((item) => JSON.stringify(item) !== values.get(item.id));
+const MIN_CHANGE_M = 0.02;
+const FACES_AGREE_M = 0.03;
+const mm = (metres: number) => Math.round(metres * 1000) / 1000;
+const cm = (metres: number) => `${(metres * 100).toFixed(1)} cm`;
+
+type Measurements = ReturnType<typeof measureGeometry>;
+interface Found {
+  operations: LayoutOperation[];
+  leftOut: string[];
 }
 
-function forFloor(model: HomeModel, level: string) {
-  const walls = model.walls.filter(({ levelId }) => levelId === level);
-  const hosts = new Set(walls.map(({ id }) => id));
-  return {
-    walls,
-    rooms: model.rooms.filter(({ levelId }) => levelId === level),
-    openings: model.openings.filter(({ wallId }) => hosts.has(wallId)),
-  };
+function evidenceNote(rows: readonly GeometryRow[]) {
+  const walks = new Set(rows.flatMap(({ evidence }) => evidence.map(({ walk }) => walk)));
+  const spread = Math.max(0, ...rows.flatMap(({ evidence }) => evidence.map((e) => e.spreadM)));
+  return `${walks.size} anchored walks, spread up to ${cm(spread)}`;
 }
 
-function candidateGeometry(before: HomeModel, after: HomeModel, level: string): GeometryEdits {
-  if (before.id !== after.id)
-    throw new Error('The candidate and saved layout are for different homes');
-  const a = forFloor(before, level);
-  const b = forFloor(after, level);
-  return {
-    walls: changed(a.walls, b.walls),
-    rooms: changed(a.rooms, b.rooms),
-    openings: changed(a.openings, b.openings),
-  };
+function faceShift(row: GeometryRow | undefined) {
+  if (!row?.repeated) return undefined;
+  return median(row.evidence.map(({ offsetM }) => offsetM)) ?? undefined;
 }
 
-function measuredOpenings(before: HomeModel, map: LocateMap, scans: readonly AnchoredWalk[]) {
-  const measurements = measureGeometry({ map, walks: scans.map(({ views }) => views) });
-  return (map.recovery?.doors ?? []).flatMap((door) => {
-    const opening = before.openings.find(({ id }) => id === door.id);
-    const width = doorWidth(measurements, door).observedM;
-    const offsets = measurements.rows.get(`jamb:${door.id}:start`)?.evidence ?? [];
-    const movement = median(offsets.map(({ offsetM }) => offsetM));
-    if (!opening || width === null || movement === null) return [];
-    if (Math.max(Math.abs(movement), Math.abs(width - opening.width.value)) < 0.02) return [];
-    const measure = (value: number) => ({
-      value: Math.round(value * 1000) / 1000,
-      source: 'measured' as const,
-      note: 'Estimate from repeated anchored AR scans',
+function wallMoves(before: HomeModel, levelId: string, measured: Measurements): Found {
+  const found: Found = { operations: [], leftOut: [] };
+  for (const wall of before.walls.filter((w) => w.levelId === levelId)) {
+    const faces = [-1, 1].map((face) => measured.rows.get(`wall:${wall.id}:${face}`));
+    const shifts = faces.map(faceShift).filter((shift) => shift !== undefined);
+    if (!shifts.length) {
+      if (faces.some(Boolean))
+        found.leftOut.push(`Wall ${wall.id}: its faces did not agree across walks`);
+      continue;
+    }
+    if (Math.max(...shifts) - Math.min(...shifts) > FACES_AGREE_M) {
+      found.leftOut.push(
+        `Wall ${wall.id}: its two faces moved apart (${shifts.map(cm).join(', ')}), a thickness question`,
+      );
+      continue;
+    }
+    const by = mm(shifts.reduce((sum, shift) => sum + shift, 0) / shifts.length);
+    if (Math.abs(by) < MIN_CHANGE_M) continue;
+    if (wall.kind === 'exterior') {
+      found.leftOut.push(`Wall ${wall.id}: measured ${cm(by)} off, but exterior walls are fixed`);
+      continue;
+    }
+    const rows = faces.filter((row): row is GeometryRow => row !== undefined);
+    found.operations.push({
+      kind: 'moveWall',
+      wallId: wall.id,
+      by,
+      source: 'measured',
+      note: `Wall face measured ${cm(by)} off: ${evidenceNote(rows)}`,
     });
-    return [
-      {
-        ...opening,
-        offset: measure(opening.offset.value + movement),
-        width: measure(width),
-      },
-    ];
-  });
+  }
+  return found;
 }
 
-export function arGeometryProposal({
+function openingChanges(before: HomeModel, map: LocateMap, measured: Measurements): Found {
+  const found: Found = { operations: [], leftOut: [] };
+  for (const door of map.recovery?.doors ?? []) {
+    const opening = before.openings.find(({ id }) => id === door.id);
+    if (!opening) continue;
+    const start = measured.rows.get(`jamb:${door.id}:start`);
+    const width = doorWidth(measured, door).observedM;
+    const movement = start?.repeated ? median(start.evidence.map(({ offsetM }) => offsetM)) : null;
+    if (width === null || movement === null) {
+      if (start)
+        found.leftOut.push(`Opening ${door.id}: both jambs were not measured on the same walks`);
+      continue;
+    }
+    if (Math.max(Math.abs(movement), Math.abs(width - opening.width.value)) < MIN_CHANGE_M)
+      continue;
+    const end = measured.rows.get(`jamb:${door.id}:end`);
+    found.operations.push({
+      kind: 'setOpening',
+      openingId: opening.id,
+      offset: mm(opening.offset.value + movement),
+      width: mm(width),
+      source: 'measured',
+      note: `Jambs measured: ${evidenceNote([start, ...(end ? [end] : [])].filter((row) => row !== undefined))}`,
+    });
+  }
+  return found;
+}
+
+export function operationsFromMeasurements(
+  before: HomeModel,
+  map: LocateMap,
+  measured: Measurements,
+): Found {
+  const levelId = map.recovery?.levelId ?? '';
+  const walls = wallMoves(before, levelId, measured);
+  const openings = openingChanges(before, map, measured);
+  const leftOut = [...walls.leftOut, ...openings.leftOut];
+  const operations = [...walls.operations, ...openings.operations].filter((operation) => {
+    const result = resolveLayout(before, [operation]);
+    if (result.ok) return true;
+    leftOut.push(`${result.issues[0]?.message ?? 'Refused'}: left out`);
+    return false;
+  });
+  const together = resolveLayout(before, operations);
+  if (!together.ok)
+    throw new Error(
+      `The measured changes do not fit together: ${together.issues.map(({ message }) => message).join('; ')}`,
+    );
+  return { operations, leftOut };
+}
+
+export function arLayoutProposal({
   before,
-  candidate,
   scans,
   map,
   modelSha256,
 }: {
   before: HomeModel;
-  candidate?: HomeModel | undefined;
   scans: readonly AnchoredWalk[];
   map: LocateMap;
   modelSha256: string | null;
@@ -82,22 +137,20 @@ export function arGeometryProposal({
   const anchored = scans.filter(({ views }) => views.length > 0);
   if (anchored.length < 2)
     throw new Error('Use two separate walks with measured markers before exporting a proposal');
-
-  const geometry = candidate
-    ? candidateGeometry(before, candidate, levelId)
-    : { openings: measuredOpenings(before, map, anchored) };
-  if (!Object.values(geometry).some((features) => features.length))
-    throw new Error('There are no supported geometry changes to export');
-  HomeModel.parse(previewGeometry(before, geometry));
-  return ArGeometryImport.parse({
+  const measured = measureGeometry({ map, walks: anchored.map(({ views }) => views) });
+  const { operations, leftOut } = operationsFromMeasurements(before, map, measured);
+  if (!operations.length)
+    throw new Error(['There are no supported geometry changes to export', ...leftOut].join('\n- '));
+  return ArLayoutImport.parse({
     homeId: before.id,
     levelId,
     modelSha256,
-    geometry,
+    operations,
     source: {
       kind: 'ar',
       alignment: 'verified',
       evidence: [`${anchored.length} independently anchored walks`],
     },
+    ...(leftOut.length ? { leftOut } : {}),
   });
 }

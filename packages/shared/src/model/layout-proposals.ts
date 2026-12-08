@@ -1,14 +1,7 @@
 import { z } from 'zod';
-import { HomeId, HomeModel, Id, Opening, Room, Wall } from './home-model';
+import { HomeId, HomeModel, Id } from './home-model';
 import { PlacementEdit } from './layout';
 import { LayoutConsequence, LayoutOperation } from './layout-operations';
-
-export const GeometryEdits = z.strictObject({
-  rooms: z.array(Room).max(500).optional(),
-  walls: z.array(Wall).max(500).optional(),
-  openings: z.array(Opening).max(500).optional(),
-});
-export type GeometryEdits = z.infer<typeof GeometryEdits>;
 
 export const ProposalSource = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('manual') }),
@@ -70,27 +63,12 @@ export const LayoutProposalQuery = z.object({
   version: z.coerce.number().int().positive().optional(),
 });
 
-export const ArGeometryImport = z.strictObject({
+export const ArLayoutImport = z.strictObject({
   homeId: HomeId,
   levelId: Id,
   modelSha256: z.string().regex(/^[a-f0-9]{64}$/),
-  geometry: GeometryEdits,
+  operations: z.array(LayoutOperation).min(1).max(200),
   source: ProposalSource.options[1],
+  leftOut: z.array(z.string().max(300)).max(100).optional(),
 });
-export type ArGeometryImport = z.infer<typeof ArGeometryImport>;
-
-function replaceFeatures<T extends { id: string }>(saved: T[], edited: T[] | undefined) {
-  if (!edited?.length) return saved;
-  const byId = new Map(saved.map((feature) => [feature.id, feature]));
-  for (const feature of edited) byId.set(feature.id, feature);
-  return [...byId.values()];
-}
-
-export function previewGeometry(model: HomeModel, changes: GeometryEdits): HomeModel {
-  return {
-    ...model,
-    rooms: replaceFeatures(model.rooms, changes.rooms),
-    walls: replaceFeatures(model.walls, changes.walls),
-    openings: replaceFeatures(model.openings, changes.openings),
-  };
-}
+export type ArLayoutImport = z.infer<typeof ArLayoutImport>;
