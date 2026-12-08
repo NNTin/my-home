@@ -193,6 +193,11 @@ jobs:
           for log in edge.log cloudflared.log; do
             [ ! -f "$log" ] || { echo "::group::$log"; tail -n 80 "$log"; echo "::endgroup::"; }
           done
+          echo "::group::the cluster at the end: restarts, events, the api's log"
+          kubectl -n my-home get pods -o jsonpath='{range .items[*]}{.metadata.name} restarts={.status.containerStatuses[*].restartCount} last={.status.containerStatuses[*].lastState.terminated.reason}{"\n"}{end}' || true
+          kubectl -n my-home get events --sort-by=.lastTimestamp 2>/dev/null | tail -n 30 || true
+          kubectl -n my-home logs -l app.kubernetes.io/component=api --all-containers --prefix --tail=120 || true
+          echo "::endgroup::"
           kind delete cluster --name preview || true
           exit "$status"
 

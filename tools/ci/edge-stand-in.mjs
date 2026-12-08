@@ -10,6 +10,7 @@ const USAGE = `Stands in for the sign-on in front of my-home, for the temporary 
 - the public paths go to the app untouched: /api/health/live, /api/mcp, the OAuth discovery, register and token;
 - every other request without a site token is redirected to the sign-on, and never reaches the app.
 It keeps no cookie: a site token is the only sign-in.
+It logs each request to the app that took 5 s or more, failed, or was given up before its answer (path only).
 Environment: EDGE_UPSTREAM (the app, e.g. http://127.0.0.1:30080), EDGE_PORT (8081), EDGE_AGENT_LOGINS
 (nntin-bot; comma separated), EDGE_SIGN_ON (https://auth.nntin.xyz/), EDGE_TOKEN_SECONDS (3600).`;
 
@@ -40,6 +41,8 @@ export function createEdge({
   tokenSeconds = 3600,
   loginOf = githubLogin,
   now = () => Date.now(),
+  log = (line) => console.log(line),
+  slowMs = 5000,
 }) {
   const target = new URL(upstream);
   const sessions = new Map();
@@ -80,7 +83,23 @@ export function createEdge({
     return session.login;
   }
 
+  function watch(request, response) {
+    const started = now();
+    const path = new URL(request.url ?? '/', 'http://edge').pathname;
+    response.on('close', () => {
+      const ms = now() - started;
+      const status = response.headersSent ? response.statusCode : 'no answer';
+      const abandoned = !response.writableFinished;
+      if (ms < slowMs && !abandoned && Number(status) < 500) return;
+      const what = abandoned ? 'gave up' : 'slow';
+      log(
+        `${new Date(now()).toISOString()} ${what} ${request.method} ${path} ${status} after ${ms} ms`,
+      );
+    });
+  }
+
   function forward(request, response, login) {
+    watch(request, response);
     const headers = { ...request.headers };
     for (const name of Object.keys(headers)) {
       if (name.startsWith('x-authentik-')) delete headers[name];

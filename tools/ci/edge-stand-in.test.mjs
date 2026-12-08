@@ -179,3 +179,31 @@ describe('the edge stand-in', () => {
     lonely.close();
   });
 });
+
+describe('the edge stand-in, watching the app', () => {
+  it('logs a request that took 5 s or more by its path, never its query, and stays quiet otherwise', async () => {
+    let clock = 0;
+    const lines = [];
+    const app = http.createServer((request, response) => {
+      if (request.url?.includes('slow')) clock += 6000;
+      response.end('ok');
+    });
+    const edge = createEdge({
+      upstream: `http://127.0.0.1:${await listen(app)}`,
+      now: () => clock,
+      log: (line) => lines.push(line),
+    });
+    const base = `http://127.0.0.1:${await listen(edge)}`;
+    try {
+      await (await fetch(`${base}/api/health/live`)).text();
+      await (await fetch(`${base}/api/mcp/slow?token=secret`)).text();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.equal(lines.length, 1);
+      assert.match(lines[0] ?? '', / slow GET \/api\/mcp\/slow 200 after 6000 ms$/);
+      assert.doesNotMatch(lines[0] ?? '', /secret/);
+    } finally {
+      edge.close();
+      app.close();
+    }
+  });
+});
