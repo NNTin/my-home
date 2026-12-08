@@ -61,6 +61,7 @@ export function LayoutWorkspace(props: WorkspaceProps) {
       {phone && (
         <div className="layout-phone-bar">
           <SkSegmented<Pane>
+            key={review ? 'review' : 'edit'}
             className="layout-pane-switch"
             label={review ? 'Compare' : 'Edit view'}
             options={review ? REVIEW_PANES : EDIT_PANES}
