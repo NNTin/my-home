@@ -5,7 +5,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode 
 import { SkButton } from '../hud/SkButton';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { chunkLoaded } from '../published/states';
-import { useLayoutMode } from '../hud/useLayoutMode';
+import { useLayoutMode, type LayoutMode } from '../hud/useLayoutMode';
 import { LayoutWorkspace } from './LayoutWorkspace';
 import { sharedLayoutCamera } from './layoutCamera';
 import { useLayoutDraft, type WorkbenchProps } from './useLayoutDraft';
@@ -33,7 +33,8 @@ function cameraFor(model: HomeModel, floor: string) {
 
 export default function LayoutWorkbench(props: WorkbenchProps) {
   const { mode, onMode } = props;
-  const phone = useLayoutMode() !== 'desktop';
+  const layoutMode = useLayoutMode();
+  const phone = layoutMode !== 'desktop';
   const draft = useLayoutDraft(props);
   const { before, after, baseline, selected, review, busy, error, uncertain } = draft;
   const preview = useDeferredValue(after);
@@ -44,7 +45,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
     if (!busy) onMode(undefined);
   };
   return (
-    <LayoutDialog close={close} phone={phone}>
+    <LayoutDialog close={close} layoutMode={layoutMode}>
       <header className="layout-header">
         <h2 id="layout-title">{review ? 'Review layout changes' : 'Edit layout'}</h2>
       </header>
@@ -185,7 +186,7 @@ function Consequences({ draft }: { draft: Draft }) {
 
 function LayoutFeedback({ error, busy, uncertain }: Pick<Draft, 'error' | 'busy' | 'uncertain'>) {
   return (
-    <div>
+    <div className="layout-messages">
       {error && (
         <p className="layout-feedback" role="alert">
           {error}
@@ -208,11 +209,11 @@ function LayoutFeedback({ error, busy, uncertain }: Pick<Draft, 'error' | 'busy'
 function LayoutDialog({
   children,
   close,
-  phone,
+  layoutMode,
 }: {
   children: ReactNode;
   close(): void;
-  phone: boolean;
+  layoutMode: LayoutMode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -223,7 +224,7 @@ function LayoutDialog({
   return (
     <dialog
       ref={dialog}
-      className={`layout-workbench${phone ? ' phone' : ''}`}
+      className={`layout-workbench${layoutMode === 'desktop' ? '' : ` phone ${layoutMode}`}`}
       aria-labelledby="layout-title"
       onKeyDown={(event) => event.stopPropagation()}
       onCancel={(event) => {

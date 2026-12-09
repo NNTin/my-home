@@ -185,6 +185,22 @@ export async function comparisonPanes(review) {
   return { ok: afterAlone && beforeAlone && full, afterAlone, beforeAlone, full };
 }
 
+const height = async (locator) => (await locator.boundingBox())?.height ?? 0;
+
+async function nudgeDoor(editor) {
+  const sheet = editor.getByText('Dimensions and AR import');
+  await sheet.tap({ timeout: TIMEOUT.REACTS });
+  const feature = editor.getByLabel('Feature');
+  const opening = await feature
+    .locator('option')
+    .evaluateAll((options) => options.map((o) => o.value).find((v) => v.startsWith('openings:')));
+  await feature.selectOption(opening);
+  await editor
+    .getByRole('button', { name: 'Offset from wall start: 1 cm more' })
+    .tap({ timeout: TIMEOUT.REACTS });
+  return sheet;
+}
+
 const noSideways = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
@@ -200,19 +216,26 @@ export async function phoneLayoutEdit(page, check, operations) {
   await draft.waitFor({ timeout: TIMEOUT.REACTS });
   check('a phone shows the plan or the 3D draft, one at a time', (await plan.count()) === 0);
   await tap(editor.getByRole('radio', { name: 'Plan' }));
-  await tap(editor.getByText('Dimensions and AR import'));
-  const feature = editor.getByLabel('Feature');
-  const opening = await feature
-    .locator('option')
-    .evaluateAll((options) => options.map((o) => o.value).find((v) => v.startsWith('openings:')));
-  await feature.selectOption(opening);
-  await tap(editor.getByRole('button', { name: 'Offset from wall start: 1 cm more' }));
+  const closedPlan = await height(plan);
+  await nudgeDoor(editor);
+  check(
+    'the dimensions sheet lies over the plan instead of squeezing it',
+    Math.abs((await height(plan)) - closedPlan) <= 2,
+    `${Math.round(closedPlan)} → ${Math.round(await height(plan))} px`,
+  );
   await tap(editor.getByRole('button', { name: 'Review changes' }));
   const review = page.getByRole('dialog', { name: 'Review layout changes' });
   await review.getByRole('region', { name: 'After' }).waitFor({ timeout: TIMEOUT.ANSWER });
   await tap(review.getByRole('radio', { name: 'Before' }));
   await review.getByRole('region', { name: 'Before' }).waitFor({ timeout: TIMEOUT.REACTS });
   check('review shows Before and After one at a time on a phone', await noSideways(page));
+  const viewport = page.viewportSize();
+  const beforeHeight = await height(review.getByRole('region', { name: 'Before' }));
+  check(
+    'in portrait the review keeps a third of the screen for the view',
+    beforeHeight >= viewport.height / 3,
+    `${Math.round(beforeHeight)} of ${viewport.height} px`,
+  );
   const manage = 'Save layout revisions in the app for this home';
   await tap(review.getByText(manage));
   check(
@@ -227,4 +250,57 @@ export async function phoneLayoutEdit(page, check, operations) {
     accepted?.kind === 'setOpening' && accepted.offset !== undefined,
     JSON.stringify(accepted),
   );
+}
+
+export async function phoneLandscapeLayout(page, check, shot) {
+  await page.screenshot({ path: shot, timeout: TIMEOUT.SHOT });
+  const tap = (locator) => locator.tap({ timeout: TIMEOUT.REACTS });
+  const { width, height: tall } = page.viewportSize();
+  const editing = (checked) =>
+    page
+      .getByRole('switch', { name: 'Edit', exact: true, checked })
+      .waitFor({ timeout: TIMEOUT.REACTS });
+  const edit = page.getByRole('switch', { name: 'Edit', exact: true });
+  await tap(edit);
+  await editing(true);
+  await tap(page.getByRole('button', { name: 'Edit layout' }));
+  const editor = page.getByRole('dialog', { name: 'Edit layout' });
+  const plan = editor.getByLabel('Floor plan editing surface');
+  await plan.waitFor({ timeout: TIMEOUT.APPEARS });
+  const planBox = await plan.boundingBox();
+  const actions = await editor.getByRole('button', { name: 'Review changes' }).boundingBox();
+  check(
+    'held across, the plan has most of the width and the actions sit beside it',
+    Boolean(planBox && actions) &&
+      planBox.width >= width * 0.55 &&
+      planBox.height >= tall * 0.5 &&
+      actions.x >= planBox.x + planBox.width,
+    `plan ${Math.round(planBox?.width ?? 0)}×${Math.round(planBox?.height ?? 0)} px`,
+  );
+  const sheet = await nudgeDoor(editor);
+  check(
+    'held across, the dimensions sheet leaves the plan its size',
+    Math.abs((await height(plan)) - planBox.height) <= 2,
+  );
+  await tap(sheet);
+  await tap(editor.getByRole('button', { name: 'Review changes' }));
+  const review = page.getByRole('dialog', { name: 'Review layout changes' });
+  const shown = {};
+  for (const name of ['After', 'Before']) {
+    if (name === 'Before') await tap(review.getByRole('radio', { name }));
+    const region = review.getByRole('region', { name });
+    await region.locator(SCENE).first().waitFor({ timeout: TIMEOUT.ANSWER });
+    shown[name] = Math.round(await height(region));
+  }
+  check(
+    'held across, the review shows Before and After at full height',
+    shown.After >= tall * 0.6 && shown.Before >= tall * 0.6 && (await noSideways(page)),
+    `After ${shown.After}, Before ${shown.Before} of ${tall} px`,
+  );
+  await tap(review.getByRole('button', { name: 'Continue editing' }));
+  await tap(editor.getByRole('button', { name: 'Undo last layout change' }));
+  await tap(editor.getByRole('button', { name: 'Back to viewer' }));
+  await editor.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
+  await tap(edit);
+  await editing(false);
 }
