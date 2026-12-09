@@ -11,6 +11,14 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push(name);
 };
 
+const LIMIT_MS = 12 * 60_000;
+setTimeout(() => {
+  console.log(
+    `FAILED: the live check ran over ${LIMIT_MS / 60_000} min; it stopped at the step after the last line above`,
+  );
+  process.exit(1);
+}, LIMIT_MS).unref();
+
 const { home, api } = await checkFeed(check, base);
 const model = await api('GET', `/api/homes/${home.id}`);
 await checkViewers(check, { base, host: new URL(base).host, token, homeId: home.id, model });

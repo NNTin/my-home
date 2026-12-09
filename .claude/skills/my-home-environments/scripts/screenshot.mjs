@@ -35,8 +35,15 @@ function busyNetwork(page) {
     const now = Date.now();
     const open = [...inFlight].map(([request, since]) => ({ request, since }));
     console.log(`network at the timeout: ${open.length} request(s) in flight`);
-    for (const { request, since } of open.slice(0, 10))
-      console.log(`  in flight ${request.method()} ${path(request.url())} for ${now - since} ms`);
+    for (const { request, since } of open.slice(0, 10)) {
+      const { requestStart = -1, responseStart = -1 } = request.timing?.() ?? {};
+      const sent = requestStart < 0 ? 'not sent yet' : `sent after ${Math.round(requestStart)} ms`;
+      const answer =
+        responseStart < 0 ? 'no answer' : `answered after ${Math.round(responseStart)} ms`;
+      console.log(
+        `  in flight ${request.method()} ${path(request.url())} for ${now - since} ms: ${sent}, ${answer}`,
+      );
+    }
     const recent = started.filter(({ at }) => now - at <= RECENT_MS);
     const counted = new Map();
     for (const { url } of recent) counted.set(path(url), (counted.get(path(url)) ?? 0) + 1);
@@ -189,7 +196,11 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
     if (status >= 400)
       throw new Error(`${host} answered ${status} for the page: the environment, not the view`);
     const viewer = new URL(page.url()).pathname === '/';
-    if (viewer) await waitForViewerSurface(page, TIMEOUT.APPEARS);
+    if (viewer)
+      await waitForViewerSurface(page, TIMEOUT.APPEARS).catch((error) => {
+        busy();
+        throw error;
+      });
     else await page.waitForSelector('h1', { timeout: TIMEOUT.APPEARS });
     lap('load');
     console.log(`title ${await page.title()}`);

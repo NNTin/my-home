@@ -163,7 +163,7 @@ jobs:
           curl -fsSL --retry 3 -o cloudflared "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/cloudflared-linux-amd64"
           echo "$CLOUDFLARED_SHA256  cloudflared" | sha256sum --check
           chmod +x cloudflared
-          TUNNEL_TOKEN_FILE=preview-tunnel.token nohup ./cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 run > cloudflared.log 2>&1 &
+          TUNNEL_TOKEN_FILE=preview-tunnel.token nohup ./cloudflared tunnel --no-autoupdate --protocol http2 --metrics 127.0.0.1:20241 run > cloudflared.log 2>&1 &
           deadline=$((SECONDS + 60))
           until ready=$(curl -fsS --max-time 2 http://127.0.0.1:20241/ready); do
             [ "$SECONDS" -lt "$deadline" ] || { echo "::error::cloudflared did not connect to Cloudflare within 60 s"; tail -n 40 cloudflared.log; exit 1; }
@@ -328,6 +328,9 @@ jobs:
         run: |
           [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$STAGING_RELEASE"
           "$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}
+      - name: What the check printed before it was cancelled
+        if: cancelled() && steps.token.outputs.present == 'true'
+        run: cat staging-checks/*.log 2>/dev/null || echo "the check wrote no log"
       - name: Upload the visual diff's canvas shots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.token.outputs.present == 'true' && matrix.check == 'visual-diff'

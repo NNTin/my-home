@@ -43,9 +43,9 @@ async function shown(page, show) {
 }
 
 export async function until(page, what, predicate, arg, options = {}) {
-  const { timeout = TIMEOUT.APPEARS, show = readStates } = options;
+  const { timeout = TIMEOUT.APPEARS, show = readStates, polling } = options;
   try {
-    await page.waitForFunction(predicate, arg, { timeout });
+    await page.waitForFunction(predicate, arg, { timeout, ...(polling && { polling }) });
   } catch (error) {
     throw new Error(`waited ${timeout} ms for ${what}; it was ${await shown(page, show)}`, {
       cause: error,

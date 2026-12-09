@@ -1,5 +1,6 @@
 import { atDoor, crossed, doorRoutes } from './brightness.mjs';
 import { enterWalk, open, reloadViewer, viewerContext } from './live-pages.mjs';
+import { letGo, moveOnMap, stairOf, steer } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureCondition, figureStill, stateIs, until } from './waits.mjs';
@@ -8,7 +9,6 @@ const SHOWS_WITHIN_MS = 500;
 const GONE_WITHIN_MS = 6000;
 const STOPPED_WITHIN_MS = 1500;
 const NEAR = 0.05;
-const STEER_STEPS = 60;
 
 const readRoster = () =>
   [...document.querySelectorAll('[data-testid=live-roster] li')].map((li) => {
@@ -52,38 +52,6 @@ const track = (page) => page.evaluate(() => globalThis.__liveTrack ?? []);
 
 const share = (page) => page.getByRole('button', { name: 'Share position' }).click();
 
-async function steer(page, [tx, tz], reach = 0.2) {
-  const box = await page.locator('.joystick').boundingBox();
-  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
-  await page.mouse.move(cx, cy);
-  await page.mouse.down();
-  for (let step = 0; step < STEER_STEPS; step++) {
-    const f = await figure(page);
-    const [dx, dz] = [tx - f.x, tz - f.z];
-    const distance = Math.hypot(dx, dz);
-    if (distance < reach) break;
-    let diff = Math.atan2(-dx, -dz) - f.yaw;
-    diff = ((((diff + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-    const kx = Math.max(-44, Math.min(44, -diff * 50));
-    const ky = Math.abs(diff) < 0.35 ? -Math.min(36, 8 + distance * 60) : 0;
-    await page.mouse.move(cx + kx, cy + ky);
-    const moved = await until(
-      page,
-      'the walk HUD to show a step of the pad',
-      figureCondition((now, was) => now.x !== was.x || now.z !== was.z || now.yaw !== was.yaw, f),
-      undefined,
-      { timeout: TIMEOUT.REACTS },
-    ).then(
-      () => true,
-      () => false,
-    );
-    if (!moved) break;
-  }
-  await page.mouse.move(cx, cy);
-  await page.mouse.up();
-  return performance.now();
-}
-
 const SLICE_MS = 3000;
 
 async function shownAt(viewer, walker, from) {
@@ -99,7 +67,7 @@ async function shownAt(viewer, walker, from) {
         `(list) => list.some((e) => Math.abs(e.to.x - ${at.x}) <= ${NEAR} && Math.abs(e.to.z - ${at.z}) <= ${NEAR})`,
       ),
       undefined,
-      { timeout: Math.min(left, SLICE_MS), show: readRoster },
+      { timeout: Math.max(1000, Math.min(left, SLICE_MS)), show: readRoster, polling: 100 },
     ).then(
       () => true,
       (error) => {
@@ -111,11 +79,6 @@ async function shownAt(viewer, walker, from) {
   }
 }
 
-async function letGo(page, box) {
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.up();
-}
-
 async function markers(page, count, from) {
   await until(
     page,
@@ -125,53 +88,10 @@ async function markers(page, count, from) {
     {
       timeout: TIMEOUT.REACTS,
       show: readRoster,
+      polling: 100,
     },
   );
   return Math.round(performance.now() - from);
-}
-
-async function stairOf(page, level) {
-  await page.locator('.walk-map').click();
-  return page.locator('.walk-map-large .walk-map-svg').evaluate((svg, from) => {
-    const element = [...svg.querySelectorAll('.map-stair')].find((e) => e.dataset.from === from);
-    if (!element) return undefined;
-    const centres = element
-      .getAttribute('d')
-      .split('Z')
-      .filter((part) => part.includes('M'))
-      .map((part) => {
-        const points = part
-          .replace('M', '')
-          .split('L')
-          .map((p) => p.trim().split(' ').map(Number));
-        return [0, 1].map((i) => points.reduce((sum, p) => sum + p[i], 0) / points.length);
-      });
-    return { to: element.dataset.to, centres };
-  }, level);
-}
-
-const screenOf = (page, [x, z]) =>
-  page.evaluate(
-    ([x, z]) => {
-      const m = document.querySelector('.walk-map-large .walk-map-svg > g')?.getScreenCTM();
-      return m ? [m.a * x + m.c * z + m.e, m.b * x + m.d * z + m.f] : null;
-    },
-    [x, z],
-  );
-
-async function moveOnMap(page, spots) {
-  await page.getByRole('button', { name: /Move/ }).click();
-  const large = page.locator('.walk-map-large');
-  for (const point of spots) {
-    const spot = await screenOf(page, point);
-    if (spot) await page.mouse.click(spot[0], spot[1]);
-    const closed = await large.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).then(
-      () => true,
-      () => false,
-    );
-    if (closed) break;
-  }
-  await figureStill(page);
 }
 
 async function walkAndWatch(check, { walker, watcher, route }) {
@@ -210,7 +130,7 @@ async function walkAndWatch(check, { walker, watcher, route }) {
       `(list) => list.some((e) => e.to.yaw !== null && Math.abs(e.to.yaw - ${turned.yaw}) < 0.01)`,
     ),
     undefined,
-    { timeout: TIMEOUT.REACTS, show: readRoster },
+    { timeout: TIMEOUT.REACTS, show: readRoster, polling: 100 },
   );
   check('B sees the marker turn', true, `${before.toFixed(2)} → ${turned.yaw.toFixed(2)} rad`);
 }
@@ -226,7 +146,7 @@ async function stairAndWatch(check, { walker, watcher }) {
   const foot = [first[0] - (second[0] - first[0]) * 2, first[1] - (second[1] - first[1]) * 2];
   await record(watcher);
   const from = (await roster(watcher))[0];
-  await moveOnMap(walker, [foot, first]);
+  await moveOnMap(walker, [first, foot]);
   const placed = await figure(walker);
   await shownAt(watcher, walker, performance.now());
   const jump = (await track(watcher)).filter(
@@ -258,7 +178,7 @@ async function stairAndWatch(check, { walker, watcher }) {
     "the marker to reach the walker's level",
     rosterIs(`(list) => list.some((e) => e.level === ${JSON.stringify(top.level)})`),
     undefined,
-    { timeout: TIMEOUT.REACTS, show: readRoster },
+    { timeout: TIMEOUT.REACTS, show: readRoster, polling: 100 },
   ).catch((error) => console.log(`      (${error.message.split('\n')[0]})`));
   await stateIs(watcher, 'live', ['still', undefined], { what: "B's markers to stop gliding" });
   const [marker] = await roster(watcher);
@@ -349,21 +269,34 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await letGo(walker, box);
     await figureStill(walker);
     a.state.dropping = false;
-    const back = await shownAt(late, walker, performance.now()).catch(async (error) => {
-      const button = walker.getByRole('button', { name: 'Share position' });
-      const said = {
-        walker: await figure(walker),
-        pressed: await button.getAttribute('aria-pressed').catch(() => null),
-        notice: await walker.locator('.walk-share-notice').count(),
-        watcher: await roster(watcher),
-      };
-      console.log(`      (after the cut: ${JSON.stringify(said)})`);
-      throw error;
-    });
+    const restored = performance.now();
+    const seenBy = async (page) => {
+      const at = await figure(walker);
+      return until(
+        page,
+        'the pose after the cut',
+        rosterIs(
+          `(list) => list.some((e) => Math.abs(e.to.x - ${at.x}) <= ${NEAR} && Math.abs(e.to.z - ${at.z}) <= ${NEAR})`,
+        ),
+        undefined,
+        { timeout: TIMEOUT.REACTS, polling: 100 },
+      ).then(
+        () => Math.round(performance.now() - restored),
+        () => null,
+      );
+    };
+    const [byB, byC] = await Promise.all([seenBy(watcher), seenBy(late)]);
+    const firstWrite = a.state.writes.find((w) => w.at >= restored && !w.cut);
+    const sent = firstWrite ? Math.round(firstWrite.at - restored) : null;
     check(
-      'after its writes were cut, A sends where it is now, once',
-      (await roster(late)).length === 2,
-      `${back.ms} ms`,
+      `after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms`,
+      sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
+      `A's first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
+    );
+    check(
+      'and every other viewer catches up, showing A once',
+      byC !== null && (await roster(late)).length === 2,
+      `C after ${byC ?? 'never'} ms`,
     );
 
     await reloadViewer(late);
