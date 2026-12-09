@@ -53,7 +53,7 @@ export const packages = [
     root: 'apps/api',
     layers: [
       ['core', 'paths.ts'],
-      ['photos', 'write'],
+      ['photos', 'write', 'live'],
       ['db'],
       ['routes', 'read'],
       ['mcp'],
@@ -67,7 +67,7 @@ export const packages = [
       ['finishes', 'access', 'android'],
       ['catalog'],
       ['model'],
-      ['viewer', 'layout'],
+      ['viewer', 'layout', 'live'],
       ['(root)'],
     ],
     lazy: [],
@@ -81,6 +81,7 @@ export const sharedEntries = [
   '@my-home/shared/android',
   '@my-home/shared/finish-listing',
   '@my-home/shared/layout',
+  '@my-home/shared/live',
   '@my-home/shared/viewer',
 ];
 

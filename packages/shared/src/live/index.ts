@@ -1,0 +1,135 @@
+import { z } from 'zod';
+import { HomeId } from '../model/home-model';
+
+export const LIVE_CATEGORIES = ['person', 'robot', 'pet'] as const;
+export const LIVE_SOURCES = [
+  'walk',
+  'android-tracking',
+  'synthetic',
+  'vacuum',
+  'camera-track',
+] as const;
+
+export const LIVE_LIFECYCLE = {
+  keepaliveMs: 1000,
+  expiryMs: 5000,
+  updatesPerSecond: 10,
+  streamHeartbeatMs: 15_000,
+} as const;
+
+export const LIVE_LIMITS = {
+  writesPerSecond: 20,
+  bodyBytes: 4096,
+  entitiesPerLease: 8,
+  entitiesPerHome: 32,
+} as const;
+
+export const LIVE_LEASE_HEADER = 'x-live-lease';
+
+export const LiveCategory = z.enum(LIVE_CATEGORIES);
+export type LiveCategory = z.infer<typeof LiveCategory>;
+
+export const LiveSource = z.enum(LIVE_SOURCES);
+export type LiveSource = z.infer<typeof LiveSource>;
+
+export const LiveEntityId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+export type LiveEntityId = z.infer<typeof LiveEntityId>;
+
+export const LiveLeaseId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+export type LiveLeaseId = z.infer<typeof LiveLeaseId>;
+
+const metres = z.number().finite().min(-10_000).max(10_000);
+
+export const LivePose = z.strictObject({
+  position: z.strictObject({ x: metres, y: metres, z: metres }),
+  yaw: z.number().finite().optional(),
+  levelId: z.string().min(1).max(100).optional(),
+});
+export type LivePose = z.infer<typeof LivePose>;
+
+export const LiveQuality = z.strictObject({
+  state: z.enum(['tracking', 'limited']),
+  confidence: z.number().min(0).max(1).optional(),
+});
+export type LiveQuality = z.infer<typeof LiveQuality>;
+
+export const LiveEntity = z.strictObject({
+  entityId: LiveEntityId,
+  category: LiveCategory,
+  source: LiveSource,
+  pose: LivePose,
+  quality: LiveQuality.optional(),
+  updatedAt: z.iso.datetime(),
+});
+export type LiveEntity = z.infer<typeof LiveEntity>;
+
+export const LiveSnapshot = z.strictObject({ entities: z.array(LiveEntity) });
+export type LiveSnapshot = z.infer<typeof LiveSnapshot>;
+
+export const LiveMessage = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('snapshot'), entities: z.array(LiveEntity) }),
+  z.strictObject({ type: z.literal('pose'), entity: LiveEntity }),
+  z.strictObject({
+    type: z.literal('gone'),
+    entityId: LiveEntityId,
+    reason: z.enum(['removed', 'expired']),
+  }),
+]);
+export type LiveMessage = z.infer<typeof LiveMessage>;
+
+export const LiveLeaseRequest = z.strictObject({
+  entities: z
+    .array(z.strictObject({ category: LiveCategory, source: LiveSource }))
+    .min(1)
+    .max(LIVE_LIMITS.entitiesPerLease),
+});
+export type LiveLeaseRequest = z.infer<typeof LiveLeaseRequest>;
+
+export const LiveLease = z.strictObject({
+  leaseId: LiveLeaseId,
+  secret: z.string().min(16),
+  entityIds: z.array(LiveEntityId).min(1),
+  keepaliveMs: z.number().int().positive(),
+  expiryMs: z.number().int().positive(),
+  updatesPerSecond: z.number().int().positive(),
+});
+export type LiveLease = z.infer<typeof LiveLease>;
+
+export const LivePublish = z.strictObject({
+  seq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  poses: z
+    .array(
+      z.strictObject({ entityId: LiveEntityId, pose: LivePose, quality: LiveQuality.optional() }),
+    )
+    .max(LIVE_LIMITS.entitiesPerLease),
+});
+export type LivePublish = z.infer<typeof LivePublish>;
+
+export const LivePublished = z.strictObject({
+  accepted: z.boolean(),
+  seq: z.number().int().min(-1),
+});
+export type LivePublished = z.infer<typeof LivePublished>;
+
+export const LiveLeaseParams = z.object({ id: HomeId, leaseId: LiveLeaseId });
+export const LiveEntityParams = LiveLeaseParams.extend({ entityId: LiveEntityId });
+export const LiveLeaseHeaders = z.object({ [LIVE_LEASE_HEADER]: z.string().min(16).max(200) });
+
+export function liveFrame(message: LiveMessage): string {
+  return `data: ${JSON.stringify(LiveMessage.parse(message))}\n\n`;
+}
+
+export function* liveFrames(text: string): Generator<LiveMessage, string> {
+  let rest = text;
+  for (let end = rest.indexOf('\n\n'); end >= 0; end = rest.indexOf('\n\n')) {
+    const data = rest
+      .slice(0, end)
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n');
+    rest = rest.slice(end + 2);
+    if (data) yield LiveMessage.parse(JSON.parse(data));
+  }
+  return rest;
+}

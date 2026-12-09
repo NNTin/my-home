@@ -29,10 +29,10 @@ import { type Connect, connector } from './context';
 const SECOND_SHOT_JITTER_MS = '300';
 import { SCRIPTS } from './screenshot';
 
-const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app> <commit> [--out DIR] [--shard I/N]
+const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live> <commit> [--out DIR] [--shard I/N]
 
 One of the checks of a pull request on staging, as CI runs them after the deploy (the \`staging-checks\`
-job of .github/workflows/ci.yml). All but mcp are browser checks and read-only; mcp uses no browser, and
+job of .github/workflows/ci.yml). All but mcp and live are browser checks and read-only; mcp and live use no browser, and
 creates an access key and revokes it, as mcp-app does for its browser. Staging is shared and the latest deploy wins, so the check only
 counts when staging ran <commit> (the full sha) before and after it. "Ran" is the api (/api/health/live) and
 the page (/commit.txt of the web image) both: the two roll one after the other, and for a while the old page
@@ -54,6 +54,8 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   mcp-app      mcp-app-smoke.sh (the MCP App's viewer in a sandboxed frame that plays the AI client's host, at a
                desktop's and a phone's size: it settles on the kitchen, a room button moves it and tells the
                model, the frame makes no request; it makes an access key and revokes it)
+  live         live-smoke.sh (no browser, seconds: the live pose feed streams each write through the edge and
+               the web's API proxy within 500 ms; the lease it takes in the api's memory expires after 5 s)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only

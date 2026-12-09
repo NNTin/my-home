@@ -10,6 +10,7 @@ export const CHECKS = [
   'visual-diff',
   'mcp',
   'mcp-app',
+  'live',
 ] as const;
 
 export type Check = (typeof CHECKS)[number];
@@ -59,6 +60,8 @@ export function stepOf(
       return { script: 'mcp.sh', args: [where, 'check'], env: {} };
     case 'mcp-app':
       return { script: 'mcp-app-smoke.sh', args: [where, ...png('mcp-app')], env: {} };
+    case 'live':
+      return { script: 'live-smoke.sh', args: [where], env: {} };
     case 'light':
       return { script: 'light-smoke.sh', args: [where, ...shardArgs], env: {} };
     case 'mobile':

@@ -19,6 +19,8 @@ import { generatedImageRoutes } from './routes/generated-images';
 import { healthRoutes } from './routes/health';
 import { homeRoutes } from './routes/homes';
 import { layoutRoutes, type GitHome } from './routes/layout';
+import { liveRoutes } from './routes/live';
+import { liveFeed, type LiveFeed } from './live/feed';
 import { noteRoutes } from './routes/notes';
 import { oauthRoutes, wellKnownRoutes } from './routes/oauth';
 import { openingOverrideRoutes } from './routes/opening-overrides';
@@ -55,6 +57,7 @@ export interface AppDeps {
   toolFailed?: (tool: string, error: unknown) => void;
   describe?: (app: AppInstance) => PromiseLike<unknown>;
   gitHome?: GitHome;
+  live?: LiveFeed;
 }
 
 export async function buildApp(
@@ -86,6 +89,7 @@ export async function buildApp(
       await api.register(noteRoutes(database.db, config));
       await api.register(seedRoutes(database.db, config));
       await api.register(androidRoutes(database.db, config, deps.now));
+      await api.register(liveRoutes(database.db, config, deps.live ?? liveFeed()));
       if (!config.mcpEnabled) await api.register(accessOffRoutes);
       if (config.mcpEnabled) {
         const viewer = config.mcpAppEnabled && (deps.viewer ?? readViewer)() !== undefined;

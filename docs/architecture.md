@@ -38,27 +38,27 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `apps/api`
 
-| Layer | Folders            | What is there                                                   |
-| ----- | ------------------ | --------------------------------------------------------------- |
-| 0     | `core`, `paths.ts` | configuration, errors, the actor; the folders the api reads     |
-| 1     | `photos`, `write`  | image handling; the one way to write a row (`docs/userdata.md`) |
-| 2     | `db`               | the database                                                    |
-| 3     | `routes`, `read`   | the HTTP routes; the read model of a home (`HomeReader`)        |
-| 4     | `mcp`              | the MCP endpoint: the tools, their registry, the route          |
-| 5     | `(root)`           | `app.ts` and the programs (`server`, `migrate`, `seed`, more)   |
+| Layer | Folders                   | What is there                                                                                                  |
+| ----- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 0     | `core`, `paths.ts`        | configuration, errors, the actor; the folders the api reads                                                    |
+| 1     | `photos`, `write`, `live` | image handling; the one way to write a row (`docs/userdata.md`); the live pose feed in memory (`docs/live.md`) |
+| 2     | `db`                      | the database                                                                                                   |
+| 3     | `routes`, `read`          | the HTTP routes; the read model of a home (`HomeReader`)                                                       |
+| 4     | `mcp`                     | the MCP endpoint: the tools, their registry, the route                                                         |
+| 5     | `(root)`                  | `app.ts` and the programs (`server`, `migrate`, `seed`, more)                                                  |
 
 `paths.ts` is a file of `src` with a layer of its own. It finds the migrations and the homes from its own place
 (`import.meta.url`), and the bundle in `dist/` is at the same depth as `src/`: it cannot move into a folder.
 
 ### `packages/shared`
 
-| Layer | Folders                         | What is there                                                                                                                            |
-| ----- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | `finishes`, `access`, `android` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`) |
-| 1     | `catalog`                       | the catalogue types                                                                                                                      |
-| 2     | `model`                         | the home model, the seed, the api's shapes                                                                                               |
-| 3     | `viewer`, `layout`              | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`)                                |
-| 4     | `(root)`                        | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                 |
+| Layer | Folders                         | What is there                                                                                                                                          |
+| ----- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | `finishes`, `access`, `android` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`)               |
+| 1     | `catalog`                       | the catalogue types                                                                                                                                    |
+| 2     | `model`                         | the home model, the seed, the api's shapes                                                                                                             |
+| 3     | `viewer`, `layout`, `live`      | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`); the live pose contract (the entry `./live`) |
+| 4     | `(root)`                        | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                               |
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
 
@@ -104,7 +104,7 @@ that the same rules hold for it: nothing of the main chunk imports it, and it ma
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`). What the main chunk does read of such a module gets
+(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`, `@my-home/shared/live`). What the main chunk does read of such a module gets
 an entry of its own again: the Tools badge reads `@my-home/shared/access-status`, not the whole of `access`.
 
 ## The rules
@@ -115,7 +115,7 @@ an entry of its own again: the Tools badge reads `@my-home/shared/access-status`
    `packages/shared/test-fixtures/`, nothing else. A file beside `src` in the same package (`bundle-budget.json`)
    is inside.
 2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access`,
-   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing`, `@my-home/shared/layout` and `@my-home/shared/viewer`. The apps
+   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing`, `@my-home/shared/layout`, `@my-home/shared/live` and `@my-home/shared/viewer`. The apps
    never import each other.
 3. **No production file imports a test file** (`*.test.ts`, `src/test/`, `test-setup.ts`, a package's `test/`).
 
