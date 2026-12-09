@@ -172,6 +172,9 @@ export async function streamLog(page) {
       )
         .map(([name, n]) => `${name}×${n}`)
         .join(' '),
+      lastBefore: before
+        .slice(-4)
+        .map(({ at, name }) => `${Math.round(at - from)}:${name.slice(0, 12)}`),
       linked: links
         .filter(inside)
         .map(({ defines, ...link }) =>
