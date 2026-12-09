@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { createElement, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import type { Group } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
-import { useLiveEntities } from '../live-feed/feed';
+import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
 import {
   colourOf,
@@ -225,6 +225,7 @@ export function LiveRoster(): ReactNode {
     <ul
       className="live-roster"
       data-testid="live-roster"
+      data-received={liveFeed.received()}
       aria-label="People sharing their position"
     >
       {entities.map(({ entityId, category, pose }) => {

@@ -5,6 +5,7 @@ export interface AppStates {
   save: 'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
   figure: 'moving' | 'still';
   live: 'moving' | 'still';
+  feed: 'open' | 'connecting' | 'closed';
   map: 'open' | 'closed';
   sheet: 'collapsed' | 'half' | 'full' | 'moving';
   session: 'signed-in' | 'signed-out';

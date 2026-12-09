@@ -293,6 +293,19 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
       sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
       `A's first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
     );
+    if (byC === null) {
+      const feedOf = (page) =>
+        page.evaluate(() => ({
+          feed: document.documentElement.getAttribute('data-app-feed'),
+          received: document
+            .querySelector('[data-testid=live-roster]')
+            ?.getAttribute('data-received'),
+        }));
+      console.log(
+        `      (C missed it: C ${JSON.stringify(await feedOf(late))} ${JSON.stringify(await roster(late))}; ` +
+          `B ${JSON.stringify(await feedOf(watcher))}; A at ${JSON.stringify(await figure(walker))})`,
+      );
+    }
     check(
       'and every other viewer catches up, showing A once',
       byC !== null && (await roster(late)).length === 2,
