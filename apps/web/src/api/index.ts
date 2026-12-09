@@ -123,8 +123,9 @@ export async function request<T>(
   }: { body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {},
 ): Promise<T> {
   if (session.signedOut) throw signedOutError(method, url);
-  const init: RequestInit = { signal, redirect: 'manual', headers: { ...headers } };
+  const init: RequestInit = { signal, redirect: 'manual' };
   if (method !== 'GET') init.method = method;
+  if (Object.keys(headers).length) init.headers = headers;
   if (body !== undefined) {
     init.headers = { ...headers, 'content-type': 'application/json' };
     init.body = JSON.stringify(body);
