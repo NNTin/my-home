@@ -84,18 +84,36 @@ async function steer(page, [tx, tz], reach = 0.2) {
   return performance.now();
 }
 
+const SLICE_MS = 3000;
+
 async function shownAt(viewer, walker, from) {
-  const at = await figure(walker);
-  await until(
-    viewer,
-    'the marker to reach where the walker stopped',
-    rosterIs(
-      `(list) => list.some((e) => Math.abs(e.to.x - ${at.x}) <= ${NEAR} && Math.abs(e.to.z - ${at.z}) <= ${NEAR})`,
-    ),
-    undefined,
-    { timeout: TIMEOUT.REACTS, show: readRoster },
-  );
-  return { at, ms: Math.round(performance.now() - from) };
+  const deadline = performance.now() + TIMEOUT.REACTS;
+  for (;;) {
+    await figureStill(walker);
+    const at = await figure(walker);
+    const left = Math.max(1, Math.round(deadline - performance.now()));
+    const reached = await until(
+      viewer,
+      'the marker to reach where the walker stopped',
+      rosterIs(
+        `(list) => list.some((e) => Math.abs(e.to.x - ${at.x}) <= ${NEAR} && Math.abs(e.to.z - ${at.z}) <= ${NEAR})`,
+      ),
+      undefined,
+      { timeout: Math.min(left, SLICE_MS), show: readRoster },
+    ).then(
+      () => true,
+      (error) => {
+        if (left <= SLICE_MS) throw error;
+        return false;
+      },
+    );
+    if (reached) return { at, ms: Math.round(performance.now() - from) };
+  }
+}
+
+async function letGo(page, box) {
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.up();
 }
 
 async function markers(page, count, from) {
@@ -182,7 +200,7 @@ async function walkAndWatch(check, { walker, watcher, route }) {
     'the walker to turn',
     figureCondition((f, was) => Math.abs(f.yaw - was) > 0.8, before),
   );
-  await walker.mouse.up();
+  await letGo(walker, box);
   await figureStill(walker);
   const turned = await figure(walker);
   await until(
@@ -320,7 +338,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await walker.mouse.down();
     await walker.mouse.move(box.x + box.width / 2 - 20, box.y + box.height / 2 - 30);
     await walker.locator('.walk-share-notice').waitFor({ timeout: TIMEOUT.REACTS });
-    await walker.mouse.up();
+    await letGo(walker, box);
     await figureStill(walker);
     a.state.dropping = false;
     const back = await shownAt(late, walker, performance.now()).catch(async (error) => {
