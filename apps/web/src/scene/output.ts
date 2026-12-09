@@ -97,6 +97,13 @@ function fullScreenTriangle(material: Material): Mesh {
   return mesh;
 }
 
+const screens = new WeakMap<WebGLRenderer, WebGLRenderTarget>();
+
+export function presentTo(renderer: WebGLRenderer, screen: WebGLRenderTarget | null): void {
+  if (screen) screens.set(renderer, screen);
+  else screens.delete(renderer);
+}
+
 export class FrameOutput {
   private readonly targets = new Map<Tier, WebGLRenderTarget>();
   private resolved: WebGLRenderTarget | undefined;
@@ -252,10 +259,10 @@ export class FrameOutput {
         1 / resolved.width,
         1 / resolved.height,
       );
-      renderer.setRenderTarget(null);
+      renderer.setRenderTarget(screens.get(renderer) ?? null);
       renderer.render(this.fxaaQuad, this.camera);
     } else {
-      renderer.setRenderTarget(null);
+      renderer.setRenderTarget(screens.get(renderer) ?? null);
       renderer.render(this.outputQuad, this.camera);
     }
   }

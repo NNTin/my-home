@@ -44,6 +44,8 @@ export interface LocateTaps {
 
 export interface CubeReport {
   hands: string;
+  view: string;
+  shown: { walk: number; simple: number; size: string };
   analysed: number;
   handFrames: number;
   readback: Timing;
@@ -144,6 +146,7 @@ function cubeLines(cube: CubeReport | null | undefined): string[] {
   const share = cube.analysed ? Math.round((cube.handFrames / cube.analysed) * 100) : 0;
   return [
     `- cube: ${cube.grabs} grabs (${cube.misses} pinches beside it), ${cube.releases} releases, carried ${cube.carriedM.toFixed(1)} m; ran into a wall ${cube.stopsWall} times, into furniture ${cube.stopsItem} times`,
+    `- the home in AR: ${cube.view === 'on' ? 'as Walk draws it' : cube.view}; ${cube.shown.walk} frames as Walk draws it${cube.shown.size ? ` at ${cube.shown.size}` : ''}, ${cube.shown.simple} in simple shapes`,
     `- hands in Locate: ${cube.hands}; a hand in ${share} % of ${cube.analysed} analysed frames; readback ${timing(cube.readback, 'ms')}, inference ${timing(cube.inference, 'ms')}`,
   ];
 }
@@ -199,10 +202,10 @@ export function locateLines(outcomes: readonly LocateOutcome[]): string[] {
 
 export const LOCATE_HELP =
   'Save a start on your floor in the viewer’s walk mode, then return here. Start Locate, point at ' +
-  'the floor, and walk with the camera facing ahead. The home is drawn around you, and a cube ' +
-  'stands at your start: hold a hand in front of the camera and pinch the cube to carry it through ' +
-  'the rooms; walls and furniture stop it, opening the hand puts it down. Home switches between ' +
-  'see-through, opaque and the wall lines. For an outdoor start, place the figure near your ' +
+  'the floor, and walk with the camera facing ahead. The screen then shows the home as walk mode ' +
+  'draws it, not the camera: keep your way clear. A cube stands at your start: hold a hand in ' +
+  'front of the camera and pinch the cube to carry it through the rooms; walls and furniture stop ' +
+  'it, opening the hand puts it down. For an outdoor start, place the figure near your ' +
   'position facing the same way, then turn slowly when prompted. Once located, aim at a corner or ' +
   'doorway on the floor and tap I am here to check it. Sessions survive a reload. Raw depth asks ' +
   'ARCore for unsmoothed depth.';
