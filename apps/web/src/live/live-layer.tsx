@@ -228,3 +228,33 @@ export function LiveRoster(): ReactNode {
     </ul>
   );
 }
+
+function headingCone(x: number, z: number, yaw: number, length: number): string {
+  const side = (turn: number) =>
+    `${(x - Math.sin(yaw + turn) * length).toFixed(2)} ${(z - Math.cos(yaw + turn) * length).toFixed(2)}`;
+  return `M${x.toFixed(2)} ${z.toFixed(2)}L${side(0.5)}L${side(-0.5)}Z`;
+}
+
+export function MapLive({
+  levelId,
+  groundLevelId,
+  metre,
+}: {
+  levelId: string;
+  groundLevelId: string | undefined;
+  metre: number;
+}) {
+  const entities = useLiveEntities();
+  return entities
+    .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
+    .map(({ entityId, pose }) => {
+      const { x, z } = pose.position;
+      const colour = colourOf(entityId);
+      return (
+        <g key={entityId} className="map-live" data-entity={entityId} style={{ fill: colour }}>
+          {pose.yaw !== undefined && <path d={headingCone(x, z, pose.yaw, 1.2)} opacity={0.5} />}
+          <circle cx={x} cy={z} r={3 * metre} />
+        </g>
+      );
+    });
+}

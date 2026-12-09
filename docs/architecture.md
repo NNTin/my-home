@@ -94,8 +94,9 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `android-measure/android-measure`       | `App.tsx`                                                 |
 | `android-measure/hands/android-hands`   | `android-measure/android-measure.tsx`                     |
 | `android-measure/locate/android-locate` | `android-measure/android-measure.tsx`                     |
-| `live/live-layer`                       | `scene/LiveSlots.tsx`                                     |
+| `live/live-layer`                       | `scene/LiveSlots.tsx`, `walk/MapMarks.tsx`                |
 | `live/live-share`                       | `walk/WalkShare.tsx`                                      |
+| `live/live-follow`                      | `live-feed/feed.ts`                                       |
 
 A folder with an entry is a lazy folder. An `import()` goes where it has to, whatever the layers: the views
 load render mode from below it.

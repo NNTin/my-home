@@ -1,6 +1,8 @@
+import { lazy, Suspense } from 'react';
 import { useLiveEntities } from '../live-feed/feed';
-import { colourOf } from '../live-feed/glide';
 import { facing } from './figure';
+
+const LazyMapLive = lazy(async () => ({ default: (await import('../live/live-layer')).MapLive }));
 
 interface Facing {
   x: number;
@@ -29,26 +31,16 @@ export function MapPhotos({
   ));
 }
 
-export function MapLive({
-  levelId,
-  groundLevelId,
-  metre,
-}: {
+export function MapLive(props: {
   levelId: string;
   groundLevelId: string | undefined;
   metre: number;
 }) {
-  const entities = useLiveEntities();
-  return entities
-    .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
-    .map(({ entityId, pose }) => {
-      const { x, z } = pose.position;
-      const colour = colourOf(entityId);
-      return (
-        <g key={entityId} className="map-live" data-entity={entityId} style={{ fill: colour }}>
-          {pose.yaw !== undefined && <path d={cone({ x, z, yaw: pose.yaw }, 1.2)} opacity={0.5} />}
-          <circle cx={x} cy={z} r={3 * metre} />
-        </g>
-      );
-    });
+  const anyone = useLiveEntities().length > 0;
+  if (!anyone) return null;
+  return (
+    <Suspense fallback={null}>
+      <LazyMapLive {...props} />
+    </Suspense>
+  );
 }

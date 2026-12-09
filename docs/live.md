@@ -107,8 +107,9 @@ tracking source uses it unchanged.
 
 ## What a viewer sees
 
-The viewer follows the stream of the home it shows (`live-feed/feed.ts`, in the main chunk; `EventSource` reconnects
-by itself). On a lost stream it clears every marker and builds them again from the next snapshot; a stream the
+The viewer follows the stream of the home it shows: the store of what is shown is `live-feed/feed.ts` (main chunk,
+small), the stream and its validation `live/live-follow.ts` (a lazy chunk loaded with the home; `EventSource`
+reconnects by itself). On a lost stream it clears every marker and builds them again from the next snapshot; a stream the
 browser gave up on is opened again after 5 s, then 10, up to a minute. The entities a page publishes itself are
 never drawn on that page.
 
@@ -122,7 +123,7 @@ Once there is a remote entity, the layer (`live/live-layer.tsx`, a lazy chunk) d
 - between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
   the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
 
-The walk map shows each remote entity on its level as a dot in its colour, with its heading when it has one.
+The walk map shows (with the layer's chunk) each remote entity on its level as a dot in its colour, with its heading when it has one.
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the

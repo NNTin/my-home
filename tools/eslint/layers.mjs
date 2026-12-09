@@ -49,6 +49,7 @@ export const packages = [
       'android-measure/locate/android-locate',
       'live/live-layer',
       'live/live-share',
+      'live/live-follow',
     ],
   },
   {
