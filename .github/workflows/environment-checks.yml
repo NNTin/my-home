@@ -199,7 +199,8 @@ jobs:
           for component in web api; do
             echo "cpu.stat of $component: $(kubectl -n my-home exec "deploy/my-home-$component" -- cat /sys/fs/cgroup/cpu.stat 2>/dev/null | tr '\n' ' ')"
           done
-          kubectl -n my-home logs -l app.kubernetes.io/component=api --all-containers --prefix --tail=120 || true
+          kubectl -n my-home logs -l app.kubernetes.io/component=api --all-containers --prefix --tail=-1 | node tools/ci/api-log-summary.mjs || true
+          kubectl -n my-home logs -l app.kubernetes.io/component=api --all-containers --prefix --tail=40 || true
           echo "::endgroup::"
           kind delete cluster --name preview || true
           exit "$status"

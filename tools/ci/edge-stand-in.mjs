@@ -92,7 +92,8 @@ export function createEdge({
       const ms = now() - started;
       const status = response.headersSent ? response.statusCode : 'no answer';
       const abandoned = !response.writableFinished;
-      if (ms < slowMs && !(abandoned && ms >= ABANDONED_MS) && Number(status) < 500) return;
+      const failed = typeof status === 'number' && status >= 500;
+      if (ms < slowMs && !(abandoned && ms >= ABANDONED_MS) && !failed) return;
       const what = abandoned ? 'gave up' : 'slow';
       log(
         `${new Date(now()).toISOString()} ${what} ${request.method} ${path} ${status} after ${ms} ms`,
