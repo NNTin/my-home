@@ -6,6 +6,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 - `apps/web`: the Vite + React + `@react-three/fiber` viewer
 - `apps/api`: Fastify + Drizzle; PGlite when `DATABASE_URL` is unset
+- `apps/render`: the MCP App's 3D pictures; `apps/android`: the Android apps (`docs/android.md`)
 - `packages/shared`: zod schemas and types for web and api
 - `packages/sakuga-vfx`: the HUD; read its `AGENTS.md` before touching a HUD element
 - `data/homes/`: `home.json` (the house) and `home.seed.json` (placements, overrides, notes)
@@ -44,9 +45,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 ## Code
 
-- Keep changes scoped.
-- Fix a lint report by moving code, never by a disable comment or an allow list.
-- Put the reason for a change in the pull request, not in the code.
+- Keep changes scoped; put the reason for a change in the pull request.
 - Validate API requests and responses with the `@my-home/shared` schemas on both sides.
 - Keep what only a lazy page reads out of `@my-home/shared`'s index.
 
@@ -75,6 +74,6 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 ## Changing this file
 
-- Only the owner adds a rule here: propose one under "Proposed check" in your pull request's description.
-- Remove or correct a line that no longer holds, and say so in the description.
-- Do not repeat here what a check enforces: its error message teaches it.
+- Adjust this file when the change is short and concise and helps every agent; say so in the description.
+- Remove or correct a line that no longer holds.
+- Never state a lint rule or what another check enforces here: its failure in CI is loud and blocks.

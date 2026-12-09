@@ -53,13 +53,16 @@ describe('the check', () => {
   it('fails the file as it was before the trim, 265 lines and 3,370 words, naming where text goes', () => {
     const found = problems(repo({ lines: 265, words: 3370 }));
     assert.equal(found.length, 2);
-    assert.match(found[0], /AGENTS\.md has 265 lines, more than 80/);
-    assert.match(found[1], /AGENTS\.md has 3370 words, more than 671/);
+    assert.match(found[0], new RegExp(`AGENTS\\.md has 265 lines, more than ${LIMITS.lines}`));
+    assert.match(found[1], new RegExp(`AGENTS\\.md has 3370 words, more than ${LIMITS.words}`));
     assert.match(found[0], /docs\/.*\.claude\/skills\/.*check/);
   });
 
   it('fails one line too many', () => {
-    assert.match(problems(repo({ lines: LIMITS.lines + 1, words: 500 }))[0], /81 lines/);
+    assert.match(
+      problems(repo({ lines: LIMITS.lines + 1, words: 500 }))[0],
+      new RegExp(`${LIMITS.lines + 1} lines`),
+    );
   });
 
   it('fails a CLAUDE.md that is a copy, missing or linked elsewhere', () => {
