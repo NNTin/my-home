@@ -1,5 +1,12 @@
 import { atDoor, crossed, doorRoutes } from './brightness.mjs';
-import { enterWalk, open, reloadViewer, streamLog, viewerContext } from './live-pages.mjs';
+import {
+  cpuProfile,
+  enterWalk,
+  open,
+  reloadViewer,
+  streamLog,
+  viewerContext,
+} from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf, steer } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -261,6 +268,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     );
 
     const logs = { B: await streamLog(watcher), C: await streamLog(late) };
+    const profileC = await cpuProfile(late);
     const cutAt = performance.timeOrigin + performance.now();
     a.state.dropping = true;
     const box = await walker.locator('.joystick').boundingBox();
@@ -295,6 +303,9 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
       sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
       `A's first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
     );
+    const hotC = await profileC((url) =>
+      watcher.evaluate((u) => fetch(u).then((r) => r.text()), url),
+    );
     if (byC === null || byC > 2 * SHOWS_WITHIN_MS) {
       const end = performance.timeOrigin + performance.now();
       const line = (entries, show) => entries.map(show).join(' ') || '-';
@@ -308,6 +319,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
             `feed ${line(feed, (m) => `${m.ms}:${m.feed}`)}; long tasks ${line(long, (t) => `${t.ms}+${t.took}`)})`,
         );
       }
+      for (const stack of hotC) console.log(`      (C's CPU: ${stack})`);
     }
     check(
       'and every other viewer catches up, showing A once',
