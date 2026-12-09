@@ -128,7 +128,7 @@ async function shownAt(viewer, walker, from) {
         `(list) => list.some((e) => Math.abs(e.to.x - ${at.x}) <= ${NEAR} && Math.abs(e.to.z - ${at.z}) <= ${NEAR})`,
       ),
       undefined,
-      { timeout: Math.min(left, SLICE_MS), show: readRoster },
+      { timeout: Math.max(1000, Math.min(left, SLICE_MS)), show: readRoster, polling: 100 },
     ).then(
       () => true,
       (error) => {
@@ -154,6 +154,7 @@ async function markers(page, count, from) {
     {
       timeout: TIMEOUT.REACTS,
       show: readRoster,
+      polling: 100,
     },
   );
   return Math.round(performance.now() - from);
@@ -239,7 +240,7 @@ async function walkAndWatch(check, { walker, watcher, route }) {
       `(list) => list.some((e) => e.to.yaw !== null && Math.abs(e.to.yaw - ${turned.yaw}) < 0.01)`,
     ),
     undefined,
-    { timeout: TIMEOUT.REACTS, show: readRoster },
+    { timeout: TIMEOUT.REACTS, show: readRoster, polling: 100 },
   );
   check('B sees the marker turn', true, `${before.toFixed(2)} → ${turned.yaw.toFixed(2)} rad`);
 }
@@ -287,7 +288,7 @@ async function stairAndWatch(check, { walker, watcher }) {
     "the marker to reach the walker's level",
     rosterIs(`(list) => list.some((e) => e.level === ${JSON.stringify(top.level)})`),
     undefined,
-    { timeout: TIMEOUT.REACTS, show: readRoster },
+    { timeout: TIMEOUT.REACTS, show: readRoster, polling: 100 },
   ).catch((error) => console.log(`      (${error.message.split('\n')[0]})`));
   await stateIs(watcher, 'live', ['still', undefined], { what: "B's markers to stop gliding" });
   const [marker] = await roster(watcher);
