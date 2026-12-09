@@ -52,7 +52,11 @@ export async function viewerContext(browser, { host, token, phone = false, sessi
         .join('\n');
       links.push({
         at: performance.timeOrigin + performance.now(),
-        name: /SHADER_NAME (\S+)/.exec(text)?.[1] ?? '?',
+        name: /SHADER_NAME (\S+)/.exec(text)?.[1] ?? `? ${text.length} «${text.slice(0, 60)}»`,
+        stack: (new Error().stack ?? '')
+          .split('\n')
+          .slice(2, 7)
+          .map((line) => line.trim()),
         defines: [
           ...new Set(
             (text.match(/^#define [A-Z_0-9]+(?: \S{1,12})?$/gm) ?? []).map((d) => d.slice(8)),
@@ -163,7 +167,11 @@ export async function streamLog(page) {
       applied: seen.applied.filter(inside).map(rel),
       feed: seen.feed.filter(inside).map(rel),
       long: seen.long.filter(inside).map(rel),
-      linkedBefore: before.length,
+      linkedBefore: Object.entries(
+        before.reduce((count, { name }) => ({ ...count, [name]: (count[name] ?? 0) + 1 }), {}),
+      )
+        .map(([name, n]) => `${name}×${n}`)
+        .join(' '),
       linked: links
         .filter(inside)
         .map(({ defines, ...link }) =>

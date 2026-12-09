@@ -317,10 +317,13 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
         console.log(
           `      (${name}: stream ${line(network, (m) => `${m.ms}:${m.type}`)}; applied ${line(applied, (m) => `${m.ms}:#${m.received}`)}; ` +
             `feed ${line(feed, (m) => `${m.ms}:${m.feed}`)}; long tasks ${line(long, (t) => `${t.ms}+${t.took}`)}; ` +
-            `programs linked ${linkedBefore} before, then ${line(linked, (l) => `${l.ms}:${l.name}${l.fresh.length ? `[${l.fresh.join(',')}]` : ''}`)})`,
+            `programs linked before: ${linkedBefore}; then ${line(linked, (l) => `${l.ms}:${l.name}${l.fresh.length ? `[${l.fresh.join(',')}]` : ''}`)})`,
         );
       }
       for (const stack of hotC) console.log(`      (C's CPU: ${stack})`);
+      const { linked: linkedC } = await logs.C(cutAt, performance.timeOrigin + performance.now());
+      for (const { ms, stack } of linkedC.slice(0, 3))
+        console.log(`      (C linked at ${ms} ms from: ${stack.join(' < ')})`);
     }
     check(
       'and every other viewer catches up, showing A once',
