@@ -10,7 +10,7 @@ import { cameraReader, readbackSize } from '../hands/readback';
 import { CUBE_SIZE } from '../hands/room';
 import { drawSkeleton } from '../hands/skeleton';
 import { median, p95, type ImagePoint } from '../hands/stats';
-import { CubeCarry, type CubeLine, type XrRay } from './cube-carry';
+import { carryFrame, CubeCarry, type CubeLine, type Look, type XrRay } from './cube-carry';
 import { blockersOf } from './cube-motion';
 import { toXr, type PlanTransform } from './frame';
 import { cubeMesh, homeSolids, homeToXr, sceneMesh } from './home-scene';
@@ -119,26 +119,31 @@ export function startCubeScene(options: CubeSceneOptions) {
   };
   if (camera) void load();
 
-  const analyse = (xrView: XRView, time: number): boolean => {
-    const image = hands && read && xrView.camera && frames % 2 === 0 ? xrView.camera : null;
-    if (!image || !hands || !read) return false;
+  const blind = (): Look => {
+    seen = { hand: null, ray: null };
+    return 'blind';
+  };
+  const analyse = (xrView: XRView, time: number): Look => {
+    const image = xrView.camera;
+    if (!hands || !read || !image) return blind();
+    if (frames % 2 !== 0) return 'skipped';
     try {
       const from = performance.now();
       const pixels = read(image);
-      if (!pixels) return false;
+      if (!pixels) return blind();
       const middle = performance.now();
       const hand = hands.detect(pixels, time);
       readback.push(middle - from);
       inference.push(performance.now() - middle);
       if (hand) handFrames++;
       seen = { hand, ray: rayThrough(hand, xrView) };
-      return true;
+      return 'seen';
     } catch (error) {
       handsState = `analysing a frame: ${message(error)}`;
       hands.close();
       hands = null;
-      seen = { hand: null, ray: null };
-      return true;
+      carry.release();
+      return blind();
     }
   };
 
@@ -151,12 +156,10 @@ export function startCubeScene(options: CubeSceneOptions) {
     },
     frame(xrView: XRView, time: number, now: number, plan: PlanTransform | null, floorY: number) {
       frames++;
-      if (analyse(xrView, time)) {
-        const { width, height } = xrView.camera ?? { width: 1, height: 1 };
-        const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
-        carry.pinch(tracker.update(pixels, now), seen.ray, plan, floorY);
-      }
-      if (tracker.closed) carry.follow(seen.ray, plan, floorY, now);
+      const look = analyse(xrView, time);
+      const { width, height } = xrView.camera ?? { width: 1, height: 1 };
+      const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
+      carryFrame(carry, tracker, look, { pixels, ray: seen.ray }, { plan, floorY, now });
       options.hold(carry.held, now);
       if (context) drawSkeleton(context, seen.hand, tracker.closed);
     },

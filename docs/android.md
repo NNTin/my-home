@@ -538,7 +538,8 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     blended in when the hand opens. While such a correction waits, the view keeps the older
     alignment, but Locate does not count as located and gathers no layout evidence.
   - Without the camera permission the home and the cube are shown, and the status line says that
-    the hands are off.
+    the hands are off. When the hands stop during a session (the analysis fails, or no camera
+    image arrives), a held cube is put down, so Locate's corrections are not held back for good.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
   match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall

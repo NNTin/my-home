@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { mockHome } from '../../test/fixtures';
-import { CubeCarry, floorPoint, hitsCube, type CubeLine, type XrRay } from './cube-carry';
+import { pinchTracker } from '../hands/pinch';
+import {
+  carryFrame,
+  CubeCarry,
+  floorPoint,
+  hitsCube,
+  type CubeLine,
+  type XrRay,
+} from './cube-carry';
 import { blockersOf, CUBE_RADIUS } from './cube-motion';
 import { toXr, type PlanTransform } from './frame';
 import { homeSolids } from './home-scene';
@@ -79,6 +87,37 @@ describe('carrying the cube by hand', () => {
     expect(carry.cube).toEqual({ x: 0.8, z: -1 });
     carry.reset();
     expect(carry.cube).toEqual({ x: 0.5, z: 0 });
+  });
+
+  it('lets go of the cube when the hands stop, but not between two analysed frames', () => {
+    const closed = [
+      { x: 0, y: 0 },
+      ...Array.from({ length: 3 }, () => ({ x: 50, y: 50 })),
+      { x: 60, y: 60 },
+      ...Array.from({ length: 3 }, () => ({ x: 50, y: 50 })),
+      { x: 61, y: 61 },
+      { x: 100, y: 100 },
+    ];
+    const ray = rayAt(PLAN, { x: 0.5, z: 1.5 }, { x: 0.5, z: 0 });
+    const hand = { pixels: closed, ray };
+    const frame = (now: number) => ({ plan: PLAN, floorY: FLOOR_Y, now });
+    const carry = new CubeCarry(blockers, { x: 0.5, z: 0 });
+    const tracker = pinchTracker();
+    carryFrame(carry, tracker, 'seen', hand, frame(0));
+    expect(carry.held).toBe(true);
+    for (let now = 33; now < 2_000; now += 66) {
+      carryFrame(carry, tracker, 'skipped', hand, frame(now));
+      carryFrame(carry, tracker, 'seen', hand, frame(now + 33));
+    }
+    expect(carry.held).toBe(true);
+    const gone = { pixels: null, ray: null };
+    carryFrame(carry, tracker, 'blind', gone, frame(2_000));
+    carryFrame(carry, tracker, 'blind', gone, frame(2_100));
+    expect(carry.held).toBe(true);
+    carryFrame(carry, tracker, 'blind', gone, frame(2_300));
+    expect(carry.held).toBe(false);
+    expect(tracker.closed).toBe(false);
+    expect(carry.stats).toMatchObject({ grabs: 1, releases: 1 });
   });
 
   it('applies no correction while the cube is held, and blends the last one in after', () => {

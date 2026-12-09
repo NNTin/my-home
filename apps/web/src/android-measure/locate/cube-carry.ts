@@ -1,5 +1,6 @@
 import { rotate } from '@my-home/shared';
-import type { PinchChange } from '../hands/pinch';
+import type { PinchChange, PinchTracker } from '../hands/pinch';
+import type { ImagePoint } from '../hands/stats';
 import { CUBE_SIZE } from '../hands/room';
 import { toHome, type PlanTransform } from './frame';
 import type { PlanPoint } from './match';
@@ -167,4 +168,20 @@ export class CubeCarry {
     const floor = floorPoint(inHome(ray, plan, floorY));
     if (floor) this.carryTo({ x: floor.x + this.offset.x, z: floor.z + this.offset.z }, now);
   }
+}
+
+export type Look = 'seen' | 'skipped' | 'blind';
+
+export function carryFrame(
+  carry: CubeCarry,
+  tracker: PinchTracker,
+  look: Look,
+  hand: { pixels: readonly ImagePoint[] | null; ray: XrRay | null },
+  at: { plan: PlanTransform | null; floorY: number; now: number },
+) {
+  if (look !== 'skipped') {
+    const change = tracker.update(look === 'seen' ? hand.pixels : null, at.now);
+    carry.pinch(change, hand.ray, at.plan, at.floorY);
+  }
+  if (tracker.closed) carry.follow(hand.ray, at.plan, at.floorY, at.now);
 }
