@@ -1,7 +1,8 @@
 import { rotate } from '@my-home/shared';
 import type { PlanTransform } from './frame';
 import type { PlanPoint } from './match';
-import { blocked, type Feature } from './walk-evidence-features';
+import { wallPoints, type DepthSampler } from './points';
+import { BAND, blocked, type Feature } from './walk-evidence-features';
 
 export const VIEW_MS = 250;
 const QUIET_MS = 1000;
@@ -39,6 +40,19 @@ const home = (plan: PlanTransform, p: PlanPoint): PlanPoint => {
   const [x, z] = rotate([p.x, p.z], plan.yaw);
   return { x: x + plan.tx, z: z + plan.tz };
 };
+
+const POINT_STEP = 3;
+
+export function evidencePoints(
+  sampler: DepthSampler,
+  projection: ArrayLike<number>,
+  transform: ArrayLike<number>,
+  floorY: number,
+): EvidencePoint[] {
+  return wallPoints(sampler, projection, transform, floorY, POINT_STEP)
+    .map(({ x, y, z }) => ({ x, z, h: y - floorY }))
+    .filter(({ h }) => h >= BAND.low && h <= BAND.high);
+}
 
 export class PassCollector {
   readonly passes: EvidencePass[] = [];

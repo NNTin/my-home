@@ -204,6 +204,57 @@ describe('edit mode on a desktop', () => {
     expect(await screen.findByRole('region', { name: 'Draft' })).toHaveTextContent('1.7');
   });
 
+  const arProposal = (id: string) => {
+    const door = mockHome.openings.find(
+      ({ id: openingId }) => openingId === 'souterrain-living-door',
+    );
+    if (!door) throw new Error('Expected the living-room door');
+    return fetch(`/api/homes/${mockHome.id}/layout/proposals/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        baseRevision: 'seed',
+        version: 0,
+        levelId: 'souterrain',
+        operations: [
+          {
+            kind: 'moveOpening',
+            openingId: door.id,
+            toWallId: door.wallId,
+            offset: 2.4,
+            source: 'measured',
+            note: '2 walks, 3 passes: +5.0/+4.8/+5.2 cm; controls ≤ 1.8 cm',
+          },
+        ],
+        source: { kind: 'ar', alignment: 'verified', evidence: ['2 walks, 3 usable passes'] },
+      }),
+    });
+  };
+
+  it('opens an AR proposal made on the phone straight in review, with its evidence', async () => {
+    window.history.replaceState(null, '', '/?layout-proposal=ar-souterrain-seed');
+    const api = fakeApi({ placements: [bed] });
+    await arProposal('ar-souterrain-seed');
+    render(<App />);
+    const evidence = await screen.findByRole('list', { name: 'AR evidence' });
+    expect(evidence).toHaveTextContent('From AR walks: 2 walks, 3 usable passes');
+    expect(evidence).toHaveTextContent('Opening souterrain-living-door: 2 walks, 3 passes');
+    expect(screen.getByRole('region', { name: 'After' })).toBeInTheDocument();
+    expect(window.location.search).not.toContain('layout-proposal');
+    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
+  });
+
+  it('offers a waiting AR proposal in the layout editor', async () => {
+    const api = await open();
+    await arProposal('ar-souterrain-waiting');
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Review AR proposal (1 change)' }));
+    expect(await screen.findByRole('list', { name: 'AR evidence' })).toHaveTextContent(
+      'controls ≤ 1.8 cm',
+    );
+    expect(api.calls('PUT', /proposals/)).toHaveLength(1);
+  });
+
   it('returns an app-managed layout to the one in git after a confirmation', async () => {
     const api = await open();
     fireEvent.click(toggle());

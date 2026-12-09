@@ -48,6 +48,24 @@ export const LayoutProposal = z.strictObject({
 });
 export type LayoutProposal = z.infer<typeof LayoutProposal>;
 
+export const LayoutProposalSummary = z.strictObject({
+  id: Id,
+  version: Version,
+  baseRevision: Revision,
+  status: LayoutProposal.shape.status,
+  source: ProposalSource,
+  changes: z.number().int().nonnegative(),
+});
+export type LayoutProposalSummary = z.infer<typeof LayoutProposalSummary>;
+
+export const LayoutProposalList = z.strictObject({ items: z.array(LayoutProposalSummary) });
+export type LayoutProposalList = z.infer<typeof LayoutProposalList>;
+
+export const LayoutProposalListQuery = z.object({
+  source: z.enum(['manual', 'ar']).optional(),
+  status: LayoutProposal.shape.status.optional(),
+});
+
 export const LayoutDecision = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('accept'),

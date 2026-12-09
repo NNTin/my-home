@@ -50,6 +50,11 @@ const chair = {
 const draft = { baseRevision: revision, version: 0, operations: [], placements: [chair], source: { kind: 'manual' } };
 const proposed = await ask('PUT', proposalUrl, draft);
 assert.equal(proposed.status, 'pending');
+assert.deepEqual(await ask('GET', layout + '/proposals?source=ar&status=pending'), { items: [] });
+assert.deepEqual(
+  (await ask('GET', layout + '/proposals?status=pending')).items.map(({ id, changes }) => [id, changes]),
+  [['proposal-test', 0]],
+);
 assert.deepEqual(fixture.active(), []);
 assert.equal(fixture.decisions(), 0);
 assert.deepEqual(await ask('GET', home + '/placements'), { items: [] });
@@ -65,5 +70,5 @@ assert.deepEqual(await ask('GET', home + '/placements'), { items: fixture.active
 assert.equal(await ask('POST', home + '/placements', chair.body), 'aborted');
 assert.deepEqual(blocked, ['PUT ' + proposalUrl, 'POST ' + decisionUrl, 'POST ' + home + '/placements']);
 assert.deepEqual(fetched, [['GET', home], ['GET', home + '/placements'], ['GET', home + '/placements']]);
-console.log('ok    the mobile fixture stages a proposal locally and applies it only on an exact accept');
+console.log('ok    the mobile fixture stages a proposal locally, lists it, and applies it only on an exact accept');
 JS

@@ -691,6 +691,18 @@ furniture left out.
 
 The report lists every pass, every feature it measured, the operations, and what was held back and why.
 
+On the phone, the walking tracker collects the same passes during step 8 "Locate". When the session ends,
+**Layout evidence** under the step reads them off the page's thread. It checks that the saved layout is still
+the one the walk was matched against, and keeps the walk's numbers in this browser per home, floor and saved
+revision (up to 10 walks; **Forget these walks** clears them). It then runs the gate over all kept walks:
+
+- With operations, it puts an `ar` proposal (`ar-<floor>-<revision>`, a new version after each walk) in the
+  owner's session and links **Review the layout proposal**.
+- Without, it lists each pass of the walk with its controls or the reason it was not used, and what was held
+  back.
+
+Only numbers leave the phone; depth stays in the page and is gone with it.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

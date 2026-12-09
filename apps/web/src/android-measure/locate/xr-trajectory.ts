@@ -7,6 +7,7 @@ import { TrajectoryTracker } from './trajectory';
 import { trajectoryMap } from './trajectory-map';
 import { observeDepth, separation, walkingPose, type WalkingPose } from './trajectory-views';
 import type { TrajectoryRequest, TrajectoryResponse } from './trajectory-worker';
+import { evidencePoints, PassCollector } from './walk-evidence';
 import { depthOf, depthSampler } from './xr-scan';
 import { recordWalk } from './xr-walk-recording';
 
@@ -48,6 +49,7 @@ export function startTrajectory(
   };
   result.walking = report;
   const rooms = new Set<string>();
+  const evidence = new PassCollector(new Date().toISOString());
   let latest: WalkingPose | null = null;
   let published: ReturnType<TrajectoryTracker['position']> = null;
   let started: number | undefined;
@@ -103,6 +105,7 @@ export function startTrajectory(
 
   function reanchor() {
     tracker.reanchor();
+    evidence.end(latest?.t);
   }
 
   function lost() {
@@ -111,6 +114,7 @@ export function startTrajectory(
     if (lostStreak || !latest) return false;
     lostStreak = true;
     tracker.reanchor();
+    evidence.end(latest.t);
     diagnostics?.reset();
     return true;
   }
@@ -122,6 +126,14 @@ export function startTrajectory(
     tracker.setHint(plan, pose);
   }
 
+  function gather(info: XRCPUDepthInformation, view: XRView, pose: WalkingPose, floorY: number) {
+    const plan = tracker.plan;
+    if (!plan) return;
+    const sampler = depthSampler(info);
+    const points = evidencePoints(sampler, view.projectionMatrix, view.transform.matrix, floorY);
+    evidence.add({ t: pose.t, origin: { x: pose.x, z: pose.z }, points, plan });
+  }
+
   function collect(
     frame: XRFrame,
     view: XRView,
@@ -130,25 +142,27 @@ export function startTrajectory(
     recordDue: boolean,
     record: (info: XRCPUDepthInformation) => void,
   ) {
+    if (!tracker.plan) evidence.add(null);
     const wanted = tracker.wantsDepth(pose);
-    if (!wanted && !recordDue) return;
+    const gathering = tracker.plan !== null && evidence.wants(pose.t);
+    if (!wanted && !recordDue && !gathering) return;
     const missing = (reason: string) => recorder?.line({ kind: 'depth-missing', reason });
     const info = depthOf(frame, view, recordDue ? missing : undefined);
     if (!info) return;
+    const floor = tracker.floor ?? floorY;
     const observation = wanted
-      ? observeDepth(
-          pose,
-          depthSampler(info),
-          view.projectionMatrix,
-          view.transform.matrix,
-          tracker.floor ?? floorY,
-        )
+      ? observeDepth(pose, depthSampler(info), view.projectionMatrix, view.transform.matrix, floor)
       : null;
     if (observation || recordDue) record(info);
     if (observation) tracker.observe(observation);
+    if (gathering) gather(info, view, pose, floor);
   }
 
   return {
+    evidence() {
+      evidence.end();
+      return evidence.passes;
+    },
     reanchor,
     lost,
     hint,

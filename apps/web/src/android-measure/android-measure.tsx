@@ -36,6 +36,8 @@ import { keepLocates, keptLocates, takeLeftover, type DepthRequest } from './loc
 import { headline, type LocateOutcome } from './locate-report';
 import { loadLocateStart, locateStartLabel } from '../walk/walkSession';
 import { prepareSurface } from './surface';
+import { LocateResults } from './LocateResults';
+import { walkEvidenceStore } from './locate/walk-evidence-store';
 import { measureXr } from './xr';
 import { SuggestionCategories, useCategories } from '../vision/SuggestionCategories';
 import { CATEGORY_NAMES, SUGGESTION_CATEGORIES } from '../vision/categories';
@@ -329,6 +331,7 @@ export default function AndroidMeasurePage() {
         commit,
       });
       addLocate(run.outcome);
+      walkEvidenceStore.offer(run.evidence);
       if (run.recording) {
         const file = run.recording;
         setRecordings((all) => [
@@ -541,18 +544,7 @@ export default function AndroidMeasurePage() {
         Record this session (camera video and every frame's data, up to 5 min or 120 MB, kept only
         in this page until you download it)
       </label>
-      {recordings.length > 0 && (
-        <ul aria-label="Recordings">
-          {recordings.map((r) => (
-            <li key={r.name}>
-              <a href={r.url} download={r.name}>
-                Download recording {r.name}
-              </a>{' '}
-              ({r.megabytes.toFixed(1)} MB, {r.seconds.toFixed(0)} s)
-            </li>
-          ))}
-        </ul>
-      )}
+      <LocateResults recordings={recordings} />
 
       {locateHeadline && (
         <p role="alert" className="android-measure-alert">

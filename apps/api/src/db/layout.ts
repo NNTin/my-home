@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { HomeModel, seedGeometryIssues, describeGeometryIssue, type HomeId } from '@my-home/shared';
 import {
   LayoutProposal,
+  ProposalSource,
   resolveLayout,
   type LayoutBaseline,
   type LayoutConsequence,
@@ -19,6 +20,10 @@ import { placementStore } from './placements';
 import { exportSeed } from './seed-sync';
 import { homes } from './schema';
 import type { Db } from './types';
+
+type LayoutProposalFilter = Partial<Pick<LayoutProposal, 'status'>> & {
+  source?: LayoutProposal['source']['kind'];
+};
 
 const onHome = (homeId: HomeId) => eq(homes.id, homeId);
 const key = (homeId: HomeId, id: string) =>
@@ -153,6 +158,45 @@ function ensureAcceptable(saved: LayoutBaseline, proposal: LayoutProposal, manag
 export function layoutStore(db: Db, retentionDays: number) {
   return {
     baseline: (homeId: HomeId) => current(db, homeId, false),
+    async list(homeId: HomeId, { source, status }: LayoutProposalFilter) {
+      const saved = await current(db, homeId, false);
+      const snapshot = layoutProposals.snapshot;
+      const latest = db
+        .selectDistinctOn([layoutProposals.id], {
+          id: layoutProposals.id,
+          version: layoutProposals.version,
+          status: sql<LayoutProposal['status']>`case when ${snapshot} -> 'operations' is null
+            then 'rejected' else ${snapshot} ->> 'status' end`.as('status'),
+          baseRevision: sql<string>`${snapshot} ->> 'baseRevision'`.as('base_revision'),
+          source: sql<unknown>`${snapshot} -> 'source'`.as('source'),
+          kind: sql<string>`${snapshot} -> 'source' ->> 'kind'`.as('kind'),
+          changes: sql<number>`coalesce(jsonb_array_length(${snapshot} -> 'operations'), 0)`.as(
+            'changes',
+          ),
+        })
+        .from(layoutProposals)
+        .where(eq(layoutProposals.homeId, homeId))
+        .orderBy(layoutProposals.id, desc(layoutProposals.version))
+        .as('latest');
+      const rows = await db
+        .select()
+        .from(latest)
+        .where(
+          and(
+            eq(latest.baseRevision, saved.revision),
+            status ? eq(latest.status, status) : undefined,
+            source ? eq(latest.kind, source) : undefined,
+          ),
+        );
+      return rows.map((row) => ({
+        id: row.id,
+        version: row.version,
+        baseRevision: row.baseRevision,
+        status: row.status,
+        source: ProposalSource.parse(row.source),
+        changes: Number(row.changes),
+      }));
+    },
     returnToGit(homeId: HomeId, git: HomeModel) {
       return atomically(db, async (tx) => {
         await current(tx, homeId, true);

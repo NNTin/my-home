@@ -1,4 +1,5 @@
 import type { HomeModel } from '@my-home/shared';
+import { ArEvidence } from './ArEvidence';
 import { RETURN_TO_GIT } from './gitLayout';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SkButton } from '../hud/SkButton';
@@ -99,6 +100,7 @@ function ReviewActions({
   const canAccept = Boolean(reviewed && (!needsManage || manage) && !uncertain && !busy);
   return (
     <>
+      <ArEvidence proposal={draft.reviewed} />
       <Consequences draft={draft} />
       {needsManage && (
         <SkCheckbox checked={manage} onChange={setManage} disabled={busy}>

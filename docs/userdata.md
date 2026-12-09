@@ -339,6 +339,12 @@ a `proposalBase` conflict, and the client starts a new proposal ID. AR proposals
 before acceptance. A proposal stored before operations existed (whole features instead of operations) reads
 as rejected.
 
+`GET /api/homes/:homeId/layout/proposals` lists the latest version of each proposal made against the current
+saved revision (`LayoutProposalList`: id, version, status, source and the number of operations).
+`?source=ar&status=pending` gives the AR proposals waiting for review, which the layout editor offers.
+Opening the viewer at `/?layout-proposal=<id>` opens the layout workbench in review on that stored proposal.
+A proposal already reviewed, or made for an earlier revision, is refused with the reason.
+
 ### Layout operations
 
 `@my-home/shared/layout` (`packages/shared/src/model/layout-operations.ts`, `layout-resolve.ts`, `layout-invariants.ts`) describes a

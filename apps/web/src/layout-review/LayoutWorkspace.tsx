@@ -1,4 +1,5 @@
 import type { HomeModel } from '@my-home/shared';
+import { SkButton } from '../hud/SkButton';
 import { useState } from 'react';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSegmented } from '../hud/SkSegmented';
@@ -127,6 +128,16 @@ function LayoutSidebar({
           onSelect={setSelected}
           onApply={draft.apply}
         />
+        {draft.waiting.map(({ id, changes }) => (
+          <SkButton
+            key={id}
+            size="compact"
+            disabled={draft.busy}
+            onClick={() => draft.openProposal(id)}
+          >
+            Review AR proposal ({changes} {changes === 1 ? 'change' : 'changes'})
+          </SkButton>
+        ))}
         <label className="layout-scan-file">
           Load AR proposal
           <input

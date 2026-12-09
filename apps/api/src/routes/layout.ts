@@ -4,6 +4,8 @@ import {
   LayoutDecision,
   LayoutEditInput,
   LayoutProposal,
+  LayoutProposalList,
+  LayoutProposalListQuery,
   LayoutProposalParams,
   LayoutProposalQuery,
 } from '@my-home/shared/layout';
@@ -64,6 +66,21 @@ export const layoutRoutes =
         const git = await gitHome(request.params.homeId);
         if (!git) throw refused('unfit', 'This home has no layout in git to return to');
         return store.returnToGit(request.params.homeId, git);
+      },
+    );
+
+    app.get(
+      '/homes/:homeId/layout/proposals',
+      {
+        schema: {
+          params: UseHomeParams,
+          querystring: LayoutProposalListQuery,
+          response: { 200: LayoutProposalList, ...failures },
+        },
+      },
+      async (request) => {
+        owner(request);
+        return { items: await store.list(request.params.homeId, request.query) };
       },
     );
 

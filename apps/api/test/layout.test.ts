@@ -1,5 +1,10 @@
 import { ApiError, HomeId, HomeModel, ListPlacementsResponse, Placement } from '@my-home/shared';
-import { LayoutBaseline, LayoutProposal, type LayoutEditInput } from '@my-home/shared/layout';
+import {
+  LayoutBaseline,
+  LayoutProposal,
+  LayoutProposalList,
+  type LayoutEditInput,
+} from '@my-home/shared/layout';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { homeStore } from '../src/db/homes';
@@ -242,6 +247,38 @@ it('reads a proposal stored before operations as rejected', async () => {
     operations: [],
   });
   expect((await take('legacy', 1)).statusCode).toBe(409);
+  const listed = LayoutProposalList.parse((await request('GET', `${url}/proposals`)).json());
+  expect(listed.items).toEqual([
+    expect.objectContaining({ id: 'legacy', status: 'rejected', changes: 0 }),
+  ]);
+  const waiting = await request('GET', `${url}/proposals?status=pending`);
+  expect(LayoutProposalList.parse(waiting.json()).items).toEqual([]);
+});
+
+it('lists the latest version of each pending AR proposal for the saved layout', async () => {
+  const saved = await seedBaseline();
+  const ar: LayoutEditInput = {
+    ...inputFor(saved.revision),
+    source: { kind: 'ar', alignment: 'verified', evidence: ['2 walks, 3 usable passes'] },
+  };
+  expect((await request('PUT', proposalUrl('ar-souterrain-1'), ar)).statusCode).toBe(200);
+  const next = {
+    ...ar,
+    version: 1,
+    operations: [{ kind: 'setOpening' as const, openingId: door.id, offset: shifted(0.06) }],
+  };
+  expect((await request('PUT', proposalUrl('ar-souterrain-1'), next)).statusCode).toBe(200);
+  expect((await request('PUT', proposalUrl('by-hand'), inputFor(saved.revision))).statusCode).toBe(
+    200,
+  );
+  const listed = LayoutProposalList.parse(
+    (await request('GET', `${url}/proposals?source=ar&status=pending`)).json(),
+  );
+  expect(listed.items).toEqual([
+    expect.objectContaining({ id: 'ar-souterrain-1', version: 2, changes: 1, status: 'pending' }),
+  ]);
+  const all = LayoutProposalList.parse((await request('GET', `${url}/proposals`)).json());
+  expect(all.items.map(({ id }) => id).sort()).toEqual(['ar-souterrain-1', 'by-hand']);
 });
 
 it('returns a managed home to its layout in git and rejects the proposals still waiting', async () => {
