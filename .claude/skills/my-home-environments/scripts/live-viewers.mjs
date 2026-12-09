@@ -16,6 +16,8 @@ const SHOWS_WITHIN_MS = 500;
 const GONE_WITHIN_MS = 6000;
 const STOPPED_WITHIN_MS = 1500;
 const NEAR = 0.05;
+const WALKED_M = 0.25;
+const LIVE_WRITE = /\/live\/leases/;
 
 const readRoster = () =>
   [...document.querySelectorAll('[data-testid=live-roster] li')].map((li) => {
@@ -270,23 +272,46 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     const logs = { B: await streamLog(watcher), C: await streamLog(late) };
     const profileC = await cpuProfile(late);
     const cutAt = performance.timeOrigin + performance.now();
+    const startedAt = await figure(walker);
     a.state.dropping = true;
     const box = await walker.locator('.joystick').boundingBox();
     await walker.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await walker.mouse.down();
     await walker.mouse.move(box.x + box.width / 2 - 20, box.y + box.height / 2 - 30);
     await walker.locator('.walk-share-notice').waitFor({ timeout: TIMEOUT.REACTS });
+    const walked = await until(
+      walker,
+      'A to walk away from where its writes were cut',
+      figureCondition(
+        (now, [x, z, far]) => Math.hypot(now.x - x, now.z - z) > far,
+        [startedAt.x, startedAt.z, WALKED_M],
+      ),
+      undefined,
+      { timeout: TIMEOUT.REACTS, polling: 100 },
+    ).then(
+      () => true,
+      () => false,
+    );
     await letGo(walker, box);
     await figureStill(walker);
     a.state.dropping = false;
     const restored = performance.now();
-    const seenBy = async (page) => {
-      const at = await figure(walker);
-      return until(
+    const firstWrite = walker
+      .waitForRequest(
+        (request) => request.method() !== 'GET' && LIVE_WRITE.test(new URL(request.url()).pathname),
+        { timeout: TIMEOUT.REACTS },
+      )
+      .then(
+        () => Math.round(performance.now() - restored),
+        () => null,
+      );
+    const at = await figure(walker);
+    const seenBy = (page, count) =>
+      until(
         page,
-        'the pose after the cut',
+        `A where it stopped, among ${count} marker(s)`,
         rosterIs(
-          `(list) => list.some((e) => Math.abs(e.to.x - ${at.x}) <= ${NEAR} && Math.abs(e.to.z - ${at.z}) <= ${NEAR})`,
+          `(list) => list.length === ${count} && list.filter((e) => Math.abs(e.to.x - ${at.x}) <= ${NEAR} && Math.abs(e.to.z - ${at.z}) <= ${NEAR}).length === 1`,
         ),
         undefined,
         { timeout: TIMEOUT.REACTS, polling: 100 },
@@ -294,14 +319,11 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
         () => Math.round(performance.now() - restored),
         () => null,
       );
-    };
-    const [byB, byC] = await Promise.all([seenBy(watcher), seenBy(late)]);
-    const firstWrite = a.state.writes.find((w) => w.at >= restored && !w.cut);
-    const sent = firstWrite ? Math.round(firstWrite.at - restored) : null;
+    const [byB, byC, sent] = await Promise.all([seenBy(watcher, 1), seenBy(late, 2), firstWrite]);
     check(
       `after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms`,
-      sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
-      `A's first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
+      walked && sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
+      `A ${walked ? 'walked' : 'did not walk'} ${WALKED_M} m during the cut; its first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
     );
     const hotC = await profileC((url) =>
       watcher.evaluate((u) => fetch(u).then((r) => r.text()), url),
@@ -330,7 +352,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     }
     check(
       'and every other viewer catches up, showing A once',
-      byC !== null && (await roster(late)).length === 2,
+      byC !== null,
       `C after ${byC ?? 'never'} ms`,
     );
 
