@@ -272,7 +272,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     const restored = performance.now();
     const seenBy = async (page) => {
       const at = await figure(walker);
-      await until(
+      return until(
         page,
         'the pose after the cut',
         rosterIs(
