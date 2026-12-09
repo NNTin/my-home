@@ -3,6 +3,7 @@ import type { LocateResult } from '../locate-report';
 import type { Candidate } from './match';
 import { DEPTH_BETWEEN_HZ, type Recorder } from './recorder';
 import { recordingName, type RecordingHeader } from './recording';
+import { planeWatch } from './xr-planes';
 
 const RECORDED_CANDIDATES = 20;
 
@@ -33,7 +34,17 @@ export function cameraRecording(
   if (!recorder) return null;
   const binding = new XRWebGLBinding(session, gl);
   let reader: ((image: WebGLTexture) => ImageData) | null = null;
-  return (view: XRView) => {
+  let frame: XRFrame | null = null;
+  let space: XRReferenceSpace | null = null;
+  const planes = planeWatch<XRPlane>(
+    (line) => recorder.line(line),
+    (plane) =>
+      (frame && space ? frame.getPose(plane.planeSpace, space) : null)?.transform.matrix ?? null,
+  );
+  return (view: XRView, seen: XRFrame, within: XRReferenceSpace) => {
+    frame = seen;
+    space = within;
+    if (seen.detectedPlanes) planes(seen.detectedPlanes, performance.now());
     const camera = view.camera;
     if (!recorder.cameraDue() || !camera) return;
     if (!reader) {

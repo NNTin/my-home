@@ -586,7 +586,9 @@ git or onto GitHub.
   (`locate/recorder.ts`), and logs every frame's pose, every depth read with its raw buffer, the
   floor, each attempt and check with its 20 best candidates, resets, taps and prompts, when the
   video starts (`video-start`, to match its clock to the log), and the cube's grabs, carries with
-  the hand's target, releases and resets (`cube`). A depth read
+  the hand's target, releases and resets (`cube`). It also logs the wall planes the phone detects
+  itself (`plane`, `plane-gone`): each vertical plane's origin, normal and outline in the session's
+  frame, when it appears and when it changes, at most twice a second for one plane. A depth read
   that was due while walking but came back empty is logged with its reason (`depth-missing`), and the
   walk report gives the depth frame count, the longest gap and those reasons. It stops at
   5 minutes or 120 MB. After End AR the step offers **Download recording** for the file
@@ -716,6 +718,21 @@ furniture left out.
   change is at least 2 cm and twice the passes' control reading.
 
 The report lists every pass, every feature it measured, the operations, and what was held back and why.
+
+### The phone's wall planes
+
+The layout evidence above reads walls from single depth frames, and on the S23 that is too coarse:
+one frame puts a wall 6 to 17 cm thick, and the wall moves by 3 to 17 cm between two frames a
+quarter of a second apart. The phone also fits wall planes of its own over many frames, and Locate
+sessions are granted them. `pnpm locate:replay --planes /tmp/my-home-locate-….zip …` reads them
+from recordings as a measurement, before anything is built on them:
+
+- per plane, when it was seen, how often it changed, its size, how far it moved along its normal
+  over its updates (position spread), the wall face it lies on and its offset from that face. The
+  face is the one turned towards the camera; the offset depends on the live alignment;
+- per pair of planes that face each other across one room, the distance between them against the
+  model's. That distance is measured in the phone's own frame and needs the alignment only to
+  name the walls.
 
 ### The cube of a recording
 
