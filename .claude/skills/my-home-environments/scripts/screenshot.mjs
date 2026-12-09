@@ -9,6 +9,7 @@ import { launch, playwright, playwrightVersion } from './browser.mjs';
 
 const SETTLE_MS = 1000;
 const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
+const JITTER_MS = Number(process.env.SCREENSHOT_JITTER_MS ?? 0);
 
 const token = process.env.SITE_TOKEN ?? '';
 
@@ -128,9 +129,9 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       if (new URL(request.url()).host !== host) return route.continue();
       if (answeredInfrastructure(route, host)) return;
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
-      return route.continue({
-        headers: { ...request.headers(), authorization: `Bearer ${token}` },
-      });
+      const headers = { ...request.headers(), authorization: `Bearer ${token}` };
+      if (!JITTER_MS) return route.continue({ headers });
+      return void setTimeout(() => void route.continue({ headers }), Math.random() * JITTER_MS);
     });
     const page = await context.newPage();
     const inputs = JSON.parse(actions);

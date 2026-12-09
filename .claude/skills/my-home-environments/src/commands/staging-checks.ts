@@ -25,6 +25,8 @@ import {
 import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
 import { type Connect, connector } from './context';
+
+const SECOND_SHOT_JITTER_MS = '1500';
 import { SCRIPTS } from './screenshot';
 
 const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app> <commit> [--out DIR] [--shard I/N]
@@ -262,7 +264,7 @@ async function visualDiffTwice(
       const code = await run.spawnToFile(
         script,
         [where, 'shoot', '--out', path.join(out, shoot), ...shardArgs],
-        env,
+        shoot === 'second' ? { ...env, SCREENSHOT_JITTER_MS: SECOND_SHOT_JITTER_MS } : env,
         part,
       );
       await appendFile(log, prefixTimes(await readText(part), shoot));
