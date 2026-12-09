@@ -1,0 +1,87 @@
+import { addSiteScript, explainLoads } from './browser.mjs';
+import { answeredInfrastructure } from './infrastructure.mjs';
+import { loadingScreenGone, SCENE } from './scene.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+import { settled, WALK_HUD } from './waits.mjs';
+
+const SESSION_KEY = 'my-home.walk.session';
+const LIVE_PATH = /^\/api\/homes\/[^/]+\/live\//;
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const DESKTOP = { viewport: { width: 1280, height: 720 } };
+
+export async function viewerContext(browser, { host, token, phone = false, session, writes }) {
+  const context = await browser.newContext(phone ? PHONE : DESKTOP);
+  context.on('console', (message) => {
+    if (message.type() === 'warning' && /webgl|context/i.test(message.text()))
+      console.log(`      (warning on a ${phone ? 'phone' : 'desktop'} page: ${message.text()})`);
+  });
+  const state = { dropping: false };
+  await context.route('**/*', (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.host !== host) return route.continue();
+    if (answeredInfrastructure(route, host, { live: true })) return;
+    const live = LIVE_PATH.test(url.pathname);
+    if (live && state.dropping && request.method() !== 'GET') return route.abort('aborted');
+    if (!['GET', 'HEAD'].includes(request.method()) && !live) {
+      writes.push(`${request.method()} ${url.pathname}`);
+      return route.abort('aborted');
+    }
+    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
+  });
+  if (session)
+    await addSiteScript(
+      context,
+      ([key, value]) => {
+        if (window.sessionStorage.getItem(key) === null)
+          window.sessionStorage.setItem(key, JSON.stringify({ ...value, savedAt: Date.now() }));
+      },
+      [SESSION_KEY, session],
+    );
+  return { context, state };
+}
+
+export async function open(context, base, homeId, walking) {
+  const page = explainLoads(await context.newPage());
+  const query = new URLSearchParams({ hints: 'off', quality: 'fast', home: homeId });
+  if (walking) query.set('walk', 'first');
+  await page.goto(new URL(`/?${query}`, base).href, {
+    waitUntil: 'networkidle',
+    timeout: TIMEOUT.PAGE,
+  });
+  await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS }).catch(async (error) => {
+    const seen = await page.evaluate(
+      (scene) => ({
+        states: Object.fromEntries(
+          [...document.documentElement.attributes]
+            .filter(({ name }) => name.startsWith('data-app-'))
+            .map(({ name, value }) => [name, value]),
+        ),
+        scenes: [...document.querySelectorAll(scene)].map((c) => {
+          const r = c.getBoundingClientRect();
+          return `${Math.round(r.width)}x${Math.round(r.height)}`;
+        }),
+        effects: document.querySelectorAll('.sakuga-fx').length,
+        boot: document.querySelector('#boot') !== null,
+      }),
+      SCENE,
+    );
+    console.log(`      (no 3D view on ${page.url()}: ${JSON.stringify(seen)})`);
+    throw error;
+  });
+  if (walking) await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
+  await loadingScreenGone(page, TIMEOUT.SETTLE);
+  await settled(page, { tier: 'fast' });
+  return page;
+}
+
+export async function enterWalk(page, base, homeId) {
+  await page.goto(new URL(`/?walk=first&hints=off&quality=fast&home=${homeId}`, base).href, {
+    waitUntil: 'networkidle',
+    timeout: TIMEOUT.PAGE,
+  });
+  await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
+}
+
+export const reloadViewer = (page) =>
+  page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });

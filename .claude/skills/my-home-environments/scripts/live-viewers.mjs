@@ -1,19 +1,14 @@
 import { atDoor, crossed, doorRoutes } from './brightness.mjs';
-import { addSiteScript, explainLoads, launch } from './browser.mjs';
-import { answeredInfrastructure } from './infrastructure.mjs';
-import { loadingScreenGone, SCENE } from './scene.mjs';
+import { enterWalk, open, reloadViewer, viewerContext } from './live-pages.mjs';
+import { launch } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { figure, figureCondition, figureStill, settled, until, WALK_HUD } from './waits.mjs';
+import { figure, figureCondition, figureStill, until } from './waits.mjs';
 
-const SESSION_KEY = 'my-home.walk.session';
 const SHOWS_WITHIN_MS = 500;
 const GONE_WITHIN_MS = 6000;
 const STOPPED_WITHIN_MS = 1500;
 const NEAR = 0.05;
 const STEER_STEPS = 60;
-const LIVE_PATH = /^\/api\/homes\/[^/]+\/live\//;
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const DESKTOP = { viewport: { width: 1280, height: 720 } };
 
 const readRoster = () =>
   [...document.querySelectorAll('[data-testid=live-roster] li')].map((li) => {
@@ -54,49 +49,6 @@ const record = (page) =>
   })()`);
 
 const track = (page) => page.evaluate(() => globalThis.__liveTrack ?? []);
-
-async function viewerContext(browser, { host, token, phone = false, session, writes }) {
-  const context = await browser.newContext(phone ? PHONE : DESKTOP);
-  const state = { dropping: false };
-  await context.route('**/*', (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (url.host !== host) return route.continue();
-    if (answeredInfrastructure(route, host, { live: true })) return;
-    const live = LIVE_PATH.test(url.pathname);
-    if (live && state.dropping && request.method() !== 'GET') return route.abort('aborted');
-    if (!['GET', 'HEAD'].includes(request.method()) && !live) {
-      writes.push(`${request.method()} ${url.pathname}`);
-      return route.abort('aborted');
-    }
-    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
-  });
-  if (session)
-    await addSiteScript(
-      context,
-      ([key, value]) => {
-        if (window.sessionStorage.getItem(key) === null)
-          window.sessionStorage.setItem(key, JSON.stringify({ ...value, savedAt: Date.now() }));
-      },
-      [SESSION_KEY, session],
-    );
-  return { context, state };
-}
-
-async function open(context, base, homeId, walking) {
-  const page = explainLoads(await context.newPage());
-  const query = new URLSearchParams({ hints: 'off', quality: 'fast', home: homeId });
-  if (walking) query.set('walk', 'first');
-  await page.goto(new URL(`/?${query}`, base).href, {
-    waitUntil: 'networkidle',
-    timeout: TIMEOUT.PAGE,
-  });
-  await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
-  if (walking) await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
-  await loadingScreenGone(page, TIMEOUT.SETTLE);
-  await settled(page, { tier: 'fast' });
-  return page;
-}
 
 const share = (page) => page.getByRole('button', { name: 'Share position' }).click();
 
@@ -326,11 +278,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await walkAndWatch(check, { walker, watcher, route });
     await stairAndWatch(check, { walker, watcher });
 
-    await watcher.goto(new URL(`/?walk=first&hints=off&quality=fast&home=${homeId}`, base).href, {
-      waitUntil: 'networkidle',
-      timeout: TIMEOUT.PAGE,
-    });
-    await watcher.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
+    await enterWalk(watcher, base, homeId);
     await share(watcher);
     await markers(walker, 1, performance.now());
     const [seenByA] = await roster(walker);
@@ -382,7 +330,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
       `${back.ms} ms`,
     );
 
-    await late.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+    await reloadViewer(late);
     await markers(late, 2, performance.now());
     check('a viewer that reconnects sees each marker once', (await roster(late)).length === 2);
 
