@@ -51,7 +51,7 @@ interface Seen {
   joints: Point3[] | null;
 }
 
-type ArView = Awaited<ReturnType<typeof startArView>>;
+type ArView = ReturnType<typeof startArView>;
 
 const UNSEEN: Seen = { hand: null, ray: null, joints: null };
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -105,7 +105,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   const inference: number[] = [];
   let hands: Hands | null = null;
   let handsState = camera ? 'loading' : 'no camera access';
-  let viewState = 'loading the home';
+  let viewState = start.levelId ? 'loading the home' : 'off (the start is outdoors)';
   let ar: ArView | null = null;
   const life = createScope();
   let frames = 0;
@@ -130,21 +130,17 @@ export function startCubeScene(options: CubeSceneOptions) {
       handsState = `the hand model: ${message(error)}`;
     }
   };
-  const loadView = async () => {
+  const openView = (): ArView | null => {
     try {
-      const view = await startArView(gl, options.canvas, arHome(home, placements, overrides));
-      if (life.ended) {
-        view.dispose();
-        return;
-      }
-      ar = view;
-      viewState = 'on';
+      return startArView(gl, options.canvas, arHome(home, placements, overrides));
     } catch (error) {
       viewState = `simple shapes (${message(error)})`;
+      return null;
     }
   };
   if (camera) void loadHands();
-  if (start.levelId) void loadView();
+  const opened = start.levelId ? openView() : null;
+  ar = opened;
 
   const blind = (): Look => {
     seen = UNSEEN;
@@ -217,6 +213,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       });
       if (drawn && !plan) warmed++;
       if (!drawn || !plan) return false;
+      viewState = 'on';
       shown.walk++;
       shown.size = `${layer.framebufferWidth} × ${layer.framebufferHeight}`;
       return true;
@@ -258,25 +255,30 @@ export function startCubeScene(options: CubeSceneOptions) {
           : `Hands: ${handsState === 'loading' ? 'loading the hand model…' : handsState}`;
       return `${note}${view}`;
     },
-    frame(xrView: XRView, time: number, now: number, plan: PlanTransform | null, floorY: number) {
-      frames++;
-      const look = analyse(xrView, time);
-      const { width, height } = xrView.camera ?? { width: 1, height: 1 };
-      const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
-      carryFrame(carry, tracker, look, { pixels, ray: seen.ray }, { plan, floorY, now });
-      if (context) drawSkeleton(context, walked ? null : seen.hand, tracker.closed);
+    begin() {
+      opened?.settle();
     },
-    paint(
+    draw(
       layer: XRWebGLLayer,
       xrView: XRView,
+      time: number,
       plan: PlanTransform | null,
       floorY: number,
       lines: readonly number[],
     ) {
+      frames++;
+      const look = analyse(xrView, time);
+      const { width, height } = xrView.camera ?? { width: 1, height: 1 };
+      const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
+      const at = { plan, floorY, now: performance.now() };
+      carryFrame(carry, tracker, look, { pixels, ray: seen.ray }, at);
+      if (context) drawSkeleton(context, walked ? null : seen.hand, tracker.closed);
       walked = walk(layer, xrView, plan, floorY);
-      if (walked) return;
-      if (plan) shown.simple++;
-      paintSimple(layer, xrView, plan, floorY, lines);
+      if (!walked) {
+        if (plan) shown.simple++;
+        paintSimple(layer, xrView, plan, floorY, lines);
+      }
+      opened?.settle();
     },
     finish(): CubeReport {
       life.end();

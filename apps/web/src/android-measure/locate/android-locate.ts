@@ -384,8 +384,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       const plan = overlayPlan();
       const lines = plan && floorX !== null ? mapLines(map, plan, floorX + plan.ty) : [];
       const placed = current && floorX !== null ? (walking?.shown(current) ?? null) : null;
-      shown.frame(view, lastTime ?? 0, performance.now(), placed, floorX ?? 0);
-      shown.paint(layer, view, placed, floorX ?? 0, lines);
+      shown.draw(layer, view, lastTime ?? 0, placed, floorX ?? 0, lines);
     };
 
     const renderFrame = (view: XRView) => {
@@ -472,6 +471,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         plan: current ? { ...current } : null,
       });
 
+      shown.begin();
       recordCamera?.(view, frame, space);
 
       if (phase === 'floor' || (walking && !fixed))
