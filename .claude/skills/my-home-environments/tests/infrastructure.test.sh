@@ -71,13 +71,30 @@ check('a write of the app is left to the caller, untouched: the read-only guard 
   }
 });
 
+check('a viewer of the feed gets an empty one, so a concurrent check never draws into the picture', () => {
+  const stream = route(`https://${host}/api/homes/home/live/stream`, 'GET');
+  assert.equal(answeredInfrastructure(stream, host), true);
+  const [[how, answer]] = stream.done;
+  assert.equal(how, 'fulfill');
+  assert.equal(answer.contentType, 'text/event-stream');
+  assert.match(answer.body, /^retry: 86400000\ndata: \{"type":"snapshot","entities":\[\]\}\n\n$/);
+});
+
+check('the check of the feed itself watches the real one, and the feed\'s writes are left to the caller', () => {
+  const stream = route(`https://${host}/api/homes/home/live/stream`, 'GET');
+  assert.equal(answeredInfrastructure(stream, host, { live: true }), false);
+  const write = route(`https://${host}/api/homes/home/live/leases`, 'POST');
+  assert.equal(answeredInfrastructure(write, host), false);
+  assert.deepEqual([...stream.done, ...write.done], []);
+});
+
 console.log(`${passed} passed, 0 failed`);
 JS
 
 fail=0
 for script in "$scripts"/*.mjs; do
   guards=$(grep -c "host !== host) return route.continue();" "$script" || true)
-  filters=$(grep -c "if (answeredInfrastructure(route, host)) return;" "$script" || true)
+  filters=$(grep -cE "if \(answeredInfrastructure\(route, host(, \{ live: true \})?\)\) return;" "$script" || true)
   if [[ $guards -ne $filters ]]; then
     echo "FAIL  ${script##*/}: $guards request guards, $filters with the infrastructure filter"
     fail=1

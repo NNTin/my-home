@@ -95,6 +95,39 @@ the feed:
    send a keepalive every second while nothing moves, and delete the lease when it stops. A lost connection is
    the expiry's business.
 
+## Sharing from Walk
+
+**Share position** (walk bar, [walking.md](walking.md#share-position)) loads the publisher
+(`live/live-share.ts`, a lazy chunk) and takes a lease for one `person` with the source `walk`. It reads the
+figure's floor pose every 100 ms and writes it when it changed, and a keepalive once a second when it did not.
+Stopping, or leaving Walk, deletes the lease at once. A write that fails makes the bar say "Sharing is not
+available right now" and the next one sends the current pose; a lease that expired is taken again. The
+publisher knows nothing of walking: it takes a source and a function that reads the pose, so the Android
+tracking source uses it unchanged.
+
+## What a viewer sees
+
+The viewer follows the stream of the home it shows (`live-feed/feed.ts`, in the main chunk; `EventSource` reconnects
+by itself). On a lost stream it clears every marker and builds them again from the next snapshot; a stream the
+browser gave up on is opened again after 5 s, then 10, up to a minute. The entities a page publishes itself are
+never drawn on that page.
+
+Once there is a remote entity, the layer (`live/live-layer.tsx`, a lazy chunk) draws one marker per entity in the
+3D scene, the same in Orbit and Walk:
+
+- a body per category (`person`: a capsule like the walk figure; any other category: a short cylinder, the
+  fallback), a ring on the floor and, only when the pose has a `yaw`, a cone that shows the heading;
+- a colour from the entity id, never from an account;
+- hidden on a level the observer cut away or hid; walls hide it like everything else;
+- between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
+  the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
+
+The walk map shows each remote entity on its level as a dot in its colour, with its heading when it has one.
+For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each.
+
+The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
+`my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.
+
 ## One api replica
 
 The feed lives in one api process. The chart runs one api replica; more replicas would need shared state and a

@@ -116,13 +116,17 @@ export async function request<T>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   url: string,
   schema: Schema<T> | undefined,
-  { body, signal }: { body?: unknown; signal?: AbortSignal } = {},
+  {
+    body,
+    signal,
+    headers = {},
+  }: { body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {},
 ): Promise<T> {
   if (session.signedOut) throw signedOutError(method, url);
-  const init: RequestInit = { signal, redirect: 'manual' };
+  const init: RequestInit = { signal, redirect: 'manual', headers: { ...headers } };
   if (method !== 'GET') init.method = method;
   if (body !== undefined) {
-    init.headers = { 'content-type': 'application/json' };
+    init.headers = { ...headers, 'content-type': 'application/json' };
     init.body = JSON.stringify(body);
   }
   const res = await fetch(url, init);

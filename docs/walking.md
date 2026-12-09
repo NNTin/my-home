@@ -150,6 +150,14 @@ the home:
     press OK. Does the sheet show the photo? If the browser reloads the page instead, does it come back
     walking at the same spot, in Sensor mode (Android), with a message to take the photo again?
 
+## Share position
+
+**Share position** in the walk bar publishes the figure's floor position, heading and level to the live feed of
+the home ([live.md](live.md)), so other signed-in viewers see a marker move with it, in Orbit and in Walk. It is
+off when walk mode starts and is not remembered. Turning it off or leaving walk mode removes the marker at once;
+a closed tab or a lost connection removes it within 5 s. When the feed cannot be reached, walking goes on and the
+bar says "Sharing is not available right now". The owner's check on a phone is in the owner inbox.
+
 ## Minimap
 
 A small top-down map of the figure's level in the bottom right corner, above the camera button, in first

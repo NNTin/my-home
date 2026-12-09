@@ -3,7 +3,7 @@ import { mapPlaced, SkMap } from '../hud/SkMap';
 import { useHost } from '../hud/useElement';
 import type { Vec2 } from '../geom/types';
 import type { Figure } from './figure';
-import { facing } from './figure';
+import { MapLive, MapPhotos } from './MapMarks';
 import {
   fromMap,
   MAP_SIZE,
@@ -75,14 +75,6 @@ const path = (polygons: Vec2[][]) =>
     .filter((p) => p.length > 1)
     .map((p) => `M${p.map(([x, z]) => `${x.toFixed(2)} ${z.toFixed(2)}`).join('L')}Z`)
     .join('');
-
-function cone(figure: Figure, length: number): string {
-  const side = (turn: number) => {
-    const [dx, dz] = facing(figure.yaw + turn);
-    return `${(figure.x + dx * length).toFixed(2)} ${(figure.z + dz * length).toFixed(2)}`;
-  };
-  return `M${figure.x.toFixed(2)} ${figure.z.toFixed(2)}L${side(0.5)}L${side(-0.5)}Z`;
-}
 
 export function Minimap({
   figure,
@@ -219,12 +211,7 @@ export function Minimap({
               {r.name}
             </text>
           ))}
-        {shownPhotos.map((p) => (
-          <g key={p.id} className="map-photo" data-photo={p.id}>
-            <path d={cone({ x: p.x, z: p.z, y: 0, yaw: p.yaw ?? 0, pitch: 0 }, 0.9)} />
-            <circle cx={p.x} cy={p.z} r={0.15} />
-          </g>
-        ))}
+        <MapPhotos photos={shownPhotos} />
         {shownRequests.map((r) => (
           <circle
             key={r.id}
@@ -235,6 +222,7 @@ export function Minimap({
             r={(large ? 1.6 : 3) * metre}
           />
         ))}
+        <MapLive levelId={level.levelId} groundLevelId={groundLevelId} metre={metre} />
         {figure && (
           <g className="map-figure" data-x={figure.x.toFixed(2)} data-z={figure.z.toFixed(2)}>
             <path

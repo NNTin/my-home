@@ -113,5 +113,5 @@ export const SMOKES: Record<SmokeName, Smoke> = {
 };
 
 export function isBrowserSmoke(smoke: Smoke): boolean {
-  return !['mcp-app-host.mjs', 'live-smoke.mjs'].includes(smoke.program);
+  return smoke.program !== 'mcp-app-host.mjs';
 }

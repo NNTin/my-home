@@ -30,7 +30,8 @@ import { SkButton } from '../hud/SkButton';
 import { SkField } from '../hud/SkField';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
-import { SkSegmented } from '../hud/SkSegmented';
+import { pickedValue, SkSegmented } from '../hud/SkSegmented';
+import { WalkShare } from './WalkShare';
 
 const capture = () => import('../capture/capture');
 const CameraView = lazy(async () => ({ default: (await capture()).CameraView }));
@@ -323,6 +324,7 @@ export function WalkHud({
           >
             Walk <HudIcon name={optionsOpen ? 'chevron-up' : 'chevron-down'} />
           </SkButton>
+          <WalkShare homeId={homeId} figureRef={figureRef} tone={tone} />
         </div>
         <span className="walk-where" role="status" aria-label="Figure location">
           {where}
@@ -338,13 +340,7 @@ export function WalkHud({
               <div
                 className="walk-mode-pick"
                 onClick={(e) => {
-                  const picked = e.nativeEvent
-                    .composedPath()
-                    .find(
-                      (t): t is HTMLElement =>
-                        t instanceof HTMLElement && t.dataset.value !== undefined,
-                    )?.dataset.value;
-                  if (picked === compass.mode) chooseMode(picked);
+                  if (pickedValue(e.nativeEvent) === compass.mode) chooseMode(compass.mode);
                 }}
               >
                 <SkSegmented

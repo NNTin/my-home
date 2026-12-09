@@ -4,6 +4,7 @@ export interface AppStates {
   tier: 'fast' | 'beautiful';
   save: 'saved' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
   figure: 'moving' | 'still';
+  live: 'moving' | 'still';
   map: 'open' | 'closed';
   sheet: 'collapsed' | 'half' | 'full' | 'moving';
   session: 'signed-in' | 'signed-out';
@@ -29,6 +30,8 @@ export const LAZY_CHUNKS = [
   'colour-wheel',
   'panels',
   'LayoutWorkbench',
+  'live-layer',
+  'live-share',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

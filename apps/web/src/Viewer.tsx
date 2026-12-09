@@ -372,23 +372,18 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const [declination, setDeclination] = useState(() => magneticDeclinationOf(model.building));
   const saveDeclination = async (degrees: number, source: DeclinationSource) =>
     setDeclination(await saveHomeDeclination(homeSettingsApi, model.id, degrees, source));
-  const targetsFor = (figure: Figure) => {
+  const roomAt = (figure: Figure) => {
     const figurePlan = figure.levelId === undefined ? undefined : ctx.plans.get(figure.levelId);
-    const room = figurePlan && planRoomAt(figurePlan, [figure.x, figure.z]);
-    return calibrationTargets(model, figure.levelId, [figure.x, figure.z], room?.outline);
+    return figurePlan && planRoomAt(figurePlan, [figure.x, figure.z]);
   };
+  const targetsFor = (figure: Figure) =>
+    calibrationTargets(model, figure.levelId, [figure.x, figure.z], roomAt(figure)?.outline);
   const figureLevel = scene.levels.find((l) => l.id === walk.levelId);
   const describeFigure = (figure: Figure) => {
     const on = scene.levels.find((l) => l.id === figure.levelId);
-    const figurePlan = on && ctx.plans.get(on.id);
-    const room = figurePlan && planRoomAt(figurePlan, [figure.x, figure.z]);
-    return [room?.name, on?.name].filter(Boolean).join(' · ');
+    return [roomAt(figure)?.name, on?.name].filter(Boolean).join(' · ');
   };
-
-  const roomIdOf = (figure: Figure) => {
-    const figurePlan = figure.levelId === undefined ? undefined : ctx.plans.get(figure.levelId);
-    return figurePlan && planRoomAt(figurePlan, [figure.x, figure.z])?.id;
-  };
+  const roomIdOf = (figure: Figure) => roomAt(figure)?.id;
 
   const photo = photos.photos.find((p) => p.id === photoId);
   const viewedPhoto = !walking && viewingPhoto ? photo : undefined;
@@ -1394,6 +1389,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               )
             }
             onOrbit={leaveView}
+            liveHomeId={model.id}
             busy={(viewAsked && !walking) || (clockOpen && scrubbingClock)}
             walk={walkView && { figure: walk.figureRef, view: walkView }}
             photoMarkers={photoMarkers}

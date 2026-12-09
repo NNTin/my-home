@@ -17,6 +17,7 @@ that is not known has no attribute.
 | `data-app-save`    | `saved`, `pending`, `saving`, `offline`, `signed-out`, `rejected`, `conflict` | the placement sync (`placements/sync.ts`)                                                                                                                               |
 | `data-app-session` | `signed-in`, `signed-out`                                                     | the api client (`api/session.ts`), from the first answer: `signed-out` once a request was redirected to the sign-on                                                     |
 | `data-app-figure`  | `moving`, `still`                                                             | the walk (`walk/useWalk.ts`), while walk mode is on                                                                                                                     |
+| `data-app-live`    | `moving`, `still`                                                             | the live layer (`live/live-layer.tsx`), while a remote entity is shown: `moving` while a marker glides to a new pose                                                    |
 | `data-app-map`     | `open`, `closed`                                                              | the map (`walk/Minimap.tsx`), while one is shown                                                                                                                        |
 | `data-app-sheet`   | `collapsed`, `half`, `full`, `moving`                                         | the phone's sheet (`overlay/Sheet.tsx`)                                                                                                                                 |
 | `data-app-native`  | `absent`, `binding`, `bound`, `lost`                                          | the page's end of the Android app's channel (`native/port.ts`): `binding` once the app handed over a port, `bound` once it spoke, `lost` when a request went unanswered |
@@ -34,6 +35,9 @@ What each one means:
   `data-yaw`, `data-level` show that figure. The HUD shows the figure at most every 100 ms; a script that reads
   it right after a tap on the map reads the figure before it moved. `still` comes one frame after the HUD shows
   the last figure.
+- **`live` still:** no marker of another person is gliding, and the list `[data-testid=live-roster]` shows each
+  one where it is drawn (`data-x`, `data-y`, `data-z`, `data-yaw`, `data-level`, `data-shown`) and the last pose
+  received (`data-to`). With no remote entity the attribute is absent.
 - **`sheet` at a snap:** the Sakuga sheet springs its size to a new snap and holds an inline size while it does;
   the state is the snap once the spring let go and no finger drags it, and `moving` before.
 - **`map` closed:** a walk map that is not enlarged. With no map on the page the attribute is absent; the

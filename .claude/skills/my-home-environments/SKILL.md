@@ -91,7 +91,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/light-smoke.sh staging`: the light while walking through an inner door and out of the apartment
 - `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
-- `$S/live-smoke.sh staging`: the live pose feed streams each write through the proxy within 500 ms, then expires
+- `$S/live-smoke.sh staging`: the live pose feed through the proxy, then two walkers and a late viewer in three browsers
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -253,13 +253,16 @@ With `S=.claude/skills/my-home-environments/scripts`:
   teardown lets the picture go, and **the frame made no request**; a blocked request is a console error and
   fails it like any other. Read-only: it makes an access key of one hour named `mcp-app-smoke.sh` and revokes
   it, also when a step fails.
-- `live-smoke.sh <env>`: the live pose feed (`docs/live.md`) through the edge and the web's API proxy, without
-  a browser. It opens the event stream of the first home, takes a lease for one `synthetic` person, writes five
-  poses one after the other and needs each to reach the stream on its own within 500 ms of being sent (it prints
-  each delay). Then it stops writing: the entity must expire and the stream say so within 6 s of the last write.
-  The stream must never carry the lease, its secret or a user name, and the polling snapshot must agree. Nothing
-  stored changes: the feed is in the api's memory and the lease expires (viewers of that home see a synthetic
-  figure for about five seconds).
+- `live-smoke.sh <env>`: the live pose feed (`docs/live.md`) through the edge and the web's API proxy. Without
+  a browser first: it takes a lease for one `synthetic` person, writes five poses and needs each to reach the
+  event stream on its own within 500 ms (it prints each delay), then the entity must expire and the stream say
+  so within 6 s of the last write; the stream never carries the lease, its secret or a user name. Then three
+  browsers: A walks on a phone and shares its position, B watches in Orbit and sees A within 500 ms of a move,
+  pass a doorway, turn, snap on a Move on the map and follow the stair; B walks and shares too and each sees the
+  other once, never itself; a late joiner C sees both; stopping, sharing again, cut writes, a reloaded viewer
+  and a closed browser (gone within 6 s) leave no duplicate or lingering marker. Nothing stored changes. Every
+  other browser check gets an empty feed from `infrastructure.mjs`, so the test figures never draw into their
+  pictures.
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
   HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
   the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes
