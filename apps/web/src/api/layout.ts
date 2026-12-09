@@ -20,6 +20,8 @@ export const layoutApi = {
       `${layout(homeId)}/proposals?${new URLSearchParams(filter).toString()}`,
       LayoutProposalList,
     ),
+  returnToGit: (homeId: string, signal?: AbortSignal) =>
+    request('DELETE', layout(homeId), LayoutBaseline, { signal }),
   read: (homeId: string, id: string, signal?: AbortSignal) =>
     request('GET', proposal(homeId, id), LayoutProposal, { signal }),
   put: (homeId: string, id: string, body: LayoutEditInput, signal?: AbortSignal) =>

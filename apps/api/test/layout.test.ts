@@ -1,4 +1,4 @@
-import { ApiError, HomeId, ListPlacementsResponse, Placement } from '@my-home/shared';
+import { ApiError, HomeId, HomeModel, ListPlacementsResponse, Placement } from '@my-home/shared';
 import {
   LayoutBaseline,
   LayoutProposal,
@@ -33,7 +33,7 @@ let ctx: Awaited<ReturnType<typeof createTestApp>>;
 let request: ReturnType<typeof injector>;
 
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createTestApp({}, { gitHome: async (id) => (id === homeId ? model : undefined) });
   request = injector(ctx);
 });
 afterAll(async () => {
@@ -279,4 +279,39 @@ it('lists the latest version of each pending AR proposal for the saved layout', 
   ]);
   const all = LayoutProposalList.parse((await request('GET', `${url}/proposals`)).json());
   expect(all.items.map(({ id }) => id).sort()).toEqual(['ar-souterrain-1', 'by-hand']);
+});
+
+it('returns a managed home to its layout in git and rejects the proposals still waiting', async () => {
+  const saved = await seedBaseline();
+  expect((await request('PUT', proposalUrl('kept'), inputFor(saved.revision))).statusCode).toBe(
+    200,
+  );
+  expect((await take('kept', 1)).statusCode).toBe(200);
+  const managed = LayoutBaseline.parse((await request('GET', url)).json());
+  expect(managed.managed).toBe(true);
+  const waiting = {
+    ...inputFor(managed.revision),
+    operations: [{ kind: 'setOpening' as const, openingId: door.id, offset: shifted(0.1) }],
+  };
+  expect((await request('PUT', proposalUrl('waiting'), waiting)).statusCode).toBe(200);
+  expect((await request('DELETE', url, undefined, { 'x-my-home-actor': 'agent' })).statusCode).toBe(
+    403,
+  );
+
+  const back = await request('DELETE', url);
+  expect(back.statusCode).toBe(200);
+  const baseline = LayoutBaseline.parse(back.json());
+  expect(baseline.managed).toBe(false);
+  expect(baseline.model.openings.find(({ id }) => id === door.id)?.offset.value).toBe(
+    door.offset.value,
+  );
+  const home = HomeModel.parse((await request('GET', homeUrl)).json());
+  expect(home.openings.find(({ id }) => id === door.id)?.offset.value).toBe(door.offset.value);
+  expect(LayoutBaseline.parse((await request('GET', url)).json())).toEqual(baseline);
+  expect(LayoutProposal.parse((await request('GET', proposalUrl('waiting'))).json()).status).toBe(
+    'rejected',
+  );
+  expect(LayoutProposal.parse((await request('GET', proposalUrl('kept'))).json()).status).toBe(
+    'accepted',
+  );
 });

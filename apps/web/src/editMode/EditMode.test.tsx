@@ -255,6 +255,49 @@ describe('edit mode on a desktop', () => {
     expect(api.calls('PUT', /proposals/)).toHaveLength(1);
   });
 
+  it('returns an app-managed layout to the one in git after a confirmation', async () => {
+    const api = await open();
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    expect(screen.queryByRole('button', { name: 'Return to the git layout' })).toBeNull();
+    const first = mockHome.openings[0];
+    if (!first) throw new Error('Expected a test opening');
+    fireEvent.change(await screen.findByLabelText('Feature'), {
+      target: { value: `openings:${first.id}` },
+    });
+    fireEvent.input(screen.getByLabelText('Offset from wall start (m)'), {
+      target: { value: '1.7' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    const saveToApp = screen.getByRole('checkbox', {
+      name: 'Save layout revisions in the app for this home',
+    });
+    await vi.waitFor(() => expect(saveToApp).toBeEnabled());
+    fireEvent.click(saveToApp);
+    const accept = screen.getByRole('button', { name: 'Accept changes' });
+    await vi.waitFor(() => expect(accept).toBeEnabled());
+    fireEvent.click(accept);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+    const back = await screen.findByRole('button', { name: 'Return to the git layout' });
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    fireEvent.click(back);
+    expect(api.calls('DELETE', /\/layout$/)).toHaveLength(0);
+    fireEvent.click(back);
+    await vi.waitFor(() => expect(api.calls('DELETE', /\/layout$/)).toHaveLength(1));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit layout' }));
+    expect(await screen.findByRole('region', { name: 'Draft' })).toHaveTextContent(
+      String(first.offset.value),
+    );
+    expect(screen.queryByRole('button', { name: 'Return to the git layout' })).toBeNull();
+    confirm.mockRestore();
+  });
+
   it('drags a shared room boundary, a door and a window directly in the draft plan', async () => {
     const api = await open();
     const width = 580;

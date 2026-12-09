@@ -197,6 +197,25 @@ export function layoutStore(db: Db, retentionDays: number) {
         changes: Number(row.changes),
       }));
     },
+    returnToGit(homeId: HomeId, git: HomeModel) {
+      return atomically(db, async (tx) => {
+        await current(tx, homeId, true);
+        await tx.delete(layoutHeads).where(eq(layoutHeads.homeId, homeId));
+        await writeHomeProjection(tx, git, true);
+        await tx.execute(sql`
+          update ${layoutProposals}
+          set snapshot = jsonb_set(snapshot, '{status}', '"rejected"')
+          where home_id = ${homeId}
+            and (id, version) in (
+              select distinct on (id) id, version from ${layoutProposals}
+              where home_id = ${homeId}
+              order by id, version desc
+            )
+            and snapshot ->> 'status' = 'pending'
+            and snapshot -> 'operations' is not null`);
+        return current(tx, homeId, false);
+      });
+    },
     async read(homeId: HomeId, id: string, version?: number) {
       return storedProposal(
         found(await versionOf(db, homeId, id, version), 'Layout proposal', id).snapshot,

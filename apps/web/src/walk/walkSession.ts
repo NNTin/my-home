@@ -84,10 +84,6 @@ export function saveWalkSession(session: Omit<WalkSession, 'savedAt'> | undefine
     else {
       const savedAt = Date.now();
       storage()?.setItem(WALK_SESSION_KEY, JSON.stringify({ ...session, savedAt }));
-      storage()?.setItem(
-        LOCATE_START_KEY,
-        JSON.stringify({ homeId: session.homeId, figure: session.figure, savedAt }),
-      );
     }
   });
 }
@@ -97,7 +93,17 @@ export const LOCATE_START_KEY = 'my-home.locate.start';
 export interface LocateStart {
   homeId: string;
   figure: Figure;
+  place?: string;
   savedAt: number;
+}
+
+export function saveLocateStart(homeId: string, figure: Figure, place?: string): void {
+  storedIfPossible(() =>
+    storage()?.setItem(
+      LOCATE_START_KEY,
+      JSON.stringify({ homeId, figure, ...(place && { place }), savedAt: Date.now() }),
+    ),
+  );
 }
 
 export function loadLocateStart(now = Date.now()): LocateStart | undefined {
@@ -117,9 +123,20 @@ export function loadLocateStart(now = Date.now()): LocateStart | undefined {
     now - value.savedAt > WALK_SESSION_MAX_AGE_MS
   )
     return undefined;
-  return { homeId: value.homeId, figure: value.figure, savedAt: value.savedAt };
+  return {
+    homeId: value.homeId,
+    figure: value.figure,
+    ...(typeof value.place === 'string' && value.place && { place: value.place }),
+    savedAt: value.savedAt,
+  };
 }
 
 export function clearLocateStart(): void {
   storedIfPossible(() => storage()?.removeItem(LOCATE_START_KEY));
+}
+
+export function locateStartLabel(start: LocateStart | undefined, now = Date.now()): string {
+  if (!start) return 'Walk start: none. Walk the figure in the viewer first.';
+  const where = start.place ?? (start.figure.levelId ? 'inside' : 'outside');
+  return `Walk start: ${where}, ${Math.round((now - start.savedAt) / 60_000)} min old`;
 }

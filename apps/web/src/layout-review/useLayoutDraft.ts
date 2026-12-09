@@ -1,11 +1,12 @@
 import type { HomeModel, Placement, PlacementEdit } from '@my-home/shared';
 import type { LayoutBaseline, LayoutDecision, LayoutProposal } from '@my-home/shared/layout';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { fetchHome, placementsApi } from '../api';
+import { placementsApi } from '../api';
 import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
 import { requireArBaseline, useArProposals } from './useArProposals';
+import { backToGit, levelIn, refreshed, type Refreshed } from './gitLayout';
 import { useOperationDraft } from './useOperationDraft';
 import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
@@ -94,22 +95,18 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const changes = keyOf(operations, source);
   const reviewed = prepared?.key === changes ? prepared.proposal : undefined;
 
-  useEffect(() => {
-    return inScope(async (scope) => {
-      try {
-        const saved = await layoutApi.get(homeId, scope.signal);
-        if (!scope.ended) setBaseline(saved);
-      } catch (error) {
-        if (!scope.ended) setError(layoutMessage(error));
-      }
-    });
-  }, [homeId, setError]);
+  const loadBaseline = useEffectEvent(async (scope: Scope) => {
+    try {
+      const saved = await layoutApi.get(homeId, scope.signal);
+      if (!scope.ended) setBaseline(saved);
+    } catch (error) {
+      if (!scope.ended) setError(layoutMessage(error));
+    }
+  });
+  useEffect(() => inScope((scope) => loadBaseline(scope)), [homeId]);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
 
-  const selected =
-    baseline?.model.levels.find(({ id }) => id === floor)?.id ??
-    baseline?.model.levels[0]?.id ??
-    '';
+  const selected = levelIn(baseline, floor);
 
   const prepare = useEffectEvent(() => {
     if (!baseline || reviewed || (!dirty && !placementEdits.length)) return;
@@ -159,17 +156,21 @@ export function useLayoutDraft(props: WorkbenchProps) {
         reset();
         return;
       }
-      const [model, { items }, saved] = await Promise.all([
-        dirty ? fetchHome(homeId, scope.signal) : undefined,
-        placementsApi.list(homeId, scope.signal),
-        layoutApi.get(homeId, scope.signal),
-      ]);
-      if (scope.ended) return;
-      setBaseline(saved);
-      reset();
-      props.onAccept(model, items, decided.createdPlacements);
+      adopt(await refreshed(homeId, scope, dirty), scope, decided.createdPlacements);
     });
   }
+
+  function adopt(
+    { model, items, saved }: Refreshed,
+    scope: Scope,
+    created?: Record<string, string>,
+  ) {
+    if (scope.ended) return;
+    setBaseline(saved);
+    reset();
+    props.onAccept(model, items, created);
+  }
+  const returnToGit = () => run(async (scope) => adopt(await backToGit(homeId, scope), scope));
 
   function reject() {
     if (prepared) return decide({ action: 'reject', version: prepared.proposal.version });
@@ -215,6 +216,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
     previewDrag: draft.setGesture,
     commitDrag: draft.commit,
     decide,
+    returnToGit,
     reject,
     reload,
     importScan: ar.importScan,

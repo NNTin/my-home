@@ -11,6 +11,8 @@ import { evidencePoints, PassCollector } from './walk-evidence';
 import { depthOf, depthSampler } from './xr-scan';
 import { recordWalk } from './xr-walk-recording';
 
+const SUFFIX = { start: ' · from your start', position: ' · heading uncertain', tracking: '' };
+
 async function optionalPlacements(homeId: string, signal: AbortSignal) {
   try {
     return (await placementsApi.list(homeId, signal)).items;
@@ -193,7 +195,7 @@ export function startTrajectory(
       report.status = position?.status ?? (tracker.status === 'lost' ? 'lost' : 'pending');
       diagnostics?.frame(now, report.status, position, pose);
       if (position) {
-        report.firstMs ??= now - started;
+        if (position.status !== 'start') report.firstMs ??= now - started;
         if (position.room) rooms.add(position.room);
         report.rooms = rooms.size;
       }
@@ -211,7 +213,7 @@ export function startTrajectory(
       const room =
         position.room ??
         (position.lastRoom ? `Room uncertain · last in ${position.lastRoom}` : 'Room uncertain');
-      return position.status === 'tracking' ? room : `${room} · heading uncertain`;
+      return `${room}${SUFFIX[position.status]}`;
     },
   };
 }

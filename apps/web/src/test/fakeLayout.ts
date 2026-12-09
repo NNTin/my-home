@@ -36,31 +36,36 @@ export function fakeLayout(
     }
   }
 
+  function listed(url: string) {
+    const match = /^\/api\/homes\/([^/]+)\/layout\/proposals(?:\?(.*))?$/.exec(url);
+    if (!match?.[1]) return undefined;
+    const filter = new URLSearchParams(match[2] ?? '');
+    const homeId = decodeURIComponent(match[1]);
+    const wanted = (key: string, value: string) => !filter.get(key) || filter.get(key) === value;
+    return [...proposals.entries()]
+      .filter(([key]) => key.startsWith(`${homeId}/`))
+      .map(([, { proposal }]) => proposal)
+      .filter(({ status, source }) => wanted('status', status) && wanted('source', source.kind))
+      .map(({ id, version, baseRevision, status, source, operations }) => ({
+        ...{ id, version, baseRevision, status, source },
+        changes: operations.length,
+      }));
+  }
+
+  function returnToGit(homeId: HomeId) {
+    layouts.delete(homeId);
+    for (const [key, { proposal }] of proposals)
+      if (key.startsWith(`${homeId}/`) && proposal.status === 'pending')
+        proposal.status = 'rejected';
+    const git = modelOf(homeId);
+    return git ? json({ model: git, revision: 'seed', managed: false }) : json({}, 404);
+  }
+
   return {
     findModel,
     async request(url: string, method: string, body: unknown) {
-      const listed = /^\/api\/homes\/([^/]+)\/layout\/proposals(?:\?(.*))?$/.exec(url);
-      if (listed?.[1] && method === 'GET') {
-        const filter = new URLSearchParams(listed[2] ?? '');
-        const homeId = decodeURIComponent(listed[1]);
-        const items = [...proposals.entries()]
-          .filter(([key]) => key.startsWith(`${homeId}/`))
-          .map(([, { proposal }]) => proposal)
-          .filter(
-            ({ status, source }) =>
-              (!filter.get('status') || status === filter.get('status')) &&
-              (!filter.get('source') || source.kind === filter.get('source')),
-          )
-          .map(({ id, version, baseRevision, status, source, operations }) => ({
-            id,
-            version,
-            baseRevision,
-            status,
-            source,
-            changes: operations.length,
-          }));
-        return json({ items });
-      }
+      const waiting = method === 'GET' ? listed(url) : undefined;
+      if (waiting) return json({ items: waiting });
       const match = /^\/api\/homes\/([^/]+)\/layout(?:\/proposals\/([^/]+)(\/decision)?)?$/.exec(
         url,
       );
@@ -70,6 +75,7 @@ export function fakeLayout(
       if (!model) return json({ message: 'Home not found' }, 404);
       const baseline = layouts.get(homeId) ?? { model, revision: 'seed', managed: false };
       const id = match[2];
+      if (!id && method === 'DELETE') return returnToGit(homeId);
       if (!id) return json(baseline);
       const key = `${homeId}/${id}`;
       if (method === 'PUT') {

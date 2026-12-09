@@ -22,7 +22,8 @@ import type { CalibrationTarget } from './calibration';
 import { accuracyLabel } from './orientation';
 import { compassStatusText, storedCameraMode, useCompass, type CameraMode } from './useCompass';
 import { useFigure, type Walk } from './useWalk';
-import { saveWalkSession, type WalkSession } from './walkSession';
+import { useKeptWalk } from './useKeptWalk';
+import type { WalkSession } from './walkSession';
 import { yawTowards } from './world';
 import { HudIcon } from '../hud/HudIcon';
 import { SkButton } from '../hud/SkButton';
@@ -138,32 +139,16 @@ export function WalkHud({
   const [away, setAway] = useState(false);
   const [notice, setNotice] = useState(restored?.lostPhoto ?? false);
 
-  const kept = useRef<Pick<WalkSession, 'pending' | 'draft'>>({
-    ...(restored?.draft && { draft: restored.draft }),
+  const place = describe(figure);
+  const { keepPending, keepDraft } = useKeptWalk({
+    homeId,
+    view,
+    mode: compass.mode,
+    figure,
+    figureRef,
+    place,
+    draft: restored?.draft,
   });
-  const keep = useRef(() => {});
-  useEffect(() => {
-    keep.current = () =>
-      saveWalkSession({
-        homeId,
-        view,
-        figure: figureRef.current,
-        mode: compass.mode,
-        ...kept.current,
-      });
-    keep.current();
-  }, [homeId, view, compass.mode, figureRef]);
-  useEffect(
-    () =>
-      inScope((scope) => {
-        scope.listen(document, 'visibilitychange', () => {
-          if (document.visibilityState === 'hidden') keep.current();
-        });
-        scope.listen(window, 'pagehide', () => keep.current());
-        scope.onEnd(() => saveWalkSession(undefined));
-      }),
-    [],
-  );
   const cameraOpen = viewfinder || away;
   useEffect(() => {
     onCamera?.(cameraOpen);
@@ -176,8 +161,7 @@ export function WalkHud({
       if (document.visibilityState === 'hidden' || !document.hasFocus()) left = true;
     };
     const resume = () => {
-      delete kept.current.pending;
-      keep.current();
+      keepPending(undefined);
       setAway(false);
     };
     const back = () => {
@@ -190,7 +174,7 @@ export function WalkHud({
       scope.listen(window, 'focus', back);
       scope.listen(window, 'pointerdown', resume, true);
     });
-  }, [away]);
+  }, [away, keepPending]);
 
   const shutter = () => {
     tap.current = { figure: figureRef.current, sensors: compass.snapshot() };
@@ -206,28 +190,23 @@ export function WalkHud({
     tap.current = undefined;
     setViewfinder(false);
     setNotice(false);
-    delete kept.current.pending;
-    keep.current();
+    keepPending(undefined);
   };
   const [draft, setInitialDraft] = useState(restored?.draft);
   const setDraft = (draft: Draft | undefined) => {
     setInitialDraft(undefined);
-    if (draft && (draft.note !== '' || draft.tags.length > 0)) kept.current.draft = draft;
-    else delete kept.current.draft;
-    keep.current();
+    keepDraft(draft && (draft.note !== '' || draft.tags.length > 0) ? draft : undefined);
   };
 
   const leaving = () => {
     shutter();
-    kept.current.pending = { ...tap.current!, at: Date.now() };
-    keep.current();
+    keepPending({ ...tap.current!, at: Date.now() });
     setAway(true);
   };
   const picked = (photo: Blob | undefined, camera?: CameraHints) => {
     if (photo) took(photo, camera);
     tap.current = undefined;
-    delete kept.current.pending;
-    keep.current();
+    keepPending(undefined);
     setAway(false);
   };
   const [calibrating, setCalibrating] = useState(false);
@@ -265,7 +244,7 @@ export function WalkHud({
     }
   };
   const drag = useRef<{ id: number; x: number; y: number } | undefined>(undefined);
-  const where = describe(figure) || 'Outside';
+  const where = place || 'Outside';
 
   const lookLayer = useRef<HTMLDivElement>(null);
   useEffect(() => {

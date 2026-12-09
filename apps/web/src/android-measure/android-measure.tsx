@@ -34,7 +34,7 @@ import {
 import type { HandsOutcome } from './hands-report';
 import { keepLocates, keptLocates, takeLeftover, type DepthRequest } from './locate-kept';
 import { headline, type LocateOutcome } from './locate-report';
-import { loadLocateStart } from '../walk/walkSession';
+import { loadLocateStart, locateStartLabel } from '../walk/walkSession';
 import { prepareSurface } from './surface';
 import { LocateResults } from './LocateResults';
 import { walkEvidenceStore } from './locate/walk-evidence-store';
@@ -525,11 +525,7 @@ export default function AndroidMeasurePage() {
         a corner or doorway on the floor and tap I am here to check it. Sessions survive a reload.
         Raw depth asks ARCore for unsmoothed depth.
       </p>
-      <p role="status">
-        {locateStart
-          ? `Walk start: ready, ${Math.round((Date.now() - locateStart.savedAt) / 60_000)} min old${locateStart.figure.levelId ? ', inside' : ', outside'}`
-          : 'Walk start: none. Walk the figure in the viewer first.'}
-      </p>
+      <p role="status">{locateStartLabel(locateStart)}</p>
       <div className="actions">
         <SkButton disabled={!!busy} onClick={() => void startLocate('default')}>
           Start locating
