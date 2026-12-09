@@ -1014,6 +1014,11 @@ pose.
 
 AR starts from walk mode and, once located, is one view with two uses:
 
+Its first slice is built into the Locate step of the measure page
+([android.md](../android.md#locate-the-measurement), The home and the cube): the home drawn as
+simple shapes through the live alignment, and one cube that a pinch carries through the rooms,
+stopped by walls and placed pieces. It saves nothing; placing real furniture follows below.
+
 **Walk the home.** The model is drawn where the real home is: the souterrain's rooms, openings and
 furniture inside, the building, terrain, outdoor areas, fences and outbuildings outside. The user
 walks through it and sees each room and its furniture as they pass. The look is see-through or

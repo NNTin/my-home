@@ -68,7 +68,7 @@ stored without compression (their contents are compressed already), so standard 
 
 | Kind          | Content                                                                                                                                    |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `frame`       | index, the viewer pose (position and orientation), the view's projection, the phase, the video time                                        |
+| `frame`       | index, the viewer pose (position and orientation), the view's projection, the phase                                                        |
 | `depth`       | frame index, width, height, `rawValueToMeters`, `normDepthBufferFromNormView`, data (base64 of the raw buffer)                             |
 | `floor`       | the floor height and how it was found                                                                                                      |
 | `attempt`     | each first-fix attempt: points used, the 20 best candidates (offset, turn, share), the refined pose, both shares, the margin, the outcome  |
@@ -80,6 +80,8 @@ stored without compression (their contents are compressed already), so standard 
 | `walk-search` | completed walking search with capture and compute times, search scope, depth views, best fit and optional verification or alignment update |
 | `walk-mark`   | numbered phone-position marker, with the raw XR position, estimate and time from the last XR frame                                         |
 | `prompt`      | each change of the on-screen prompt                                                                                                        |
+| `video-start` | the moment the video recording starts: the video's time is the log's time minus this                                                       |
+| `cube`        | a grab, a carry (the cube's place and the hand's target, at most 10 a second), a release or a reset of the cube, in home coordinates       |
 
 **Sizes.** A depth image is 160 × 90 values of 2 bytes, about 29 kB; base64 and gzip leave about 20 kB. At 5
 to 10 reads a second that is 6 to 12 MB a minute; the video adds about 6 MB a minute. A 5-minute recording is

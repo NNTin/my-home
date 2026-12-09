@@ -33,7 +33,7 @@ import {
 } from './report';
 import type { HandsOutcome } from './hands-report';
 import { keepLocates, keptLocates, takeLeftover, type DepthRequest } from './locate-kept';
-import { headline, type LocateOutcome } from './locate-report';
+import { headline, LOCATE_HELP, type LocateOutcome } from './locate-report';
 import { loadLocateStart, locateStartLabel } from '../walk/walkSession';
 import { prepareSurface } from './surface';
 import { LocateResults } from './LocateResults';
@@ -518,13 +518,7 @@ export default function AndroidMeasurePage() {
       </div>
 
       <h2>8. Locate</h2>
-      <p>
-        Save a start on your floor in the viewer’s walk mode, then return here. Start Locate, point
-        at the floor, and walk with the camera facing ahead. For an outdoor start, place the figure
-        near your position facing the same way, then turn slowly when prompted. Once located, aim at
-        a corner or doorway on the floor and tap I am here to check it. Sessions survive a reload.
-        Raw depth asks ARCore for unsmoothed depth.
-      </p>
+      <p>{LOCATE_HELP}</p>
       <p role="status">{locateStartLabel(locateStart)}</p>
       <div className="actions">
         <SkButton disabled={!!busy} onClick={() => void startLocate('default')}>

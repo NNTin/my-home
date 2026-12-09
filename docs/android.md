@@ -492,7 +492,8 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     whole session. Searches then look only near it, within 1.6 m and 50°, from four views and 0.6 m
     walked or 120° turned. Two searches in a row that agree refine it into a tracked position
     (`tracking`), and each later agreeing pair corrects it, blended in. Every second search also
-    looks at the whole floor. The start is dropped, and the floor-wide search below takes over, when
+    looks at the whole floor; once the start has been refined four times and two such searches
+    found no better place, every fifth does. The start is dropped, and the floor-wide search below takes over, when
     three searches in a row find no plausible pose near it, or when a pose elsewhere scores 0.4
     more than the best one near it on two floor-wide searches in a row.
   - _Without a start, or after it is dropped, the first position_ needs a second, consistent search
@@ -519,6 +520,26 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     similar size (within 0.8 m each way), also turned by half a turn, screens those with a few rays
     and scores the best four in full. A room of the same shape is then always among the rivals, and
     the position is only published once the walk tells them apart.
+- **The home and the cube.** From the first published position on, also while it still comes from
+  the start, the session draws the start level around the owner (`locate/home-scene.ts`): the
+  rooms' floors, the walls cut at doors and windows with what stands above and below each
+  opening, and every placed piece as its footprint raised to its height. It is drawn in home
+  coordinates through the live alignment, see-through by default; **Home** switches to opaque
+  and to the wall lines the matcher sees.
+  - A cube of 0.3 m stands at the walk-mode start, beside a piece if the start lies inside one.
+  - The session also asks for `camera-access` and runs the hand landmarker of step 6 (GPU, every
+    second frame, loaded when Locate starts). A pinch on the cube grabs it; it follows the pinch
+    over the floor and stays where the hand opens. **Cube to start** puts it back.
+  - Walls and pieces stop it (`locate/cube-motion.ts`): a doorway lets it through, a window does
+    not, a piece above 0.3 m or lower than 5 cm does not count, and an outside wall is closed
+    even at its doors. A stopped cube slides along the obstacle; it moves in steps of 6 cm, so
+    a fast hand does not push it through a wall.
+  - While the cube is held, no correction of the position is applied; the last one found is
+    blended in when the hand opens. While such a correction waits, the view keeps the older
+    alignment, but Locate does not count as located and gathers no layout evidence.
+  - Without the camera permission the home and the cube are shown, and the status line says that
+    the hands are off. When the hands stop during a session (the analysis fails, or no camera
+    image arrives), a held cube is put down, so Locate's corrections are not held back for good.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
   match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall
@@ -563,7 +584,9 @@ git or onto GitHub.
 - **Record this session** (off by default) also asks for `camera-access`, keeps depth on and reads
   it at 5 a second between checks, draws the camera image at 10 frames a second into a WebM video
   (`locate/recorder.ts`), and logs every frame's pose, every depth read with its raw buffer, the
-  floor, each attempt and check with its 20 best candidates, resets, taps and prompts. A depth read
+  floor, each attempt and check with its 20 best candidates, resets, taps and prompts, when the
+  video starts (`video-start`, to match its clock to the log), and the cube's grabs, carries with
+  the hand's target, releases and resets (`cube`). A depth read
   that was due while walking but came back empty is logged with its reason (`depth-missing`), and the
   walk report gives the depth frame count, the longest gap and those reasons. It stops at
   5 minutes or 120 MB. After End AR the step offers **Download recording** for the file
@@ -693,6 +716,13 @@ furniture left out.
   change is at least 2 cm and twice the passes' control reading.
 
 The report lists every pass, every feature it measured, the operations, and what was held back and why.
+
+### The cube of a recording
+
+`pnpm locate:replay --cube /tmp/my-home-locate-….zip` moves the cube again through the hand targets
+the phone recorded, against the walls and pieces of the current model and seed. It lists each carry
+with its start, its end, the metres, what it ran into, and how far the replayed cube ends from the
+one on the phone: a model or seed changed since the walk shows there.
 
 On the phone, the walking tracker collects the same passes during step 8 "Locate". When the session ends,
 **Layout evidence** under the step reads them off the page's thread. It checks that the saved layout is still

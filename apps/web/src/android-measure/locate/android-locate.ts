@@ -2,8 +2,7 @@ import { normalizeAngle, pointInPolygon } from '@my-home/shared';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
 import { clearPending, markPending } from '../locate-kept';
-import type { LocateResult } from '../locate-report';
-import { roomRenderer } from '../hands/draw';
+import { blankLocate, type LocateResult } from '../locate-report';
 import { sessionEnding } from '../hands/ending';
 import { median, p95 } from '../hands/stats';
 import { distanceField } from './field';
@@ -27,6 +26,7 @@ import type { LocateOptions, LocateRun } from './locate-run';
 import { withTrajectoryObjects } from './trajectory-objects';
 import { walkEvidence } from './walk-evidence-run';
 import { legacyFloor, WalkFloor } from './walk-floor';
+import { startCubeScene } from './xr-cube';
 import { button, mapLines } from './xr-overlay';
 import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from './xr-recording';
 import { depthOf, depthRecord, pointCollection } from './xr-scan';
@@ -82,7 +82,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     'hit-test',
     'dom-overlay',
     'plane-detection',
-    ...(recording ? ['camera-access'] : []),
+    'camera-access',
   ];
   const result: LocateResult = {
     supported: false,
@@ -101,42 +101,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       known: map.known.length,
       buildMs: performance.now() - built,
     },
-    fix: {
-      attempts: 0,
-      ms: null,
-      points: 0,
-      share: null,
-      margin: null,
-      moveCm: null,
-      turnDeg: null,
-      tries: [],
-    },
-    checks: {
-      count: 0,
-      accepted: 0,
-      rejected: {},
-      correctionCm: { median: null, p95: null },
-      correctionDeg: { median: null, p95: null },
-      sharePct: { median: null, p95: null },
-      ms: { median: null, p95: null },
-    },
-    taps: {
-      count: 0,
-      matched: 0,
-      priorCm: { median: null, p95: null },
-      fixCm: { median: null, p95: null },
-      currentCm: { median: null, p95: null },
-    },
-    areas: 0,
-    walkedM: 0,
-    resets: 0,
-    resetsWithTransform: 0,
-    frames: 0,
-    frame: { median: null, p95: null },
-    seconds: 0,
-    endedBy: 'never started',
-    error: null,
-    recording: null,
+    ...blankLocate(),
   };
   if (!navigator.xr) return { outcome: { ...result, error: 'this browser has no WebXR' } };
   let session: XRSession;
@@ -144,12 +109,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   try {
     session = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['local-floor', 'depth-sensing'],
-      optionalFeatures: [
-        'hit-test',
-        'dom-overlay',
-        'plane-detection',
-        ...(recording ? ['camera-access'] : []),
-      ],
+      optionalFeatures: ['hit-test', 'dom-overlay', 'plane-detection', 'camera-access'],
       domOverlay: { root: overlay },
       depthSensing: {
         usagePreference: ['cpu-optimized'],
@@ -297,6 +257,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   const finished = new Promise<void>((resolve) => session.addEventListener('end', () => resolve()));
   const glCanvas = document.createElement('canvas');
   let centreSource: XRHitTestSource | undefined;
+  let scene: ReturnType<typeof startCubeScene> | undefined;
   try {
     const gl = glCanvas.getContext('webgl2', { xrCompatible: true });
     if (!gl) throw new Error('no WebGL2 context');
@@ -306,7 +267,19 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     const space = await session.requestReferenceSpace('local-floor');
     const viewer = await session.requestReferenceSpace('viewer');
     centreSource = await session.requestHitTestSource?.({ space: viewer });
-    const draw = roomRenderer(gl);
+    const shown = startCubeScene({
+      session,
+      gl,
+      home,
+      placements,
+      levelId: figure.levelId,
+      start: figure,
+      overlay,
+      row,
+      record: (line) => recorder?.line(line),
+      hold: (on, now) => walking?.hold(on, now),
+    });
+    scene = shown;
     const recordCamera = cameraRecording(recorder, session, gl);
     result.granted = [...(session.enabledFeatures ?? [])];
     result.planeDetection = result.granted.includes('plane-detection');
@@ -402,7 +375,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
           : ', recording stopped'
         : '';
       const line = result.walking
-        ? `${result.walking.evaluations} position checks · walked ${result.walkedM.toFixed(1)} m${recordingNote}`
+        ? `${shown.text} · ${result.walking.evaluations} position checks · walked ${result.walkedM.toFixed(1)} m${recordingNote}`
         : result.fix.positionArea
           ? `Last scan found a position near ${result.fix.positionArea} · heading uncertain${recordingNote}`
           : `checks ${result.checks.count} (${result.checks.accepted} accepted), taps ${result.taps.count}, walked ${result.walkedM.toFixed(1)} m${recordingNote}`;
@@ -416,13 +389,15 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       const viewport = layer.getViewport(view) ?? { x: 0, y: 0, width: 1, height: 1 };
       const plan = overlayPlan();
       const lines = plan && floorX !== null ? mapLines(map, plan, floorX + plan.ty) : [];
-      draw(
+      const placed = current && floorX !== null ? (walking?.shown(current) ?? null) : null;
+      shown.frame(view, lastTime ?? 0, performance.now(), placed, floorX ?? 0);
+      shown.paint(
         layer.framebuffer,
         viewport,
         new Float32Array(matrix.elements),
-        { triangles: [], lines },
-        [],
-        [0, 0, 0, 0],
+        placed,
+        floorX ?? 0,
+        lines,
       );
     };
 
@@ -739,6 +714,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     centreSource?.cancel();
     panel.remove();
     reticle.remove();
+    result.cube = scene?.finish() ?? null;
   }
   result.areas = result.walking?.rooms ?? areas.size;
   result.frame = timing(frameTimes);

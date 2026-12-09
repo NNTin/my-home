@@ -83,6 +83,7 @@ export function startRecorder(clock: () => number = () => performance.now()): Re
       watch();
     });
     media.start(1000);
+    log.add({ kind: 'video-start', t: Math.round(clock() - started) });
   };
 
   return {

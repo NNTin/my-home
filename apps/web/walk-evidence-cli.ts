@@ -6,6 +6,7 @@ import { readRecording } from './src/android-measure/locate/recording';
 import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
 import { furnitureOf } from './src/android-measure/locate/walk-evidence-features';
 import { gate } from './src/android-measure/locate/walk-evidence-gate';
+import { cubeMarkdown, replayCube } from './src/android-measure/locate/cube-replay';
 import { evidenceMarkdown, passesOf } from './src/android-measure/locate/walk-evidence-replay';
 
 type Read = (file: string) => Promise<Uint8Array>;
@@ -39,4 +40,20 @@ export async function autoProposal(
     passes.push(...passesOf(recording, map, model, furnitureOf(placements, level), walk));
   }
   return `${evidenceMarkdown(walks, passes, gate(model, levelId ?? '', passes))}\n`;
+}
+
+export async function cubeReplay(
+  files: readonly string[],
+  read: Read,
+  { home, seed }: { home: string; seed: string },
+): Promise<string> {
+  const [file] = files;
+  if (!file || files.length !== 1) throw new Error('--cube needs one recording');
+  const model = HomeModel.parse(json(await read(home)));
+  const placements = HomeSeed.parse(json(await read(seed))).placements;
+  const recording = await readRecording(await read(file));
+  if (recording.header.start.homeId !== model.id)
+    throw new Error(`${path.basename(file)} was recorded for another home`);
+  const { figure } = recording.header.start;
+  return `${cubeMarkdown(replayCube(figure, recording.lines, model, placements))}\n`;
 }
