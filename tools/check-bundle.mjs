@@ -19,7 +19,9 @@ const USAGE = `Checks the web build against apps/web/bundle-budget.json (docs/de
   loads nothing: no element with an address, no storage, worker, eval or dynamic import, no network call but
   the two loaders three.js keeps and the view never constructs, and no address but XML namespaces and the
   links in the libraries' messages.
-Run after \`pnpm build\`:  node tools/check-bundle.mjs [--dist DIR] [--budget FILE] [--viewer DIR]
+It also prints what the main chunk is made of, by package and folder, from the build's bundle-report.json,
+and any package that is in it in more than one version.
+Run after \`pnpm build\`:  node tools/check-bundle.mjs [--dist DIR] [--budget FILE] [--viewer DIR] [--report FILE]
 Exit 0 within budget, 1 over budget or on an error.`;
 
 const args = process.argv.slice(2);
@@ -34,6 +36,7 @@ const option = (name, fallback) => {
 const dist = option('--dist', 'apps/web/dist');
 const budgetFile = option('--budget', 'apps/web/bundle-budget.json');
 const viewerDir = option('--viewer', 'apps/web/mcp-app/dist');
+const reportFile = option('--report', 'apps/web/bundle-report.json');
 
 const kB = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
 const gzipped = (file) => gzipSync(readFileSync(path.join(dist, file)), { level: 9 }).length;
@@ -162,6 +165,63 @@ function checkViewer(budget, failures) {
     failures.push(`the viewer loads or stores: ${finding}`);
 }
 
+function groupOf(id) {
+  const parts = id.split('/');
+  const last = parts.lastIndexOf('node_modules');
+  if (last >= 0) {
+    const name = parts[last + 1]?.startsWith('@')
+      ? `${parts[last + 1]}/${parts[last + 2]}`
+      : parts[last + 1];
+    const store = parts.indexOf('.pnpm');
+    const pinned = store >= 0 ? parts[store + 1] : '';
+    const version = pinned.match(/@(\d[^_]*)/)?.[1];
+    return { group: name, version };
+  }
+  const at = parts.findIndex((part) => part === 'src');
+  const owner = parts.includes('shared')
+    ? 'shared'
+    : parts.includes('sakuga-vfx')
+      ? 'sakuga-vfx'
+      : 'web';
+  return {
+    group: at >= 0 && parts[at + 1] && parts.length > at + 2 ? `${owner}/${parts[at + 1]}` : owner,
+  };
+}
+
+function composition(report, files) {
+  const groups = new Map();
+  const versions = new Map();
+  for (const chunk of report.filter((c) => files.includes(c.file)))
+    for (const [id, length] of Object.entries(chunk.modules)) {
+      const { group, version } = groupOf(id);
+      groups.set(group, (groups.get(group) ?? 0) + length);
+      if (version) versions.set(group, new Set([...(versions.get(group) ?? []), version]));
+    }
+  const total = [...groups.values()].reduce((a, b) => a + b, 0);
+  const top = [...groups].sort((a, b) => b[1] - a[1]);
+  const twice = [...versions]
+    .filter(([, set]) => set.size > 1)
+    .map(([g, set]) => `${g} ${[...set].join(', ')}`);
+  return { total, top, twice };
+}
+
+function printComposition(files, gzipSize) {
+  if (!existsSync(reportFile))
+    return console.log('main chunk    no bundle-report.json: no breakdown');
+  const { total, top, twice } = composition(JSON.parse(readFileSync(reportFile, 'utf8')), files);
+  console.log(`main chunk    is made of (minified, and its share of the gzipped size):`);
+  for (const [group, length] of top.slice(0, 20))
+    console.log(
+      `  ${group.padEnd(34)} ${kB(length).padStart(9)}  ≈${kB((gzipSize * length) / total).padStart(9)}  ${((100 * length) / total).toFixed(1)}%`,
+    );
+  console.log(
+    `  … ${top.length - 20} more groups, ${kB(top.slice(20).reduce((a, [, l]) => a + l, 0))} minified`,
+  );
+  console.log(
+    `main chunk    packages in more than one version: ${twice.length ? twice.join('; ') : 'none'}`,
+  );
+}
+
 function main() {
   if (!existsSync(dist)) throw new Error(`${dist} does not exist: run pnpm build first`);
   const budget = JSON.parse(readFileSync(budgetFile, 'utf8'));
@@ -176,6 +236,7 @@ function main() {
   );
   if (growth > maxGrowthGzipBytes)
     failures.push(`the main chunk grew by ${kB(growth)}, more than ${kB(maxGrowthGzipBytes)}`);
+  printComposition(chunks, size);
 
   const assets = readdirSync(path.join(dist, 'assets')).map((name) => `assets/${name}`);
   const html = readFileSync(path.join(dist, 'index.html'), 'utf8');
