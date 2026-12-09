@@ -9,6 +9,7 @@ import { firstIntersection, resolvedRoom, trajectoryMap } from './trajectory-map
 import { trackingBreak, type WalkingPose, type WalkingView } from './trajectory-views';
 import { applyPlan, composePlan, invertPlan } from './walk-anchor';
 import { WalkAlignment } from './walk-alignment';
+import { WalkStart } from './walk-start';
 import { WalkFloor } from './walk-floor';
 import { CameraHeight } from './walk-height';
 import { WalkRooms } from './walk-rooms';
@@ -204,6 +205,19 @@ describe('continuous Android localization', () => {
       expect(tracker.plan).not.toBeNull();
     }
   }, 30_000);
+
+  it('checks a start against the whole floor less often once it has held up', () => {
+    const hint = { plan: SESSION, pose: view(stepAt(0), 0).pose };
+    const start = new WalkStart(hint);
+    const fit = { plan: SESSION, score: 0.8, depth: 0.7, outside: 0, conflicts: 0, crossings: 0 };
+    const floorWide: number[] = [];
+    for (let search = 1; search <= 20; search++) {
+      const floor = start.wantsFloor();
+      if (floor) floorWide.push(search);
+      start.judge(model(), [fit], hint.pose, floor);
+    }
+    expect(floorWide).toEqual([2, 4, 10, 15, 20]);
+  });
 
   it('drops a start the walls contradict and finds the position on the whole floor', () => {
     const tracker = new TrajectoryTracker(model());

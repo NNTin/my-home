@@ -42,6 +42,20 @@ export interface LocateTaps {
   currentCm: Timing;
 }
 
+export interface CubeReport {
+  hands: string;
+  analysed: number;
+  handFrames: number;
+  readback: Timing;
+  inference: Timing;
+  grabs: number;
+  misses: number;
+  releases: number;
+  carriedM: number;
+  stopsWall: number;
+  stopsItem: number;
+}
+
 export interface LocateResult {
   supported: boolean;
   requested: string[];
@@ -75,6 +89,7 @@ export interface LocateResult {
     evaluations: number;
     rooms: number;
   };
+  cube?: CubeReport | null;
   recording?: {
     name: string;
     bytes: number;
@@ -124,6 +139,15 @@ export function headline(outcome: LocateOutcome | undefined): string | undefined
   return undefined;
 }
 
+function cubeLines(cube: CubeReport | null | undefined): string[] {
+  if (!cube) return [];
+  const share = cube.analysed ? Math.round((cube.handFrames / cube.analysed) * 100) : 0;
+  return [
+    `- cube: ${cube.grabs} grabs (${cube.misses} pinches beside it), ${cube.releases} releases, carried ${cube.carriedM.toFixed(1)} m; ran into a wall ${cube.stopsWall} times, into furniture ${cube.stopsItem} times`,
+    `- hands in Locate: ${cube.hands}; a hand in ${share} % of ${cube.analysed} analysed frames; readback ${timing(cube.readback, 'ms')}, inference ${timing(cube.inference, 'ms')}`,
+  ];
+}
+
 function sessionLines(result: LocateOutcome, index: number): string[] {
   const head = `#### Locate session ${index + 1}`;
   if ('failed' in result) return [head, '', `- failed before AR: ${result.failed}`];
@@ -152,6 +176,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
           `- walking localization: ${result.walking.status}, first position ${num(result.walking.firstMs, 'ms', 0)}, ${result.walking.evaluations} evaluations, ${result.walking.rooms} rooms`,
         ]
       : []),
+    ...cubeLines(result.cube),
     `- checks: ${checks.count}, accepted ${checks.accepted}${rejected ? `, rejected: ${rejected}` : ''}; correction ${timing(checks.correctionCm, 'cm')}, ${timing(checks.correctionDeg, '°', 2)}; matching ${timing(checks.sharePct, '%', 0)}; check time ${timing(checks.ms, 'ms', 0)}`,
     `- "I am here": ${taps.count} taps, ${taps.matched} within 1 m of a known point; error from the start ${timing(taps.priorCm, 'cm')}, after the first fix ${timing(taps.fixCm, 'cm')}, with the checks ${timing(taps.currentCm, 'cm')}`,
     `- walked ${result.walkedM.toFixed(1)} m through ${result.areas} rooms or areas; tracking resets: ${result.resets} (${result.resetsWithTransform} with a transform, applied)`,
@@ -170,4 +195,55 @@ export function locateLines(outcomes: readonly LocateOutcome[]): string[] {
     ...(index > 0 ? [''] : []),
     ...sessionLines(outcome, index),
   ]);
+}
+
+export const LOCATE_HELP =
+  'Save a start on your floor in the viewer’s walk mode, then return here. Start Locate, point at ' +
+  'the floor, and walk with the camera facing ahead. The home is drawn around you, and a cube ' +
+  'stands at your start: hold a hand in front of the camera and pinch the cube to carry it through ' +
+  'the rooms; walls and furniture stop it, opening the hand puts it down. Home switches between ' +
+  'see-through, opaque and the wall lines. For an outdoor start, place the figure near your ' +
+  'position facing the same way, then turn slowly when prompted. Once located, aim at a corner or ' +
+  'doorway on the floor and tap I am here to check it. Sessions survive a reload. Raw depth asks ' +
+  'ARCore for unsmoothed depth.';
+
+export function blankLocate() {
+  return {
+    fix: {
+      attempts: 0,
+      ms: null,
+      points: 0,
+      share: null,
+      margin: null,
+      moveCm: null,
+      turnDeg: null,
+      tries: [],
+    },
+    checks: {
+      count: 0,
+      accepted: 0,
+      rejected: {},
+      correctionCm: { median: null, p95: null },
+      correctionDeg: { median: null, p95: null },
+      sharePct: { median: null, p95: null },
+      ms: { median: null, p95: null },
+    },
+    taps: {
+      count: 0,
+      matched: 0,
+      priorCm: { median: null, p95: null },
+      fixCm: { median: null, p95: null },
+      currentCm: { median: null, p95: null },
+    },
+    areas: 0,
+    walkedM: 0,
+    resets: 0,
+    resetsWithTransform: 0,
+    frames: 0,
+    frame: { median: null, p95: null },
+    seconds: 0,
+    endedBy: 'never started',
+    error: null,
+    recording: null,
+  } satisfies Partial<LocateResult>;
 }

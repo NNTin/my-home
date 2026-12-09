@@ -20,7 +20,7 @@ import {
 } from './src/android-measure/locate/trajectory-replay';
 import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
 import { replayedOverlay } from './src/android-measure/locate/trajectory-overlay-replay';
-import { autoProposal } from './walk-evidence-cli';
+import { autoProposal, cubeReplay } from './walk-evidence-cli';
 import { geometryFromManifest } from './walk-geometry-cli';
 import { walkRecordingMarkdown } from './src/android-measure/locate/walk-recording-report';
 
@@ -29,6 +29,7 @@ export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [
   pnpm locate:replay <recording.zip> --map current --trajectory [--overlay]
   pnpm locate:replay --walk-geometry <manifest.json> [--proposal]
   pnpm locate:replay --auto-proposal <recording.zip>…
+  pnpm locate:replay --cube <recording.zip>
 Replays the locating of a recording made on the measure page (docs/design/locate-recording.md).
 --set     overrides a parameter, e.g. --set fixShare=0.3 --set scoring.full=0.2 --set fixWindow.reach=2.5
 --map     current: match against data/homes/home.json instead of the map recorded with the session
@@ -37,6 +38,7 @@ Replays the locating of a recording made on the measure page (docs/design/locate
 --trajectory       replay walking poses and publish positions in time order
 --walk-geometry    compare wall and doorway measurements across separately anchored walks
 --auto-proposal    run the phone's automatic layout evidence and proposal gate on walks (current model)
+--cube             replay the cube's carries against the walls and furniture of the current model
 --diagnose         show coverage, tracking limitations and offsets by model segment
 --overlay          also write private, local plan overlays and print their path; with --trajectory, the walked
                    path over the floor plan with a time slider
@@ -235,6 +237,8 @@ export async function main(
   }
   if (argv[0] === '--auto-proposal')
     return autoProposal(argv.slice(1), read, { home: CURRENT_HOME, seed: CURRENT_SEED });
+  if (argv[0] === '--cube')
+    return cubeReplay(argv.slice(1), read, { home: CURRENT_HOME, seed: CURRENT_SEED });
   const args = parseArgs(argv);
   const recording = await readRecording(new Uint8Array(await read(args.file)));
   const model =

@@ -52,6 +52,7 @@ export function walkRecordingMarkdown({ header, lines }: Recording) {
   const frames = lines.filter((line) => line.kind === 'frame');
   const gaps = frames.slice(1).map(({ t }, index) => t - (frames[index]?.t ?? t));
   const first = poses.find(({ position }) => position);
+  const checked = poses.find(({ status, position }) => position && status !== 'start');
   const motion = lines.find(({ kind }) => kind === 'walk-motion');
   const changes = poses.filter(
     ({ status, position }, i) =>
@@ -66,7 +67,9 @@ export function walkRecordingMarkdown({ header, lines }: Recording) {
     first
       ? `First live position at ${seconds(first.t)} s, ${first.position?.room ?? 'room uncertain'}.`
       : 'No live position was published.',
-    ...(first && motion ? [`- Recorded motion to first fix ${seconds(first.t - motion.t)} s`] : []),
+    ...(checked && motion
+      ? [`- Recorded motion to first fix ${seconds(checked.t - motion.t)} s`]
+      : []),
     `- Recorded XR frame interval ${timing(gaps)}`,
     `- Worker compute time ${timing(searches.map(({ workerMs }) => workerMs))}`,
     `- Search round-trip time ${timing(searches.map(({ t, from }) => t - from))}`,

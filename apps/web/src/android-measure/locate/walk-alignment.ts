@@ -26,10 +26,21 @@ interface Blend {
 export class WalkAlignment {
   private target: PlanTransform | null = null;
   private blend: Blend | null = null;
+  private held = false;
+  private waiting: { to: PlanTransform; pivot: PlanPoint; kind: Adjustment['kind'] } | null = null;
 
   clear() {
     this.target = null;
     this.blend = null;
+    this.waiting = null;
+  }
+
+  hold(on: boolean, now: number) {
+    this.held = on;
+    const waiting = this.waiting;
+    if (on || !waiting) return;
+    this.waiting = null;
+    this.accept(waiting.to, waiting.pivot, now, waiting.kind);
   }
 
   at(now: number): PlanTransform | null {
@@ -52,6 +63,10 @@ export class WalkAlignment {
 
   accept(to: PlanTransform, pivot: PlanPoint, now: number, kind: Adjustment['kind']): Adjustment {
     const from = this.at(now);
+    if (this.held && from) {
+      this.waiting = { to, pivot, kind };
+      return { at: now, durationMs: 0, distanceM: 0, turnDeg: 0, kind };
+    }
     this.target = to;
     this.blend = null;
     if (!from) return { at: now, durationMs: 0, distanceM: 0, turnDeg: 0, kind };

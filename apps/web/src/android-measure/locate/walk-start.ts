@@ -16,6 +16,9 @@ import type { AlignmentAdjustment } from './walk-alignment';
 const DROP_AFTER = 3;
 const DROP_BEATEN = 2;
 const FLOOR_EVERY = 2;
+const FLOOR_EVERY_SETTLED = 5;
+const SETTLED_REFINED = 4;
+const SETTLED_PASSED = 2;
 const RIVAL_MARGIN = 0.4;
 
 export type StartVerdict =
@@ -48,11 +51,14 @@ export class WalkStart {
   private bad = 0;
   private beaten = 0;
   private searches = 0;
+  private refined = 0;
+  private passed = 0;
 
   constructor(readonly hint: StartHint) {}
 
   wantsFloor(): boolean {
-    return ++this.searches % FLOOR_EVERY === 0;
+    const settled = this.refined >= SETTLED_REFINED && this.passed >= SETTLED_PASSED;
+    return ++this.searches % (settled ? FLOOR_EVERY_SETTLED : FLOOR_EVERY) === 0;
   }
 
   private rivalled(fits: readonly TrajectoryFit[], best: TrajectoryFit | undefined) {
@@ -71,12 +77,15 @@ export class WalkStart {
     this.previous = best ?? null;
     this.bad = best ? 0 : this.bad + 1;
     if (floor) this.beaten = this.rivalled(fits, best) ? this.beaten + 1 : 0;
+    if (floor) this.passed = this.beaten ? 0 : this.passed + 1;
     if (this.bad >= DROP_AFTER || this.beaten >= DROP_BEATEN) return { kind: 'drop' };
     const agrees =
       best &&
       previous &&
       !positionDiffers(map, project(previous.plan, capture), project(best.plan, capture)) &&
       Math.abs(angleDiff(previous.plan.yaw, best.plan.yaw)) <= TURN_SPREAD_RAD;
-    return agrees ? { kind: 'refined', fit: best } : { kind: 'hold' };
+    if (!agrees || !best) return { kind: 'hold' };
+    this.refined++;
+    return { kind: 'refined', fit: best };
   }
 }

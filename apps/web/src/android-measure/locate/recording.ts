@@ -3,6 +3,7 @@ import type { LocateMap } from './map';
 import type { Candidate, PlanPoint } from './match';
 import type { LocateParams } from './params';
 import type { DepthSampler } from './points';
+import type { CubeLine } from './cube-carry';
 import type { TrackedPose, TrackingDecision, TrackingStatus } from './trajectory';
 import type { TrajectoryFit } from './trajectory-fit';
 import type { AlignmentAdjustment } from './walk-alignment';
@@ -107,6 +108,8 @@ export type RecordingLine = Timed &
     | { kind: 'walk-mark'; n: number; poseAt: number; position: TrackedPose | null; xr?: PlanPoint }
     | { kind: 'prompt'; text: string }
     | { kind: 'depth-missing'; reason: string }
+    | { kind: 'video-start' }
+    | CubeLine
   );
 
 export interface Recording {

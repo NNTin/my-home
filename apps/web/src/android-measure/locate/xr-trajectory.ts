@@ -202,6 +202,13 @@ export function startTrajectory(
       const plan = position?.status === 'tracking' ? tracker.plan : null;
       return plan ? { ...plan, ty: base.ty } : null;
     },
+    shown(base: PlanTransform): PlanTransform | null {
+      const plan = tracker.shown;
+      return plan ? { ...plan, ty: base.ty } : null;
+    },
+    hold(on: boolean, now: number) {
+      tracker.alignment.hold(on, now);
+    },
     get text() {
       if (failed) return 'Position search stopped';
       if (!tracker.steady) return 'Camera tracking is unsteady · hold the phone up and walk slowly';
