@@ -27,6 +27,19 @@ lessons set the defaults below:
 On those two recordings the right answer is **no proposal**, with the reasons. The implementation is tested
 against that.
 
+## What the walks of 2026-12-09 taught
+
+Five more walks, three of them by the recipe below, with Locate holding its position throughout:
+no pass was usable. The exterior walls spread 15 to 40 cm within a pass against the 10 cm asked
+for, and passes of 5 to 20 s spread as much, so it is the depth frames and not drift. Averaged
+over a walk a wall is known to 3 to 5 cm at best, and the same wall differs by 13 to 30 cm between
+two walks in four of seven cases. The gate below is right to abstain, and loosening it would
+propose noise.
+
+The measurement by depth frames is therefore not tuned further. The phone's own wall planes are
+measured first ([android.md](../android.md#the-phones-wall-planes)); one walk decides whether
+this design is rebuilt on them or parked.
+
 ## The flow
 
 ```mermaid

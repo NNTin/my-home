@@ -82,6 +82,8 @@ stored without compression (their contents are compressed already), so standard 
 | `prompt`      | each change of the on-screen prompt                                                                                                        |
 | `video-start` | the moment the video recording starts: the video's time is the log's time minus this                                                       |
 | `cube`        | a grab, a carry (the cube's place and the hand's target, at most 10 a second), a release or a reset of the cube, in home coordinates       |
+| `plane`       | a vertical plane the phone detected, when it appears or changes: its number, origin, normal and outline in the session's frame             |
+| `plane-gone`  | the number of a plane the phone no longer reports                                                                                          |
 
 **Sizes.** A depth image is 160 × 90 values of 2 bytes, about 29 kB; base64 and gzip leave about 20 kB. At 5
 to 10 reads a second that is 6 to 12 MB a minute; the video adds about 6 MB a minute. A 5-minute recording is

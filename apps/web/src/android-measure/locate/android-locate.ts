@@ -485,7 +485,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         plan: current ? { ...current } : null,
       });
 
-      recordCamera?.(view);
+      recordCamera?.(view, frame, space);
 
       if (phase === 'floor' || (walking && !fixed))
         startOnFloor(time, now, view, hit?.transform.position.y);
