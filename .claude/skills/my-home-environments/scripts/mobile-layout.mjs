@@ -256,6 +256,13 @@ export async function phoneLandscapeLayout(page, check, shot) {
   await page.screenshot({ path: shot, timeout: TIMEOUT.SHOT });
   const tap = (locator) => locator.tap({ timeout: TIMEOUT.REACTS });
   const { width, height: tall } = page.viewportSize();
+  const editing = (checked) =>
+    page
+      .getByRole('switch', { name: 'Edit', exact: true, checked })
+      .waitFor({ timeout: TIMEOUT.REACTS });
+  const edit = page.getByRole('switch', { name: 'Edit', exact: true });
+  await tap(edit);
+  await editing(true);
   await tap(page.getByRole('button', { name: 'Edit layout' }));
   const editor = page.getByRole('dialog', { name: 'Edit layout' });
   const plan = editor.getByLabel('Floor plan editing surface');
@@ -294,4 +301,6 @@ export async function phoneLandscapeLayout(page, check, shot) {
   await tap(editor.getByRole('button', { name: 'Undo last layout change' }));
   await tap(editor.getByRole('button', { name: 'Back to viewer' }));
   await editor.waitFor({ state: 'detached', timeout: TIMEOUT.ANSWER });
+  await tap(edit);
+  await editing(false);
 }
