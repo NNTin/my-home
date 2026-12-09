@@ -4,6 +4,7 @@ import {
   acceptPlacementDraft,
   comparisonPanes,
   interceptMobileLayout,
+  phoneLandscapeLayout,
   phoneLayoutEdit,
 } from './mobile-layout.mjs';
 import { siteBase } from './site-base.mjs';
@@ -1924,10 +1925,7 @@ async function smoke(out, homeId) {
       collapsedWidth <= 1 && !(await sheet.locator('.sheet-header').isVisible()),
       `${Math.round(collapsedWidth)} px`,
     );
-    await page.screenshot({
-      path: out.replace(/\.png$/, '-landscape.png'),
-      timeout: TIMEOUT.SHOT,
-    });
+    await phoneLandscapeLayout(page, check, out.replace(/\.png$/, '-landscape.png'));
     await page.setViewportSize(PORTRAIT);
     await until(
       page,

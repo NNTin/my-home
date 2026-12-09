@@ -210,16 +210,76 @@
 }
 
 .layout-workbench.phone .layout-plan-pane {
+  position: relative;
   grid-template-rows: minmax(0, 1fr) auto;
 }
 
-.layout-workbench.phone .layout-sidebar {
-  max-height: 40vh;
+.layout-workbench.phone .layout-sidebar[open] {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  max-height: 60%;
+  overflow: auto;
+  padding: 0.5rem;
+  background: var(--sk-card);
+  border: var(--hud-rule);
+  border-radius: 12px 12px 0 0;
+}
+
+.layout-workbench.phone .layout-sidebar > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.layout-workbench.phone.landscape {
+  grid-template-columns: minmax(0, 1fr) clamp(11rem, 30vw, 18rem);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding-inline: max(0.5rem, env(safe-area-inset-left, 0px))
+    max(0.5rem, env(safe-area-inset-right, 0px));
+}
+
+.layout-workbench.phone.landscape > .layout-workspace {
+  grid-column: 1;
+  grid-row: 1 / -1;
+}
+
+.layout-workbench.phone.landscape > .layout-header {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.layout-workbench.phone.landscape > .layout-messages {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.layout-workbench.phone.landscape > .layout-footer {
+  grid-column: 2;
+  grid-row: 3;
+  position: static;
+  align-self: end;
+  max-height: 100%;
+  overflow: auto;
+}
+
+.layout-workbench.phone.landscape .layout-footer .layout-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.layout-workbench.phone.landscape .layout-sidebar[open] {
+  inset: 0 0 0 auto;
+  width: min(22rem, 75%);
+  max-height: none;
+  border-radius: 12px 0 0 12px;
 }
 
 .layout-workbench.phone .layout-footer {
   position: sticky;
   bottom: 0;
+  max-height: 40dvh;
+  overflow: auto;
   background: var(--sk-card);
   padding-block: 0.4rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
 }

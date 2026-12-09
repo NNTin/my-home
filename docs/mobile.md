@@ -99,9 +99,12 @@ On a phone it shows one view at a time:
   fingers (up to 6×), two fingers pan it, and pinching back out returns to the whole floor.
 - **Dimensions and AR import** holds the selected feature's values; every value has **−1 cm** and **+1 cm**
   buttons, and a room's sides move in 5 cm steps. Each step is one layout operation and is refused, with the reason
-  under the field, when the layout would no longer be valid.
-- **Review changes**, **Undo last layout change**, **Accept**, **Reject** and **Continue editing** stay at the
-  bottom of the screen, at least 44 px high.
+  under the field, when the layout would no longer be valid. Opened, it is a sheet over the plan, from the bottom
+  in portrait and from the right in landscape, so the plan keeps its size; tapping its title closes it.
+- **Review changes**, **Undo last layout change**, **Accept**, **Reject** and **Continue editing** are at least
+  44 px high. In portrait they stay at the bottom of the screen and take at most 40 % of its height, so the view
+  keeps the rest; in landscape the view takes the full height and the title, messages and buttons sit in a column
+  at its right.
 
 ## Hints and status
 
