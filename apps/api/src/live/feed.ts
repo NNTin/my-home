@@ -207,6 +207,8 @@ export function liveFeed(clock: LiveClock = systemClock) {
       caller: LiveCaller,
       input: LivePublish,
     ): LivePublished {
+      if (!homes.get(homeId)?.leases.has(leaseId))
+        return { accepted: false, seq: -1, expired: true };
       const { home, lease } = held(homeId, leaseId, caller);
       take(lease);
       const foreign = input.poses.find(({ entityId }) => !lease.entityIds.has(entityId));
@@ -225,6 +227,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
     },
 
     remove(homeId: string, leaseId: string, caller: LiveCaller, entityId?: string) {
+      if (!homes.get(homeId)?.leases.has(leaseId)) return;
       const { home, lease } = held(homeId, leaseId, caller);
       if (entityId === undefined) return release(homeId, home, lease, 'removed');
       if (!lease.entityIds.has(entityId))

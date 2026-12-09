@@ -96,7 +96,7 @@ describe('the live feed', () => {
     clock.advance(1);
     expect(feed.snapshot('home-a')).toEqual([]);
     expect(heard.at(-1)).toEqual({ type: 'gone', entityId, reason: 'expired' });
-    expect(refusal(() => publish(2, 3)).status).toBe(404);
+    expect(publish(2, 3)).toEqual({ accepted: false, seq: -1, expired: true });
   });
 
   it('discards out-of-order sequence numbers without renewing the lease', () => {
@@ -139,7 +139,7 @@ describe('the live feed', () => {
         seq: 1,
         poses: [{ entityId, pose: pose(1) }],
       });
-    expect(refusal(other).status).toBe(404);
+    expect(other()).toEqual({ accepted: false, seq: -1, expired: true });
   });
 
   it('lets only the lease that owns an entity update or remove it', () => {
@@ -173,7 +173,8 @@ describe('the live feed', () => {
     publish(0, 1);
     feed.remove('home-a', made.leaseId, caller, entityId);
     expect(heard.at(-1)).toEqual({ type: 'gone', entityId, reason: 'removed' });
-    expect(refusal(() => publish(1, 2)).status).toBe(404);
+    expect(publish(1, 2)).toEqual({ accepted: false, seq: -1, expired: true });
+    expect(() => feed.remove('home-a', made.leaseId, caller)).not.toThrow();
   });
 
   it('never tells a viewer the lease, its secret or who publishes', () => {

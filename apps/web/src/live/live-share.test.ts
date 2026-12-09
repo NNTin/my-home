@@ -16,7 +16,7 @@ function fakeApi() {
   let leases = 0;
   const writes: LivePublish[] = [];
   const released: string[] = [];
-  const failing = { publish: undefined as ApiRequestError | undefined };
+  const failing = { publish: undefined as ApiRequestError | undefined, expired: false };
   const api: LiveApi = {
     lease: vi.fn(async () => {
       leases++;
@@ -24,6 +24,7 @@ function fakeApi() {
     }),
     publish: vi.fn(async (_home: string, _lease: unknown, body: LivePublish) => {
       if (failing.publish) throw failing.publish;
+      if (failing.expired) return { accepted: false, seq: -1, expired: true as const };
       writes.push(body);
       return { accepted: true, seq: body.seq };
     }),
@@ -148,6 +149,21 @@ describe('sharing the walk position', () => {
       seq: 1,
       poses: [{ entityId: 'walker-0002', pose: at(1) }],
     });
+    sharing.stop();
+  });
+
+  it('takes a new lease at once when the api says the old one expired, without an error', async () => {
+    const { api, writes, failing, leases } = fakeApi();
+    const sharing = await share(api);
+    await sharing.tick();
+    failing.expired = true;
+    sharing.move(at(2));
+    await sharing.tick();
+    failing.expired = false;
+    expect(leases()).toBe(2);
+    await sharing.tick();
+    expect(writes.at(-1)).toEqual({ seq: 1, poses: [{ entityId: 'walker-0002', pose: at(2) }] });
+    expect(sharing.states).not.toContain('unavailable');
     sharing.stop();
   });
 

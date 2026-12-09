@@ -130,7 +130,7 @@ describe('the live feed over HTTP', () => {
     await request('DELETE', url, undefined, headers);
   });
 
-  it('refuses writes from another identity, a wrong secret or another home', async () => {
+  it("refuses writes from another identity or a wrong secret, and treats another home's lease as expired", async () => {
     const { made, publish, url, headers } = await lease(homeA, alice);
     expect((await publish(0, 1, { ...bob, [LIVE_LEASE_HEADER]: made.secret })).statusCode).toBe(
       403,
@@ -140,7 +140,9 @@ describe('the live feed over HTTP', () => {
     ).toBe(403);
     expect((await publish(0, 1, alice)).statusCode).toBe(400);
     const elsewhere = url.replace(homeA, homeB);
-    expect((await request('PUT', elsewhere, { seq: 0, poses: [] }, headers)).statusCode).toBe(404);
+    const notHere = await request('PUT', elsewhere, { seq: 0, poses: [] }, headers);
+    expect(notHere.json()).toEqual({ accepted: false, seq: -1, expired: true });
+    expect((await request('DELETE', elsewhere, undefined, headers)).statusCode).toBe(204);
     const foreign = await lease(homeA, bob);
     const entity = `${url}/entities/${foreign.made.entityIds[0]}`;
     expect((await request('DELETE', entity, undefined, headers)).statusCode).toBe(403);

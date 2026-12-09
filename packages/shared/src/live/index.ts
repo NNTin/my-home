@@ -108,6 +108,7 @@ export type LivePublish = z.infer<typeof LivePublish>;
 export const LivePublished = z.strictObject({
   accepted: z.boolean(),
   seq: z.number().int().min(-1),
+  expired: z.literal(true).optional(),
 });
 export type LivePublished = z.infer<typeof LivePublished>;
 

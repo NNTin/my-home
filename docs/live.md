@@ -43,8 +43,11 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 | `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                     |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
-  **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`; a
-  lease that expired, was released or belongs to another home gets `404`.
+  **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
+- An expired lease is a normal event, not an error: a write to a lease the home does not have (expired,
+  released, or another home's) answers `200 { accepted: false, seq: -1, expired: true }`, and the publisher
+  takes a new lease at once; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
+  that slept, a busy main thread) so comes back without an HTTP error, which a browser would log.
 - **Sequence numbers** are the publisher's, one counter per lease. A write whose `seq` is not greater than the
   last accepted one is discarded with `{ accepted: false, seq: <the last accepted> }` and does not renew the
   lease. Client clocks are never read: `updatedAt` and every timeout are the api's.

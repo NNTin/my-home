@@ -74,6 +74,11 @@ export function startSharing(
     const result = await attempt(() => api.publish(homeId, held, body));
     busy = false;
     if (scope.ended) return;
+    if (!result.failure && result.saved.expired) {
+      sent = undefined;
+      lease = undefined;
+      return void take();
+    }
     if (!result.failure) {
       sentAt = now();
       if (moved) sent = pose;

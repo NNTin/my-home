@@ -180,17 +180,27 @@ async function stairOf(page, level) {
   }, level);
 }
 
-async function moveOnMap(page, [x, z]) {
-  await page.getByRole('button', { name: /Move/ }).click();
-  const spot = await page.evaluate(
+const screenOf = (page, [x, z]) =>
+  page.evaluate(
     ([x, z]) => {
       const m = document.querySelector('.walk-map-large .walk-map-svg > g')?.getScreenCTM();
       return m ? [m.a * x + m.c * z + m.e, m.b * x + m.d * z + m.f] : null;
     },
     [x, z],
   );
-  if (spot) await page.mouse.click(spot[0], spot[1]);
-  await page.locator('.walk-map-large').waitFor({ state: 'detached', timeout: TIMEOUT.REACTS });
+
+async function moveOnMap(page, spots) {
+  await page.getByRole('button', { name: /Move/ }).click();
+  const large = page.locator('.walk-map-large');
+  for (const point of spots) {
+    const spot = await screenOf(page, point);
+    if (spot) await page.mouse.click(spot[0], spot[1]);
+    const closed = await large.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).then(
+      () => true,
+      () => false,
+    );
+    if (closed) break;
+  }
   await figureStill(page);
 }
 
@@ -246,7 +256,7 @@ async function stairAndWatch(check, { walker, watcher }) {
   const foot = [first[0] - (second[0] - first[0]) * 2, first[1] - (second[1] - first[1]) * 2];
   await record(watcher);
   const from = (await roster(watcher))[0];
-  await moveOnMap(walker, foot);
+  await moveOnMap(walker, [foot, first]);
   const placed = await figure(walker);
   await shownAt(watcher, walker, performance.now());
   const jump = (await track(watcher)).filter(
@@ -262,9 +272,13 @@ async function stairAndWatch(check, { walker, watcher }) {
   const last = stair.centres.at(-1);
   const before = stair.centres.at(-2) ?? first;
   const beyond = [last[0] + (last[0] - before[0]) * 3, last[1] + (last[1] - before[1]) * 3];
-  for (const point of [...stair.centres, beyond]) {
-    await steer(walker, point);
-    if ((await figure(walker)).level === stair.to) break;
+  for (const pass of [1, 2]) {
+    for (const point of [...stair.centres, beyond]) {
+      await steer(walker, point);
+      if ((await figure(walker)).level === stair.to) break;
+    }
+    if (pass === 2 || (await figure(walker)).level === stair.to) break;
+    console.log(`      (the walker did not reach ${stair.to}: steering up the stair again)`);
   }
   await figureStill(walker);
   const top = await figure(walker);
@@ -273,7 +287,9 @@ async function stairAndWatch(check, { walker, watcher }) {
   check(
     'B sees the marker follow the stair up to the next level',
     top.level === stair.to && marker?.level === stair.to && marker.y > placed.y + 1,
-    `${placed.y.toFixed(2)} → ${marker?.y?.toFixed(2)} m on ${marker?.level}, shown ${marker?.shown}`,
+    `${placed.y.toFixed(2)} → ${marker?.y?.toFixed(2)} m on ${marker?.level}, shown ${marker?.shown}; ` +
+      `the walker at ${top.x.toFixed(2)},${top.z.toFixed(2)} on ${top.level}, the stair from ` +
+      `${first.map((v) => v.toFixed(2)).join(',')} to ${last.map((v) => v.toFixed(2)).join(',')}`,
   );
 }
 
