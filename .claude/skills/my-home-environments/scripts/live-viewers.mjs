@@ -323,7 +323,17 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await walker.mouse.up();
     await figureStill(walker);
     a.state.dropping = false;
-    const back = await shownAt(late, walker, performance.now());
+    const back = await shownAt(late, walker, performance.now()).catch(async (error) => {
+      const button = walker.getByRole('button', { name: 'Share position' });
+      const said = {
+        walker: await figure(walker),
+        pressed: await button.getAttribute('aria-pressed').catch(() => null),
+        notice: await walker.locator('.walk-share-notice').count(),
+        watcher: await roster(watcher),
+      };
+      console.log(`      (after the cut: ${JSON.stringify(said)})`);
+      throw error;
+    });
     check(
       'after its writes were cut, A sends where it is now, once',
       (await roster(late)).length === 2,
