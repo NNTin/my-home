@@ -2,7 +2,7 @@ import { angleDiff, normalizeAngle, rotate, type Vec2 } from '@my-home/shared';
 import { distanceAt } from './field';
 import { type PlanTransform } from './frame';
 import { sample, type PlanPoint } from './match';
-import { firstIntersection, trajectoryRoom, type TrajectoryMap } from './trajectory-map';
+import { firstIntersection, type TrajectoryMap } from './trajectory-map';
 import { separation, type WalkingView } from './trajectory-views';
 
 const DEG = Math.PI / 180;
@@ -22,6 +22,8 @@ const HINT_STEP_M = 0.2;
 const HINT_TURN_DEG = 50;
 const HINT_TURN_STEP_DEG = 5;
 const SETTLE_ROUNDS = 6;
+const TWINS_SCORED = 4;
+const TWIN_SIZE_M = 0.8;
 
 interface Seed extends PlanPoint {
   yaw: number;
@@ -240,19 +242,30 @@ const centre = (area: readonly Vec2[]): PlanPoint => ({
   z: area.reduce((sum, [, z]) => sum + z, 0) / area.length,
 });
 
+function extent(area: readonly Vec2[]): Vec2 {
+  const xs = area.map(([x]) => x);
+  const zs = area.map(([, z]) => z);
+  return [Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)];
+}
+
+function alike(a: readonly Vec2[], b: readonly Vec2[]) {
+  const [aw, ad] = extent(a);
+  const [bw, bd] = extent(b);
+  return Math.abs(aw - bw) <= TWIN_SIZE_M && Math.abs(ad - bd) <= TWIN_SIZE_M;
+}
+
 function roomTwins(map: TrajectoryMap, best: Seed): Seed[] {
-  const own = map.areas[trajectoryRoom(map, best)];
-  if (!own) return [];
-  const from = centre(own);
-  const offset = { x: best.x - from.x, z: best.z - from.z };
-  return map.areas.flatMap((area) => {
-    if (area === own) return [];
-    const to = centre(area);
-    return [0, Math.PI].map((turn) => {
-      const [x, z] = rotate([offset.x, offset.z], turn);
-      return { x: to.x + x, z: to.z + z, yaw: best.yaw + turn, score: 0 };
-    });
-  });
+  return map.areas.flatMap((from) =>
+    map.areas.flatMap((to) => {
+      if (to === from || !alike(from, to)) return [];
+      const a = centre(from);
+      const b = centre(to);
+      return [0, Math.PI].map((turn) => {
+        const [x, z] = rotate([best.x - a.x, best.z - a.z], turn);
+        return { x: b.x + x, z: b.z + z, yaw: best.yaw + turn, score: 0 };
+      });
+    }),
+  );
 }
 
 function settle(map: TrajectoryMap, travel: Travel, seed: Seed): TrajectoryFit {
@@ -317,10 +330,11 @@ export function fitTrajectory(
   ].sort((a, b) => b.score - a.score);
   const [best] = fits;
   if (!global || !best) return fits;
-  const twins = roomTwins(map, seedOf(best, pivot)).map((seed) => settle(map, quick, seed));
-  const kept = separated(
-    twins.map((fit) => seedOf(fit, pivot)),
-    FULL_SCORED,
-  ).map((seed) => settle(map, travel, seed));
+  const screened = roomTwins(map, seedOf(best, pivot))
+    .map((seed) => ({ ...seed, score: scoreSeed(map, quick, seed).score }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, TWINS_SCORED)
+    .map((seed) => seedOf(settle(map, quick, seed), pivot));
+  const kept = separated(screened, TWINS_SCORED).map((seed) => refine(map, travel, seed));
   return [...fits, ...kept].sort((a, b) => b.score - a.score);
 }
