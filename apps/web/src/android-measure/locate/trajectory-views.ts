@@ -29,9 +29,15 @@ export function walkingPose(matrix: ArrayLike<number>, t: number): WalkingPose |
 
 export const separation = (a: PlanPoint, b: PlanPoint) => Math.hypot(a.x - b.x, a.z - b.z);
 
+const JUMP_M = 0.12;
+const JUMP_M_PER_MS = 0.004;
+
 export function trackingBreak(previous: WalkingPose, pose: WalkingPose) {
   const gap = pose.t - previous.t;
-  return gap > 2_500 || (gap <= 250 && separation(previous, pose) > 1.3);
+  if (gap > 2_500) return true;
+  if (gap <= 0 || gap > 250) return false;
+  const moved = Math.hypot(separation(previous, pose), (pose.y ?? 0) - (previous.y ?? 0));
+  return moved > 1.3 || (moved > JUMP_M && moved / gap > JUMP_M_PER_MS);
 }
 
 export const freshView = (previous: WalkingPose | undefined, pose: WalkingPose) =>

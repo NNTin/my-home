@@ -6,7 +6,7 @@ import type { PlanPoint } from './match';
 import { TrajectoryTracker } from './trajectory';
 import { fitTrajectory } from './trajectory-fit';
 import { firstIntersection, resolvedRoom, trajectoryMap } from './trajectory-map';
-import type { WalkingPose, WalkingView } from './trajectory-views';
+import { trackingBreak, type WalkingPose, type WalkingView } from './trajectory-views';
 import { applyPlan, composePlan, invertPlan } from './walk-anchor';
 import { WalkAlignment } from './walk-alignment';
 import { WalkFloor } from './walk-floor';
@@ -239,6 +239,36 @@ describe('continuous Android localization', () => {
     tracker.step({ ...last, t: last.t + 3_000 });
     expect(tracker.status).toBe('lost');
     expect(tracker.takeWork()).toBeNull();
+  }, 30_000);
+
+  it('treats a jump no hand can make as a tracking break, sideways or in height', () => {
+    const at = (t: number, x: number, y = 1.3): WalkingPose => ({ x, z: 0, yaw: 0, t, y });
+    expect(trackingBreak(at(0, 0), at(33, 0.05))).toBe(false);
+    expect(trackingBreak(at(0, 0), at(33, 0.1))).toBe(false);
+    expect(trackingBreak(at(0, 0), at(28, 0.19))).toBe(true);
+    expect(trackingBreak(at(0, 0), at(37, 0.08, 0.75))).toBe(true);
+    expect(trackingBreak(at(0, 0), at(200, 0.3))).toBe(false);
+    expect(trackingBreak(at(0, 0), at(300, 2))).toBe(false);
+    expect(trackingBreak(at(0, 0), at(2_600, 0))).toBe(true);
+  });
+
+  it('re-anchors on a silent jump of the camera frame and keeps the position and heading', () => {
+    const tracker = new TrajectoryTracker(model());
+    const pivot = view(stepAt(8), 0).pose;
+    const [px, pz] = rotate([pivot.x, pivot.z], 0.4);
+    const jump = { yaw: 0.4, tx: pivot.x + 0.2 - px, tz: pivot.z + 0.1 - pz, ty: 0 };
+    const walk = steps();
+    walk.forEach((at, i) => {
+      const observation = view(at, i * 800);
+      if (i === 9) tracker.step({ ...moved(jump, view(stepAt(8), 0)).pose, t: 8 * 800 + 30 });
+      submit(tracker, i >= 9 ? moved(jump, observation) : observation);
+    });
+    expect(tracker.reanchors).toBe(1);
+    const end = stepAt(walk.length - 1);
+    const tracked = tracker.position(moved(jump, view(end, (walk.length - 1) * 800)).pose);
+    if (!tracked || tracked.yaw === null) throw new Error('the walk keeps its position');
+    expect(Math.hypot(tracked.x - end.x, tracked.z - end.z)).toBeLessThan(0.3);
+    expect(Math.abs(angleDiff(tracked.yaw, 0))).toBeLessThan(0.12);
   }, 30_000);
 
   it('takes no views while the camera height runs away and starts over from such a reset', () => {

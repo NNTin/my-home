@@ -11,7 +11,8 @@ const project = (plan: PlanTransform, pose: WalkingPose) => toHome(plan, pose.x,
 
 export function applyPlan(plan: PlanTransform, pose: WalkingPose): WalkingPose {
   const at = toHome(plan, pose.x, 0, pose.z);
-  return { x: at.x, z: at.z, yaw: normalizeAngle(pose.yaw + plan.yaw), t: pose.t };
+  const placed = { x: at.x, z: at.z, yaw: normalizeAngle(pose.yaw + plan.yaw), t: pose.t };
+  return pose.y === undefined ? placed : { ...placed, y: pose.y };
 }
 
 export function composePlan(outer: PlanTransform, inner: PlanTransform): PlanTransform {
