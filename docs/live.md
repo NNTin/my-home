@@ -43,8 +43,11 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 | `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                     |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
-  **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`; a
-  lease that expired, was released or belongs to another home gets `404`.
+  **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
+- An expired lease is a normal event, not an error: a write to a lease the home does not have (expired,
+  released, or another home's) answers `200 { accepted: false, seq: -1, expired: true }`, and the publisher
+  takes a new lease at once; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
+  that slept, a busy main thread) so comes back without an HTTP error, which a browser would log.
 - **Sequence numbers** are the publisher's, one counter per lease. A write whose `seq` is not greater than the
   last accepted one is discarded with `{ accepted: false, seq: <the last accepted> }` and does not renew the
   lease. Client clocks are never read: `updatedAt` and every timeout are the api's.
@@ -94,6 +97,39 @@ the feed:
 3. Take one lease for all its entities, write with an increasing `seq` at most 10 times a second per entity,
    send a keepalive every second while nothing moves, and delete the lease when it stops. A lost connection is
    the expiry's business.
+
+## Sharing from Walk
+
+**Share position** (walk bar, [walking.md](walking.md#share-position); the button and the publisher are the lazy
+chunk `live/live-share.tsx`) takes a lease for one `person` with the source `walk`. It reads the
+figure's floor pose every 100 ms and writes it when it changed, and a keepalive once a second when it did not.
+Stopping, or leaving Walk, deletes the lease at once. A write that fails makes the bar say "Sharing is not
+available right now" and the next one sends the current pose; a lease that expired is taken again. The
+publisher knows nothing of walking: it takes a source and a function that reads the pose, so the Android
+tracking source uses it unchanged.
+
+## What a viewer sees
+
+The viewer shows the live layer, `live/live-layer.tsx`, a lazy chunk of about 3 kB loaded after the home, which
+keeps the main chunk free of all of it. It follows the stream of the home (`live/follow.ts`; `EventSource`
+reconnects by itself) into the store `live-feed/feed.ts`. On a lost stream it clears every marker and builds them again from the next snapshot; a stream the
+browser gave up on is opened again after 5 s, then 10, up to a minute. The entities a page publishes itself are
+never drawn on that page.
+
+The layer draws one marker per remote entity in the 3D scene, the same in Orbit and Walk:
+
+- a body per category (`person`: a capsule like the walk figure; any other category: a short cylinder, the
+  fallback), a ring on the floor and, only when the pose has a `yaw`, a cone that shows the heading;
+- a colour from the entity id, never from an account;
+- hidden on a level the observer cut away or hid; walls hide it like everything else;
+- between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
+  the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
+
+The walk map shows each remote entity on its level as a dot in its colour, with its heading when it has one.
+For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each.
+
+The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
+`my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.
 
 ## One api replica
 

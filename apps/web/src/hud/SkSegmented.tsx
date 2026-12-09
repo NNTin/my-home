@@ -2,6 +2,14 @@ import { useRuns } from '../scope/useRuns';
 import { createElement, useEffect, useRef } from 'react';
 import { useHost, useListeners } from './useElement';
 
+export const pickedValue = (event: Event): string | undefined =>
+  event
+    .composedPath()
+    .find(
+      (target): target is HTMLElement =>
+        target instanceof HTMLElement && target.dataset.value !== undefined,
+    )?.dataset.value;
+
 export interface SkSegmentedProps<V extends string> {
   label: string;
   options: readonly { value: V; label: string; name?: string; disabled?: boolean }[];
