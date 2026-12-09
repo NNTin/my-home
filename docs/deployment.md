@@ -393,7 +393,12 @@ including the runner hosting kind. Each pull request keeps its own preview and r
 - **What differs from staging:** the edge is the stand-in, not Authentik (so `staging-after-merge` asks the
   real one after the merge); the runner is faster than staging's machine (so the same job takes the 3D
   pictures there); the database is new and holds no photo, no generated image and no history; the
-  cluster is one kind node. The api runs as environment `staging`.
+  cluster is one kind node. The api runs as environment `staging`. Up to 14 shards load the one preview at
+  once, so `preview-up.mjs` lifts the CPU limits of the api to 2 cores and of the web to 1 (`PREVIEW_CPU`).
+  With the chart's 0.5 and 0.2 cores, the api spent about 19 s of a run throttled.
+- **What it prints at the end:** each request to the app that took 5 s or more, failed, or was given up after
+  1 s (the stand-in's `edge.log`). It also prints the pods' restarts and the latest events, the web's and the
+  api's `cpu.stat` (time throttled), and the api's slowest requests by path (`tools/ci/api-log-summary.mjs`).
 - **Data:** only what git has. Nothing comes from staging or production.
 - **What it needs** (the owner, once): the repository secret `CLOUDFLARE_API_TOKEN`, an API token with
   Account → Cloudflare Tunnel → Edit and, on the host's zone, Zone → Zone → Read and Zone → DNS → Edit. The

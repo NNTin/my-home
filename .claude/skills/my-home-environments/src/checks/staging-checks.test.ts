@@ -308,7 +308,7 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
         .split('\n')
         .filter((line) => line.includes('--shard 3/4'))
         .map((line) => line.split(' ').at(-1)),
-    ).toEqual(['jitter=0', 'jitter=1500']);
+    ).toEqual(['jitter=0', 'jitter=300']);
     const edited = world({ table, seeds: 'before moved' });
     expect((await edited.run('visual-diff', 'abc', '--shard', '3/4')).code).toBe(EXIT.rejected);
     expect(edited.summary()).toMatch(/^### visual-diff 3\/4 on staging: not counted$/m);

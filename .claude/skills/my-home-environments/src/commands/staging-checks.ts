@@ -26,7 +26,7 @@ import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
 import { type Connect, connector } from './context';
 
-const SECOND_SHOT_JITTER_MS = '1500';
+const SECOND_SHOT_JITTER_MS = '300';
 import { SCRIPTS } from './screenshot';
 
 const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app> <commit> [--out DIR] [--shard I/N]
@@ -54,7 +54,8 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   mcp-app      mcp-app-smoke.sh (the MCP App's viewer in a sandboxed frame that plays the AI client's host, at a
                desktop's and a phone's size: it settles on the kitchen, a room button moves it and tells the
                model, the frame makes no request; it makes an access key and revokes it)
-  visual-diff  visual-diff.sh shoot, twice, and compare: every view must come out byte-identical both times,
+  visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
+               finish in another order), and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
