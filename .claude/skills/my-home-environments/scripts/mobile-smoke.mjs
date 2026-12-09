@@ -325,7 +325,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
 async function tierSwitch(page, { device, where, perf, settled }) {
   const phone = device === 'phone';
   if (phone) {
-    await openPhonePanel(page, 'View controls');
+    await openPhonePanel(page, 'View controls', { rest: false });
     await sheetAt(page, 'half').catch((error) => console.log(`      (${error.message})`));
   } else {
     const button = page.getByRole('button', { name: 'Views', exact: true });
