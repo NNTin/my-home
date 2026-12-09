@@ -119,15 +119,22 @@ function Marker({ entity, group }: { entity: LiveEntity; group(node: Group | nul
 
 export function LiveMarkers({
   homeId,
-  view,
+  levels,
+  visibility,
   frame,
 }: {
-  homeId: string;
-  view: LevelView;
+  homeId: string | undefined;
+  levels: LevelView['levels'];
+  visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
   frame?: FrameSource | undefined;
 }) {
   const entities = useLiveEntities();
-  useEffect(() => followLiveFeed(homeId), [homeId]);
+  useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);
+  const view: LevelView = {
+    levels,
+    maxLevelIndex: visibility?.maxLevelIndex ?? levels.length,
+    hiddenLevels: visibility?.hiddenLevels ?? [],
+  };
   const invalidate = useThree((s) => s.invalidate);
   const glides = useRef(new Map<string, Glide>());
   const groups = useRef(new Map<string, Group>());

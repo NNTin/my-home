@@ -196,7 +196,7 @@ export function Scene({
         )}
       </SceneCanvas>
       <RoomLabels labels={labels} layerRef={labelsRef} />
-      <LiveOverlay homeId={liveHomeId} />
+      <LiveOverlay />
       {measure?.points.length === 2 && (
         <div className="room-labels">
           <div

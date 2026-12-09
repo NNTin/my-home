@@ -1,41 +1,22 @@
-import { lazy, Suspense } from 'react';
-import type { HomeScene } from '../builder/buildHome';
-import { roofIndex, type Visibility } from '../builder/visibility';
-import type { FrameSource } from '../live/live-layer';
+import { lazy, Suspense, type ComponentProps } from 'react';
 
 const layer = () => import('../live/live-layer');
 const LiveMarkers = lazy(async () => ({ default: (await layer()).LiveMarkers }));
 const LiveRoster = lazy(async () => ({ default: (await layer()).LiveRoster }));
 
-export function LiveInScene({
-  homeId,
-  scene,
-  visibility,
-  frame,
-}: {
-  homeId: string | undefined;
-  scene: Pick<HomeScene, 'levels'>;
-  visibility: Visibility | undefined;
-  frame: FrameSource;
-}) {
-  if (homeId === undefined) return null;
-  const view = {
-    levels: scene.levels,
-    maxLevelIndex: visibility?.maxLevelIndex ?? roofIndex(scene),
-    hiddenLevels: visibility?.hiddenLevels ?? [],
-  };
-  return (
-    <Suspense fallback={null}>
-      <LiveMarkers homeId={homeId} view={view} frame={frame} />
-    </Suspense>
-  );
-}
+type Markers = ComponentProps<typeof LiveMarkers>;
 
-export function LiveOverlay({ homeId }: { homeId: string | undefined }) {
-  if (homeId === undefined) return null;
-  return (
-    <Suspense fallback={null}>
-      <LiveRoster />
-    </Suspense>
-  );
-}
+export const LiveInScene = ({
+  scene,
+  ...props
+}: Omit<Markers, 'levels'> & { scene: { levels: Markers['levels'] } }) => (
+  <Suspense fallback={null}>
+    <LiveMarkers levels={scene.levels} {...props} />
+  </Suspense>
+);
+
+export const LiveOverlay = () => (
+  <Suspense fallback={null}>
+    <LiveRoster />
+  </Suspense>
+);

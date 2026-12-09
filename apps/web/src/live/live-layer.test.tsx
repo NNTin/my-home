@@ -41,7 +41,9 @@ describe('the live markers', () => {
       type: 'snapshot',
       entities: [entity('facing-0001', { yaw: 1 }), entity('blind-00001')],
     });
-    const renderer = await ReactThreeTestRenderer.create(<LiveMarkers homeId="home" view={view} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={view} />,
+    );
     const [layer] = renderer.scene.children;
     if (!layer) throw new Error('no layer');
     const [facing, blind] = layer.children;
