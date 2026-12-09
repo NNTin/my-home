@@ -253,6 +253,13 @@ async function stairAndWatch(check, { walker, watcher }) {
   await figureStill(walker);
   const top = await figure(walker);
   await shownAt(watcher, walker, performance.now());
+  await until(
+    watcher,
+    "the marker to reach the walker's level",
+    rosterIs(`(list) => list.some((e) => e.level === ${JSON.stringify(top.level)})`),
+    undefined,
+    { timeout: TIMEOUT.REACTS, show: readRoster },
+  ).catch((error) => console.log(`      (${error.message.split('\n')[0]})`));
   await stateIs(watcher, 'live', ['still', undefined], { what: "B's markers to stop gliding" });
   const [marker] = await roster(watcher);
   check(
