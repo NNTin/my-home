@@ -1,73 +1,44 @@
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureCondition, figureStill, until } from './waits.mjs';
 
-const AIMED = 0.15;
-const AIM_TRIES = 4;
-const STUCK_TRIES = 2;
-const GAINED = 0.05;
-const PUSH_MS = 6000;
+const STEER_STEPS = 60;
+const STEP_MS = 3000;
 
 const bearing = (f, [tx, tz]) => {
   const diff = Math.atan2(-(tx - f.x), -(tz - f.z)) - f.yaw;
   return ((((diff + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 };
 
-async function holdUntil(page, [dx, dy], what, predicate, arg) {
+export async function steer(page, [tx, tz], reach = 0.2) {
   const box = await page.locator('.joystick').boundingBox();
   const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(cx, cy);
   await page.mouse.down();
-  await page.mouse.move(cx + dx, cy + dy);
-  const reached = await until(page, what, figureCondition(predicate, arg), undefined, {
-    timeout: PUSH_MS,
-    polling: 100,
-  }).then(
-    () => true,
-    () => false,
-  );
+  for (let step = 0; step < STEER_STEPS; step++) {
+    const f = await figure(page);
+    const [dx, dz] = [tx - f.x, tz - f.z];
+    const distance = Math.hypot(dx, dz);
+    if (distance < reach) break;
+    const diff = bearing(f, [tx, tz]);
+    const kx = Math.max(-44, Math.min(44, -diff * 50));
+    const ky = Math.abs(diff) < 0.35 ? -Math.min(36, 8 + distance * 60) : 0;
+    await page.mouse.move(cx + kx, cy + ky);
+    const moved = await until(
+      page,
+      'the walk HUD to show a step of the pad',
+      figureCondition((now, was) => now.x !== was.x || now.z !== was.z || now.yaw !== was.yaw, f),
+      undefined,
+      { timeout: STEP_MS, polling: 100 },
+    ).then(
+      () => true,
+      () => false,
+    );
+    if (!moved) break;
+  }
   await page.mouse.move(cx, cy);
   await page.mouse.up();
   const released = performance.now();
   await figureStill(page);
-  return { reached, released };
-}
-
-export async function steer(page, target, reach = 0.2) {
-  let released = performance.now();
-  let stuck = 0;
-  for (let attempt = 0; attempt < AIM_TRIES && stuck < STUCK_TRIES; attempt++) {
-    const f = await figure(page);
-    const before = Math.hypot(target[0] - f.x, target[1] - f.z);
-    if (before < reach) break;
-    const off = bearing(f, target);
-    if (Math.abs(off) > AIMED) {
-      await holdUntil(
-        page,
-        [off > 0 ? -12 : 12, 0],
-        'the walker to face the next point',
-        (now, [tx, tz, aimed, side]) => {
-          const d = Math.atan2(-(tx - now.x), -(tz - now.z)) - now.yaw;
-          const wrapped =
-            ((((d + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-          return Math.abs(wrapped) <= aimed || Math.sign(wrapped) !== side;
-        },
-        [...target, AIMED, Math.sign(off)],
-      );
-    }
-    ({ released } = await holdUntil(
-      page,
-      [0, -20],
-      'the walker to reach the next point',
-      (now, [tx, tz, near], state) => {
-        const left = Math.hypot(tx - now.x, tz - now.z);
-        state.best = Math.min(state.best ?? Infinity, left);
-        return left < near || left > state.best + 0.3;
-      },
-      [...target, reach],
-    ));
-    const now = await figure(page);
-    if (before - Math.hypot(target[0] - now.x, target[1] - now.z) < GAINED) stuck += 1;
-  }
   return released;
 }
 
