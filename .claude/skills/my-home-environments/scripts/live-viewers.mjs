@@ -370,9 +370,10 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await markers(late, 2, performance.now());
     check('a viewer that reconnects sees each marker once', (await roster(late)).length === 2);
 
+    b.state.dropping = true;
     const cut = performance.now();
-    await b.context.close();
     const left = await markers(late, 1, cut);
+    await b.context.close();
     check(
       `B's marker leaves within ${GONE_WITHIN_MS} ms of an abrupt disconnect`,
       left <= GONE_WITHIN_MS,

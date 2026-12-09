@@ -260,7 +260,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   browsers: A walks on a phone and shares its position, B watches in Orbit and sees A within 500 ms of a move,
   pass a doorway, turn, snap on a Move on the map and follow the stair; B walks and shares too and each sees the
   other once, never itself; a late joiner C sees both; stopping, sharing again, cut writes, a reloaded viewer
-  and a closed browser (gone within 6 s) leave no duplicate or lingering marker. Nothing stored changes. Every
+  and a dropped connection (gone within 6 s) leave no duplicate or lingering marker. Nothing stored changes. Every
   other browser check gets an empty feed from `infrastructure.mjs`, so the test figures never draw into their
   pictures.
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
