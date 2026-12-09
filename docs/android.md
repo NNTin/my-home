@@ -504,7 +504,10 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     while the whole walk still supports it within 0.09, even when the latest views see little wall.
   - _A tracking reset_ (a reset event, lost frames or a jump) re-anchors the new camera frame onto the
     last pose and keeps the views, unless tracking was unsteady before it or the gap is over 2.5 s; then
-    the search starts over.
+    the search starts over. A jump is a camera pose
+    that moves more than 0.12 m at over 4 m/s between two frames, sideways or in height, or more than
+    1.3 m within a quarter of a second: the phone sometimes moves or turns its own frame that way
+    without reporting a reset, most often while it has no depth.
   - _Unsteady tracking_: the camera height above the floor is followed over the walk. A frame more than
     0.45 m from the typical height takes no depth view and adds no travel, and the screen asks to hold
     the phone up and walk slowly. After a reset the floor is re-derived from the typical height.
