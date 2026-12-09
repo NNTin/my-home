@@ -31,6 +31,37 @@ export async function viewerContext(browser, { host, token, phone = false, sessi
     }
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
+  await addSiteScript(context, () => {
+    const sources = new WeakMap();
+    const attached = new WeakMap();
+    const links = [];
+    window.__liveLinks = links;
+    const gl = WebGL2RenderingContext.prototype;
+    const { shaderSource, attachShader, linkProgram } = gl;
+    gl.shaderSource = function (shader, source) {
+      sources.set(shader, source);
+      return shaderSource.call(this, shader, source);
+    };
+    gl.attachShader = function (program, shader) {
+      attached.set(program, [...(attached.get(program) ?? []), shader]);
+      return attachShader.call(this, program, shader);
+    };
+    gl.linkProgram = function (program) {
+      const text = (attached.get(program) ?? [])
+        .map((shader) => sources.get(shader) ?? '')
+        .join('\n');
+      links.push({
+        at: performance.timeOrigin + performance.now(),
+        name: /SHADER_NAME (\S+)/.exec(text)?.[1] ?? '?',
+        defines: [
+          ...new Set(
+            (text.match(/^#define [A-Z_0-9]+(?: \S{1,12})?$/gm) ?? []).map((d) => d.slice(8)),
+          ),
+        ],
+      });
+      return linkProgram.call(this, program);
+    };
+  });
   if (session)
     await addSiteScript(
       context,
@@ -124,11 +155,20 @@ export async function streamLog(page) {
     const inside = ({ at }) => at >= from && at <= to;
     const rel = ({ at, ...rest }) => ({ ms: Math.round(at - from), ...rest });
     const seen = await page.evaluate(() => globalThis.__liveLog);
+    const links = await page.evaluate(() => window.__liveLinks ?? []);
+    const before = links.filter(({ at }) => at < from);
+    const known = new Set(before.flatMap(({ defines }) => defines));
     return {
       network: network.filter(inside).map(rel),
       applied: seen.applied.filter(inside).map(rel),
       feed: seen.feed.filter(inside).map(rel),
       long: seen.long.filter(inside).map(rel),
+      linkedBefore: before.length,
+      linked: links
+        .filter(inside)
+        .map(({ defines, ...link }) =>
+          rel({ ...link, fresh: defines.filter((d) => !known.has(d)) }),
+        ),
     };
   };
 }

@@ -313,10 +313,11 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
         `      (C was slow; times in ms from the cut, A's writes restored at ${Math.round(performance.timeOrigin + restored - cutAt)}, A at ${JSON.stringify(await figure(walker))}, C's roster ${JSON.stringify(await roster(late))})`,
       );
       for (const [name, log] of Object.entries(logs)) {
-        const { network, applied, feed, long } = await log(cutAt, end);
+        const { network, applied, feed, long, linkedBefore, linked } = await log(cutAt, end);
         console.log(
           `      (${name}: stream ${line(network, (m) => `${m.ms}:${m.type}`)}; applied ${line(applied, (m) => `${m.ms}:#${m.received}`)}; ` +
-            `feed ${line(feed, (m) => `${m.ms}:${m.feed}`)}; long tasks ${line(long, (t) => `${t.ms}+${t.took}`)})`,
+            `feed ${line(feed, (m) => `${m.ms}:${m.feed}`)}; long tasks ${line(long, (t) => `${t.ms}+${t.took}`)}; ` +
+            `programs linked ${linkedBefore} before, then ${line(linked, (l) => `${l.ms}:${l.name}${l.fresh.length ? `[${l.fresh.join(',')}]` : ''}`)})`,
         );
       }
       for (const stack of hotC) console.log(`      (C's CPU: ${stack})`);
