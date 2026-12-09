@@ -23,7 +23,7 @@ const PAGE_GLOBALS = {
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
   'live-pages.mjs': ['document', 'window'],
   'live-viewers.mjs': ['document', 'window'],
-  'live-walker.mjs': ['document', 'window'],
+  'live-walker.mjs': ['document', 'window', 'getComputedStyle'],
   'mcp-app-smoke.mjs': ['document', 'window', 'Image', 'getComputedStyle'],
   'mobile-layout.mjs': ['document'],
   'mobile-smoke.mjs': ['document', 'window', 'WebGL2RenderingContext', 'MutationObserver'],
