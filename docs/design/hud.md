@@ -781,9 +781,11 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
 - **The main chunk** keeps its `maxGrowthGzipBytes` (50 kB over `d4df5df`; 60 kB since HUD v2's key settings, decided in advance
   for HUD v2, `docs/design/hud-v2/visual-design.md` V55; 70 kB since 2026-12-02, when `main` stood at +59.9 kB
   and textures from the image store brought it to +61.1 kB, decided by the orchestrator with the owner informed; 75 kB since 2026-12-05, when `main` stood at 490.6 kB, +70.0 kB, after the size ratchets, the viewer's first owner modules added 0.7 kB and the remaining owners are expected to add 1 to 2 kB, decided by the orchestrator with the owner informed). On `91b4dca` it is 459.0 kB, +38.4 kB:
-  11.6 kB are left, and the wrappers and the fallback are about 4 kB. If a family's PR finds the limit in reach,
-  it asks the owner for a new baseline with the numbers, and does not move code out of the main chunk to make
-  room.
+  11.6 kB are left, and the wrappers and the fallback are about 4 kB. Since 2026-12-09 an agent may raise a
+  budget when there is good reason, without asking: first it removes what the chunk need not carry (dead code,
+  duplicates, a heavier library where a lighter one does the same), then it records the reason and the numbers
+  before and after in its pull request and in the history (§9.5). `check:bundle` prints what the main chunk is
+  made of, by package and folder, to find both.
 - **The first load in all** (index.html, the first scripts, the main chunk and its CSS) was 487.3 kB after
   the loading bar; it becomes about 530 kB. `check:bundle` prints it; no budget is set on the sum.
 - **The layout workbench (`lazy.LayoutWorkbench`): 22 kB** gzipped since 2026-12-07 (15 kB before). It went from 8.4 to
@@ -797,6 +799,15 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
 - **A test of the build:** an offline unit test of the plugin checks that each element in `sakuga-hud` has no core
   block (and the toggle no inline frames), that it ends in `component(window.SakugaFX)`, and that `index.html` has the progress script before
   `sakuga-hud` and `sakuga-hud` before the module entry.
+
+### 9.5 Budget history
+
+| Date       | Budget                    | From → to  | Why, with the numbers                                                                                                                            |
+| ---------- | ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HUD v2     | main `maxGrowthGzipBytes` | 50 → 60 kB | HUD v2's key settings, decided in advance (`docs/design/hud-v2/visual-design.md` V55)                                                            |
+| 2026-12-02 | main `maxGrowthGzipBytes` | 60 → 70 kB | `main` at +59.9 kB, textures from the image store brought it to +61.1 kB; decided by the orchestrator, the owner informed                        |
+| 2026-12-05 | main `maxGrowthGzipBytes` | 70 → 75 kB | `main` at 490.6 kB, +70.0 kB, after the size ratchets; the viewer's owner modules add 1 to 2 kB; decided by the orchestrator, the owner informed |
+| 2026-12-07 | `lazy.LayoutWorkbench`    | 15 → 22 kB | the shared layout resolver and operations left the main chunk for it (+74.9 to +74.1 kB in main)                                                 |
 
 ## 10. Phones and accessibility
 
