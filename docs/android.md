@@ -535,7 +535,8 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     even at its doors. A stopped cube slides along the obstacle; it moves in steps of 6 cm, so
     a fast hand does not push it through a wall.
   - While the cube is held, no correction of the position is applied; the last one found is
-    blended in when the hand opens.
+    blended in when the hand opens. While such a correction waits, the view keeps the older
+    alignment, but Locate does not count as located and gathers no layout evidence.
   - Without the camera permission the home and the cube are shown, and the status line says that
     the hands are off.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant

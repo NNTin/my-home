@@ -89,7 +89,9 @@ describe('carrying the cube by hand', () => {
     alignment.accept({ yaw: 0, tx: 1.2, tz: 1, ty: 0 }, pivot, 200, 'tracking');
     alignment.accept({ yaw: 0, tx: 1.4, tz: 1, ty: 0 }, pivot, 300, 'tracking');
     expect(alignment.at(5_000)).toMatchObject({ tx: 1, tz: 1 });
+    expect(alignment.pending).toBe(true);
     alignment.hold(false, 6_000);
+    expect(alignment.pending).toBe(false);
     expect(alignment.at(6_000)?.tx).toBeCloseTo(1, 6);
     expect(alignment.at(6_100)?.tx).toBeGreaterThan(1);
     expect(alignment.at(6_100)?.tx).toBeLessThan(1.4);

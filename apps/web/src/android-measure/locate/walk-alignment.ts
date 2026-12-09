@@ -35,6 +35,10 @@ export class WalkAlignment {
     this.waiting = null;
   }
 
+  get pending(): boolean {
+    return this.waiting !== null;
+  }
+
   hold(on: boolean, now: number) {
     this.held = on;
     const waiting = this.waiting;

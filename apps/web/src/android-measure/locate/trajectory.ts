@@ -78,7 +78,8 @@ export class TrajectoryTracker {
   }
 
   get plan(): PlanTransform | null {
-    return this.trusted?.status === 'tracking' ? this.shown : null;
+    const checked = this.trusted?.status === 'tracking' && !this.alignment.pending;
+    return checked ? this.shown : null;
   }
 
   get shown(): PlanTransform | null {
