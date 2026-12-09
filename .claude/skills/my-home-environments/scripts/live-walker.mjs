@@ -20,6 +20,20 @@ const padState = (page, [cx, cy]) =>
         padShown: pad ? getComputedStyle(pad).visibility : 'no pad',
         mode: hud?.dataset.mode ?? '',
         map: document.documentElement.getAttribute('data-app-map') ?? '',
+        point: [Math.round(x), Math.round(y)],
+        pad: pad
+          ? ['left', 'top', 'width', 'height'].map((k) =>
+              Math.round(pad.getBoundingClientRect()[k]),
+            )
+          : [],
+        view: [window.innerWidth, window.innerHeight, window.scrollX, window.scrollY],
+        zoom: window.visualViewport
+          ? [
+              window.visualViewport.scale,
+              Math.round(window.visualViewport.offsetLeft),
+              Math.round(window.visualViewport.offsetTop),
+            ]
+          : [],
       };
     },
     [cx, cy],
