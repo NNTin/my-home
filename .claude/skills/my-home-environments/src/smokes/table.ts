@@ -9,6 +9,7 @@ export type SmokeName =
   | 'mobile-smoke'
   | 'catalog-smoke'
   | 'mcp-app-smoke'
+  | 'live-smoke'
   | 'mcp-app-host';
 
 export interface Smoke {
@@ -94,6 +95,12 @@ export const SMOKES: Record<SmokeName, Smoke> = {
     out: { suffix: 'mcp-app', extension: '.png', checked: true },
     key: true,
   },
+  'live-smoke': {
+    ...base,
+    usage: usage.liveSmoke,
+    program: 'live-smoke.mjs',
+    out: null,
+  },
   'mcp-app-host': {
     ...base,
     usage: usage.mcpAppHost,
@@ -106,5 +113,5 @@ export const SMOKES: Record<SmokeName, Smoke> = {
 };
 
 export function isBrowserSmoke(smoke: Smoke): boolean {
-  return smoke.program !== 'mcp-app-host.mjs';
+  return !['mcp-app-host.mjs', 'live-smoke.mjs'].includes(smoke.program);
 }

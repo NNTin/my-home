@@ -91,6 +91,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/light-smoke.sh staging`: the light while walking through an inner door and out of the apartment
 - `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
+- `$S/live-smoke.sh staging`: the live pose feed streams each write through the proxy within 500 ms, then expires
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -252,6 +253,13 @@ With `S=.claude/skills/my-home-environments/scripts`:
   teardown lets the picture go, and **the frame made no request**; a blocked request is a console error and
   fails it like any other. Read-only: it makes an access key of one hour named `mcp-app-smoke.sh` and revokes
   it, also when a step fails.
+- `live-smoke.sh <env>`: the live pose feed (`docs/live.md`) through the edge and the web's API proxy, without
+  a browser. It opens the event stream of the first home, takes a lease for one `synthetic` person, writes five
+  poses one after the other and needs each to reach the stream on its own within 500 ms of being sent (it prints
+  each delay). Then it stops writing: the entity must expire and the stream say so within 6 s of the last write.
+  The stream must never carry the lease, its secret or a user name, and the polling snapshot must agree. Nothing
+  stored changes: the feed is in the api's memory and the lease expires (viewers of that home see a synthetic
+  figure for about five seconds).
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
   HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
   the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes
@@ -270,7 +278,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   package `@my-home/skills` (`pnpm install`; its version is the one in `pnpm-lock.yaml`), Chromium is in
   `~/.cache/ms-playwright`; `screenshot.sh --check` installs Chromium if missing and verifies a headless launch, and
   stops with one line when the package is not installed.
-- `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
+- `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
   job runs. One check, or one shard of it (`--shard`; the scripts take it too: `parts.mjs` splits the parts, balanced
   by their measured seconds in `shard-weights.json`, every part in exactly one shard), counted only if staging ran `<commit>` (full sha) before and after it (exit 6 otherwise). `visual-diff`
   shoots every view twice and fails if any but `orbit-180` differs; it is not counted either when the seed

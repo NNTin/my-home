@@ -63,6 +63,7 @@ function world(stub: Stub) {
     'catalog-smoke.sh',
     'mcp.sh',
     'mcp-app-smoke.sh',
+    'live-smoke.sh',
   ]) {
     writeFileSync(path.join(dir, name), SMOKE, { mode: 0o755 });
   }
@@ -322,17 +323,22 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     ['walk', '1/2'],
     ['camera', '1/2'],
     ['compass', '1/2'],
+    ['live', '1/2'],
   ])('%s --shard %s is a usage error', async (check, shard) => {
     expect((await world({}).run(check, 'abc', '--shard', shard)).code).toBe(EXIT.usage);
   });
 
-  it('camera, compass and light run their smokes with the right arguments', async () => {
+  it('camera, compass, live and light run their smokes with the right arguments', async () => {
     const camera = world({});
     expect((await camera.run('camera', 'abc')).code).toBe(EXIT.ok);
     expect(camera.args()).toMatch(/--out .*\/camera\.png/);
     const compass = world({});
     expect((await compass.run('compass', 'abc')).code).toBe(EXIT.ok);
     expect(compass.args()).toMatch(/--out .*\/compass\.png/);
+    const live = world({});
+    expect((await live.run('live', 'abc')).code).toBe(EXIT.ok);
+    expect(live.args().trim()).toBe('staging');
+    expect(live.summary()).toContain('live on staging at abc: passed');
     const light = world({});
     expect((await light.run('light', 'abc', '--shard', '2/3')).code).toBe(EXIT.ok);
     expect(light.args().trim()).toBe('staging --shard 2/3');

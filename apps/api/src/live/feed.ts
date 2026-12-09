@@ -1,0 +1,248 @@
+import {
+  LIVE_LIFECYCLE,
+  LIVE_LIMITS,
+  type LiveCategory,
+  type LiveEntity,
+  type LiveLease,
+  type LiveLeaseRequest,
+  type LiveMessage,
+  type LivePose,
+  type LivePublish,
+  type LivePublished,
+  type LiveQuality,
+  type LiveSource,
+} from '@my-home/shared/live';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { gone, refused } from '../core/errors';
+
+export interface LiveClock {
+  now(): number;
+  after(ms: number, run: () => void): () => void;
+}
+
+export const systemClock: LiveClock = {
+  now: () => Date.now(),
+  after(ms, run) {
+    const timer = setTimeout(run, ms);
+    timer.unref();
+    return () => clearTimeout(timer);
+  },
+};
+
+export type LiveViewer = (message: LiveMessage) => void;
+
+interface Entity {
+  readonly entityId: string;
+  readonly category: LiveCategory;
+  readonly source: LiveSource;
+  readonly leaseId: string;
+  shown?: { pose: LivePose; quality?: LiveQuality; updatedAt: string };
+  sentAt: number;
+  pending?: () => void;
+}
+
+interface Lease {
+  readonly leaseId: string;
+  readonly owner: string;
+  readonly secretHash: Buffer;
+  readonly entityIds: Set<string>;
+  seq: number;
+  tokens: number;
+  filledAt: number;
+  expire: () => void;
+}
+
+interface HomeLive {
+  readonly entities: Map<string, Entity>;
+  readonly leases: Map<string, Lease>;
+  readonly viewers: Set<LiveViewer>;
+}
+
+export interface LiveCaller {
+  readonly owner: string;
+  readonly secret: string;
+}
+
+const hash = (secret: string) => createHash('sha256').update(secret).digest();
+const token = (bytes: number) => randomBytes(bytes).toString('base64url');
+const MIN_GAP_MS = 1000 / LIVE_LIFECYCLE.updatesPerSecond;
+
+const publicEntity = (entity: Entity): LiveEntity | undefined =>
+  entity.shown && {
+    entityId: entity.entityId,
+    category: entity.category,
+    source: entity.source,
+    pose: entity.shown.pose,
+    ...(entity.shown.quality && { quality: entity.shown.quality }),
+    updatedAt: entity.shown.updatedAt,
+  };
+
+export function liveFeed(clock: LiveClock = systemClock) {
+  const homes = new Map<string, HomeLive>();
+
+  const homeOf = (homeId: string) => {
+    let home = homes.get(homeId);
+    if (!home) {
+      home = { entities: new Map(), leases: new Map(), viewers: new Set() };
+      homes.set(homeId, home);
+    }
+    return home;
+  };
+
+  const tidy = (homeId: string, home: HomeLive) => {
+    if (!home.leases.size && !home.viewers.size) homes.delete(homeId);
+  };
+
+  const tell = (home: HomeLive, message: LiveMessage) => {
+    for (const viewer of home.viewers) viewer(message);
+  };
+
+  const send = (home: HomeLive, entity: Entity) => {
+    entity.pending = undefined;
+    entity.sentAt = clock.now();
+    const shown = publicEntity(entity);
+    if (shown) tell(home, { type: 'pose', entity: shown });
+  };
+
+  const show = (home: HomeLive, entity: Entity) => {
+    if (entity.pending) return;
+    const wait = entity.sentAt + MIN_GAP_MS - clock.now();
+    if (wait <= 0) send(home, entity);
+    else entity.pending = clock.after(wait, () => send(home, entity));
+  };
+
+  const drop = (home: HomeLive, entityId: string, reason: 'removed' | 'expired') => {
+    const entity = home.entities.get(entityId);
+    if (!entity) return;
+    entity.pending?.();
+    home.entities.delete(entityId);
+    home.leases.get(entity.leaseId)?.entityIds.delete(entityId);
+    if (entity.shown) tell(home, { type: 'gone', entityId, reason });
+  };
+
+  const release = (homeId: string, home: HomeLive, lease: Lease, reason: 'removed' | 'expired') => {
+    lease.expire();
+    for (const entityId of [...lease.entityIds]) drop(home, entityId, reason);
+    home.leases.delete(lease.leaseId);
+    tidy(homeId, home);
+  };
+
+  const renew = (homeId: string, home: HomeLive, lease: Lease) => {
+    lease.expire();
+    lease.expire = clock.after(LIVE_LIFECYCLE.expiryMs, () =>
+      release(homeId, home, lease, 'expired'),
+    );
+  };
+
+  const held = (homeId: string, leaseId: string, caller: LiveCaller) => {
+    const home = homes.get(homeId);
+    const lease = home?.leases.get(leaseId);
+    if (!home || !lease) throw gone(`Live lease "${leaseId}" not found`);
+    const given = hash(caller.secret);
+    if (caller.owner !== lease.owner || !timingSafeEqual(given, lease.secretHash))
+      throw refused('forbidden', 'This lease belongs to another publisher');
+    return { home, lease };
+  };
+
+  const take = (lease: Lease) => {
+    const at = clock.now();
+    const rate = LIVE_LIMITS.writesPerSecond;
+    lease.tokens = Math.min(rate, lease.tokens + ((at - lease.filledAt) / 1000) * rate);
+    lease.filledAt = at;
+    if (lease.tokens < 1) throw refused('too-many', `At most ${rate} writes a second per lease`);
+    lease.tokens -= 1;
+  };
+
+  const snapshot = (homeId: string): LiveEntity[] => {
+    const entities = homes.get(homeId)?.entities.values() ?? [];
+    return [...entities].flatMap((entity) => publicEntity(entity) ?? []);
+  };
+
+  return {
+    snapshot,
+
+    lease(homeId: string, owner: string, request: LiveLeaseRequest): LiveLease {
+      const home = homeOf(homeId);
+      if (home.entities.size + request.entities.length > LIVE_LIMITS.entitiesPerHome) {
+        tidy(homeId, home);
+        throw refused('too-many', `At most ${LIVE_LIMITS.entitiesPerHome} live entities a home`);
+      }
+      const secret = token(24);
+      const lease: Lease = {
+        leaseId: token(12),
+        owner,
+        secretHash: hash(secret),
+        entityIds: new Set(),
+        seq: -1,
+        tokens: LIVE_LIMITS.writesPerSecond,
+        filledAt: clock.now(),
+        expire: () => {},
+      };
+      for (const { category, source } of request.entities) {
+        const entityId = token(12);
+        lease.entityIds.add(entityId);
+        home.entities.set(entityId, {
+          entityId,
+          category,
+          source,
+          leaseId: lease.leaseId,
+          sentAt: Number.NEGATIVE_INFINITY,
+        });
+      }
+      home.leases.set(lease.leaseId, lease);
+      renew(homeId, home, lease);
+      return {
+        leaseId: lease.leaseId,
+        secret,
+        entityIds: [...lease.entityIds],
+        keepaliveMs: LIVE_LIFECYCLE.keepaliveMs,
+        expiryMs: LIVE_LIFECYCLE.expiryMs,
+        updatesPerSecond: LIVE_LIFECYCLE.updatesPerSecond,
+      };
+    },
+
+    publish(
+      homeId: string,
+      leaseId: string,
+      caller: LiveCaller,
+      input: LivePublish,
+    ): LivePublished {
+      const { home, lease } = held(homeId, leaseId, caller);
+      take(lease);
+      const foreign = input.poses.find(({ entityId }) => !lease.entityIds.has(entityId));
+      if (foreign) throw refused('forbidden', `Entity "${foreign.entityId}" is not this lease's`);
+      if (input.seq <= lease.seq) return { accepted: false, seq: lease.seq };
+      lease.seq = input.seq;
+      renew(homeId, home, lease);
+      const updatedAt = new Date(clock.now()).toISOString();
+      for (const { entityId, pose, quality } of input.poses) {
+        const entity = home.entities.get(entityId);
+        if (!entity) continue;
+        entity.shown = { pose, ...(quality && { quality }), updatedAt };
+        show(home, entity);
+      }
+      return { accepted: true, seq: lease.seq };
+    },
+
+    remove(homeId: string, leaseId: string, caller: LiveCaller, entityId?: string) {
+      const { home, lease } = held(homeId, leaseId, caller);
+      if (entityId === undefined) return release(homeId, home, lease, 'removed');
+      if (!lease.entityIds.has(entityId))
+        throw refused('forbidden', `Entity "${entityId}" is not this lease's`);
+      drop(home, entityId, 'removed');
+      if (!lease.entityIds.size) release(homeId, home, lease, 'removed');
+    },
+
+    watch(homeId: string, viewer: LiveViewer) {
+      const home = homeOf(homeId);
+      home.viewers.add(viewer);
+      viewer({ type: 'snapshot', entities: snapshot(homeId) });
+      return () => {
+        home.viewers.delete(viewer);
+        tidy(homeId, home);
+      };
+    },
+  };
+}
+
+export type LiveFeed = ReturnType<typeof liveFeed>;

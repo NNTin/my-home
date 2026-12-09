@@ -1,0 +1,102 @@
+# Live entities
+
+The api keeps a live feed of where moving things are in a home: a person walking in the viewer, later a phone that
+tracks itself, a robot vacuum or a cat seen by a camera. Publishers write poses over HTTP; viewers receive a
+snapshot and then each change. Only the latest pose of each entity is kept, in the api's memory: nothing is
+stored, and a restart empties the feed. Publishers write again and viewers reconnect to a fresh snapshot.
+
+The contract is `@my-home/shared/live`, an entry of its own so that the main chunk stays lean
+([architecture.md](architecture.md)). Both ends validate with it: the api its requests, answers and every stream
+message, a client what it reads.
+
+## The contract
+
+- **Entity:** an opaque `entityId` (issued by the api), a `category` for drawing it, its latest `pose`, an
+  optional tracking `quality`, `updatedAt` (the api's time of the write that carried the pose) and a `source`.
+  A viewer receives exactly these fields: never a lease, a secret, an account name, a device id or a camera frame.
+- **Category:** `person`; `robot` and `pet` are reserved for later sources.
+- **Source:** `walk` (the walk controls) and `android-tracking` (the Android app's tracking); `synthetic`,
+  `vacuum` and `camera-track` are reserved. A value outside these lists is refused. Adding one is one line in
+  `LIVE_CATEGORIES` or `LIVE_SOURCES`.
+- **Pose:** `position` `{ x, y, z }` in metres in the home's coordinates (Y up), at the floor-contact point: the
+  feet of a person, the centre of a vacuum or a cat on the ground ([home-model.md](home-model.md#conventions)).
+  `yaw` in radians, zero facing `-z`, and `levelId` are optional: a cat track may have neither.
+- **Quality** (optional, for physical sources): `{ state: 'tracking' | 'limited', confidence?: 0..1 }`. A walk
+  pose has none.
+
+Identity, credential and source are three things. An **entity** is what viewers see. A **lease** is a
+publisher's credential: it owns a set of entities, from one (a walker) to several (a camera with many cat
+tracks). The **source** says where an entity's poses come from; the feed itself has no code for any source.
+
+## The endpoints
+
+Every request needs a signed-in identity (the edge's sign-in) and a
+home that exists. Outside production (development, tests) the sign-in is not needed.
+
+| Request                                                         | What                                                                                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                  |
+| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities }`, for polling                                                                                  |
+| `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source }] }` (1 to 8) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }`                  |
+| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }] }` with the header `x-live-lease: <secret>` → `{ accepted, seq }`; an empty `poses` is a keepalive |
+| `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                   |
+| `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                     |
+
+- The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
+  **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`; a
+  lease that expired, was released or belongs to another home gets `404`.
+- **Sequence numbers** are the publisher's, one counter per lease. A write whose `seq` is not greater than the
+  last accepted one is discarded with `{ accepted: false, seq: <the last accepted> }` and does not renew the
+  lease. Client clocks are never read: `updatedAt` and every timeout are the api's.
+
+### The stream
+
+Each message is one event, `data: <json>`, with a `type`:
+
+- `snapshot` `{ entities }`: the whole state. A viewer replaces everything it shows with it. It comes first, and
+  again whenever the connection fell behind.
+- `pose` `{ entity }`: an entity's new pose (and its first one: an entity appears with its first pose).
+- `gone` `{ entityId, reason }`: `removed` (a delete) or `expired`.
+
+A comment line (`: keepalive`) every 15 s keeps proxies from closing a quiet stream. The api answers the stream
+with `X-Accel-Buffering: no`, so nginx's API proxy passes each event on at once; the preview check `live`
+measures it through the edge and the proxy ([deployment.md](deployment.md#checks-on-staging)).
+
+A viewer that loses the stream clears what it shows and reconnects; the new snapshot is the whole state. When a
+viewer's connection is slower than the updates, the api skips writes to it until the connection drains and then
+sends one fresh snapshot, so a slow viewer recovers with the current state rather than a backlog.
+
+## The lifecycle
+
+The values are trials, in one place (`LIVE_LIFECYCLE` and `LIVE_LIMITS` of `@my-home/shared/live`):
+
+| Value              | Trial | Meaning                                                                                             |
+| ------------------ | ----- | --------------------------------------------------------------------------------------------------- |
+| `keepaliveMs`      | 1 s   | a publisher with nothing new writes an empty `poses` this often                                     |
+| `expiryMs`         | 5 s   | after the last accepted write a lease expires: its entities are `gone` (`expired`) for every viewer |
+| `updatesPerSecond` | 10    | at most this many `pose` messages per entity and second; a newer pose replaces a pending one        |
+| `writesPerSecond`  | 20    | writes per lease and second (a burst of 20); more get `429` (`too-many`)                            |
+| `bodyBytes`        | 4 kB  | the largest lease or write body (`413`)                                                             |
+| `entitiesPerLease` | 8     | entities one lease may own                                                                          |
+| `entitiesPerHome`  | 32    | entities in a home's feed; a lease beyond it gets `429`                                             |
+
+Removal reaches viewers at once on a delete and within the expiry on a closed tab or a lost connection.
+
+## Adding a source
+
+A new source (the Android app's tracking, a robot vacuum, a camera's cat tracks) is a publisher, not a change of
+the feed:
+
+1. Put its value in `LIVE_SOURCES` (and a new category in `LIVE_CATEGORIES`) if it is not there.
+2. Convert its poses to the home's coordinates before publishing (a device's or a camera's frame is the
+   publisher's business), at the floor-contact point, with `yaw` and `levelId` only when it knows them, and a
+   `quality` when it has one.
+3. Take one lease for all its entities, write with an increasing `seq` at most 10 times a second per entity,
+   send a keepalive every second while nothing moves, and delete the lease when it stops. A lost connection is
+   the expiry's business.
+
+## One api replica
+
+The feed lives in one api process. The chart runs one api replica; more replicas would need shared state and a
+fan-out between them (a store all replicas read and a channel that carries each write to the replica that holds
+the viewer's stream).

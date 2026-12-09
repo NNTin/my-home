@@ -47,6 +47,7 @@ const REFUSED_NAME: Record<RefusedReason, string> = {
   'too-large': 'Payload Too Large',
   unsupported: 'Unsupported Media Type',
   unfit: 'Unprocessable Entity',
+  'too-many': 'Too Many Requests',
 };
 
 export const conflict = (
@@ -95,6 +96,7 @@ export const fails = {
   tooLarge: { [REFUSED_STATUS['too-large']]: Refused },
   unsupported: { [REFUSED_STATUS.unsupported]: Refused },
   unfit: { [REFUSED_STATUS.unfit]: Refused },
+  tooMany: { [REFUSED_STATUS['too-many']]: Refused },
 } as const;
 
 export function errorHandler(err: FastifyError, request: FastifyRequest, reply: FastifyReply) {

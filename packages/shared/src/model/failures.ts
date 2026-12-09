@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { ApiError } from './homes';
 
-export const RefusedReason = z.enum(['invalid', 'forbidden', 'too-large', 'unsupported', 'unfit']);
+export const RefusedReason = z.enum([
+  'invalid',
+  'forbidden',
+  'too-large',
+  'unsupported',
+  'unfit',
+  'too-many',
+]);
 export type RefusedReason = z.infer<typeof RefusedReason>;
 
 export const Conflict = ApiError.extend({
@@ -28,6 +35,7 @@ export const REFUSED_STATUS = {
   'too-large': 413,
   unsupported: 415,
   unfit: 422,
+  'too-many': 429,
 } as const satisfies Record<RefusedReason, number>;
 
 export type StatusMeaning =

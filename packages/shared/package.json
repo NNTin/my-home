@@ -10,6 +10,7 @@
     "./android": "./src/android/index.ts",
     "./finish-listing": "./src/finishes/listing.ts",
     "./layout": "./src/layout/index.ts",
+    "./live": "./src/live/index.ts",
     "./viewer": "./src/viewer/index.ts"
   },
   "scripts": {
