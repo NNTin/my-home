@@ -19,6 +19,35 @@ const redact = (text) => {
   return out;
 };
 
+const RECENT_MS = 5000;
+
+function busyNetwork(page) {
+  const inFlight = new Map();
+  const started = [];
+  page.on('request', (request) => {
+    inFlight.set(request, Date.now());
+    started.push({ at: Date.now(), url: request.url() });
+  });
+  page.on('requestfinished', (request) => inFlight.delete(request));
+  page.on('requestfailed', (request) => inFlight.delete(request));
+  const path = (url) => redact(new URL(url).pathname);
+  return () => {
+    const now = Date.now();
+    const open = [...inFlight].map(([request, since]) => ({ request, since }));
+    console.log(`network at the timeout: ${open.length} request(s) in flight`);
+    for (const { request, since } of open.slice(0, 10))
+      console.log(`  in flight ${request.method()} ${path(request.url())} for ${now - since} ms`);
+    const recent = started.filter(({ at }) => now - at <= RECENT_MS);
+    const counted = new Map();
+    for (const { url } of recent) counted.set(path(url), (counted.get(path(url)) ?? 0) + 1);
+    console.log(
+      `  ${recent.length} request(s) started in the last ${RECENT_MS / 1000} s, of ${started.length}`,
+    );
+    for (const [where, n] of [...counted].sort((a, b) => b[1] - a[1]).slice(0, 8))
+      console.log(`  started ${n}x ${where}`);
+  };
+}
+
 async function check() {
   console.log(`playwright ${playwrightVersion()}`);
   console.log(`chromium ${playwright().chromium.executablePath()}`);
@@ -146,10 +175,13 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       if (message.type() === 'error') errors.push(`console: ${message.text()}`);
     });
 
-    const response = await page.goto(new URL(target, base).href, {
-      waitUntil: 'networkidle',
-      timeout: TIMEOUT.PAGE,
-    });
+    const busy = busyNetwork(page);
+    const response = await page
+      .goto(new URL(target, base).href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE })
+      .catch((error) => {
+        busy();
+        throw error;
+      });
     const finalHost = new URL(page.url()).host;
     console.log(`final host ${finalHost}, status ${response?.status() ?? 'none'}`);
     if (finalHost !== host) throw new Error(`ended on ${finalHost}, not ${host} (login redirect?)`);
