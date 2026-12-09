@@ -280,31 +280,23 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
         ),
         undefined,
         { timeout: TIMEOUT.REACTS, polling: 100 },
-      ).catch(() => undefined);
-      return Math.round(performance.now() - restored);
+      ).then(
+        () => Math.round(performance.now() - restored),
+        () => null,
+      );
     };
     const [byB, byC] = await Promise.all([seenBy(watcher), seenBy(late)]);
     const firstWrite = a.state.writes.find((w) => w.at >= restored && !w.cut);
-    console.log(
-      `      (after the cut: A's first write went out after ${
-        firstWrite ? Math.round(firstWrite.at - restored) : 'never'
-      } ms, ${a.state.writes.filter((w) => w.at >= restored).length} writes since; B showed it after ${byB} ms, C after ${byC} ms)`,
-    );
-    const back = await shownAt(late, walker, performance.now()).catch(async (error) => {
-      const button = walker.getByRole('button', { name: 'Share position' });
-      const said = {
-        walker: await figure(walker),
-        pressed: await button.getAttribute('aria-pressed').catch(() => null),
-        notice: await walker.locator('.walk-share-notice').count(),
-        watcher: await roster(watcher),
-      };
-      console.log(`      (after the cut: ${JSON.stringify(said)})`);
-      throw error;
-    });
+    const sent = firstWrite ? Math.round(firstWrite.at - restored) : null;
     check(
-      'after its writes were cut, A sends where it is now, once',
-      (await roster(late)).length === 2,
-      `${back.ms} ms`,
+      `after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms`,
+      sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
+      `A's first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
+    );
+    check(
+      'and every other viewer catches up, showing A once',
+      byC !== null && (await roster(late)).length === 2,
+      `C after ${byC ?? 'never'} ms`,
     );
 
     await reloadViewer(late);
