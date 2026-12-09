@@ -255,8 +255,9 @@ describe('the views', () => {
     expect(screenshotErrors('errors \n  console: a\nscreenshot /x.png\nmore')).toBe(
       'errors \n  console: a\nscreenshot /x.png',
     );
-    expect(timeLines('time  settle 1.0 s\nother', 'default')).toEqual([
+    expect(timeLines('time  settle 1.0 s\nother\ncost  load at T: 2.0 s', 'default')).toEqual([
       'time  default/settle 1.0 s',
+      'cost  default/load at T: 2.0 s',
     ]);
     expect(existsSync(SCRIPTS)).toBe(true);
   });

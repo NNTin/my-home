@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
+import { costMeter, shuffler } from './load-costs.mjs';
 import { siteBase } from './site-base.mjs';
 import { stopwatch } from './parts.mjs';
 import { loadingScreenGone, SCENE, waitForViewerSurface } from './scene.mjs';
@@ -160,6 +161,7 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       viewport: { width: Number(width), height: Number(height) },
       ...(touch === 'touch' && { hasTouch: true, isMobile: true }),
     });
+    const shuffle = shuffler(JITTER_MS);
     await context.route('**/*', (route) => {
       const request = route.request();
       if (new URL(request.url()).host !== host) return route.continue();
@@ -167,9 +169,11 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
       const headers = { ...request.headers(), authorization: `Bearer ${token}` };
       if (!JITTER_MS) return route.continue({ headers });
-      return void setTimeout(() => void route.continue({ headers }), Math.random() * JITTER_MS);
+      return shuffle.pass(route, { headers });
     });
     const page = await context.newPage();
+    shuffle.watch(page);
+    const cost = await costMeter(context, page, (url) => redact(new URL(url).pathname));
     const inputs = JSON.parse(actions);
     if (canvas === 'canvas') {
       if (inputs.some((action) => action.drag)) await page.clock.install({ time: REFERENCE_TIME });
@@ -203,12 +207,14 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       });
     else await page.waitForSelector('h1', { timeout: TIMEOUT.APPEARS });
     lap('load');
+    await cost('load');
     console.log(`title ${await page.title()}`);
     await loadingScreenGone(page, TIMEOUT.PAGE).catch(() =>
       console.log('warning: the loading screen is still up'),
     );
     await shown(page, viewer);
     lap('settle');
+    await cost('settle');
     const paused = await runActions(page, inputs, canvas === 'canvas', viewer);
     lap('actions');
     if (canvas === 'canvas') {

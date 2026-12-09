@@ -117,8 +117,8 @@ export function screenshotErrors(log: string): string | null {
 export function timeLines(log: string, prefix: string): string[] {
   return log
     .split('\n')
-    .filter((line) => line.startsWith('time  '))
-    .map((line) => `time  ${prefix}/${line.slice(6)}`);
+    .filter((line) => line.startsWith('time  ') || line.startsWith('cost  '))
+    .map((line) => `${line.slice(0, 6)}${prefix}/${line.slice(6)}`);
 }
 
 export function seconds(fromMs: number, toMs: number): string {
