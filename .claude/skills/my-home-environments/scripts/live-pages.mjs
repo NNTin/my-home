@@ -2,7 +2,7 @@ import { addSiteScript, explainLoads } from './browser.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { settled, WALK_HUD } from './waits.mjs';
+import { chunkLoaded, settled, stateIs, WALK_HUD } from './waits.mjs';
 
 const SESSION_KEY = 'my-home.walk.session';
 const LIVE_PATH = /^\/api\/homes\/[^/]+\/live\//;
@@ -120,8 +120,12 @@ export async function enterWalk(page, base, homeId) {
   await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
 }
 
-export const reloadViewer = (page) =>
-  page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+export async function reloadViewer(page) {
+  await page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+  await loadingScreenGone(page, TIMEOUT.SETTLE);
+  await chunkLoaded(page, 'live-layer');
+  await stateIs(page, 'feed', 'open', { what: 'the live feed to open', timeout: TIMEOUT.APPEARS });
+}
 
 export async function streamLog(page) {
   const network = [];
