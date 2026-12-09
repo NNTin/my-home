@@ -22,7 +22,7 @@ exit "\${STUB_SMOKE_EXIT:-0}"
 
 const VISUAL_DIFF = `#!/usr/bin/env bash
 if [[ $1 != compare ]]; then
-  echo "$*" >>"$STUB_DIR/shoots"
+  echo "$* jitter=\${SCREENSHOT_JITTER_MS:-0}" >>"$STUB_DIR/shoots"
   echo "time  default 30.0 s"
   exit 0
 fi
@@ -306,8 +306,9 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
       shard
         .shoots()
         .split('\n')
-        .filter((line) => line.includes('--shard 3/4')),
-    ).toHaveLength(2);
+        .filter((line) => line.includes('--shard 3/4'))
+        .map((line) => line.split(' ').at(-1)),
+    ).toEqual(['jitter=0', 'jitter=300']);
     const edited = world({ table, seeds: 'before moved' });
     expect((await edited.run('visual-diff', 'abc', '--shard', '3/4')).code).toBe(EXIT.rejected);
     expect(edited.summary()).toMatch(/^### visual-diff 3\/4 on staging: not counted$/m);
