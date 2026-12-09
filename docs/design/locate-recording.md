@@ -91,17 +91,18 @@ therefore 60 to 90 MB, inside the 120 MB cap.
 
 ## 3. Getting it to the agents
 
-The owner copies the file from the phone to `/tmp` on the agents' machine by their own means and gives its
-path, for example `/tmp/my-home-locate-20261205-101500.zip`. A worker reads it from there and never moves or
+The owner copies the file from the phone to a directory of its own on the agents' machine by their own means,
+outside the repository and not under `/tmp`, which a restart clears, and gives its path, for example
+`~/my-home-locate/my-home-locate-20261205-101500.zip`. A worker reads it from there and never moves or
 copies it into the repository. Extracted frames or pictures go into a new temporary directory outside the
-repository and are deleted when the work is done. The file in `/tmp` is the owner's; a worker does not
+repository and are deleted when the work is done. The file is the owner's; a worker does not
 delete it.
 
 ## 4. Privacy
 
 - The video shows the inside of the souterrain and, outside, the house and the garden, and may show people
-  who were there. It is a record of the home: it stays on the phone until the owner moves it, then in `/tmp`
-  on the agents' machine.
+  who were there. It is a record of the home: it stays on the phone until the owner moves it, then in its
+  directory on the agents' machine (§ 3).
 - **Never in git, never on GitHub**, in no issue, pull request, comment or artefact. `pnpm lint` fails on a
   tracked file named like a recording (`my-home-locate-*.zip`) or holding a `recording.json` of this format,
   and `.gitignore` lists the pattern.

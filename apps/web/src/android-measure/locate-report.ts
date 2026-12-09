@@ -90,6 +90,7 @@ export interface LocateResult {
     firstMs: number | null;
     evaluations: number;
     rooms: number;
+    shared?: { pose: number; hide: number; keepalive: number };
   };
   cube?: CubeReport | null;
   recording?: {
@@ -141,6 +142,13 @@ export function headline(outcome: LocateOutcome | undefined): string | undefined
   return undefined;
 }
 
+function sharedLines(shared: NonNullable<LocateResult['walking']>['shared']): string[] {
+  if (!shared || shared.pose + shared.hide + shared.keepalive === 0) return [];
+  return [
+    `- position shared: ${shared.pose} poses, ${shared.keepalive} keepalives, taken off the feed ${shared.hide} times`,
+  ];
+}
+
 function cubeLines(cube: CubeReport | null | undefined): string[] {
   if (!cube) return [];
   const share = cube.analysed ? Math.round((cube.handFrames / cube.analysed) * 100) : 0;
@@ -177,6 +185,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
     ...(result.walking
       ? [
           `- walking localization: ${result.walking.status}, first position ${num(result.walking.firstMs, 'ms', 0)}, ${result.walking.evaluations} evaluations, ${result.walking.rooms} rooms`,
+          ...sharedLines(result.walking.shared),
         ]
       : []),
     ...cubeLines(result.cube),

@@ -555,6 +555,12 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   - Without the camera permission the home and the cube are shown, and the status line says that
     the hands are off. When the hands stop during a session (the analysis fails, or no camera
     image arrives), a held cube is put down.
+- **Share position** in the session's bar publishes the tracked position to the home's live feed
+  ([live.md](live.md#sharing-from-the-phones-tracking)), so other signed-in viewers see the owner
+  move through the model. It sends only depth-checked positions, marks an unsure one as limited,
+  takes the marker off the feed 2 s after the position is lost and brings it back under the same
+  identity with the next checked position. The status line says when it shares or cannot; the
+  report counts the poses, the keepalives and how often the marker was taken off.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
   match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall
@@ -614,7 +620,7 @@ git or onto GitHub.
   the session and the replay make their decisions through the same functions
   (`locate/pipeline.ts`).
 - **Replay** on the agents' machine, from the path the owner gives:
-  `pnpm locate:replay /tmp/my-home-locate-….zip [--set name=value]… [--map current] [--free]`
+  `pnpm locate:replay ~/my-home-locate/my-home-locate-….zip [--set name=value]… [--map current] [--free]`
   prints each attempt and check, replayed with the overridden settings, beside the outcome on the
   phone (`apps/web/locate-replay.ts`, `locate/replay.ts`). `--map current` matches against
   today's `data/homes/home.json` instead of the recorded map; `--free` decides the windows anew.
@@ -627,7 +633,7 @@ git or onto GitHub.
 1. Use **Record this session** during a Locate run. Take another observation from a different
    position or direction. Use **I am here** at a landmark that can be independently checked.
    Download the ZIP and use its local path on the machine doing the replay.
-2. Run `pnpm locate:replay /tmp/my-home-locate-….zip --diagnose --overlay` and open the printed local
+2. Run `pnpm locate:replay ~/my-home-locate/my-home-locate-….zip --diagnose --overlay` and open the printed local
    HTML file. The report shows the best and distinct rival scores, surface assignments, and tracking resets
    alongside each replay window. The plans show the sampled points before and after fitting, the phone's
    pose at the final depth frame, and any recorded landmark taps. Landmark taps use the phone's recorded
@@ -652,12 +658,17 @@ Keep the ZIP, reports and plan overlays local. An overlay is written to a privat
 contains the model and observed plan points. A model PR should use independently checked measurements and
 feature IDs, with a compact summary of what changed in replay.
 
-For continuous walking, run `pnpm locate:replay /tmp/my-home-locate-….zip --map current --trajectory`.
+For continuous walking, run `pnpm locate:replay ~/my-home-locate/my-home-locate-….zip --map current --trajectory`.
 This reads the current home and its catalogue placements, runs the walking tracker over the recording
 in time order with the recorded walk-mode start, and reports the first verified position followed by
 sampled positions. It includes depth
 from both the old attempt windows and the gaps between them. The reported first position is measured in
 recording time with immediate search completion. The live worker takes additional time.
+
+Add `--live` to print the pose stream **Share position** would send for the walk: when the first
+pose goes out, each pose with its quality and the step from the one before, each time the marker
+is taken off the feed, the most poses in one second and the largest step. It runs the phone's own
+decisions (`locate/live-pose.ts`, `live-feed/publish.ts`) in the recording's time.
 
 Add `--overlay` to also write a private, local HTML page and print its path: the walked path over the
 floor plan, coloured by the room published, with heading arrows, the walk-mode start, each fix, loss and
@@ -739,7 +750,7 @@ The report lists every pass, every feature it measured, the operations, and what
 The layout evidence above reads walls from single depth frames, and on the S23 that is too coarse:
 one frame puts a wall 6 to 17 cm thick, and the wall moves by 3 to 17 cm between two frames a
 quarter of a second apart. The phone also fits wall planes of its own over many frames, and Locate
-sessions are granted them. `pnpm locate:replay --planes /tmp/my-home-locate-….zip …` reads them
+sessions are granted them. `pnpm locate:replay --planes ~/my-home-locate/my-home-locate-….zip …` reads them
 from recordings as a measurement, before anything is built on them:
 
 - per plane, when it was seen, how often it changed, its size, how far it moved along its normal
@@ -751,7 +762,7 @@ from recordings as a measurement, before anything is built on them:
 
 ### The cube of a recording
 
-`pnpm locate:replay --cube /tmp/my-home-locate-….zip` moves the cube again through the hand targets
+`pnpm locate:replay --cube ~/my-home-locate/my-home-locate-….zip` moves the cube again through the hand targets
 the phone recorded, against the walls and pieces of the current model and seed. It lists each carry
 with its start, its end, the metres, what it ran into, and how far the replayed cube ends from the
 one on the phone: a model or seed changed since the walk shows there.

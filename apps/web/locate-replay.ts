@@ -19,6 +19,7 @@ import {
   trajectoryMarkdown,
 } from './src/android-measure/locate/trajectory-replay';
 import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-objects';
+import { liveMarkdown, replayLive } from './src/android-measure/locate/live-replay';
 import { replayedOverlay } from './src/android-measure/locate/trajectory-overlay-replay';
 import { autoProposal, cubeReplay, planesReplay } from './walk-evidence-cli';
 import { geometryFromManifest } from './walk-geometry-cli';
@@ -26,7 +27,7 @@ import { walkRecordingMarkdown } from './src/android-measure/locate/walk-recordi
 
 export const USAGE = `pnpm locate:replay <recording.zip> [--set name=value]… [--map current] [--free] [--recover]
   [--diagnose] [--overlay] [--compare-model current|<home.json> | --compare-setting name=value]
-  pnpm locate:replay <recording.zip> --map current --trajectory [--overlay]
+  pnpm locate:replay <recording.zip> --map current --trajectory [--overlay] [--live]
   pnpm locate:replay --walk-geometry <manifest.json> [--proposal]
   pnpm locate:replay --auto-proposal <recording.zip>…
   pnpm locate:replay --cube <recording.zip>
@@ -36,7 +37,8 @@ Replays the locating of a recording made on the measure page (docs/design/locate
 --map     current: match against data/homes/home.json instead of the map recorded with the session
 --free    decide the attempt windows anew (every fixCollectMs) instead of replaying the recorded ones
 --recover use floor-wide recovery on older recordings with --map current
---trajectory       replay walking poses and publish positions in time order
+--trajectory       replay walking poses and publish positions in time order; --live adds the pose
+                   stream Share position would send for this walk
 --walk-geometry    compare wall and doorway measurements across separately anchored walks
 --auto-proposal    run the phone's automatic layout evidence and proposal gate on walks (current model)
 --cube             replay the cube's carries against the walls and furniture of the current model
@@ -47,7 +49,7 @@ Replays the locating of a recording made on the measure page (docs/design/locate
                    path over the floor plan with a time slider
 --compare-model    compare model geometry with the same observations and settings
 --compare-setting  compare a single changed setting with the model held fixed
-Give the recording's absolute path (for example /tmp/my-home-locate-20261205-101500.zip).`;
+Give the recording's absolute path (for example ~/my-home-locate/my-home-locate-20261205-101500.zip).`;
 
 type Comparison =
   { kind: 'model'; file: string } | { kind: 'setting'; setting: Record<string, number> };
@@ -59,6 +61,7 @@ export interface ReplayArgs {
   free: boolean;
   recover?: true;
   trajectory?: true;
+  live?: true;
   diagnose?: true;
   overlay?: true;
   compare?: Comparison;
@@ -94,6 +97,7 @@ function validateOptions(args: ReplayArgs) {
       Object.keys(args.overrides).length)
   )
     throw new Error('--trajectory uses the walking matcher with its own settings');
+  if (args.live && !args.trajectory) throw new Error('--live goes with --trajectory');
   if (args.compare?.kind === 'setting') withOverrides(DEFAULT_PARAMS, args.compare.setting);
   withOverrides(DEFAULT_PARAMS, args.overrides);
 }
@@ -112,6 +116,7 @@ export function parseArgs(argv: readonly string[]): ReplayArgs {
     } else if (arg === '--free') args.free = true;
     else if (arg === '--recover') args.recover = true;
     else if (arg === '--trajectory') args.trajectory = true;
+    else if (arg === '--live') args.live = true;
     else if (arg === '--diagnose') args.diagnose = true;
     else if (arg === '--overlay') args.overlay = true;
     else if (arg === '--compare-model' || arg === '--compare-setting')
@@ -254,7 +259,10 @@ export async function main(
     const page = args.overlay
       ? `Private local trajectory overlay: \`${await saveOverlay(replayedOverlay(recording, model?.map ?? recording.header.map, `Locate walk ${path.basename(args.file)}`))}\`.`
       : '';
-    return `${[replay, walkRecordingMarkdown(recording), page].filter(Boolean).join('\n\n')}\n`;
+    const live = args.live
+      ? liveMarkdown(replayLive(recording, model?.map ?? recording.header.map))
+      : '';
+    return `${[replay, walkRecordingMarkdown(recording), page, live].filter(Boolean).join('\n\n')}\n`;
   }
   if (args.diagnose || args.compare || args.overlay)
     return detailedReplay(recording, args, read, model);

@@ -10,6 +10,8 @@ import { observeDepth, separation, walkingPose, type WalkingPose } from './traje
 import type { TrajectoryRequest, TrajectoryResponse } from './trajectory-worker';
 import { evidencePoints, PassCollector } from './walk-evidence';
 import { depthOf, depthSampler } from './xr-scan';
+import type { Floor } from './live-pose';
+import { shareTracking } from './xr-live';
 import { recordWalk } from './xr-walk-recording';
 
 const SUFFIX = { start: ' · from your start', position: ' · heading uncertain', tracking: '' };
@@ -47,16 +49,19 @@ export function startTrajectory(
   session: XRSession,
   recorder: Recorder | null,
   row: HTMLElement,
+  start: { homeId: string; figure: Floor },
 ) {
   const model = trajectoryMap(map);
   if (!model) return null;
   const tracker = new TrajectoryTracker(model);
   const diagnostics = recorder && recordWalk(recorder, row);
+  const shared = { pose: 0, hide: 0, keepalive: 0 };
   const report: NonNullable<LocateResult['walking']> = {
     status: 'pending',
     firstMs: null,
     evaluations: 0,
     rooms: 0,
+    shared,
   };
   result.walking = report;
   const rooms = new Set<string>();
@@ -67,6 +72,20 @@ export function startTrajectory(
   let search: Worker | null = null;
   let busy = false;
   let failed = false;
+  let score: number | null = null;
+  const sharing = shareTracking(
+    row,
+    start.homeId,
+    start.figure,
+    () => ({
+      position: published,
+      checked: tracker.plan !== null,
+      steady: tracker.steady,
+      score,
+    }),
+    shared,
+  );
+  session.addEventListener('end', sharing.end, { once: true });
 
   function dispose() {
     search?.terminate();
@@ -96,6 +115,7 @@ export function startTrajectory(
         if (worker !== search) return;
         const decision = tracker.complete(work, data.fits, performance.now());
         if (decision.best) report.evaluations++;
+        score = decision.best?.score ?? score;
         busy = false;
         diagnostics?.search(from, data.computeMs, work.input, decision);
       };
@@ -228,7 +248,7 @@ export function startTrajectory(
       const room =
         position.room ??
         (position.lastRoom ? `Room uncertain · last in ${position.lastRoom}` : 'Room uncertain');
-      return `${room}${SUFFIX[position.status]}`;
+      return `${room}${SUFFIX[position.status]}${sharing.text}`;
     },
   };
 }
