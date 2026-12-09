@@ -87,3 +87,48 @@ export async function enterWalk(page, base, homeId) {
 
 export const reloadViewer = (page) =>
   page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
+
+export async function streamLog(page) {
+  const network = [];
+  const cdp = await page.context().newCDPSession(page);
+  cdp.on('Network.eventSourceMessageReceived', ({ data }) =>
+    network.push({
+      at: performance.timeOrigin + performance.now(),
+      type: /"type":"(\w+)"/.exec(data)?.[1],
+    }),
+  );
+  await cdp.send('Network.enable');
+  await page.evaluate(() => {
+    const log = { applied: [], feed: [], long: [] };
+    globalThis.__liveLog = log;
+    const now = () => performance.timeOrigin + performance.now();
+    new MutationObserver((changes) => {
+      for (const { target, attributeName } of changes)
+        if (attributeName === 'data-received')
+          log.applied.push({ at: now(), received: target.getAttribute('data-received') });
+        else log.feed.push({ at: now(), feed: target.getAttribute('data-app-feed') });
+    }).observe(document.documentElement, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-received', 'data-app-feed'],
+    });
+    new PerformanceObserver((list) => {
+      for (const task of list.getEntries())
+        log.long.push({
+          at: performance.timeOrigin + task.startTime,
+          took: Math.round(task.duration),
+        });
+    }).observe({ type: 'longtask' });
+  });
+  return async (from, to) => {
+    const inside = ({ at }) => at >= from && at <= to;
+    const rel = ({ at, ...rest }) => ({ ms: Math.round(at - from), ...rest });
+    const seen = await page.evaluate(() => globalThis.__liveLog);
+    return {
+      network: network.filter(inside).map(rel),
+      applied: seen.applied.filter(inside).map(rel),
+      feed: seen.feed.filter(inside).map(rel),
+      long: seen.long.filter(inside).map(rel),
+    };
+  };
+}

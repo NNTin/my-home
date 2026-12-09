@@ -21,7 +21,7 @@ const PAGE_GLOBALS = {
   'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent', 'document'],
   'overlay-shots.mjs': ['document'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
-  'live-pages.mjs': ['document', 'window'],
+  'live-pages.mjs': ['document', 'window', 'MutationObserver', 'PerformanceObserver'],
   'live-viewers.mjs': ['document', 'window'],
   'live-walker.mjs': ['document', 'window', 'getComputedStyle'],
   'mcp-app-smoke.mjs': ['document', 'window', 'Image', 'getComputedStyle'],

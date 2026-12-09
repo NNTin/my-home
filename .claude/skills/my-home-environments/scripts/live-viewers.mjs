@@ -1,5 +1,5 @@
 import { atDoor, crossed, doorRoutes } from './brightness.mjs';
-import { enterWalk, open, reloadViewer, viewerContext } from './live-pages.mjs';
+import { enterWalk, open, reloadViewer, streamLog, viewerContext } from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf, steer } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -260,6 +260,8 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
       (await roster(late)).length === 2 && (await roster(watcher)).length === 1,
     );
 
+    const logs = { B: await streamLog(watcher), C: await streamLog(late) };
+    const cutAt = performance.timeOrigin + performance.now();
     a.state.dropping = true;
     const box = await walker.locator('.joystick').boundingBox();
     await walker.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -293,18 +295,19 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
       sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
       `A's first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
     );
-    if (byC === null) {
-      const feedOf = (page) =>
-        page.evaluate(() => ({
-          feed: document.documentElement.getAttribute('data-app-feed'),
-          received: document
-            .querySelector('[data-testid=live-roster]')
-            ?.getAttribute('data-received'),
-        }));
+    if (byC === null || byC > 2 * SHOWS_WITHIN_MS) {
+      const end = performance.timeOrigin + performance.now();
+      const line = (entries, show) => entries.map(show).join(' ') || '-';
       console.log(
-        `      (C missed it: C ${JSON.stringify(await feedOf(late))} ${JSON.stringify(await roster(late))}; ` +
-          `B ${JSON.stringify(await feedOf(watcher))}; A at ${JSON.stringify(await figure(walker))})`,
+        `      (C was slow; times in ms from the cut, A's writes restored at ${Math.round(performance.timeOrigin + restored - cutAt)}, A at ${JSON.stringify(await figure(walker))}, C's roster ${JSON.stringify(await roster(late))})`,
       );
+      for (const [name, log] of Object.entries(logs)) {
+        const { network, applied, feed, long } = await log(cutAt, end);
+        console.log(
+          `      (${name}: stream ${line(network, (m) => `${m.ms}:${m.type}`)}; applied ${line(applied, (m) => `${m.ms}:#${m.received}`)}; ` +
+            `feed ${line(feed, (m) => `${m.ms}:${m.feed}`)}; long tasks ${line(long, (t) => `${t.ms}+${t.took}`)})`,
+        );
+      }
     }
     check(
       'and every other viewer catches up, showing A once',
