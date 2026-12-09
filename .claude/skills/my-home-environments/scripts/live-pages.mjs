@@ -49,6 +49,7 @@ export async function open(context, base, homeId, walking) {
     waitUntil: 'networkidle',
     timeout: TIMEOUT.PAGE,
   });
+  await loadingScreenGone(page, TIMEOUT.SETTLE);
   await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS }).catch(async (error) => {
     const seen = await page.evaluate(
       (scene) => ({
@@ -70,7 +71,6 @@ export async function open(context, base, homeId, walking) {
     throw error;
   });
   if (walking) await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
-  await loadingScreenGone(page, TIMEOUT.SETTLE);
   await settled(page, { tier: 'fast' });
   return page;
 }

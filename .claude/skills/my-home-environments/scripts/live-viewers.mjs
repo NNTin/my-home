@@ -2,7 +2,7 @@ import { atDoor, crossed, doorRoutes } from './brightness.mjs';
 import { enterWalk, open, reloadViewer, viewerContext } from './live-pages.mjs';
 import { launch } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { figure, figureCondition, figureStill, until } from './waits.mjs';
+import { figure, figureCondition, figureStill, stateIs, until } from './waits.mjs';
 
 const SHOWS_WITHIN_MS = 500;
 const GONE_WITHIN_MS = 6000;
@@ -253,6 +253,7 @@ async function stairAndWatch(check, { walker, watcher }) {
   await figureStill(walker);
   const top = await figure(walker);
   await shownAt(watcher, walker, performance.now());
+  await stateIs(watcher, 'live', ['still', undefined], { what: "B's markers to stop gliding" });
   const [marker] = await roster(watcher);
   check(
     'B sees the marker follow the stair up to the next level',
