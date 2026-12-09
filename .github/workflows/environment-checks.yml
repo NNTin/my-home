@@ -328,6 +328,9 @@ jobs:
         run: |
           [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$STAGING_RELEASE"
           "$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}
+      - name: What the check printed before it was cancelled
+        if: cancelled() && steps.token.outputs.present == 'true'
+        run: cat staging-checks/*.log 2>/dev/null || echo "the check wrote no log"
       - name: Upload the visual diff's canvas shots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.token.outputs.present == 'true' && matrix.check == 'visual-diff'

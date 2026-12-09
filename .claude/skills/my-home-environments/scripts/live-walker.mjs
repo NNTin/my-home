@@ -3,6 +3,9 @@ import { figure, figureCondition, figureStill, until } from './waits.mjs';
 
 const AIMED = 0.15;
 const AIM_TRIES = 4;
+const STUCK_TRIES = 2;
+const GAINED = 0.05;
+const PUSH_MS = 6000;
 
 const bearing = (f, [tx, tz]) => {
   const diff = Math.atan2(-(tx - f.x), -(tz - f.z)) - f.yaw;
@@ -16,7 +19,8 @@ async function holdUntil(page, [dx, dy], what, predicate, arg) {
   await page.mouse.down();
   await page.mouse.move(cx + dx, cy + dy);
   const reached = await until(page, what, figureCondition(predicate, arg), undefined, {
-    timeout: TIMEOUT.REACTS,
+    timeout: PUSH_MS,
+    polling: 100,
   }).then(
     () => true,
     () => false,
@@ -30,22 +34,24 @@ async function holdUntil(page, [dx, dy], what, predicate, arg) {
 
 export async function steer(page, target, reach = 0.2) {
   let released = performance.now();
-  for (let attempt = 0; attempt < AIM_TRIES; attempt++) {
+  let stuck = 0;
+  for (let attempt = 0; attempt < AIM_TRIES && stuck < STUCK_TRIES; attempt++) {
     const f = await figure(page);
-    if (Math.hypot(target[0] - f.x, target[1] - f.z) < reach) break;
+    const before = Math.hypot(target[0] - f.x, target[1] - f.z);
+    if (before < reach) break;
     const off = bearing(f, target);
     if (Math.abs(off) > AIMED) {
       await holdUntil(
         page,
-        [off > 0 ? -24 : 24, 0],
+        [off > 0 ? -12 : 12, 0],
         'the walker to face the next point',
-        (now, [tx, tz, aimed]) => {
+        (now, [tx, tz, aimed, side]) => {
           const d = Math.atan2(-(tx - now.x), -(tz - now.z)) - now.yaw;
           const wrapped =
             ((((d + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-          return Math.abs(wrapped) <= aimed;
+          return Math.abs(wrapped) <= aimed || Math.sign(wrapped) !== side;
         },
-        [...target, AIMED],
+        [...target, AIMED, Math.sign(off)],
       );
     }
     ({ released } = await holdUntil(
@@ -59,6 +65,8 @@ export async function steer(page, target, reach = 0.2) {
       },
       [...target, reach],
     ));
+    const now = await figure(page);
+    if (before - Math.hypot(target[0] - now.x, target[1] - now.z) < GAINED) stuck += 1;
   }
   return released;
 }
