@@ -1,12 +1,20 @@
 import type { LiveCategory, LiveEntity } from '@my-home/shared/live';
 import { useFrame, useThree } from '@react-three/fiber';
-import { createElement, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  createElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import type { Group } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
 import {
   colourOf,
+  GLIDE_MS,
   gliding,
   retarget,
   sample,
@@ -130,11 +138,14 @@ export function LiveMarkers({
 }) {
   const entities = useLiveEntities();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);
-  const view: LevelView = {
-    levels,
-    maxLevelIndex: visibility?.maxLevelIndex ?? levels.length,
-    hiddenLevels: visibility?.hiddenLevels ?? [],
-  };
+  const view: LevelView = useMemo(
+    () => ({
+      levels,
+      maxLevelIndex: visibility?.maxLevelIndex ?? levels.length,
+      hiddenLevels: visibility?.hiddenLevels ?? [],
+    }),
+    [levels, visibility],
+  );
   const invalidate = useThree((s) => s.invalidate);
   const glides = useRef(new Map<string, Glide>());
   const groups = useRef(new Map<string, Group>());
@@ -148,14 +159,27 @@ export function LiveMarkers({
     if (!known.size && !glides.current.size) return;
     for (const id of [...glides.current.keys()]) if (!known.has(id)) glides.current.delete(id);
     for (const id of [...drawn.keys()]) if (!known.has(id)) drawn.delete(id);
-    for (const entity of entities)
-      glides.current.set(
-        entity.entityId,
-        retarget(glides.current.get(entity.entityId), shownOf(entity), now),
-      );
+    let drawAgain = glides.current.size !== known.size;
+    for (const entity of entities) {
+      const to = shownOf(entity);
+      const before = glides.current.get(entity.entityId);
+      const seen = before !== undefined && levelShown(sample(before, now).levelId, view);
+      if (seen || levelShown(to.levelId, view)) {
+        glides.current.set(entity.entityId, retarget(before, to, now));
+        drawAgain = true;
+      } else {
+        glides.current.set(entity.entityId, { from: to, to, start: now - GLIDE_MS });
+        drawn.set(entity.entityId, { ...to, shown: false });
+        const node = groups.current.get(entity.entityId);
+        if (node) {
+          node.visible = false;
+          node.position.set(to.x, to.y, to.z);
+        }
+      }
+    }
     roster.tell();
-    invalidate();
-  }, [entities, invalidate]);
+    if (drawAgain) invalidate();
+  }, [entities, invalidate, view]);
 
   useEffect(() => {
     const live = state.current;

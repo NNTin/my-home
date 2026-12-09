@@ -56,6 +56,22 @@ describe('the live markers', () => {
     await renderer.unmount();
   });
 
+  it('draws nothing for a marker on a level cut away: hidden at once, without asking for a frame', async () => {
+    applyLiveMessage({
+      type: 'snapshot',
+      entities: [entity('upstairs-01', { yaw: 0, levelId: 'ground' })],
+    });
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={{ ...view, maxLevelIndex: 0 }} />,
+    );
+    const [layer] = renderer.scene.children;
+    const [marker] = layer?.children ?? [];
+    if (!marker) throw new Error('expected a marker');
+    expect(marker.instance.visible).toBe(false);
+    expect(marker.instance.position.toArray()).toEqual([1, 0, 2]);
+    await renderer.unmount();
+  });
+
   it('falls back to a generic body for a category without its own', () => {
     expect(markerBody('person')).not.toBe(markerBody('pet'));
     expect(markerBody('pet')).toBe(markerBody('robot'));
