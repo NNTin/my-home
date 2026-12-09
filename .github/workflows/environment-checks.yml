@@ -163,7 +163,7 @@ jobs:
           curl -fsSL --retry 3 -o cloudflared "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/cloudflared-linux-amd64"
           echo "$CLOUDFLARED_SHA256  cloudflared" | sha256sum --check
           chmod +x cloudflared
-          TUNNEL_TOKEN_FILE=preview-tunnel.token nohup ./cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 run > cloudflared.log 2>&1 &
+          TUNNEL_TOKEN_FILE=preview-tunnel.token nohup ./cloudflared tunnel --no-autoupdate --protocol http2 --metrics 127.0.0.1:20241 run > cloudflared.log 2>&1 &
           deadline=$((SECONDS + 60))
           until ready=$(curl -fsS --max-time 2 http://127.0.0.1:20241/ready); do
             [ "$SECONDS" -lt "$deadline" ] || { echo "::error::cloudflared did not connect to Cloudflare within 60 s"; tail -n 40 cloudflared.log; exit 1; }

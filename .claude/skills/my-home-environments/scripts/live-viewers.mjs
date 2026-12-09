@@ -8,7 +8,6 @@ const SHOWS_WITHIN_MS = 500;
 const GONE_WITHIN_MS = 6000;
 const STOPPED_WITHIN_MS = 1500;
 const NEAR = 0.05;
-const STEER_STEPS = 60;
 
 const readRoster = () =>
   [...document.querySelectorAll('[data-testid=live-roster] li')].map((li) => {
@@ -52,36 +51,66 @@ const track = (page) => page.evaluate(() => globalThis.__liveTrack ?? []);
 
 const share = (page) => page.getByRole('button', { name: 'Share position' }).click();
 
-async function steer(page, [tx, tz], reach = 0.2) {
+const AIMED = 0.15;
+const AIM_TRIES = 4;
+
+const bearing = (f, [tx, tz]) => {
+  const diff = Math.atan2(-(tx - f.x), -(tz - f.z)) - f.yaw;
+  return ((((diff + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+};
+
+async function holdUntil(page, [dx, dy], what, predicate, arg) {
   const box = await page.locator('.joystick').boundingBox();
   const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(cx, cy);
   await page.mouse.down();
-  for (let step = 0; step < STEER_STEPS; step++) {
-    const f = await figure(page);
-    const [dx, dz] = [tx - f.x, tz - f.z];
-    const distance = Math.hypot(dx, dz);
-    if (distance < reach) break;
-    let diff = Math.atan2(-dx, -dz) - f.yaw;
-    diff = ((((diff + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-    const kx = Math.max(-44, Math.min(44, -diff * 50));
-    const ky = Math.abs(diff) < 0.35 ? -Math.min(36, 8 + distance * 60) : 0;
-    await page.mouse.move(cx + kx, cy + ky);
-    const moved = await until(
-      page,
-      'the walk HUD to show a step of the pad',
-      figureCondition((now, was) => now.x !== was.x || now.z !== was.z || now.yaw !== was.yaw, f),
-      undefined,
-      { timeout: TIMEOUT.REACTS },
-    ).then(
-      () => true,
-      () => false,
-    );
-    if (!moved) break;
-  }
+  await page.mouse.move(cx + dx, cy + dy);
+  const reached = await until(page, what, figureCondition(predicate, arg), undefined, {
+    timeout: TIMEOUT.REACTS,
+  }).then(
+    () => true,
+    () => false,
+  );
   await page.mouse.move(cx, cy);
   await page.mouse.up();
-  return performance.now();
+  const released = performance.now();
+  await figureStill(page);
+  return { reached, released };
+}
+
+async function steer(page, target, reach = 0.2) {
+  let released = performance.now();
+  for (let attempt = 0; attempt < AIM_TRIES; attempt++) {
+    const f = await figure(page);
+    if (Math.hypot(target[0] - f.x, target[1] - f.z) < reach) break;
+    const off = bearing(f, target);
+    if (Math.abs(off) > AIMED) {
+      await holdUntil(
+        page,
+        [off > 0 ? -24 : 24, 0],
+        'the walker to face the next point',
+        (now, [tx, tz, aimed]) => {
+          const d = Math.atan2(-(tx - now.x), -(tz - now.z)) - now.yaw;
+          const wrapped =
+            ((((d + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+          return Math.abs(wrapped) <= aimed;
+        },
+        [...target, AIMED],
+      );
+    }
+    ({ released } = await holdUntil(
+      page,
+      [0, -20],
+      'the walker to reach the next point',
+      (now, [tx, tz, near], state) => {
+        const left = Math.hypot(tx - now.x, tz - now.z);
+        state.best = Math.min(state.best ?? Infinity, left);
+        return left < near || left > state.best + 0.3;
+      },
+      [...target, reach],
+    ));
+  }
+  return released;
 }
 
 const SLICE_MS = 3000;
@@ -226,7 +255,7 @@ async function stairAndWatch(check, { walker, watcher }) {
   const foot = [first[0] - (second[0] - first[0]) * 2, first[1] - (second[1] - first[1]) * 2];
   await record(watcher);
   const from = (await roster(watcher))[0];
-  await moveOnMap(walker, [foot, first]);
+  await moveOnMap(walker, [first, foot]);
   const placed = await figure(walker);
   await shownAt(watcher, walker, performance.now());
   const jump = (await track(watcher)).filter(

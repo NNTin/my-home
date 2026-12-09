@@ -364,8 +364,9 @@ including the runner hosting kind. Each pull request keeps its own preview and r
    (`/api/health/live`, `/api/mcp`, the OAuth discovery, `register` and `token`) go through untouched, and every
    other request without a sign-in is redirected to the sign-on. It keeps no cookie. The job then asks it what a
    check would: the commit, the release, a redirect without a sign-in, the home with one.
-4. `cloudflared` connects the tunnel to the stand-in, and the job waits for its `/ready` to say it is
-   connected. The DNS record is a proxied CNAME to `<tunnel id>.cfargotunnel.com`, so there is nothing to
+4. `cloudflared` connects the tunnel to the stand-in over HTTP/2 (`--protocol http2`, not its default QUIC:
+   under the load of all shards, requests piled up on one QUIC connection and never reached the stand-in),
+   and the job waits for its `/ready` to say it is connected. The DNS record is a proxied CNAME to `<tunnel id>.cfargotunnel.com`, so there is nothing to
    propagate: the host answers as soon as the tunnel is connected. The job then sees it answer as this commit
    and release (`preview-wait.sh`) and writes how long that took after the cluster was ready
    (`preview/cluster-ready-to-public`, in its log and summary).
