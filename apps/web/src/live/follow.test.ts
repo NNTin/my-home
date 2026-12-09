@@ -1,6 +1,6 @@
 import type { LiveEntity, LiveMessage } from '@my-home/shared/live';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { followLiveFeed, type LiveSource } from '../live/live-follow';
+import { followLiveFeed, type LiveSource } from './follow';
 import { liveFeed } from '../live-feed/feed';
 
 class FakeSource extends EventTarget implements LiveSource {

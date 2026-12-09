@@ -97,8 +97,8 @@ the feed:
 
 ## Sharing from Walk
 
-**Share position** (walk bar, [walking.md](walking.md#share-position)) loads the publisher
-(`live/live-share.ts`, a lazy chunk) and takes a lease for one `person` with the source `walk`. It reads the
+**Share position** (walk bar, [walking.md](walking.md#share-position); the button and the publisher are the lazy
+chunk `live/live-share.tsx`) takes a lease for one `person` with the source `walk`. It reads the
 figure's floor pose every 100 ms and writes it when it changed, and a keepalive once a second when it did not.
 Stopping, or leaving Walk, deletes the lease at once. A write that fails makes the bar say "Sharing is not
 available right now" and the next one sends the current pose; a lease that expired is taken again. The
@@ -107,14 +107,13 @@ tracking source uses it unchanged.
 
 ## What a viewer sees
 
-The viewer follows the stream of the home it shows: the store of what is shown is `live-feed/feed.ts` (main chunk,
-small), the stream and its validation `live/live-follow.ts` (a lazy chunk loaded with the home; `EventSource`
-reconnects by itself). On a lost stream it clears every marker and builds them again from the next snapshot; a stream the
+The viewer shows the live layer, `live/live-layer.tsx`, a lazy chunk of about 3 kB loaded after the home, which
+keeps the main chunk free of all of it. It follows the stream of the home (`live/follow.ts`; `EventSource`
+reconnects by itself) into the store `live-feed/feed.ts`. On a lost stream it clears every marker and builds them again from the next snapshot; a stream the
 browser gave up on is opened again after 5 s, then 10, up to a minute. The entities a page publishes itself are
 never drawn on that page.
 
-Once there is a remote entity, the layer (`live/live-layer.tsx`, a lazy chunk) draws one marker per entity in the
-3D scene, the same in Orbit and Walk:
+The layer draws one marker per remote entity in the 3D scene, the same in Orbit and Walk:
 
 - a body per category (`person`: a capsule like the walk figure; any other category: a short cylinder, the
   fallback), a ring on the floor and, only when the pose has a `yaw`, a cone that shows the heading;
@@ -123,7 +122,7 @@ Once there is a remote entity, the layer (`live/live-layer.tsx`, a lazy chunk) d
 - between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
   the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
 
-The walk map shows (with the layer's chunk) each remote entity on its level as a dot in its colour, with its heading when it has one.
+The walk map shows each remote entity on its level as a dot in its colour, with its heading when it has one.
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the

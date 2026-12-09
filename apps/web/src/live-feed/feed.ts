@@ -1,6 +1,5 @@
 import type { LiveEntity, LiveMessage } from '@my-home/shared/live';
-import { useEffect, useSyncExternalStore } from 'react';
-import { inScope } from '../scope/scope';
+import { useSyncExternalStore } from 'react';
 
 const NONE: readonly LiveEntity[] = [];
 
@@ -43,16 +42,6 @@ export const liveFeed = {
     changed();
   },
 };
-
-export function useLiveFeed(homeId: string | undefined): void {
-  useEffect(() => {
-    if (homeId === undefined) return;
-    return inScope(async (scope) => {
-      const { followLiveFeed } = await import('../live/live-follow');
-      if (!scope.ended) scope.onEnd(followLiveFeed(homeId));
-    });
-  }, [homeId]);
-}
 
 export const useLiveEntities = (): readonly LiveEntity[] =>
   useSyncExternalStore(liveFeed.subscribe, liveFeed.remote);

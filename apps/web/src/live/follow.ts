@@ -2,10 +2,7 @@ import { LiveMessage } from '@my-home/shared/live';
 import { liveStreamUrl } from '../api/live';
 import { session } from '../api/session';
 import { applyLiveMessage, liveFeed } from '../live-feed/feed';
-import { chunkLoaded } from '../published/states';
 import { createScope, type Clock, realClock } from '../scope/scope';
-
-chunkLoaded('live-follow');
 
 export interface LiveSource extends EventTarget {
   readonly readyState: number;

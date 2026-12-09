@@ -24,7 +24,6 @@ import {
   type RequestGhostView,
   type Viewpoint,
 } from './PhotoMarkers';
-import { useLiveFeed } from '../live-feed/feed';
 import { LiveInScene, LiveOverlay } from './LiveSlots';
 import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
@@ -139,7 +138,6 @@ export function Scene({
   );
   const governor = useFrameGovernor(quality, busy, stepDown);
   const [hudMeasure] = useState(() => hudMeasureRequested(window.location.search));
-  useLiveFeed(liveHomeId);
   return (
     <>
       <SceneCanvas
@@ -174,7 +172,7 @@ export function Scene({
           onOrbit={onOrbit}
         />
         {walk && <WalkRig figure={walk.figure} view={walk.view} rose={rose} />}
-        <LiveInScene scene={scene} visibility={visibility} frame={governor} />
+        <LiveInScene homeId={liveHomeId} scene={scene} visibility={visibility} frame={governor} />
         {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}
         <group userData={{ overlay: true }}>
           <PhotoMarkers
@@ -198,7 +196,7 @@ export function Scene({
         )}
       </SceneCanvas>
       <RoomLabels labels={labels} layerRef={labelsRef} />
-      <LiveOverlay />
+      <LiveOverlay homeId={liveHomeId} />
       {measure?.points.length === 2 && (
         <div className="room-labels">
           <div

@@ -4,6 +4,7 @@ import { createElement, useEffect, useRef, useSyncExternalStore, type ReactNode 
 import type { Group } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
 import { useLiveEntities } from '../live-feed/feed';
+import { followLiveFeed } from './follow';
 import {
   colourOf,
   gliding,
@@ -116,8 +117,17 @@ function Marker({ entity, group }: { entity: LiveEntity; group(node: Group | nul
   );
 }
 
-export function LiveMarkers({ view, frame }: { view: LevelView; frame?: FrameSource | undefined }) {
+export function LiveMarkers({
+  homeId,
+  view,
+  frame,
+}: {
+  homeId: string;
+  view: LevelView;
+  frame?: FrameSource | undefined;
+}) {
   const entities = useLiveEntities();
+  useEffect(() => followLiveFeed(homeId), [homeId]);
   const invalidate = useThree((s) => s.invalidate);
   const glides = useRef(new Map<string, Glide>());
   const groups = useRef(new Map<string, Group>());
@@ -128,6 +138,7 @@ export function LiveMarkers({ view, frame }: { view: LevelView; frame?: FrameSou
   useEffect(() => {
     const now = performance.now();
     const known = new Set(entities.map(({ entityId }) => entityId));
+    if (!known.size && !glides.current.size) return;
     for (const id of [...glides.current.keys()]) if (!known.has(id)) glides.current.delete(id);
     for (const id of [...drawn.keys()]) if (!known.has(id)) drawn.delete(id);
     for (const entity of entities)
@@ -151,6 +162,10 @@ export function LiveMarkers({ view, frame }: { view: LevelView; frame?: FrameSou
 
   useFrame(() => {
     const now = performance.now();
+    if (!glides.current.size) {
+      if (moving.current) frame?.setMoving('live', (moving.current = false));
+      return state.current.clear();
+    }
     let still = true;
     for (const [id, glide] of glides.current) {
       const at = sample(glide, now);

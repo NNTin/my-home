@@ -1,5 +1,4 @@
 import { lazy, Suspense } from 'react';
-import { useLiveEntities } from '../live-feed/feed';
 import { facing } from './figure';
 
 const LazyMapLive = lazy(async () => ({ default: (await import('../live/live-layer')).MapLive }));
@@ -36,8 +35,6 @@ export function MapLive(props: {
   groundLevelId: string | undefined;
   metre: number;
 }) {
-  const anyone = useLiveEntities().length > 0;
-  if (!anyone) return null;
   return (
     <Suspense fallback={null}>
       <LazyMapLive {...props} />

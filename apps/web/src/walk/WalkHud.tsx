@@ -31,9 +31,11 @@ import { SkField } from '../hud/SkField';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
 import { pickedValue, SkSegmented } from '../hud/SkSegmented';
-import { WalkShare } from './WalkShare';
 
 const capture = () => import('../capture/capture');
+const ShareButton = lazy(async () => ({
+  default: (await import('../live/live-share')).ShareButton,
+}));
 const CameraView = lazy(async () => ({ default: (await capture()).CameraView }));
 const CaptureSheet = lazy(async () => ({ default: (await capture()).CaptureSheet }));
 
@@ -324,7 +326,9 @@ export function WalkHud({
           >
             Walk <HudIcon name={optionsOpen ? 'chevron-up' : 'chevron-down'} />
           </SkButton>
-          <WalkShare homeId={homeId} figureRef={figureRef} tone={tone} />
+          <Suspense fallback={null}>
+            <ShareButton homeId={homeId} figureRef={figureRef} tone={tone} />
+          </Suspense>
         </div>
         <span className="walk-where" role="status" aria-label="Figure location">
           {where}

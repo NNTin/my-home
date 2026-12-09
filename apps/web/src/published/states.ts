@@ -32,7 +32,6 @@ export const LAZY_CHUNKS = [
   'LayoutWorkbench',
   'live-layer',
   'live-share',
-  'live-follow',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];
