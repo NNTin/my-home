@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { Group } from 'three';
+import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
@@ -63,6 +63,24 @@ const roster = {
     for (const listener of [...listeners]) listener();
   },
 };
+
+export function markerKeeper() {
+  const geometry = new RingGeometry(0.3, 0.4, 8);
+  const materials = [
+    new MeshBasicMaterial(),
+    new MeshStandardMaterial({ transparent: true, opacity: 0.85 }),
+    new MeshStandardMaterial(),
+  ];
+  const group = new Group();
+  for (const material of materials) group.add(new Mesh(geometry, material));
+  return {
+    group,
+    dispose() {
+      geometry.dispose();
+      for (const material of materials) material.dispose();
+    },
+  };
+}
 
 function Facing({ colour }: { colour: string }) {
   return (
@@ -147,6 +165,14 @@ export function LiveMarkers({
     [levels, visibility],
   );
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const keeper = markerKeeper();
+    gl.compile(keeper.group, get().camera, scene);
+    return () => keeper.dispose();
+  }, [gl, scene, get]);
   const glides = useRef(new Map<string, Glide>());
   const groups = useRef(new Map<string, Group>());
   const moving = useRef(false);
