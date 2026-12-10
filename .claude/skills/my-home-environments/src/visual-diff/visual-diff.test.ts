@@ -216,7 +216,7 @@ describe('visual-diff.sh compare', () => {
     expect(io.output()).toContain('only in A: steep\nonly in B: steep-beautiful\n');
     const program = w.spawned.find((call) => call.command !== 'sh');
     expect(
-      JSON.parse(program?.args.at(-1) ?? '[]').map(({ view }: { view: string }) => view),
+      (JSON.parse(program?.args.at(-1) ?? '[]') as { view: string }[]).map(({ view }) => view),
     ).toEqual(['default']);
     shot(b, ['walk-beautiful']);
     const none = await run(w.deps, ['compare', '--common', a, b]);
