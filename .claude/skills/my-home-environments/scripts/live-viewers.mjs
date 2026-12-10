@@ -98,15 +98,15 @@ async function walkAndWatch(check, { walker, watcher }) {
   await walker.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 30);
   await walked(walker, from);
   await letGo(walker, box);
-  const release = performance.now();
   await figureStill(walker);
-  const seen = await shownAt(watcher, walker, release).catch(() => null);
+  const stood = performance.now();
+  const seen = await shownAt(watcher, walker, stood).catch(() => null);
   check(
     'B sees where the walk stopped',
     seen !== null,
-    seen ? `${seen.ms} ms after the pad was let go` : 'never',
+    seen ? `${seen.ms} ms after A stood still` : 'never',
   );
-  timed('live: a walk let go to its marker on B', [seen?.ms]);
+  timed('live: a walk that stopped to its marker on B', [seen?.ms]);
 }
 
 async function moveAndWatch(check, { walker }) {
