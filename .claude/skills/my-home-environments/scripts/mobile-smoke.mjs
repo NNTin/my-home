@@ -1014,13 +1014,12 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
     const sessionValues = await recordState(page, 'session');
     asked = [];
     const probed = page
-      .waitForResponse((response) => new URL(response.url()).pathname === PROBE, {
+      .waitForRequest((request) => new URL(request.url()).pathname === PROBE, {
         timeout: TIMEOUT.REACTS,
       })
-      .then(
-        () => true,
-        () => false,
-      );
+      .then((request) => request.response())
+      .then(() => true)
+      .catch(() => false);
     await showAgain('hidden');
     await showAgain('visible');
     const asks = await probed;
