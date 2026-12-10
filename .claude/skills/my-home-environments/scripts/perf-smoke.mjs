@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { addSiteScript, launch } from './browser.mjs';
 import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs';
@@ -65,6 +66,7 @@ async function openViewer(browser, device, homeId) {
   const context = await browser.newContext(DEVICES[device]);
   await addSiteScript(context, glTally, SCENE);
   const requests = { count: 0 };
+  const loading = inFlight(context);
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
@@ -91,7 +93,7 @@ async function openViewer(browser, device, homeId) {
   timed(`on a ${device}: from the page's start to a settled first view`, [
     performance.now() - started,
   ]);
-  return { context, page, requests };
+  return { context, page, requests, loading };
 }
 
 async function nudge(page, context, device, turn) {
@@ -126,7 +128,35 @@ async function nudge(page, context, device, turn) {
   );
 }
 
-async function viewBudgets(device, { context, page, requests }) {
+function inFlight(context) {
+  const open = new Map();
+  const idle = new EventTarget();
+  const ours = (request) => {
+    const url = new URL(request.url());
+    return url.host === host && !/\/live\/stream$/.test(url.pathname);
+  };
+  context.on('request', (request) => ours(request) && open.set(request, performance.now()));
+  for (const ended of ['requestfinished', 'requestfailed'])
+    context.on(ended, (request) => {
+      open.delete(request);
+      if (!open.size) idle.dispatchEvent(new Event('idle'));
+    });
+  return async () => {
+    if (!open.size) return [];
+    const pending = [...open.keys()].map((request) => new URL(request.url()).pathname);
+    await once(idle, 'idle', { signal: AbortSignal.timeout(TIMEOUT.APPEARS) }).catch(() =>
+      console.log(`      still loading after ${TIMEOUT.APPEARS / 1000} s: ${open.size} request(s)`),
+    );
+    return pending;
+  };
+}
+
+async function viewBudgets(device, { context, page, requests, loading }) {
+  const late = await loading();
+  if (late.length) {
+    console.log(`      waited for ${late.length} request(s) still loading: ${late.join(', ')}`);
+    await settled(page, { tier: 'fast' });
+  }
   const first = await page.evaluate(() => window.__myHomePerf?.());
   counted(device, 'lamps lit in the first view', first?.litLamps);
   counted(device, 'lights casting a shadow in the first view', first?.shadowLights);
