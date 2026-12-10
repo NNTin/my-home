@@ -155,11 +155,11 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     },
   };
   const writes = [];
-  const browser = await launch();
+  const [phone, desktop] = await Promise.all([launch(), launch()]);
   try {
-    const b = await viewerContext(browser, { host, token, writes });
+    const b = await viewerContext(desktop, { host, token, writes });
     const watcher = await open(b.context, base, homeId, false);
-    const a = await viewerContext(browser, { host, token, phone: true, session, writes });
+    const a = await viewerContext(phone, { host, token, phone: true, session, writes });
     const walker = await open(a.context, base, homeId, true);
     const asked = performance.now();
     await share(walker);
@@ -230,6 +230,6 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     );
     check('nothing but the feed was written', writes.length === 0, writes.join(', '));
   } finally {
-    await browser.close();
+    await Promise.all([phone.close(), desktop.close()]);
   }
 }
