@@ -1,5 +1,5 @@
 import { TIMEOUT } from './timeouts.mjs';
-import { sheetAt } from './waits.mjs';
+import { panelAtRest, sheetAt } from './waits.mjs';
 
 export async function openPhonePanel(page, name, { rest = true } = {}) {
   const trigger = page.getByRole('button', { name: 'Tools', exact: true });
@@ -28,6 +28,7 @@ export async function openPhonePanel(page, name, { rest = true } = {}) {
       },
     );
   }
+  await panelAtRest(page, 'Tools');
   await tools.getByRole('button', { name }).tap();
   if (rest) await sheetAt(page, ['half', 'full']);
 }
