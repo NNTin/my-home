@@ -2,6 +2,7 @@ import { LiveMessage } from '@my-home/shared/live';
 import { liveStreamUrl } from '../api/live';
 import { session } from '../api/session';
 import { applyLiveMessage, liveFeed } from '../live-feed/feed';
+import { publisher } from '../published/states';
 import { createScope, type Clock, realClock } from '../scope/scope';
 
 export interface LiveSource extends EventTarget {
@@ -34,6 +35,8 @@ export function followLiveFeed(
   clock: Clock = realClock,
 ): () => void {
   const scope = createScope(clock);
+  const state = publisher('feed');
+  scope.onEnd(() => state.clear());
   let wait = RETRY_MS;
   const connect = () => {
     if (scope.ended) return;
@@ -42,6 +45,8 @@ export function followLiveFeed(
     if (!source) return;
     const run = scope.child();
     run.onEnd(() => source.close());
+    state.set('connecting');
+    run.listen(source, 'open', () => state.set('open'));
     run.listen(source, 'message', (event) => {
       const message = readMessage((event as MessageEvent<unknown>).data);
       if (!message) return;
@@ -50,6 +55,7 @@ export function followLiveFeed(
     });
     run.listen(source, 'error', () => {
       liveFeed.clear();
+      state.set(source.readyState === CLOSED ? 'closed' : 'connecting');
       if (source.readyState !== CLOSED) return;
       run.end();
       scope.after(wait, connect);

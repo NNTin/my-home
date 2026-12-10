@@ -1,7 +1,7 @@
 import type { LiveEntity } from '@my-home/shared/live';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { render, screen } from '@testing-library/react';
-import { ConeGeometry, Mesh } from 'three';
+import { ConeGeometry, Mesh, type Material } from 'three';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyLiveMessage } from '../live-feed/feed';
@@ -54,6 +54,62 @@ describe('the live markers', () => {
     expect(facing.instance.position.toArray()).toEqual([1, 0, 2]);
     expect(facing.instance.rotation.y).toBe(1);
     await renderer.unmount();
+  });
+
+  it('draws nothing for a marker on a level cut away: hidden at once, without asking for a frame', async () => {
+    applyLiveMessage({
+      type: 'snapshot',
+      entities: [entity('upstairs-01', { yaw: 0, levelId: 'ground' })],
+    });
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={{ ...view, maxLevelIndex: 0 }} />,
+    );
+    const [layer] = renderer.scene.children;
+    const [marker] = layer?.children ?? [];
+    if (!marker) throw new Error('expected a marker');
+    expect(marker.instance.visible).toBe(false);
+    expect(marker.instance.position.toArray()).toEqual([1, 0, 2]);
+    await renderer.unmount();
+  });
+
+  it("gives every marker the layer's materials, tinted per marker, and keeps them while markers come and go", async () => {
+    act(() =>
+      applyLiveMessage({
+        type: 'snapshot',
+        entities: [entity('first-00001', { yaw: 0 }), entity('second-0001', { yaw: 0 })],
+      }),
+    );
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={view} />,
+    );
+    const markers = () => renderer.scene.children[0]?.children ?? [];
+    const meshes = () =>
+      markers()
+        .flatMap(all)
+        .map(({ instance }) => instance)
+        .filter((instance): instance is Mesh => instance instanceof Mesh);
+    const shared = new Set(meshes().map(({ material }) => material as Material));
+    expect(shared.size).toBe(3);
+    const tints = markers().map((marker) => {
+      const ring = all(marker).find(({ instance }) => instance instanceof Mesh)?.instance as Mesh;
+      const colour = ring.geometry.getAttribute('color');
+      return [colour.getX(0), colour.getY(0), colour.getZ(0)];
+    });
+    expect(tints[0]).not.toEqual(tints[1]);
+    const disposed: Material[] = [];
+    for (const material of shared)
+      material.addEventListener('dispose', () => disposed.push(material));
+    for (const entities of [
+      [entity('first-00001', { yaw: 0 })],
+      [entity('first-00001', { yaw: 0 }), entity('third-00001', { yaw: 0 })],
+    ]) {
+      act(() => applyLiveMessage({ type: 'snapshot', entities }));
+      await renderer.advanceFrames(1, 16);
+    }
+    expect(new Set(meshes().map(({ material }) => material))).toEqual(shared);
+    expect(disposed).toEqual([]);
+    await renderer.unmount();
+    expect(new Set(disposed)).toEqual(shared);
   });
 
   it('falls back to a generic body for a category without its own', () => {
