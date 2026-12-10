@@ -196,15 +196,17 @@ async function share(homeId, at) {
   let x = at.x;
   let chain = Promise.resolve();
   const write = () => {
-    chain = chain.then(() =>
-      api(
+    let sent = 0;
+    chain = chain.then(() => {
+      sent = performance.now();
+      return api(
         'PUT',
         url,
         { seq: seq++, poses: [{ entityId, pose: { position: { x, y: 0, z: at.z }, yaw: 0 } }] },
         headers,
-      ),
-    );
-    return chain;
+      );
+    });
+    return chain.then(() => sent);
   };
   await write();
   const alive = setInterval(() => write().catch(() => {}), KEEP_ALIVE_MS);
@@ -257,8 +259,7 @@ async function liveBudgets(page, homeId, model) {
   const reached = [];
   for (let move = 1; move <= MOVES; move++) {
     const to = at.x + (move % 2 ? 0.5 : -0.5);
-    const from = performance.now();
-    await again.shared.move(to);
+    const from = await again.shared.move(to);
     const seen = await until(
       page,
       'the marker heading to where it was moved',
