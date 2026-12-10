@@ -3,7 +3,7 @@ import { addSiteScript, launch } from './browser.mjs';
 import { clearSamples, glTally, readTally } from './gl-tally.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
-import { recordCheck, stopwatch } from './parts.mjs';
+import { recordCheck, stopwatch, timed } from './parts.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
 import { frozenPage } from './smoke-page.mjs';
@@ -47,21 +47,6 @@ function counted(device, name, value) {
     `on a ${device}: ${name}, exactly as budgeted`,
     value === budget,
     `measured ${value}, budget ${budget ?? 'none: add it to perf-budgets.json'}`,
-  );
-}
-
-function median(values) {
-  const known = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
-  if (!known.length) return null;
-  const middle = Math.floor(known.length / 2);
-  return known.length % 2 ? known[middle] : (known[middle - 1] + known[middle]) / 2;
-}
-
-function timed(name, values) {
-  const middle = median(values);
-  const samples = values.map((value) => (Number.isFinite(value) ? Math.round(value) : 'never'));
-  console.log(
-    `timed  ${name}\t${middle === null ? 'never' : `${Math.round(middle)} ms`}\t${samples.join(' ')}`,
   );
 }
 

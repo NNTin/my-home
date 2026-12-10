@@ -10,6 +10,21 @@ export function stopwatch() {
   };
 }
 
+export function median(values) {
+  const known = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (!known.length) return null;
+  const middle = Math.floor(known.length / 2);
+  return known.length % 2 ? known[middle] : (known[middle - 1] + known[middle]) / 2;
+}
+
+export function timed(name, values) {
+  const middle = median(values);
+  const samples = values.map((value) => (Number.isFinite(value) ? Math.round(value) : 'never'));
+  console.log(
+    `timed  ${name}\t${middle === null ? 'never' : `${Math.round(middle)} ms`}\t${samples.join(' ')}`,
+  );
+}
+
 export function parseShard(text) {
   if (!text) return null;
   const match = /^(\d+)\/(\d+)$/.exec(text);
