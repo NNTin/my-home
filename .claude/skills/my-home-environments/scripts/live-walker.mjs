@@ -127,15 +127,30 @@ const screenOf = (page, [x, z]) =>
 
 export async function moveOnMap(page, spots) {
   await page.getByRole('button', { name: /Move/ }).click();
-  const large = page.locator('.walk-map-large');
   for (const point of spots) {
     const spot = await screenOf(page, point);
-    if (spot) await page.mouse.click(spot[0], spot[1]);
-    const closed = await large.waitFor({ state: 'detached', timeout: TIMEOUT.REACTS }).then(
+    if (!spot) continue;
+    const before = await figure(page);
+    await page.mouse.click(spot[0], spot[1]);
+    const moved = await until(
+      page,
+      'the walker to move or the map to close',
+      figureCondition(
+        (now, [x, z]) =>
+          Math.hypot(now.x - x, now.z - z) > 0.3 || !document.querySelector('.walk-map-large'),
+        [before.x, before.z],
+      ),
+      undefined,
+      { timeout: TIMEOUT.REACTS, polling: 100 },
+    ).then(
       () => true,
       () => false,
     );
-    if (closed) break;
+    if (moved) break;
   }
+  await page
+    .locator('.walk-map-large')
+    .waitFor({ state: 'detached', timeout: TIMEOUT.REACTS })
+    .catch(() => {});
   await figureStill(page);
 }

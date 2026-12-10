@@ -46,6 +46,21 @@ export async function viewerContext(browser, { host, token, phone = false, sessi
       attached.set(program, [...(attached.get(program) ?? []), shader]);
       return attachShader.call(this, program, shader);
     };
+    const deletes = [];
+    window.__liveDeletes = deletes;
+    const { deleteProgram } = gl;
+    gl.deleteProgram = function (program) {
+      deletes.push({
+        at: performance.timeOrigin + performance.now(),
+        size: (attached.get(program) ?? []).map((shader) => sources.get(shader) ?? '').join('\n')
+          .length,
+        stack: (new Error().stack ?? '')
+          .split('\n')
+          .slice(2, 9)
+          .map((line) => line.trim()),
+      });
+      return deleteProgram.call(this, program);
+    };
     gl.linkProgram = function (program) {
       const text = (attached.get(program) ?? [])
         .map((shader) => sources.get(shader) ?? '')
@@ -164,6 +179,7 @@ export async function streamLog(page) {
     const rel = ({ at, ...rest }) => ({ ms: Math.round(at - from), ...rest });
     const seen = await page.evaluate(() => globalThis.__liveLog);
     const links = await page.evaluate(() => window.__liveLinks ?? []);
+    const deletes = await page.evaluate(() => window.__liveDeletes ?? []);
     const before = links.filter(({ at }) => at < from);
     const known = new Set(before.flatMap(({ defines }) => defines));
     return {
@@ -179,6 +195,7 @@ export async function streamLog(page) {
       lastBefore: before
         .slice(-4)
         .map(({ at, name }) => `${Math.round(at - from)}:${name.slice(0, 12)}`),
+      deleted: deletes.filter(({ at }) => at >= from - 60_000 && at <= to).map(rel),
       linked: links
         .filter(inside)
         .map(({ defines, ...link }) =>

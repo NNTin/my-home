@@ -346,7 +346,15 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
         );
       }
       for (const stack of hotC) console.log(`      (C's CPU: ${stack})`);
-      const { linked: linkedC } = await logs.C(cutAt, performance.timeOrigin + performance.now());
+      const { linked: linkedC, deleted: deletedC } = await logs.C(
+        cutAt,
+        performance.timeOrigin + performance.now(),
+      );
+      console.log(
+        `      (C deleted programs: ${deletedC.map(({ ms, size }) => `${ms}:${size}`).join(' ') || '-'})`,
+      );
+      for (const { ms, size, stack } of deletedC.slice(-3))
+        console.log(`      (C deleted ${size} at ${ms} ms from: ${stack.join(' < ')})`);
       for (const { ms, stack } of linkedC.slice(0, 3))
         console.log(`      (C linked at ${ms} ms from: ${stack.join(' < ')})`);
     }
