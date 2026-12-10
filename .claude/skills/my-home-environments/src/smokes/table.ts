@@ -10,6 +10,7 @@ export type SmokeName =
   | 'catalog-smoke'
   | 'mcp-app-smoke'
   | 'live-smoke'
+  | 'perf-smoke'
   | 'mcp-app-host';
 
 export interface Smoke {
@@ -99,6 +100,12 @@ export const SMOKES: Record<SmokeName, Smoke> = {
     ...base,
     usage: usage.liveSmoke,
     program: 'live-smoke.mjs',
+    out: null,
+  },
+  'perf-smoke': {
+    ...base,
+    usage: usage.perfSmoke,
+    program: 'perf-smoke.mjs',
     out: null,
   },
   'mcp-app-host': {

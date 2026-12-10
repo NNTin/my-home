@@ -77,15 +77,13 @@ describe('fitShadowCamera', () => {
 });
 
 describe('anti-aliasing of the frame’s target', () => {
-  it('a desktop’s fast target has 4 samples; a phone’s has none and takes FXAA', () => {
-    expect(targetSamples('fast', false)).toBe(4);
-    expect(usesFxaa('fast', false)).toBe(false);
-    expect(targetSamples('fast', true)).toBe(0);
-    expect(usesFxaa('fast', true)).toBe(true);
+  it('the fast target has no samples and takes FXAA, on every device', () => {
+    expect(targetSamples('fast')).toBe(0);
+    expect(usesFxaa('fast')).toBe(true);
   });
 
   it('the beautiful target has 4 samples on every device', () => {
-    expect(targetSamples('beautiful', true)).toBe(4);
-    expect(usesFxaa('beautiful', true)).toBe(false);
+    expect(targetSamples('beautiful')).toBe(4);
+    expect(usesFxaa('beautiful')).toBe(false);
   });
 });

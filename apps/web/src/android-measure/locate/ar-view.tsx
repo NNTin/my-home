@@ -1,0 +1,105 @@
+import { createRoot, type RootState } from '@react-three/fiber';
+import { WebGLRenderer, WebGLRenderTarget } from 'three';
+import { NEAR } from '../../scene/Frame';
+import { createScope } from '../../scope/scope';
+import type { ArHomeScene } from './ar-home';
+import { ArHome, blankFrame } from './ar-scene';
+
+export interface Screen {
+  framebuffer: WebGLFramebuffer | null;
+  width: number;
+  height: number;
+}
+
+interface OnFramebuffer {
+  setRenderTargetFramebuffer(target: WebGLRenderTarget, framebuffer: WebGLFramebuffer | null): void;
+}
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+export function startArView(
+  gl: WebGL2RenderingContext,
+  canvas: HTMLCanvasElement,
+  home: ArHomeScene,
+) {
+  const renderer: WebGLRenderer & Partial<OnFramebuffer> = new WebGLRenderer({
+    canvas,
+    context: gl,
+    antialias: false,
+  });
+  renderer.resetState();
+  if (!renderer.setRenderTargetFramebuffer)
+    throw new Error('this three.js cannot draw into the session’s framebuffer');
+  const onto = renderer.setRenderTargetFramebuffer.bind(renderer);
+  const toTarget = renderer.setRenderTarget.bind(renderer);
+  let screen: WebGLRenderTarget | null = null;
+  renderer.setRenderTarget = (target, face, level) => toTarget(target ?? screen, face, level);
+  renderer.info.autoReset = false;
+  renderer.forceContextLoss = () => {};
+  let broken: string | null = null;
+  renderer.debug.onShaderError = () => {
+    broken = 'a shader did not compile';
+  };
+  const frame = blankFrame();
+  const root = createRoot(canvas);
+  let state: (() => RootState) | null = null;
+  let target: WebGLRenderTarget | null = null;
+  const life = createScope();
+
+  const mount = async () => {
+    try {
+      await root.configure({
+        gl: renderer,
+        frameloop: 'never',
+        dpr: 1,
+        size: { width: 1, height: 1, top: 0, left: 0 },
+        shadows: 'percentage',
+        camera: { near: NEAR, far: 500 },
+      });
+      if (life.ended) return;
+      state = root.render(<ArHome home={home} frame={frame} />).getState;
+    } catch (error) {
+      broken = message(error);
+    }
+  };
+  void mount();
+
+  const screenOf = ({ framebuffer, width, height }: Screen, sized: RootState) => {
+    if (target?.width !== width || target.height !== height) {
+      target?.dispose();
+      target = Object.assign(new WebGLRenderTarget(width, height), { isXRRenderTarget: true });
+      target.texture.colorSpace = renderer.outputColorSpace;
+      sized.setSize(width, height);
+    }
+    onto(target, framebuffer);
+    return target;
+  };
+
+  return {
+    frame,
+    settle: () => renderer.resetState(),
+    render(time: number, to: Screen): boolean {
+      if (broken) throw new Error(broken);
+      const mounted = state?.();
+      if (!mounted) return false;
+      renderer.resetState();
+      renderer.info.reset();
+      try {
+        screen = screenOf(to, mounted);
+        mounted.advance(time, true);
+      } finally {
+        screen = null;
+        renderer.resetState();
+      }
+      return renderer.info.render.calls > 0;
+    },
+    dispose() {
+      life.end();
+      state = null;
+      root.unmount();
+      target?.dispose();
+      target = null;
+      renderer.resetState();
+    },
+  };
+}

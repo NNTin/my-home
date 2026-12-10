@@ -33,21 +33,29 @@ tracks). The **source** says where an entity's poses come from; the feed itself 
 Every request needs a signed-in identity (the edge's sign-in) and a
 home that exists. Outside production (development, tests) the sign-in is not needed.
 
-| Request                                                         | What                                                                                                                                             |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                  |
-| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities }`, for polling                                                                                  |
-| `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source }] }` (1 to 8) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }`                  |
-| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }] }` with the header `x-live-lease: <secret>` → `{ accepted, seq }`; an empty `poses` is a keepalive |
-| `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                   |
-| `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                     |
+| Request                                                         | What                                                                                                                                                                                     |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                                          |
+| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities }`, for polling                                                                                                                          |
+| `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source, pose?, quality? }] }` (1 to 8; an entity with a pose is shown at once) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }` |
+| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ accepted, seq }`; an empty `poses` is a keepalive                      |
+| `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
+| `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                             |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
   **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
 - An expired lease is a normal event, not an error: a write to a lease the home does not have (expired,
   released, or another home's) answers `200 { accepted: false, seq: -1, expired: true }`, and the publisher
-  takes a new lease at once; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
+  takes a new lease at once, with its pose in it, so that viewers see it again after one request. A publisher
+  whose last accepted write is older than `expiryMs` knows its lease has expired and takes the new one without
+  writing to the old one first; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
   that slept, a busy main thread) so comes back without an HTTP error, which a browser would log.
+- **Hiding.** `hide` takes entities of the lease off the feed without giving them up: viewers get `gone`
+  (`removed`) for each one that was shown, the lease keeps the entity, and its next pose shows it again under
+  the same `entityId`. While hidden, an entity sends viewers nothing and is in no snapshot, so a viewer who
+  joins meanwhile does not learn of it. Only its own lease can hide it or show it again (`403` otherwise).
+  Keepalives hold the lease as for any entity, and a lease that is not renewed for 5 s expires with it. A physical source that loses its position hides its entity and keeps the lease alive
+  with keepalives; if the publisher itself dies, the expiry removes everything as before.
 - **Sequence numbers** are the publisher's, one counter per lease. A write whose `seq` is not greater than the
   last accepted one is discarded with `{ accepted: false, seq: <the last accepted> }` and does not renew the
   lease. Client clocks are never read: `updatedAt` and every timeout are the api's.
@@ -95,8 +103,8 @@ the feed:
    publisher's business), at the floor-contact point, with `yaw` and `levelId` only when it knows them, and a
    `quality` when it has one.
 3. Take one lease for all its entities, write with an increasing `seq` at most 10 times a second per entity,
-   send a keepalive every second while nothing moves, and delete the lease when it stops. A lost connection is
-   the expiry's business.
+   send a keepalive every second while nothing moves, `hide` an entity whose position it has lost, and delete
+   the lease when it stops. A lost connection is the expiry's business.
 
 ## Sharing from Walk
 
@@ -107,6 +115,30 @@ Stopping, or leaving Walk, deletes the lease at once. A write that fails makes t
 available right now" and the next one sends the current pose; a lease that expired is taken again. The
 publisher knows nothing of walking: it takes a source and a function that reads the pose, so the Android
 tracking source uses it unchanged.
+
+## Sharing from the phone's tracking
+
+**Share position** in Locate on the Android measure page ([android.md](android.md#locate-the-measurement))
+publishes where the phone's holder really stands: one `person` with the source `android-tracking`. It is the
+same publisher as Walk's (`live-feed/publish.ts`); only the function that reads the pose differs
+(`android-measure/locate/live-pose.ts`):
+
+- **What is sent:** the position Locate tracks, on the floor of the located level, with the heading when Locate
+  knows it, and a `quality`: `tracking` while the position is depth-checked and steady, `limited` otherwise,
+  with the matcher's score of the last search as `confidence` (0 to 1, in steps of 0.05).
+- **When:** only after a depth-checked position. The position from the walk-mode start alone is never sent.
+- **How often:** a new pose when the holder moved 3 cm or turned 2°, at most 10 a second; a keepalive once a
+  second otherwise.
+- **Loss:** when Locate has no position, the last pose stays for up to 2 s as `limited`; then the entity is
+  hidden. A position that stays `limited` for 10 s is hidden too. It returns under the same `entityId` with the
+  next depth-checked position.
+- **A failed write** does not change this: the publisher keeps apart what the feed may still show and the last
+  reading it sent. After a write that failed it sends the pose again, and when the position is lost it still
+  hides the entity.
+- **Privacy:** only the pose and the quality leave the phone: no frame, no depth and nothing of a recording.
+
+Today the phone aligns itself and the feed receives poses already in the home's coordinates. A shared
+localization service would later change where the pose comes from, not the feed or the renderer.
 
 ## What a viewer sees
 
@@ -120,13 +152,18 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
 
 - a body per category (`person`: a capsule like the walk figure; any other category: a short cylinder, the
   fallback), a ring on the floor and, only when the pose has a `yaw`, a cone that shows the heading;
-- a colour from the entity id, never from an account;
+- a second, wider ring when the entity carries a `quality` (a physical source), and the whole marker pale
+  while that quality is `limited`. Category and quality decide the drawing; no source has code of its own;
+- a colour from the entity id, never from an account, carried by the marker's geometry: every marker shares the
+  layer's three materials, so a marker that comes or goes, or turns pale, never compiles or releases a shader
+  program;
 - hidden on a level the observer cut away or hid; walls hide it like everything else;
 - between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
   the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
 
 The walk map shows each remote entity on its level as a dot in its colour, with its heading when it has one.
-For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each.
+For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
+"Someone is here" for a tracked person and "Someone is here, position uncertain" while its quality is `limited`.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.

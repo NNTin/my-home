@@ -792,6 +792,11 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   15.1 kB when it took the shared layout resolver, invariants and operation schemas (`@my-home/shared/layout`) and
   the layout API client, which left the main chunk (+74.9 to +74.1 kB); the rest is room for the editor on layout
   operations. Decided by the orchestrator: a lazy chunk only the editor loads.
+- **Locate (`lazy.android-locate`): 32 kB** gzipped since 2026-12-09 (30 kB before). It stood at 27.2 kB, went to
+  29.7 kB with the home as walk mode draws it and the hand in AR, and the live pose from the phone's tracking adds
+  about 1 kB. The view stays in this chunk and is not a chunk of its own: it has to be there when a position
+  exists, so that the camera picture is not shown in its place. A lazy chunk only the measurement page's Locate
+  loads; raised by its pull request under the owner's rule that a budget may rise for a written reason.
 - **The toggle's frames: 12 kB and 360 kB** (8.3 kB and 346 kB today, with room for a re-encode). `check:bundle`
   measures lazy chunks among the `.js` files only today; the rollout gives a lazy entry an optional `ext` (default `.js`)
   and checks that no file of an `ext` entry is named in `index.html` (it is not part of the first load) and that

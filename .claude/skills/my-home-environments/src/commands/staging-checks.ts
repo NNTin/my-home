@@ -8,6 +8,7 @@ import { last, parseOptions } from '../args';
 import { type SpawnToFile, spawnToFile } from '../client/tool';
 import {
   anotherDeploy,
+  unanswered,
   checkOf,
   compareFails,
   type Counted,
@@ -24,12 +25,14 @@ import {
 } from '../checks/decide';
 import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
+import { readDefinitions, touchedPieces } from '../checks/touched';
 import { type Connect, connector } from './context';
+import { REPO } from './smoke';
 
 const SECOND_SHOT_JITTER_MS = '300';
 import { SCRIPTS } from './screenshot';
 
-const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live> <commit> [--out DIR] [--shard I/N]
+const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live|perf> <commit> [--out DIR] [--shard I/N]
 
 One of the checks of a pull request on staging, as CI runs them after the deploy (the \`staging-checks\`
 job of .github/workflows/ci.yml). All but mcp are browser checks and read-only (live writes only to the api's in-memory feed); mcp uses no browser, and
@@ -56,9 +59,11 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                model, the frame makes no request; it makes an access key and revokes it)
   live         live-smoke.sh (the live pose feed through the edge and the web's API proxy, then two walkers and
                a late viewer in three browsers: markers within 500 ms, no duplicate or lingering one)
+  perf         perf-smoke.sh (the counted budgets of scripts/perf-budgets.json, exactly, and the timed values as
+               medians, reported only; CI runs it alone before the other checks start)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times,
-               except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
+               except orbit-180 and its beautiful twin (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
@@ -174,16 +179,18 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
 
       const sameCommit = async (when: 'before' | 'after') => {
         let seen: Seen = { commit: '', page: '', apiRelease: '', pageRelease: '' };
-        const attempts = when === 'before' ? tries : 1;
-        for (let attempt = 1; attempt <= attempts; attempt++) {
+        let unread = false;
+        for (let attempt = 1; attempt <= tries; attempt++) {
           const live = await reads.live();
           const page = await reads.page('/commit.txt');
           const pageRelease = at.release ? await reads.page('/release.txt') : '';
           seen = { commit: live?.commit ?? '', page, apiRelease: live?.release ?? '', pageRelease };
           if (runs(seen, commit, at.release)) return;
-          if (attempt < attempts) await run.sleep(pause);
+          unread = live === null || !page || (Boolean(at.release) && !pageRelease);
+          if (when === 'after' && !unread) break;
+          if (attempt < tries) await run.sleep(pause);
         }
-        const told = anotherDeploy(at, seen, when);
+        const told = unread ? unanswered(at, seen, when) : anotherDeploy(at, seen, when);
         await summary(told.summary);
         io.err(`staging-checks.sh: ${told.warning}\n`);
         throw new NotCounted();
@@ -217,10 +224,11 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
           ({ status, compare } = await visualDiffTwice(run, env, site.env, out, shard, log));
         } else {
           const step = stepOf(check, site.env, out, shard, run.env);
+          const pieces = check === 'catalog' ? await piecesTouched(run.env, log) : {};
           status = await run.spawnToFile(
             path.join(run.scripts, step.script),
             step.args,
-            { ...env, ...step.env },
+            { ...env, ...step.env, ...pieces },
             log,
           );
         }
@@ -248,6 +256,17 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
       }
     },
   };
+}
+
+async function piecesTouched(env: NodeJS.ProcessEnv, log: string): Promise<Record<string, string>> {
+  if (!env.CATALOG_CHANGED) return {};
+  const files = (await readText(env.CATALOG_CHANGED)).split('\n').filter(Boolean);
+  const pieces = touchedPieces(files, readDefinitions(env.CATALOG_REPO || REPO));
+  await appendFile(
+    log,
+    `pieces  of ${files.length} changed file(s), the pull request touched: ${pieces.join(', ') || 'no piece'}\n`,
+  );
+  return { CATALOG_PIECES: pieces.join(',') };
 }
 
 async function visualDiffTwice(

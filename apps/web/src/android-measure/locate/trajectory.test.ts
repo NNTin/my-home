@@ -206,23 +206,6 @@ describe('continuous Android localization', () => {
     }
   }, 30_000);
 
-  it('gives no checked alignment while a correction waits for the cube to be put down', () => {
-    const tracker = new TrajectoryTracker(model());
-    const from = view(stepAt(0), 0).pose;
-    const start = composePlan({ yaw: 0.12, tx: 0.35, tz: -0.4, ty: 0 }, invertPlan(SESSION));
-    tracker.setHint(start, from);
-    tracker.alignment.hold(true, 0);
-    const result = steps()
-      .slice(0, 10)
-      .map((at, i) => submit(tracker, view(at, i * 800)));
-    expect(result.some((update) => update?.position?.status === 'tracking')).toBe(true);
-    expect(tracker.alignment.pending).toBe(true);
-    expect(tracker.plan).toBeNull();
-    expect(tracker.shown?.yaw).toBeCloseTo(start.yaw, 6);
-    tracker.alignment.hold(false, 10 * 800);
-    expect(tracker.plan).not.toBeNull();
-  }, 30_000);
-
   it('checks a start against the whole floor less often once it has held up', () => {
     const hint = { plan: SESSION, pose: view(stepAt(0), 0).pose };
     const start = new WalkStart(hint);

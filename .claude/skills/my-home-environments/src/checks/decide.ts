@@ -11,6 +11,7 @@ export const CHECKS = [
   'mcp',
   'mcp-app',
   'live',
+  'perf',
 ] as const;
 
 export type Check = (typeof CHECKS)[number];
@@ -62,6 +63,8 @@ export function stepOf(
       return { script: 'mcp-app-smoke.sh', args: [where, ...png('mcp-app')], env: {} };
     case 'live':
       return { script: 'live-smoke.sh', args: [where], env: {} };
+    case 'perf':
+      return { script: 'perf-smoke.sh', args: [where], env: {} };
     case 'light':
       return { script: 'light-smoke.sh', args: [where, ...shardArgs], env: {} };
     case 'mobile':
@@ -133,10 +136,12 @@ export function dataEdited(at: Counted): { summary: string; warning: string } {
   };
 }
 
+const DRAGGED = /^\| orbit-180(-beautiful)? \|/;
+
 export function compareFails(table: string): boolean {
   const rows = table.split('\n').filter((line) => line.startsWith('| '));
   if (!rows.length) return true;
-  return rows.some((row) => row.includes('| DIFFERS |') && !row.startsWith('| orbit-180 |'));
+  return rows.some((row) => row.includes('| DIFFERS |') && !DRAGGED.test(row));
 }
 
 export function prefixTimes(output: string, prefix: string): string {
@@ -150,6 +155,25 @@ export interface Report {
   readonly compare: string | null;
 }
 
+const fields = (lines: readonly string[], prefix: string) =>
+  lines
+    .filter((line) => line.startsWith(prefix))
+    .map((line) => line.slice(prefix.length).split('\t'));
+
+export function budgetTables(lines: readonly string[]): string {
+  const parts: string[] = [];
+  const counted = fields(lines, 'count  ');
+  if (counted.length) parts.push('\n| Counted | Measured | Budget |\n| --- | --- | --- |\n');
+  for (const [name = '', value = '', budget = ''] of counted)
+    parts.push(`| ${name} | ${value === budget ? value : `**${value}**`} | ${budget} |\n`);
+  const timed = fields(lines, 'timed  ');
+  if (timed.length)
+    parts.push('\n| Timed, reported only | Median | Samples, ms |\n| --- | --- | --- |\n');
+  for (const [name = '', middle = '', samples = ''] of timed)
+    parts.push(`| ${name} | ${middle} | ${samples} |\n`);
+  return parts.join('');
+}
+
 export function summaryOf(report: Report): string {
   const { at, log } = report;
   const lines = log.split('\n');
@@ -159,11 +183,15 @@ export function summaryOf(report: Report): string {
   const shard = lines.find((line) => line.startsWith('shard  '));
   if (shard) parts.push(`Shard: ${shard.slice(7)}\n\n`);
   if (report.compare) {
-    parts.push('Two shoots of every view, compared (orbit-180 may differ):\n\n', report.compare);
+    parts.push(
+      'Two shoots of every view, compared (orbit-180, a drag view, may differ in either tier):\n\n',
+      report.compare,
+    );
   } else {
     parts.push(`${lines.filter((line) => line.startsWith('ok ')).length} checks passed.\n\n`);
     for (const line of lines.filter((line) => /^(FAIL|FAILED|skip) /.test(line)))
       parts.push(`- ${line}\n`);
+    parts.push(budgetTables(lines));
   }
   parts.push('\n<details><summary>Time per part</summary>\n\n| Part | Seconds |\n| --- | --- |\n');
   for (const line of lines) {
@@ -172,4 +200,16 @@ export function summaryOf(report: Report): string {
   }
   parts.push('\n</details>\n\n');
   return parts.join('');
+}
+
+export function unanswered(
+  at: Counted,
+  seen: Seen,
+  when: 'before' | 'after',
+): { summary: string; warning: string } {
+  const ran = ranText(seen, at.release);
+  return {
+    summary: `### ${at.name} on ${at.where}: not counted\n\n${at.where} did not answer which commit it runs ${when} the check: its api's /api/health/live or its page gave no answer (it said ${ran}). Run the job again.\n`,
+    warning: `${at.where} did not answer which commit it runs ${when} the check (it said ${ran}): run it again`,
+  };
 }

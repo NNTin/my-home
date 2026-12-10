@@ -71,15 +71,15 @@ afterEach(() => {
 });
 
 describe('sharing the walk position', () => {
-  it('takes a lease, hides its own entity and publishes the pose once', async () => {
+  it('takes a lease with its pose in it, hides its own entity and writes the pose no more', async () => {
     const { api, writes } = fakeApi();
     const sharing = await share(api);
     expect(api.lease).toHaveBeenCalledWith('home', {
-      entities: [{ category: 'person', source: 'walk' }],
+      entities: [{ category: 'person', source: 'walk', pose: at(0) }],
     });
     expect(sharing.states).toEqual(['starting', 'sharing']);
     await sharing.tick();
-    expect(writes).toEqual([{ seq: 1, poses: [{ entityId: 'walker-0001', pose: at(0) }] }]);
+    expect(writes).toEqual([]);
     applyLiveMessage({
       type: 'snapshot',
       entities: [
@@ -104,13 +104,13 @@ describe('sharing the walk position', () => {
     await sharing.tick();
     sharing.move(at(0.2, 0.5));
     await sharing.tick();
-    expect(writes.map((w) => w.poses[0]?.pose)).toEqual([at(0), at(0.1), at(0.2, 0.5)]);
+    expect(writes.map((w) => w.poses[0]?.pose)).toEqual([at(0.1), at(0.2, 0.5)]);
     await sharing.tick(9);
-    expect(writes).toHaveLength(3);
+    expect(writes).toHaveLength(2);
     await sharing.tick();
-    expect(writes.at(-1)).toEqual({ seq: 4, poses: [] });
+    expect(writes.at(-1)).toEqual({ seq: 3, poses: [] });
     await sharing.tick(10);
-    expect(writes.at(-1)).toEqual({ seq: 5, poses: [] });
+    expect(writes.at(-1)).toEqual({ seq: 4, poses: [] });
     sharing.stop();
   });
 
@@ -121,7 +121,7 @@ describe('sharing the walk position', () => {
     sharing.stop();
     expect(released).toEqual(['lease-0001']);
     await sharing.tick(20);
-    expect(writes).toHaveLength(1);
+    expect(writes).toHaveLength(0);
   });
 
   it('releases a lease that arrives after sharing stopped', async () => {
@@ -144,11 +144,11 @@ describe('sharing the walk position', () => {
     await sharing.tick();
     failing.publish = undefined;
     expect(leases()).toBe(2);
-    await sharing.tick();
-    expect(writes.at(-1)).toEqual({
-      seq: 1,
-      poses: [{ entityId: 'walker-0002', pose: at(1) }],
+    expect(api.lease).toHaveBeenLastCalledWith('home', {
+      entities: [{ category: 'person', source: 'walk', pose: at(1) }],
     });
+    await sharing.tick();
+    expect(writes).toEqual([]);
     sharing.stop();
   });
 
@@ -161,8 +161,11 @@ describe('sharing the walk position', () => {
     await sharing.tick();
     failing.expired = false;
     expect(leases()).toBe(2);
+    expect(api.lease).toHaveBeenLastCalledWith('home', {
+      entities: [{ category: 'person', source: 'walk', pose: at(2) }],
+    });
     await sharing.tick();
-    expect(writes.at(-1)).toEqual({ seq: 1, poses: [{ entityId: 'walker-0002', pose: at(2) }] });
+    expect(writes).toEqual([]);
     expect(sharing.states).not.toContain('unavailable');
     sharing.stop();
   });

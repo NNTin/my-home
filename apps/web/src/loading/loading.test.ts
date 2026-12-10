@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import {
   afterEffects,
   beginLoading,
+  ENDED_BY_MS,
   GIVE_UP_MS,
   HOLD_MS,
   LEAVE_MS,
@@ -171,6 +172,18 @@ describe('the loading screen', () => {
     expect(vi.getTimerCount()).toBeGreaterThan(0);
     resetLoadingForTests();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('goes once loaded even when its own clock stands still, as on a page whose frames come seconds apart', () => {
+    const later = vi.fn();
+    vi.stubGlobal('SakugaFX', { later });
+    beginLoading('viewer');
+    finishViewer();
+    vi.advanceTimersByTime(ENDED_BY_MS - 1);
+    expect(boot()).not.toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(boot()).toBeNull();
+    expect(document.documentElement.getAttribute('data-app-boot')).toBe('gone');
   });
 
   it('gets out of the way when a step never comes', () => {

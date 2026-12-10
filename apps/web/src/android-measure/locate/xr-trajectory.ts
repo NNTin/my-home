@@ -1,4 +1,5 @@
-import { fetchHome, placementsApi } from '../../api';
+import type { ParamValues } from '@my-home/shared';
+import { fetchHome, openingOverridesApi, placementsApi } from '../../api';
 import type { LocateResult } from '../locate-report';
 import type { PlanTransform } from './frame';
 import type { LocateMap } from './map';
@@ -9,6 +10,8 @@ import { observeDepth, separation, walkingPose, type WalkingPose } from './traje
 import type { TrajectoryRequest, TrajectoryResponse } from './trajectory-worker';
 import { evidencePoints, PassCollector } from './walk-evidence';
 import { depthOf, depthSampler } from './xr-scan';
+import type { Floor } from './live-pose';
+import { shareTracking } from './xr-live';
 import { recordWalk } from './xr-walk-recording';
 
 const SUFFIX = { start: ' · from your start', position: ' · heading uncertain', tracking: '' };
@@ -21,13 +24,23 @@ async function optionalPlacements(homeId: string, signal: AbortSignal) {
   }
 }
 
+async function optionalOverrides(homeId: string, signal: AbortSignal) {
+  try {
+    const { items } = await openingOverridesApi.list(homeId, signal);
+    return new Map(items.map((override) => [override.useId, override.params]));
+  } catch {
+    return new Map<string, ParamValues>();
+  }
+}
+
 export async function fetchTrajectoryReferences(homeId: string, signal: AbortSignal) {
-  const [home, placements] = await Promise.all([
+  const [home, placements, overrides] = await Promise.all([
     fetchHome(homeId, signal),
     optionalPlacements(homeId, signal),
+    optionalOverrides(homeId, signal),
   ]);
   signal.throwIfAborted();
-  return { home, placements };
+  return { home, placements, overrides };
 }
 
 export function startTrajectory(
@@ -36,16 +49,19 @@ export function startTrajectory(
   session: XRSession,
   recorder: Recorder | null,
   row: HTMLElement,
+  start: { homeId: string; figure: Floor },
 ) {
   const model = trajectoryMap(map);
   if (!model) return null;
   const tracker = new TrajectoryTracker(model);
   const diagnostics = recorder && recordWalk(recorder, row);
+  const shared = { pose: 0, hide: 0, keepalive: 0 };
   const report: NonNullable<LocateResult['walking']> = {
     status: 'pending',
     firstMs: null,
     evaluations: 0,
     rooms: 0,
+    shared,
   };
   result.walking = report;
   const rooms = new Set<string>();
@@ -56,6 +72,20 @@ export function startTrajectory(
   let search: Worker | null = null;
   let busy = false;
   let failed = false;
+  let score: number | null = null;
+  const sharing = shareTracking(
+    row,
+    start.homeId,
+    start.figure,
+    () => ({
+      position: published,
+      checked: tracker.plan !== null,
+      steady: tracker.steady,
+      score,
+    }),
+    shared,
+  );
+  session.addEventListener('end', sharing.end, { once: true });
 
   function dispose() {
     search?.terminate();
@@ -85,6 +115,7 @@ export function startTrajectory(
         if (worker !== search) return;
         const decision = tracker.complete(work, data.fits, performance.now());
         if (decision.best) report.evaluations++;
+        score = decision.best?.score ?? score;
         busy = false;
         diagnostics?.search(from, data.computeMs, work.input, decision);
       };
@@ -206,9 +237,6 @@ export function startTrajectory(
       const plan = tracker.shown;
       return plan ? { ...plan, ty: base.ty } : null;
     },
-    hold(on: boolean, now: number) {
-      tracker.alignment.hold(on, now);
-    },
     get text() {
       if (failed) return 'Position search stopped';
       if (!tracker.steady) return 'Camera tracking is unsteady · hold the phone up and walk slowly';
@@ -220,7 +248,7 @@ export function startTrajectory(
       const room =
         position.room ??
         (position.lastRoom ? `Room uncertain · last in ${position.lastRoom}` : 'Room uncertain');
-      return `${room}${SUFFIX[position.status]}`;
+      return `${room}${SUFFIX[position.status]}${sharing.text}`;
     },
   };
 }

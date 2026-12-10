@@ -120,6 +120,15 @@ export function liveFeed(clock: LiveClock = systemClock) {
     if (entity.shown) tell(home, { type: 'gone', entityId, reason });
   };
 
+  const conceal = (home: HomeLive, entityId: string) => {
+    const entity = home.entities.get(entityId);
+    if (!entity?.shown) return;
+    entity.pending?.();
+    entity.pending = undefined;
+    delete entity.shown;
+    tell(home, { type: 'gone', entityId, reason: 'removed' });
+  };
+
   const release = (homeId: string, home: HomeLive, lease: Lease, reason: 'removed' | 'expired') => {
     lease.expire();
     for (const entityId of [...lease.entityIds]) drop(home, entityId, reason);
@@ -178,19 +187,25 @@ export function liveFeed(clock: LiveClock = systemClock) {
         filledAt: clock.now(),
         expire: () => {},
       };
-      for (const { category, source } of request.entities) {
+      const updatedAt = new Date(clock.now()).toISOString();
+      const shown: Entity[] = [];
+      for (const { category, source, pose, quality } of request.entities) {
         const entityId = token(12);
         lease.entityIds.add(entityId);
-        home.entities.set(entityId, {
+        const entity: Entity = {
           entityId,
           category,
           source,
           leaseId: lease.leaseId,
           sentAt: Number.NEGATIVE_INFINITY,
-        });
+          ...(pose && { shown: { pose, ...(quality && { quality }), updatedAt } }),
+        };
+        home.entities.set(entityId, entity);
+        if (pose) shown.push(entity);
       }
       home.leases.set(lease.leaseId, lease);
       renew(homeId, home, lease);
+      for (const entity of shown) show(home, entity);
       return {
         leaseId: lease.leaseId,
         secret,
@@ -211,8 +226,9 @@ export function liveFeed(clock: LiveClock = systemClock) {
         return { accepted: false, seq: -1, expired: true };
       const { home, lease } = held(homeId, leaseId, caller);
       take(lease);
-      const foreign = input.poses.find(({ entityId }) => !lease.entityIds.has(entityId));
-      if (foreign) throw refused('forbidden', `Entity "${foreign.entityId}" is not this lease's`);
+      const named = [...input.poses.map(({ entityId }) => entityId), ...(input.hide ?? [])];
+      const foreign = named.find((entityId) => !lease.entityIds.has(entityId));
+      if (foreign) throw refused('forbidden', `Entity "${foreign}" is not this lease's`);
       if (input.seq <= lease.seq) return { accepted: false, seq: lease.seq };
       lease.seq = input.seq;
       renew(homeId, home, lease);
@@ -223,6 +239,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
         entity.shown = { pose, ...(quality && { quality }), updatedAt };
         show(home, entity);
       }
+      for (const entityId of input.hide ?? []) conceal(home, entityId);
       return { accepted: true, seq: lease.seq };
     },
 

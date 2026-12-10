@@ -90,7 +90,7 @@ export function FrameLoop({
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const get = useThree((s) => s.get);
-  const output = useMemo(() => new FrameOutput(gl, phone), [gl, phone]);
+  const output = useMemo(() => new FrameOutput(gl), [gl]);
   useEffect(() => () => output.dispose(), [output]);
   const finishSet = useMemo(() => finishMaterials(phone ? 'phone' : 'desktop'), [phone]);
   useEffect(() => releaseOtherDevices(finishSet.device), [finishSet]);
