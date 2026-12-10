@@ -765,7 +765,8 @@
     "file": "live-feed-check.mjs",
     "name": "a new viewer gets the snapshot first",
     "home": ["vitest"],
-    "note": "the feed in process"
+    "note": "the feed in process",
+    "now": "apps/api/test/live.test.ts: streams a snapshot, then each write, unbuffered and without credentials"
   },
   {
     "file": "live-feed-check.mjs",
@@ -783,13 +784,15 @@
     "file": "live-feed-check.mjs",
     "name": "the viewer never receives the lease, its secret or who publishes",
     "home": ["vitest"],
-    "note": "the feed in process"
+    "note": "the feed in process",
+    "now": "apps/api/test/live-feed.test.ts: never tells a viewer the lease, its secret or who publishes"
   },
   {
     "file": "live-feed-check.mjs",
     "name": "the polling snapshot answers without the expired entity",
     "home": ["vitest"],
-    "note": "the feed in process"
+    "note": "the feed in process",
+    "now": "apps/api/test/live-feed.test.ts: expires a lease after the last accepted write, keepalives included"
   },
   {
     "file": "live-viewers.mjs",
@@ -801,13 +804,15 @@
     "file": "live-viewers.mjs",
     "name": "B sees the marker pass the doorway",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live-feed/glide.test.ts: slides to the new pose within the glide and then rests there"
   },
   {
     "file": "live-viewers.mjs",
     "name": "B sees the marker turn",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live-feed/glide.test.ts: turns the short way round, across ±π"
   },
   {
     "file": "live-viewers.mjs",
@@ -825,13 +830,15 @@
     "file": "live-viewers.mjs",
     "name": "a Move on the map snaps the marker instead of sliding",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live-feed/glide.test.ts: snaps on a jump instead of sliding across the house"
   },
   {
     "file": "live-viewers.mjs",
     "name": "B sees the marker follow the stair up to the next level",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/live-layer.test.tsx: follows its entity onto another level, and hides it where that level is cut away"
   },
   {
     "file": "live-viewers.mjs",
@@ -849,7 +856,8 @@
     "file": "live-viewers.mjs",
     "name": "B sees nobody before anyone shares",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/live-layer.test.tsx: draws and lists nothing while nobody shares"
   },
   {
     "file": "live-viewers.mjs",
@@ -861,19 +869,22 @@
     "file": "live-viewers.mjs",
     "name": "A does not see itself",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: hides the entity this page publishes"
   },
   {
     "file": "live-viewers.mjs",
     "name": "both share: each sees the other once and never itself",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: hides the entity this page publishes"
   },
   {
     "file": "live-viewers.mjs",
     "name": "a late joiner sees both where they are now",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/api/test/live-feed.test.ts: gives a late viewer the snapshot of the latest poses"
   },
   {
     "file": "live-viewers.mjs",
@@ -885,19 +896,22 @@
     "file": "live-viewers.mjs",
     "name": "sharing again shows A once",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/api/test/live-feed.test.ts: shows an entity that shares again once, under its new id, also after its lease expired"
   },
   {
     "file": "live-viewers.mjs",
     "name": "and every other viewer catches up, showing A once",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/api/test/live-feed.test.ts: shows an entity that shares again once, under its new id, also after its lease expired"
   },
   {
     "file": "live-viewers.mjs",
     "name": "a viewer that reconnects sees each marker once",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: clears the markers when the stream is lost and rebuilds from the next snapshot"
   },
   {
     "file": "live-viewers.mjs",
@@ -909,7 +923,8 @@
     "file": "live-viewers.mjs",
     "name": "A sees B leave too",
     "home": ["vitest"],
-    "note": "roster and marker lifecycle with a fake clock and the api in process"
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: follows the stream of the home: snapshot, poses, gone"
   },
   {
     "file": "live-viewers.mjs",
@@ -1233,7 +1248,8 @@
     "file": "mobile-smoke.mjs",
     "name": "on a ${device}: the loading screen goes once the view is in",
     "home": ["vitest"],
-    "note": "the loading screen's exit"
+    "note": "the loading screen's exit",
+    "now": "apps/web/src/loading/loading.test.ts: goes once loaded even when its own clock stands still, as on a page whose frames come seconds apart"
   },
   {
     "file": "mobile-smoke.mjs",
@@ -1245,7 +1261,8 @@
     "file": "mobile-smoke.mjs",
     "name": "${where}: nothing is drawn while idle",
     "home": ["vitest"],
-    "note": "state and the frame governor with a fake clock"
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
   },
   {
     "file": "mobile-smoke.mjs",
@@ -1281,7 +1298,8 @@
     "file": "mobile-smoke.mjs",
     "name": "${where}: and nothing is drawn while it rests",
     "home": ["vitest"],
-    "note": "state and the frame governor with a fake clock"
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
   },
   {
     "file": "mobile-smoke.mjs",
@@ -1305,13 +1323,15 @@
     "file": "mobile-smoke.mjs",
     "name": "${where}: a moving frame of the first view is within ${first} draw calls",
     "home": ["vitest"],
-    "note": "counted on a WebGL stub, per view and device"
+    "note": "counted on a WebGL stub, per view and device",
+    "now": "apps/web/src/scene/budgets.test.ts: the %s view is within the draw-call budget of a phone"
   },
   {
     "file": "mobile-smoke.mjs",
     "name": "${where}: a moving frame of the whole house is within ${whole} draw calls",
     "home": ["vitest"],
-    "note": "counted on a WebGL stub, per view and device"
+    "note": "counted on a WebGL stub, per view and device",
+    "now": "apps/web/src/scene/budgets.test.ts: the %s view is within the draw-call budget of a phone"
   },
   {
     "file": "mobile-smoke.mjs",
@@ -1329,7 +1349,8 @@
     "file": "mobile-smoke.mjs",
     "name": "${where}: nothing is drawn afterwards",
     "home": ["vitest"],
-    "note": "state and the frame governor with a fake clock"
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
   },
   {
     "file": "mobile-smoke.mjs",
@@ -1575,7 +1596,8 @@
     "file": "mobile-smoke.mjs",
     "name": "${where}: a moving frame of the section is within the whole house's draw-call budget",
     "home": ["vitest"],
-    "note": "counted on a WebGL stub, per view and device"
+    "note": "counted on a WebGL stub, per view and device",
+    "now": "apps/web/src/scene/budgets.test.ts: the whole house with a section is within the draw-call budget of a phone"
   },
   {
     "file": "mobile-smoke.mjs",
@@ -1719,7 +1741,8 @@
     "file": "mobile-smoke.mjs",
     "name": "the 3D view rests when nothing moves",
     "home": ["vitest"],
-    "note": "state and the frame governor with a fake clock"
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
   },
   {
     "file": "mobile-smoke.mjs",
@@ -2199,7 +2222,8 @@
     "file": "walk-smoke.mjs",
     "name": "the loading screen goes once the view is in",
     "home": ["vitest"],
-    "note": "the loading screen's exit"
+    "note": "the loading screen's exit",
+    "now": "apps/web/src/loading/loading.test.ts: goes once loaded even when its own clock stands still, as on a page whose frames come seconds apart"
   },
   {
     "file": "walk-smoke.mjs",

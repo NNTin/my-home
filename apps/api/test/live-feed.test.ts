@@ -182,6 +182,21 @@ describe('the live feed', () => {
     expect(() => feed.remove('home-a', made.leaseId, caller)).not.toThrow();
   });
 
+  it('shows an entity that shares again once, under its new id, also after its lease expired', () => {
+    const { clock, feed, lease } = setUp();
+    const first = lease();
+    first.publish(0, 1);
+    feed.remove('home-a', first.made.leaseId, first.caller);
+    const again = lease();
+    again.publish(0, 2);
+    expect(feed.snapshot('home-a').map(({ entityId }) => entityId)).toEqual([again.entityId]);
+    expect(again.entityId).not.toBe(first.entityId);
+    clock.advance(LIVE_LIFECYCLE.expiryMs);
+    const third = lease();
+    third.publish(0, 3);
+    expect(feed.snapshot('home-a').map(({ entityId }) => entityId)).toEqual([third.entityId]);
+  });
+
   it('takes an entity off the feed on hide, and shows it again under the same id', () => {
     const { clock, feed, heard, lease, watch } = setUp();
     const { made, caller, entityId, publish } = lease();

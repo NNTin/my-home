@@ -10,6 +10,10 @@ export const InventoryEntry = z.object({
   home: z.array(z.enum(HOMES)).min(1),
   note: z.string().min(1),
   by: z.literal('hand').optional(),
+  now: z
+    .string()
+    .regex(/^[\w./-]+\.test\.tsx?: .+$/)
+    .optional(),
 });
 export type InventoryEntry = z.infer<typeof InventoryEntry>;
 

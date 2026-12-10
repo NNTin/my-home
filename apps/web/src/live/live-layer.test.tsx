@@ -207,6 +207,34 @@ describe('the live markers', () => {
     expect(items[1]).toHaveTextContent('Someone is here, position uncertain');
   });
 
+  it('draws and lists nothing while nobody shares', async () => {
+    act(() => applyLiveMessage({ type: 'snapshot', entities: [] }));
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={view} />,
+    );
+    expect(renderer.scene.children[0]?.children ?? []).toHaveLength(0);
+    await renderer.unmount();
+    render(<LiveRoster />);
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+  });
+
+  it('follows its entity onto another level, and hides it where that level is cut away', async () => {
+    const climber = (levelId: string, y: number) =>
+      entity('climber-001', { levelId, position: { x: 1, y, z: 2 } });
+    act(() => applyLiveMessage({ type: 'snapshot', entities: [climber('souterrain', -2.6)] }));
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={{ ...view, maxLevelIndex: 0 }} />,
+    );
+    const marker = () => renderer.scene.children[0]?.children[0];
+    await renderer.advanceFrames(2, 16);
+    expect(marker()?.instance.visible).toBe(true);
+    act(() => applyLiveMessage({ type: 'pose', entity: climber('ground', 0) }));
+    await renderer.advanceFrames(2, 16);
+    expect(marker()?.instance.visible).toBe(false);
+    expect(marker()?.instance.position.y).toBe(0);
+    await renderer.unmount();
+  });
+
   it('lists the remote entities for assistive technology, without who they are', () => {
     act(() =>
       applyLiveMessage({ type: 'snapshot', entities: [entity('walker-0001', { yaw: 0 })] }),
