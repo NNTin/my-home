@@ -79,7 +79,8 @@ function world(stub: Stub) {
   const reads = (site: { env: string }): Reads => ({
     live: async () => {
       envs.push(site.env);
-      return { commit: commits.next(), release: apiReleases.next() };
+      const commit = commits.next();
+      return commit === 'down' ? null : { commit, release: apiReleases.next() };
     },
     page: async (file) => {
       envs.push(site.env);
@@ -365,6 +366,26 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect(w.args()).toBe('');
     expect(w.pageCalls()).toBe(3);
     expect(w.summary()).toContain('its page: old) before the check, not abc');
+  });
+
+  it('an api that does not answer after the check is asked again, and counts once it answers the commit', async () => {
+    const w = world({ commits: 'abc down abc' });
+    expect((await w.run('walk', 'abc')).code).toBe(0);
+    expect(w.liveCalls()).toBe(3);
+  });
+
+  it('an api that never answers after the check is not counted, and is not called another deploy', async () => {
+    const w = world({ commits: 'abc down', env: { STAGING_SETTLE_TRIES: '3' } });
+    expect((await w.run('walk', 'abc')).code).toBe(EXIT.rejected);
+    expect(w.liveCalls()).toBe(4);
+    expect(w.summary()).toContain('did not answer which commit it runs after the check');
+    expect(w.summary()).not.toContain('another deploy');
+  });
+
+  it('another commit after the check is not counted at once, without asking again', async () => {
+    const w = world({ commits: 'abc new' });
+    expect((await w.run('walk', 'abc')).code).toBe(EXIT.rejected);
+    expect(w.liveCalls()).toBe(2);
   });
 
   it('a page that changes during the check is not counted and not waited for afterwards', async () => {

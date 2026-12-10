@@ -20,6 +20,7 @@ const PAGE_GLOBALS = {
   'catalog-smoke.mjs': ['document', 'window', 'caches'],
   'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent', 'document'],
   'overlay-shots.mjs': ['document'],
+  'page-profile.mjs': ['window', 'PerformanceObserver'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
   'live-pages.mjs': [
     'document',

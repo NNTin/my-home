@@ -82,6 +82,18 @@ export const mapIs = (page, state, { timeout = TIMEOUT.REACTS } = {}) =>
 export const sheetAt = (page, snap, { timeout = TIMEOUT.REACTS } = {}) =>
   stateIs(page, 'sheet', snap, { what: `the sheet to rest at ${snap}`, timeout });
 
+export const panelAtRest = (page, label, { timeout = TIMEOUT.REACTS } = {}) =>
+  until(
+    page,
+    `the ${label} panel to come to rest`,
+    (name) => {
+      const panel = document.querySelector(`[role=region][aria-label="${name}"]`);
+      return panel !== null && panel.style.transform === '';
+    },
+    label,
+    { timeout },
+  );
+
 export const chunkLoaded = (page, chunk, { timeout = TIMEOUT.APPEARS } = {}) =>
   until(
     page,

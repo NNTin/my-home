@@ -8,6 +8,7 @@ import { last, parseOptions } from '../args';
 import { type SpawnToFile, spawnToFile } from '../client/tool';
 import {
   anotherDeploy,
+  unanswered,
   checkOf,
   compareFails,
   type Counted,
@@ -174,16 +175,18 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
 
       const sameCommit = async (when: 'before' | 'after') => {
         let seen: Seen = { commit: '', page: '', apiRelease: '', pageRelease: '' };
-        const attempts = when === 'before' ? tries : 1;
-        for (let attempt = 1; attempt <= attempts; attempt++) {
+        let unread = false;
+        for (let attempt = 1; attempt <= tries; attempt++) {
           const live = await reads.live();
           const page = await reads.page('/commit.txt');
           const pageRelease = at.release ? await reads.page('/release.txt') : '';
           seen = { commit: live?.commit ?? '', page, apiRelease: live?.release ?? '', pageRelease };
           if (runs(seen, commit, at.release)) return;
-          if (attempt < attempts) await run.sleep(pause);
+          unread = live === null || !page || (Boolean(at.release) && !pageRelease);
+          if (when === 'after' && !unread) break;
+          if (attempt < tries) await run.sleep(pause);
         }
-        const told = anotherDeploy(at, seen, when);
+        const told = unread ? unanswered(at, seen, when) : anotherDeploy(at, seen, when);
         await summary(told.summary);
         io.err(`staging-checks.sh: ${told.warning}\n`);
         throw new NotCounted();

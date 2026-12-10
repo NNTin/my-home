@@ -134,10 +134,9 @@ export async function moveOnMap(page, spots) {
     await page.mouse.click(spot[0], spot[1]);
     const moved = await until(
       page,
-      'the walker to move or the map to close',
+      'the walker to move to the spot',
       figureCondition(
-        (now, [x, z]) =>
-          Math.hypot(now.x - x, now.z - z) > 0.3 || !document.querySelector('.walk-map-large'),
+        (now, [x, z]) => Math.hypot(now.x - x, now.z - z) > 0.3,
         [before.x, before.z],
       ),
       undefined,

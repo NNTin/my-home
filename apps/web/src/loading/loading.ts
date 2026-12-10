@@ -14,6 +14,7 @@ const SHOWN: Record<Plan, Step> = { viewer: 'scene', page: 'page' };
 export const HOLD_MS = 1100;
 export const LEAVE_MS = 180;
 export const GIVE_UP_MS = 90_000;
+export const ENDED_BY_MS = 5_000;
 
 export function afterEffects(ms: number, run: () => void): () => void {
   const fx = (window as { SakugaFX?: { later?: (ms: number, run: () => void) => void } }).SakugaFX;
@@ -78,6 +79,7 @@ function remove(s: Session) {
 
 function end(s: Session, bar: HTMLElement) {
   s.ending = true;
+  s.scope.after(ENDED_BY_MS, () => remove(s));
   const leave = () => {
     if (session !== s) return;
     if (calm()) return remove(s);

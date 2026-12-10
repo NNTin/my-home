@@ -1,12 +1,6 @@
 import { atDoor, crossed, doorRoutes } from './brightness.mjs';
-import {
-  cpuProfile,
-  enterWalk,
-  open,
-  reloadViewer,
-  streamLog,
-  viewerContext,
-} from './live-pages.mjs';
+import { enterWalk, open, reloadViewer, streamLog, viewerContext } from './live-pages.mjs';
+import { cpuProfile } from './page-profile.mjs';
 import { letGo, moveOnMap, stairOf, steer } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
@@ -157,16 +151,25 @@ async function stairAndWatch(check, { walker, watcher }) {
   const from = (await roster(watcher))[0];
   await moveOnMap(walker, [first, foot]);
   const placed = await figure(walker);
+  const sideways = await walker.evaluate(() => document.querySelector('.app')?.scrollLeft ?? 0);
+  check(
+    "a Move on the map leaves the phone's view where it was",
+    sideways === 0,
+    `scrolled ${sideways} px sideways`,
+  );
   await shownAt(watcher, walker, performance.now());
   const jump = (await track(watcher)).filter(
     (s) =>
       Math.hypot(s.x - from.x, s.z - from.z) > 0.3 &&
       Math.hypot(s.x - placed.x, s.z - placed.z) > 0.3,
   );
+  const moved = Math.hypot(placed.x - from.x, placed.z - from.z);
+  const at = (p) => `${p.x.toFixed(2)},${p.z.toFixed(2)}`;
   check(
     'a Move on the map snaps the marker instead of sliding',
     jump.length === 0,
-    `${jump.length} samples between`,
+    `${jump.length} samples between on a move of ${moved.toFixed(2)} m from ${at(from)} to ${at(placed)}` +
+      (jump.length ? `: ${jump.map((p) => `${at(p)} at ${Math.round(p.t)}`).join(', ')}` : ''),
   );
   const last = stair.centres.at(-1);
   const before = stair.centres.at(-2) ?? first;
@@ -197,6 +200,15 @@ async function stairAndWatch(check, { walker, watcher }) {
     `${placed.y.toFixed(2)} → ${marker?.y?.toFixed(2)} m on ${marker?.level}, shown ${marker?.shown}; ` +
       `the walker at ${top.x.toFixed(2)},${top.z.toFixed(2)} on ${top.level}, the stair from ` +
       `${first.map((v) => v.toFixed(2)).join(',')} to ${last.map((v) => v.toFixed(2)).join(',')}`,
+  );
+}
+
+function checkResumed(check, { walked, sent, byB }) {
+  const shown = sent !== null && byB !== null ? byB - sent : null;
+  check(
+    `after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms of that write`,
+    walked && shown !== null && shown <= SHOWS_WITHIN_MS,
+    `A ${walked ? 'walked' : 'did not walk'} ${WALKED_M} m during the cut; its first write after ${sent ?? 'never'} ms, B showed it ${shown ?? 'never'} ms after that write`,
   );
 }
 
@@ -320,11 +332,7 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
         () => null,
       );
     const [byB, byC, sent] = await Promise.all([seenBy(watcher, 1), seenBy(late, 2), firstWrite]);
-    check(
-      `after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms`,
-      walked && sent !== null && byB !== null && byB <= SHOWS_WITHIN_MS,
-      `A ${walked ? 'walked' : 'did not walk'} ${WALKED_M} m during the cut; its first write after ${sent ?? 'never'} ms, B showed it after ${byB ?? 'never'} ms`,
-    );
+    checkResumed(check, { walked, sent, byB });
     const hotC = await profileC((url) =>
       watcher.evaluate((u) => fetch(u).then((r) => r.text()), url),
     );
