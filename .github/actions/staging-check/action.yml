@@ -2,7 +2,8 @@ name: One staging check
 description: >-
   Runs one check of staging-checks.sh, or one shard of it, on the pull request's preview or on staging, with the
   Playwright set-up of the browser checks. The job checks out the revision first, runs it only when the tokens
-  are there, and sets REVISION, SCRIPTS, CHECK_ENV and PREVIEW_HOST.
+  are there, and sets REVISION, SCRIPTS, CHECK_ENV and PREVIEW_HOST; with PR_NUMBER set, the catalogue check
+  runs only the piece pages the pull request touched.
 inputs:
   check:
     description: The check, as staging-checks.sh names it
@@ -51,5 +52,10 @@ runs:
         SHARD: ${{ inputs.shard }}
         STAGING_RELEASE: ${{ inputs.staging-release }}
       run: |
+        set -euo pipefail
+        if [ "$CHECK" = catalog ] && [ -n "${PR_NUMBER:-}" ]; then
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > "$RUNNER_TEMP/changed-files"
+          export CATALOG_CHANGED="$RUNNER_TEMP/changed-files"
+        fi
         [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$STAGING_RELEASE"
         "$SCRIPTS/staging-checks.sh" "$CHECK" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}

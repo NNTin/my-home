@@ -25,7 +25,9 @@ import {
 } from '../checks/decide';
 import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
+import { readDefinitions, touchedPieces } from '../checks/touched';
 import { type Connect, connector } from './context';
+import { REPO } from './smoke';
 
 const SECOND_SHOT_JITTER_MS = '300';
 import { SCRIPTS } from './screenshot';
@@ -222,10 +224,11 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
           ({ status, compare } = await visualDiffTwice(run, env, site.env, out, shard, log));
         } else {
           const step = stepOf(check, site.env, out, shard, run.env);
+          const pieces = check === 'catalog' ? await piecesTouched(run.env, log) : {};
           status = await run.spawnToFile(
             path.join(run.scripts, step.script),
             step.args,
-            { ...env, ...step.env },
+            { ...env, ...step.env, ...pieces },
             log,
           );
         }
@@ -253,6 +256,17 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
       }
     },
   };
+}
+
+async function piecesTouched(env: NodeJS.ProcessEnv, log: string): Promise<Record<string, string>> {
+  if (!env.CATALOG_CHANGED) return {};
+  const files = (await readText(env.CATALOG_CHANGED)).split('\n').filter(Boolean);
+  const pieces = touchedPieces(files, readDefinitions(env.CATALOG_REPO || REPO));
+  await appendFile(
+    log,
+    `pieces  of ${files.length} changed file(s), the pull request touched: ${pieces.join(', ') || 'no piece'}\n`,
+  );
+  return { CATALOG_PIECES: pieces.join(',') };
 }
 
 async function visualDiffTwice(

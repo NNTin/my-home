@@ -94,6 +94,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
 - `$S/live-smoke.sh staging`: the live pose feed through the proxy, then two walkers and a late viewer in three browsers
 - `$S/perf-smoke.sh staging`: the counted budgets of `perf-budgets.json`, exactly, and the timed values as medians
+- `$S/nightly-timed.sh --log perf.log --history nights/`: a night's timed values against `nightly-budgets.json`
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -265,6 +266,10 @@ With `S=.claude/skills/my-home-environments/scripts`:
   and a dropped connection leave no duplicate or lingering marker. Nothing stored changes. Every
   other browser check gets an empty feed from `infrastructure.mjs`, so the test figures never draw into their
   pictures.
+- `nightly-timed.sh --log FILE... [--history DIR] [--record FILE]`: the nightly's judge of the timed lines a
+  check printed. An absolute budget of `scripts/nightly-budgets.json` holds a time to its milliseconds. A relative
+  one divides a time bound to the GPU by the reference scene of the same run, and compares it with the median of
+  the green nights in DIR, recording only until there are enough of them. `--record` writes the night's values.
 - `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
   exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
   first home in the fast tier at a fixed time, alone in one browser: CI runs it before the other checks start.

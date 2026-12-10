@@ -25,6 +25,32 @@ export function timed(name, values) {
   );
 }
 
+export function piecesWanted(list) {
+  if (list === undefined) return () => true;
+  const patterns = list.split(',').filter(Boolean);
+  return (id) =>
+    patterns.some(
+      (pattern) =>
+        pattern === '*' ||
+        pattern === id ||
+        (pattern.endsWith('.*') && id.startsWith(pattern.slice(0, -1))),
+    );
+}
+
+export async function catalogueParts(screens, list) {
+  const pieces = process.env.CATALOG_PIECES;
+  if (!process.env.SMOKE_SHARD && pieces === undefined) return { known: [], parts: null };
+  const known = await list();
+  const listed = known.filter(piecesWanted(pieces));
+  if (pieces !== undefined)
+    console.log(`pieces  ${listed.join(', ') || 'none'} of ${known.length}`);
+  const parts = screens.flatMap(({ label }) => [
+    `${label}/catalogue`,
+    ...listed.map((id) => `${label}/piece/${id}`),
+  ]);
+  return { known, parts: selectParts('catalog', parts) };
+}
+
 export function parseShard(text) {
   if (!text) return null;
   const match = /^(\d+)\/(\d+)$/.exec(text);

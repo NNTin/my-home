@@ -1,0 +1,77 @@
+import { existsSync } from 'node:fs';
+import { appendFile, readdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { all, last, parseOptions } from '../args';
+import { jsonOf } from '../client/json';
+import { judge, NightlyBudgets, NightRecord, timedOf, verdictTable } from '../checks/nightly';
+import { CheckError, type Command, UsageError } from '../exit';
+import { SCRIPTS } from './screenshot';
+
+const USAGE = `nightly-timed.sh --log FILE... [--history DIR] [--record FILE] [--commit SHA]
+
+The timed budgets of the nightly checks. Reads the "timed" lines a check printed (each a median of its samples)
+and judges each by scripts/nightly-budgets.json: an absolute one (not bound to the GPU) must stay within its
+milliseconds; a relative one (bound to the GPU) is divided by the reference scene the perf check timed in the same
+run, and must stay within the tolerance times its median over the last green nights, the records in --history
+DIR (*.json). Before the budgets' recordNights green nights are there, a relative value is only recorded. A
+timed value in neither list fails. --record FILE writes this night's relative values for the nights after.
+Prints the table, and appends it to GITHUB_STEP_SUMMARY when set. Exit 0 when nothing failed, 5 when a value
+is beyond its budget, 1 on an error, 2 on usage errors.`;
+
+async function history(dir: string | undefined): Promise<NightRecord[]> {
+  if (!dir || !existsSync(dir)) return [];
+  const files: string[] = [];
+  const walk = async (at: string) => {
+    for (const entry of await readdir(at, { withFileTypes: true })) {
+      const full = path.join(at, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.name.endsWith('.json')) files.push(full);
+    }
+  };
+  await walk(dir);
+  const records = await Promise.all(
+    files.map(async (file) => jsonOf(NightRecord, await readFile(file, 'utf8'))),
+  );
+  return records.filter((record): record is NightRecord => record !== null);
+}
+
+export function nightlyTimed(scripts = SCRIPTS, env = process.env): Command {
+  return {
+    name: 'nightly-timed.sh',
+    usage: USAGE,
+    async main(args, io) {
+      const options = parseOptions(args, {
+        log: 'value',
+        history: 'value',
+        record: 'value',
+        commit: 'value',
+      });
+      if (options.positionals.length)
+        throw new UsageError(`unexpected '${options.positionals[0]}'`);
+      const logs = all(options, 'log');
+      if (!logs.length) throw new UsageError('at least one --log FILE');
+      const budgets = jsonOf(
+        NightlyBudgets,
+        await readFile(path.join(scripts, 'nightly-budgets.json'), 'utf8'),
+      );
+      if (!budgets) throw new CheckError('scripts/nightly-budgets.json is not a budgets file');
+      const timed = (await Promise.all(logs.map((log) => readFile(log, 'utf8')))).flatMap(timedOf);
+      const nights = await history(last(options, 'history'));
+      const { verdicts, relative, reference } = judge(timed, budgets, nights);
+      const table = `### Timed budgets of the night\n\n${verdictTable(verdicts)}\n`;
+      io.out(table);
+      if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, table);
+      const record = last(options, 'record');
+      if (record && reference !== null) {
+        const night: NightRecord = {
+          night: new Date().toISOString(),
+          commit: last(options, 'commit') ?? '',
+          reference,
+          relative,
+        };
+        await writeFile(record, `${JSON.stringify(night, null, 2)}\n`);
+      }
+      return verdicts.some(({ result }) => result === 'FAIL') ? 'differs' : 'ok';
+    },
+  };
+}

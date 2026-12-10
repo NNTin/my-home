@@ -22,6 +22,23 @@ export const VIEWS = [
 
 export type View = (typeof VIEWS)[number];
 
+const FAST_ONLY = [
+  'souterrain',
+  'ground-floor',
+  'first-floor',
+  'orbit-180',
+  'steep',
+  'phone',
+  'walk-fast',
+] as const;
+
+const twinOf = (view: string) => `${view.replace(/-fast$/, '')}-beautiful`;
+
+export const ALL_TIERS: readonly string[] = [...VIEWS, ...FAST_ONLY.map(twinOf)];
+
+export const viewsOf = (set: string | undefined): readonly string[] =>
+  set === 'all-tiers' ? ALL_TIERS : VIEWS;
+
 const DESKTOP = ['--viewport', '1280x800', '--path', '/?hints=off&quality=fast'];
 
 function level(name: string): string[] {
@@ -34,7 +51,17 @@ function level(name: string): string[] {
   ];
 }
 
-export function viewArgs(view: string): string[] {
+function twinArgs(view: string): string[] | null {
+  const fast = FAST_ONLY.find((base) => twinOf(base) === view);
+  if (!fast) return null;
+  return baseArgs(fast).map((arg) =>
+    arg.replace(/quality=fast(&stepdown=off)?/, 'quality=beautiful&stepdown=off'),
+  );
+}
+
+export const viewArgs = (view: string): string[] => twinArgs(view) ?? baseArgs(view);
+
+function baseArgs(view: string): string[] {
   switch (view) {
     case 'default':
       return [...DESKTOP];
@@ -83,7 +110,7 @@ export function viewArgs(view: string): string[] {
       ];
     }
     default:
-      throw new UsageError(`unknown view '${view}' (views: ${VIEWS.join(' ')} )`);
+      throw new UsageError(`unknown view '${view}' (views: ${ALL_TIERS.join(' ')} )`);
   }
 }
 
