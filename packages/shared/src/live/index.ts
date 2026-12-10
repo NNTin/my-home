@@ -79,7 +79,14 @@ export type LiveMessage = z.infer<typeof LiveMessage>;
 
 export const LiveLeaseRequest = z.strictObject({
   entities: z
-    .array(z.strictObject({ category: LiveCategory, source: LiveSource }))
+    .array(
+      z.strictObject({
+        category: LiveCategory,
+        source: LiveSource,
+        pose: LivePose.optional(),
+        quality: LiveQuality.optional(),
+      }),
+    )
     .min(1)
     .max(LIVE_LIMITS.entitiesPerLease),
 });

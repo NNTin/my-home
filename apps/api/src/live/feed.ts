@@ -187,19 +187,25 @@ export function liveFeed(clock: LiveClock = systemClock) {
         filledAt: clock.now(),
         expire: () => {},
       };
-      for (const { category, source } of request.entities) {
+      const updatedAt = new Date(clock.now()).toISOString();
+      const shown: Entity[] = [];
+      for (const { category, source, pose, quality } of request.entities) {
         const entityId = token(12);
         lease.entityIds.add(entityId);
-        home.entities.set(entityId, {
+        const entity: Entity = {
           entityId,
           category,
           source,
           leaseId: lease.leaseId,
           sentAt: Number.NEGATIVE_INFINITY,
-        });
+          ...(pose && { shown: { pose, ...(quality && { quality }), updatedAt } }),
+        };
+        home.entities.set(entityId, entity);
+        if (pose) shown.push(entity);
       }
       home.leases.set(lease.leaseId, lease);
       renew(homeId, home, lease);
+      for (const entity of shown) show(home, entity);
       return {
         leaseId: lease.leaseId,
         secret,

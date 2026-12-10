@@ -138,17 +138,87 @@ describe('a publisher that loses and finds its pose', () => {
     );
     await vi.advanceTimersByTimeAsync(TICK_MS);
     expect(kinds).toEqual(['pose']);
+    expect(writes).toEqual([]);
+    now = reading(1.5, 'tracking');
+    await vi.advanceTimersByTimeAsync(TICK_MS);
+    expect(kinds).toEqual(['pose', 'pose']);
     online = false;
     await vi.advanceTimersByTimeAsync(1000);
     expect(writes.length).toBeGreaterThan(1);
-    expect(kinds).toEqual(['pose']);
+    expect(kinds).toEqual(['pose', 'pose']);
     now = null;
     online = true;
     await vi.advanceTimersByTimeAsync(TICK_MS);
-    expect(kinds).toEqual(['pose', 'hide']);
+    expect(kinds).toEqual(['pose', 'pose', 'hide']);
     expect(writes.at(-1)).toMatchObject({ poses: [], hide: ['phone-0001'] });
     await vi.advanceTimersByTimeAsync(TICK_MS);
-    expect(kinds).toEqual(['pose', 'hide']);
+    expect(kinds).toEqual(['pose', 'pose', 'hide']);
+    stop();
+  });
+
+  it('takes the pose along in its lease, so a viewer sees it after one request', async () => {
+    const { writes, api } = sharing();
+    const stop = startSharing(
+      { homeId: 'home', source: 'walk', read: () => reading(1), onState: () => {} },
+      api,
+    );
+    await vi.advanceTimersByTimeAsync(TICK_MS);
+    expect(api.lease).toHaveBeenCalledWith('home', {
+      entities: [{ category: 'person', source: 'walk', pose: reading(1).pose }],
+    });
+    expect(writes).toEqual([]);
+    stop();
+  });
+
+  it('takes a new lease with its pose, without a write first, once its lease must have expired', async () => {
+    let online = true;
+    const { writes, api } = sharing(() => online);
+    let now: LiveReading = reading(1);
+    const stop = startSharing(
+      { homeId: 'home', source: 'walk', read: () => now, onState: () => {} },
+      api,
+    );
+    await vi.advanceTimersByTimeAsync(TICK_MS);
+    online = false;
+    now = reading(2);
+    await vi.advanceTimersByTimeAsync(4800);
+    const failed = writes.length;
+    expect(failed).toBeGreaterThan(1);
+    expect(api.lease).toHaveBeenCalledTimes(1);
+    online = true;
+    await vi.advanceTimersByTimeAsync(TICK_MS * 2);
+    expect(api.lease).toHaveBeenCalledTimes(2);
+    expect(api.lease).toHaveBeenLastCalledWith('home', {
+      entities: [{ category: 'person', source: 'walk', pose: reading(2).pose }],
+    });
+    expect(writes.length).toBe(failed);
+    stop();
+  });
+
+  it('asks for a lease again at the next tick when the network was away, and later when refused', async () => {
+    const { api } = sharing();
+    let away = true;
+    api.lease = vi.fn(async () => {
+      if (away) throw new TypeError('Failed to fetch');
+      return {
+        leaseId: 'lease-0002',
+        secret: 'secret-secret-secret-secret',
+        entityIds: ['phone-0002'],
+        keepaliveMs: 1000,
+        expiryMs: 5000,
+        updatesPerSecond: 10,
+      };
+    });
+    const states: string[] = [];
+    const stop = startSharing(
+      { homeId: 'home', source: 'walk', read: () => reading(1), onState: (s) => states.push(s) },
+      api,
+    );
+    await vi.advanceTimersByTimeAsync(TICK_MS * 3);
+    expect((api.lease as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(1);
+    away = false;
+    await vi.advanceTimersByTimeAsync(TICK_MS);
+    expect(states.at(-1)).toBe('sharing');
     stop();
   });
 });
