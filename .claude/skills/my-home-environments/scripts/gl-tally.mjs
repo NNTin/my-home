@@ -7,7 +7,7 @@ export function glTally(scene) {
     'drawArraysInstanced',
     'drawRangeElements',
   ];
-  const tally = { links: 0, draws: 0, samples: new Map() };
+  const tally = { links: 0, draws: 0, samples: new Map(), linked: [] };
   window.__glTally = tally;
   const ours = (gl) => gl.canvas instanceof HTMLCanvasElement && gl.canvas.matches(scene);
   const stored = new WeakMap();
@@ -18,7 +18,7 @@ export function glTally(scene) {
     const original = object[name];
     object[name] = function (...args) {
       const result = original.apply(this, args);
-      if (ours(this)) run(args, result);
+      if (ours(this)) run(args, result, this);
       return result;
     };
   };
@@ -26,7 +26,22 @@ export function glTally(scene) {
     if (target) attached.set(target, Math.max(attached.get(target) ?? 0, samples));
   };
   const proto = WebGL2RenderingContext.prototype;
-  after(proto, 'linkProgram', () => tally.links++);
+  const nameOf = (gl, program) => {
+    const text = (gl.getAttachedShaders(program) ?? [])
+      .map((shader) => gl.getShaderSource(shader) ?? '')
+      .join('\n');
+    const name = /#define SHADER_NAME (\S+)/.exec(text)?.[1] ?? 'unnamed';
+    const defines = new Set(
+      [
+        ...text.matchAll(/#define ((?:USE|NUM)_\w+(?: \d+)?|DOUBLE_SIDED|FLAT_SHADED|ALPHATEST)/g),
+      ].map(([, define]) => define),
+    );
+    return `${name} [${[...defines].join(' ')}]`;
+  };
+  after(proto, 'linkProgram', ([program], _, gl) => {
+    tally.links++;
+    if (tally.linked.length < 64) tally.linked.push(nameOf(gl, program));
+  });
   after(proto, 'bindRenderbuffer', ([, bound]) => (renderbuffer = bound));
   const store = (samples) => renderbuffer && stored.set(renderbuffer, samples);
   after(proto, 'renderbufferStorage', () => store(0));
@@ -57,6 +72,7 @@ export function glTally(scene) {
 
 export const readTally = () => ({
   links: window.__glTally.links,
+  linked: [...window.__glTally.linked],
   draws: window.__glTally.draws,
   samples: Math.max(0, ...window.__glTally.samples.keys()),
 });

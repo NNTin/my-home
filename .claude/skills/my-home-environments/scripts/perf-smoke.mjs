@@ -148,6 +148,7 @@ async function viewBudgets(device, { context, page, requests }) {
   );
   counted(device, 'samples per pixel of a fast frame', after.samples);
   counted(device, 'programs linked by moving the view', after.links - before.links);
+  for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
   counted(device, 'requests made by moving the view', requests.count - asked);
   timed(`on a ${device}: from an input to a settled view`, settles);
   const frame = await page.evaluate(() => window.__myHomePerf?.().medianFrameMs);
@@ -222,6 +223,7 @@ async function liveBudgets(page, homeId, model) {
     'programs linked by a live marker that comes back',
     after.links - before.links,
   );
+  for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
   const reached = [];
   for (let move = 1; move <= MOVES; move++) {
     const to = at.x + (move % 2 ? 0.5 : -0.5);
