@@ -467,7 +467,7 @@ with every picture.
   nearly all of it: three.js, react-dom, react-three-fiber and zod make about nine tenths of the code before
   minification, and three.js's renderer does not shrink when less of the app uses it. The view's own code, the
   catalogue and the builder are the rest. Of the HTML, the Sakuga button with its core is 55 kB as text.
-- **The budget is 493 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`): the measured size plus 10 %.
+- **The budget is 508 kB gzipped** in `apps/web/bundle-budget.json` (`viewer`): first the measured size plus 10 % (493 kB), raised with the main chunk on 2026-12-11 when it stood at 490.2 kB (`docs/design/hud.md` §9.5).
 - **One file, no lazy chunk.** An `import()` has no address to load from. So the view draws the **fast** tier
   only: no beautiful frame at rest, no Render, no Save image. The frame loop gets the loader of the beautiful
   tier from `Scene.tsx` as a property; the view passes none, so that chunk is not in its file.
