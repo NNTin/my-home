@@ -173,3 +173,15 @@ export function summaryOf(report: Report): string {
   parts.push('\n</details>\n\n');
   return parts.join('');
 }
+
+export function unanswered(
+  at: Counted,
+  seen: Seen,
+  when: 'before' | 'after',
+): { summary: string; warning: string } {
+  const ran = ranText(seen, at.release);
+  return {
+    summary: `### ${at.name} on ${at.where}: not counted\n\n${at.where} did not answer which commit it runs ${when} the check: its api's /api/health/live or its page gave no answer (it said ${ran}). Run the job again.\n`,
+    warning: `${at.where} did not answer which commit it runs ${when} the check (it said ${ran}): run it again`,
+  };
+}
