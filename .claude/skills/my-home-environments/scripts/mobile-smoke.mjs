@@ -16,13 +16,12 @@ import {
   countDraws,
   frozenPage,
   openPhonePanel,
+  recordState,
   traceStates,
   withScreen,
 } from './smoke-page.mjs';
 import {
   chunkLoaded,
-  drawnDuring,
-  watchDuring,
   figureCondition,
   holding,
   reacted,
@@ -51,7 +50,6 @@ const LANDSCAPE = { width: 844, height: 390 };
 const TOUCH = 44;
 const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 
-const IDLE_MS = 2000;
 const QUIET_MS = 1500;
 
 const comes = (wait) =>
@@ -68,7 +66,6 @@ const drawsAfter = (page, draws, what) =>
   until(page, what, (n) => window.__draws > n, draws, { timeout: TIMEOUT.REACTS }).catch((error) =>
     console.log(`      (${error.message})`),
   );
-const idleDraws = (page) => drawnDuring(page, IDLE_MS, () => window.__draws);
 const DRAW_CALLS = { phone: [250, 350], desktop: [350, 500] };
 const LAMPS = { phone: [6, 1], desktop: [12, 5] };
 const QUALITIES = ['fast', 'auto', 'beautiful'];
@@ -287,7 +284,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
       row('Frame, median').endsWith(`| ≤ ${device === 'phone' ? 33 : 17} ms |`),
     row('Draw calls, last frame'),
   );
-  await drawnDuring(page, QUIET_MS, () => window.__draws);
+  await viewSettled(page);
   const after = { draws: await draws(), frames: (await perf()).frames };
   check(
     `${where}: copying draws no frame, and the copied idle count is 0`,
@@ -1014,26 +1011,24 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
       signedInAnyway.join(', '),
     );
     check(`${where}: and the browser finds no manifest to fetch`, (await manifestUrl()) === '');
-    const signedOutFor = () =>
-      watchDuring(page, IDLE_MS, () => document.documentElement.getAttribute('data-app-session'));
+    const sessionValues = await recordState(page, 'session');
     asked = [];
-    const quiet = await signedOutFor();
     const probed = page
       .waitForRequest((request) => new URL(request.url()).pathname === PROBE, {
         timeout: TIMEOUT.REACTS,
       })
-      .then(
-        () => true,
-        () => false,
-      );
+      .then((request) => request.response())
+      .then(() => true)
+      .catch(() => false);
     await showAgain('hidden');
     await showAgain('visible');
     const asks = await probed;
-    const after = await signedOutFor();
+    await reacted(page);
+    const changes = await sessionValues();
     check(
       `${where}: signed out, it stays so and asks nothing but whether the sign-in is back`,
       asks &&
-        [quiet, after].every((w) => w.changes === 0 && w.last === 'signed-out') &&
+        changes.every((value) => value === 'signed-out') &&
         asked.length > 0 &&
         asked.every((path) => path === PROBE),
       asked.join(', '),
@@ -1226,7 +1221,8 @@ async function smoke(out, homeId) {
       );
     const scrubbed = await shown(clock.locator('[aria-label="Scene minute"][aria-valuenow="15"]'));
     await touch('touchMove', cx + radius, cy);
-    const held = await watchDuring(page, 150, () =>
+    await reacted(page);
+    const heldAt = await page.evaluate(() =>
       document
         .querySelector('sakuga-scene-clock [aria-label="Scene minute"]')
         ?.getAttribute('aria-valuenow'),
@@ -1239,11 +1235,7 @@ async function smoke(out, homeId) {
       scrubbed && scrubbedTo === '12:15',
       scrubbedTo,
     );
-    check(
-      'a finger held on the dial holds the minute',
-      held.changes === 0 && held.last === '15',
-      JSON.stringify(held),
-    );
+    check('a finger held on the dial holds the minute', heldAt === '15', `minute ${heldAt}`);
     await shown(clock.locator('[aria-label="Scene minute"]:not([data-picked])'));
     const resetButton = clock.getByRole('button', { name: 'Back to live' });
     await page.evaluate(() => {
@@ -1404,7 +1396,9 @@ async function smoke(out, homeId) {
     await drawsAfter(page, beforeReset, 'the view drawn for "Reset view"');
     const back = (await draws()) - beforeReset;
     check('"Reset view" draws it again', back > 0, `${back} draw calls`);
-    const rested = (await atRest()) && (await idleDraws(page)) === 0;
+    const restedAt = (await atRest()) && (await draws());
+    await reacted(page);
+    const rested = restedAt !== false && (await draws()) === restedAt;
     check('and it comes to rest again', rested);
     const ratio = await page.locator(SCENE).evaluate((c) => c.width / c.clientWidth);
     check(

@@ -44,7 +44,7 @@
       "count": 7
     },
     "size/max-lines": {
-      "count": 171
+      "count": 170
     }
   },
   ".claude/skills/my-home-environments/scripts/mcp-app-smoke.mjs": {
@@ -57,15 +57,15 @@
       "count": 48
     },
     "size/max-lines": {
-      "count": 1431
+      "count": 1425
     }
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
     "size/complexity": {
-      "count": 4
+      "count": 3
     },
     "size/max-lines": {
-      "count": 188
+      "count": 187
     }
   },
   ".claude/skills/my-home-environments/src/client/site.ts": {

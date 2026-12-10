@@ -136,3 +136,23 @@ export async function frozenPage(context, time) {
   await page.clock.setFixedTime(time);
   return page;
 }
+
+export async function recordState(page, name) {
+  const attribute = `data-app-${name}`;
+  await page.evaluate((watched) => {
+    const values = [];
+    (window.__recordedStates ??= {})[watched] = values;
+    new MutationObserver(() => values.push(document.documentElement.getAttribute(watched))).observe(
+      document.documentElement,
+      { attributes: true, attributeFilter: [watched] },
+    );
+  }, attribute);
+  return () =>
+    page.evaluate(
+      (watched) => [
+        ...window.__recordedStates[watched],
+        document.documentElement.getAttribute(watched),
+      ],
+      attribute,
+    );
+}
