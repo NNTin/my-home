@@ -1,0 +1,55 @@
+name: One staging check
+description: >-
+  Runs one check of staging-checks.sh, or one shard of it, on the pull request's preview or on staging, with the
+  Playwright set-up of the browser checks. The job checks out the revision first, runs it only when the tokens
+  are there, and sets REVISION, SCRIPTS, CHECK_ENV and PREVIEW_HOST.
+inputs:
+  check:
+    description: The check, as staging-checks.sh names it
+    required: true
+  shard:
+    description: I/N for a sharded check, empty otherwise
+    required: false
+    default: ''
+  bot-token:
+    description: The secret NNTIN_BOT_TOKEN
+    required: true
+  staging-release:
+    description: The release the environment must state
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+    - uses: ./.github/actions/skills
+    - name: The Playwright version of the lockfile
+      id: playwright
+      if: inputs.check != 'mcp'
+      shell: bash
+      run: echo "version=$(node -p "require('./.claude/skills/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.check != 'mcp'
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    - name: Chromium for the workspace's Playwright
+      if: inputs.check != 'mcp'
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! "$SCRIPTS/screenshot.sh" --check; then
+          (cd .claude/skills && node_modules/.bin/playwright install-deps chromium)
+          "$SCRIPTS/screenshot.sh" --check
+        fi
+    - name: The check
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.bot-token }}
+        CHECK: ${{ inputs.check }}
+        SHARD: ${{ inputs.shard }}
+        STAGING_RELEASE: ${{ inputs.staging-release }}
+      run: |
+        [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$STAGING_RELEASE"
+        "$SCRIPTS/staging-checks.sh" "$CHECK" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}

@@ -15,15 +15,13 @@ export async function viewerContext(browser, { host, token, phone = false, sessi
     if (message.type() === 'warning' && /webgl|context/i.test(message.text()))
       console.log(`      (warning on a ${phone ? 'phone' : 'desktop'} page: ${message.text()})`);
   });
-  const state = { dropping: false, writes: [] };
+  const state = { dropping: false };
   await context.route('**/*', (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.host !== host) return route.continue();
     if (answeredInfrastructure(route, host, { live: true })) return;
     const live = LIVE_PATH.test(url.pathname);
-    if (live && request.method() !== 'GET')
-      state.writes.push({ at: performance.now(), method: request.method(), cut: state.dropping });
     if (live && state.dropping && request.method() !== 'GET') return route.abort('aborted');
     if (!['GET', 'HEAD'].includes(request.method()) && !live) {
       writes.push(`${request.method()} ${url.pathname}`);
@@ -84,6 +82,3 @@ export async function enterWalk(page, base, homeId) {
   });
   await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
 }
-
-export const reloadViewer = (page) =>
-  page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });

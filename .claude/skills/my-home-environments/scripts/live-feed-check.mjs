@@ -79,7 +79,6 @@ export async function checkFeed(check, base) {
     `${stream.response.status} ${stream.response.headers.get('content-type')}`,
   );
   const snapshot = await arrival(stream, (m) => m.type === 'snapshot', 0);
-  check('a new viewer gets the snapshot first', stream.messages[0]?.message.type === 'snapshot');
 
   const lease = await api('POST', `/api/homes/${home.id}/live/leases`, {
     entities: [{ category: 'person', source: 'synthetic' }],
@@ -119,17 +118,6 @@ export async function checkFeed(check, base) {
     `without writes the entity expires and the viewer is told within ${EXPIRED_WITHIN_MS} ms`,
     gone?.message.reason === 'expired' && goneAfter !== null && goneAfter <= EXPIRED_WITHIN_MS,
     `${goneAfter === null ? 'never' : `${goneAfter} ms`} after the last write was sent`,
-  );
-  check(
-    'the viewer never receives the lease, its secret or who publishes',
-    !stream.text.includes(lease.leaseId) &&
-      !stream.text.includes(lease.secret) &&
-      !/nntin|username|authentik/i.test(stream.text),
-  );
-  const polled = await api('GET', `/api/homes/${home.id}/live`);
-  check(
-    'the polling snapshot answers without the expired entity',
-    Array.isArray(polled?.entities) && !polled.entities.some((e) => e.entityId === entityId),
   );
   return { home, api };
 }

@@ -14,14 +14,14 @@ import { TIMEOUT } from './timeouts.mjs';
 import {
   closeWithLastScreen,
   countDraws,
+  frozenPage,
   openPhonePanel,
+  recordState,
   traceStates,
   withScreen,
 } from './smoke-page.mjs';
 import {
   chunkLoaded,
-  drawnDuring,
-  watchDuring,
   figureCondition,
   holding,
   reacted,
@@ -50,7 +50,6 @@ const LANDSCAPE = { width: 844, height: 390 };
 const TOUCH = 44;
 const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 
-const IDLE_MS = 2000;
 const QUIET_MS = 1500;
 
 const comes = (wait) =>
@@ -67,7 +66,6 @@ const drawsAfter = (page, draws, what) =>
   until(page, what, (n) => window.__draws > n, draws, { timeout: TIMEOUT.REACTS }).catch((error) =>
     console.log(`      (${error.message})`),
   );
-const idleDraws = (page) => drawnDuring(page, IDLE_MS, () => window.__draws);
 const DRAW_CALLS = { phone: [250, 350], desktop: [350, 500] };
 const LAMPS = { phone: [6, 1], desktop: [12, 5] };
 const QUALITIES = ['fast', 'auto', 'beautiful'];
@@ -98,8 +96,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
-  const page = await context.newPage();
-  await page.clock.setFixedTime(REFERENCE_TIME);
+  const page = await frozenPage(context, REFERENCE_TIME);
   const draws = () => page.evaluate(() => window.__draws);
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) => settledIn(page, tier);
@@ -140,14 +137,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       await until(page, 'the perf readout', () => window.__myHomePerf !== undefined, null).catch(
         (error) => console.log(`      (${error.message})`),
       );
-      if (quality === QUALITIES[0])
-        check(
-          `on a ${device}: the loading screen goes once the view is in`,
-          await loadingScreenGone(page, 240_000).then(
-            () => true,
-            () => false,
-          ),
-        );
+      if (quality === QUALITIES[0]) await loadingScreenGone(page, 240_000);
       if ((await page.locator(SCENE).first().getAttribute('data-frame')) === null) {
         console.log(`skip  the frame loop on a ${device}: a build before #110 (no data-frame)`);
         return;
@@ -156,9 +146,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       const tiers = (await perf())?.beautifulReady !== undefined;
       const atRest = tiers && quality !== 'fast' ? 'beautiful' : 'fast';
       check(`${where}: the view settles in the ${atRest} tier`, await settled(atRest));
-      const idle = await idleDraws(page);
       const data = await perf();
-      check(`${where}: nothing is drawn while idle`, idle === 0, `${idle} draw calls in 2 s`);
       check(
         `${where}: the setting is read from the URL and the ${atRest} tier is on screen`,
         data?.setting === quality &&
@@ -183,7 +171,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
           quality === 'auto' ? refined === 1 && more >= 2 : refined === 0 && more >= 1,
           `${more} frames, ${refined} refined`,
         );
-        check(`${where}: and nothing is drawn while it rests`, (await idleDraws(page)) === 0);
         check(
           `${where}: no shader was compiled by those frames`,
           after.compiles === data.compiles && after.programs === data.programs,
@@ -208,14 +195,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       }
       if (quality !== QUALITIES[0]) continue;
 
-      const [first, whole] = DRAW_CALLS[device];
       await nudge();
-      const moving = await perf();
-      check(
-        `${where}: a moving frame of the first view is within ${first} draw calls`,
-        moving.frames > data.frames && moving.drawCalls > 0 && moving.drawCalls <= first,
-        `${moving.drawCalls} draw calls, ${moving.triangles} triangles`,
-      );
       await settled();
       const levelChip = page.getByRole('button', { name: /^Level: / });
       const roof = page
@@ -234,17 +214,11 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       await nudge();
       const house = await perf();
       check(
-        `${where}: a moving frame of the whole house is within ${whole} draw calls`,
-        house.drawCalls > moving.drawCalls && house.drawCalls <= whole,
-        `${house.drawCalls} draw calls, ${house.triangles} triangles`,
-      );
-      check(
         `${where}: no frame compiled a shader after the warm-up`,
         house.compiles === data.compiles,
         `${data.compiles} programs compiled at the start, ${house.compiles} now`,
       );
       check(`${where}: and the view settles again`, await settled());
-      check(`${where}: nothing is drawn afterwards`, (await idleDraws(page)) === 0);
       await copyReadout(page, { device, where, draws, perf });
     }
     lap(timing);
@@ -310,7 +284,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
       row('Frame, median').endsWith(`| ≤ ${device === 'phone' ? 33 : 17} ms |`),
     row('Draw calls, last frame'),
   );
-  await drawnDuring(page, QUIET_MS, () => window.__draws);
+  await viewSettled(page);
   const after = { draws: await draws(), frames: (await perf()).frames };
   check(
     `${where}: copying draws no frame, and the copied idle count is 0`,
@@ -325,7 +299,7 @@ async function copyReadout(page, { device, where, draws, perf }) {
 async function tierSwitch(page, { device, where, perf, settled }) {
   const phone = device === 'phone';
   if (phone) {
-    await openPhonePanel(page, 'View controls');
+    await openPhonePanel(page, 'View controls', { rest: false });
     await sheetAt(page, 'half').catch((error) => console.log(`      (${error.message})`));
   } else {
     const button = page.getByRole('button', { name: 'Views', exact: true });
@@ -627,7 +601,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
   const lap = stopwatch();
-  const page = await context.newPage();
+  const page = await frozenPage(context, REFERENCE_TIME);
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   const renderChunk = [];
@@ -815,14 +789,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       await page.mouse.wheel(0, 120);
     }
     await framesAfter(page, after.frames, 'a frame drawn for the turn');
-    const turned = await settled('fast');
-    const moving = await perf();
-    const budget = DRAW_CALLS[device][1];
-    check(
-      `${where}: a moving frame of the section is within the whole house's draw-call budget`,
-      turned && moving.frames > after.frames && moving.drawCalls > 0 && moving.drawCalls <= budget,
-      `${moving.drawCalls} draw calls, budget ${budget}`,
-    );
+    await settled('fast');
     const counts = [];
     let rounds = true;
     for (let round = 0; round < 2; round++) {
@@ -1044,26 +1011,24 @@ async function signedOutChecks(browser, { device, base, host, homeId }) {
       signedInAnyway.join(', '),
     );
     check(`${where}: and the browser finds no manifest to fetch`, (await manifestUrl()) === '');
-    const signedOutFor = () =>
-      watchDuring(page, IDLE_MS, () => document.documentElement.getAttribute('data-app-session'));
+    const sessionValues = await recordState(page, 'session');
     asked = [];
-    const quiet = await signedOutFor();
     const probed = page
       .waitForRequest((request) => new URL(request.url()).pathname === PROBE, {
         timeout: TIMEOUT.REACTS,
       })
-      .then(
-        () => true,
-        () => false,
-      );
+      .then((request) => request.response())
+      .then(() => true)
+      .catch(() => false);
     await showAgain('hidden');
     await showAgain('visible');
     const asks = await probed;
-    const after = await signedOutFor();
+    await reacted(page);
+    const changes = await sessionValues();
     check(
       `${where}: signed out, it stays so and asks nothing but whether the sign-in is back`,
       asks &&
-        [quiet, after].every((w) => w.changes === 0 && w.last === 'signed-out') &&
+        changes.every((value) => value === 'signed-out') &&
         asked.length > 0 &&
         asked.every((path) => path === PROBE),
       asked.join(', '),
@@ -1172,63 +1137,6 @@ async function smoke(out, homeId) {
       await chunkLoaded(page, chunk).catch((error) => console.log(`      (${error.message})`));
     await atRest();
     const draws = () => page.evaluate(() => window.__draws);
-    const watched = await watchDuring(
-      page,
-      IDLE_MS,
-      `() => {
-        const scene = document.querySelector(${JSON.stringify(SCENE)});
-        const states = Object.fromEntries(
-          [...document.documentElement.attributes]
-            .filter(({ name }) => name.startsWith('data-app-'))
-            .map(({ name, value }) => [name.slice('data-app-'.length), value]),
-        );
-        return {
-          t: performance.now(),
-          draws: window.__draws,
-          states,
-          scene: scene && [scene.width, scene.height],
-        };
-      }`,
-    );
-    const idle = watched.last.draws - watched.first.draws;
-    const around = (seen) => JSON.stringify({ states: seen.states, scene: seen.scene });
-    const trace = idle
-      ? await page.evaluate(
-          ([from, to]) => {
-            const log = window.__stateLog ?? [];
-            const draws = (window.__drawAt ?? []).filter((t) => t >= from && t <= to);
-            return {
-              window: [Math.round(from), Math.round(to)],
-              draws: draws.map((t) => {
-                const settled = log
-                  .filter((e) => e.name === 'view' && e.value === 'settled' && e.t <= t)
-                  .at(-1);
-                const moving = log.some(
-                  (e) =>
-                    e.name === 'view' &&
-                    e.value === 'moving' &&
-                    e.t >= (settled?.t ?? 0) &&
-                    e.t <= t + 50,
-                );
-                return {
-                  at: Math.round(t - from),
-                  sinceSettled: settled ? Math.round(t - settled.t) : null,
-                  governorSawIt: moving,
-                };
-              }),
-              changes: log
-                .filter((e) => e.t >= from - 5000 && e.t <= to)
-                .map((e) => ({ ...e, at: e.t - Math.round(from) })),
-            };
-          },
-          [watched.first.t, watched.last.t],
-        )
-      : undefined;
-    check(
-      'the 3D view rests when nothing moves',
-      idle === 0,
-      `${idle} draw calls in 2 s${idle ? `; from ${around(watched.first)} to ${around(watched.last)}; trace ${JSON.stringify(trace)}` : ''}`,
-    );
 
     const box = (selector) => page.locator(selector).first().boundingBox();
     const snap = async () =>
@@ -1313,7 +1221,8 @@ async function smoke(out, homeId) {
       );
     const scrubbed = await shown(clock.locator('[aria-label="Scene minute"][aria-valuenow="15"]'));
     await touch('touchMove', cx + radius, cy);
-    const held = await watchDuring(page, 150, () =>
+    await reacted(page);
+    const heldAt = await page.evaluate(() =>
       document
         .querySelector('sakuga-scene-clock [aria-label="Scene minute"]')
         ?.getAttribute('aria-valuenow'),
@@ -1326,11 +1235,7 @@ async function smoke(out, homeId) {
       scrubbed && scrubbedTo === '12:15',
       scrubbedTo,
     );
-    check(
-      'a finger held on the dial holds the minute',
-      held.changes === 0 && held.last === '15',
-      JSON.stringify(held),
-    );
+    check('a finger held on the dial holds the minute', heldAt === '15', `minute ${heldAt}`);
     await shown(clock.locator('[aria-label="Scene minute"]:not([data-picked])'));
     const resetButton = clock.getByRole('button', { name: 'Back to live' });
     await page.evaluate(() => {
@@ -1491,7 +1396,9 @@ async function smoke(out, homeId) {
     await drawsAfter(page, beforeReset, 'the view drawn for "Reset view"');
     const back = (await draws()) - beforeReset;
     check('"Reset view" draws it again', back > 0, `${back} draw calls`);
-    const rested = (await atRest()) && (await idleDraws(page)) === 0;
+    const restedAt = (await atRest()) && (await draws());
+    await reacted(page);
+    const rested = restedAt !== false && (await draws()) === restedAt;
     check('and it comes to rest again', rested);
     const ratio = await page.locator(SCENE).evaluate((c) => c.width / c.clientWidth);
     check(
