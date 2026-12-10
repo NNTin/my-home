@@ -63,7 +63,7 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                medians, reported only; CI runs it alone before the other checks start)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times,
-               except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
+               except orbit-180 and its beautiful twin (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.

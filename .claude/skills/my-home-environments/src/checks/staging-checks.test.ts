@@ -456,6 +456,10 @@ describe('the staging-checks decisions', () => {
 
   it('compareFails reads the table', () => {
     expect(compareFails(TABLE_ORBIT)).toBe(false);
+    expect(compareFails(TABLE_ORBIT.replace('| orbit-180 |', '| orbit-180-beautiful |'))).toBe(
+      false,
+    );
+    expect(compareFails(TABLE_ORBIT.replace('| orbit-180 |', '| steep-beautiful |'))).toBe(true);
     expect(compareFails('')).toBe(true);
   });
 
