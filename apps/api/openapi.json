@@ -25685,6 +25685,59 @@
                             "vacuum",
                             "camera-track"
                           ]
+                        },
+                        "pose": {
+                          "type": "object",
+                          "properties": {
+                            "position": {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "minimum": -10000,
+                                  "maximum": 10000
+                                },
+                                "y": {
+                                  "type": "number",
+                                  "minimum": -10000,
+                                  "maximum": 10000
+                                },
+                                "z": {
+                                  "type": "number",
+                                  "minimum": -10000,
+                                  "maximum": 10000
+                                }
+                              },
+                              "required": ["x", "y", "z"],
+                              "additionalProperties": false
+                            },
+                            "yaw": {
+                              "type": "number"
+                            },
+                            "levelId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            }
+                          },
+                          "required": ["position"],
+                          "additionalProperties": false
+                        },
+                        "quality": {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": ["tracking", "limited"]
+                            },
+                            "confidence": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": ["state"],
+                          "additionalProperties": false
                         }
                       },
                       "required": ["category", "source"],
@@ -25991,14 +26044,6 @@
                     "minimum": 0,
                     "maximum": 9007199254740991
                   },
-                  "hide": {
-                    "items": {
-                      "pattern": "^[A-Za-z0-9_-]{8,64}$",
-                      "type": "string"
-                    },
-                    "maxItems": 8,
-                    "type": "array"
-                  },
                   "poses": {
                     "maxItems": 8,
                     "type": "array",
@@ -26065,6 +26110,14 @@
                       },
                       "required": ["entityId", "pose"],
                       "additionalProperties": false
+                    }
+                  },
+                  "hide": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{8,64}$"
                     }
                   }
                 },

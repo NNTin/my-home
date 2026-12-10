@@ -33,20 +33,22 @@ tracks). The **source** says where an entity's poses come from; the feed itself 
 Every request needs a signed-in identity (the edge's sign-in) and a
 home that exists. Outside production (development, tests) the sign-in is not needed.
 
-| Request                                                         | What                                                                                                                                                                |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                     |
-| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities }`, for polling                                                                                                     |
-| `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source }] }` (1 to 8) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }`                                     |
-| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ accepted, seq }`; an empty `poses` is a keepalive |
-| `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                      |
-| `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                        |
+| Request                                                         | What                                                                                                                                                                                     |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                                          |
+| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities }`, for polling                                                                                                                          |
+| `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source, pose?, quality? }] }` (1 to 8; an entity with a pose is shown at once) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }` |
+| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ accepted, seq }`; an empty `poses` is a keepalive                      |
+| `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
+| `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                             |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
   **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
 - An expired lease is a normal event, not an error: a write to a lease the home does not have (expired,
   released, or another home's) answers `200 { accepted: false, seq: -1, expired: true }`, and the publisher
-  takes a new lease at once; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
+  takes a new lease at once, with its pose in it, so that viewers see it again after one request. A publisher
+  whose last accepted write is older than `expiryMs` knows its lease has expired and takes the new one without
+  writing to the old one first; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
   that slept, a busy main thread) so comes back without an HTTP error, which a browser would log.
 - **Hiding.** `hide` takes entities of the lease off the feed without giving them up: viewers get `gone`
   (`removed`) for each one that was shown, the lease keeps the entity, and its next pose shows it again under
