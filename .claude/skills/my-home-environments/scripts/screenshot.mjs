@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { costMeter, shuffler } from './load-costs.mjs';
-import { cpuProfile, longTaskLog, longTasks } from './page-profile.mjs';
+import { cpuProfile, glCallLog, glCalls, longTaskLog, longTasks } from './page-profile.mjs';
 import { siteBase } from './site-base.mjs';
 import { stopwatch } from './parts.mjs';
 import { loadingScreenGone, SCENE, waitForViewerSurface } from './scene.mjs';
@@ -173,6 +173,7 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       return shuffle.pass(route, { headers });
     });
     await addSiteScript(context, longTaskLog);
+    await addSiteScript(context, glCallLog);
     const page = await context.newPage();
     shuffle.watch(page);
     const cost = await costMeter(context, page, (url) => redact(new URL(url).pathname));
@@ -190,6 +191,15 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       console.log(
         `long tasks: ${tasks.length}, ${(total / 1000).toFixed(1)} s; longest ${longest.map(({ at, ms }) => `${ms} ms at ${at}`).join(', ')}`,
       );
+      const calls = (await glCalls(page, TIMEOUT.REACTS)) ?? {};
+      const slowest = Object.entries(calls)
+        .sort((a, b) => b[1].ms - a[1].ms)
+        .slice(0, 8)
+        .map(
+          ([name, { n, ms, max, maxAt, px }]) =>
+            `${name} ${n}× ${Math.round(ms)} ms (longest ${Math.round(max)} ms at ${Math.round(maxAt)})${px ? `, ${(px / 1e6).toFixed(1)} Mpx` : ''}`,
+        );
+      console.log(`WebGL calls by time: ${slowest.join('; ') || 'none'}`);
       const stacks = await profile((url) =>
         fetch(url, { headers: { authorization: `Bearer ${token}` } }).then((r) => r.text()),
       );

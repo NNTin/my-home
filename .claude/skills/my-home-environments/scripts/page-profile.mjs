@@ -64,3 +64,45 @@ export const longTasks = (page, timeout) =>
       (handle) => handle.jsonValue(),
       () => null,
     );
+
+export const glCallLog = () => {
+  const totals = {};
+  window.__glCalls = totals;
+  const gl = WebGL2RenderingContext.prototype;
+  const pixels = (name, args) => {
+    const source = args.find((a) => a && typeof a === 'object' && 'width' in a && 'height' in a);
+    if (source) return source.width * source.height;
+    const at = name === 'texSubImage2D' ? 4 : 3;
+    return typeof args[at] === 'number' && typeof args[at + 1] === 'number'
+      ? args[at] * args[at + 1]
+      : 0;
+  };
+  for (const name of Object.getOwnPropertyNames(gl)) {
+    const original = Object.getOwnPropertyDescriptor(gl, name)?.value;
+    if (typeof original !== 'function' || name === 'constructor') continue;
+    gl[name] = function (...args) {
+      const start = performance.now();
+      try {
+        return original.apply(this, args);
+      } finally {
+        const ms = performance.now() - start;
+        const total = (totals[name] ??= { n: 0, ms: 0, max: 0, maxAt: 0, px: 0 });
+        total.n += 1;
+        total.ms += ms;
+        if (ms > total.max) {
+          total.max = ms;
+          total.maxAt = start;
+        }
+        if (/^(tex|compressedTex)/.test(name)) total.px += pixels(name, args);
+      }
+    };
+  }
+};
+
+export const glCalls = (page, timeout) =>
+  page
+    .waitForFunction(() => window.__glCalls, null, { timeout, polling: 100 })
+    .then(
+      (handle) => handle.jsonValue(),
+      () => null,
+    );
