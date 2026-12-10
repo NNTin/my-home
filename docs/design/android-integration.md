@@ -884,8 +884,7 @@ local home and XR frames: no geographic position, no compass.
    checks), gathers wall points and refines `T_XH` in a small window (±0.3 m, ±5°) around the
    current one. Checks run every 10 s, after 2 m walked, on entering another room or area, and after
    a tracking reset. A correction is accepted only with enough matching points and inside the
-   window; it is applied over about a second, so the model never jumps, and never while a hand holds
-   an item. Corrections that keep failing pause edits and say so; they never warp the model.
+   window; it is applied over about a second, so the model never jumps. Corrections that keep failing pause edits and say so; they never warp the model.
 7. **Levels and steps.** The height offset follows the floor of the room or the terrain under the
    user, matched against floor hit tests, so stairs, the sunken entry and slopes keep the model on
    the real ground.
@@ -893,14 +892,15 @@ local home and XR frames: no geographic position, no compass.
    and then runs a check with a wider window; a hidden page or a null pose pauses edits until a
    check succeeds again. A new session starts from walk mode again.
 
-**The look.** The user switches between **see-through** (the model drawn translucent over the
-camera picture, furniture lighter) and **opaque** (the model replaces the camera picture). The
-default is see-through: walking through an opaque model hides real obstacles, and the model's
-furniture is approximate. The choice is kept per device like the other AR options.
+**The look.** The model replaces the camera picture and is drawn as walk mode draws it: the same
+scene, at the phone's fast tier, with the phone's pose as the camera. The camera picture shows only
+until a position exists. An opaque model hides real obstacles, and the model's furniture is
+approximate: the user keeps the way clear.
 
-**Hands.** Hands are on in AR by default once a fix exists, in either look; they can be switched
-off in the AR options (§ 9b, Options). A grab moves a placement of the model as a draft; Save
-writes it (below). Locating never corrects while an item is held.
+**Hands.** Hands are on in AR by default once a fix exists and are drawn as a hand in the model;
+they can be switched off in the AR options (§ 9b, Options). A grab moves a placement of the model
+as a draft; Save writes it (below). Locating keeps correcting while an item is held: a correction
+is blended in, and the item follows the hand.
 
 **The published state.** `data-app-xr` reads `checking`, `scanning` (looking for the floor),
 `aligning` (the first fix is running), `aligned` (located), or `paused`.
@@ -1021,8 +1021,8 @@ stopped by walls and placed pieces. It saves nothing; placing real furniture fol
 
 **Walk the home.** The model is drawn where the real home is: the souterrain's rooms, openings and
 furniture inside, the building, terrain, outdoor areas, fences and outbuildings outside. The user
-walks through it and sees each room and its furniture as they pass. The look is see-through or
-opaque (§ Locating in the home). The view does not edit walls, openings or finishes; the house's
+walks through it and sees each room and its furniture as they pass. The model replaces the camera
+picture (§ Locating in the home). The view does not edit walls, openings or finishes; the house's
 geometry is fixed.
 
 **Place furniture.** Select a catalogue type or an existing placement and move it at scale 1:
@@ -1707,7 +1707,6 @@ the suggestion categories (§ 9a):
 | Cadence  | every frame, every second frame | every second frame | grabs as well as every frame with GPU on the S23, and halves the work    |
 | Depth    | on, off                         | off                | the skeleton was shakier with it, and it does not reliably read the hand |
 | Hands    | on, off                         | on                 | the owner's choice: hands are part of AR                                 |
-| Look     | see-through, opaque             | see-through        | an opaque model hides real obstacles while walking                       |
 
 Depth here is the skeleton's: locating takes depth only for its checks, whatever this option says
 (§ 8, Locating in the home). Choosing CPU sets the cadence to every frame, because CPU at every

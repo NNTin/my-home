@@ -89,6 +89,18 @@ describe('the phone’s wall planes against the model', () => {
     expect(planesMarkdown([], [])).toContain('no detected wall planes');
   });
 
+  it('keeps a plane on the side it was first seen from when the phone has left the room', () => {
+    const events = [wallPlane(0, 1_000, 1.41, 1), wallPlane(0, 9_000, 1.41, 1)];
+    const moved = (t: number): Sight => ({
+      plan: PLAN,
+      camera: t < 5_000 ? xr(0.5, 1.3, 0.5) : xr(3, 1.3, 0.5),
+    });
+    const [east] = readPlanes(planeTracks(events), faces, moved);
+    const [stayed] = readPlanes(planeTracks(events), faces, sight);
+    expect(east?.wall?.key).toBe(stayed?.wall?.key);
+    expect(east?.toward).toEqual(stayed?.toward);
+  });
+
   it('records a wall plane when it appears or changes, at most twice a second, and when it goes', () => {
     const lines: { kind: string; id: number }[] = [];
     const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];

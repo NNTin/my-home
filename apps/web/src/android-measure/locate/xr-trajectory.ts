@@ -1,4 +1,5 @@
-import { fetchHome, placementsApi } from '../../api';
+import type { ParamValues } from '@my-home/shared';
+import { fetchHome, openingOverridesApi, placementsApi } from '../../api';
 import type { LocateResult } from '../locate-report';
 import type { PlanTransform } from './frame';
 import type { LocateMap } from './map';
@@ -21,13 +22,23 @@ async function optionalPlacements(homeId: string, signal: AbortSignal) {
   }
 }
 
+async function optionalOverrides(homeId: string, signal: AbortSignal) {
+  try {
+    const { items } = await openingOverridesApi.list(homeId, signal);
+    return new Map(items.map((override) => [override.useId, override.params]));
+  } catch {
+    return new Map<string, ParamValues>();
+  }
+}
+
 export async function fetchTrajectoryReferences(homeId: string, signal: AbortSignal) {
-  const [home, placements] = await Promise.all([
+  const [home, placements, overrides] = await Promise.all([
     fetchHome(homeId, signal),
     optionalPlacements(homeId, signal),
+    optionalOverrides(homeId, signal),
   ]);
   signal.throwIfAborted();
-  return { home, placements };
+  return { home, placements, overrides };
 }
 
 export function startTrajectory(
@@ -205,9 +216,6 @@ export function startTrajectory(
     shown(base: PlanTransform): PlanTransform | null {
       const plan = tracker.shown;
       return plan ? { ...plan, ty: base.ty } : null;
-    },
-    hold(on: boolean, now: number) {
-      tracker.alignment.hold(on, now);
     },
     get text() {
       if (failed) return 'Position search stopped';
