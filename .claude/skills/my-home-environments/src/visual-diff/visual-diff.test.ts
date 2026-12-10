@@ -80,7 +80,7 @@ describe('visual-diff.sh shoot', () => {
     expect(code).toBe(EXIT.ok);
     expect(w.shots()).toHaveLength(VIEWS.length);
     expect(w.shots()[0]).toBe(
-      `staging --canvas --out ${out}/default.png --viewport 1440x900 --path /?hints=off&quality=fast`,
+      `staging --canvas --out ${out}/default.png --viewport 1280x800 --path /?hints=off&quality=fast`,
     );
     const manifest = Manifest.parse(
       JSON.parse(readFileSync(path.join(out, 'manifest.json'), 'utf8')),
@@ -226,7 +226,7 @@ describe('the views', () => {
   it('give each view the arguments it had', () => {
     expect(viewArgs('souterrain')).toEqual([
       '--viewport',
-      '1440x900',
+      '1280x800',
       '--path',
       '/?hints=off&quality=fast',
       '--click-if-present',
@@ -236,7 +236,7 @@ describe('the views', () => {
     ]);
     expect(viewArgs('eye-beautiful')).toEqual([
       '--viewport',
-      '1440x900',
+      '1280x800',
       '--path',
       '/?view=eye&room=souterrain-kitchen&hints=off&quality=beautiful&stepdown=off',
     ]);

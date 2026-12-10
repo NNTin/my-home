@@ -22,7 +22,7 @@ export const VIEWS = [
 
 export type View = (typeof VIEWS)[number];
 
-const DESKTOP = ['--viewport', '1440x900', '--path', '/?hints=off&quality=fast'];
+const DESKTOP = ['--viewport', '1280x800', '--path', '/?hints=off&quality=fast'];
 
 function level(name: string): string[] {
   return [
@@ -51,11 +51,11 @@ export function viewArgs(view: string): string[] {
     case 'phone':
       return ['--viewport', '390x844', '--touch', '--path', '/?hints=off&quality=fast'];
     case 'default-beautiful':
-      return ['--viewport', '1440x900', '--path', '/?hints=off&quality=beautiful&stepdown=off'];
+      return ['--viewport', '1280x800', '--path', '/?hints=off&quality=beautiful&stepdown=off'];
     case 'walk-fast':
       return [
         '--viewport',
-        '1440x900',
+        '1280x800',
         '--path',
         '/?walk=first&hints=off&quality=fast&stepdown=off',
       ];
@@ -77,7 +77,7 @@ export function viewArgs(view: string): string[] {
       const shown = named === 'eye' ? 'eye&room=souterrain-kitchen' : named;
       return [
         '--viewport',
-        '1440x900',
+        '1280x800',
         '--path',
         `/?view=${shown}&hints=off&quality=${quality}&stepdown=off`,
       ];

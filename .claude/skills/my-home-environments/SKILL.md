@@ -140,7 +140,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   time is paused before the first drag and runs exactly 1 s of frames after each action (Playwright's fake
   clock), so the orbit controls' damping ends in the same place however slow the renderer is.
 - `visual-diff.sh <env> shoot --out DIR [--only VIEW]...`: pixel-exact visual regression of the 3D view,
-  read-only. Shoots canvas-only screenshots of fixed views (desktop 1440x900: `default`, the cutaways
+  read-only. Shoots canvas-only screenshots of fixed views (desktop 1280x800: `default`, the cutaways
   `souterrain`, `ground-floor` and `first-floor`, `orbit-180` (`--drag 600,0`), `steep` (`--drag 0,250`, from above),
   phone 390x844: `phone`; all with `hints=off&quality=fast`; then, with `stepdown=off`, the tiers
   (`default-beautiful`, `walk-fast`: walk mode's first room at eye level, `phone-auto`: the refined frame) and the
