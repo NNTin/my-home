@@ -1,12 +1,6 @@
 import { atDoor, crossed, doorRoutes } from './brightness.mjs';
-import {
-  cpuProfile,
-  enterWalk,
-  open,
-  reloadViewer,
-  streamLog,
-  viewerContext,
-} from './live-pages.mjs';
+import { enterWalk, open, reloadViewer, streamLog, viewerContext } from './live-pages.mjs';
+import { cpuProfile } from './page-profile.mjs';
 import { letGo, moveOnMap, stairOf, steer } from './live-walker.mjs';
 import { launch } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';

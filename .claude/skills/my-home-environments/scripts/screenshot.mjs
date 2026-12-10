@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { costMeter, shuffler } from './load-costs.mjs';
+import { cpuProfile, longTaskLog, longTasks } from './page-profile.mjs';
 import { siteBase } from './site-base.mjs';
 import { stopwatch } from './parts.mjs';
 import { loadingScreenGone, SCENE, waitForViewerSurface } from './scene.mjs';
@@ -171,9 +172,29 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       if (!JITTER_MS) return route.continue({ headers });
       return shuffle.pass(route, { headers });
     });
+    await context.addInitScript(longTaskLog);
     const page = await context.newPage();
     shuffle.watch(page);
     const cost = await costMeter(context, page, (url) => redact(new URL(url).pathname));
+    const profile = await cpuProfile(page, { intervalUs: 5000 });
+    const stuck = async () => {
+      busy();
+      const tasks = await longTasks(page, TIMEOUT.REACTS);
+      if (tasks === null) {
+        console.log(`page main thread: no answer within ${TIMEOUT.REACTS / 1000} s, it is blocked`);
+        return;
+      }
+      await cost('until the timeout');
+      const total = tasks.reduce((sum, { ms }) => sum + ms, 0);
+      const longest = [...tasks].sort((a, b) => b.ms - a.ms).slice(0, 5);
+      console.log(
+        `long tasks: ${tasks.length}, ${(total / 1000).toFixed(1)} s; longest ${longest.map(({ at, ms }) => `${ms} ms at ${at}`).join(', ')}`,
+      );
+      const stacks = await profile((url) =>
+        fetch(url, { headers: { authorization: `Bearer ${token}` } }).then((r) => r.text()),
+      );
+      for (const stack of stacks) console.log(`page CPU: ${redact(stack)}`);
+    };
     const inputs = JSON.parse(actions);
     if (canvas === 'canvas') {
       if (inputs.some((action) => action.drag)) await page.clock.install({ time: REFERENCE_TIME });
@@ -189,8 +210,8 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
     const busy = busyNetwork(page);
     const response = await page
       .goto(new URL(target, base).href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE })
-      .catch((error) => {
-        busy();
+      .catch(async (error) => {
+        await stuck();
         throw error;
       });
     const finalHost = new URL(page.url()).host;
@@ -201,12 +222,13 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       throw new Error(`${host} answered ${status} for the page: the environment, not the view`);
     const viewer = new URL(page.url()).pathname === '/';
     if (viewer)
-      await waitForViewerSurface(page, TIMEOUT.APPEARS).catch((error) => {
-        busy();
+      await waitForViewerSurface(page, TIMEOUT.APPEARS).catch(async (error) => {
+        await stuck();
         throw error;
       });
     else await page.waitForSelector('h1', { timeout: TIMEOUT.APPEARS });
     lap('load');
+    await profile(async () => '');
     await cost('load');
     console.log(`title ${await page.title()}`);
     await loadingScreenGone(page, TIMEOUT.PAGE).catch(() =>
