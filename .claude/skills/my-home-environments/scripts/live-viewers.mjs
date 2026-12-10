@@ -151,6 +151,12 @@ async function stairAndWatch(check, { walker, watcher }) {
   const from = (await roster(watcher))[0];
   await moveOnMap(walker, [first, foot]);
   const placed = await figure(walker);
+  const sideways = await walker.evaluate(() => document.querySelector('.app')?.scrollLeft ?? 0);
+  check(
+    "a Move on the map leaves the phone's view where it was",
+    sideways === 0,
+    `scrolled ${sideways} px sideways`,
+  );
   await shownAt(watcher, walker, performance.now());
   const jump = (await track(watcher)).filter(
     (s) =>
