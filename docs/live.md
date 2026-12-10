@@ -120,7 +120,8 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
 
 - a body per category (`person`: a capsule like the walk figure; any other category: a short cylinder, the
   fallback), a ring on the floor and, only when the pose has a `yaw`, a cone that shows the heading;
-- a colour from the entity id, never from an account;
+- a colour from the entity id, never from an account, carried by the marker's geometry: every marker shares the
+  layer's three materials, so a marker that comes or goes never compiles or releases a shader program;
 - hidden on a level the observer cut away or hid; walls hide it like everything else;
 - between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
   the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.

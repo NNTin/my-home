@@ -29,3 +29,16 @@ it('pairs each answer with its request, lists the slowest and sums them by path 
   );
   assert.equal(lines[4], 'by path  GET /api/homes/home: 2 requests, 150 ms in all, worst 120 ms');
 });
+
+it('lists every warning and error with its time', () => {
+  const text = [
+    'pod/api {"level":30,"time":0,"msg":"fine"}',
+    'pod/api {"level":40,"time":1000,"msg":"a live viewer fell behind"}',
+    'pod/api {"level":50,"time":2000,"msg":"request failed"}',
+  ].join('\n');
+  const lines = summarise(text).split('\n');
+  assert.deepEqual(lines.slice(-2), [
+    'warning  1970-01-01T00:00:01.000Z a live viewer fell behind',
+    'error  1970-01-01T00:00:02.000Z request failed',
+  ]);
+});
