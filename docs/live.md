@@ -124,9 +124,6 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
 - hidden on a level the observer cut away or hid; walls hide it like everything else;
 - between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
   the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
-- its shader programs are compiled once, when the layer loads, and kept while it is shown: a marker that comes
-  later (a new lease, another viewer) reuses them instead of compiling on a frame, which on a slow GPU blocks the
-  page for seconds.
 
 The walk map shows each remote entity on its level as a dot in its colour, with its heading when it has one.
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each.

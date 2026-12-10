@@ -1,5 +1,4 @@
 import type { LiveEntity } from '@my-home/shared/live';
-import { useThree } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { render, screen } from '@testing-library/react';
 import { ConeGeometry, Mesh } from 'three';
@@ -70,33 +69,6 @@ describe('the live markers', () => {
     if (!marker) throw new Error('expected a marker');
     expect(marker.instance.visible).toBe(false);
     expect(marker.instance.position.toArray()).toEqual([1, 0, 2]);
-    await renderer.unmount();
-  });
-
-  it('compiles the marker programs when it mounts and keeps them while markers come and go', async () => {
-    let programs = (): number[] => [];
-    function Probe() {
-      const gl = useThree((s) => s.gl);
-      programs = () => (gl.info.programs ?? []).map(({ id }) => id);
-      return null;
-    }
-    const renderer = await ReactThreeTestRenderer.create(
-      <>
-        <Probe />
-        <LiveMarkers homeId="home" levels={view.levels} visibility={view} />
-      </>,
-    );
-    const kept = programs();
-    expect(kept.length).toBeGreaterThanOrEqual(2);
-    for (const entities of [
-      [entity('first-00001', { yaw: 0 })],
-      [],
-      [entity('second-0001', { yaw: 0 })],
-    ]) {
-      act(() => applyLiveMessage({ type: 'snapshot', entities }));
-      await renderer.advanceFrames(2, 16);
-    }
-    expect(programs()).toEqual(kept);
     await renderer.unmount();
   });
 
