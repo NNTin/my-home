@@ -46,29 +46,41 @@ const same = (a: LiveReading | undefined, b: LiveReading) =>
 export const readingOf = (read: LivePose | LiveReading | null): LiveReading | null =>
   read === null ? null : 'pose' in read ? read : { pose: read };
 
+export interface Sent {
+  reading: LiveReading | undefined;
+  visible: boolean;
+}
+
+export const NOTHING_SENT: Sent = { reading: undefined, visible: false };
+
 export interface Write {
   kind: WriteKind;
   body: Omit<LivePublish, 'seq'>;
-  shown: LiveReading | undefined;
+  sent: Sent;
 }
 
 export function nextWrite(
   entityId: string,
-  shown: LiveReading | undefined,
+  sent: Sent,
   reading: LiveReading | null,
   sinceWriteMs: number,
   keepaliveMs: number,
 ): Write | null {
-  if (reading && !same(shown, reading)) {
+  if (reading && !same(sent.reading, reading)) {
     const { pose, quality } = reading;
     const entry = { entityId, pose, ...(quality && { quality }) };
-    return { kind: 'pose', body: { poses: [entry] }, shown: reading };
+    return { kind: 'pose', body: { poses: [entry] }, sent: { reading, visible: true } };
   }
-  if (!reading && shown)
-    return { kind: 'hide', body: { poses: [], hide: [entityId] }, shown: undefined };
+  if (!reading && sent.visible)
+    return { kind: 'hide', body: { poses: [], hide: [entityId] }, sent: NOTHING_SENT };
   if (sinceWriteMs < keepaliveMs) return null;
-  return { kind: 'keepalive', body: { poses: [] }, shown };
+  return { kind: 'keepalive', body: { poses: [] }, sent };
 }
+
+export const afterFailure = (kind: WriteKind, sent: Sent): Sent => ({
+  reading: undefined,
+  visible: sent.visible || kind === 'pose',
+});
 
 export function startSharing(
   { homeId, source, read, onState, onWrite }: Sharing,
@@ -78,7 +90,7 @@ export function startSharing(
   const now = () => Date.now();
   let lease: (LiveLease & HeldLease) | undefined;
   let seq = 0;
-  let shown: LiveReading | undefined;
+  let sent = NOTHING_SENT;
   let fresh = true;
   let sentAt = 0;
   let busy = false;
@@ -101,7 +113,7 @@ export function startSharing(
     }
     lease = made.saved;
     seq = 0;
-    shown = undefined;
+    sent = NOTHING_SENT;
     fresh = true;
     for (const entityId of lease.entityIds) liveFeed.markOwn(entityId);
     onState('sharing');
@@ -110,7 +122,7 @@ export function startSharing(
   const write = async (held: LiveLease & HeldLease) => {
     const [entityId = ''] = held.entityIds;
     const since = fresh ? held.keepaliveMs : now() - sentAt;
-    const next = nextWrite(entityId, shown, readingOf(read()), since, held.keepaliveMs);
+    const next = nextWrite(entityId, sent, readingOf(read()), since, held.keepaliveMs);
     if (!next) return;
     busy = true;
     const result = await attempt(() => api.publish(homeId, held, { seq: ++seq, ...next.body }));
@@ -123,12 +135,12 @@ export function startSharing(
     if (!result.failure) {
       sentAt = now();
       fresh = false;
-      shown = next.shown;
+      sent = next.sent;
       onWrite?.(next.kind);
       onState('sharing');
       return;
     }
-    if (next.kind !== 'hide') shown = undefined;
+    sent = afterFailure(next.kind, sent);
     if (result.failure.kind === 'gone') {
       lease = undefined;
       return void take();

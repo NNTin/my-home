@@ -1,4 +1,4 @@
-import { nextWrite, type LiveReading, type WriteKind } from '../../live-feed/publish';
+import { nextWrite, NOTHING_SENT, type LiveReading, type WriteKind } from '../../live-feed/publish';
 import { LivePoseSource, type Tracked } from './live-pose';
 import type { LocateMap } from './map';
 import type { Recording } from './recording';
@@ -19,7 +19,7 @@ export function replayLive(recording: Recording, map: LocateMap): LiveRow[] {
   const source = new LivePoseSource(figure);
   const rows: LiveRow[] = [];
   let tracked: Tracked = { position: null, checked: false, steady: true, score: null };
-  let shown: LiveReading | undefined;
+  let sent = NOTHING_SENT;
   let last: LiveReading | undefined;
   let sentAt = -Infinity;
   let due = 0;
@@ -33,22 +33,23 @@ export function replayLive(recording: Recording, map: LocateMap): LiveRow[] {
       due = raw.t + TICK_MS;
       const write = nextWrite(
         'you',
-        shown,
+        sent,
         source.read(raw.t, tracked),
         raw.t - sentAt,
         KEEPALIVE_MS,
       );
       if (!write) return;
-      const to = write.kind === 'pose' ? write.shown?.pose.position : undefined;
+      const posed = write.kind === 'pose' ? write.sent.reading : undefined;
+      const to = posed?.pose.position;
       const from = last?.pose.position;
       rows.push({
         t: raw.t,
         kind: write.kind,
-        reading: write.kind === 'pose' ? write.shown : undefined,
+        reading: posed,
         stepM: to && from ? Math.hypot(to.x - from.x, to.z - from.z) : null,
       });
-      shown = write.shown;
-      last = write.kind === 'pose' ? write.shown : write.kind === 'hide' ? undefined : last;
+      sent = write.sent;
+      last = posed ?? (write.kind === 'hide' ? undefined : last);
       sentAt = raw.t;
     },
   });

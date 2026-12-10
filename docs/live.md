@@ -130,6 +130,9 @@ same publisher as Walk's (`live-feed/publish.ts`); only the function that reads 
 - **Loss:** when Locate has no position, the last pose stays for up to 2 s as `limited`; then the entity is
   hidden. A position that stays `limited` for 10 s is hidden too. It returns under the same `entityId` with the
   next depth-checked position.
+- **A failed write** does not change this: the publisher keeps apart what the feed may still show and the last
+  reading it sent. After a write that failed it sends the pose again, and when the position is lost it still
+  hides the entity.
 - **Privacy:** only the pose and the quality leave the phone: no frame, no depth and nothing of a recording.
 
 Today the phone aligns itself and the feed receives poses already in the home's coordinates. A shared
