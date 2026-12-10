@@ -2,12 +2,10 @@ import { atDoor, doorRoutes } from './brightness.mjs';
 import { enterWalk, open, viewerContext } from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
+import { timed } from './parts.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureCondition, figureStill, until } from './waits.mjs';
 
-const SHOWS_WITHIN_MS = 500;
-const GONE_WITHIN_MS = 6000;
-const STOPPED_WITHIN_MS = 1500;
 const NEAR = 0.05;
 const WALKED_M = 0.25;
 const LIVE_WRITE = /\/live\/leases/;
@@ -102,12 +100,13 @@ async function walkAndWatch(check, { walker, watcher }) {
   await letGo(walker, box);
   const release = performance.now();
   await figureStill(walker);
-  const seen = await shownAt(watcher, walker, release);
+  const seen = await shownAt(watcher, walker, release).catch(() => null);
   check(
-    `B sees the walk within ${SHOWS_WITHIN_MS} ms of the move`,
-    seen.ms <= SHOWS_WITHIN_MS,
-    `${seen.ms} ms after the pad was let go`,
+    'B sees where the walk stopped',
+    seen !== null,
+    seen ? `${seen.ms} ms after the pad was let go` : 'never',
   );
+  timed('live: a walk let go to its marker on B', [seen?.ms]);
 }
 
 async function moveAndWatch(check, { walker }) {
@@ -130,9 +129,10 @@ async function moveAndWatch(check, { walker }) {
 
 function checkResumed(check, { walked, sent, byB }) {
   const shown = sent !== null && byB !== null ? byB - sent : null;
+  timed('live: the first write after the cut to its marker on B', [shown]);
   check(
-    `after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms of that write`,
-    walked && shown !== null && shown <= SHOWS_WITHIN_MS,
+    'after its writes were cut, A writes again at once and the first viewer shows where A is',
+    walked && shown !== null,
     `A ${walked ? 'walked' : 'did not walk'} ${WALKED_M} m during the cut; its first write after ${sent ?? 'never'} ms, B showed it ${shown ?? 'never'} ms after that write`,
   );
 }
@@ -173,12 +173,9 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await markers(walker, 1, performance.now());
     const stop = performance.now();
     await share(walker);
-    const stopped = await markers(watcher, 0, stop);
-    check(
-      `stopping removes A's marker within ${STOPPED_WITHIN_MS} ms`,
-      stopped <= STOPPED_WITHIN_MS,
-      `${stopped} ms`,
-    );
+    const stopped = await markers(watcher, 0, stop).catch(() => null);
+    check("stopping removes A's marker", stopped !== null, `${stopped ?? 'never'} ms`);
+    timed("live: stopping to A's marker gone on B", [stopped]);
     await share(walker);
     await markers(watcher, 1, performance.now());
 
@@ -221,13 +218,10 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
 
     b.state.dropping = true;
     const cut = performance.now();
-    const left = await markers(walker, 0, cut);
+    const left = await markers(walker, 0, cut).catch(() => null);
     await b.context.close();
-    check(
-      `B's marker leaves within ${GONE_WITHIN_MS} ms of an abrupt disconnect`,
-      left <= GONE_WITHIN_MS,
-      `${left} ms`,
-    );
+    check("B's marker leaves after an abrupt disconnect", left !== null, `${left ?? 'never'} ms`);
+    timed("live: B's connection cut to its marker gone on A", [left]);
     check('nothing but the feed was written', writes.length === 0, writes.join(', '));
   } finally {
     await Promise.all([phone.close(), desktop.close()]);

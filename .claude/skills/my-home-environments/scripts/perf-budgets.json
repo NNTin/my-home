@@ -1,0 +1,18 @@
+{
+  "_about": "The counted budgets of the perf check (perf-smoke.mjs), per device: each measured value must equal its budget exactly, so a change in either direction fails and is made here, in the same pull request, with its reason. Timed values are not budgets here: the check prints them.",
+  "phone": {
+    "samples per pixel of a fast frame": 0,
+    "lamps lit in the first view": 6,
+    "lights casting a shadow in the first view": 1,
+    "programs linked by moving the view": 0,
+    "requests made by moving the view": 0
+  },
+  "desktop": {
+    "samples per pixel of a fast frame": 0,
+    "lamps lit in the first view": 12,
+    "lights casting a shadow in the first view": 5,
+    "programs linked by moving the view": 0,
+    "requests made by moving the view": 0,
+    "programs linked by a live marker that comes back": 0
+  }
+}

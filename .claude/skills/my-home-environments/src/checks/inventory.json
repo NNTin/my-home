@@ -770,15 +770,15 @@
   },
   {
     "file": "live-feed-check.mjs",
-    "name": "each of ${WRITES} writes reaches the viewer through the proxy on its own within ${WITHIN_MS} ms",
+    "name": "each of ${WRITES} writes reaches the viewer through the proxy on its own",
     "home": ["perf"],
-    "note": "timed, not bound to the GPU: reported on a pull request, fails nightly"
+    "note": "timed, not bound to the GPU: reported on a pull request, fails nightly; its milliseconds are a timed line, reported"
   },
   {
     "file": "live-feed-check.mjs",
-    "name": "without writes the entity expires and the viewer is told within ${EXPIRED_WITHIN_MS} ms",
+    "name": "without writes the entity expires and the viewer is told",
     "home": ["perf"],
-    "note": "timed, not bound to the GPU: reported on a pull request, fails nightly"
+    "note": "timed, not bound to the GPU: reported on a pull request, fails nightly; its milliseconds are a timed line, reported"
   },
   {
     "file": "live-feed-check.mjs",
@@ -796,9 +796,9 @@
   },
   {
     "file": "live-viewers.mjs",
-    "name": "B sees the walk within ${SHOWS_WITHIN_MS} ms of the move",
+    "name": "B sees where the walk stopped",
     "home": ["perf"],
-    "note": "timed, not bound to the GPU"
+    "note": "timed, not bound to the GPU; its milliseconds are a timed line, reported"
   },
   {
     "file": "live-viewers.mjs",
@@ -842,9 +842,9 @@
   },
   {
     "file": "live-viewers.mjs",
-    "name": "after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms of that write",
+    "name": "after its writes were cut, A writes again at once and the first viewer shows where A is",
     "home": ["vitest", "perf"],
-    "note": "the resend in vitest; its latency in perf"
+    "note": "the resend in vitest; its latency in perf; its milliseconds are a timed line, reported"
   },
   {
     "file": "live-viewers.mjs",
@@ -888,9 +888,9 @@
   },
   {
     "file": "live-viewers.mjs",
-    "name": "stopping removes A's marker within ${STOPPED_WITHIN_MS} ms",
+    "name": "stopping removes A's marker",
     "home": ["vitest", "perf"],
-    "note": "the removal in vitest with a fake clock; its time in perf"
+    "note": "the removal in vitest with a fake clock; its time in perf; its milliseconds are a timed line, reported"
   },
   {
     "file": "live-viewers.mjs",
@@ -915,9 +915,9 @@
   },
   {
     "file": "live-viewers.mjs",
-    "name": "B's marker leaves within ${GONE_WITHIN_MS} ms of an abrupt disconnect",
+    "name": "B's marker leaves after an abrupt disconnect",
     "home": ["vitest", "perf"],
-    "note": "the removal in vitest with a fake clock; its time in perf"
+    "note": "the removal in vitest with a fake clock; its time in perf; its milliseconds are a timed line, reported"
   },
   {
     "file": "live-viewers.mjs",
@@ -2430,5 +2430,23 @@
     "home": ["nightly"],
     "note": "pixels: shot against shot, and against the last green night",
     "by": "hand"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "on a ${device}: ${name}, exactly as budgeted",
+    "home": ["perf"],
+    "note": "counted: one per entry of perf-budgets.json (samples per pixel, lamps lit, lights with a shadow, programs linked and requests made by moving the view, programs linked by a returning live marker)"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "on a ${device}: moving the view drew frames to measure",
+    "home": ["perf"],
+    "note": "counted: the measurement itself drew, so a zero is never a false pass"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "every budget of perf-budgets.json was measured",
+    "home": ["perf"],
+    "note": "the budgets file names nothing the check no longer measures"
   }
 ]

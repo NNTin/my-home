@@ -30,7 +30,7 @@ import { type Connect, connector } from './context';
 const SECOND_SHOT_JITTER_MS = '300';
 import { SCRIPTS } from './screenshot';
 
-const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live> <commit> [--out DIR] [--shard I/N]
+const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live|perf> <commit> [--out DIR] [--shard I/N]
 
 One of the checks of a pull request on staging, as CI runs them after the deploy (the \`staging-checks\`
 job of .github/workflows/ci.yml). All but mcp are browser checks and read-only (live writes only to the api's in-memory feed); mcp uses no browser, and
@@ -57,6 +57,8 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                model, the frame makes no request; it makes an access key and revokes it)
   live         live-smoke.sh (the live pose feed through the edge and the web's API proxy, then two walkers and
                a late viewer in three browsers: markers within 500 ms, no duplicate or lingering one)
+  perf         perf-smoke.sh (the counted budgets of scripts/perf-budgets.json, exactly, and the timed values as
+               medians, reported only; CI runs it alone before the other checks start)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
