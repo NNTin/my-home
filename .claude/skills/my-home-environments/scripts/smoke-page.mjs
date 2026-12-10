@@ -130,3 +130,9 @@ export function countDraws() {
     };
   }
 }
+
+export async function frozenPage(context, time) {
+  const page = await context.newPage();
+  await page.clock.setFixedTime(time);
+  return page;
+}
