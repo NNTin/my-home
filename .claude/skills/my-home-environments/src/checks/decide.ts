@@ -136,10 +136,12 @@ export function dataEdited(at: Counted): { summary: string; warning: string } {
   };
 }
 
+const DRAGGED = /^\| orbit-180(-beautiful)? \|/;
+
 export function compareFails(table: string): boolean {
   const rows = table.split('\n').filter((line) => line.startsWith('| '));
   if (!rows.length) return true;
-  return rows.some((row) => row.includes('| DIFFERS |') && !row.startsWith('| orbit-180 |'));
+  return rows.some((row) => row.includes('| DIFFERS |') && !DRAGGED.test(row));
 }
 
 export function prefixTimes(output: string, prefix: string): string {
@@ -181,7 +183,10 @@ export function summaryOf(report: Report): string {
   const shard = lines.find((line) => line.startsWith('shard  '));
   if (shard) parts.push(`Shard: ${shard.slice(7)}\n\n`);
   if (report.compare) {
-    parts.push('Two shoots of every view, compared (orbit-180 may differ):\n\n', report.compare);
+    parts.push(
+      'Two shoots of every view, compared (orbit-180, a drag view, may differ in either tier):\n\n',
+      report.compare,
+    );
   } else {
     parts.push(`${lines.filter((line) => line.startsWith('ok ')).length} checks passed.\n\n`);
     for (const line of lines.filter((line) => /^(FAIL|FAILED|skip) /.test(line)))

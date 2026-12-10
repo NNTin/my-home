@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { addSiteScript, launch } from './browser.mjs';
-import { clearSamples, glTally, readTally } from './gl-tally.mjs';
+import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
 import { recordCheck, stopwatch, timed } from './parts.mjs';
@@ -258,6 +258,12 @@ async function main() {
       await viewer.context.close();
       lap(`perf/${device}`);
     }
+    const reference = await browser.newContext(DEVICES.desktop);
+    const page = await reference.newPage();
+    await page.setContent('<canvas id="reference" width="1280" height="800"></canvas>');
+    timed('reference: a fixed WebGL scene, one frame', await page.evaluate(drawReference));
+    await reference.close();
+    lap('perf/reference');
   } finally {
     await browser.close();
   }

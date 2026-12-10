@@ -25,7 +25,9 @@ import {
 } from '../checks/decide';
 import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
+import { readDefinitions, touchedPieces } from '../checks/touched';
 import { type Connect, connector } from './context';
+import { REPO } from './smoke';
 
 const SECOND_SHOT_JITTER_MS = '300';
 import { SCRIPTS } from './screenshot';
@@ -61,7 +63,7 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                medians, reported only; CI runs it alone before the other checks start)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times,
-               except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
+               except orbit-180 and its beautiful twin (a drag view whose camera angle is known to vary now and then). It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog or visual-diff (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
@@ -222,10 +224,11 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
           ({ status, compare } = await visualDiffTwice(run, env, site.env, out, shard, log));
         } else {
           const step = stepOf(check, site.env, out, shard, run.env);
+          const pieces = check === 'catalog' ? await piecesTouched(run.env, log) : {};
           status = await run.spawnToFile(
             path.join(run.scripts, step.script),
             step.args,
-            { ...env, ...step.env },
+            { ...env, ...step.env, ...pieces },
             log,
           );
         }
@@ -253,6 +256,17 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
       }
     },
   };
+}
+
+async function piecesTouched(env: NodeJS.ProcessEnv, log: string): Promise<Record<string, string>> {
+  if (!env.CATALOG_CHANGED) return {};
+  const files = (await readText(env.CATALOG_CHANGED)).split('\n').filter(Boolean);
+  const pieces = touchedPieces(files, readDefinitions(env.CATALOG_REPO || REPO));
+  await appendFile(
+    log,
+    `pieces  of ${files.length} changed file(s), the pull request touched: ${pieces.join(', ') || 'no piece'}\n`,
+  );
+  return { CATALOG_PIECES: pieces.join(',') };
 }
 
 async function visualDiffTwice(

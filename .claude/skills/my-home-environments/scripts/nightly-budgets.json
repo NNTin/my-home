@@ -1,0 +1,24 @@
+{
+  "_about": "The timed budgets of the nightly checks (nightly-timed.sh). absolute: milliseconds a median must stay within, for times not bound to the GPU. relative: times bound to the GPU, divided by the reference scene timed in the same run and compared with the median of the last green nights; a night fails beyond tolerance times that median, once recordNights green nights are there to compare with, and only records before. A timed value in neither list fails the night.",
+  "reference": "reference: a fixed WebGL scene, one frame",
+  "tolerance": 1.5,
+  "recordNights": 14,
+  "absolute": {
+    "live: a write through the proxy to the stream": 500,
+    "live: the last write to the stream saying the entity expired": 6000,
+    "live: a walk let go to its marker on B": 500,
+    "live: stopping to A's marker gone on B": 1500,
+    "live: the first write after the cut to its marker on B": 500,
+    "live: B's connection cut to its marker gone on A": 6000,
+    "on a desktop: from a written pose to the roster": 500
+  },
+  "relative": [
+    "on a phone: from the page's start to a settled first view",
+    "on a phone: from an input to a settled view",
+    "on a phone: a fast frame, the app's own median",
+    "on a desktop: from the page's start to a settled first view",
+    "on a desktop: from an input to a settled view",
+    "on a desktop: a fast frame, the app's own median",
+    "on a desktop: from sharing to a drawn marker"
+  ]
+}

@@ -11,6 +11,7 @@ import { compareFails, edgeLocationOf, runs, summaryOf } from './decide';
 const SMOKE = `#!/usr/bin/env bash
 echo "$*" >"$STUB_DIR/args"
 echo "\${SITE_EDGE_LOCATION-unset}" >"$STUB_DIR/edge"
+echo "\${CATALOG_PIECES-unset}" >"$STUB_DIR/pieces"
 [[ $* != *--shard* ]] || echo "shard  mobile \${*: -1}: 2 of 7 parts: layout, views-phone"
 [[ -z \${CHECK_NAMES:-} ]] || printf 'ok\\tthe view is on screen\\n' >>"$CHECK_NAMES"
 echo "ok    the view is on screen"
@@ -126,6 +127,8 @@ function world(stub: Stub) {
     summary: () => read(summary),
     args: () => read(path.join(dir, 'args')),
     edge: () => read(path.join(dir, 'edge')).trim(),
+    pieces: () => read(path.join(dir, 'pieces')).trim(),
+    dir,
     shoots: () => read(path.join(dir, 'shoots')),
     names: (check: string) => read(path.join(out, `${check}.names`)),
     log: (check: string) => read(path.join(out, `${check}.log`)),
@@ -205,6 +208,25 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
   it('the catalogue smoke is one of the checks, and not counted on another commit either', async () => {
     expect((await world({}).run('catalog', 'abc')).code).toBe(EXIT.ok);
     expect((await world({ commits: 'old old' }).run('catalog', 'abc')).code).toBe(EXIT.rejected);
+  });
+
+  it('the catalogue runs the pieces a pull request touched, named from its changed files', async () => {
+    const all = world({});
+    await all.run('catalog', 'abc');
+    expect(all.pieces()).toBe('unset');
+    const changed = path.join(all.dir, 'changed-files');
+    writeFileSync(
+      changed,
+      'apps/web/src/catalog/furniture/bed/index.ts\npackages/shared/src/catalog/definitions/gates.ts\n',
+    );
+    const pr = world({ env: { CATALOG_CHANGED: changed } });
+    expect((await pr.run('catalog', 'abc')).code).toBe(EXIT.ok);
+    expect(pr.pieces()).toBe('furniture.bed,gate.swing');
+    expect(pr.log('catalog')).toContain(
+      'pieces  of 2 changed file(s), the pull request touched: furniture.bed, gate.swing',
+    );
+    await pr.run('walk', 'abc');
+    expect(pr.pieces()).toBe('unset');
   });
 
   it('staging on another commit before the check: not counted (6), the smoke does not run', async () => {
@@ -434,6 +456,10 @@ describe('the staging-checks decisions', () => {
 
   it('compareFails reads the table', () => {
     expect(compareFails(TABLE_ORBIT)).toBe(false);
+    expect(compareFails(TABLE_ORBIT.replace('| orbit-180 |', '| orbit-180-beautiful |'))).toBe(
+      false,
+    );
+    expect(compareFails(TABLE_ORBIT.replace('| orbit-180 |', '| steep-beautiful |'))).toBe(true);
     expect(compareFails('')).toBe(true);
   });
 

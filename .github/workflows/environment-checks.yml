@@ -322,6 +322,7 @@ jobs:
       MCP_RENDER: required
       CHECK_ENV: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
       PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       - name: Are the tokens there?
         id: token

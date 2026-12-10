@@ -10,7 +10,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 const DESKTOP = { viewport: { width: 1280, height: 720 } };
 
 export async function viewerContext(browser, { host, token, phone = false, session, writes }) {
-  const context = await browser.newContext(phone ? PHONE : DESKTOP);
+  const context = await browser.newContext({
+    ...(phone ? PHONE : DESKTOP),
+    reducedMotion: 'reduce',
+  });
   context.on('console', (message) => {
     if (message.type() === 'warning' && /webgl|context/i.test(message.text()))
       console.log(`      (warning on a ${phone ? 'phone' : 'desktop'} page: ${message.text()})`);

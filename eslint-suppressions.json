@@ -30,13 +30,13 @@
   },
   ".claude/skills/my-home-environments/scripts/catalog-smoke.mjs": {
     "size/complexity": {
-      "count": 92
+      "count": 90
     },
     "size/max-depth": {
       "count": 8
     },
     "size/max-lines": {
-      "count": 836
+      "count": 829
     }
   },
   ".claude/skills/my-home-environments/scripts/compass-smoke.mjs": {

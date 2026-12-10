@@ -1,5 +1,5 @@
 import { TIMEOUT } from './timeouts.mjs';
-import { figure, figureCondition, figureStill, until } from './waits.mjs';
+import { figure, figureCondition, figureStill, mapIs, until } from './waits.mjs';
 
 export async function letGo(page, box) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -36,6 +36,7 @@ const screenOf = (page, [x, z]) =>
   );
 
 export async function moveOnMap(page, spots) {
+  await mapIs(page, 'open');
   await page.getByRole('button', { name: /Move/ }).click();
   for (const point of spots) {
     const spot = await screenOf(page, point);

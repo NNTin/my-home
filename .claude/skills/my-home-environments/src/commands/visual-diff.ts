@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { LiveResponse } from '@my-home/shared';
-import { all, last, parseOptions } from '../args';
+import { all, has, last, parseOptions } from '../args';
 import { parseAnswer } from '../client/api';
 import { heavy, spawnInherit, type SpawnToFile, spawnToFile } from '../client/tool';
 import { ensurePlaywright, type PlaywrightDeps } from '../browser/playwright';
@@ -17,17 +17,18 @@ import {
   shotAt,
   timeLines,
   viewArgs,
-  VIEWS,
+  viewsOf,
 } from '../visual-diff/views';
 import { type Connect, connector } from './context';
 import { SCRIPTS } from './screenshot';
 
 const USAGE = `visual-diff.sh <staging|production> shoot --out DIR [--only VIEW]... [--shard I/N]
-visual-diff.sh compare DIR_A DIR_B
+visual-diff.sh compare [--common] DIR_A DIR_B
 
 Pixel-exact visual regression of the 3D view, read-only. \`shoot\` takes canvas-only screenshots
 (screenshot.sh --canvas) of a fixed set of views and writes DIR/<view>.png plus DIR/manifest.json (deployed
-commit, view arguments). \`--only\` shoots just the named views, \`--shard I/N\` one shard of them (parts.mjs). Desktop 1440x900: default, the cutaway to each
+commit, view arguments). With VISUAL_DIFF_VIEWS=all-tiers it also shoots each view pinned to the fast tier in the
+beautiful tier (souterrain-beautiful, ..., walk-beautiful), as the nightly does. \`--only\` shoots just the named views, \`--shard I/N\` one shard of them (parts.mjs). Desktop 1440x900: default, the cutaway to each
 level, the default view orbited 180 degrees, a steep view; phone 390x844: default. Those pin ?quality=fast.
 The tiers (docs/design/realistic-render.md §11.3): default-beautiful (desktop) and phone-auto (the refined
 frame). The named views (§7.1), each in fast and in beautiful: cutaway-fast and cutaway-beautiful
@@ -38,7 +39,8 @@ one). walk-fast is eye level in the first room of walk mode. All of these turn s
 for the settled frame.
 The deployed commit is read before and after: a deploy in between fails the shoot (exit 1), shoot again.
 \`compare\` reports per view whether the PNGs are identical (sha256) or how many pixels differ, and writes
-DIR_B/diff-<view>.png for those (differing pixels red over a faded copy of A). The diff runs in headless
+DIR_B/diff-<view>.png for those (differing pixels red over a faded copy of A). With --common it compares the
+views both shot and names the others (the nightly compares a night with the last green one this way). The diff runs in headless
 Chromium, so no npm package is needed. Exit 0 all identical, 5 some differ, 1 on an error, 2 on usage errors.`;
 
 export interface VisualDiffDeps extends PlaywrightDeps {
@@ -88,7 +90,7 @@ async function shoot(deps: VisualDiffDeps, envArg: string, rest: readonly string
   await mkdir(out, { recursive: true });
   const only = all(options, 'only');
   for (const view of only) viewArgs(view);
-  let selected: string[] = only.length ? only : [...VIEWS];
+  let selected: string[] = only.length ? only : [...viewsOf(deps.env.VISUAL_DIFF_VIEWS)];
   const shard = last(options, 'shard');
   if (shard !== undefined) {
     const total = selected.length;
@@ -159,14 +161,28 @@ async function readManifest(dir: string): Promise<Manifest> {
   return parseAnswer(file, await readFile(file, 'utf8'), Manifest).value;
 }
 
-async function compare(deps: VisualDiffDeps, dirs: readonly string[], io: Io) {
+async function compare(deps: VisualDiffDeps, given: readonly string[], io: Io) {
+  const options = parseOptions(given, { common: 'flag' });
+  const dirs = options.positionals;
   const [a, b] = dirs;
   if (dirs.length !== 2 || !a || !b) throw new UsageError('compare takes two directories');
   const [first, second] = [await readManifest(a), await readManifest(b)];
   io.out(
     `A: ${first.env} ${first.commit} (${first.shotAt})\nB: ${second.env} ${second.commit} (${second.shotAt})\n`,
   );
-  const pairs = first.views.map(({ view }) => {
+  const inB = new Set(second.views.map(({ view }) => view));
+  const inA = new Set(first.views.map(({ view }) => view));
+  const common = has(options, 'common');
+  if (common) {
+    for (const view of inA) if (!inB.has(view)) io.out(`only in A: ${view}\n`);
+    for (const view of inB) if (!inA.has(view)) io.out(`only in B: ${view}\n`);
+  }
+  const views = first.views.filter(({ view }) => !common || inB.has(view));
+  if (!views.length) {
+    io.out('no view in both\n');
+    return 'ok' as const;
+  }
+  const pairs = views.map(({ view }) => {
     const pair = {
       view,
       a: path.join(a, `${view}.png`),
