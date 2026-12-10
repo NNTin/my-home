@@ -140,14 +140,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       await until(page, 'the perf readout', () => window.__myHomePerf !== undefined, null).catch(
         (error) => console.log(`      (${error.message})`),
       );
-      if (quality === QUALITIES[0])
-        check(
-          `on a ${device}: the loading screen goes once the view is in`,
-          await loadingScreenGone(page, 240_000).then(
-            () => true,
-            () => false,
-          ),
-        );
+      if (quality === QUALITIES[0]) await loadingScreenGone(page, 240_000);
       if ((await page.locator(SCENE).first().getAttribute('data-frame')) === null) {
         console.log(`skip  the frame loop on a ${device}: a build before #110 (no data-frame)`);
         return;
@@ -156,9 +149,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       const tiers = (await perf())?.beautifulReady !== undefined;
       const atRest = tiers && quality !== 'fast' ? 'beautiful' : 'fast';
       check(`${where}: the view settles in the ${atRest} tier`, await settled(atRest));
-      const idle = await idleDraws(page);
       const data = await perf();
-      check(`${where}: nothing is drawn while idle`, idle === 0, `${idle} draw calls in 2 s`);
       check(
         `${where}: the setting is read from the URL and the ${atRest} tier is on screen`,
         data?.setting === quality &&
@@ -183,7 +174,6 @@ async function frameChecks(browser, { device, base, host, homeId }) {
           quality === 'auto' ? refined === 1 && more >= 2 : refined === 0 && more >= 1,
           `${more} frames, ${refined} refined`,
         );
-        check(`${where}: and nothing is drawn while it rests`, (await idleDraws(page)) === 0);
         check(
           `${where}: no shader was compiled by those frames`,
           after.compiles === data.compiles && after.programs === data.programs,
@@ -208,14 +198,7 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       }
       if (quality !== QUALITIES[0]) continue;
 
-      const [first, whole] = DRAW_CALLS[device];
       await nudge();
-      const moving = await perf();
-      check(
-        `${where}: a moving frame of the first view is within ${first} draw calls`,
-        moving.frames > data.frames && moving.drawCalls > 0 && moving.drawCalls <= first,
-        `${moving.drawCalls} draw calls, ${moving.triangles} triangles`,
-      );
       await settled();
       const levelChip = page.getByRole('button', { name: /^Level: / });
       const roof = page
@@ -234,17 +217,11 @@ async function frameChecks(browser, { device, base, host, homeId }) {
       await nudge();
       const house = await perf();
       check(
-        `${where}: a moving frame of the whole house is within ${whole} draw calls`,
-        house.drawCalls > moving.drawCalls && house.drawCalls <= whole,
-        `${house.drawCalls} draw calls, ${house.triangles} triangles`,
-      );
-      check(
         `${where}: no frame compiled a shader after the warm-up`,
         house.compiles === data.compiles,
         `${data.compiles} programs compiled at the start, ${house.compiles} now`,
       );
       check(`${where}: and the view settles again`, await settled());
-      check(`${where}: nothing is drawn afterwards`, (await idleDraws(page)) === 0);
       await copyReadout(page, { device, where, draws, perf });
     }
     lap(timing);
@@ -815,14 +792,7 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       await page.mouse.wheel(0, 120);
     }
     await framesAfter(page, after.frames, 'a frame drawn for the turn');
-    const turned = await settled('fast');
-    const moving = await perf();
-    const budget = DRAW_CALLS[device][1];
-    check(
-      `${where}: a moving frame of the section is within the whole house's draw-call budget`,
-      turned && moving.frames > after.frames && moving.drawCalls > 0 && moving.drawCalls <= budget,
-      `${moving.drawCalls} draw calls, budget ${budget}`,
-    );
+    await settled('fast');
     const counts = [];
     let rounds = true;
     for (let round = 0; round < 2; round++) {
@@ -1172,63 +1142,6 @@ async function smoke(out, homeId) {
       await chunkLoaded(page, chunk).catch((error) => console.log(`      (${error.message})`));
     await atRest();
     const draws = () => page.evaluate(() => window.__draws);
-    const watched = await watchDuring(
-      page,
-      IDLE_MS,
-      `() => {
-        const scene = document.querySelector(${JSON.stringify(SCENE)});
-        const states = Object.fromEntries(
-          [...document.documentElement.attributes]
-            .filter(({ name }) => name.startsWith('data-app-'))
-            .map(({ name, value }) => [name.slice('data-app-'.length), value]),
-        );
-        return {
-          t: performance.now(),
-          draws: window.__draws,
-          states,
-          scene: scene && [scene.width, scene.height],
-        };
-      }`,
-    );
-    const idle = watched.last.draws - watched.first.draws;
-    const around = (seen) => JSON.stringify({ states: seen.states, scene: seen.scene });
-    const trace = idle
-      ? await page.evaluate(
-          ([from, to]) => {
-            const log = window.__stateLog ?? [];
-            const draws = (window.__drawAt ?? []).filter((t) => t >= from && t <= to);
-            return {
-              window: [Math.round(from), Math.round(to)],
-              draws: draws.map((t) => {
-                const settled = log
-                  .filter((e) => e.name === 'view' && e.value === 'settled' && e.t <= t)
-                  .at(-1);
-                const moving = log.some(
-                  (e) =>
-                    e.name === 'view' &&
-                    e.value === 'moving' &&
-                    e.t >= (settled?.t ?? 0) &&
-                    e.t <= t + 50,
-                );
-                return {
-                  at: Math.round(t - from),
-                  sinceSettled: settled ? Math.round(t - settled.t) : null,
-                  governorSawIt: moving,
-                };
-              }),
-              changes: log
-                .filter((e) => e.t >= from - 5000 && e.t <= to)
-                .map((e) => ({ ...e, at: e.t - Math.round(from) })),
-            };
-          },
-          [watched.first.t, watched.last.t],
-        )
-      : undefined;
-    check(
-      'the 3D view rests when nothing moves',
-      idle === 0,
-      `${idle} draw calls in 2 s${idle ? `; from ${around(watched.first)} to ${around(watched.last)}; trace ${JSON.stringify(trace)}` : ''}`,
-    );
 
     const box = (selector) => page.locator(selector).first().boundingBox();
     const snap = async () =>

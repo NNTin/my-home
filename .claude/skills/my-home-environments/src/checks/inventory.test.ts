@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +26,7 @@ const short = (of: Map<string, number>, against: Map<string, number>) =>
 
 describe('the inventory of the checks', () => {
   const inventory = readInventory(path.join(here, 'inventory.json'));
-  const listed = counts(inventory.filter((entry) => !entry.by));
+  const listed = counts(inventory.filter((entry) => !entry.by && !entry.now));
   const asserted = counts(
     sources().flatMap((file) => assertionsIn(path.basename(file), readFileSync(file, 'utf8'))),
   );
@@ -37,6 +37,23 @@ describe('the inventory of the checks', () => {
 
   it('lists nothing the checks no longer assert, besides the entries written by hand', () => {
     expect(short(listed, asserted)).toEqual([]);
+  });
+
+  it('points an assertion that moved to vitest at a test that says it', () => {
+    const repo = path.resolve(root, '../../..');
+    const missing = inventory
+      .filter((entry) => entry.now)
+      .filter((entry) => {
+        const [file = '', title = ''] = (entry.now ?? '').split(/: (.*)/s);
+        const full = path.join(repo, file);
+        return (
+          !entry.home.includes('vitest') ||
+          !existsSync(full) ||
+          !readFileSync(full, 'utf8').includes(title)
+        );
+      })
+      .map((entry) => `${entry.file}: ${entry.name} -> ${entry.now}`);
+    expect(missing).toEqual([]);
   });
 
   it('finds a check over several lines, as a template, through on(), and a step', () => {

@@ -72,13 +72,7 @@ async function smoke(out) {
     await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
     const hud = page.locator(WALK_HUD);
     await hud.waitFor({ timeout: TIMEOUT.APPEARS });
-    check(
-      'the loading screen goes once the view is in',
-      await loadingScreenGone(page, TIMEOUT.SETTLE).then(
-        () => true,
-        () => false,
-      ),
-    );
+    await loadingScreenGone(page, TIMEOUT.SETTLE);
     await settled(page);
 
     const figure = async () => {

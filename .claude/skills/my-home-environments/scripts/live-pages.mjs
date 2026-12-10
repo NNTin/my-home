@@ -2,7 +2,7 @@ import { addSiteScript, explainLoads } from './browser.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { chunkLoaded, settled, stateIs, WALK_HUD } from './waits.mjs';
+import { settled, WALK_HUD } from './waits.mjs';
 
 const SESSION_KEY = 'my-home.walk.session';
 const LIVE_PATH = /^\/api\/homes\/[^/]+\/live\//;
@@ -15,71 +15,19 @@ export async function viewerContext(browser, { host, token, phone = false, sessi
     if (message.type() === 'warning' && /webgl|context/i.test(message.text()))
       console.log(`      (warning on a ${phone ? 'phone' : 'desktop'} page: ${message.text()})`);
   });
-  const state = { dropping: false, writes: [] };
+  const state = { dropping: false };
   await context.route('**/*', (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.host !== host) return route.continue();
     if (answeredInfrastructure(route, host, { live: true })) return;
     const live = LIVE_PATH.test(url.pathname);
-    if (live && request.method() !== 'GET')
-      state.writes.push({ at: performance.now(), method: request.method(), cut: state.dropping });
     if (live && state.dropping && request.method() !== 'GET') return route.abort('aborted');
     if (!['GET', 'HEAD'].includes(request.method()) && !live) {
       writes.push(`${request.method()} ${url.pathname}`);
       return route.abort('aborted');
     }
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
-  });
-  await addSiteScript(context, () => {
-    const sources = new WeakMap();
-    const attached = new WeakMap();
-    const links = [];
-    window.__liveLinks = links;
-    const gl = WebGL2RenderingContext.prototype;
-    const { shaderSource, attachShader, linkProgram } = gl;
-    gl.shaderSource = function (shader, source) {
-      sources.set(shader, source);
-      return shaderSource.call(this, shader, source);
-    };
-    gl.attachShader = function (program, shader) {
-      attached.set(program, [...(attached.get(program) ?? []), shader]);
-      return attachShader.call(this, program, shader);
-    };
-    const deletes = [];
-    window.__liveDeletes = deletes;
-    const { deleteProgram } = gl;
-    gl.deleteProgram = function (program) {
-      deletes.push({
-        at: performance.timeOrigin + performance.now(),
-        size: (attached.get(program) ?? []).map((shader) => sources.get(shader) ?? '').join('\n')
-          .length,
-        stack: (new Error().stack ?? '')
-          .split('\n')
-          .slice(2, 9)
-          .map((line) => line.trim()),
-      });
-      return deleteProgram.call(this, program);
-    };
-    gl.linkProgram = function (program) {
-      const text = (attached.get(program) ?? [])
-        .map((shader) => sources.get(shader) ?? '')
-        .join('\n');
-      links.push({
-        at: performance.timeOrigin + performance.now(),
-        name: /SHADER_NAME (\S+)/.exec(text)?.[1] ?? `? ${text.length} «${text.slice(0, 60)}»`,
-        stack: (new Error().stack ?? '')
-          .split('\n')
-          .slice(2, 7)
-          .map((line) => line.trim()),
-        defines: [
-          ...new Set(
-            (text.match(/^#define [A-Z_0-9]+(?: \S{1,12})?$/gm) ?? []).map((d) => d.slice(8)),
-          ),
-        ],
-      });
-      return linkProgram.call(this, program);
-    };
   });
   if (session)
     await addSiteScript(
@@ -133,74 +81,4 @@ export async function enterWalk(page, base, homeId) {
     timeout: TIMEOUT.PAGE,
   });
   await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
-}
-
-export async function reloadViewer(page) {
-  await page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
-  await loadingScreenGone(page, TIMEOUT.SETTLE);
-  await chunkLoaded(page, 'live-layer');
-  await stateIs(page, 'feed', 'open', { what: 'the live feed to open', timeout: TIMEOUT.APPEARS });
-}
-
-export async function streamLog(page) {
-  const network = [];
-  const cdp = await page.context().newCDPSession(page);
-  cdp.on('Network.eventSourceMessageReceived', ({ data }) =>
-    network.push({
-      at: performance.timeOrigin + performance.now(),
-      type: /"type":"(\w+)"/.exec(data)?.[1],
-    }),
-  );
-  await cdp.send('Network.enable');
-  await page.evaluate(() => {
-    const log = { applied: [], feed: [], long: [] };
-    globalThis.__liveLog = log;
-    const now = () => performance.timeOrigin + performance.now();
-    new MutationObserver((changes) => {
-      for (const { target, attributeName } of changes)
-        if (attributeName === 'data-received')
-          log.applied.push({ at: now(), received: target.getAttribute('data-received') });
-        else log.feed.push({ at: now(), feed: target.getAttribute('data-app-feed') });
-    }).observe(document.documentElement, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-received', 'data-app-feed'],
-    });
-    new PerformanceObserver((list) => {
-      for (const task of list.getEntries())
-        log.long.push({
-          at: performance.timeOrigin + task.startTime,
-          took: Math.round(task.duration),
-        });
-    }).observe({ type: 'longtask' });
-  });
-  return async (from, to) => {
-    const inside = ({ at }) => at >= from && at <= to;
-    const rel = ({ at, ...rest }) => ({ ms: Math.round(at - from), ...rest });
-    const seen = await page.evaluate(() => globalThis.__liveLog);
-    const links = await page.evaluate(() => window.__liveLinks ?? []);
-    const deletes = await page.evaluate(() => window.__liveDeletes ?? []);
-    const before = links.filter(({ at }) => at < from);
-    const known = new Set(before.flatMap(({ defines }) => defines));
-    return {
-      network: network.filter(inside).map(rel),
-      applied: seen.applied.filter(inside).map(rel),
-      feed: seen.feed.filter(inside).map(rel),
-      long: seen.long.filter(inside).map(rel),
-      linkedBefore: Object.entries(
-        before.reduce((count, { name }) => ({ ...count, [name]: (count[name] ?? 0) + 1 }), {}),
-      )
-        .map(([name, n]) => `${name}×${n}`)
-        .join(' '),
-      lastBefore: before
-        .slice(-4)
-        .map(({ at, name }) => `${Math.round(at - from)}:${name.slice(0, 12)}`),
-      deleted: deletes.filter(({ at }) => at >= from - 60_000 && at <= to).map(rel),
-      linked: links
-        .filter(inside)
-        .map(({ defines, ...link }) =>
-          rel({ ...link, fresh: defines.filter((d) => !known.has(d)) }),
-        ),
-    };
-  };
 }
