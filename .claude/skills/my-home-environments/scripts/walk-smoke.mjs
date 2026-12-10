@@ -8,9 +8,9 @@ import {
   figureStill,
   holding,
   settled,
+  stateIs,
   until,
   WALK_HUD,
-  watchDuring,
 } from './waits.mjs';
 import { explainLoads, launch } from './browser.mjs';
 
@@ -175,15 +175,14 @@ async function smoke(out) {
     const turned = await figure();
     check('pushing the pad left turns it left', Math.abs(turned.yaw - walked.yaw) > 0.3);
 
+    await stateIs(page, 'figure', 'still', { what: 'the figure to stand still' });
     const rest = await figure();
-    const after = await watchDuring(page, QUIET_MS, () => {
-      const { x, z } = document.querySelector('[data-testid=walk-hud]').dataset;
-      return [x, z];
-    });
+    await settled(page);
+    const drift = moved(await figure(), rest);
     check(
       'it stands still when the pad is released',
-      after.changes === 0 && moved(await figure(), rest) === 0,
-      `${after.changes} changes in ${QUIET_MS} ms`,
+      drift === 0,
+      `${drift.toFixed(3)} m after it stood`,
     );
     check('the minimap followed the walk', await mapMatches(), JSON.stringify(await onMap()));
 

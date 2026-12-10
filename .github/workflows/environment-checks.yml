@@ -253,19 +253,15 @@ jobs:
       matrix:
         check: ${{ fromJSON(inputs.mcp-app-smoke == 'true' && '["walk","camera","compass","mcp","live","mcp-app"]' || '["walk","camera","compass","mcp","live"]') }}
         include:
-          - { check: light, shard: 1/2 }
-          - { check: light, shard: 2/2 }
-          - { check: mobile, shard: 1/4 }
-          - { check: mobile, shard: 2/4 }
-          - { check: mobile, shard: 3/4 }
-          - { check: mobile, shard: 4/4 }
-          - { check: catalog, shard: 1/3 }
-          - { check: catalog, shard: 2/3 }
-          - { check: catalog, shard: 3/3 }
-          - { check: visual-diff, shard: 1/4 }
-          - { check: visual-diff, shard: 2/4 }
-          - { check: visual-diff, shard: 3/4 }
-          - { check: visual-diff, shard: 4/4 }
+          - { check: light }
+          - { check: mobile, shard: 1/3 }
+          - { check: mobile, shard: 2/3 }
+          - { check: mobile, shard: 3/3 }
+          - { check: catalog, shard: 1/2 }
+          - { check: catalog, shard: 2/2 }
+          - { check: visual-diff, shard: 1/3 }
+          - { check: visual-diff, shard: 2/3 }
+          - { check: visual-diff, shard: 3/3 }
     env:
       REVISION: ${{ inputs.revision }}
       SCRIPTS: .claude/skills/my-home-environments/scripts

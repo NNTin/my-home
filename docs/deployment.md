@@ -255,8 +255,8 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
   from a client that keeps no cookie and hands the browser the answer without `set-cookie`
   (`answerWithoutCookies` in `mobile-smoke.mjs`); it checks that no request without a sign-in was answered as
   signed in.
-- **Shards:** `light` (2), `mobile` (4), `catalog` (3) and `visual-diff` (4) run in shards, one runner each, so the run is as
-  long as its longest shard: `staging-checks (mobile 2/4)` runs part of the check's parts with `--shard 2/4`.
+- **Shards:** `mobile` (3), `catalog` (2) and `visual-diff` (3) run in shards, one runner each, so the run is as
+  long as its longest shard: `staging-checks (mobile 2/3)` runs part of the check's parts with `--shard 2/3`.
   `parts.mjs` splits them by their measured seconds (`shard-weights.json`, refreshed from a run's "Time per part"
   tables); every part is in exactly one shard, and a `visual-diff` shard shoots its views twice on the same
   runner. Each shard reads the commit before and after it (and `visual-diff`'s the seed export), on its own.
