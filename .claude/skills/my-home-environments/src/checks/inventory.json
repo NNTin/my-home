@@ -1,0 +1,2452 @@
+[
+  {
+    "file": "camera-smoke.mjs",
+    "name": "${label}: the \"meta\" part has a valid pose",
+    "home": ["vitest"],
+    "note": "the capture metadata"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "${label}: the \"image\" part is a JPEG of a sensible size",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the viewfinder shows the camera",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the shutter is ready once the camera runs",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the photo of the page camera is saved",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "exactly one upload was sent",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "a refused camera is explained",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the photo of the camera app is saved",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "a photo from the gallery is saved",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "two uploads were sent",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the figure walked before the photo",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "walk mode is back after the reload",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the figure is back where the shutter was tapped",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the overview is back",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the lost photo is explained",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "no page errors",
+    "home": ["browser"],
+    "note": "the real camera, permissions, reloads and uploads through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ?focus= selects ${shown.id} and its chip shows its name",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the chip links its piece page",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the focused opening is in view",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: an unknown ?focus= says \"Not found in this home\"",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: no console or page errors with ?focus=",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the top bar's Catalogue takes a touch at least ${TOUCH} px across",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the entry opens /catalog",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the viewer is gone",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: \"${kind}\" is shown",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: every kitchen, corridor and fixture type is listed",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: \"Fixtures\" is its own section, by category",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: \"Outdoor\" is its own section with every garden type",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: cards are listed",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: every card has its number of uses",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the finishes are listed, each textured one with a CC0 source",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the finishes do not make the page scroll sideways",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: every finish card holds its text",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: a card is named with its uses",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: thumbnails are rendered",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: thumbnails are kept in the Cache Storage",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: search filters",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: search hides the furniture section",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: clearing the search shows everything",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: every control has a name",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: nothing scrolls sideways (upright)",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: cards and controls are at least ${TOUCH} px tall",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: one column",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "phone: the header with the search stays at the top",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: nothing scrolls sideways (across)",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: a card opens its piece page",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: back returns to /catalog",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: back again returns to the viewer",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: no console or page errors",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the deep link is served",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: a deep link to a piece page loads directly",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: its title is the piece",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the loading screen goes once the page is in",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: a reload keeps the piece page",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: \"← Catalogue\" keeps the home",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: a reload keeps /catalog",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: no console or page errors on the deep link",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} draws in 3D with dimensions in cm",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} draws in 3D with dimensions in cm",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id}: a colour picked on its wheel colours the strip and its light",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} is under /catalog/outdoor/, stands on the ground and offers no Place",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} is under /catalog/${mounted.kind}/ and says how it is mounted",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} offers no Place in view mode",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} offers Place in edit mode",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} has its section",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: ${id} has its section",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the playground changes the bed live",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the playground state is in the address",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: a size beyond the limit is not applied",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the piece page does not scroll sideways",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: piece page controls take a touch at least ${TOUCH} px across",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the inspector takes about 40 % of the height upright",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the inspector is usable across (${across.width}x${across.height})",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: no console or page errors on the piece pages",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "nothing was written: every write was answered in the browser",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: where-used counts the uses as the catalogue does",
+    "home": ["vitest"],
+    "note": "the catalogue data"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: every use links to the model (?focus=)",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: no console or page errors on where-used",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the home has a ${WINDOW} to open",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: in view mode #use= opens the history, with no editor, Edit or Undo",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: #use= opens the use's editor",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: Save sends the edit (answered in the browser, nothing is written)",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the row still shows the stored overrides",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the history opens (read-only)",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: no console or page errors while opening the editor",
+    "home": ["browser"],
+    "note": "the catalogue page: layout, navigation, requests through the edge"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the bed's page offers no Place in view mode",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: Place sends the playground values and opens the viewer on the new piece",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the bed's page offers Place",
+    "home": ["browser", "nightly"],
+    "note": "piece pages: a pull request runs the ones it touched, every piece page runs nightly"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "it starts in Manual mode, with one Sensors/Manual switch",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "Manual mode: mocked orientation events change nothing",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "Manual mode: vertical and horizontal drags turn the view",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "Sensor mode: tipping the phone down 30° looks down",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "Sensor mode: tipping it up 25° looks up",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "Sensor mode: the view identifies its phone input",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "heading: bearing ${bearing}° faces plan heading ${plan(bearing)}°",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "north is crossed the short way, in small steps",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "±1° of jitter does not move the view",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "a relative alpha is not used as a compass",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "landscape faces where the camera points",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "landscape, camera level: pitch 0",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "the compass rose turns with the figure in first person",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "the upload carries the pose and a sensor snapshot",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "its snapshot says the heading was measured",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "the snapshot has the raw angles and what was applied",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "the stored pose is the sensors' view",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "nothing in the snapshot says where the phone is",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "Sensor mode: mocked drags change neither yaw nor pitch",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "and no offset appears",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "Sensor mode: the pad's right sidesteps and does not turn",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "after a reload Sensor mode is back on and follows the phone",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "back in Manual mode the phone no longer moves the view",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "no permission is requested before a tap",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "a refusal is reported and the view stays in Manual mode",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "after a refusal, looking up by hand still works",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "a granted permission switches Sensor mode on",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "the Safari heading turns the figure",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "and its tilt sets the pitch",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "the accuracy is shown",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "landscape: the Safari heading is corrected by the screen angle",
+    "home": ["vitest"],
+    "note": "the sensor maths with fed events"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "without sensor data it falls back to Manual and says so",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "compass-smoke.mjs",
+    "name": "no console or page errors",
+    "home": ["browser"],
+    "note": "permissions, modes, reloads, touch and the upload through the edge"
+  },
+  {
+    "file": "light-smoke.mjs",
+    "name": "${where}: the figure starts in front of the door",
+    "home": ["browser"],
+    "note": "the journey through the door"
+  },
+  {
+    "file": "light-smoke.mjs",
+    "name": "${where}: the figure walks through the door${back === undefined ? '' : ' and back'}",
+    "home": ["browser"],
+    "note": "the journey through the door"
+  },
+  {
+    "file": "light-smoke.mjs",
+    "name": "${where}: no stop is more than ${STEP} m from the one before, and the picture's brightness changes by at most ${BASE} + ${SLOPE} a metre between them",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "light-smoke.mjs",
+    "name": "${where}: no error on the page",
+    "home": ["browser"],
+    "note": "the journey through the door"
+  },
+  {
+    "file": "light-smoke.mjs",
+    "name": "the home has an inner door and a door to the outside to walk through",
+    "home": ["browser"],
+    "note": "the journey through the door"
+  },
+  {
+    "file": "live-feed-check.mjs",
+    "name": "the stream answers as server-sent events",
+    "home": ["browser"],
+    "note": "through the edge and the proxy"
+  },
+  {
+    "file": "live-feed-check.mjs",
+    "name": "a new viewer gets the snapshot first",
+    "home": ["vitest"],
+    "note": "the feed in process",
+    "now": "apps/api/test/live.test.ts: streams a snapshot, then each write, unbuffered and without credentials"
+  },
+  {
+    "file": "live-feed-check.mjs",
+    "name": "each of ${WRITES} writes reaches the viewer through the proxy on its own within ${WITHIN_MS} ms",
+    "home": ["perf"],
+    "note": "timed, not bound to the GPU: reported on a pull request, fails nightly"
+  },
+  {
+    "file": "live-feed-check.mjs",
+    "name": "without writes the entity expires and the viewer is told within ${EXPIRED_WITHIN_MS} ms",
+    "home": ["perf"],
+    "note": "timed, not bound to the GPU: reported on a pull request, fails nightly"
+  },
+  {
+    "file": "live-feed-check.mjs",
+    "name": "the viewer never receives the lease, its secret or who publishes",
+    "home": ["vitest"],
+    "note": "the feed in process",
+    "now": "apps/api/test/live-feed.test.ts: never tells a viewer the lease, its secret or who publishes"
+  },
+  {
+    "file": "live-feed-check.mjs",
+    "name": "the polling snapshot answers without the expired entity",
+    "home": ["vitest"],
+    "note": "the feed in process",
+    "now": "apps/api/test/live-feed.test.ts: expires a lease after the last accepted write, keepalives included"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "B sees the walk within ${SHOWS_WITHIN_MS} ms of the move",
+    "home": ["perf"],
+    "note": "timed, not bound to the GPU"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "B sees the marker pass the doorway",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live-feed/glide.test.ts: slides to the new pose within the glide and then rests there"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "B sees the marker turn",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live-feed/glide.test.ts: turns the short way round, across ±π"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "a stair leads up from where the walker is",
+    "home": ["browser"],
+    "note": "a precondition of the journey"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "a Move on the map leaves the phone's view where it was",
+    "home": ["browser"],
+    "note": "real layout after a real map Move"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "a Move on the map snaps the marker instead of sliding",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live-feed/glide.test.ts: snaps on a jump instead of sliding across the house"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "B sees the marker follow the stair up to the next level",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/live-layer.test.tsx: follows its entity onto another level, and hides it where that level is cut away"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "after its writes were cut, A writes again at once and the first viewer shows where A is within ${SHOWS_WITHIN_MS} ms of that write",
+    "home": ["vitest", "perf"],
+    "note": "the resend in vitest; its latency in perf"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "the home has an inner door to walk through",
+    "home": ["browser"],
+    "note": "a precondition of the journey"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "B sees nobody before anyone shares",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/live-layer.test.tsx: draws and lists nothing while nobody shares"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "B sees the walker as soon as A shares",
+    "home": ["browser"],
+    "note": "the journey through the edge: one share seen by another browser"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "A does not see itself",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: hides the entity this page publishes"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "both share: each sees the other once and never itself",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: hides the entity this page publishes"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "a late joiner sees both where they are now",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/api/test/live-feed.test.ts: gives a late viewer the snapshot of the latest poses"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "stopping removes A's marker within ${STOPPED_WITHIN_MS} ms",
+    "home": ["vitest", "perf"],
+    "note": "the removal in vitest with a fake clock; its time in perf"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "sharing again shows A once",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/api/test/live-feed.test.ts: shows an entity that shares again once, under its new id, also after its lease expired"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "and every other viewer catches up, showing A once",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/api/test/live-feed.test.ts: shows an entity that shares again once, under its new id, also after its lease expired"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "a viewer that reconnects sees each marker once",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: clears the markers when the stream is lost and rebuilds from the next snapshot"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "B's marker leaves within ${GONE_WITHIN_MS} ms of an abrupt disconnect",
+    "home": ["vitest", "perf"],
+    "note": "the removal in vitest with a fake clock; its time in perf"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "A sees B leave too",
+    "home": ["vitest"],
+    "note": "roster and marker lifecycle with a fake clock and the api in process",
+    "now": "apps/web/src/live/follow.test.ts: follows the stream of the home: snapshot, poses, gone"
+  },
+  {
+    "file": "live-viewers.mjs",
+    "name": "nothing but the feed was written",
+    "home": ["browser"],
+    "note": "requests through the edge"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "show_home is the one tool with a UI resource, and the scene is for the app only",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "resources/read answers the viewer as one HTML that declares nothing",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "show_home answers the ${ROOM}",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "capture_top_down answers what the plan shows, then the PNG",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the picture is under its cap",
+    "home": ["perf"],
+    "note": "counted: bytes"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "it came within its time",
+    "home": ["perf"],
+    "note": "timed"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "it has the size its answer states, the asked long side",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "it is not empty: its pixels vary",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the same call draws the same bytes",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the room names and areas are written in: a font is there",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "asked for the ${ROOM}, it covers that room's rectangle inside the plan's",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "capture_top_down draws the plan",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "capture_current_view answers a JPEG of the stated size, under its cap, that is not empty",
+    "home": ["perf", "nightly"],
+    "note": "bytes in perf, pixels nightly"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "asked for the ${ROOM}, it is another picture",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "capture_multiple_angles answers four different pictures in one answer",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "capture_selected_object answers a close-up of one piece",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "capture_top_down with style \"render\" answers the model from above",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the first picture came within its time, one more and four within theirs",
+    "home": ["perf"],
+    "note": "timed"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the render service draws the 3D pictures",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the 3D pictures are offered (is RENDER_URL set, and the render service running?)",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the picture settles, focused on the ${ROOM}",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the picture is not empty: its pixels vary",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the floors have their textures, inlined in the HTML: three files, none failed",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the room buttons fit under the picture, inside the card",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the model is told the viewer shows the ${ROOM}",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "a press on ${other.name} focuses it and tells the model",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the view asked the host for the scene, once, and for nothing else",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the view asked the host nothing it does not know",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the model is told the camera, and only where it stands once it looks at ${other.name}",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the view captures itself at the asked size, and the picture is not empty",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "teardown lets the picture and its WebGL context go",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the view shows the home",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the frame made no request",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "every capture tool names the picture view, which is not the viewer",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "resources/read answers the picture view: the same kind of HTML, marked to show pictures",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "a capture answers in the shape a model and a client take: what the picture shows as text, then the image",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the picture view shows the picture of the answer: its size, its label, pixels that vary",
+    "home": ["nightly"],
+    "note": "pixels"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "it loads no scene and draws no 3D view",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "for an answer that is an error it says the tool's sentence, and shows no picture",
+    "home": ["vitest"],
+    "note": "protocol answers with the api in process"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "where a host passes on no image content, it shows the picture of the metadata",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the picture view shows a capture",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the picture view made no request",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mcp-app-smoke.mjs",
+    "name": "the picture view logged no error",
+    "home": ["browser"],
+    "note": "the app in a host frame: requests, layout and messages"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "a phone shows the plan or the 3D draft, one at a time",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "the dimensions sheet lies over the plan instead of squeezing it",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "review shows Before and After one at a time on a phone",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "in portrait the review keeps a third of the screen for the view",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "tapping its label ticks the save-revisions box",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "a door offset edited on a phone is accepted as one operation",
+    "home": ["browser"],
+    "note": "an edit made on a phone, sent through the edge"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "held across, the plan has most of the width and the actions sit beside it",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "held across, the dimensions sheet leaves the plan its size",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-layout.mjs",
+    "name": "held across, the review shows Before and After at full height",
+    "home": ["browser"],
+    "note": "layout at 390 px and across, and touch"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "on a ${device}: the loading screen goes once the view is in",
+    "home": ["vitest"],
+    "note": "the loading screen's exit",
+    "now": "apps/web/src/loading/loading.test.ts: goes once loaded even when its own clock stands still, as on a page whose frames come seconds apart"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the view settles in the ${atRest} tier",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: nothing is drawn while idle",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the setting is read from the URL and the ${atRest} tier is on screen",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: ${quality === 'auto' ? 'the frame at rest is the refined one' : 'no frame is a refined one'}",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the viewer has not stepped down",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the view settles again after input",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: input draws ${quality === 'auto' ? 'fast frames and exactly one refined frame' : `${atRest} frames`}",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and nothing is drawn while it rests",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: no shader was compiled by those frames",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: lamps are lit, at most ${pool}",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: ${shadows} light${shadows === 1 ? ' casts a shadow, the sun' : 's cast shadows'}",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a moving frame of the first view is within ${first} draw calls",
+    "home": ["vitest"],
+    "note": "counted on a WebGL stub, per view and device",
+    "now": "apps/web/src/scene/budgets.test.ts: the %s view is within the draw-call budget of a phone"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a moving frame of the whole house is within ${whole} draw calls",
+    "home": ["vitest"],
+    "note": "counted on a WebGL stub, per view and device",
+    "now": "apps/web/src/scene/budgets.test.ts: the %s view is within the draw-call budget of a phone"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: no frame compiled a shader after the warm-up",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and the view settles again",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: nothing is drawn afterwards",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: Copy puts the readout on the clipboard as a markdown table and says so",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the copy names the commit, the mode, the viewport and the browser",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the copy holds the measured values against this device's budgets",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: copying draws no frame, and the copied idle count is 0",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the Quality control switches fast → beautiful → fast",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the tier switches compiled no shader",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the view settles",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the view settles after the walk",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: frames were drawn",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the pool moved to other lamps",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: no shader was compiled by the walk or a lamp reassignment",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: at most ${pool} lamps are lit and ${shadows} light${shadows === 1 ? ' casts a shadow' : 's cast shadows'}",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the first frames are drawn before any texture has arrived",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: textures are asked for, and none has arrived yet",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the view has not settled while textures are on their way",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the view settles once the textures are here",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: every texture asked for arrived",
+    "home": ["browser"],
+    "note": "real routing, input, export or requests through the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the arrival of the textures compiled no shader",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: one size of each texture set is asked for (${size} px), never the other",
+    "home": ["perf"],
+    "note": "counted: requests"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a roughness map is asked for only on a desktop",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Render\" is not offered",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: render mode's chunk is never asked for",
+    "home": ["perf"],
+    "note": "counted: requests"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Render\" is in the Views control",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: render mode's chunk is not asked for before \"Render\" is pressed",
+    "home": ["perf"],
+    "note": "counted: requests"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Render\" opens the still",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Close\" ends render mode",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a browser without a graphics card for WebGPU gets the sentence",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: nothing of render mode is downloaded for it",
+    "home": ["perf"],
+    "note": "counted: requests"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: it keeps its tier and its view",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: ?view=cutaway opens the cutaway and settles",
+    "home": ["browser"],
+    "note": "real routing, input, export or requests through the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the address keeps the view",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a named view shows no room names",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a cutaway link opens with Apartment focus on",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: Space switches Apartment focus off: the address says so and the view settles",
+    "home": ["browser"],
+    "note": "real routing, input, export or requests through the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and on again",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: ?view=eye opens eye level in a room and settles",
+    "home": ["browser"],
+    "note": "real routing, input, export or requests through the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Free\" and \"Cutaway\" switch the view, and the second round compiles no shader",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: ?view=section opens the section and settles",
+    "home": ["browser"],
+    "note": "real routing, input, export or requests through the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the slider moves the cut, the address follows, and the view settles",
+    "home": ["browser"],
+    "note": "real routing, input, export or requests through the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: moving the cut compiled no shader",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a moving frame of the section is within the whole house's draw-call budget",
+    "home": ["vitest"],
+    "note": "counted on a WebGL stub, per view and device",
+    "now": "apps/web/src/scene/budgets.test.ts: the whole house with a section is within the draw-call budget of a phone"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the section switches off and on again and each settles",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: switching the section off and on compiles no shader once both were drawn",
+    "home": ["perf"],
+    "note": "counted: programs linked after boot"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Save image\" downloads a PNG named after the view",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the image has twice the canvas size",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: after the export the canvas has its own size and the view settles in its tier",
+    "home": ["browser"],
+    "note": "real routing, input, export or requests through the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the named views log no page error",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a page whose sign-in expired before the api answered says it is signed out",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and offers to sign in again",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and links no manifest",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and asked the api only until it knew",
+    "home": ["perf"],
+    "note": "counted: requests"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: signed in, there is no sign-in notice",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Views\" is visible",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: \"Reset view\" is visible",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: the manifest is linked for the browser to install",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: a hidden page links no manifest (the sign-in may expire meanwhile)",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: shown again after the sign-in expired, the page says it is signed out",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: no request without a sign-in was answered as signed in (the edge's cookie plays no part)",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and the browser finds no manifest to fetch",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: signed out, it stays so and asks nothing but whether the sign-in is back",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: signed in again in another tab, it notices on return and drops the notice",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: and links the manifest again",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: no console or page errors while signed out (no blocked redirect to the sign-on)",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "${where}: nothing was written",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the 3D view rests when nothing moves",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock",
+    "now": "apps/web/src/quality/governor.test.ts: asks for no frame while the view rests, in the setting `%s`"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the first-run hints show",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the phone hints fit their copy and have no empty scroll area",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the hints copy uses the shared scrollbar theme when space is limited",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "\"Got it\" dismisses the hints",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the phone clock scrubs fifteen minutes with a quarter-turn",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a finger held on the dial holds the minute",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "returning to live restores the home time",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "Escape closes the phone clock",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the phone layout is used",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the sheet starts collapsed",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the 3D view takes most of the screen",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the top controls float over the 3D view",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the collapsed sheet leaves no bar at the bottom",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the compass is on the 3D view, clear of the top bar",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "\"Reset view\" is on the 3D view, clear of the top bar and the compass",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "\"Views\" is on the 3D view beside \"Reset view\", clear of the top bar and the compass",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "nothing is wider than the screen",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "resting HUD controls take a touch at least ${TOUCH} px across",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "every control ${where} has a name",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "turning the view with a finger draws it",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "\"Reset view\" draws it again",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "and it comes to rest again",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the canvas is not drawn finer than 1.5 device pixels",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the web app manifest is served and asks for a standalone window",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the manifest is fetched with credentials (the site is behind a sign-on)",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "its icons are served",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a choice in Tools opens its panel",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the View panel shows",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the View panel offers the quality setting in a phone\\u2019s words",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a phone starts on \"Automatic\"",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a chosen quality is remembered on the device",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the 3D view ends where the open sheet begins",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "sheet controls take a touch at least ${TOUCH} px across",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "Close gives the 3D view its full height again",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the sheet opens to the full height",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "Close collapses the full sheet",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "Photos uses a thin vertical scrollbar without sideways overflow",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the photo fills its card without a paper inset",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the level switches to \"${lowestName}\"",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "room names are off on a fresh visit",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "room names show once switched on and the building is cut away",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a fresh visit is in view mode: the stage tools offer \"Edit\", off",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "no edit-mode indicator shows in view mode",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the Edit switch takes a touch at least ${TOUCH} px across",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the Furniture panel shows",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "there is no layout manager",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "in view mode the panel offers nothing to place, undo or delete",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "\"Edit\" turns edit mode on: the switch is on and an indicator shows",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a tap in the catalog places an item, selects it and closes the picker",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "adding furniture leaves an unsaved draft",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "review shows the saved and draft 3D views one at a time, full width",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "opening the comparison leaves the placement unsaved",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the item is saved as one placement",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "it gets the id the server gave it",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the selected item has a floating toolbar inside the 3D view",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "its buttons take a touch at least ${TOUCH} px across",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "leaving edit mode takes the tools and the indicator away",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a drag in view mode moves nothing",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "dragging the item with a finger moves it",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the toolbar rotates it",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a long press opens the furniture panel on the item",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the long press does not move it",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the toolbar duplicates it",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the toolbar deletes the copy",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "without a selection the toolbar is gone",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "a wall cabinet is placed on a wall at its height",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the panel shows its height in cm",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "▲ raises it by 5 cm",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "▼ lowers it by 5 cm",
+    "home": ["vitest"],
+    "note": "state and the frame governor with a fake clock"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "and the toolbar deletes it",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "walking hides the top bar and the sheet",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the movement pad is there",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "leaving walk mode brings the panel back",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "held across, the sheet is at the side",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "the 3D view keeps most of the width beside the open sheet",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "collapsed, the side sheet leaves its full width to the view",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "no console or page errors",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "placement accepts were answered in the browser",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "mobile-smoke.mjs",
+    "name": "nothing was written",
+    "home": ["browser"],
+    "note": "layout at 390 px, touch, roles and names, the edge"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the loading screen goes once the view is in",
+    "home": ["vitest"],
+    "note": "the loading screen's exit",
+    "now": "apps/web/src/loading/loading.test.ts: goes once loaded even when its own clock stands still, as on a page whose frames come seconds apart"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the figure starts on a level",
+    "home": ["vitest"],
+    "note": "walk state, the minimap mapping and collisions"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the movement pad is on screen",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the camera button is on screen",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the movement HUD leaves looking up and down to the view",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the minimap shows the figure where it is",
+    "home": ["vitest"],
+    "note": "walk state, the minimap mapping and collisions"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the minimap is on screen and covers no control",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "pushing the pad up walks the figure",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "pushing the pad left turns it left",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "it stands still when the pad is released",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the minimap followed the walk",
+    "home": ["vitest"],
+    "note": "walk state, the minimap mapping and collisions"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the overview has no look layer over the canvas",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "a stair leads up from the starting level",
+    "home": ["browser"],
+    "note": "a precondition of the journey"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "a tap on the enlarged map puts the figure at the stair",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the pad walks the figure up the stair",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the minimap switches level on the stair and keeps tracking the figure",
+    "home": ["vitest"],
+    "note": "walk state, the minimap mapping and collisions"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "leaving ${label} logs no error",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "a cabinet standing on the floor in its path stops the figure",
+    "home": ["vitest"],
+    "note": "walk state, the minimap mapping and collisions"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "the figure walks under a wall cabinet and a downlight in its path",
+    "home": ["vitest"],
+    "note": "walk state, the minimap mapping and collisions"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "walking draws fast frames",
+    "home": ["vitest"],
+    "note": "the frame governor with a fake clock"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "and one beautiful frame refines the view when the figure stops",
+    "home": ["vitest"],
+    "note": "the frame governor with a fake clock"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "no console or page errors",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "held sideways: the walk controls are there",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "held sideways: the perf readout starts folded",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "held sideways: the folded perf readout covers no control",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "held sideways: a tap on Copy copies the readout, with the walk and its level",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "walk-smoke.mjs",
+    "name": "held sideways: the open perf readout covers no control",
+    "home": ["browser"],
+    "note": "real input and layout"
+  },
+  {
+    "file": "mcp.ts",
+    "name": "the edge lets POST /api/mcp through (it asks for a login: HTTP ${first.status})",
+    "home": ["browser"],
+    "note": "through the edge"
+  },
+  {
+    "file": "mcp.ts",
+    "name": "initialize answers as my-home",
+    "home": ["browser"],
+    "note": "the protocol end to end through the edge"
+  },
+  {
+    "file": "mcp.ts",
+    "name": "resources/read answers the viewer, with a policy that declares nothing",
+    "home": ["vitest"],
+    "note": "tool answers with the api in process"
+  },
+  {
+    "file": "mcp.ts",
+    "name": "show_home answers the apartment and its rooms",
+    "home": ["vitest"],
+    "note": "tool answers with the api in process"
+  },
+  {
+    "file": "mcp.ts",
+    "name": "get_viewer_scene answers the scene of contract 1",
+    "home": ["vitest"],
+    "note": "tool answers with the api in process"
+  },
+  {
+    "file": "mcp.ts",
+    "name": "get_home answers the home",
+    "home": ["vitest"],
+    "note": "tool answers with the api in process"
+  },
+  {
+    "file": "browser.mjs",
+    "name": "no console, page or request errors in the browser",
+    "home": ["browser"],
+    "note": "every browser check, through the edge",
+    "by": "hand"
+  },
+  {
+    "file": "visual-diff",
+    "name": "every view is byte-identical in both shoots",
+    "home": ["nightly"],
+    "note": "pixels: shot against shot, and against the last green night",
+    "by": "hand"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "on a ${device}: ${name}, exactly as budgeted",
+    "home": ["perf"],
+    "note": "counted: one per entry of perf-budgets.json (samples per pixel, lamps lit, lights with a shadow, programs linked and requests made by moving the view, programs linked by a returning live marker)"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "on a ${device}: moving the view drew frames to measure",
+    "home": ["perf"],
+    "note": "counted: the measurement itself drew, so a zero is never a false pass"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "every budget of perf-budgets.json was measured",
+    "home": ["perf"],
+    "note": "the budgets file names nothing the check no longer measures"
+  }
+]

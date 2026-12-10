@@ -79,7 +79,8 @@ function world(stub: Stub) {
   const reads = (site: { env: string }): Reads => ({
     live: async () => {
       envs.push(site.env);
-      return { commit: commits.next(), release: apiReleases.next() };
+      const commit = commits.next();
+      return commit === 'down' ? null : { commit, release: apiReleases.next() };
     },
     page: async (file) => {
       envs.push(site.env);
@@ -367,6 +368,26 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect(w.summary()).toContain('its page: old) before the check, not abc');
   });
 
+  it('an api that does not answer after the check is asked again, and counts once it answers the commit', async () => {
+    const w = world({ commits: 'abc down abc' });
+    expect((await w.run('walk', 'abc')).code).toBe(0);
+    expect(w.liveCalls()).toBe(3);
+  });
+
+  it('an api that never answers after the check is not counted, and is not called another deploy', async () => {
+    const w = world({ commits: 'abc down', env: { STAGING_SETTLE_TRIES: '3' } });
+    expect((await w.run('walk', 'abc')).code).toBe(EXIT.rejected);
+    expect(w.liveCalls()).toBe(4);
+    expect(w.summary()).toContain('did not answer which commit it runs after the check');
+    expect(w.summary()).not.toContain('another deploy');
+  });
+
+  it('another commit after the check is not counted at once, without asking again', async () => {
+    const w = world({ commits: 'abc new' });
+    expect((await w.run('walk', 'abc')).code).toBe(EXIT.rejected);
+    expect(w.liveCalls()).toBe(2);
+  });
+
   it('a page that changes during the check is not counted and not waited for afterwards', async () => {
     const w = world({ pages: 'abc old' });
     expect((await w.run('walk', 'abc')).code).toBe(EXIT.rejected);
@@ -425,6 +446,26 @@ describe('the staging-checks decisions', () => {
     });
     expect(text).toBe(
       '### walk on staging at abcdef0: FAILED\n\n1 checks passed.\n\n- FAIL  b\n- skip  c\n\n<details><summary>Time per part</summary>\n\n| Part | Seconds |\n| --- | --- |\n| walk | 1.0 |\n\n</details>\n\n',
+    );
+  });
+
+  it('summaryOf tables the counted budgets, a missed one in bold, and the timed medians', () => {
+    const text = summaryOf({
+      at: { name: 'perf', where: 'preview', commit: 'abcdef0123', release: '' },
+      passed: false,
+      log: [
+        'ok    on a phone: samples per pixel of a fast frame, exactly as budgeted',
+        'count  on a phone: samples per pixel of a fast frame\t0\t0',
+        'count  on a desktop: samples per pixel of a fast frame\t4\t0',
+        'timed  on a phone: from an input to a settled view\t412 ms\t380 412 450',
+      ].join('\n'),
+      compare: null,
+    });
+    expect(text).toContain(
+      '| Counted | Measured | Budget |\n| --- | --- | --- |\n| on a phone: samples per pixel of a fast frame | 0 | 0 |\n| on a desktop: samples per pixel of a fast frame | **4** | 0 |\n',
+    );
+    expect(text).toContain(
+      '| Timed, reported only | Median | Samples, ms |\n| --- | --- | --- |\n| on a phone: from an input to a settled view | 412 ms | 380 412 450 |\n',
     );
   });
 });

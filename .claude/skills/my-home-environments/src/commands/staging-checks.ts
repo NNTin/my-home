@@ -8,6 +8,7 @@ import { last, parseOptions } from '../args';
 import { type SpawnToFile, spawnToFile } from '../client/tool';
 import {
   anotherDeploy,
+  unanswered,
   checkOf,
   compareFails,
   type Counted,
@@ -29,7 +30,7 @@ import { type Connect, connector } from './context';
 const SECOND_SHOT_JITTER_MS = '300';
 import { SCRIPTS } from './screenshot';
 
-const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live> <commit> [--out DIR] [--shard I/N]
+const USAGE = `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live|perf> <commit> [--out DIR] [--shard I/N]
 
 One of the checks of a pull request on staging, as CI runs them after the deploy (the \`staging-checks\`
 job of .github/workflows/ci.yml). All but mcp are browser checks and read-only (live writes only to the api's in-memory feed); mcp uses no browser, and
@@ -56,6 +57,8 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                model, the frame makes no request; it makes an access key and revokes it)
   live         live-smoke.sh (the live pose feed through the edge and the web's API proxy, then two walkers and
                a late viewer in three browsers: markers within 500 ms, no duplicate or lingering one)
+  perf         perf-smoke.sh (the counted budgets of scripts/perf-budgets.json, exactly, and the timed values as
+               medians, reported only; CI runs it alone before the other checks start)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times,
                except orbit-180 (a drag view whose camera angle is known to vary now and then). It counts only
@@ -174,16 +177,18 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
 
       const sameCommit = async (when: 'before' | 'after') => {
         let seen: Seen = { commit: '', page: '', apiRelease: '', pageRelease: '' };
-        const attempts = when === 'before' ? tries : 1;
-        for (let attempt = 1; attempt <= attempts; attempt++) {
+        let unread = false;
+        for (let attempt = 1; attempt <= tries; attempt++) {
           const live = await reads.live();
           const page = await reads.page('/commit.txt');
           const pageRelease = at.release ? await reads.page('/release.txt') : '';
           seen = { commit: live?.commit ?? '', page, apiRelease: live?.release ?? '', pageRelease };
           if (runs(seen, commit, at.release)) return;
-          if (attempt < attempts) await run.sleep(pause);
+          unread = live === null || !page || (Boolean(at.release) && !pageRelease);
+          if (when === 'after' && !unread) break;
+          if (attempt < tries) await run.sleep(pause);
         }
-        const told = anotherDeploy(at, seen, when);
+        const told = unread ? unanswered(at, seen, when) : anotherDeploy(at, seen, when);
         await summary(told.summary);
         io.err(`staging-checks.sh: ${told.warning}\n`);
         throw new NotCounted();
