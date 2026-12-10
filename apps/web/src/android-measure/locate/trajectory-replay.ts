@@ -57,7 +57,7 @@ export interface TrajectoryOptions {
   hint?: boolean;
   search?: (work: Work, fits: readonly TrajectoryFit[]) => void;
   depth?: (line: DepthLine, plan: PlanTransform | null) => void;
-  frame?: (raw: WalkingPose, position: TrackedPose | null) => void;
+  frame?: (raw: WalkingPose, position: TrackedPose | null, checked: boolean) => void;
   reset?: (t: number) => void;
 }
 
@@ -84,7 +84,7 @@ export function replayTrajectory(
     tracker.step(pose, floorY);
     latest = pose;
     end = { t: pose.t, position: tracker.position(pose) };
-    frame?.(pose, end.position);
+    frame?.(pose, end.position, tracker.plan !== null && tracker.steady);
     const plan = end.position ? tracker.plan : null;
     if (tracker.reanchors !== anchors) {
       anchors = tracker.reanchors;

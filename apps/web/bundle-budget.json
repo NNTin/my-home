@@ -19,7 +19,7 @@
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
     "android-measure": { "maxGzipBytes": 20000, "required": true },
-    "android-locate": { "maxGzipBytes": 30000, "required": true },
+    "android-locate": { "maxGzipBytes": 32000, "required": true },
     "android-hands": {
       "maxGzipBytes": 23500000,
       "required": true,

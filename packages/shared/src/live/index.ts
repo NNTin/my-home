@@ -102,6 +102,7 @@ export const LivePublish = z.strictObject({
       z.strictObject({ entityId: LiveEntityId, pose: LivePose, quality: LiveQuality.optional() }),
     )
     .max(LIVE_LIMITS.entitiesPerLease),
+  hide: z.array(LiveEntityId).max(LIVE_LIMITS.entitiesPerLease).optional(),
 });
 export type LivePublish = z.infer<typeof LivePublish>;
 

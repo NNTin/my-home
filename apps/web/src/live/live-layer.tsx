@@ -2,6 +2,7 @@ import type { LiveCategory, LiveEntity } from '@my-home/shared/live';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   createElement,
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -83,8 +84,11 @@ export const markerMaterials = (): MarkerMaterials => ({
   cone: new MeshStandardMaterial({ vertexColors: true }),
 });
 
-const tint = (colour: string) => (geometry: BufferGeometry) => {
-  const { r, g, b } = new Color(colour);
+const PALE = new Color('#c9ccd1');
+const PALE_SHARE = 0.65;
+
+const tint = (colour: string, pale: boolean) => (geometry: BufferGeometry) => {
+  const { r, g, b } = pale ? new Color(colour).lerp(PALE, PALE_SHARE) : new Color(colour);
   const count = geometry.getAttribute('position').count;
   const rgb = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) rgb.set([r, g, b], i * 3);
@@ -94,15 +98,16 @@ const tint = (colour: string) => (geometry: BufferGeometry) => {
 interface BodyProps {
   colour: string;
   facing: boolean;
+  pale: boolean;
   materials: MarkerMaterials;
 }
 
-function Person({ colour, facing, materials }: BodyProps) {
+function Person({ colour, facing, pale, materials }: BodyProps) {
   const body = BODY_HEIGHT - 2 * BODY_RADIUS;
   return (
     <>
       <mesh position={[0, BODY_RADIUS + body / 2, 0]} material={materials.body}>
-        <capsuleGeometry args={[BODY_RADIUS, body, 6, 16]} onUpdate={tint(colour)} />
+        <capsuleGeometry args={[BODY_RADIUS, body, 6, 16]} onUpdate={tint(colour, pale)} />
       </mesh>
       {facing && (
         <mesh
@@ -110,22 +115,22 @@ function Person({ colour, facing, materials }: BodyProps) {
           rotation={[-Math.PI / 2, 0, 0]}
           material={materials.cone}
         >
-          <coneGeometry args={[0.1, 0.3, 12]} onUpdate={tint(colour)} />
+          <coneGeometry args={[0.1, 0.3, 12]} onUpdate={tint(colour, pale)} />
         </mesh>
       )}
     </>
   );
 }
 
-function Generic({ colour, facing, materials }: BodyProps) {
+function Generic({ colour, facing, pale, materials }: BodyProps) {
   return (
     <>
       <mesh position={[0, 0.2, 0]} material={materials.body}>
-        <cylinderGeometry args={[0.25, 0.25, 0.4, 20]} onUpdate={tint(colour)} />
+        <cylinderGeometry args={[0.25, 0.25, 0.4, 20]} onUpdate={tint(colour, pale)} />
       </mesh>
       {facing && (
         <mesh position={[0, 0.25, -0.4]} rotation={[-Math.PI / 2, 0, 0]} material={materials.cone}>
-          <coneGeometry args={[0.1, 0.25, 12]} onUpdate={tint(colour)} />
+          <coneGeometry args={[0.1, 0.25, 12]} onUpdate={tint(colour, pale)} />
         </mesh>
       )}
     </>
@@ -138,6 +143,10 @@ export function markerBody(category: LiveCategory) {
   return RENDERERS[category] ?? Generic;
 }
 
+export function markerStyle(quality: LiveEntity['quality']) {
+  return { tracked: quality !== undefined, limited: quality?.state === 'limited' };
+}
+
 function Marker({
   entity,
   materials,
@@ -148,18 +157,39 @@ function Marker({
   group(node: Group | null): void;
 }) {
   const colour = colourOf(entity.entityId);
+  const { tracked, limited } = markerStyle(entity.quality);
   return (
     <group ref={group}>
-      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.ring}>
-        <ringGeometry args={[0.3, 0.4, 24]} onUpdate={tint(colour)} />
-      </mesh>
-      {createElement(markerBody(entity.category), {
-        colour,
-        facing: entity.pose.yaw !== undefined,
-        materials,
-      })}
+      <Fragment key={limited ? 'limited' : 'clear'}>
+        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.ring}>
+          <ringGeometry args={[0.3, 0.4, 24]} onUpdate={tint(colour, limited)} />
+        </mesh>
+        {tracked && (
+          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.ring}>
+            <ringGeometry args={[0.5, 0.55, 32]} onUpdate={tint(colour, limited)} />
+          </mesh>
+        )}
+        {createElement(markerBody(entity.category), {
+          colour,
+          facing: entity.pose.yaw !== undefined,
+          pale: limited,
+          materials,
+        })}
+      </Fragment>
     </group>
   );
+}
+
+const ROSTER_TEXT = {
+  walking: 'Someone is walking here',
+  tracked: 'Someone is here',
+  limited: 'Someone is here, position uncertain',
+};
+
+export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 'quality'>) {
+  if (category !== 'person') return 'Something is moving here';
+  const { tracked, limited } = markerStyle(quality);
+  return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
 }
 
 export function LiveMarkers({
@@ -297,7 +327,7 @@ export function LiveRoster(): ReactNode {
       data-received={liveFeed.received()}
       aria-label="People sharing their position"
     >
-      {entities.map(({ entityId, category, pose }) => {
+      {entities.map(({ entityId, category, pose, quality }) => {
         const at = drawn.get(entityId);
         const to = [pose.position.x.toFixed(2), pose.position.z.toFixed(2), fixed(pose.yaw, 3)];
         return (
@@ -305,6 +335,7 @@ export function LiveRoster(): ReactNode {
             key={entityId}
             data-entity={entityId}
             data-category={category}
+            data-quality={quality?.state ?? ''}
             data-x={fixed(at?.x, 2)}
             data-y={fixed(at?.y, 2)}
             data-z={fixed(at?.z, 2)}
@@ -313,7 +344,7 @@ export function LiveRoster(): ReactNode {
             data-shown={at ? String(at.shown) : ''}
             data-to={to.join(' ')}
           >
-            {category === 'person' ? 'Someone is walking here' : 'Something is moving here'}
+            {rosterText({ category, quality })}
           </li>
         );
       })}
@@ -339,13 +370,23 @@ export function MapLive({
   const entities = useLiveEntities();
   return entities
     .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
-    .map(({ entityId, pose }) => {
+    .map(({ entityId, pose, quality }) => {
       const { x, z } = pose.position;
       const colour = colourOf(entityId);
+      const { tracked, limited } = markerStyle(quality);
       return (
-        <g key={entityId} className="map-live" data-entity={entityId} style={{ fill: colour }}>
+        <g
+          key={entityId}
+          className="map-live"
+          data-entity={entityId}
+          style={{ fill: colour }}
+          opacity={limited ? 0.4 : 1}
+        >
           {pose.yaw !== undefined && <path d={headingCone(x, z, pose.yaw, 1.2)} opacity={0.5} />}
           <circle cx={x} cy={z} r={3 * metre} />
+          {tracked && (
+            <circle cx={x} cy={z} r={5 * metre} fill="none" stroke={colour} strokeWidth={metre} />
+          )}
         </g>
       );
     });

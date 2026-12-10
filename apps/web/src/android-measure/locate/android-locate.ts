@@ -154,7 +154,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let lastHeading: number | null = null;
   const recovery = recoveryFor(map);
   const collection = pointCollection(params, recovery !== undefined);
-  const walking = startTrajectory(map, result, session, recorder, row);
+  const walking = startTrajectory(map, result, session, recorder, row, start);
   const walkingFloor = walking ? new WalkFloor() : null;
   const placeName = (camera: { x: number; y: number; z: number }, plan: PlanTransform) => {
     const here = toHome(plan, camera.x, camera.y, camera.z);

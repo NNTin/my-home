@@ -1,4 +1,9 @@
-import { LIVE_LIFECYCLE, LIVE_LIMITS, type LiveMessage } from '@my-home/shared/live';
+import {
+  LIVE_LIFECYCLE,
+  LIVE_LIMITS,
+  type LiveMessage,
+  type LivePublish,
+} from '@my-home/shared/live';
 import { describe, expect, it } from 'vitest';
 import { HttpProblem } from '../src/core/errors';
 import { liveFeed } from '../src/live/feed';
@@ -175,6 +180,60 @@ describe('the live feed', () => {
     expect(heard.at(-1)).toEqual({ type: 'gone', entityId, reason: 'removed' });
     expect(publish(1, 2)).toEqual({ accepted: false, seq: -1, expired: true });
     expect(() => feed.remove('home-a', made.leaseId, caller)).not.toThrow();
+  });
+
+  it('takes an entity off the feed on hide, and shows it again under the same id', () => {
+    const { clock, feed, heard, lease, watch } = setUp();
+    const { made, caller, entityId, publish } = lease();
+    watch();
+    publish(0, 1);
+    feed.publish('home-a', made.leaseId, caller, { seq: 1, poses: [], hide: [entityId] });
+    expect(heard.at(-1)).toEqual({ type: 'gone', entityId, reason: 'removed' });
+    expect(feed.snapshot('home-a')).toEqual([]);
+    const late: LiveMessage[] = [];
+    feed.watch('home-a', (message) => late.push(message));
+    expect(late).toEqual([{ type: 'snapshot', entities: [] }]);
+    feed.publish('home-a', made.leaseId, caller, { seq: 2, poses: [], hide: [entityId] });
+    clock.advance(LIVE_LIFECYCLE.expiryMs - 1);
+    publish(3);
+    clock.advance(LIVE_LIFECYCLE.expiryMs - 1);
+    expect(heard.filter(({ type }) => type === 'gone')).toHaveLength(1);
+    expect(late).toHaveLength(1);
+    publish(4, 5);
+    expect(heard.at(-1)).toMatchObject({ type: 'pose', entity: { entityId, pose: pose(5) } });
+    expect(late.at(-1)).toMatchObject({ type: 'pose', entity: { entityId } });
+    expect(feed.snapshot('home-a').map((entity) => entity.entityId)).toEqual([entityId]);
+  });
+
+  it('expires a hidden entity’s lease like any other, without a second goodbye', () => {
+    const { clock, feed, heard, lease, watch } = setUp();
+    const { made, caller, entityId, publish } = lease();
+    watch();
+    publish(0, 1);
+    feed.publish('home-a', made.leaseId, caller, { seq: 1, poses: [], hide: [entityId] });
+    clock.advance(LIVE_LIFECYCLE.expiryMs);
+    expect(heard.map(({ type }) => type)).toEqual(['snapshot', 'pose', 'gone']);
+    expect(publish(2, 3)).toEqual({ accepted: false, seq: -1, expired: true });
+    expect(feed.snapshot('home-a')).toEqual([]);
+  });
+
+  it('lets only its own lease hide an entity or show it again, and hides a pending pose too', () => {
+    const { clock, feed, heard, lease, watch } = setUp();
+    const mine = lease();
+    const theirs = lease('home-a', 'bob');
+    watch();
+    mine.publish(0, 1);
+    mine.publish(1, 2);
+    const hidden = { seq: 2, poses: [], hide: [mine.entityId] };
+    feed.publish('home-a', mine.made.leaseId, mine.caller, hidden);
+    clock.advance(1000);
+    expect(heard.map(({ type }) => type)).toEqual(['snapshot', 'pose', 'gone']);
+    theirs.publish(0, 7);
+    const asTheirs = (body: LivePublish) =>
+      refusal(() => feed.publish('home-a', theirs.made.leaseId, theirs.caller, body)).status;
+    expect(asTheirs({ seq: 1, poses: [], hide: [mine.entityId] })).toBe(403);
+    expect(asTheirs({ seq: 2, poses: [{ entityId: mine.entityId, pose: pose(9) }] })).toBe(403);
+    expect(feed.snapshot('home-a').map((entity) => entity.entityId)).toEqual([theirs.entityId]);
   });
 
   it('never tells a viewer the lease, its secret or who publishes', () => {
