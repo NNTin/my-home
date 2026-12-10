@@ -8,7 +8,14 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { Group } from 'three';
+import {
+  Color,
+  Float32BufferAttribute,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  type BufferGeometry,
+  type Group,
+} from 'three';
 import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
@@ -64,39 +71,61 @@ const roster = {
   },
 };
 
-function Facing({ colour }: { colour: string }) {
-  return (
-    <mesh position={[0, 1.45, -BODY_RADIUS - 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
-      <coneGeometry args={[0.1, 0.3, 12]} />
-      <meshStandardMaterial color={colour} />
-    </mesh>
-  );
+export interface MarkerMaterials {
+  readonly ring: MeshBasicMaterial;
+  readonly body: MeshStandardMaterial;
+  readonly cone: MeshStandardMaterial;
 }
 
-function Person({ colour, facing }: { colour: string; facing: boolean }) {
+export const markerMaterials = (): MarkerMaterials => ({
+  ring: new MeshBasicMaterial({ vertexColors: true }),
+  body: new MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }),
+  cone: new MeshStandardMaterial({ vertexColors: true }),
+});
+
+const tint = (colour: string) => (geometry: BufferGeometry) => {
+  const { r, g, b } = new Color(colour);
+  const count = geometry.getAttribute('position').count;
+  const rgb = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) rgb.set([r, g, b], i * 3);
+  geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
+};
+
+interface BodyProps {
+  colour: string;
+  facing: boolean;
+  materials: MarkerMaterials;
+}
+
+function Person({ colour, facing, materials }: BodyProps) {
   const body = BODY_HEIGHT - 2 * BODY_RADIUS;
   return (
     <>
-      <mesh position={[0, BODY_RADIUS + body / 2, 0]}>
-        <capsuleGeometry args={[BODY_RADIUS, body, 6, 16]} />
-        <meshStandardMaterial color={colour} transparent opacity={0.85} />
+      <mesh position={[0, BODY_RADIUS + body / 2, 0]} material={materials.body}>
+        <capsuleGeometry args={[BODY_RADIUS, body, 6, 16]} onUpdate={tint(colour)} />
       </mesh>
-      {facing && <Facing colour={colour} />}
+      {facing && (
+        <mesh
+          position={[0, 1.45, -BODY_RADIUS - 0.12]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={materials.cone}
+        >
+          <coneGeometry args={[0.1, 0.3, 12]} onUpdate={tint(colour)} />
+        </mesh>
+      )}
     </>
   );
 }
 
-function Generic({ colour, facing }: { colour: string; facing: boolean }) {
+function Generic({ colour, facing, materials }: BodyProps) {
   return (
     <>
-      <mesh position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[0.25, 0.25, 0.4, 20]} />
-        <meshStandardMaterial color={colour} transparent opacity={0.85} />
+      <mesh position={[0, 0.2, 0]} material={materials.body}>
+        <cylinderGeometry args={[0.25, 0.25, 0.4, 20]} onUpdate={tint(colour)} />
       </mesh>
       {facing && (
-        <mesh position={[0, 0.25, -0.4]} rotation={[-Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.1, 0.25, 12]} />
-          <meshStandardMaterial color={colour} />
+        <mesh position={[0, 0.25, -0.4]} rotation={[-Math.PI / 2, 0, 0]} material={materials.cone}>
+          <coneGeometry args={[0.1, 0.25, 12]} onUpdate={tint(colour)} />
         </mesh>
       )}
     </>
@@ -109,17 +138,25 @@ export function markerBody(category: LiveCategory) {
   return RENDERERS[category] ?? Generic;
 }
 
-function Marker({ entity, group }: { entity: LiveEntity; group(node: Group | null): void }) {
+function Marker({
+  entity,
+  materials,
+  group,
+}: {
+  entity: LiveEntity;
+  materials: MarkerMaterials;
+  group(node: Group | null): void;
+}) {
   const colour = colourOf(entity.entityId);
   return (
     <group ref={group}>
-      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.3, 0.4, 24]} />
-        <meshBasicMaterial color={colour} />
+      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.ring}>
+        <ringGeometry args={[0.3, 0.4, 24]} onUpdate={tint(colour)} />
       </mesh>
       {createElement(markerBody(entity.category), {
         colour,
         facing: entity.pose.yaw !== undefined,
+        materials,
       })}
     </group>
   );
@@ -147,6 +184,13 @@ export function LiveMarkers({
     [levels, visibility],
   );
   const invalidate = useThree((s) => s.invalidate);
+  const materials = useMemo(() => markerMaterials(), []);
+  useEffect(
+    () => () => {
+      for (const material of Object.values(materials)) material.dispose();
+    },
+    [materials],
+  );
   const glides = useRef(new Map<string, Glide>());
   const groups = useRef(new Map<string, Group>());
   const moving = useRef(false);
@@ -229,6 +273,7 @@ export function LiveMarkers({
         <Marker
           key={entity.entityId}
           entity={entity}
+          materials={materials}
           group={(node) => {
             if (node) groups.current.set(entity.entityId, node);
             else groups.current.delete(entity.entityId);
