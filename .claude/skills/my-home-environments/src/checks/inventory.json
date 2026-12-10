@@ -2430,5 +2430,23 @@
     "home": ["nightly"],
     "note": "pixels: shot against shot, and against the last green night",
     "by": "hand"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "on a ${device}: ${name}, exactly as budgeted",
+    "home": ["perf"],
+    "note": "counted: one per entry of perf-budgets.json (samples per pixel, lamps lit, lights with a shadow, programs linked and requests made by moving the view, programs linked by a returning live marker)"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "on a ${device}: moving the view drew frames to measure",
+    "home": ["perf"],
+    "note": "counted: the measurement itself drew, so a zero is never a false pass"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "every budget of perf-budgets.json was measured",
+    "home": ["perf"],
+    "note": "the budgets file names nothing the check no longer measures"
   }
 ]

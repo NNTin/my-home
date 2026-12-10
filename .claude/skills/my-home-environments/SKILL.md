@@ -93,6 +93,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
 - `$S/live-smoke.sh staging`: the live pose feed through the proxy, then two walkers and a late viewer in three browsers
+- `$S/perf-smoke.sh staging`: the counted budgets of `perf-budgets.json`, exactly, and the timed values as medians
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -264,6 +265,13 @@ With `S=.claude/skills/my-home-environments/scripts`:
   and a dropped connection (gone within 6 s) leave no duplicate or lingering marker. Nothing stored changes. Every
   other browser check gets an empty feed from `infrastructure.mjs`, so the test figures never draw into their
   pictures.
+- `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
+  exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
+  first home in the fast tier at a fixed time, alone in one browser: CI runs it before the other checks start.
+  Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per
+  pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs
+  linked when a live marker leaves and another comes back. A changed budget is changed in that file, in the
+  same pull request, with its reason. The job's summary tables both.
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
   HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
   the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes

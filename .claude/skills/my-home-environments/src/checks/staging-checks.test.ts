@@ -448,4 +448,24 @@ describe('the staging-checks decisions', () => {
       '### walk on staging at abcdef0: FAILED\n\n1 checks passed.\n\n- FAIL  b\n- skip  c\n\n<details><summary>Time per part</summary>\n\n| Part | Seconds |\n| --- | --- |\n| walk | 1.0 |\n\n</details>\n\n',
     );
   });
+
+  it('summaryOf tables the counted budgets, a missed one in bold, and the timed medians', () => {
+    const text = summaryOf({
+      at: { name: 'perf', where: 'preview', commit: 'abcdef0123', release: '' },
+      passed: false,
+      log: [
+        'ok    on a phone: samples per pixel of a fast frame, exactly as budgeted',
+        'count  on a phone: samples per pixel of a fast frame\t0\t0',
+        'count  on a desktop: samples per pixel of a fast frame\t4\t0',
+        'timed  on a phone: from an input to a settled view\t412 ms\t380 412 450',
+      ].join('\n'),
+      compare: null,
+    });
+    expect(text).toContain(
+      '| Counted | Measured | Budget |\n| --- | --- | --- |\n| on a phone: samples per pixel of a fast frame | 0 | 0 |\n| on a desktop: samples per pixel of a fast frame | **4** | 0 |\n',
+    );
+    expect(text).toContain(
+      '| Timed, reported only | Median | Samples, ms |\n| --- | --- | --- |\n| on a phone: from an input to a settled view | 412 ms | 380 412 450 |\n',
+    );
+  });
 });
