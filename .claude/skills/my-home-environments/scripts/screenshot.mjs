@@ -7,7 +7,7 @@ import { stopwatch } from './parts.mjs';
 import { loadingScreenGone, SCENE, waitForViewerSurface } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, imagesShown, settled as viewSettled } from './waits.mjs';
-import { launch, playwright, playwrightVersion } from './browser.mjs';
+import { addSiteScript, launch, playwright, playwrightVersion } from './browser.mjs';
 
 const SETTLE_MS = 1000;
 const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
@@ -172,7 +172,7 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       if (!JITTER_MS) return route.continue({ headers });
       return shuffle.pass(route, { headers });
     });
-    await context.addInitScript(longTaskLog);
+    await addSiteScript(context, longTaskLog);
     const page = await context.newPage();
     shuffle.watch(page);
     const cost = await costMeter(context, page, (url) => redact(new URL(url).pathname));
