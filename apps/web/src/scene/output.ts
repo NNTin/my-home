@@ -27,10 +27,9 @@ import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
 
-export const targetSamples = (tier: Tier, phone: boolean): number =>
-  tier === 'fast' && phone ? 0 : 4;
+export const targetSamples = (tier: Tier): number => (tier === 'fast' ? 0 : 4);
 
-export const usesFxaa = (tier: Tier, phone: boolean): boolean => targetSamples(tier, phone) === 0;
+export const usesFxaa = (tier: Tier): boolean => targetSamples(tier) === 0;
 
 const OUTPUT_VERTEX = `
   precision highp float;
@@ -133,10 +132,7 @@ export class FrameOutput {
 
   private readonly targetType: typeof HalfFloatType | typeof UnsignedByteType;
 
-  constructor(
-    private readonly renderer: WebGLRenderer,
-    private readonly phone: boolean,
-  ) {
+  constructor(private readonly renderer: WebGLRenderer) {
     const floats =
       renderer.extensions.has('EXT_color_buffer_float') ||
       renderer.extensions.has('EXT_color_buffer_half_float');
@@ -150,7 +146,7 @@ export class FrameOutput {
       const { stencil } = this;
       target = new WebGLRenderTarget(width, height, {
         type: this.targetType,
-        samples: targetSamples(tier, this.phone),
+        samples: targetSamples(tier),
         depthBuffer: true,
         stencilBuffer: stencil,
       });
@@ -243,7 +239,7 @@ export class FrameOutput {
     tier = drawn;
 
     this.outputMaterial.uniforms.tDiffuse!.value = frame.texture;
-    if (usesFxaa(tier, this.phone)) {
+    if (usesFxaa(tier)) {
       const resolved = this.resolvedTarget();
       renderer.setRenderTarget(resolved);
       renderer.render(this.outputQuad, this.camera);
@@ -265,7 +261,7 @@ export class FrameOutput {
     renderer.setRenderTarget(this.target('fast'));
     const sceneReady = renderer.compileAsync(scene, camera);
     const ready: Promise<unknown>[] = [sceneReady];
-    if (usesFxaa('fast', this.phone)) {
+    if (usesFxaa('fast')) {
       renderer.setRenderTarget(this.resolvedTarget());
       ready.push(renderer.compileAsync(this.outputQuad, this.camera));
       renderer.setRenderTarget(null);
