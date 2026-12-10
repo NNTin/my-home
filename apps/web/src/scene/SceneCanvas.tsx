@@ -1,9 +1,9 @@
+import { OrbitControls } from '@react-three/drei';
 import { Canvas, useThree, type RootState } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
 import { orbitControls } from '../controls/orbit';
-import { OrbitControls } from '../controls/OrbitControls';
 import type { Visibility } from '../builder/visibility';
 import type { Vec3 } from '../geom/types';
 import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../lighting/lamps';
@@ -213,6 +213,7 @@ export function SceneOrbit({
   const held = useRef(false);
   return (
     <OrbitControls
+      makeDefault
       target={target}
       maxPolarAngle={Math.PI * 0.95}
       enabled={enabled}

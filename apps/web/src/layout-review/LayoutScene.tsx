@@ -1,4 +1,4 @@
-import { OrbitControls } from '../controls/OrbitControls';
+import { OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import type { HomeModel } from '@my-home/shared';
 import { useEffect, useMemo } from 'react';
@@ -105,7 +105,7 @@ export function LayoutScene({
         <directionalLight position={[5, 10, 4]} intensity={1.8} />
         <ShellMeshes scene={scene} visibility={visibility} />
         <FurnitureLayer items={objects} handlers={handlers} editable={false} />
-        <OrbitControls enableDamping={false} maxPolarAngle={Math.PI * 0.95} />
+        <OrbitControls makeDefault enableDamping={false} maxPolarAngle={Math.PI * 0.95} />
         <CameraPeer link={link} />
       </Canvas>
     </section>

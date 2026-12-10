@@ -24,7 +24,7 @@ export function orbitControls(controls: RootState['controls']): OrbitControls | 
   if (controls === null) return null;
   if (!isOrbitControls(controls))
     throw new Error(
-      'The default controls are not orbit controls: render <OrbitControls /> of controls/OrbitControls.tsx, ' +
+      "The default controls are not drei's OrbitControls: render <OrbitControls makeDefault />, " +
         'or extend OrbitControls in controls/orbit.ts with what the new controls offer.',
     );
   return controls;
