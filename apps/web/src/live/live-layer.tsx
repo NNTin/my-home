@@ -187,7 +187,7 @@ export function LiveMarkers({
   const materials = useMemo(() => markerMaterials(), []);
   useEffect(
     () => () => {
-      for (const material of Object.values(materials)) material.dispose();
+      for (const material of [materials.ring, materials.body, materials.cone]) material.dispose();
     },
     [materials],
   );
