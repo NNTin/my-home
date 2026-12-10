@@ -1,4 +1,5 @@
-import { Line, OrbitControls } from '@react-three/drei';
+import { Line } from '@react-three/drei';
+import { OrbitControls } from '../controls/OrbitControls';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type RefObject } from 'react';
 import { useOrbitControls } from '../controls/orbit';
@@ -259,7 +260,7 @@ export function Inspector({
         ))}
         {ground !== undefined && <Ground y={ground} size={groundSize} />}
         {showDimensions && <DimensionLines lines={lines} />}
-        <OrbitControls makeDefault enableDamping />
+        <OrbitControls />
         <Framer bounds={bounds} view={view} resetRef={resetRef} />
         <DimensionLabelTracker lines={lines} layerRef={layerRef} />
         <PublishRest />
