@@ -20,6 +20,7 @@ function segment(raw: string): string | undefined {
 
 export function parseRoute(pathname: string): Route {
   if (pathname === '' || pathname === '/') return { page: 'viewer' };
+  if (!pathname.startsWith('/')) return notFound;
   const path = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   const parts = path.split('/').slice(1);
   if (parts[0] === 'connect') {

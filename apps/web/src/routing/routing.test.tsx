@@ -58,6 +58,9 @@ describe('parseRoute', () => {
     '/index.html',
     '//',
     '/api/homes',
+    'catalog',
+    'catalog/catalog',
+    'x/connect/allow',
   ])('%s is not found', (path) => expect(parseRoute(path)).toEqual({ page: 'not-found' }));
 });
 

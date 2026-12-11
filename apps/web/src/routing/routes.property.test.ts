@@ -73,7 +73,7 @@ describe('the routes as properties', () => {
         const found = parseRoute(path);
         if (found.page !== 'not-found') expect(segments(path)).toEqual(segments(pathOf(found)));
       }),
-      propertyConfig(),
+      { ...propertyConfig(), examples: [['catalog/catalog'], ['x/connect/allow']] },
     );
   });
 });
