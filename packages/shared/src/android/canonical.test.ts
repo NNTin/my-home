@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { propertyConfig } from '../../test-fixtures/property';
 import { AndroidContext, canonicalJson } from './index';
 
 const CORPUS = new URL('../../test-fixtures/android/canonical-corpus.json', import.meta.url);
@@ -104,7 +105,7 @@ describe('the canonical JSON of a signed context', () => {
       fc.property(value, fc.integer(), (any, order) => {
         expect(canonicalJson(shuffled(any, counter(order)))).toBe(canonicalJson(any));
       }),
-      { seed: SEED },
+      propertyConfig(),
     );
   });
 
@@ -113,7 +114,7 @@ describe('the canonical JSON of a signed context', () => {
       fc.property(value, (any) => {
         expect(JSON.parse(canonicalJson(any))).toEqual(JSON.parse(JSON.stringify(any)));
       }),
-      { seed: SEED },
+      propertyConfig(),
     );
   });
 
