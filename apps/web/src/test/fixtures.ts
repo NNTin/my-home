@@ -2,7 +2,7 @@ import {
   HomeModel,
   type GeneratedImage,
   type Photo,
-  type PhotoRequest,
+  PhotoRequest,
   type Placement,
 } from '@my-home/shared';
 import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.json';
@@ -107,24 +107,32 @@ export const testGeneratedImage = (overrides: Partial<GeneratedImage> = {}): Gen
   ...overrides,
 });
 
-export const testRequest = (overrides: Partial<PhotoRequest> = {}): PhotoRequest => ({
-  id: 'request-1',
-  homeId: HomeId.parse('mock-home'),
-  levelId: 'souterrain',
-  roomId: 'souterrain-kitchen',
-  roomName: 'Kitchen',
-  position: { x: 3, z: -2 },
-  yaw: 1.5,
-  pitch: 0,
-  reason: 'How wide is the window above the sink?',
-  requester: 'agent',
-  subject: null,
-  status: 'open',
-  photoIds: [],
-  createdAt: '2026-03-01T09:00:00.000Z',
-  updatedAt: '2026-03-01T09:00:00.000Z',
-  closedAt: null,
-  deletedAt: null,
-  purgeAt: null,
-  ...overrides,
-});
+export const testRequest = (
+  overrides: Partial<Omit<PhotoRequest, 'status' | 'closedAt'>> & {
+    status?: PhotoRequest['status'];
+    closedAt?: string | null;
+  } = {},
+): PhotoRequest =>
+  PhotoRequest.parse({
+    id: 'request-1',
+    homeId: HomeId.parse('mock-home'),
+    levelId: 'souterrain',
+    roomId: 'souterrain-kitchen',
+    roomName: 'Kitchen',
+    position: { x: 3, z: -2 },
+    yaw: 1.5,
+    pitch: 0,
+    reason: 'How wide is the window above the sink?',
+    requester: 'agent',
+    subject: null,
+    status: 'open',
+    photoIds: [],
+    createdAt: '2026-03-01T09:00:00.000Z',
+    updatedAt: '2026-03-01T09:00:00.000Z',
+    deletedAt: null,
+    purgeAt: null,
+    ...overrides,
+    closedAt:
+      overrides.closedAt ??
+      ((overrides.status ?? 'open') === 'open' ? null : '2026-03-02T09:00:00.000Z'),
+  });

@@ -525,6 +525,11 @@ describe('photo gallery', () => {
       expect(items[0]).toHaveTextContent('How wide is the window above the sink?');
       expect(items[0]).toHaveTextContent('Kitchen · Souterrain · asked by an agent · open');
       expect(items[1]).toHaveTextContent('fulfilled · 1 photo(s)');
+      const [asked, answered] = items.map((item) => within(item));
+      expect(answered?.queryByRole('button', { name: 'Reopen' })).toBeNull();
+      expect(answered?.queryByRole('button', { name: 'Cancel' })).toBeNull();
+      expect(asked?.queryByRole('button', { name: 'Reopen' })).toBeNull();
+      expect(asked?.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 
       fireEvent.click(within(items[1]!).getByRole('button', { name: 'Show photos' }));
       expect(panel.getByRole('tab', { name: /Photos/ })).toHaveAttribute('aria-selected', 'true');
@@ -546,6 +551,26 @@ describe('photo gallery', () => {
       fireEvent.click(panel.getAllByRole('button', { name: 'Delete' })[0]!);
       expect(await panel.findByRole('tab', { name: 'Trash (1)' })).toBeInTheDocument();
       expect(api.requests.get('request-1')!.deletedAt).not.toBeNull();
+    });
+  });
+
+  describe('a request that changed meanwhile', () => {
+    it('shows the refusal of a move the request no longer allows', async () => {
+      const { api, panel } = await openGallery();
+      fireEvent.click(panel.getByRole('tab', { name: 'Requests (1)' }));
+      api.requests.set(
+        'request-1',
+        testRequest({
+          status: 'fulfilled',
+          photoIds: ['hallway'],
+          closedAt: '2026-03-02T09:00:00.000Z',
+        }),
+      );
+      fireEvent.click(panel.getByRole('button', { name: 'Cancel' }));
+      expect(await panel.findByRole('alert')).toHaveTextContent(
+        'a fulfilled request cannot become cancelled',
+      );
+      expect(api.requests.get('request-1')?.status).toBe('fulfilled');
     });
   });
 

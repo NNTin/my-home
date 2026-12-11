@@ -261,7 +261,14 @@ export type PhotoRequestStatus = z.infer<typeof PhotoRequestStatus>;
 const PlanPoint = z.strictObject({ x: z.number(), z: z.number() });
 const Reason = z.string().trim().min(1).max(MAX_PHOTO_NOTE_LENGTH);
 
-export const PhotoRequest = z.object({
+export const PhotoRequestAim = z.strictObject({
+  position: PlanPoint,
+  yaw: z.number().optional(),
+  pitch: z.number().optional(),
+});
+export type PhotoRequestAim = z.infer<typeof PhotoRequestAim>;
+
+const PhotoRequestFields = {
   id: Id,
   homeId: HomeId,
   levelId: Id.nullable(),
@@ -270,18 +277,61 @@ export const PhotoRequest = z.object({
   position: PlanPoint.nullable(),
   yaw: z.number().nullable(),
   pitch: z.number().nullable(),
+  aim: PhotoRequestAim.nullable().optional(),
   reason: z.string(),
   requester: PhotoRequester,
   subject: SubjectRef.nullable().default(null),
-  status: PhotoRequestStatus,
   photoIds: z.array(Id),
   createdAt: Timestamp,
   updatedAt: Timestamp,
-  closedAt: Timestamp.nullable(),
   deletedAt: Timestamp.nullable(),
   purgeAt: Timestamp.nullable(),
-});
+};
+
+export const PhotoRequest = z
+  .discriminatedUnion('status', [
+    z.object({ ...PhotoRequestFields, status: z.literal('open'), closedAt: z.null() }),
+    z.object({ ...PhotoRequestFields, status: z.literal('fulfilled'), closedAt: Timestamp }),
+    z.object({ ...PhotoRequestFields, status: z.literal('cancelled'), closedAt: Timestamp }),
+  ])
+  .meta({
+    id: 'PhotoRequest',
+    description: 'A photo request: open, or closed (fulfilled or cancelled) since closedAt.',
+  });
 export type PhotoRequest = z.infer<typeof PhotoRequest>;
+
+export const PHOTO_REQUEST_MOVES: Readonly<
+  Record<PhotoRequestStatus, readonly PhotoRequestStatus[]>
+> = {
+  open: ['fulfilled', 'cancelled'],
+  cancelled: ['open'],
+  fulfilled: ['open'],
+};
+
+export const requestMove = (
+  request: Pick<PhotoRequest, 'status' | 'deletedAt' | 'photoIds'>,
+  to: PhotoRequestStatus,
+): string | null => {
+  if (request.deletedAt !== null) return 'the request is in the trash: restore it first';
+  if (!PHOTO_REQUEST_MOVES[request.status].includes(to))
+    return `a ${request.status} request cannot become ${to}`;
+  if (request.status === 'fulfilled' && request.photoIds.length > 0)
+    return 'the request has its photo: a fulfilled request with a photo stays fulfilled';
+  return null;
+};
+
+export const aimOf = (request: {
+  position: { x: number; z: number } | null;
+  yaw: number | null;
+  pitch: number | null;
+}): PhotoRequestAim | null =>
+  request.position === null
+    ? null
+    : {
+        position: request.position,
+        ...(request.yaw !== null && { yaw: request.yaw }),
+        ...(request.pitch !== null && { pitch: request.pitch }),
+      };
 
 export const CreatePhotoRequestBody = z
   .strictObject({
@@ -296,6 +346,10 @@ export const CreatePhotoRequestBody = z
   })
   .refine((body) => body.roomId != null || body.position != null || body.subject?.kind === 'use', {
     message: 'Give a roomId, a position, both, or a use subject',
+    path: ['position'],
+  })
+  .refine((body) => body.position != null || (body.yaw == null && body.pitch == null), {
+    message: 'A yaw or a pitch aims from a position: give the position too',
     path: ['position'],
   });
 export type CreatePhotoRequestBody = z.input<typeof CreatePhotoRequestBody>;

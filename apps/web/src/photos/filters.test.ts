@@ -123,7 +123,7 @@ describe('the request a photo answers', () => {
 
   it('ignores closed and deleted requests', () => {
     const closed = [
-      { ...atSpot, status: 'fulfilled' as const },
+      { ...atSpot, status: 'fulfilled' as const, closedAt: '2026-03-02T00:00:00.000Z' },
       { ...farSpot, position: { x: 3, z: -2 }, deletedAt: '2026-03-02T00:00:00.000Z' },
     ];
     expect(activeRequest(closed, standing(3, -2))).toBeUndefined();

@@ -38,11 +38,11 @@ import {
   photoSubjects,
   photoThumbnails,
   type PhotoPoseChangeRow,
-  type PhotoRequestRow,
   type PhotoRow,
 } from './media-schema';
 import { homes } from './schema';
 import { generatedImageStore } from './generated-images';
+import { photoRequestStates } from './photo-requests';
 import { subjectResolver } from './subjects';
 
 type CreateMeta = z.output<typeof CreatePhotoMeta>;
@@ -150,8 +150,6 @@ const isUniqueViolation = (error: unknown): boolean => {
   }
   return false;
 };
-export type FulfilResult =
-  { status: 'fulfilled'; request: PhotoRequest } | { status: 'not-found' | 'photo-not-found' };
 
 const contentOf = (receipt: CaptureReceipt) =>
   sha256(`${receipt.homeId}\n${receipt.inputSha256}\n${receipt.metadataSha256}`);
@@ -299,6 +297,9 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     }
   };
 
+  const states = photoRequestStates(db, { purgeAt, linkRequestSubject });
+  const { toRequests } = states;
+
   const capturedRoom = (
     model: ModelRooms | undefined,
     levelId: string | null,
@@ -317,66 +318,6 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     return { capturedRoomId: room?.id ?? null, capturedRoomName: room?.name ?? null };
   };
 
-  const photoIdsByRequest = async (requests: Pick<PhotoRequestRow, 'id' | 'homeId'>[]) => {
-    const byRequest = new Map<string, string[]>();
-    if (requests.length === 0) return byRequest;
-    const homeOf = new Map(requests.map((r) => [r.id, r.homeId]));
-    const rows = await db
-      .select({ id: photos.id, requestId: photos.requestId, homeId: photos.homeId })
-      .from(photos)
-      .where(and(inArray(photos.requestId, [...homeOf.keys()]), isNull(photos.deletedAt)))
-      .orderBy(asc(photos.takenAt), asc(photos.id));
-    for (const row of rows) {
-      if (homeOf.get(row.requestId!) !== row.homeId) continue;
-      byRequest.set(row.requestId!, [...(byRequest.get(row.requestId!) ?? []), row.id]);
-    }
-    return byRequest;
-  };
-
-  const toRequests = async (rows: PhotoRequestRow[]): Promise<PhotoRequest[]> => {
-    const linked = await photoIdsByRequest(rows);
-    const resolver = subjectResolver(db);
-    const subjects = await Promise.all(
-      rows.map(async (row) =>
-        row.subjectKind && row.subjectId
-          ? (await resolver.refs(row.homeId, [{ kind: row.subjectKind, id: row.subjectId }]))[0]!
-          : null,
-      ),
-    );
-    return rows.map((row, i) =>
-      PhotoRequest.parse({
-        id: row.id,
-        homeId: row.homeId,
-        levelId: row.levelId,
-        roomId: row.roomId,
-        roomName: row.roomName,
-        position: row.x !== null && row.z !== null ? { x: row.x, z: row.z } : null,
-        yaw: row.yaw,
-        pitch: row.pitch,
-        reason: row.reason,
-        requester: row.requester,
-        subject: subjects[i],
-        status: row.status,
-        photoIds: linked.get(row.id) ?? [],
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-        closedAt: iso(row.closedAt),
-        deletedAt: iso(row.deletedAt),
-        purgeAt: purgeAt(row.deletedAt),
-      }),
-    );
-  };
-
-  const setRequestStatus = async (id: string, status: PhotoRequestStatus) => {
-    const now = new Date();
-    const [row] = await db
-      .update(photoRequests)
-      .set({ status, closedAt: status === 'open' ? null : now, updatedAt: now })
-      .where(eq(photoRequests.id, id))
-      .returning();
-    return row && (await toRequests([row]))[0];
-  };
-
   const fulfilOpenRequest = (tx: Pick<Db, 'update'>, requestId: string, homeId: HomeId) =>
     tx
       .update(photoRequests)
@@ -386,6 +327,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
           eq(photoRequests.id, requestId),
           eq(photoRequests.homeId, homeId),
           eq(photoRequests.status, 'open'),
+          isNull(photoRequests.deletedAt),
         ),
       );
 
@@ -830,24 +772,10 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row && (await toRequests([row]))[0];
     },
 
-    async fulfilRequest(id: string, photoId: string): Promise<FulfilResult> {
-      const [request] = await db.select().from(photoRequests).where(eq(photoRequests.id, id));
-      if (!request) return { status: 'not-found' };
-      const linked = await atomically(db, async (tx) => {
-        const rows = await tx
-          .update(photos)
-          .set({ requestId: id, updatedAt: new Date() })
-          .where(and(eq(photos.id, photoId), eq(photos.homeId, request.homeId)))
-          .returning({ id: photos.id });
-        if (rows.length > 0) await linkRequestSubject(tx, photoId, id, request.homeId);
-        return rows;
-      });
-      if (linked.length === 0) return { status: 'photo-not-found' };
-      return { status: 'fulfilled', request: (await setRequestStatus(id, 'fulfilled'))! };
-    },
+    fulfilRequest: states.fulfil,
 
-    cancelRequest: (id: string) => setRequestStatus(id, 'cancelled'),
-    reopenRequest: (id: string) => setRequestStatus(id, 'open'),
+    cancelRequest: (id: string) => states.move(id, 'cancelled'),
+    reopenRequest: (id: string) => states.move(id, 'open'),
 
     async softDeleteRequest(id: string): Promise<PhotoRequest | undefined> {
       const [row] = await db

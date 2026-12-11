@@ -154,13 +154,13 @@
   },
   "apps/api/src/db/photos.ts": {
     "escapes/no-non-null": {
-      "count": 8
+      "count": 3
     },
     "size/complexity": {
       "count": 21
     },
     "size/max-lines": {
-      "count": 482
+      "count": 412
     }
   },
   "apps/api/src/db/placements.ts": {
@@ -1253,10 +1253,10 @@
       "count": 14
     },
     "size/max-component-lines": {
-      "count": 340
+      "count": 324
     },
     "size/max-lines": {
-      "count": 355
+      "count": 340
     }
   },
   "apps/web/src/photos/generated.ts": {
