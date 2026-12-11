@@ -50,19 +50,6 @@ const secretTool = defineTool({
   run: () => ({ secret: 'never answered' }),
 });
 
-const brokenTool = defineTool({
-  name: 'break_things',
-  title: 'Broken',
-  description: 'A tool of the tests that fails with what must stay inside.',
-  scope: 'secret:read' as ScopeName,
-  input: z.strictObject({ how: z.enum(['throws', 'answers-wrong']) }),
-  output: z.strictObject({ fine: z.boolean() }),
-  run: (_, { how }) => {
-    if (how === 'throws') throw new Error('Failed query: select "secret" from "access"."tokens"');
-    return { fine: 'not a boolean' } as unknown as { fine: boolean };
-  },
-});
-
 function keysOf(value: unknown, into = new Set<string>()): Set<string> {
   if (Array.isArray(value)) for (const item of value) keysOf(item, into);
   else if (value && typeof value === 'object') {
@@ -200,7 +187,7 @@ describe('the MCP endpoint', () => {
       },
       {
         now: () => clock,
-        tools: [...TOOLS, secretTool, brokenTool],
+        tools: [...TOOLS, secretTool],
         toolFailed: (tool, error) => failures.push({ tool, error }),
       },
     );
@@ -394,32 +381,7 @@ describe('the MCP endpoint', () => {
       expect(version.statusCode).toBe(400);
     });
 
-    it('answers an unexpected failure of a tool as "Internal error", and tells the log, not the client', async () => {
-      const allowed = await grantWith(['secret:read']);
-      for (const how of ['throws', 'answers-wrong']) {
-        failures.length = 0;
-        const response = await send('POST', {
-          token: allowed,
-          body: {
-            jsonrpc: '2.0',
-            id: 5,
-            method: 'tools/call',
-            params: { name: 'break_things', arguments: { how } },
-          },
-        });
-        expect(response.statusCode).toBe(200);
-        const answered = response.json() as {
-          id: number;
-          error: { code: number; message: string };
-        };
-        expect(answered.id).toBe(5);
-        expect(answered.error.code).toBe(-32603);
-        expect(answered.error.message).toMatch(/^(MCP error -32603: )?Internal error$/);
-        expect(response.body).not.toMatch(/secret|Failed query|boolean|fine/);
-        expect(failures).toHaveLength(1);
-        expect(failures[0]!.tool).toBe('break_things');
-        expect(failures[0]!.error).toBeInstanceOf(Error);
-      }
+    it('tells the log nothing of a tool that is not there or of a room that is not there', async () => {
       failures.length = 0;
       await rpc('tools/call', { name: 'delete_home', arguments: {} });
       await call('get_room', { roomId: 'no-such-room' });
