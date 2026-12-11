@@ -12,3 +12,4 @@ coverage/
 .claude/settings.local.json
 __pycache__/
 my-home-locate-*.zip
+apps/web/bundle-report.json

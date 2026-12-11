@@ -243,3 +243,40 @@ describe("check-bundle: the MCP App's viewer", () => {
     expect(result.status, result.stdout + result.stderr).toBe(0);
   });
 });
+
+describe('check-bundle: what the main chunk is made of', () => {
+  it('sums its modules by package and folder, and names a package in two versions', () => {
+    build(undefined);
+    const report = path.join(dir, 'report.json');
+    const store = 'node_modules/.pnpm';
+    writeFileSync(
+      report,
+      JSON.stringify([
+        {
+          file: 'assets/index-a.js',
+          entry: true,
+          modules: {
+            [`../../${store}/three@0.180.0/node_modules/three/build/three.module.js`]: 6000,
+            [`../../${store}/zustand@4.5.7/node_modules/zustand/index.js`]: 300,
+            [`../../${store}/zustand@5.1.0/node_modules/zustand/index.js`]: 200,
+            'src/scene/Scene.tsx': 1500,
+            'src/scene/Frame.tsx': 500,
+            '../../packages/shared/src/model/home-model.ts': 1000,
+          },
+        },
+        { file: 'assets/lazy-b.js', entry: false, modules: { 'src/views/render.ts': 9000 } },
+      ]),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [tool, '--dist', dir, '--budget', path.join(dir, 'budget.json'), '--report', report],
+      { encoding: 'utf8' },
+    );
+    expect(result.stdout).toMatch(/before the chunk is minified, and an estimate of its share/);
+    expect(result.stdout).toMatch(/^ {2}three +6\.0 kB .* 63\.2%$/m);
+    expect(result.stdout).toMatch(/^ {2}web\/scene +2\.0 kB /m);
+    expect(result.stdout).toMatch(/^ {2}shared\/model +1\.0 kB /m);
+    expect(result.stdout).not.toMatch(/views/);
+    expect(result.stdout).toMatch(/packages in more than one version: zustand 4\.5\.7, 5\.1\.0/);
+  });
+});
