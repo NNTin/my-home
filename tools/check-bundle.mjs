@@ -209,13 +209,15 @@ function printComposition(files, gzipSize) {
   if (!existsSync(reportFile))
     return console.log('main chunk    no bundle-report.json: no breakdown');
   const { total, top, twice } = composition(JSON.parse(readFileSync(reportFile, 'utf8')), files);
-  console.log(`main chunk    is made of (minified, and its share of the gzipped size):`);
+  console.log(
+    'main chunk    is made of (each module before the chunk is minified, and an estimate of its share of the gzipped size in proportion to that):',
+  );
   for (const [group, length] of top.slice(0, 20))
     console.log(
       `  ${group.padEnd(34)} ${kB(length).padStart(9)}  ≈${kB((gzipSize * length) / total).padStart(9)}  ${((100 * length) / total).toFixed(1)}%`,
     );
   console.log(
-    `  … ${top.length - 20} more groups, ${kB(top.slice(20).reduce((a, [, l]) => a + l, 0))} minified`,
+    `  … ${top.length - 20} more groups, ${kB(top.slice(20).reduce((a, [, l]) => a + l, 0))} before minification`,
   );
   console.log(
     `main chunk    packages in more than one version: ${twice.length ? twice.join('; ') : 'none'}`,

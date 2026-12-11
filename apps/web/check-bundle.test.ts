@@ -272,6 +272,7 @@ describe('check-bundle: what the main chunk is made of', () => {
       [tool, '--dist', dir, '--budget', path.join(dir, 'budget.json'), '--report', report],
       { encoding: 'utf8' },
     );
+    expect(result.stdout).toMatch(/before the chunk is minified, and an estimate of its share/);
     expect(result.stdout).toMatch(/^ {2}three +6\.0 kB .* 63\.2%$/m);
     expect(result.stdout).toMatch(/^ {2}web\/scene +2\.0 kB /m);
     expect(result.stdout).toMatch(/^ {2}shared\/model +1\.0 kB /m);
