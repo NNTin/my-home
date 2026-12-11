@@ -82,6 +82,35 @@ jobs:
           path: nightly-timed.json
           retention-days: 30
 
+  properties:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROPERTY_SEED: random
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ImageMagick for the structure check's test
+        run: command -v convert >/dev/null || { sudo apt-get update -q && sudo apt-get install -y --no-install-recommends imagemagick; }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The vitest suites with a random seed and ten times the runs
+        run: |
+          set -o pipefail
+          pnpm -r --workspace-concurrency=1 test 2>&1 | tee properties.log
+      - name: The seed and path of each failed property
+        if: failure() && hashFiles('properties.log') != ''
+        run: |
+          {
+            echo '### Failed properties: replay with PROPERTY_SEED=<seed>, or fix the path as an examples entry (docs/testing.md)'
+            echo '```'
+            { grep -E 'Property failed|seed: -?[0-9]+, path:|Counterexample:' properties.log || true; } | sed 's/\x1b\[[0-9;]*m//g' | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   checks:
     name: checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: [staging, perf]

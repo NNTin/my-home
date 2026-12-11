@@ -1,4 +1,7 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { scopeNames } from '../../test-fixtures/arbitraries';
+import { propertyConfig } from '../../test-fixtures/property';
 import {
   allowsScope,
   DEFAULT_SCOPES,
@@ -8,6 +11,7 @@ import {
   ScopeList,
   ScopeName,
   scopeOf,
+  SCOPE_NAMES,
   SCOPES,
 } from './scopes';
 
@@ -45,5 +49,33 @@ describe('the scopes', () => {
     expect(allowsScope([], null)).toBe(true);
     expect(allowsScope(['home:read'], 'home:read')).toBe(true);
     expect(allowsScope([], 'home:read')).toBe(false);
+  });
+
+  it('give every non-empty subset back from its parameter, in any order and spacing', () => {
+    fc.assert(
+      fc.property(
+        scopeNames,
+        fc.shuffledSubarray([...SCOPE_NAMES], { minLength: 1 }),
+        fc.constantFrom(' ', '  ', '\t', '\n '),
+        (names, shuffled, gap) => {
+          expect(parseScopeParam(formatScopeParam(names))).toEqual(names);
+          const spaced = `${gap}${[...shuffled, ...shuffled].join(gap)}${gap}`;
+          expect(parseScopeParam(spaced)).toEqual(SCOPE_NAMES.filter((n) => shuffled.includes(n)));
+        },
+      ),
+      propertyConfig(),
+    );
+  });
+
+  it('are read from any parameter without throwing, as a non-empty known list or nothing', () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.string(), scopeNames.map(formatScopeParam)), (value) => {
+        const parsed = parseScopeParam(value);
+        if (parsed === undefined) return;
+        expect(parsed.length).toBeGreaterThan(0);
+        expect(parsed.every((name) => SCOPE_NAMES.includes(name))).toBe(true);
+      }),
+      propertyConfig(),
+    );
   });
 });

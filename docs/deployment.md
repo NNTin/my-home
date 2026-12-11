@@ -330,6 +330,9 @@ work.
   also compares its first shoot with the last green night's (`visual-diff.sh compare --common`), and reports in
   its summary which views changed, never failing: a changed picture is a change to look at, not an error. The
   shots stay for 30 days as `nightly-shots-<n>`.
+- **`properties`**, which needs no staging: every vitest suite with `PROPERTY_SEED=random`, a new seed and ten times
+  the runs of a pull request. A failed property's seed, path and counterexample go into the summary
+  ([`testing.md`](testing.md)).
 
 `visual-diff` still runs on pull requests until the nightly has been green for a week; then it leaves them.
 
