@@ -162,7 +162,7 @@ jobs:
             exit 0
           fi
           for night in last-night/*/; do
-            { echo '```'; "$SCRIPTS/visual-diff.sh" compare --common "$night" staging-checks/first 2>&1; echo '```'; } | summary
+            { echo '```'; "$SCRIPTS/visual-diff.sh" compare --common --report "$night" staging-checks/first 2>&1; echo '```'; } | summary
           done
       - name: Keep this night's shots for the night after
         if: always() && matrix.check == 'visual-diff'

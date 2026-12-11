@@ -327,7 +327,7 @@ work.
 - **The full catalogue**, every piece page, in two shards.
 - **`visual-diff` of every view in both tiers** (`VISUAL_DIFF_VIEWS=all-tiers`: each view pinned to the fast tier
   is shot in the beautiful tier too), in four shards. Shot against shot fails as on a pull request. Each shard
-  also compares its first shoot with the last green night's (`visual-diff.sh compare --common`), and reports in
+  also compares its first shoot with the last green night's (`visual-diff.sh compare --common --report`), and reports in
   its summary which views changed, never failing: a changed picture is a change to look at, not an error. The
   shots stay for 30 days as `nightly-shots-<n>`.
 - **`properties`**, which needs no staging: every vitest suite with `PROPERTY_SEED=random`, a new seed and ten times

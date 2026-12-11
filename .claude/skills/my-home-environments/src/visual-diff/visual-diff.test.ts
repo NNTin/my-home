@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -224,6 +225,23 @@ describe('visual-diff.sh compare', () => {
       EXIT.ok,
       expect.stringContaining('no view in both'),
     ]);
+  });
+
+  it('--report reports differing views without failing, and still fails when the comparison fails', async () => {
+    const w = world();
+    const [a, b] = [path.join(w.scripts, 'a'), path.join(w.scripts, 'b')];
+    shot(a, ['default']);
+    shot(b, ['default']);
+    const reported = await run(w.deps, ['compare', '--common', '--report', a, b]);
+    expect([reported.code, reported.io.output()]).toEqual([
+      EXIT.ok,
+      expect.stringContaining('reported only: the views that differ do not fail'),
+    ]);
+    const broken = { ...w.deps, spawn: async (command: string) => (command === 'sh' ? 0 : 1) };
+    expect((await run(broken, ['compare', '--report', a, b])).code).toBe(EXIT.error);
+    expect((await run(w.deps, ['compare', a, b])).code).toBe(EXIT.differs);
+    rmSync(path.join(b, 'default.png'));
+    expect((await run(w.deps, ['compare', '--report', a, b])).code).toBe(EXIT.error);
   });
 
   it('needs both manifests and every picture', async () => {
