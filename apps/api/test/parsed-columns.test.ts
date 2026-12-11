@@ -2,9 +2,11 @@ import { HomeId } from '@my-home/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ColumnValueError } from '../src/db/columns';
-import { seedHomes } from '../src/db/seed';
+import { homes } from '../src/db/schema';
+import { readHomeFile, seedHomes } from '../src/db/seed';
+import { syncHomes } from '../src/db/sync';
 import { history, openingOverrides, placements } from '../src/db/userdata-schema';
-import { testSeedFiles } from './fixtures';
+import { mockHomeFile, testSeedFiles } from './fixtures';
 import { clearUserdata, createTestApp } from './helpers';
 
 const home = HomeId.parse('mock-home');
@@ -75,6 +77,20 @@ describe('enum and jsonb columns are parsed when they are read', () => {
     expect(
       await ctx.database.db.select().from(placements).where(eq(placements.id, 'souterrain-bed-9')),
     ).toEqual([]);
+  });
+
+  it('lets a release replace a stored home model this api cannot read', async () => {
+    await ctx.database.db.execute(
+      sql`update ${homes} set model = ${JSON.stringify({ rooms: 'from a newer branch' })}::jsonb where id = 'mock-home'`,
+    );
+    expect(String(await failure(ctx.database.db.select().from(homes)))).toMatch(
+      /public\.homes\.model holds/,
+    );
+    const model = await readHomeFile(mockHomeFile);
+    const report = await syncHomes(ctx.database.db, { models: [model] });
+    expect(report.homes).toMatchObject([{ id: 'mock-home', status: 'replaced' }]);
+    const [stored] = await ctx.database.db.select().from(homes).where(eq(homes.id, home));
+    expect(stored?.model).toEqual(model);
   });
 
   it('reads values it knows as their types', async () => {

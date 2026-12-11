@@ -1,9 +1,9 @@
 import { readdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { HomeModel } from '@my-home/shared';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { homesFolder } from '../paths';
-import { atomically, lockRows, type TxOf } from '../write';
+import { atomically, lockSelected, type TxOf } from '../write';
 import type { Db } from './types';
 import { sameJson } from './history';
 import { writeHomeProjection } from './homes';
@@ -64,7 +64,12 @@ export async function syncHomes(
     const ids = new Set([...byId.keys(), ...managed.map(({ id }) => id)]);
     const statuses = new Map<string, SyncResult['status']>();
     for (const id of ids) {
-      const [stored] = await lockRows(tx, homes, eq(homes.id, id));
+      const [stored] = await lockSelected(
+        tx,
+        homes,
+        { name: homes.name, model: sql<unknown>`${homes.model}` },
+        eq(homes.id, id),
+      );
       const [head] = await tx.select().from(layoutHeads).where(eq(layoutHeads.homeId, id));
       const model = head ? head.model : byId.get(id);
       if (!model) continue;
@@ -92,11 +97,11 @@ export async function syncHomes(
 async function materializeHome(
   tx: TxOf<Db>,
   model: HomeModel,
-  before: HomeModel | undefined,
+  before: unknown,
   name: string | undefined,
 ): Promise<SyncResult['status']> {
-  if (before && name === model.name && sameJson(before, model)) return 'unchanged';
-  return writeHomeProjection(tx, model, Boolean(before));
+  if (name === model.name && sameJson(before, model)) return 'unchanged';
+  return writeHomeProjection(tx, model, name !== undefined);
 }
 
 export function describeSync(report: SyncReport): { info: string[]; warn: string[] } {

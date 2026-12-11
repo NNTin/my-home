@@ -1,5 +1,12 @@
 import { and, eq, type SQL } from 'drizzle-orm';
-import type { AnyPgColumn, PgDatabase, PgQueryResultHKT, PgTable } from 'drizzle-orm/pg-core';
+import type { SelectResultFields } from 'drizzle-orm/query-builders/select.types';
+import type {
+  AnyPgColumn,
+  PgDatabase,
+  PgQueryResultHKT,
+  PgTable,
+  SelectedFields,
+} from 'drizzle-orm/pg-core';
 import { conflict, type HttpProblem } from '../core/errors';
 
 export type AnyDb = PgDatabase<PgQueryResultHKT, Record<string, unknown>>;
@@ -30,6 +37,16 @@ export async function lockRows<T extends PgTable>(
     .where(where)
     .for('update');
   return rows as Row<T>[];
+}
+
+export async function lockSelected<F extends SelectedFields>(
+  tx: AnyDb,
+  table: PgTable,
+  fields: F,
+  where: SQL | undefined,
+): Promise<SelectResultFields<F>[]> {
+  const rows = await tx.select(fields).from(table).where(where).for('update');
+  return rows as SelectResultFields<F>[];
 }
 
 export async function insertIfAbsent<T extends PgTable>(
