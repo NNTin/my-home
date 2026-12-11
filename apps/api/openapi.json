@@ -25142,7 +25142,9 @@
                           "enum": [1]
                         }
                       },
-                      "additionalProperties": {}
+                      "additionalProperties": {
+                        "$ref": "#/components/schemas/schema0"
+                      }
                     }
                   },
                   "required": [

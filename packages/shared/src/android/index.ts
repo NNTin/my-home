@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { canonicalJson, SignedValue } from './canonical';
+
+export { canonicalJson, SignedValue } from './canonical';
 
 export const BRIDGE_PROTOCOL = 1;
 export const MAX_ENVELOPE_BYTES = 160 * 1024;
@@ -193,18 +196,6 @@ export const THERMAL_STATES = [
 export const Thermal = z.strictObject({ status: z.enum(THERMAL_STATES) });
 export type Thermal = z.infer<typeof Thermal>;
 
-const sorted = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(sorted);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.keys(value)
-      .sort()
-      .map((key) => [key, sorted((value as Record<string, unknown>)[key])]),
-  );
-};
-
-export const canonicalJson = (value: unknown): string => JSON.stringify(sorted(value));
-
 export const CONTEXT_LIFETIME_SECONDS = 300;
 const Nonce = z.string().regex(/^[0-9a-f]{32}$/);
 
@@ -214,13 +205,15 @@ export const AndroidContextQuery = z.strictObject({
 });
 export type AndroidContextQuery = z.infer<typeof AndroidContextQuery>;
 
-export const AndroidCapabilities = z.looseObject({
-  signedContext: z.literal(1).optional(),
-  captureIdempotency: z.literal(1).optional(),
-  photoCaptureMetadata: z.literal(1).optional(),
-  photoRollProjection: z.literal(1).optional(),
-  placementCommandIdempotency: z.literal(1).optional(),
-});
+export const AndroidCapabilities = z
+  .object({
+    signedContext: z.literal(1).optional(),
+    captureIdempotency: z.literal(1).optional(),
+    photoCaptureMetadata: z.literal(1).optional(),
+    photoRollProjection: z.literal(1).optional(),
+    placementCommandIdempotency: z.literal(1).optional(),
+  })
+  .catchall(SignedValue);
 
 export const AndroidContext = z.strictObject({
   environment: z.enum(['development', 'staging', 'production']),

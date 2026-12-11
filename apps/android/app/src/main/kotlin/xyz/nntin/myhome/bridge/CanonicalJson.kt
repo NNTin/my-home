@@ -4,6 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object CanonicalJson {
+    private const val LAST_ARRAY_INDEX = 4_294_967_294L
+    private val ARRAY_INDEX = Regex("0|[1-9][0-9]{0,9}")
+
     fun of(value: Any?): String {
         val out = StringBuilder()
         write(out, value)
@@ -42,7 +45,7 @@ object CanonicalJson {
         value: JSONObject,
     ) {
         out.append('{')
-        value.keys().asSequence().sorted().forEachIndexed { index, key ->
+        javaScriptOrder(value.keys().asSequence().toList()).forEachIndexed { index, key ->
             if (index > 0) out.append(',')
             quote(out, key)
             out.append(':')
@@ -51,12 +54,28 @@ object CanonicalJson {
         out.append('}')
     }
 
+    private fun arrayIndex(key: String): Long? =
+        if (ARRAY_INDEX.matches(key)) key.toLong().takeIf { it <= LAST_ARRAY_INDEX } else null
+
+    private fun javaScriptOrder(keys: List<String>): List<String> {
+        val (indices, names) = keys.partition { arrayIndex(it) != null }
+        return indices.sortedBy { arrayIndex(it) } + names.sorted()
+    }
+
     private fun quote(
         out: StringBuilder,
         text: String,
     ) {
         out.append('"')
-        for (character in text) {
+        var index = 0
+        while (index < text.length) {
+            val character = text[index]
+            val paired = character.isHighSurrogate() && index + 1 < text.length && text[index + 1].isLowSurrogate()
+            if (paired) {
+                out.append(character).append(text[index + 1])
+                index += 2
+                continue
+            }
             when (character) {
                 '"' -> out.append("\\\"")
                 '\\' -> out.append("\\\\")
@@ -67,6 +86,7 @@ object CanonicalJson {
                 '\t' -> out.append("\\t")
                 else -> escaped(out, character)
             }
+            index++
         }
         out.append('"')
     }
@@ -75,6 +95,10 @@ object CanonicalJson {
         out: StringBuilder,
         character: Char,
     ) {
-        if (character < ' ') out.append("\\u%04x".format(character.code)) else out.append(character)
+        if (character < ' ' || character.isSurrogate()) {
+            out.append("\\u%04x".format(character.code))
+        } else {
+            out.append(character)
+        }
     }
 }
