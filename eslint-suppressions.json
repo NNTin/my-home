@@ -184,7 +184,7 @@
       "count": 2
     },
     "size/max-lines": {
-      "count": 12
+      "count": 5
     }
   },
   "apps/api/src/db/sync.ts": {

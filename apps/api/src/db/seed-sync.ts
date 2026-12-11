@@ -8,7 +8,6 @@ import {
   HomeSeed,
   normalizeSeed,
   modelUses,
-  roomAt,
   SEED_ACTOR_NAME,
   SEED_SCHEMA_VERSION,
   seedGeometryIssues,
@@ -17,16 +16,22 @@ import {
   type SeedNote,
   type SeedChanges,
   type SeedNoteChanges,
-  type SeedPlacement,
   type SeedSyncReport,
-  type UseState,
 } from '@my-home/shared';
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { atomically, insertIfAbsent, lockRows, writeLocked, type Change } from '../write';
+import { atomically, insertIfAbsent, writeLocked, type Change } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { overrideState } from './opening-overrides';
 import { placementState } from './placements';
+import {
+  lockActiveNotes,
+  lockSeedNote,
+  lockSeedOverrides,
+  lockSeedPlacements,
+  placementValues,
+  seedState,
+} from './seed-rows';
 import {
   imports,
   issuedIds,
@@ -145,18 +150,6 @@ export const seedChangeCount = (c: SeedChanges | NoteChanges): number =>
       seedChangeCount(c.notes)
     : c.created.length + c.updated.length + c.deleted.length;
 
-const seedState = (model: HomeModel, p: SeedPlacement): UseState => ({
-  name: p.name,
-  params: p.params,
-  levelId: p.levelId,
-  roomId: roomAt(model, p.levelId, p.position)?.id ?? null,
-  position: { x: p.position.x, z: p.position.z },
-  rotationY: p.rotationY,
-  mounting: p.mounting ?? 'floor',
-  elevation: p.elevation ?? 0,
-  removed: false,
-});
-
 async function syncPlacements(
   tx: Tx,
   model: HomeModel,
@@ -166,7 +159,12 @@ async function syncPlacements(
 ) {
   const homeId = model.id;
   const now = new Date();
-  const rows = await lockRows(tx, placements, eq(placements.homeId, homeId));
+  const { rows, updated, removed } = await lockSeedPlacements(
+    { tx, homeId, actor, now },
+    new Map(seed.placements.map((p) => [p.id, placementValues(model, p)])),
+  );
+  changes.updated.push(...updated);
+  changes.removed.push(...removed);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const write = (
     id: string,
@@ -204,18 +202,7 @@ async function syncPlacements(
 
   for (const p of seed.placements) {
     const target = seedState(model, p);
-    const values = {
-      typeId: p.typeId,
-      name: p.name,
-      levelId: p.levelId,
-      roomId: target.roomId ?? null,
-      x: p.position.x,
-      z: p.position.z,
-      rotationY: p.rotationY,
-      mounting: target.mounting ?? 'floor',
-      elevation: target.elevation ?? 0,
-      params: p.params,
-    };
+    const values = placementValues(model, p);
     const row = byId.get(p.id);
     if (!row) {
       await write(p.id, undefined, { insert: { homeId, id: p.id, ...values } }, 'create');
@@ -247,10 +234,15 @@ async function syncOverrides(
   actor: HistoryActor,
   changes: SeedChanges['openingOverrides'],
 ) {
-  const rows = await lockRows(tx, openingOverrides, eq(openingOverrides.homeId, homeId));
+  const now = new Date();
+  const { rows, set, cleared } = await lockSeedOverrides(
+    { tx, homeId, actor, now },
+    new Map(seed.openingOverrides.map((o) => [o.useId, { typeId: o.typeId, params: o.params }])),
+  );
+  changes.set.push(...set);
+  changes.cleared.push(...cleared);
   const byId = new Map(rows.map((r) => [r.useId, r]));
   const wanted = new Set(seed.openingOverrides.map((o) => o.useId));
-  const now = new Date();
   const write = (useId: string, typeId: string, params: Record<string, string | number>) => {
     const row = byId.get(useId);
     return writeLocked(tx, {
@@ -307,7 +299,12 @@ async function syncNotes(
       updatedAt: new Date(n.updatedAt),
       deletedAt: null,
     };
-    const [row] = await lockRows(tx, notes, eq(notes.id, n.id));
+    const row = await lockSeedNote(tx, n.id);
+    if (row === 'unreadable') {
+      await tx.update(notes).set(values).where(eq(notes.id, n.id));
+      changes.updated.push(n.id);
+      continue;
+    }
     if (!row) {
       await tx.insert(notes).values({ id: n.id, ...values });
       changes.created.push(n.id);
@@ -325,12 +322,7 @@ async function syncNotes(
     await tx.update(notes).set(values).where(eq(notes.id, n.id));
     changes.updated.push(n.id);
   }
-  const active = await lockRows(
-    tx,
-    notes,
-    and(homeId === null ? isNull(notes.homeId) : eq(notes.homeId, homeId), isNull(notes.deletedAt)),
-  );
-  for (const { id, subjectKind, subjectId } of active) {
+  for (const { id, subjectKind, subjectId } of await lockActiveNotes(tx, homeId)) {
     if (ids.has(id)) continue;
     if (scope && (subjectKind !== 'use' || !scope.has(subjectId))) continue;
     await tx.update(notes).set({ deletedAt: now, updatedBy: actor.actor }).where(eq(notes.id, id));
