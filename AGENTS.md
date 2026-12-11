@@ -38,10 +38,12 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Find a failure's cause in its log before changing anything; read every log you need before a re-run.
 - Fix flaky tests and similar failures when found, even outside the issue or PR scope. Never use a rerun as the fix.
 - A cause at GitHub or Cloudflare (outage, incident, region): name it, wait or re-run, build no workaround, work elsewhere meanwhile.
+- One pull request at a time, each from `main`.
 - Collect your commits and push once: every push to a pull request builds its own preview.
 - Treat a job that finished in seconds as skipped: read its warning.
 - Add a check you need to CI, with an offline test, instead of running it by hand.
 - Read the staging checks with `docs/deployment.md` § Checks on staging: a browser error is root-caused and fixed, never patched or deferred.
+- Fix a red nightly (`nightly.yml`) before new work.
 
 ## Code
 
