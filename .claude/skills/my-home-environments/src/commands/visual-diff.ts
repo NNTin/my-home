@@ -9,7 +9,7 @@ import { parseAnswer } from '../client/api';
 import { heavy, spawnInherit, type SpawnToFile, spawnToFile } from '../client/tool';
 import { ensurePlaywright, type PlaywrightDeps } from '../browser/playwright';
 import { parseEnvironment } from '../environment';
-import { CheckError, type Command, type Io, UsageError } from '../exit';
+import { CheckError, type Command, EXIT, type Io, UsageError } from '../exit';
 import {
   Manifest,
   screenshotErrors,
@@ -23,7 +23,7 @@ import { type Connect, connector } from './context';
 import { SCRIPTS } from './screenshot';
 
 const USAGE = `visual-diff.sh <staging|production> shoot --out DIR [--only VIEW]... [--shard I/N]
-visual-diff.sh compare [--common] DIR_A DIR_B
+visual-diff.sh compare [--common] [--report] DIR_A DIR_B
 
 Pixel-exact visual regression of the 3D view, read-only. \`shoot\` takes canvas-only screenshots
 (screenshot.sh --canvas) of a fixed set of views and writes DIR/<view>.png plus DIR/manifest.json (deployed
@@ -40,7 +40,8 @@ for the settled frame.
 The deployed commit is read before and after: a deploy in between fails the shoot (exit 1), shoot again.
 \`compare\` reports per view whether the PNGs are identical (sha256) or how many pixels differ, and writes
 DIR_B/diff-<view>.png for those (differing pixels red over a faded copy of A). With --common it compares the
-views both shot and names the others (the nightly compares a night with the last green one this way). The diff runs in headless
+views both shot and names the others (the nightly compares a night with the last green one this way). With --report
+differing views are reported, not failed: exit 0 unless the comparison itself fails. The diff runs in headless
 Chromium, so no npm package is needed. Exit 0 all identical, 5 some differ, 1 on an error, 2 on usage errors.`;
 
 export interface VisualDiffDeps extends PlaywrightDeps {
@@ -162,7 +163,7 @@ async function readManifest(dir: string): Promise<Manifest> {
 }
 
 async function compare(deps: VisualDiffDeps, given: readonly string[], io: Io) {
-  const options = parseOptions(given, { common: 'flag' });
+  const options = parseOptions(given, { common: 'flag', report: 'flag' });
   const dirs = options.positionals;
   const [a, b] = dirs;
   if (dirs.length !== 2 || !a || !b) throw new UsageError('compare takes two directories');
@@ -199,7 +200,10 @@ async function compare(deps: VisualDiffDeps, given: readonly string[], io: Io) {
     ['node', path.join(deps.scripts, 'visual-diff.mjs'), JSON.stringify(pairs)],
     env,
   );
-  return { code: await deps.spawn(program, args, env) };
+  const code = await deps.spawn(program, args, env);
+  if (code !== EXIT.differs || !has(options, 'report')) return { code };
+  io.out('reported only: the views that differ do not fail this comparison\n');
+  return 'ok' as const;
 }
 
 export function visualDiff(deps: () => VisualDiffDeps = processVisualDiffDeps): Command {
