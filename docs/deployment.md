@@ -469,18 +469,14 @@ minutes. While pinned, merges to `main` do not deploy. To resume, restore the tw
 [lair's runbook](https://github.com/NNTin/lair.nntin.xyz/blob/develop/docs/my-home/deployment.md) for the exact
 commands.
 
-Rollbacks never undo migrations. Keep production migrations **forward-only and backward-compatible** with the
-previous api version: add columns and tables, backfill, and drop only in a later release, once no running version
-reads them.
+Rollbacks never undo migrations. Production migrations are **forward-only**. A migration may break the previous
+api version, but it never loses stored user data: it migrates the data instead of dropping it.
 
-The same holds for the values a release writes. The release job runs before the new pods, and the api of the
-version before validates its responses: a row with a value it does not know makes it fail. Two tests hold this
-(`apps/api/test/previous-version.test.ts`, `packages/shared/src/model/previous-version.test.ts`):
-`packages/shared/test-fixtures/previous-version.json` lists, for each enum that a row stores and a response
-returns, the values the version before reads; a release of this version, run on a database with a changed and a
-removed placement, must write nothing outside the list, and no listed value may leave its enum. A new value
-takes two pull requests: the first adds it to the enum, the second writes it and adds it to the list, once the
-first is deployed.
+A release reads everything the release before stored. `packages/shared/test-fixtures/previous-version.json` lists,
+for each enum that a row stores, the values the releases so far have written, and
+`packages/shared/src/model/previous-version.test.ts` fails when one of them leaves its enum: a value that rows
+hold is migrated to a new one by a migration, never dropped from the enum alone. A release may write a value
+the release before cannot read.
 
 A rollback deploys the older commit's `data/homes` too: its release job syncs those files. A rollback to a release
 from **before the release job** (when production ran only `dist/migrate.js`) keeps the newer home

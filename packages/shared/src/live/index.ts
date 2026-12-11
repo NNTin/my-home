@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HomeId } from '../model/home-model';
+import { HomeId, Id } from '../model/home-model';
 
 export const LIVE_CATEGORIES = ['person', 'robot', 'pet'] as const;
 export const LIVE_SOURCES = [
@@ -43,7 +43,7 @@ const metres = z.number().finite().min(-10_000).max(10_000);
 export const LivePose = z.strictObject({
   position: z.strictObject({ x: metres, y: metres, z: metres }),
   yaw: z.number().finite().optional(),
-  levelId: z.string().min(1).max(100).optional(),
+  levelId: Id.optional(),
 });
 export type LivePose = z.infer<typeof LivePose>;
 
@@ -102,22 +102,41 @@ export const LiveLease = z.strictObject({
 });
 export type LiveLease = z.infer<typeof LiveLease>;
 
-export const LivePublish = z.strictObject({
-  seq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-  poses: z
-    .array(
-      z.strictObject({ entityId: LiveEntityId, pose: LivePose, quality: LiveQuality.optional() }),
-    )
-    .max(LIVE_LIMITS.entitiesPerLease),
-  hide: z.array(LiveEntityId).max(LIVE_LIMITS.entitiesPerLease).optional(),
-});
+const twice = (ids: readonly string[]) => ids.find((id, i) => ids.indexOf(id) !== i);
+
+export const LivePublish = z
+  .strictObject({
+    seq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    poses: z
+      .array(
+        z.strictObject({ entityId: LiveEntityId, pose: LivePose, quality: LiveQuality.optional() }),
+      )
+      .max(LIVE_LIMITS.entitiesPerLease),
+    hide: z.array(LiveEntityId).max(LIVE_LIMITS.entitiesPerLease).optional(),
+  })
+  .superRefine(({ poses, hide = [] }, ctx) => {
+    const posed = poses.map(({ entityId }) => entityId);
+    const again = twice(posed) ?? twice(hide);
+    if (again !== undefined)
+      ctx.addIssue({ code: 'custom', message: `Entity "${again}" is named twice` });
+    const both = hide.find((entityId) => posed.includes(entityId));
+    if (both !== undefined)
+      ctx.addIssue({ code: 'custom', message: `Entity "${both}" is both posed and hidden` });
+  });
 export type LivePublish = z.infer<typeof LivePublish>;
 
-export const LivePublished = z.strictObject({
-  accepted: z.boolean(),
-  seq: z.number().int().min(-1),
-  expired: z.literal(true).optional(),
-});
+const LiveWriteSeq = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+
+export const LivePublished = z.discriminatedUnion('outcome', [
+  z.strictObject({ outcome: z.literal('accepted'), accepted: z.literal(true), seq: LiveWriteSeq }),
+  z.strictObject({ outcome: z.literal('stale'), accepted: z.literal(false), seq: LiveWriteSeq }),
+  z.strictObject({
+    outcome: z.literal('expired'),
+    accepted: z.literal(false),
+    seq: z.literal(-1),
+    expired: z.literal(true),
+  }),
+]);
 export type LivePublished = z.infer<typeof LivePublished>;
 
 export const LiveLeaseParams = z.object({ id: HomeId, leaseId: LiveLeaseId });

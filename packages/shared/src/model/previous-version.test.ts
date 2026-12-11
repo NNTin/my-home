@@ -9,8 +9,8 @@ const previous = JSON.parse(
 
 const stored = { Actor, ActorSource, UseKind, HistoryAction, SubjectKind, PlacementMounting };
 
-describe('the values the previous api reads (test-fixtures/previous-version.json)', () => {
-  it('lists every enum that a row stores and a response returns', () => {
+describe('this release reads every value the releases before stored (test-fixtures/previous-version.json)', () => {
+  it('lists every enum that a row stores', () => {
     expect(Object.keys(previous).sort()).toEqual(Object.keys(stored).sort());
   });
 

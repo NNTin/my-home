@@ -21,7 +21,8 @@ message, a client what it reads.
   `LIVE_CATEGORIES` or `LIVE_SOURCES`.
 - **Pose:** `position` `{ x, y, z }` in metres in the home's coordinates (Y up), at the floor-contact point: the
   feet of a person, the centre of a vacuum or a cat on the ground ([home-model.md](home-model.md#conventions)).
-  `yaw` in radians, zero facing `-z`, and `levelId` are optional: a cat track may have neither.
+  `yaw` in radians, zero facing `-z`, and `levelId` (an id of the home model) are optional: a cat track may have
+  neither.
 - **Quality** (optional, for physical sources): `{ state: 'tracking' | 'limited', confidence?: 0..1 }`. A walk
   pose has none.
 
@@ -39,14 +40,14 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 | `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                                          |
 | `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities }`, for polling                                                                                                                          |
 | `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source, pose?, quality? }] }` (1 to 8; an entity with a pose is shown at once) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }` |
-| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ accepted, seq }`; an empty `poses` is a keepalive                      |
+| `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ outcome, accepted, seq }`; an empty `poses` is a keepalive             |
 | `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
 | `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                             |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
   **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
 - An expired lease is a normal event, not an error: a write to a lease the home does not have (expired,
-  released, or another home's) answers `200 { accepted: false, seq: -1, expired: true }`, and the publisher
+  released, or another home's) answers `200 { outcome: 'expired', accepted: false, seq: -1, expired: true }`, and the publisher
   takes a new lease at once, with its pose in it, so that viewers see it again after one request. A publisher
   whose last accepted write is older than `expiryMs` knows its lease has expired and takes the new one without
   writing to the old one first; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
@@ -58,8 +59,11 @@ home that exists. Outside production (development, tests) the sign-in is not nee
   Keepalives hold the lease as for any entity, and a lease that is not renewed for 5 s expires with it. A physical source that loses its position hides its entity and keeps the lease alive
   with keepalives; if the publisher itself dies, the expiry removes everything as before.
 - **Sequence numbers** are the publisher's, one counter per lease. A write whose `seq` is not greater than the
-  last accepted one is discarded with `{ accepted: false, seq: <the last accepted> }` and does not renew the
-  lease. Client clocks are never read: `updatedAt` and every timeout are the api's.
+  last accepted one is discarded with `{ outcome: 'stale', accepted: false, seq: <the last accepted> }` and does
+  not renew the lease. Client clocks are never read: `updatedAt` and every timeout are the api's.
+- **The answer** of a write is told by `outcome`: `accepted` (with its `seq`), `stale` or `expired`. `accepted`
+  and `expired` repeat it for publishers that read them; new code reads `outcome`, and the two fields go later.
+- A write names each entity once: twice in `poses`, twice in `hide`, or in both is refused (`400`).
 
 ### The stream
 

@@ -1,4 +1,4 @@
-import { HomeId } from '@my-home/shared';
+import { ApiError, HomeId } from '@my-home/shared';
 import {
   LIVE_LEASE_HEADER,
   LiveLease,
@@ -102,7 +102,7 @@ describe('the live feed over HTTP', () => {
     const first = await viewer.next();
     expect(first).toMatchObject({ type: 'snapshot', entities: [{ pose: pose(1) }] });
     clock.advance(1000);
-    expect((await publish(1, 2)).json()).toEqual({ accepted: true, seq: 1 });
+    expect((await publish(1, 2)).json()).toEqual({ outcome: 'accepted', accepted: true, seq: 1 });
     expect(await viewer.next()).toMatchObject({ type: 'pose', entity: { pose: pose(2) } });
     expect((await request('DELETE', url, undefined, headers)).statusCode).toBe(204);
     expect(await viewer.next()).toEqual({
@@ -139,9 +139,18 @@ describe('the live feed over HTTP', () => {
       (await publish(0, 1, { ...alice, [LIVE_LEASE_HEADER]: 'x'.repeat(32) })).statusCode,
     ).toBe(403);
     expect((await publish(0, 1, alice)).statusCode).toBe(400);
+    const [entityId] = made.entityIds;
+    const twice = await request(
+      'PUT',
+      url,
+      { seq: 0, poses: [{ entityId, pose: pose(1) }], hide: [entityId] },
+      headers,
+    );
+    expect(twice.statusCode).toBe(400);
+    expect(ApiError.parse(twice.json()).message).toContain('both posed and hidden');
     const elsewhere = url.replace(homeA, homeB);
     const notHere = await request('PUT', elsewhere, { seq: 0, poses: [] }, headers);
-    expect(notHere.json()).toEqual({ accepted: false, seq: -1, expired: true });
+    expect(notHere.json()).toEqual({ outcome: 'expired', accepted: false, seq: -1, expired: true });
     expect((await request('DELETE', elsewhere, undefined, headers)).statusCode).toBe(204);
     const foreign = await lease(homeA, bob);
     const entity = `${url}/entities/${foreign.made.entityIds[0]}`;

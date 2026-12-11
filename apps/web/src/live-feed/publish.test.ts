@@ -85,7 +85,7 @@ describe('a publisher that loses and finds its pose', () => {
       publish: vi.fn(async (_home: string, _lease: unknown, body: LivePublish) => {
         writes.push(body);
         if (!accepts()) throw new Error('the network is away');
-        return { accepted: true, seq: body.seq };
+        return { outcome: 'accepted' as const, accepted: true as const, seq: body.seq };
       }),
       release: vi.fn(async () => undefined),
     };

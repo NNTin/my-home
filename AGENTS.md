@@ -50,6 +50,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Keep changes scoped; put the reason for a change in the pull request.
 - Validate API requests and responses with the `@my-home/shared` schemas on both sides.
 - Keep what only a lazy page reads out of `@my-home/shared`'s index.
+- Keep no backwards compatibility or legacy behaviour (old clients, old data shapes, old routes): a change may break what ran before a deploy.
 
 ## House and data
 
@@ -60,7 +61,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Change the house or the seed only by a pull request to `data/homes`.
 - Never commit a texture made from a photo: an approved generated texture lives in the image store and is loaded
   at runtime.
-- Keep every migration compatible with the previous api.
+- A migration may break the previous api, but never loses stored user data: migrate the data, don't drop it.
 
 ## Photos and privacy
 

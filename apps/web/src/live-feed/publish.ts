@@ -135,7 +135,7 @@ export function startSharing(
     const result = await attempt(() => api.publish(homeId, held, { seq: ++seq, ...next.body }));
     busy = false;
     if (scope.ended) return;
-    if (!result.failure && result.saved.expired) {
+    if (!result.failure && result.saved.outcome === 'expired') {
       lease = undefined;
       return void take();
     }

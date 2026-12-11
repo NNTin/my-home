@@ -1,3 +1,4 @@
+import type { HomeId } from '@my-home/shared';
 import {
   LIVE_LIFECYCLE,
   LIVE_LIMITS,
@@ -13,7 +14,7 @@ import {
   type LiveSource,
 } from '@my-home/shared/live';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { gone, refused } from '../core/errors';
+import { refused } from '../core/errors';
 
 export interface LiveClock {
   now(): number;
@@ -78,9 +79,9 @@ const publicEntity = (entity: Entity): LiveEntity | undefined =>
   };
 
 export function liveFeed(clock: LiveClock = systemClock) {
-  const homes = new Map<string, HomeLive>();
+  const homes = new Map<HomeId, HomeLive>();
 
-  const homeOf = (homeId: string) => {
+  const homeOf = (homeId: HomeId) => {
     let home = homes.get(homeId);
     if (!home) {
       home = { entities: new Map(), leases: new Map(), viewers: new Set() };
@@ -89,7 +90,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
     return home;
   };
 
-  const tidy = (homeId: string, home: HomeLive) => {
+  const tidy = (homeId: HomeId, home: HomeLive) => {
     if (!home.leases.size && !home.viewers.size) homes.delete(homeId);
   };
 
@@ -129,24 +130,24 @@ export function liveFeed(clock: LiveClock = systemClock) {
     tell(home, { type: 'gone', entityId, reason: 'removed' });
   };
 
-  const release = (homeId: string, home: HomeLive, lease: Lease, reason: 'removed' | 'expired') => {
+  const release = (homeId: HomeId, home: HomeLive, lease: Lease, reason: 'removed' | 'expired') => {
     lease.expire();
     for (const entityId of [...lease.entityIds]) drop(home, entityId, reason);
     home.leases.delete(lease.leaseId);
     tidy(homeId, home);
   };
 
-  const renew = (homeId: string, home: HomeLive, lease: Lease) => {
+  const renew = (homeId: HomeId, home: HomeLive, lease: Lease) => {
     lease.expire();
     lease.expire = clock.after(LIVE_LIFECYCLE.expiryMs, () =>
       release(homeId, home, lease, 'expired'),
     );
   };
 
-  const held = (homeId: string, leaseId: string, caller: LiveCaller) => {
+  const held = (homeId: HomeId, leaseId: string, caller: LiveCaller) => {
     const home = homes.get(homeId);
     const lease = home?.leases.get(leaseId);
-    if (!home || !lease) throw gone(`Live lease "${leaseId}" not found`);
+    if (!home || !lease) return undefined;
     const given = hash(caller.secret);
     if (caller.owner !== lease.owner || !timingSafeEqual(given, lease.secretHash))
       throw refused('forbidden', 'This lease belongs to another publisher');
@@ -162,20 +163,31 @@ export function liveFeed(clock: LiveClock = systemClock) {
     lease.tokens -= 1;
   };
 
-  const snapshot = (homeId: string): LiveEntity[] => {
+  const snapshot = (homeId: HomeId): LiveEntity[] => {
     const entities = homes.get(homeId)?.entities.values() ?? [];
     return [...entities].flatMap((entity) => publicEntity(entity) ?? []);
   };
 
+  const size = () => {
+    const all = [...homes.values()];
+    const count = (of: (home: HomeLive) => number) => all.reduce((n, home) => n + of(home), 0);
+    return {
+      homes: homes.size,
+      leases: count((home) => home.leases.size),
+      entities: count((home) => home.entities.size),
+      viewers: count((home) => home.viewers.size),
+    };
+  };
+
   return {
     snapshot,
+    size,
 
-    lease(homeId: string, owner: string, request: LiveLeaseRequest): LiveLease {
-      const home = homeOf(homeId);
-      if (home.entities.size + request.entities.length > LIVE_LIMITS.entitiesPerHome) {
-        tidy(homeId, home);
+    lease(homeId: HomeId, owner: string, request: LiveLeaseRequest): LiveLease {
+      const already = homes.get(homeId)?.entities.size ?? 0;
+      if (already + request.entities.length > LIVE_LIMITS.entitiesPerHome)
         throw refused('too-many', `At most ${LIVE_LIMITS.entitiesPerHome} live entities a home`);
-      }
+      const home = homeOf(homeId);
       const secret = token(24);
       const lease: Lease = {
         leaseId: token(12),
@@ -217,19 +229,19 @@ export function liveFeed(clock: LiveClock = systemClock) {
     },
 
     publish(
-      homeId: string,
+      homeId: HomeId,
       leaseId: string,
       caller: LiveCaller,
       input: LivePublish,
     ): LivePublished {
-      if (!homes.get(homeId)?.leases.has(leaseId))
-        return { accepted: false, seq: -1, expired: true };
-      const { home, lease } = held(homeId, leaseId, caller);
+      const found = held(homeId, leaseId, caller);
+      if (!found) return { outcome: 'expired', accepted: false, seq: -1, expired: true };
+      const { home, lease } = found;
       take(lease);
       const named = [...input.poses.map(({ entityId }) => entityId), ...(input.hide ?? [])];
       const foreign = named.find((entityId) => !lease.entityIds.has(entityId));
       if (foreign) throw refused('forbidden', `Entity "${foreign}" is not this lease's`);
-      if (input.seq <= lease.seq) return { accepted: false, seq: lease.seq };
+      if (input.seq <= lease.seq) return { outcome: 'stale', accepted: false, seq: lease.seq };
       lease.seq = input.seq;
       renew(homeId, home, lease);
       const updatedAt = new Date(clock.now()).toISOString();
@@ -240,12 +252,13 @@ export function liveFeed(clock: LiveClock = systemClock) {
         show(home, entity);
       }
       for (const entityId of input.hide ?? []) conceal(home, entityId);
-      return { accepted: true, seq: lease.seq };
+      return { outcome: 'accepted', accepted: true, seq: lease.seq };
     },
 
-    remove(homeId: string, leaseId: string, caller: LiveCaller, entityId?: string) {
-      if (!homes.get(homeId)?.leases.has(leaseId)) return;
-      const { home, lease } = held(homeId, leaseId, caller);
+    remove(homeId: HomeId, leaseId: string, caller: LiveCaller, entityId?: string) {
+      const found = held(homeId, leaseId, caller);
+      if (!found) return;
+      const { home, lease } = found;
       if (entityId === undefined) return release(homeId, home, lease, 'removed');
       if (!lease.entityIds.has(entityId))
         throw refused('forbidden', `Entity "${entityId}" is not this lease's`);
@@ -253,7 +266,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
       if (!lease.entityIds.size) release(homeId, home, lease, 'removed');
     },
 
-    watch(homeId: string, viewer: LiveViewer) {
+    watch(homeId: HomeId, viewer: LiveViewer) {
       const home = homeOf(homeId);
       home.viewers.add(viewer);
       viewer({ type: 'snapshot', entities: snapshot(homeId) });
