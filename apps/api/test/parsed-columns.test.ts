@@ -1,4 +1,4 @@
-import { HomeId } from '@my-home/shared';
+import { HomeId, ListPhotosResponse } from '@my-home/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ColumnValueError } from '../src/db/columns';
@@ -7,7 +7,7 @@ import { readHomeFile, seedHomes } from '../src/db/seed';
 import { syncHomes } from '../src/db/sync';
 import { history, openingOverrides, placements } from '../src/db/userdata-schema';
 import { mockHomeFile, testSeedFiles } from './fixtures';
-import { clearUserdata, createTestApp } from './helpers';
+import { clearMedia, clearUserdata, createTestApp, testImage, uploadPayload } from './helpers';
 
 const home = HomeId.parse('mock-home');
 
@@ -91,6 +91,33 @@ describe('enum and jsonb columns are parsed when they are read', () => {
     expect(report.homes).toMatchObject([{ id: 'mock-home', status: 'replaced' }]);
     const [stored] = await ctx.database.db.select().from(homes).where(eq(homes.id, home));
     expect(stored?.model).toEqual(model);
+  });
+
+  it('still lists photos linked to a use, and counts uses, when a home model is unreadable', async () => {
+    await clearMedia(ctx);
+    const upload = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/homes/mock-home/photos',
+      ...(await uploadPayload(
+        {
+          levelId: 'souterrain',
+          pose: { position: { x: -3, y: -1, z: 2.5 }, yaw: 0.5, pitch: -0.1, fovH: 1.2 },
+          subjects: [{ kind: 'use', id: 'souterrain-bedroom-window' }],
+        },
+        await testImage(),
+      )),
+    });
+    expect(upload.statusCode, upload.body).toBe(201);
+    await ctx.database.db.execute(
+      sql`update ${homes} set model = ${JSON.stringify({ rooms: 'from a newer branch' })}::jsonb where id = 'mock-home'`,
+    );
+    const listed = await ctx.app.inject({ method: 'GET', url: '/api/homes/mock-home/photos' });
+    expect(listed.statusCode, listed.body).toBe(200);
+    expect(ListPhotosResponse.parse(listed.json()).items[0]?.subjects).toMatchObject([
+      { kind: 'use', id: 'souterrain-bedroom-window', status: 'missing' },
+    ]);
+    const usage = await ctx.app.inject({ method: 'GET', url: '/api/catalog/usage' });
+    expect(usage.statusCode, usage.body).toBe(200);
   });
 
   it('reads values it knows as their types', async () => {
