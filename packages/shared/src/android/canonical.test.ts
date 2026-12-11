@@ -126,6 +126,8 @@ describe('the canonical JSON of a signed context', () => {
     expect(extra({ later: 1.5 })).toBe(false);
     expect(extra({ later: 2 ** 53 + 2 })).toBe(false);
     expect(extra({ nested: { deep: [0.1] } })).toBe(false);
+    for (const unsigned of ['{"__proto__":1.5}', '{"nested":{"__proto__":null}}'])
+      expect(extra(JSON.parse(unsigned) as Record<string, unknown>)).toBe(false);
   });
 
   it('is the corpus Kotlin reads, written from this seed: WRITE_CORPUS=1 writes it again', () => {

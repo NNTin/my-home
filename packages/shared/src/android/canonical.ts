@@ -12,6 +12,15 @@ const sorted = (value: unknown): unknown => {
 
 export const canonicalJson = (value: unknown): string => JSON.stringify(sorted(value));
 
+const hasProtoKey = (value: unknown): boolean =>
+  value !== null &&
+  typeof value === 'object' &&
+  (Object.hasOwn(value, '__proto__') || Object.values(value).some(hasProtoKey));
+
+export const WithoutProtoKey = z.custom<Record<string, unknown>>((value) => !hasProtoKey(value), {
+  message: 'a key "__proto__" is never signed',
+});
+
 export type SignedValue =
   number | string | boolean | null | SignedValue[] | { [key: string]: SignedValue };
 
@@ -24,4 +33,17 @@ export const SignedValue: z.ZodType<SignedValue> = z.lazy(() =>
     z.array(SignedValue),
     z.record(z.string(), SignedValue),
   ]),
+);
+
+export const AndroidCapabilities = z.intersection(
+  WithoutProtoKey,
+  z
+    .object({
+      signedContext: z.literal(1).optional(),
+      captureIdempotency: z.literal(1).optional(),
+      photoCaptureMetadata: z.literal(1).optional(),
+      photoRollProjection: z.literal(1).optional(),
+      placementCommandIdempotency: z.literal(1).optional(),
+    })
+    .catchall(SignedValue),
 );

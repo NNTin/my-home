@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { canonicalJson, SignedValue } from './canonical';
+import { AndroidCapabilities, canonicalJson } from './canonical';
 
-export { canonicalJson, SignedValue } from './canonical';
+export { AndroidCapabilities, canonicalJson, SignedValue } from './canonical';
 
 export const BRIDGE_PROTOCOL = 1;
 export const MAX_ENVELOPE_BYTES = 160 * 1024;
@@ -204,16 +204,6 @@ export const AndroidContextQuery = z.strictObject({
   homeId: z.string().min(1).max(100).optional(),
 });
 export type AndroidContextQuery = z.infer<typeof AndroidContextQuery>;
-
-export const AndroidCapabilities = z
-  .object({
-    signedContext: z.literal(1).optional(),
-    captureIdempotency: z.literal(1).optional(),
-    photoCaptureMetadata: z.literal(1).optional(),
-    photoRollProjection: z.literal(1).optional(),
-    placementCommandIdempotency: z.literal(1).optional(),
-  })
-  .catchall(SignedValue);
 
 export const AndroidContext = z.strictObject({
   environment: z.enum(['development', 'staging', 'production']),

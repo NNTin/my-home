@@ -25119,32 +25119,37 @@
                       "maximum": 9007199254740991
                     },
                     "capabilities": {
-                      "type": "object",
-                      "properties": {
-                        "signedContext": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "captureIdempotency": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "photoCaptureMetadata": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "photoRollProjection": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "placementCommandIdempotency": {
-                          "type": "number",
-                          "enum": [1]
+                      "allOf": [
+                        {},
+                        {
+                          "type": "object",
+                          "properties": {
+                            "signedContext": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "captureIdempotency": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "photoCaptureMetadata": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "photoRollProjection": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "placementCommandIdempotency": {
+                              "type": "number",
+                              "enum": [1]
+                            }
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/schema0"
+                          }
                         }
-                      },
-                      "additionalProperties": {
-                        "$ref": "#/components/schemas/schema0"
-                      }
+                      ]
                     }
                   },
                   "required": [
