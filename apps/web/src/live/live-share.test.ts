@@ -24,9 +24,15 @@ function fakeApi() {
     }),
     publish: vi.fn(async (_home: string, _lease: unknown, body: LivePublish) => {
       if (failing.publish) throw failing.publish;
-      if (failing.expired) return { accepted: false, seq: -1, expired: true as const };
+      if (failing.expired)
+        return {
+          outcome: 'expired' as const,
+          accepted: false as const,
+          seq: -1 as const,
+          expired: true as const,
+        };
       writes.push(body);
-      return { accepted: true, seq: body.seq };
+      return { outcome: 'accepted' as const, accepted: true as const, seq: body.seq };
     }),
     release: vi.fn(async (_home: string, lease: { leaseId: string }) => {
       released.push(lease.leaseId);
