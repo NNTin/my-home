@@ -403,7 +403,7 @@
   },
   "apps/api/test/versioned-write.test.ts": {
     "escapes/no-non-null": {
-      "count": 15
+      "count": 14
     }
   },
   "apps/web/camera-surface-plugin.test.ts": {

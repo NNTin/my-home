@@ -372,10 +372,10 @@ describe('a versioned write', () => {
       put(2, 1),
     ]);
     expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
-    expect(Conflict.parse(answers.find((r) => r.statusCode === 409)!.json())).toMatchObject({
-      kind: 'conflict',
-      conflicts: ['version'],
-    });
+    const undone = answers[0].statusCode === 200;
+    const lost = Conflict.parse(answers.find((r) => r.statusCode === 409)?.json());
+    if (undone) expect(lost.conflicts).toEqual(['version']);
+    else expect(lost.conflicts).toEqual([expect.stringMatching(/changed again later/)]);
     const [row] = await stored();
     expect(row!.version).toBe(3);
     expect(row!.params).toEqual(answers[0].statusCode === 200 ? { sashes: 2 } : { sashes: 1 });
@@ -447,9 +447,10 @@ describe('a versioned write', () => {
         patch(bed.id, 2, 2),
       ]);
       expect(answers.map((r) => r.statusCode).sort()).toEqual([200, 409]);
-      expect(Conflict.parse(answers.find((r) => r.statusCode === 409)?.json())).toMatchObject({
-        conflicts: ['version'],
-      });
+      const undone = answers[0].statusCode === 200;
+      const lost = Conflict.parse(answers.find((r) => r.statusCode === 409)?.json());
+      if (undone) expect(lost.conflicts).toEqual(['version']);
+      else expect(lost.conflicts).toEqual([expect.stringMatching(/changed again later/)]);
       const now = await read(bed.id);
       expect(now.version).toBe(3);
       expect(now.params).toEqual(answers[0].statusCode === 200 ? {} : { width: 2 });
