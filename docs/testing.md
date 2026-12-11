@@ -27,6 +27,10 @@ it('gives every route back from its path', () => {
 - The first examples are the route round trip
   ([`apps/web/src/routing/routes.property.test.ts`](../apps/web/src/routing/routes.property.test.ts)) and the OAuth
   scope parameter ([`packages/shared/src/access/scopes.test.ts`](../packages/shared/src/access/scopes.test.ts)).
+- A model-based test runs `fc.commands` on fake timers and lets `fc.scheduler` decide when each fake api call answers:
+  [`apps/web/src/save/drafts.property.test.ts`](../apps/web/src/save/drafts.property.test.ts) and
+  [`apps/web/src/placements/sync.property.test.ts`](../apps/web/src/placements/sync.property.test.ts). Finish with
+  the network healed and every timer run, then check the end state.
 
 ## Seeds and runs
 

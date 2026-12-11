@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError } from '../api';
 import { sessionAnswered } from '../api/session';
+import { nth } from '../test/nth';
 import { attempt, SaveFailed, savedOrThrow } from './attempt';
-import { draftQueue, type SaveState } from './drafts';
+import { DEFAULT_RETRY_MS, draftQueue, type SaveState } from './drafts';
 
 const failed = (status: number, body?: unknown) =>
   new ApiRequestError(`failed: ${status}`, status, body);
@@ -13,14 +14,17 @@ interface Sent<D> {
   fail(err: unknown): void;
 }
 
-function setup<D>(answers: (draft: D) => Promise<D> | undefined = () => undefined) {
+function setup<D>(
+  answers: (draft: D) => Promise<D> | undefined = () => undefined,
+  retryMs = DEFAULT_RETRY_MS,
+) {
   const sent: Sent<D>[] = [];
   const saved: [D, boolean][] = [];
   const refused: D[] = [];
   const changed: D[] = [];
   const states: SaveState[] = [];
   const queue = draftQueue<D, D>({
-    retryMs: 5000,
+    retryMs,
     save: (draft) =>
       answers(draft) ??
       new Promise<D>((resolve, reject) => {
@@ -47,6 +51,63 @@ describe('the draft queue', () => {
     expect(saved).toEqual([['a', true]]);
     expect(states.map((s) => s.status)).toEqual(['pending', 'saving', 'saved']);
     expect(queue.idle).toBe(true);
+  });
+
+  it('leaves nothing running after a save: no timer, no later send', async () => {
+    const { queue, sent } = setup<string>();
+    queue.edit('a');
+    nth(sent, 0).answer();
+    await queue.flush();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(queue.state).toStrictEqual({ status: 'saved' });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(1);
+    expect(queue.idle).toBe(true);
+  });
+
+  it('tells each state once, stays offline through retries, and tells a new offline error', async () => {
+    const { queue, sent, states } = setup<string>(() => undefined, 300);
+    queue.edit('a');
+    queue.edit('b');
+    nth(sent, 0).fail(failed(503));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent.map((s) => s.draft)).toEqual(['a']);
+    await vi.advanceTimersByTimeAsync(299);
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sent.map((s) => s.draft)).toEqual(['a', 'b']);
+    nth(sent, 1).fail(failed(502));
+    await vi.advanceTimersByTimeAsync(300);
+    nth(sent, 2).answer();
+    await queue.flush();
+    expect(states).toStrictEqual([
+      { status: 'pending' },
+      { status: 'saving' },
+      { status: 'offline', error: 'failed: 503' },
+      { status: 'offline', error: 'failed: 502' },
+      { status: 'saved' },
+    ]);
+  });
+
+  it('works without any optional callback', async () => {
+    let answer = 0;
+    const replies = [
+      () => Promise.reject(failed(400)),
+      () => Promise.reject(failed(409)),
+      () => Promise.resolve('ok'),
+    ];
+    const queue = draftQueue<string, string>({ save: () => nth(replies, answer++)() });
+    queue.edit('refused');
+    await queue.flush();
+    expect(queue.state).toEqual({ status: 'rejected', error: 'failed: 400' });
+    queue.edit('conflicted');
+    await queue.flush();
+    expect(queue.state).toEqual({ status: 'conflict' });
+    expect(vi.getTimerCount()).toBe(0);
+    queue.edit('saved');
+    await queue.flush();
+    expect(queue.state).toEqual({ status: 'saved' });
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('ends N rapid toggles in the last state, with one request in flight at a time', async () => {
@@ -110,6 +171,7 @@ describe('the draft queue', () => {
     await vi.advanceTimersByTimeAsync(0);
     queue.edit('b');
     expect(sent.map((s) => s.draft)).toEqual(['a', 'b']);
+    expect(queue.state.status).toBe('offline');
     await vi.advanceTimersByTimeAsync(10_000);
     expect(sent).toHaveLength(2);
   });

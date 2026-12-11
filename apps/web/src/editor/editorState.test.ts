@@ -112,6 +112,11 @@ describe('editorReducer', () => {
     expect(gone.items).toEqual([a]);
     expect(gone.selectedId).toBeUndefined();
 
+    const back = run([{ type: 'synced', from: 'souterrain-bed-1', item: stable }], gone);
+    expect(back.items).toEqual([a, stable]);
+    expect(back.history).toEqual(gone.history);
+    expect(run([{ type: 'synced', from: 'other', item: undefined }], gone).items).toEqual([a]);
+
     const refreshed = run(
       [
         { type: 'select', id: 'a' },

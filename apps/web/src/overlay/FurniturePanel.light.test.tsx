@@ -28,7 +28,7 @@ function panel(editing: boolean, onLightColour = vi.fn()) {
       editing={editing}
       loading={false}
       error={undefined}
-      sync={{ status: 'saved', restored: false }}
+      sync={{ status: 'saved', restored: false, dismissKept: () => {} }}
       levelName="Souterrain"
       selected={selected(lightOf(resolved('furniture.hutch', { lightColor: '#06f6ad' })).light)}
       piece={undefined}

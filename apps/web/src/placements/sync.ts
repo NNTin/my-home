@@ -20,7 +20,8 @@ import {
 export { changedFields, pendingOps, toEditorItem, type PendingOp } from './placementEdits';
 import { saveLoop, work, type SaveLoop } from '../save';
 import { publisher } from '../published/states';
-import { storedIfPossible } from '../storage/storedIfPossible';
+import { opStore, type KeptOp, type OpStore } from './outbox';
+export { opStore, type KeptOp, type OpStore, type Outbox } from './outbox';
 
 export type SyncStatus =
   'saved' | 'draft' | 'pending' | 'saving' | 'offline' | 'signed-out' | 'rejected' | 'conflict';
@@ -29,7 +30,12 @@ export interface SyncState {
   status: SyncStatus;
   error?: string;
   changedElsewhere?: string[];
+  kept?: KeptOp[];
   restored: boolean;
+}
+
+export interface SyncView extends SyncState {
+  dismissKept(): void;
 }
 
 type SyncedState = SyncState & { status: Exclude<SyncStatus, 'draft'> };
@@ -40,52 +46,6 @@ export interface PlacementsClient {
   update(homeId: string, id: string, body: UpdatePlacementBody): Promise<Placement>;
   remove(homeId: string, id: string, version: number): Promise<Placement>;
   restore(homeId: string, id: string): Promise<Placement>;
-}
-
-export interface OpStore {
-  read(homeId: string): PendingOp[];
-  write(homeId: string, ops: PendingOp[]): void;
-}
-
-const PREFIX = 'my-home:placement-ops:';
-
-export function opStore(storage?: Storage): OpStore {
-  const s = (() => {
-    try {
-      return storage ?? globalThis.localStorage;
-    } catch {
-      return undefined;
-    }
-  })();
-  return {
-    read(homeId) {
-      try {
-        const raw = s?.getItem(PREFIX + homeId);
-        const value: unknown = raw ? JSON.parse(raw) : [];
-        return Array.isArray(value) ? value.filter(isOp) : [];
-      } catch {
-        return [];
-      }
-    },
-    write(homeId, ops) {
-      storedIfPossible(() => {
-        if (ops.length === 0) s?.removeItem(PREFIX + homeId);
-        else s?.setItem(PREFIX + homeId, JSON.stringify(ops));
-      });
-    },
-  };
-}
-
-function isOp(value: unknown): value is PendingOp {
-  if (!value || typeof value !== 'object') return false;
-  const v = value as Record<string, unknown>;
-  if (typeof v.id !== 'string') return false;
-  const item = v.item as Record<string, unknown> | undefined;
-  const validItem =
-    !!item && typeof item.id === 'string' && typeof item.typeId === 'string' && !!item.position;
-  if (v.op === 'create') return validItem;
-  if (v.op === 'update') return validItem && typeof v.baseVersion === 'number';
-  return v.op === 'delete' && typeof v.baseVersion === 'number';
 }
 
 export interface SyncOptions {
@@ -105,6 +65,7 @@ export class PlacementSync {
   private desired = new Map<string, EditorItem>();
   private aliases = new Map<string, string>();
   private refused = false;
+  private kept: KeptOp[] = [];
   private done: string | undefined;
   private readonly loop: SaveLoop;
   private state: SyncedState = { status: 'saved', restored: false };
@@ -142,7 +103,9 @@ export class PlacementSync {
     this.setServer(placements);
     const stale: string[] = [];
     let restored = false;
-    for (const op of this.ops.read(this.options.homeId)) {
+    const outbox = this.ops.read(this.options.homeId);
+    this.kept = outbox.kept;
+    for (const op of outbox.ops) {
       const k = this.known.get(op.id);
       if (op.op === 'create') {
         if (!k && !this.desired.has(op.id)) {
@@ -206,6 +169,12 @@ export class PlacementSync {
     this.loop.kick();
   }
 
+  dismissKept() {
+    this.kept = [];
+    this.persist();
+    this.update();
+  }
+
   flush() {
     return this.loop.flush();
   }
@@ -232,7 +201,7 @@ export class PlacementSync {
   }
 
   private persist() {
-    this.ops.write(this.options.homeId, this.pending());
+    this.ops.write(this.options.homeId, { ops: this.pending(), kept: this.kept });
   }
 
   private set(state: SyncedState) {
@@ -245,11 +214,13 @@ export class PlacementSync {
     const { restored, error, changedElsewhere } = this.state;
     const base: SyncedState = { status: 'saved', restored };
     if (changedElsewhere) base.changedElsewhere = changedElsewhere;
+    if (this.kept.length > 0) base.kept = this.kept;
     const open = this.pending();
     let next: SyncedState;
-    if (this.loop.busy && open.length > 0) next = { ...base, status: 'saving' };
-    else if (this.loop.signedOut && open.length > 0) next = { ...base, status: 'signed-out' };
-    else if (this.loop.offline && open.length > 0) next = { ...base, status: 'offline' };
+    if (open.length > 0 && this.loop.offline && !this.loop.signedOut) {
+      next = { ...base, status: 'offline' };
+    } else if (open.length > 0 && this.loop.busy) next = { ...base, status: 'saving' };
+    else if (open.length > 0 && this.loop.signedOut) next = { ...base, status: 'signed-out' };
     else if (open.length > 0) next = { ...base, status: 'pending' };
     else if (this.refused) next = { ...base, status: 'rejected' };
     else if (changedElsewhere) next = { ...base, status: 'conflict' };
@@ -320,7 +291,7 @@ export class PlacementSync {
       },
       changed: () => this.reload(op.id),
       refused: (failure) => {
-        this.revert(op.id);
+        if (this.pending().some((p) => sameChange(p) === sameChange(op))) this.revert(op.id);
         this.refused = true;
         this.state = { ...this.state, error: failure.message };
       },

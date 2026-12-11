@@ -15,6 +15,7 @@ export * from './android-release';
 export * from './photos';
 export * from './placement-area';
 export * from './placement-check';
+export * from './placement-outbox';
 export * from './plan-maths';
 export * from './stair-layout';
 export * from './subjects';

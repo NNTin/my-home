@@ -22,6 +22,11 @@ export type EditorAction =
   | { type: 'undo' }
   | { type: 'redo' };
 
+function syncedItems(items: EditorItem[], at: number, item: EditorItem | undefined): EditorItem[] {
+  if (at < 0) return item ? [...items, item] : items;
+  return item ? items.map((i, k) => (k === at ? item : i)) : items.filter((_, k) => k !== at);
+}
+
 export const initialEditorState = (items: EditorItem[] = []): EditorState => ({
   items,
   history: emptyHistory,
@@ -58,12 +63,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'synced': {
       const { from, item } = action;
       const at = state.items.findIndex((i) => i.id === from);
-      const items =
-        at < 0
-          ? state.items
-          : item
-            ? state.items.map((i, k) => (k === at ? item : i))
-            : state.items.filter((_, k) => k !== at);
+      const items = syncedItems(state.items, at, item);
       const to = item?.id ?? from;
       let next: EditorState = { ...state, items };
       if (item && from !== to) {

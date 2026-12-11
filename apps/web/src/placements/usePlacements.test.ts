@@ -3,17 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '../test/fakeApi';
 import { pass, fakeTime } from '../test/time';
 import { editorItem, testPlacement } from '../test/fixtures';
-import type { OpStore, PendingOp } from './sync';
+import type { OpStore, Outbox, PendingOp } from './sync';
 import { usePlacements } from './usePlacements';
 
 fakeTime();
 
-const memoryOps = (saved: PendingOp[] = []): OpStore => ({
-  read: () => saved,
-  write: (_, ops) => {
-    saved = ops;
-  },
-});
+const memoryOps = (saved: PendingOp[] = []): OpStore => {
+  let outbox = { ops: saved, kept: [] as Outbox['kept'] };
+  return {
+    read: () => outbox,
+    write: (_, next) => {
+      outbox = next;
+    },
+  };
+};
 
 let ops = memoryOps();
 beforeEach(() => {

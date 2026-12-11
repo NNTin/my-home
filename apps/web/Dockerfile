@@ -18,6 +18,7 @@ COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY packages/sakuga-vfx packages/sakuga-vfx
 COPY apps/web apps/web
+ARG VITE_BUILD_ID=dev
 RUN pnpm --filter @my-home/web build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime

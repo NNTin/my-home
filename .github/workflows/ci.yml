@@ -574,6 +574,7 @@ jobs:
           file: apps/web/Dockerfile
           push: true
           tags: ${{ steps.tags.outputs.web }}
+          build-args: VITE_BUILD_ID=${{ steps.ref.outputs.revision }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.ref.outputs.revision }}
