@@ -50,6 +50,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Keep changes scoped; put the reason for a change in the pull request.
 - Validate API requests and responses with the `@my-home/shared` schemas on both sides.
 - Keep what only a lazy page reads out of `@my-home/shared`'s index.
+- Keep no backwards compatibility or legacy behaviour (old clients, old data shapes, old routes): a change may break what ran before a deploy.
 
 ## House and data
 
