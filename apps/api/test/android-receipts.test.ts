@@ -138,7 +138,9 @@ describe('idempotent writes of the Android app', () => {
     it('leaves an upload without a key as it was', async () => {
       const image = await testImage();
       expect((await upload(meta(), image, owner)).statusCode).toBe(201);
-      expect((await upload(meta(), image, owner)).statusCode).toBe(409);
+      const twice = await upload(meta(), image, owner);
+      expect(twice.statusCode).toBe(409);
+      expect(twice.json()).toMatchObject({ kind: 'conflict', conflicts: [] });
       expect(await lookup()).toEqual({ status: 'none' });
     });
   });
@@ -208,6 +210,11 @@ describe('idempotent writes of the Android app', () => {
       expect(again.json()).toEqual(first.json());
       const unkeyed = await request('PATCH', `${url}/${placed.id}`, owner, patch);
       expect(unkeyed.statusCode).toBe(409);
+      expect(unkeyed.json()).toMatchObject({
+        kind: 'conflict',
+        currentVersion: placed.version + 1,
+        conflicts: ['version'],
+      });
       expect(await ctx.database.db.select().from(history)).toHaveLength(2);
     });
 
@@ -267,6 +274,52 @@ describe('idempotent writes of the Android app', () => {
       expect(runs).toBe(1);
       expect([a.replayed, b.replayed].sort()).toEqual([false, true]);
       expect(a.result).toEqual(b.result);
+    });
+
+    it('replays a stored result for the same request, and refuses another request with what it stored', async () => {
+      const runs: string[] = [];
+      const seen: unknown[] = [];
+      const write = (hash: string) =>
+        atomically(ctx.database.db, (tx) =>
+          once(
+            tx,
+            {
+              ...claim(hash),
+              different: (stored) => {
+                seen.push(stored);
+                return conflict('another request', { conflicts: ['command'] });
+              },
+            },
+            async () => {
+              runs.push(hash);
+              return { made: hash };
+            },
+          ),
+        );
+      expect(await write('h')).toEqual({ replayed: false, result: { made: 'h' } });
+      expect(await write('h')).toEqual({ replayed: true, result: { made: 'h' } });
+      await expect(write('other')).rejects.toMatchObject({
+        statusCode: 409,
+        body: { conflicts: ['command'] },
+      });
+      expect(runs).toEqual(['h']);
+      expect(seen).toEqual([{ made: 'h' }]);
+      expect(await ctx.database.db.select().from(placementCommands)).toMatchObject([
+        { principalId: 'p', key: command, requestHash: 'h', result: { made: 'h' } },
+      ]);
+    });
+
+    it('runs the work of a claim that holds no result yet, whatever its hash was', async () => {
+      await ctx.database.db
+        .insert(placementCommands)
+        .values({ principalId: 'p', key: command, requestHash: 'old', result: null });
+      const { replayed, result } = await atomically(ctx.database.db, (tx) =>
+        once(tx, claim('new'), async () => ({ made: 'now' })),
+      );
+      expect({ replayed, result }).toEqual({ replayed: false, result: { made: 'now' } });
+      expect(await ctx.database.db.select().from(placementCommands)).toMatchObject([
+        { requestHash: 'new', result: { made: 'now' } },
+      ]);
     });
 
     it('leaves no key behind when the work fails', async () => {

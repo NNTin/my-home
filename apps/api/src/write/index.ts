@@ -143,7 +143,7 @@ export interface Claim<T extends Receipts, R> {
 const claimed = <T extends Receipts>(table: T, principalId: string, key: string) =>
   and(eq(table.principalId, principalId), eq(table.key, key));
 
-export async function once<X extends AnyDb, T extends Receipts, R>(
+export async function once<X extends AnyDb, T extends Receipts, R extends object>(
   tx: X,
   claim: Claim<T, R>,
   run: () => Promise<R>,
