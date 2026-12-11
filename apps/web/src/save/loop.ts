@@ -53,6 +53,11 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
     else waiting.after(0, kick);
   };
 
+  const online = () => {
+    offline = false;
+    signedOut = false;
+  };
+
   const drain = async () => {
     options.begin?.();
     for (;;) {
@@ -62,11 +67,11 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
       options.step?.();
       try {
         await work.run();
-        offline = false;
-        signedOut = false;
+        online();
       } catch (err) {
         const failure = failureOf(err);
         if (failure.kind === 'conflict' || failure.kind === 'gone') {
+          online();
           try {
             await work.changed(failure);
           } catch (e) {
@@ -74,6 +79,7 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
             return;
           }
         } else if (failure.kind === 'refused') {
+          online();
           work.refused(failure);
         } else {
           fail(err);

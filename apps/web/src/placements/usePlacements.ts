@@ -5,7 +5,13 @@ import { placementsApi } from '../api';
 import { editorReducer, initialEditorState, type EditorAction } from '../editor/editorState';
 import type { EditorItem } from '../editor/item';
 import { rebasePlacements } from './placementEdits';
-import { PlacementSync, type OpStore, type PlacementsClient, type SyncState } from './sync';
+import {
+  PlacementSync,
+  type OpStore,
+  type PlacementsClient,
+  type SyncState,
+  type SyncView,
+} from './sync';
 
 const BUSY = 'Wait for the previous furniture sync, then retry.';
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -104,11 +110,19 @@ export function usePlacements(
     () => (staged && !loading && !editor.drag ? sync.proposal(editor.items) : []),
     [editor.drag, editor.items, loading, staged, sync],
   );
+  const view = useMemo<SyncView>(
+    () => ({
+      ...syncState,
+      ...(proposal.length > 0 && { status: 'draft' as const }),
+      dismissKept: () => sync.dismissKept(),
+    }),
+    [proposal.length, sync, syncState],
+  );
   return {
     loading,
     error,
     editor,
-    syncState: proposal.length ? { ...syncState, status: 'draft' as const } : syncState,
+    syncState: view,
     before: () => sync.savedItems(),
     changes: () => proposal,
     discard: () => dispatch({ type: 'refresh', items: sync.savedItems() }),

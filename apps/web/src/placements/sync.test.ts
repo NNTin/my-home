@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { placementsApi, type PlacementsApi } from '../api';
+import { ApiRequestError, placementsApi, type PlacementsApi } from '../api';
 import type { EditorItem } from '../editor/item';
 import { fakeApi } from '../test/fakeApi';
+import { nth } from '../test/nth';
 import { pass, fakeTime } from '../test/time';
 import { editorItem, testPlacement } from '../test/fixtures';
 import {
@@ -10,6 +11,7 @@ import {
   PlacementSync,
   toEditorItem,
   type OpStore,
+  type Outbox,
   type PendingOp,
 } from './sync';
 
@@ -18,8 +20,8 @@ fakeTime();
 const memoryOps = (): OpStore & { saved: PendingOp[] } => {
   const store = {
     saved: [] as PendingOp[],
-    read: () => structuredClone(store.saved),
-    write: (_: string, ops: PendingOp[]) => {
+    read: () => ({ ops: structuredClone(store.saved), kept: [] }),
+    write: (_: string, { ops }: Outbox) => {
       store.saved = structuredClone(ops);
     },
   };
@@ -285,6 +287,45 @@ describe('PlacementSync', () => {
     await sync.flush();
     expect(sync.current.status).toBe('saved');
     expect(writes()).toEqual(['PATCH /souterrain-bed-1', 'PATCH /souterrain-bed-1']);
+  });
+
+  it('shows an item again when its delete is refused', async () => {
+    const { server, sync, synced } = setup();
+    const b = nth(sync.open([bed, chair]), 0);
+    server.fetch.mockImplementationOnce(
+      async () =>
+        new Response(JSON.stringify({ statusCode: 422, error: 'x', message: 'kept' }), {
+          status: 422,
+        }),
+    );
+    sync.edit([b]);
+    await sync.flush();
+    expect(synced).toEqual([[chair.id, toEditorItem(chair)]]);
+    expect(sync).toMatchObject({ idle: true, current: { status: 'rejected' } });
+  });
+
+  it('keeps a newer edit of an item whose older change is refused', async () => {
+    let refuse = true;
+    const api = {
+      ...placementsApi,
+      update: async (...a: Parameters<PlacementsApi['update']>) => {
+        await pass(5);
+        if (!refuse) return placementsApi.update(...a);
+        refuse = false;
+        throw new ApiRequestError('too wide', 422, undefined);
+      },
+    };
+    const { server, sync, synced, writes } = setup({ api });
+    const [b, c] = [toEditorItem(bed), toEditorItem(chair)];
+    sync.open([bed, chair]);
+    sync.edit([{ ...b, params: { width: 9 } }, c]);
+    await pass(1);
+    sync.edit([c]);
+    await sync.flush();
+    expect(synced).toEqual([]);
+    expect(writes()).toEqual(['DELETE /souterrain-bed-1?version=1']);
+    expect(server.placements.get(bed.id)?.removedAt).not.toBeNull();
+    expect(sync.idle).toBe(true);
   });
 
   it('names a new item by its type when its create is answered 404', async () => {

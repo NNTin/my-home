@@ -7,6 +7,7 @@ import { fakeApi } from './test/fakeApi';
 import { fakeTime } from './test/time';
 import { enterEditMode } from './test/editMode';
 import { testPlacement } from './test/fixtures';
+import { nth } from './test/nth';
 
 fakeTime();
 
@@ -282,22 +283,27 @@ describe('furniture editor', () => {
     const api = fakeApi({ placements: [testPlacement()] });
     localStorage.setItem(
       'my-home:placement-ops:mock-home',
-      JSON.stringify([
-        {
-          op: 'update',
-          id: 'souterrain-bed-1',
-          baseVersion: 1,
-          item: {
+      JSON.stringify({
+        v: 1,
+        build: 'dev',
+        kept: [],
+        ops: [
+          {
+            op: 'update',
             id: 'souterrain-bed-1',
-            typeId: 'furniture.bed',
-            name: 'Bedroom · Bed',
-            levelId: 'souterrain',
-            position: { x: -3.2, z: 2.5 },
-            rotationY: 0,
-            params: {},
+            baseVersion: 1,
+            item: {
+              id: 'souterrain-bed-1',
+              typeId: 'furniture.bed',
+              name: 'Bedroom · Bed',
+              levelId: 'souterrain',
+              position: { x: -3.2, z: 2.5 },
+              rotationY: 0,
+              params: {},
+            },
           },
-        },
-      ]),
+        ],
+      }),
     );
     await renderApp();
     expect(furniture()[0]!.position).toEqual([-3.2, -1.2, 2.5]);
@@ -307,6 +313,42 @@ describe('furniture editor', () => {
       version: 2,
     });
     expect(panel().queryByText('Restored unsaved changes from this browser.')).toBeNull();
+    expect(localStorage.getItem('my-home:placement-ops:mock-home')).toBeNull();
+  });
+
+  it('shows a kept change that no longer parses instead of replaying it, until dismissed', async () => {
+    const api = fakeApi({ placements: [testPlacement()] });
+    localStorage.setItem(
+      'my-home:placement-ops:mock-home',
+      JSON.stringify({
+        v: 1,
+        build: 'older-build',
+        kept: [],
+        ops: [
+          {
+            op: 'update',
+            id: 'souterrain-bed-1',
+            baseVersion: 1,
+            item: {
+              id: 'souterrain-bed-1',
+              typeId: 'furniture.bed',
+              name: 'Bedroom · Bed',
+              position: { x: -3.2, z: 2.5 },
+              rotationY: 0,
+              params: {},
+            },
+          },
+        ],
+      }),
+    );
+    await renderApp();
+    const alert = await panel().findByRole('alert', { name: 'Changes not replayed' });
+    expect(alert).toHaveTextContent('update of Bedroom · Bed, page older-b');
+    expect(nth(furniture(), 0).position).toEqual([-3, -1.2, 2.5]);
+    expect(api.placements.get('souterrain-bed-1')).toMatchObject({ version: 1 });
+    expect(localStorage.getItem('my-home:placement-ops:mock-home')).toContain('older-build');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+    expect(panel().queryByRole('alert', { name: 'Changes not replayed' })).toBeNull();
     expect(localStorage.getItem('my-home:placement-ops:mock-home')).toBeNull();
   });
 

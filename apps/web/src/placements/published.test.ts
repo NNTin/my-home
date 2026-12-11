@@ -14,10 +14,10 @@ afterEach(() => {
 });
 
 const memory = (): OpStore => {
-  let saved: ReturnType<OpStore['read']> = [];
+  let saved: ReturnType<OpStore['read']> = { ops: [], kept: [] };
   return {
     read: () => structuredClone(saved),
-    write: (_, ops) => void (saved = structuredClone(ops)),
+    write: (_, outbox) => void (saved = structuredClone(outbox)),
   };
 };
 

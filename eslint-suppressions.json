@@ -973,7 +973,7 @@
   },
   "apps/web/src/editor/editorState.ts": {
     "size/complexity": {
-      "count": 14
+      "count": 12
     }
   },
   "apps/web/src/editor/history.test.ts": {
@@ -1198,10 +1198,10 @@
       "count": 2
     },
     "size/complexity": {
-      "count": 18
+      "count": 15
     },
     "size/max-component-lines": {
-      "count": 70
+      "count": 62
     }
   },
   "apps/web/src/overlay/SceneClock.tsx": {

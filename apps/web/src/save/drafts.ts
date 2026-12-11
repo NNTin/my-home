@@ -36,11 +36,11 @@ export function draftQueue<D, R>(options: DraftQueueOptions<D, R>): DraftQueue<D
 
   const update = () => {
     let next: SaveState;
-    if (loop.busy && waiting) next = { status: 'saving' };
-    else if (loop.signedOut && waiting) next = { status: 'signed-out' };
-    else if (loop.offline && waiting) next = { status: 'offline' };
-    else if (waiting) next = { status: 'pending' };
-    else next = stopped ?? { status: 'saved' };
+    if (!waiting) next = stopped ?? { status: 'saved' };
+    else if (loop.offline && !loop.signedOut) next = { status: 'offline' };
+    else if (loop.busy) next = { status: 'saving' };
+    else if (loop.signedOut) next = { status: 'signed-out' };
+    else next = { status: 'pending' };
     if (next.status === 'offline' && error !== undefined) next = { ...next, error };
     if (next.status === state.status && next.error === state.error) return;
     state = next;

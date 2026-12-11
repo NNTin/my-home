@@ -8,11 +8,12 @@ import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
 import { lazy, Suspense, useState, type ComponentType } from 'react';
 import type { EditorSettings } from '../editor/operations';
-import type { SyncState, SyncStatus } from '../placements/sync';
+import type { SyncStatus, SyncView } from '../placements/sync';
 import { Link } from '../routing';
 import { SkPanel } from '../hud/SkPanel';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
+import { SyncNotes } from './SyncNotes';
 import { RoomChip, type RoomInfo } from './RoomChip';
 
 export type { RoomInfo };
@@ -80,7 +81,7 @@ interface Props {
   onOpenFurniture?: (() => void) | undefined;
   loading: boolean;
   error: string | undefined;
-  sync: SyncState;
+  sync: SyncView;
   levelName: string;
   selected: SelectedInfo | undefined;
   piece: PieceInfo | undefined;
@@ -315,15 +316,7 @@ export function FurniturePanel(props: Props) {
       {(sync.status === 'rejected' || sync.status === 'offline') && sync.error && (
         <p className="error">{sync.error}</p>
       )}
-      {sync.restored && sync.status !== 'saved' && (
-        <p className="note">Restored unsaved changes from this browser.</p>
-      )}
-      {sync.status === 'conflict' && (
-        <p className="conflict" role="alert">
-          Changed elsewhere (by an agent or another tab), reloaded:{' '}
-          {sync.changedElsewhere?.join(', ')}
-        </p>
-      )}
+      <SyncNotes sync={sync} />
       {props.error && (
         <p className="error" role="alert">
           {props.error}
