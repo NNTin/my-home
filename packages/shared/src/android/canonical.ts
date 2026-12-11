@@ -24,16 +24,22 @@ export const WithoutProtoKey = z.custom<Record<string, unknown>>((value) => !has
 export type SignedValue =
   number | string | boolean | null | SignedValue[] | { [key: string]: SignedValue };
 
-export const SignedValue: z.ZodType<SignedValue> = z.lazy(() =>
-  z.union([
-    z.number().int(),
-    z.string(),
-    z.boolean(),
-    z.null(),
-    z.array(SignedValue),
-    z.record(z.string(), SignedValue),
-  ]),
-);
+export const SignedValue: z.ZodType<SignedValue> = z
+  .lazy(() =>
+    z.union([
+      z.number().int(),
+      z.string(),
+      z.boolean(),
+      z.null(),
+      z.array(SignedValue),
+      z.record(z.string(), SignedValue),
+    ]),
+  )
+  .meta({
+    id: 'SignedValue',
+    description:
+      'A value the Android context may sign: a safe integer, a string, a boolean, null, or a list or object of these.',
+  });
 
 export const AndroidCapabilities = z.intersection(
   WithoutProtoKey,
