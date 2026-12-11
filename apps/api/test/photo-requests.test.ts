@@ -1,7 +1,9 @@
 import {
+  Conflict,
   ListPhotoRequestsResponse,
   Photo,
   PhotoRequest,
+  Refused,
   TrashResponse,
   type CreatePhotoRequestBody,
 } from '@my-home/shared';
@@ -35,6 +37,9 @@ describe('photo requests API', () => {
 
   const inject = (method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown) =>
     ctx.app.inject({ method, url, ...(payload !== undefined && { payload: payload as object }) });
+
+  const photoOf = async (id: string) =>
+    Photo.parse((await inject('GET', `/api/photos/${id}`)).json());
 
   const create = async (overrides: Partial<CreatePhotoRequestBody> = {}, home = 'mock-home') => {
     const res = await inject('POST', `/api/homes/${home}/photo-requests`, body(overrides));
@@ -155,7 +160,7 @@ describe('photo requests API', () => {
       status: 'fulfilled',
       photoIds: [photo.id],
     });
-    expect((await inject('GET', `/api/photos/${photo.id}`)).json().requestId).toBe(request.id);
+    expect((await photoOf(photo.id)).requestId).toBe(request.id);
 
     await inject('DELETE', `/api/photos/${photo.id}`);
     expect((await get(request.id)).photoIds).toEqual([]);
@@ -167,7 +172,7 @@ describe('photo requests API', () => {
     const patch = (requestId: string | null) =>
       ctx.app.inject({ method: 'PATCH', url: `/api/photos/${photo.id}`, payload: { requestId } });
 
-    expect((await patch(request.id)).json().requestId).toBe(request.id);
+    expect(Photo.parse((await patch(request.id)).json()).requestId).toBe(request.id);
     const fulfilled = await get(request.id);
     expect(fulfilled).toMatchObject({ status: 'fulfilled', photoIds: [photo.id] });
     expect(fulfilled.closedAt).not.toBeNull();
@@ -218,11 +223,12 @@ describe('photo requests API', () => {
       const photo = await upload();
       const cancelled = PhotoRequest.parse((await post((await create()).id, 'cancel')).json());
       const refusal = await post(cancelled.id, 'fulfil', { photoId: photo.id });
-      expect([refusal.statusCode, refusal.json().kind]).toEqual([409, 'conflict']);
-      expect(refusal.json().message).toContain('a cancelled request cannot become fulfilled');
-      expect(refusal.json().conflicts).toEqual(['status']);
+      expect(refusal.statusCode).toBe(409);
+      const conflict = Conflict.parse(refusal.json());
+      expect(conflict.message).toContain('a cancelled request cannot become fulfilled');
+      expect(conflict.conflicts).toEqual(['status']);
       await unchanged(cancelled);
-      expect((await inject('GET', `/api/photos/${photo.id}`)).json().requestId).toBeNull();
+      expect((await photoOf(photo.id)).requestId).toBeNull();
 
       const trashed = PhotoRequest.parse(
         (await inject('DELETE', `/api/photo-requests/${(await create()).id}`)).json(),
@@ -235,13 +241,15 @@ describe('photo requests API', () => {
       const open = await create();
       await inject('DELETE', `/api/photos/${photo.id}`);
       const inTrash = await post(open.id, 'fulfil', { photoId: photo.id });
-      expect([inTrash.statusCode, inTrash.json().reason]).toEqual([400, 'invalid']);
-      expect(inTrash.json().message).toContain('is in the trash');
+      expect(inTrash.statusCode).toBe(400);
+      const trashRefusal = Refused.parse(inTrash.json());
+      expect(trashRefusal.reason).toBe('invalid');
+      expect(trashRefusal.message).toContain('is in the trash');
       const unknown = await post(open.id, 'fulfil', { photoId: 'no-such-photo' });
-      expect([unknown.statusCode, unknown.json().message]).toEqual([
-        400,
-        expect.stringContaining("is not a photo of this request's home"),
-      ]);
+      expect(unknown.statusCode).toBe(400);
+      expect(Refused.parse(unknown.json()).message).toContain(
+        "is not a photo of this request's home",
+      );
       await unchanged(open);
       expect((await post('no-such-request', 'fulfil', { photoId: photo.id })).statusCode).toBe(404);
     });
@@ -253,10 +261,10 @@ describe('photo requests API', () => {
       expect(fulfilled).toMatchObject({ status: 'fulfilled', photoIds: [photo.id] });
       expect((await post(request.id, 'cancel')).statusCode).toBe(409);
       const reopen = await post(request.id, 'reopen');
-      expect([reopen.statusCode, reopen.json().message]).toEqual([
-        409,
-        expect.stringContaining('a fulfilled request with a photo stays fulfilled'),
-      ]);
+      expect(reopen.statusCode).toBe(409);
+      expect(Conflict.parse(reopen.json()).message).toContain(
+        'a fulfilled request with a photo stays fulfilled',
+      );
       await unchanged(fulfilled);
 
       await ctx.app.inject({
@@ -316,7 +324,7 @@ describe('photo requests API', () => {
         await db.execute(sql.raw('drop function refuse_fulfilled'));
       }
       await unchanged(request);
-      expect((await inject('GET', `/api/photos/${photo.id}`)).json().requestId).toBeNull();
+      expect((await photoOf(photo.id)).requestId).toBeNull();
     });
 
     it('takes a yaw or a pitch only with a position, and groups the aim beside the flat fields', async () => {
