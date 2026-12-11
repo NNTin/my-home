@@ -469,9 +469,8 @@ minutes. While pinned, merges to `main` do not deploy. To resume, restore the tw
 [lair's runbook](https://github.com/NNTin/lair.nntin.xyz/blob/develop/docs/my-home/deployment.md) for the exact
 commands.
 
-Rollbacks never undo migrations. Keep production migrations **forward-only and backward-compatible** with the
-previous api version: add columns and tables, backfill, and drop only in a later release, once no running version
-reads them.
+Rollbacks never undo migrations. Production migrations are **forward-only**. A migration may break the previous
+api version, but it never loses stored user data: it migrates the data instead of dropping it.
 
 The same holds for the values a release writes. The release job runs before the new pods, and the api of the
 version before validates its responses: a row with a value it does not know makes it fail. Two tests hold this

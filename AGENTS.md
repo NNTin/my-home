@@ -61,7 +61,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 - Change the house or the seed only by a pull request to `data/homes`.
 - Never commit a texture made from a photo: an approved generated texture lives in the image store and is loaded
   at runtime.
-- Keep every migration compatible with the previous api.
+- A migration may break the previous api, but never loses stored user data: migrate the data, don't drop it.
 
 ## Photos and privacy
 
