@@ -115,15 +115,11 @@ export function photoRequestStates(db: Db, deps: Deps) {
 
     async fulfil(id: string, photoId: string): Promise<PhotoRequest | undefined> {
       const row = await atomically(db, async (tx) => {
+        const [photo] = await lockRows(tx, photos, eq(photos.id, photoId));
         const current = await lockRequest(tx, id);
         if (!current) return undefined;
         await refuseMove(tx, current, 'fulfilled');
-        const [photo] = await lockRows(
-          tx,
-          photos,
-          and(eq(photos.id, photoId), eq(photos.homeId, current.homeId)),
-        );
-        if (!photo)
+        if (photo?.homeId !== current.homeId)
           throw refused('invalid', `Photo "${photoId}" is not a photo of this request's home`);
         if (photo.deletedAt)
           throw refused('invalid', `Photo "${photoId}" is in the trash: restore it first`);
