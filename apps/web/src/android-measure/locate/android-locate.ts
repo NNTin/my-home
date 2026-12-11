@@ -1,5 +1,5 @@
 import { normalizeAngle, pointInPolygon } from '@my-home/shared';
-import { Matrix4, Quaternion, Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
 import { clearPending, markPending } from '../locate-kept';
 import { blankLocate, type LocateResult } from '../locate-report';
@@ -26,7 +26,7 @@ import type { LocateOptions, LocateRun } from './locate-run';
 import { withTrajectoryObjects } from './trajectory-objects';
 import { walkEvidence } from './walk-evidence-run';
 import { legacyFloor, WalkFloor } from './walk-floor';
-import { startCubeScene } from './xr-cube';
+import { AR_LAYER, startCubeScene } from './xr-cube';
 import { button, mapLines } from './xr-overlay';
 import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from './xr-recording';
 import { depthOf, depthRecord, pointCollection } from './xr-scan';
@@ -154,7 +154,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let lastHeading: number | null = null;
   const recovery = recoveryFor(map);
   const collection = pointCollection(params, recovery !== undefined);
-  const walking = startTrajectory(map, result, session, recorder, row);
+  const walking = startTrajectory(map, result, session, recorder, row, start);
   const walkingFloor = walking ? new WalkFloor() : null;
   const placeName = (camera: { x: number; y: number; z: number }, plan: PlanTransform) => {
     const here = toHome(plan, camera.x, camera.y, camera.z);
@@ -262,7 +262,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     const gl = glCanvas.getContext('webgl2', { xrCompatible: true });
     if (!gl) throw new Error('no WebGL2 context');
     await gl.makeXRCompatible();
-    const layer = new XRWebGLLayer(session, gl, { alpha: true });
+    const layer = new XRWebGLLayer(session, gl, AR_LAYER);
     await session.updateRenderState({ baseLayer: layer });
     const space = await session.requestReferenceSpace('local-floor');
     const viewer = await session.requestReferenceSpace('viewer');
@@ -270,14 +270,12 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     const shown = startCubeScene({
       session,
       gl,
-      home,
-      placements,
-      levelId: figure.levelId,
+      canvas: glCanvas,
+      references,
       start: figure,
       overlay,
       row,
       record: (line) => recorder?.line(line),
-      hold: (on, now) => walking?.hold(on, now),
     });
     scene = shown;
     const recordCamera = cameraRecording(recorder, session, gl);
@@ -383,22 +381,10 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     };
 
     const paint = (view: XRView) => {
-      const matrix = new Matrix4()
-        .fromArray(Array.from(view.projectionMatrix))
-        .multiply(new Matrix4().fromArray(Array.from(view.transform.inverse.matrix)));
-      const viewport = layer.getViewport(view) ?? { x: 0, y: 0, width: 1, height: 1 };
       const plan = overlayPlan();
       const lines = plan && floorX !== null ? mapLines(map, plan, floorX + plan.ty) : [];
       const placed = current && floorX !== null ? (walking?.shown(current) ?? null) : null;
-      shown.frame(view, lastTime ?? 0, performance.now(), placed, floorX ?? 0);
-      shown.paint(
-        layer.framebuffer,
-        viewport,
-        new Float32Array(matrix.elements),
-        placed,
-        floorX ?? 0,
-        lines,
-      );
+      shown.draw(layer, view, lastTime ?? 0, placed, floorX ?? 0, lines);
     };
 
     const renderFrame = (view: XRView) => {
@@ -485,6 +471,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         plan: current ? { ...current } : null,
       });
 
+      shown.begin();
       recordCamera?.(view, frame, space);
 
       if (phase === 'floor' || (walking && !fixed))

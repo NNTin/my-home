@@ -521,25 +521,46 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     and scores the best four in full. A room of the same shape is then always among the rivals, and
     the position is only published once the walk tells them apart.
 - **The home and the cube.** From the first published position on, also while it still comes from
-  the start, the session draws the start level around the owner (`locate/home-scene.ts`): the
-  rooms' floors, the walls cut at doors and windows with what stands above and below each
-  opening, and every placed piece as its footprint raised to its height. It is drawn in home
-  coordinates through the live alignment, see-through by default; **Home** switches to opaque
-  and to the wall lines the matcher sees.
-  - A cube of 0.3 m stands at the walk-mode start, beside a piece if the start lies inside one.
-  - The session also asks for `camera-access` and runs the hand landmarker of step 6 (GPU, every
-    second frame, loaded when Locate starts). A pinch on the cube grabs it; it follows the pinch
-    over the floor and stays where the hand opens. **Cube to start** puts it back.
+  the start, the session shows the home instead of the camera picture, as Walk mode draws it: the
+  same shell, furniture, finishes, lights and shadows, through the viewer's own frame loop
+  (`locate/ar-view.tsx`, `locate/ar-scene.tsx`). The phone's pose moves the camera: each frame
+  the pose is taken into home coordinates through the live alignment (`locate/ar-camera.ts`) and
+  drawn with the session's own projection. Nothing of the real room is visible, so the owner
+  walks by the model: keep the way clear.
+  - **Before a position exists** (about 2 s, while the screen asks for the floor) the camera
+    picture is shown. The home is loaded and its shaders are compiled meanwhile, on three frames
+    drawn off screen.
+  - **Quality.** The view is drawn at half the session's resolution, at the viewer's `fast` tier
+    for a phone (no multisampling, FXAA, no ambient occlusion), and it never steps down by
+    itself. Depth is still read every frame for Locate; it is not drawn.
+  - **The fallback.** While the home loads, when a shader does not compile or when drawing
+    fails, the session draws the start level in simple shaded shapes instead
+    (`locate/home-scene.ts`, `locate/scene-renderer.ts`): floors, walls cut at their openings,
+    every piece as its footprint raised to its height. The status line and the report name the
+    view that was shown.
+  - **The hand.** The session asks for `camera-access` and runs the hand landmarker of step 6
+    (GPU, every second frame, loaded when Locate starts). The hand is drawn in the home as 21
+    joints and their bones (`locate/hand-joints.ts`): each joint lies on the ray through its
+    place in the camera image, at the depth the hand's size in the image gives (0.15 to 1.2 m),
+    with the landmarker's own depth between the joints. It turns yellow while it pinches.
+  - **The cube.** A cube of 0.3 m stands at the walk-mode start, beside a piece if the start
+    lies inside one. A pinch on the cube grabs it; it follows the pinch over the floor and stays
+    where the hand opens. **Cube to start** puts it back.
   - Walls and pieces stop it (`locate/cube-motion.ts`): a doorway lets it through, a window does
     not, a piece above 0.3 m or lower than 5 cm does not count, and an outside wall is closed
     even at its doors. A stopped cube slides along the obstacle; it moves in steps of 6 cm, so
     a fast hand does not push it through a wall.
-  - While the cube is held, no correction of the position is applied; the last one found is
-    blended in when the hand opens. While such a correction waits, the view keeps the older
-    alignment, but Locate does not count as located and gathers no layout evidence.
+  - Corrections of the position are blended in while the cube is carried, as at any other time:
+    the view must not stay half a metre off for the length of a carry.
   - Without the camera permission the home and the cube are shown, and the status line says that
     the hands are off. When the hands stop during a session (the analysis fails, or no camera
-    image arrives), a held cube is put down, so Locate's corrections are not held back for good.
+    image arrives), a held cube is put down.
+- **Share position** in the session's bar publishes the tracked position to the home's live feed
+  ([live.md](live.md#sharing-from-the-phones-tracking)), so other signed-in viewers see the owner
+  move through the model. It sends only depth-checked positions, marks an unsure one as limited,
+  takes the marker off the feed 2 s after the position is lost and brings it back under the same
+  identity with the next checked position. The status line says when it shares or cannot; the
+  report counts the poses, the keepalives and how often the marker was taken off.
 - **The older first fix**, used outside modeled rooms and available in offline replay, uses the tolerant
   match in Re-evaluating locating. It takes the
   floor from a hit test (or `local-floor` after 3 s), the start pose from the figure, then wall
@@ -599,7 +620,7 @@ git or onto GitHub.
   the session and the replay make their decisions through the same functions
   (`locate/pipeline.ts`).
 - **Replay** on the agents' machine, from the path the owner gives:
-  `pnpm locate:replay /tmp/my-home-locate-….zip [--set name=value]… [--map current] [--free]`
+  `pnpm locate:replay ~/my-home-locate/my-home-locate-….zip [--set name=value]… [--map current] [--free]`
   prints each attempt and check, replayed with the overridden settings, beside the outcome on the
   phone (`apps/web/locate-replay.ts`, `locate/replay.ts`). `--map current` matches against
   today's `data/homes/home.json` instead of the recorded map; `--free` decides the windows anew.
@@ -612,7 +633,7 @@ git or onto GitHub.
 1. Use **Record this session** during a Locate run. Take another observation from a different
    position or direction. Use **I am here** at a landmark that can be independently checked.
    Download the ZIP and use its local path on the machine doing the replay.
-2. Run `pnpm locate:replay /tmp/my-home-locate-….zip --diagnose --overlay` and open the printed local
+2. Run `pnpm locate:replay ~/my-home-locate/my-home-locate-….zip --diagnose --overlay` and open the printed local
    HTML file. The report shows the best and distinct rival scores, surface assignments, and tracking resets
    alongside each replay window. The plans show the sampled points before and after fitting, the phone's
    pose at the final depth frame, and any recorded landmark taps. Landmark taps use the phone's recorded
@@ -637,12 +658,17 @@ Keep the ZIP, reports and plan overlays local. An overlay is written to a privat
 contains the model and observed plan points. A model PR should use independently checked measurements and
 feature IDs, with a compact summary of what changed in replay.
 
-For continuous walking, run `pnpm locate:replay /tmp/my-home-locate-….zip --map current --trajectory`.
+For continuous walking, run `pnpm locate:replay ~/my-home-locate/my-home-locate-….zip --map current --trajectory`.
 This reads the current home and its catalogue placements, runs the walking tracker over the recording
 in time order with the recorded walk-mode start, and reports the first verified position followed by
 sampled positions. It includes depth
 from both the old attempt windows and the gaps between them. The reported first position is measured in
 recording time with immediate search completion. The live worker takes additional time.
+
+Add `--live` to print the pose stream **Share position** would send for the walk: when the first
+pose goes out, each pose with its quality and the step from the one before, each time the marker
+is taken off the feed, the most poses in one second and the largest step. It runs the phone's own
+decisions (`locate/live-pose.ts`, `live-feed/publish.ts`) in the recording's time.
 
 Add `--overlay` to also write a private, local HTML page and print its path: the walked path over the
 floor plan, coloured by the room published, with heading arrows, the walk-mode start, each fix, loss and
@@ -724,7 +750,7 @@ The report lists every pass, every feature it measured, the operations, and what
 The layout evidence above reads walls from single depth frames, and on the S23 that is too coarse:
 one frame puts a wall 6 to 17 cm thick, and the wall moves by 3 to 17 cm between two frames a
 quarter of a second apart. The phone also fits wall planes of its own over many frames, and Locate
-sessions are granted them. `pnpm locate:replay --planes /tmp/my-home-locate-….zip …` reads them
+sessions are granted them. `pnpm locate:replay --planes ~/my-home-locate/my-home-locate-….zip …` reads them
 from recordings as a measurement, before anything is built on them:
 
 - per plane, when it was seen, how often it changed, its size, how far it moved along its normal
@@ -736,7 +762,7 @@ from recordings as a measurement, before anything is built on them:
 
 ### The cube of a recording
 
-`pnpm locate:replay --cube /tmp/my-home-locate-….zip` moves the cube again through the hand targets
+`pnpm locate:replay --cube ~/my-home-locate/my-home-locate-….zip` moves the cube again through the hand targets
 the phone recorded, against the walls and pieces of the current model and seed. It lists each carry
 with its start, its end, the metres, what it ran into, and how far the replayed cube ends from the
 one on the phone: a model or seed changed since the walk shows there.

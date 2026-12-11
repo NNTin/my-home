@@ -106,6 +106,23 @@ describe('the frame governor', () => {
     expect(still).toBe(1);
   });
 
+  it.each(['fast', 'auto', 'beautiful'] as const)(
+    'asks for no frame while the view rests, in the setting `%s`',
+    (setting) => {
+      const { governor, advance, frame, loop, drawRequested } = setup({ setting, ready: true });
+      governor.setMoving('orbit', true);
+      for (let i = 0; i < 5; i++) frame(16);
+      governor.setMoving('orbit', false);
+      advance(SETTLE_MS);
+      drawRequested();
+      advance(SETTLE_MS);
+      expect(governor.state).toBe('settled');
+      advance(60_000);
+      expect(loop.requests).toBe(0);
+      expect(governor.state).toBe('settled');
+    },
+  );
+
   it('settles 200 ms after the last frame, and not before', () => {
     const { governor, advance, seen, frame } = setup();
     expect(governor.state).toBe('moving');

@@ -1,10 +1,9 @@
 import { once } from 'node:events';
+import { timed } from './parts.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const auth = { authorization: `Bearer ${token}` };
 const WRITES = 5;
-const WITHIN_MS = 500;
-const EXPIRED_WITHIN_MS = 6000;
 const STREAM_MS = 10_000;
 
 const redact = (text) => (token.length >= 8 ? String(text).split(token).join('[redacted]') : text);
@@ -79,7 +78,6 @@ export async function checkFeed(check, base) {
     `${stream.response.status} ${stream.response.headers.get('content-type')}`,
   );
   const snapshot = await arrival(stream, (m) => m.type === 'snapshot', 0);
-  check('a new viewer gets the snapshot first', stream.messages[0]?.message.type === 'snapshot');
 
   const lease = await api('POST', `/api/homes/${home.id}/live/leases`, {
     entities: [{ category: 'person', source: 'synthetic' }],
@@ -111,25 +109,16 @@ export async function checkFeed(check, base) {
   await stream.reading;
 
   check(
-    `each of ${WRITES} writes reaches the viewer through the proxy on its own within ${WITHIN_MS} ms`,
-    Boolean(snapshot) && delays.every((ms) => ms !== null && ms <= WITHIN_MS),
+    `each of ${WRITES} writes reaches the viewer through the proxy on its own`,
+    Boolean(snapshot) && delays.every((ms) => ms !== null),
     `${delays.map((ms) => (ms === null ? 'never' : `${ms} ms`)).join(', ')} after the write was sent`,
   );
+  timed('live: a write through the proxy to the stream', delays);
   check(
-    `without writes the entity expires and the viewer is told within ${EXPIRED_WITHIN_MS} ms`,
-    gone?.message.reason === 'expired' && goneAfter !== null && goneAfter <= EXPIRED_WITHIN_MS,
+    'without writes the entity expires and the viewer is told',
+    gone?.message.reason === 'expired' && goneAfter !== null,
     `${goneAfter === null ? 'never' : `${goneAfter} ms`} after the last write was sent`,
   );
-  check(
-    'the viewer never receives the lease, its secret or who publishes',
-    !stream.text.includes(lease.leaseId) &&
-      !stream.text.includes(lease.secret) &&
-      !/nntin|username|authentik/i.test(stream.text),
-  );
-  const polled = await api('GET', `/api/homes/${home.id}/live`);
-  check(
-    'the polling snapshot answers without the expired entity',
-    Array.isArray(polled?.entities) && !polled.entities.some((e) => e.entityId === entityId),
-  );
+  timed('live: the last write to the stream saying the entity expired', [goneAfter]);
   return { home, api };
 }

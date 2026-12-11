@@ -75,6 +75,10 @@ describe('the live contract', () => {
     expect(LiveLeaseRequest.safeParse({ entities: many }).success).toBe(false);
     expect(LivePublish.safeParse({ seq: -1, poses: [] }).success).toBe(false);
     expect(LivePublish.parse({ seq: 0, poses: [] })).toEqual({ seq: 0, poses: [] });
+    expect(LivePublish.parse({ seq: 1, poses: [], hide: ['entity-0001'] }).hide).toEqual([
+      'entity-0001',
+    ]);
+    expect(LivePublish.safeParse({ seq: 1, poses: [], hide: ['no'] }).success).toBe(false);
   });
 
   it('frames messages as server-sent events and reads them back across chunks', () => {

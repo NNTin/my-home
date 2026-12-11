@@ -15,7 +15,15 @@ import { visualDiff, type VisualDiffDeps } from '../commands/visual-diff';
 import { EXIT, execute } from '../exit';
 import { fakeSite } from '../fixtures';
 import { captureIo } from '../testing';
-import { Manifest, screenshotErrors, timeLines, viewArgs, VIEWS } from './views';
+import {
+  ALL_TIERS,
+  Manifest,
+  screenshotErrors,
+  timeLines,
+  viewArgs,
+  VIEWS,
+  viewsOf,
+} from './views';
 
 const SCREENSHOT = `#!/usr/bin/env bash
 echo "$*" >>"$STUB_DIR/shots"
@@ -80,7 +88,7 @@ describe('visual-diff.sh shoot', () => {
     expect(code).toBe(EXIT.ok);
     expect(w.shots()).toHaveLength(VIEWS.length);
     expect(w.shots()[0]).toBe(
-      `staging --canvas --out ${out}/default.png --viewport 1440x900 --path /?hints=off&quality=fast`,
+      `staging --canvas --out ${out}/default.png --viewport 1280x800 --path /?hints=off&quality=fast`,
     );
     const manifest = Manifest.parse(
       JSON.parse(readFileSync(path.join(out, 'manifest.json'), 'utf8')),
@@ -199,6 +207,25 @@ describe('visual-diff.sh compare', () => {
     ]);
   });
 
+  it('--common compares the views both shot and names the others', async () => {
+    const w = world();
+    const [a, b] = [path.join(w.scripts, 'a'), path.join(w.scripts, 'b')];
+    shot(a, ['default', 'steep']);
+    shot(b, ['default', 'steep-beautiful']);
+    const { io } = await run(w.deps, ['compare', '--common', a, b]);
+    expect(io.output()).toContain('only in A: steep\nonly in B: steep-beautiful\n');
+    const program = w.spawned.find((call) => call.command !== 'sh');
+    expect(
+      (JSON.parse(program?.args.at(-1) ?? '[]') as { view: string }[]).map(({ view }) => view),
+    ).toEqual(['default']);
+    shot(b, ['walk-beautiful']);
+    const none = await run(w.deps, ['compare', '--common', a, b]);
+    expect([none.code, none.io.output()]).toEqual([
+      EXIT.ok,
+      expect.stringContaining('no view in both'),
+    ]);
+  });
+
   it('needs both manifests and every picture', async () => {
     const w = world();
     const [a, b] = [path.join(w.scripts, 'a'), path.join(w.scripts, 'b')];
@@ -223,10 +250,36 @@ describe('the views', () => {
     expect(Object.keys(table['visual-diff'] ?? {}).sort()).toEqual([...VIEWS].sort());
   });
 
+  it('add, for all tiers, each view pinned to the fast tier in the beautiful tier too', () => {
+    expect(viewsOf(undefined)).toEqual(VIEWS);
+    expect(viewsOf('all-tiers')).toEqual(ALL_TIERS);
+    expect(ALL_TIERS.filter((view) => !(VIEWS as readonly string[]).includes(view))).toEqual([
+      'souterrain-beautiful',
+      'ground-floor-beautiful',
+      'first-floor-beautiful',
+      'orbit-180-beautiful',
+      'steep-beautiful',
+      'phone-beautiful',
+      'walk-beautiful',
+    ]);
+    expect(viewArgs('orbit-180-beautiful')).toEqual([
+      '--viewport',
+      '1280x800',
+      '--path',
+      '/?hints=off&quality=beautiful&stepdown=off',
+      '--drag',
+      '600,0',
+    ]);
+    expect(viewArgs('walk-beautiful')[3]).toBe(
+      '/?walk=first&hints=off&quality=beautiful&stepdown=off',
+    );
+    expect(viewArgs('phone-beautiful')[4]).toBe('/?hints=off&quality=beautiful&stepdown=off');
+  });
+
   it('give each view the arguments it had', () => {
     expect(viewArgs('souterrain')).toEqual([
       '--viewport',
-      '1440x900',
+      '1280x800',
       '--path',
       '/?hints=off&quality=fast',
       '--click-if-present',
@@ -236,7 +289,7 @@ describe('the views', () => {
     ]);
     expect(viewArgs('eye-beautiful')).toEqual([
       '--viewport',
-      '1440x900',
+      '1280x800',
       '--path',
       '/?view=eye&room=souterrain-kitchen&hints=off&quality=beautiful&stepdown=off',
     ]);
@@ -255,8 +308,9 @@ describe('the views', () => {
     expect(screenshotErrors('errors \n  console: a\nscreenshot /x.png\nmore')).toBe(
       'errors \n  console: a\nscreenshot /x.png',
     );
-    expect(timeLines('time  settle 1.0 s\nother', 'default')).toEqual([
+    expect(timeLines('time  settle 1.0 s\nother\ncost  load at T: 2.0 s', 'default')).toEqual([
       'time  default/settle 1.0 s',
+      'cost  default/load at T: 2.0 s',
     ]);
     expect(existsSync(SCRIPTS)).toBe(true);
   });

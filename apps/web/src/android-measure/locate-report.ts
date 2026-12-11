@@ -44,6 +44,8 @@ export interface LocateTaps {
 
 export interface CubeReport {
   hands: string;
+  view: string;
+  shown: { walk: number; simple: number; size: string };
   analysed: number;
   handFrames: number;
   readback: Timing;
@@ -88,6 +90,7 @@ export interface LocateResult {
     firstMs: number | null;
     evaluations: number;
     rooms: number;
+    shared?: { pose: number; hide: number; keepalive: number };
   };
   cube?: CubeReport | null;
   recording?: {
@@ -139,11 +142,19 @@ export function headline(outcome: LocateOutcome | undefined): string | undefined
   return undefined;
 }
 
+function sharedLines(shared: NonNullable<LocateResult['walking']>['shared']): string[] {
+  if (!shared || shared.pose + shared.hide + shared.keepalive === 0) return [];
+  return [
+    `- position shared: ${shared.pose} poses, ${shared.keepalive} keepalives, taken off the feed ${shared.hide} times`,
+  ];
+}
+
 function cubeLines(cube: CubeReport | null | undefined): string[] {
   if (!cube) return [];
   const share = cube.analysed ? Math.round((cube.handFrames / cube.analysed) * 100) : 0;
   return [
     `- cube: ${cube.grabs} grabs (${cube.misses} pinches beside it), ${cube.releases} releases, carried ${cube.carriedM.toFixed(1)} m; ran into a wall ${cube.stopsWall} times, into furniture ${cube.stopsItem} times`,
+    `- the home in AR: ${cube.view === 'on' ? 'as Walk draws it' : cube.view}; ${cube.shown.walk} frames as Walk draws it${cube.shown.size ? ` at ${cube.shown.size}` : ''}, ${cube.shown.simple} in simple shapes`,
     `- hands in Locate: ${cube.hands}; a hand in ${share} % of ${cube.analysed} analysed frames; readback ${timing(cube.readback, 'ms')}, inference ${timing(cube.inference, 'ms')}`,
   ];
 }
@@ -174,6 +185,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
     ...(result.walking
       ? [
           `- walking localization: ${result.walking.status}, first position ${num(result.walking.firstMs, 'ms', 0)}, ${result.walking.evaluations} evaluations, ${result.walking.rooms} rooms`,
+          ...sharedLines(result.walking.shared),
         ]
       : []),
     ...cubeLines(result.cube),
@@ -199,10 +211,10 @@ export function locateLines(outcomes: readonly LocateOutcome[]): string[] {
 
 export const LOCATE_HELP =
   'Save a start on your floor in the viewer’s walk mode, then return here. Start Locate, point at ' +
-  'the floor, and walk with the camera facing ahead. The home is drawn around you, and a cube ' +
-  'stands at your start: hold a hand in front of the camera and pinch the cube to carry it through ' +
-  'the rooms; walls and furniture stop it, opening the hand puts it down. Home switches between ' +
-  'see-through, opaque and the wall lines. For an outdoor start, place the figure near your ' +
+  'the floor, and walk with the camera facing ahead. The screen then shows the home as walk mode ' +
+  'draws it, not the camera: keep your way clear. A cube stands at your start: hold a hand in ' +
+  'front of the camera and pinch the cube to carry it through the rooms; walls and furniture stop ' +
+  'it, opening the hand puts it down. For an outdoor start, place the figure near your ' +
   'position facing the same way, then turn slowly when prompted. Once located, aim at a corner or ' +
   'doorway on the floor and tap I am here to check it. Sessions survive a reload. Raw depth asks ' +
   'ARCore for unsmoothed depth.';

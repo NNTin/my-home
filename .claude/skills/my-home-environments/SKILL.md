@@ -60,6 +60,7 @@ machine to verify a pull request: read the job instead.
   `figureAt`, `sheetAt`, `mapIs`, …) and the named timeouts of `scripts/timeouts.mjs` (`MY_HOME_SLOW=2` for a slow
   machine). The states: `docs/published-states.md`.
 - "another deploy came first" (exit 6): staging ran another commit before or after the check; run it again.
+- "did not answer which commit it runs" (exit 6): its api or page gave no answer, also when asked again; run it again.
 - "the placements, overrides or notes on staging were changed while the views were shot" (exit 6, `visual-diff`):
   someone edited them on staging between the two shoots (the owner works there). Not the code: run it again,
   and never "fix" it by importing the seed over their draft.
@@ -92,6 +93,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `$S/mcp-app-smoke.sh staging`: the MCP App's viewer in a frame that plays the AI client's host
 - `$S/mcp-app-host.sh staging --room Kitchen`: one HTML file to look at that viewer in a browser
 - `$S/live-smoke.sh staging`: the live pose feed through the proxy, then two walkers and a late viewer in three browsers
+- `$S/perf-smoke.sh staging`: the counted budgets of `perf-budgets.json`, exactly, and the timed values as medians
+- `$S/nightly-timed.sh --log perf.log --history nights/`: a night's timed values against `nightly-budgets.json`
 - `$S/with-site-token.sh staging -- node e2e.mjs`: SITE_TOKEN and SITE_BASE for the child only
 - `$S/raise-env-issue.sh --dry-run staging "health fails"`: what it would post; drop --dry-run to post
 - `$S/photos.sh staging list --room souterrain-kitchen`: the owner's photos with their poses
@@ -140,7 +143,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   time is paused before the first drag and runs exactly 1 s of frames after each action (Playwright's fake
   clock), so the orbit controls' damping ends in the same place however slow the renderer is.
 - `visual-diff.sh <env> shoot --out DIR [--only VIEW]...`: pixel-exact visual regression of the 3D view,
-  read-only. Shoots canvas-only screenshots of fixed views (desktop 1440x900: `default`, the cutaways
+  read-only. Shoots canvas-only screenshots of fixed views (desktop 1280x800: `default`, the cutaways
   `souterrain`, `ground-floor` and `first-floor`, `orbit-180` (`--drag 600,0`), `steep` (`--drag 0,250`, from above),
   phone 390x844: `phone`; all with `hints=off&quality=fast`; then, with `stepdown=off`, the tiers
   (`default-beautiful`, `walk-fast`: walk mode's first room at eye level, `phone-auto`: the refined frame) and the
@@ -255,14 +258,25 @@ With `S=.claude/skills/my-home-environments/scripts`:
   it, also when a step fails.
 - `live-smoke.sh <env>`: the live pose feed (`docs/live.md`) through the edge and the web's API proxy. Without
   a browser first: it takes a lease for one `synthetic` person, writes five poses and needs each to reach the
-  event stream on its own within 500 ms (it prints each delay), then the entity must expire and the stream say
-  so within 6 s of the last write; the stream never carries the lease, its secret or a user name. Then three
-  browsers: A walks on a phone and shares its position, B watches in Orbit and sees A within 500 ms of a move,
+  event stream on its own (it prints each delay as a timed line), then the entity must expire and the stream
+  say so; the stream never carries the lease, its secret or a user name. Then three
+  browsers: A walks on a phone and shares its position, B watches in Orbit and sees A after a move,
   pass a doorway, turn, snap on a Move on the map and follow the stair; B walks and shares too and each sees the
   other once, never itself; a late joiner C sees both; stopping, sharing again, cut writes, a reloaded viewer
-  and a dropped connection (gone within 6 s) leave no duplicate or lingering marker. Nothing stored changes. Every
+  and a dropped connection leave no duplicate or lingering marker. Nothing stored changes. Every
   other browser check gets an empty feed from `infrastructure.mjs`, so the test figures never draw into their
   pictures.
+- `nightly-timed.sh --log FILE... [--history DIR] [--record FILE]`: the nightly's judge of the timed lines a
+  check printed. An absolute budget of `scripts/nightly-budgets.json` holds a time to its milliseconds. A relative
+  one divides a time bound to the GPU by the reference scene of the same run, and compares it with the median of
+  the green nights in DIR, recording only until there are enough of them. `--record` writes the night's values.
+- `perf-smoke.sh <env>`: the viewer's counted budgets, each to equal its entry of `scripts/perf-budgets.json`
+  exactly, and its timed values, printed as medians and never failing. A phone and then a desktop open the
+  first home in the fast tier at a fixed time, alone in one browser: CI runs it before the other checks start.
+  Counted: the lamps lit and the lights with a shadow in the first view; over five nudges, the most samples per
+  pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs
+  linked when a live marker leaves and another comes back. A changed budget is changed in that file, in the
+  same pull request, with its reason. The job's summary tables both.
 - `mcp-app-host.sh <env> [--room <name or id>] [--out file.html]`: for a person, the same host page as one
   HTML file to open in a desktop browser. Everything is read when the script runs and written into the file:
   the page holds no key and asks the environment nothing. The file holds the apartment's geometry, so it goes

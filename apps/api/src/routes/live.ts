@@ -84,8 +84,10 @@ export const liveRoutes =
           if (behind) return;
           if (out.write(liveFrame(message))) return;
           behind = true;
+          request.log.warn({ home: request.params.id }, 'a live viewer fell behind');
           out.once('drain', () => {
             behind = false;
+            request.log.warn({ home: request.params.id }, 'a live viewer caught up');
             write({ type: 'snapshot', entities: feed.snapshot(request.params.id) });
           });
         };

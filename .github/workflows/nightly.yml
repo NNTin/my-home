@@ -1,0 +1,148 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+env:
+  HUSKY: '0'
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      commit: ${{ steps.runs.outputs.commit }}
+      release: ${{ steps.runs.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: ./.github/actions/skills
+      - name: What staging runs tonight
+        id: runs
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The secret NNTIN_BOT_TOKEN is not set: the nightly checks nothing (docs/deployment.md § The secret NNTIN_BOT_TOKEN)."
+            exit 1
+          fi
+          live=$(.claude/skills/my-home-environments/scripts/site-curl.sh staging /api/health/live)
+          commit=$(jq -r '.commit // ""' <<<"$live")
+          release=$(jq -r '.release // ""' <<<"$live")
+          [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "::error::staging named no commit: $live"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "### The night checks staging at \`$commit\` (release $release)" >> "$GITHUB_STEP_SUMMARY"
+
+  perf:
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      REVISION: ${{ needs.staging.outputs.commit }}
+      SCRIPTS: .claude/skills/my-home-environments/scripts
+      CHECK_ENV: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: perf on staging, alone
+        uses: ./.github/actions/staging-check
+        with:
+          check: perf
+          bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
+          staging-release: ${{ needs.staging.outputs.release }}
+      - name: The timed budgets, against the last green nights
+        if: always() && hashFiles('staging-checks/perf.log') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p history
+          for run in $(gh run list --workflow nightly.yml --branch main --status success --limit 14 --json databaseId --jq '.[].databaseId'); do
+            gh run download "$run" --name nightly-timed --dir "history/$run" || echo "night $run left no timed record"
+          done
+          "$SCRIPTS/nightly-timed.sh" --log staging-checks/perf.log --history history --record nightly-timed.json --commit "$REVISION"
+      - name: Keep this night's timed values for the nights after
+        if: always() && hashFiles('nightly-timed.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-timed
+          path: nightly-timed.json
+          retention-days: 30
+
+  checks:
+    name: checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+    needs: [staging, perf]
+    if: ${{ !cancelled() && needs.staging.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - { check: live }
+          - { check: catalog, shard: 1/2 }
+          - { check: catalog, shard: 2/2 }
+          - { check: visual-diff, shard: 1/4 }
+          - { check: visual-diff, shard: 2/4 }
+          - { check: visual-diff, shard: 3/4 }
+          - { check: visual-diff, shard: 4/4 }
+    env:
+      REVISION: ${{ needs.staging.outputs.commit }}
+      SCRIPTS: .claude/skills/my-home-environments/scripts
+      CHECK_ENV: staging
+      VISUAL_DIFF_VIEWS: all-tiers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on staging
+        uses: ./.github/actions/staging-check
+        with:
+          check: ${{ matrix.check }}
+          shard: ${{ matrix.shard }}
+          bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
+          staging-release: ${{ needs.staging.outputs.release }}
+      - name: The live check's timed budgets
+        if: always() && matrix.check == 'live' && hashFiles('staging-checks/live.log') != ''
+        run: '"$SCRIPTS/nightly-timed.sh" --log staging-checks/live.log'
+      - name: Against the last green night, reported only
+        if: always() && matrix.check == 'visual-diff' && hashFiles('staging-checks/first/manifest.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -uo pipefail
+          summary() { cat >> "$GITHUB_STEP_SUMMARY"; }
+          printf '### visual-diff %s against the last green night (reported, never failing)\n\n' "$SHARD" | summary
+          last=$(gh run list --workflow nightly.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // ""')
+          if [ -z "$last" ]; then echo 'No green night before this one.' | summary; exit 0; fi
+          if ! gh run download "$last" --pattern 'nightly-shots-*' --dir last-night; then
+            echo "The last green night (run $last) left no shots." | summary
+            exit 0
+          fi
+          for night in last-night/*/; do
+            { echo '```'; "$SCRIPTS/visual-diff.sh" compare --common "$night" staging-checks/first 2>&1; echo '```'; } | summary
+          done
+      - name: Keep this night's shots for the night after
+        if: always() && matrix.check == 'visual-diff'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-shots-${{ strategy.job-index }}
+          path: |
+            staging-checks/first/*.png
+            staging-checks/first/manifest.json
+            !staging-checks/first/diff-*.png
+          if-no-files-found: ignore
+          retention-days: 30

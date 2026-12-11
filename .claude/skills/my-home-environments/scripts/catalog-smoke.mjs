@@ -1,6 +1,6 @@
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
-import { recordCheck, selectParts, stopwatch } from './parts.mjs';
+import { catalogueParts, recordCheck, stopwatch } from './parts.mjs';
 import { loadingScreenGone, missedTouchAtRest, missedTouches, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { chunkLoaded, reacted, settled, until } from './waits.mjs';
@@ -127,16 +127,9 @@ async function smoke(out, homeId) {
   const lap = stopwatch();
   try {
     const sharded = Boolean(process.env.SMOKE_SHARD);
-    const listed = sharded ? await listTypes(browser, host, at('/catalog')) : [];
-    const parts = sharded
-      ? selectParts(
-          'catalog',
-          SCREENS.flatMap(({ label }) => [
-            `${label}/catalogue`,
-            ...listed.map((id) => `${label}/piece/${id}`),
-          ]),
-        )
-      : null;
+    const { known, parts } = await catalogueParts(SCREENS, () =>
+      listTypes(browser, host, at('/catalog')),
+    );
     const runs = (part) => !parts || parts.has(part);
     for (const { label, viewport, across, ...device } of SCREENS) {
       const open = async ({ fake } = {}) => {
@@ -640,7 +633,7 @@ async function smoke(out, homeId) {
       lap(`${label}/piece-list`);
       if (
         sharded &&
-        [...new Set(types.map((t) => t.id))].sort().join() !== [...new Set(listed)].sort().join()
+        [...new Set(types.map((t) => t.id))].sort().join() !== [...new Set(known)].sort().join()
       )
         throw new Error(
           `${label}: the catalogue lists other types than at the start, a shard would miss some`,

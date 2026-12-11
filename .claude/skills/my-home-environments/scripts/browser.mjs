@@ -251,6 +251,23 @@ export async function explainedLoad(page, load) {
   page.on('request', ask);
   page.on('requestfinished', done);
   page.on('requestfailed', done);
+  const wire = { paths: new Map(), sent: new Set(), protocols: new Map() };
+  const cdp = await page
+    .context()
+    .newCDPSession(page)
+    .catch(() => undefined);
+  if (cdp) {
+    cdp.on('Network.requestWillBeSent', ({ requestId, request }) =>
+      wire.paths.set(requestId, `${request.method} ${new URL(request.url).pathname}`),
+    );
+    cdp.on('Network.requestWillBeSentExtraInfo', ({ requestId }) => wire.sent.add(requestId));
+    cdp.on('Network.responseReceived', ({ response }) =>
+      wire.protocols.set(response.protocol, (wire.protocols.get(response.protocol) ?? 0) + 1),
+    );
+    await cdp.send('Network.enable').catch(() => undefined);
+  }
+  const onWire = (path) =>
+    [...wire.paths].some(([id, sent]) => sent === path && wire.sent.has(id)) ? 'sent' : 'not sent';
   const from = performance.now();
   try {
     return await load();
@@ -265,19 +282,22 @@ export async function explainedLoad(page, load) {
     const waiting = [...open]
       .slice(0, 8)
       .map(
-        ([request, at]) => `${pathOf(request)} ${((performance.now() - at) / 1000).toFixed(0)} s`,
+        ([request, at]) =>
+          `${pathOf(request)} ${((performance.now() - at) / 1000).toFixed(0)} s (${cdp ? onWire(pathOf(request)) : 'unknown'})`,
       );
     const seconds = ((performance.now() - from) / 1000).toFixed(0);
     throw new Error(
       `${error.message.split('\n')[0]}\n` +
         `requests during the wait: ${asked.length} in ${seconds} s, most asked ${busiest.join(', ') || 'none'}\n` +
-        `still unanswered: ${waiting.join(', ') || 'none'}`,
+        `still unanswered: ${waiting.join(', ') || 'none'}\n` +
+        `answers by protocol: ${[...wire.protocols].map(([protocol, n]) => `${protocol} ×${n}`).join(', ') || 'none'}`,
       { cause: error },
     );
   } finally {
     page.off('request', ask);
     page.off('requestfinished', done);
     page.off('requestfailed', done);
+    await cdp?.detach().catch(() => undefined);
   }
 }
 

@@ -30,13 +30,13 @@
   },
   ".claude/skills/my-home-environments/scripts/catalog-smoke.mjs": {
     "size/complexity": {
-      "count": 92
+      "count": 90
     },
     "size/max-depth": {
       "count": 8
     },
     "size/max-lines": {
-      "count": 836
+      "count": 829
     }
   },
   ".claude/skills/my-home-environments/scripts/compass-smoke.mjs": {
@@ -44,7 +44,7 @@
       "count": 7
     },
     "size/max-lines": {
-      "count": 171
+      "count": 170
     }
   },
   ".claude/skills/my-home-environments/scripts/mcp-app-smoke.mjs": {
@@ -54,18 +54,18 @@
   },
   ".claude/skills/my-home-environments/scripts/mobile-smoke.mjs": {
     "size/complexity": {
-      "count": 56
+      "count": 48
     },
     "size/max-lines": {
-      "count": 1518
+      "count": 1425
     }
   },
   ".claude/skills/my-home-environments/scripts/walk-smoke.mjs": {
     "size/complexity": {
-      "count": 4
+      "count": 3
     },
     "size/max-lines": {
-      "count": 194
+      "count": 187
     }
   },
   ".claude/skills/my-home-environments/src/client/site.ts": {
@@ -592,7 +592,7 @@
       "count": 58
     },
     "size/max-lines": {
-      "count": 317
+      "count": 304
     }
   },
   "apps/web/src/android-measure/locate/field.ts": {

@@ -50,7 +50,7 @@ export type { TrackedPose, TrackingDecision, TrackingStatus, Work } from './traj
 
 export class TrajectoryTracker {
   private readonly scan = new WalkingViews();
-  readonly alignment = new WalkAlignment();
+  private readonly alignment = new WalkAlignment();
   private readonly height = new CameraHeight();
   private readonly rooms: WalkRooms;
   private lastSearch = -Infinity;
@@ -78,8 +78,7 @@ export class TrajectoryTracker {
   }
 
   get plan(): PlanTransform | null {
-    const checked = this.trusted?.status === 'tracking' && !this.alignment.pending;
-    return checked ? this.shown : null;
+    return this.trusted?.status === 'tracking' ? this.shown : null;
   }
 
   get shown(): PlanTransform | null {

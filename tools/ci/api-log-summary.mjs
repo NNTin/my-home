@@ -3,13 +3,15 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const USAGE = `Reads the api's log (pino JSON lines, a pod prefix allowed) on stdin and prints its slowest requests:
-the slowest single requests with their time, and per method and path (no query) the count, total and worst time.`;
+the slowest single requests with their time, per method and path (no query) the count, total and worst time,
+and every warning or error the api logged, with its time.`;
 
 const pathOf = (url) => (url ?? '').split('?')[0];
 
 export function summarise(text, { slowest = 15 } = {}) {
   const asked = new Map();
   const done = [];
+  const warned = [];
   for (const line of text.split('\n')) {
     const at = line.indexOf('{');
     if (at < 0) continue;
@@ -19,6 +21,10 @@ export function summarise(text, { slowest = 15 } = {}) {
     } catch {
       continue;
     }
+    if (entry.level >= 40 && entry.msg)
+      warned.push(
+        `${entry.level >= 50 ? 'error' : 'warning'}  ${new Date(entry.time).toISOString()} ${entry.msg}`,
+      );
     if (entry.req?.url) asked.set(entry.reqId, `${entry.req.method} ${pathOf(entry.req.url)}`);
     else if (typeof entry.responseTime === 'number' && asked.has(entry.reqId))
       done.push({ time: entry.time, ms: entry.responseTime, what: asked.get(entry.reqId) });
@@ -38,6 +44,7 @@ export function summarise(text, { slowest = 15 } = {}) {
     lines.push(
       `by path  ${row.what}: ${row.count} requests, ${Math.round(row.total)} ms in all, worst ${Math.round(row.worst)} ms`,
     );
+  lines.push(...warned);
   return lines.join('\n');
 }
 

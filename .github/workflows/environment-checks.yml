@@ -100,7 +100,7 @@ jobs:
         if: steps.token.outputs.cluster == 'true'
         with:
           ref: ${{ inputs.revision }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.token.outputs.cluster == 'true'
         with:
           node-version-file: .nvmrc
@@ -225,7 +225,7 @@ jobs:
             .claude/skills
             .github/actions
             packages/shared
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.TOKENS_SET == 'true'
         with:
           node-version-file: .nvmrc
@@ -238,34 +238,15 @@ jobs:
           PREVIEW_WAIT_SECONDS: 900
         run: tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$PREVIEW_RELEASE"
 
-  staging-checks:
-    name: staging-checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+  perf:
+    name: staging-checks (perf)
     needs: preview-ready
     if: >-
       !cancelled() && inputs.publish-result == 'success'
       && ((inputs.target == 'preview' && needs.preview-ready.result == 'success')
       || (inputs.target == 'staging' && inputs.deploy-result == 'success'))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      max-parallel: ${{ inputs.target == 'preview' && 14 || 256 }}
-      matrix:
-        check: ${{ fromJSON(inputs.mcp-app-smoke == 'true' && '["walk","camera","compass","mcp","live","mcp-app"]' || '["walk","camera","compass","mcp","live"]') }}
-        include:
-          - { check: light, shard: 1/2 }
-          - { check: light, shard: 2/2 }
-          - { check: mobile, shard: 1/4 }
-          - { check: mobile, shard: 2/4 }
-          - { check: mobile, shard: 3/4 }
-          - { check: mobile, shard: 4/4 }
-          - { check: catalog, shard: 1/3 }
-          - { check: catalog, shard: 2/3 }
-          - { check: catalog, shard: 3/3 }
-          - { check: visual-diff, shard: 1/4 }
-          - { check: visual-diff, shard: 2/4 }
-          - { check: visual-diff, shard: 3/4 }
-          - { check: visual-diff, shard: 4/4 }
+    timeout-minutes: 20
     env:
       REVISION: ${{ inputs.revision }}
       SCRIPTS: .claude/skills/my-home-environments/scripts
@@ -280,54 +261,99 @@ jobs:
         env:
           NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
           PREVIEW_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
-          SHARD: ${{ matrix.shard }}
+          NAME: perf
+          SHARD: ''
         run: |
           echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
           if [ -n "$NNTIN_BOT_TOKEN" ] && [ "$CHECK_ENV" = preview ] && [ "$PREVIEW_SET" != true ]; then
             echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of a pull request)."
-            echo "### ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on the preview: skipped, the secret CLOUDFLARE_API_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
+            echo "### $NAME on the preview: skipped, the secret CLOUDFLARE_API_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
           elif [ -n "$NNTIN_BOT_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::The secret NNTIN_BOT_TOKEN is not set: the browser checks were skipped (docs/deployment.md § The secret NNTIN_BOT_TOKEN)."
-            echo "### ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}: skipped, the secret NNTIN_BOT_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
+            echo "### $NAME: skipped, the secret NNTIN_BOT_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.token.outputs.present == 'true'
         with:
           ref: ${{ inputs.revision }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: perf on ${{ inputs.target == 'preview' && 'the preview' || 'staging' }}
         if: steps.token.outputs.present == 'true'
+        uses: ./.github/actions/staging-check
         with:
-          node-version-file: .nvmrc
-      - uses: ./.github/actions/skills
-        if: steps.token.outputs.present == 'true'
-      - name: The Playwright version of the lockfile
-        id: playwright
-        if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
-        run: echo "version=$(node -p "require('./.claude/skills/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Chromium for the workspace's Playwright
-        if: steps.token.outputs.present == 'true' && matrix.check != 'mcp'
+          check: perf
+          shard: ''
+          bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
+          staging-release: ${{ inputs.target == 'preview' && format('0.1.0-preview.{0}.{1}', github.run_number, github.run_attempt) || inputs.staging-release }}
+      - name: What the check printed before it was cancelled
+        if: cancelled() && steps.token.outputs.present == 'true'
+        run: cat staging-checks/*.log 2>/dev/null || echo "the check wrote no log"
+
+  staging-checks:
+    name: staging-checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
+    needs: [preview-ready, perf]
+    if: >-
+      !cancelled() && inputs.publish-result == 'success'
+      && ((inputs.target == 'preview' && needs.preview-ready.result == 'success')
+      || (inputs.target == 'staging' && inputs.deploy-result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ inputs.target == 'preview' && 14 || 256 }}
+      matrix:
+        check: ${{ fromJSON(inputs.mcp-app-smoke == 'true' && '["walk","camera","compass","mcp","live","mcp-app"]' || '["walk","camera","compass","mcp","live"]') }}
+        include:
+          - { check: light }
+          - { check: mobile, shard: 1/3 }
+          - { check: mobile, shard: 2/3 }
+          - { check: mobile, shard: 3/3 }
+          - { check: catalog, shard: 1/2 }
+          - { check: catalog, shard: 2/2 }
+          - { check: visual-diff, shard: 1/3 }
+          - { check: visual-diff, shard: 2/3 }
+          - { check: visual-diff, shard: 3/3 }
+    env:
+      REVISION: ${{ inputs.revision }}
+      SCRIPTS: .claude/skills/my-home-environments/scripts
+      MCP_EDGE: required
+      MCP_APP: required
+      MCP_RENDER: required
+      CHECK_ENV: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
+      PREVIEW_HOST: home-pr-${{ github.run_id }}-${{ github.run_attempt }}${{ vars.PREVIEW_HOST_SUFFIX || '.nntin.xyz' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Are the tokens there?
+        id: token
+        env:
+          NNTIN_BOT_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          PREVIEW_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          NAME: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }}
+          SHARD: ${{ matrix.shard }}
         run: |
-          set -euo pipefail
-          if ! "$SCRIPTS/screenshot.sh" --check; then
-            (cd .claude/skills && node_modules/.bin/playwright install-deps chromium)
-            "$SCRIPTS/screenshot.sh" --check
+          echo "part=${SHARD/\//-of-}" >> "$GITHUB_OUTPUT"
+          if [ -n "$NNTIN_BOT_TOKEN" ] && [ "$CHECK_ENV" = preview ] && [ "$PREVIEW_SET" != true ]; then
+            echo "::warning::The secret CLOUDFLARE_API_TOKEN is not set: the preview has no public address and nothing was checked (docs/deployment.md § The preview of a pull request)."
+            echo "### $NAME on the preview: skipped, the secret CLOUDFLARE_API_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$NNTIN_BOT_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The secret NNTIN_BOT_TOKEN is not set: the browser checks were skipped (docs/deployment.md § The secret NNTIN_BOT_TOKEN)."
+            echo "### $NAME: skipped, the secret NNTIN_BOT_TOKEN is not set" >> "$GITHUB_STEP_SUMMARY"
           fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.present == 'true'
+        with:
+          ref: ${{ inputs.revision }}
       - name: ${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }} on ${{ inputs.target == 'preview' && 'the preview' || 'staging' }}
         if: steps.token.outputs.present == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
-          SHARD: ${{ matrix.shard }}
-          STAGING_RELEASE: ${{ inputs.target == 'preview' && format('0.1.0-preview.{0}.{1}', github.run_number, github.run_attempt) || inputs.staging-release }}
-        run: |
-          [ "$CHECK_ENV" != preview ] || tools/ci/preview-wait.sh "$PREVIEW_HOST" "$REVISION" "$STAGING_RELEASE"
-          "$SCRIPTS/staging-checks.sh" "${{ matrix.check }}" "$REVISION" --out staging-checks ${SHARD:+--shard "$SHARD"}
+        uses: ./.github/actions/staging-check
+        with:
+          check: ${{ matrix.check }}
+          shard: ${{ matrix.shard }}
+          bot-token: ${{ secrets.NNTIN_BOT_TOKEN }}
+          staging-release: ${{ inputs.target == 'preview' && format('0.1.0-preview.{0}.{1}', github.run_number, github.run_attempt) || inputs.staging-release }}
       - name: What the check printed before it was cancelled
         if: cancelled() && steps.token.outputs.present == 'true'
         run: cat staging-checks/*.log 2>/dev/null || echo "the check wrote no log"
@@ -344,7 +370,7 @@ jobs:
           retention-days: 14
 
   staging-checks-result:
-    needs: [preview-head, preview, staging-checks]
+    needs: [preview-head, preview, perf, staging-checks]
     if: always() && needs.preview-head.outputs.current != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -360,7 +386,7 @@ jobs:
             .claude/skills
             .github/actions
             packages/shared
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - uses: ./.github/actions/skills
@@ -394,7 +420,7 @@ jobs:
           DEPLOY: ${{ inputs.target == 'preview' && (needs.preview.outputs.built == 'true' && 'success' || needs.preview.result) || inputs.deploy-result }}
           WHERE: ${{ inputs.target == 'preview' && 'preview' || 'staging' }}
           CLOUDFLARE_SET: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
-          CHECKS: ${{ needs.staging-checks.result }}
+          CHECKS: ${{ contains(fromJSON('["failure","cancelled"]'), needs.perf.result) && needs.perf.result || needs.staging-checks.result }}
           FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
           DOCS_ONLY: ${{ inputs.docs-only }}

@@ -1,47 +1,59 @@
-import type { HomeModel, SeedPlacement } from '@my-home/shared';
+import type { HomeModel, ParamValues, Placement } from '@my-home/shared';
+import { Matrix4 } from 'three';
 import { createScope } from '../../scope/scope';
 import { DEFAULT_DELEGATE } from '../hands-report';
 import type { CubeReport } from '../locate-report';
 import { viewRay } from '../hands/geometry';
 import { createHands, type Hands } from '../hands/landmarker';
-import type { Mesh } from '../hands/mesh';
 import { pinchPoint, pinchTracker } from '../hands/pinch';
 import { cameraReader, readbackSize } from '../hands/readback';
 import { CUBE_SIZE } from '../hands/room';
 import { drawSkeleton } from '../hands/skeleton';
 import { median, p95, type ImagePoint } from '../hands/stats';
+import { placed, xrToHome } from './ar-camera';
+import { arHome } from './ar-home';
+import { startArView } from './ar-view';
 import { carryFrame, CubeCarry, type CubeLine, type Look, type XrRay } from './cube-carry';
 import { blockersOf } from './cube-motion';
-import { toXr, type PlanTransform } from './frame';
+import type { PlanTransform } from './frame';
+import { handJoints, type Point3 } from './hand-joints';
 import { cubeMesh, homeSolids, homeToXr, sceneMesh } from './home-scene';
-import type { PlanPoint } from './match';
 import { sceneRenderer } from './scene-renderer';
 import { button } from './xr-overlay';
 
-const VIEWS = ['see-through', 'opaque', 'lines'] as const;
-const OPACITY = { 'see-through': 0.45, opaque: 1, lines: 0 };
-const HAND_AT_M = 0.45;
-const RAY = [1, 0.9, 0.45] as const;
-const NOTHING: Mesh = { triangles: [], lines: [] };
+const NOTHING = { triangles: [], lines: [] };
+const WARM_FRAMES = 3;
+
+export const AR_LAYER: XRWebGLLayerInit = {
+  alpha: true,
+  antialias: false,
+  framebufferScaleFactor: 0.5,
+};
 
 export interface CubeSceneOptions {
   session: XRSession;
   gl: WebGL2RenderingContext;
-  home: HomeModel;
-  placements: readonly (SeedPlacement & { removedAt?: string | null })[];
-  levelId: string | undefined;
-  start: PlanPoint;
+  canvas: HTMLCanvasElement;
+  references: {
+    home: HomeModel;
+    placements: readonly Placement[];
+    overrides: ReadonlyMap<string, ParamValues>;
+  };
+  start: { x: number; y: number; z: number; levelId?: string | undefined };
   overlay: HTMLElement;
   row: HTMLElement;
   record: (line: CubeLine) => void;
-  hold: (on: boolean, now: number) => void;
 }
 
 interface Seen {
   hand: ImagePoint[] | null;
   ray: XrRay | null;
+  joints: Point3[] | null;
 }
 
+type ArView = ReturnType<typeof startArView>;
+
+const UNSEEN: Seen = { hand: null, ray: null, joints: null };
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function rayThrough(hand: readonly ImagePoint[] | null, view: XRView): XrRay | null {
@@ -73,12 +85,13 @@ function handReader(session: XRSession, gl: WebGL2RenderingContext) {
 }
 
 export function startCubeScene(options: CubeSceneOptions) {
-  const { session, gl, overlay, row } = options;
-  const solids = options.levelId
-    ? homeSolids(options.home, options.placements, options.levelId)
+  const { session, gl, overlay, row, start } = options;
+  const { home, placements, overrides } = options.references;
+  const solids = start.levelId
+    ? homeSolids(home, placements, start.levelId)
     : { floors: [], walls: [], items: [], barriers: [] };
-  const paintScene = sceneRenderer(gl, sceneMesh(solids));
-  const carry = new CubeCarry(blockersOf(solids), options.start, options.record);
+  const paintShapes = sceneRenderer(gl, sceneMesh(solids));
+  const carry = new CubeCarry(blockersOf(solids), start, options.record);
   const tracker = pinchTracker();
   const camera = (session.enabledFeatures ?? []).includes('camera-access');
   const read = camera ? handReader(session, gl) : null;
@@ -92,19 +105,19 @@ export function startCubeScene(options: CubeSceneOptions) {
   const inference: number[] = [];
   let hands: Hands | null = null;
   let handsState = camera ? 'loading' : 'no camera access';
+  let viewState = start.levelId ? 'loading the home' : 'off (the start is outdoors)';
+  let ar: ArView | null = null;
   const life = createScope();
-  let view: (typeof VIEWS)[number] = 'see-through';
   let frames = 0;
   let handFrames = 0;
-  let seen: Seen = { hand: null, ray: null };
+  let seen: Seen = UNSEEN;
+  let warmed = 0;
+  let walked = false;
+  const shown = { walk: 0, simple: 0, size: '' };
 
-  const viewButton = button(row, 'Home: see-through', () => {
-    view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length] ?? 'see-through';
-    viewButton.textContent = `Home: ${view}`;
-  });
   button(row, 'Cube to start', () => carry.reset());
 
-  const load = async () => {
+  const loadHands = async () => {
     try {
       const created = await createHands(DEFAULT_DELEGATE);
       if (life.ended) {
@@ -117,10 +130,20 @@ export function startCubeScene(options: CubeSceneOptions) {
       handsState = `the hand model: ${message(error)}`;
     }
   };
-  if (camera) void load();
+  const openView = (): ArView | null => {
+    try {
+      return startArView(gl, options.canvas, arHome(home, placements, overrides));
+    } catch (error) {
+      viewState = `simple shapes (${message(error)})`;
+      return null;
+    }
+  };
+  if (camera) void loadHands();
+  const opened = start.levelId ? openView() : null;
+  ar = opened;
 
   const blind = (): Look => {
-    seen = { hand: null, ray: null };
+    seen = UNSEEN;
     return 'blind';
   };
   const analyse = (xrView: XRView, time: number): Look => {
@@ -136,7 +159,12 @@ export function startCubeScene(options: CubeSceneOptions) {
       readback.push(middle - from);
       inference.push(performance.now() - middle);
       if (hand) handFrames++;
-      seen = { hand, ray: rayThrough(hand, xrView) };
+      const { projectionMatrix, transform } = xrView;
+      seen = {
+        hand,
+        ray: rayThrough(hand, xrView),
+        joints: hand && handJoints(hand, hands.world(), projectionMatrix, transform.matrix),
+      };
       return 'seen';
     } catch (error) {
       handsState = `analysing a frame: ${message(error)}`;
@@ -147,66 +175,120 @@ export function startCubeScene(options: CubeSceneOptions) {
     }
   };
 
+  const drop = (view: ArView, error: unknown) => {
+    ar = null;
+    viewState = `simple shapes (${message(error)})`;
+    try {
+      view.dispose();
+    } catch (failed) {
+      viewState = `simple shapes (${message(error)}; ${message(failed)})`;
+    }
+  };
+  const walk = (
+    layer: XRWebGLLayer,
+    xrView: XRView,
+    plan: PlanTransform | null,
+    floorY: number,
+  ): boolean => {
+    const view = ar;
+    if (!view || (!plan && warmed >= WARM_FRAMES)) return false;
+    const { matrix } = xrView.transform;
+    const toHome = xrToHome(
+      plan ?? { yaw: 0, tx: start.x - (matrix[12] ?? 0), tz: start.z - (matrix[14] ?? 0), ty: 0 },
+      floorY,
+      start.y,
+    );
+    Object.assign(view.frame, {
+      view: { projection: xrView.projectionMatrix, matrix },
+      toHome,
+      hand: seen.joints?.map(({ x, y, z }) => placed(toHome, x, y, z)) ?? null,
+      pinching: tracker.closed,
+      cube: { ...carry.cube, y: start.y, held: carry.held },
+    });
+    try {
+      const drawn = view.render(performance.now() / 1000, {
+        framebuffer: plan ? layer.framebuffer : null,
+        width: layer.framebufferWidth,
+        height: layer.framebufferHeight,
+      });
+      if (drawn && !plan) warmed++;
+      if (!drawn || !plan) return false;
+      viewState = 'on';
+      shown.walk++;
+      shown.size = `${layer.framebufferWidth} × ${layer.framebufferHeight}`;
+      return true;
+    } catch (error) {
+      drop(view, error);
+      return false;
+    }
+  };
+
+  const paintSimple = (
+    layer: XRWebGLLayer,
+    xrView: XRView,
+    plan: PlanTransform | null,
+    floorY: number,
+    lines: readonly number[],
+  ) => {
+    const matrix = new Matrix4()
+      .fromArray(Array.from(xrView.projectionMatrix))
+      .multiply(new Matrix4().fromArray(Array.from(xrView.transform.inverse.matrix)));
+    paintShapes({
+      framebuffer: layer.framebuffer,
+      viewport: layer.getViewport(xrView) ?? { x: 0, y: 0, width: 1, height: 1 },
+      viewProjection: new Float32Array(matrix.elements),
+      home: plan && {
+        placed: homeToXr(plan, floorY),
+        carried: start.levelId ? cubeMesh(carry.cube, CUBE_SIZE, carry.held) : NOTHING,
+      },
+      lines: plan ? [] : lines,
+    });
+  };
+
   return {
     get text(): string {
       if (carry.held) return 'Carrying the cube · open your hand to put it down';
-      return handsState === 'on'
-        ? 'Pinch the cube to carry it'
-        : `Hands: ${handsState === 'loading' ? 'loading the hand model…' : handsState}`;
+      const view = viewState === 'on' ? '' : ` · view: ${viewState}`;
+      const note =
+        handsState === 'on'
+          ? 'Pinch the cube to carry it'
+          : `Hands: ${handsState === 'loading' ? 'loading the hand model…' : handsState}`;
+      return `${note}${view}`;
     },
-    frame(xrView: XRView, time: number, now: number, plan: PlanTransform | null, floorY: number) {
-      frames++;
-      const look = analyse(xrView, time);
-      const { width, height } = xrView.camera ?? { width: 1, height: 1 };
-      const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
-      carryFrame(carry, tracker, look, { pixels, ray: seen.ray }, { plan, floorY, now });
-      options.hold(carry.held, now);
-      if (context) drawSkeleton(context, seen.hand, tracker.closed);
+    begin() {
+      opened?.settle();
     },
-    paint(
-      framebuffer: WebGLFramebuffer | null,
-      viewport: { x: number; y: number; width: number; height: number },
-      viewProjection: Float32Array,
+    draw(
+      layer: XRWebGLLayer,
+      xrView: XRView,
+      time: number,
       plan: PlanTransform | null,
       floorY: number,
       lines: readonly number[],
     ) {
-      const { ray } = seen;
-      const cube = carry.cube;
-      const tip = plan && ray && carry.held ? toXr({ ...plan, ty: 0 }, cube.x, 0, cube.z) : null;
-      const overlayLines =
-        tip && ray
-          ? [
-              ray.origin.x + ray.direction.x * HAND_AT_M,
-              ray.origin.y + ray.direction.y * HAND_AT_M,
-              ray.origin.z + ray.direction.z * HAND_AT_M,
-              ...RAY,
-              tip.x,
-              floorY + CUBE_SIZE / 2,
-              tip.z,
-              ...RAY,
-            ]
-          : [];
-      paintScene({
-        framebuffer,
-        viewport,
-        viewProjection,
-        home: plan && {
-          placed: homeToXr(plan, floorY),
-          opacity: OPACITY[view],
-          solid: view !== 'lines',
-          carried: options.levelId ? cubeMesh(cube, CUBE_SIZE, carry.held) : NOTHING,
-        },
-        lines: view === 'lines' || !plan ? lines : [],
-        overlay: overlayLines,
-      });
+      frames++;
+      const look = analyse(xrView, time);
+      const { width, height } = xrView.camera ?? { width: 1, height: 1 };
+      const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
+      const at = { plan, floorY, now: performance.now() };
+      carryFrame(carry, tracker, look, { pixels, ray: seen.ray }, at);
+      if (context) drawSkeleton(context, walked ? null : seen.hand, tracker.closed);
+      walked = walk(layer, xrView, plan, floorY);
+      if (!walked) {
+        if (plan) shown.simple++;
+        paintSimple(layer, xrView, plan, floorY, lines);
+      }
+      opened?.settle();
     },
     finish(): CubeReport {
       life.end();
       hands?.close();
+      ar?.dispose();
       canvas.remove();
       return {
         hands: handsState,
+        view: viewState,
+        shown,
         analysed: readback.length,
         handFrames,
         readback: { median: median(readback), p95: p95(readback) },

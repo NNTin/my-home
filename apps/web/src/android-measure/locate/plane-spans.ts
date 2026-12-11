@@ -123,9 +123,10 @@ export function readPlanes(
     const final = last(track);
     const first = track.updates[0];
     const sight = final && sightAt(final.t);
-    if (!final || !first || !sight) return [];
+    const found = first && sightAt(first.t);
+    if (!final || !first || !sight || !found) return [];
     const middle = centre(final.polygon);
-    const flip = dot(final.normal, minus(sight.camera, middle)) < 0 ? -1 : 1;
+    const flip = dot(final.normal, minus(found.camera, middle)) < 0 ? -1 : 1;
     const toward: Vec3 = [final.normal[0] * flip, final.normal[1] * flip, final.normal[2] * flip];
     const along: Vec3 = [-toward[2], 0, toward[0]];
     const length = Math.hypot(along[0], along[2]) || 1;

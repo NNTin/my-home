@@ -10,6 +10,47 @@ export function stopwatch() {
   };
 }
 
+export function median(values) {
+  const known = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (!known.length) return null;
+  const middle = Math.floor(known.length / 2);
+  return known.length % 2 ? known[middle] : (known[middle - 1] + known[middle]) / 2;
+}
+
+export function timed(name, values) {
+  const middle = median(values);
+  const samples = values.map((value) => (Number.isFinite(value) ? Math.round(value) : 'never'));
+  console.log(
+    `timed  ${name}\t${middle === null ? 'never' : `${Math.round(middle)} ms`}\t${samples.join(' ')}`,
+  );
+}
+
+export function piecesWanted(list) {
+  if (list === undefined) return () => true;
+  const patterns = list.split(',').filter(Boolean);
+  return (id) =>
+    patterns.some(
+      (pattern) =>
+        pattern === '*' ||
+        pattern === id ||
+        (pattern.endsWith('.*') && id.startsWith(pattern.slice(0, -1))),
+    );
+}
+
+export async function catalogueParts(screens, list) {
+  const pieces = process.env.CATALOG_PIECES;
+  if (!process.env.SMOKE_SHARD && pieces === undefined) return { known: [], parts: null };
+  const known = await list();
+  const listed = known.filter(piecesWanted(pieces));
+  if (pieces !== undefined)
+    console.log(`pieces  ${listed.join(', ') || 'none'} of ${known.length}`);
+  const parts = screens.flatMap(({ label }) => [
+    `${label}/catalogue`,
+    ...listed.map((id) => `${label}/piece/${id}`),
+  ]);
+  return { known, parts: selectParts('catalog', parts) };
+}
+
 export function parseShard(text) {
   if (!text) return null;
   const match = /^(\d+)\/(\d+)$/.exec(text);

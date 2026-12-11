@@ -2,7 +2,7 @@ import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { loadingScreenGone } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { settled, until, WALK_HUD, watchDuring } from './waits.mjs';
+import { settled, until, WALK_HUD } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
@@ -25,7 +25,6 @@ const deg = (radians) => (radians * 180) / Math.PI;
 const apart = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 const errors = [];
 const HELD_KEY = 'compass-smoke.held';
-const QUIET_MS = 1500;
 
 const readView = () => {
   const hud = document.querySelector('[data-testid=walk-hud]');
@@ -113,7 +112,7 @@ async function open(browser, initScript) {
     ).catch((error) => console.log(`      (${error.message})`));
     return read();
   };
-  const quiet = async () => (await watchDuring(page, QUIET_MS, readView)).last;
+  const quiet = () => settled(page).then(read);
   const send = (type, init) =>
     page.evaluate(
       ([type, init]) => {

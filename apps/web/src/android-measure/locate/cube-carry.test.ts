@@ -12,7 +12,6 @@ import {
 import { blockersOf, CUBE_RADIUS } from './cube-motion';
 import { toXr, type PlanTransform } from './frame';
 import { homeSolids } from './home-scene';
-import { WalkAlignment } from './walk-alignment';
 
 const FLOOR_Y = 0.2;
 const PLAN: PlanTransform = { yaw: 0.6, tx: 4, tz: -2.5, ty: 0 };
@@ -120,20 +119,15 @@ describe('carrying the cube by hand', () => {
     expect(carry.stats).toMatchObject({ grabs: 1, releases: 1 });
   });
 
-  it('applies no correction while the cube is held, and blends the last one in after', () => {
-    const alignment = new WalkAlignment();
-    const pivot = { x: 0, z: 0 };
-    alignment.accept({ yaw: 0, tx: 1, tz: 1, ty: 0 }, pivot, 0, 'first fix');
-    alignment.hold(true, 100);
-    alignment.accept({ yaw: 0, tx: 1.2, tz: 1, ty: 0 }, pivot, 200, 'tracking');
-    alignment.accept({ yaw: 0, tx: 1.4, tz: 1, ty: 0 }, pivot, 300, 'tracking');
-    expect(alignment.at(5_000)).toMatchObject({ tx: 1, tz: 1 });
-    expect(alignment.pending).toBe(true);
-    alignment.hold(false, 6_000);
-    expect(alignment.pending).toBe(false);
-    expect(alignment.at(6_000)?.tx).toBeCloseTo(1, 6);
-    expect(alignment.at(6_100)?.tx).toBeGreaterThan(1);
-    expect(alignment.at(6_100)?.tx).toBeLessThan(1.4);
-    expect(alignment.at(8_000)?.tx).toBeCloseTo(1.4, 6);
+  it('follows the hand through a correction of the position while it is carried', () => {
+    const carry = new CubeCarry(blockers, { x: 0.5, z: 0 });
+    const eye = { x: 0.5, z: 1.5 };
+    carry.pinch('closed', rayAt(PLAN, eye, { x: 0.5, z: 0 }), PLAN, FLOOR_Y);
+    carry.follow(rayAt(PLAN, eye, { x: 0.7, z: 0.3 }), PLAN, FLOOR_Y, 1_000);
+    const corrected = { ...PLAN, yaw: PLAN.yaw + 0.02, tx: PLAN.tx + 0.1 };
+    carry.follow(rayAt(corrected, eye, { x: 0.8, z: 0.4 }), corrected, FLOOR_Y, 1_100);
+    expect(carry.held).toBe(true);
+    expect(carry.cube.x).toBeCloseTo(0.8, 2);
+    expect(carry.cube.z).toBeCloseTo(0.4, 2);
   });
 });
