@@ -2,6 +2,8 @@ import { HomeId, ListPhotosResponse } from '@my-home/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ColumnValueError } from '../src/db/columns';
+import { homeStore } from '../src/db/homes';
+import { purgeHome } from '../src/db/purge';
 import { homes } from '../src/db/schema';
 import { readHomeFile, seedHomes } from '../src/db/seed';
 import { syncHomes } from '../src/db/sync';
@@ -91,6 +93,19 @@ describe('enum and jsonb columns are parsed when they are read', () => {
     expect(report.homes).toMatchObject([{ id: 'mock-home', status: 'replaced' }]);
     const [stored] = await ctx.database.db.select().from(homes).where(eq(homes.id, home));
     expect(stored?.model).toEqual(model);
+  });
+
+  it('purges a home whose model this api cannot read', async () => {
+    const other = HomeId.parse('other-home');
+    await homeStore(ctx.database.db).upsert({ ...(await readHomeFile(mockHomeFile)), id: other });
+    await ctx.database.db.execute(
+      sql`update ${homes} set model = ${JSON.stringify({ rooms: 'from a newer branch' })}::jsonb where id = ${other}`,
+    );
+    const purged = await purgeHome(ctx.database.db, other);
+    expect(purged.removed['public.homes']).toBe(1);
+    expect(
+      await ctx.database.db.select({ id: homes.id }).from(homes).where(eq(homes.id, other)),
+    ).toEqual([]);
   });
 
   it('still lists photos linked to a use, and counts uses, when a home model is unreadable', async () => {

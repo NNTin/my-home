@@ -1,5 +1,5 @@
 import type { Config } from '../core/config';
-import { atomically, lockRows } from '../write';
+import { atomically, lockSelected } from '../write';
 import { eq } from 'drizzle-orm';
 import type { Database } from './client';
 import { purgeHome } from './purge';
@@ -25,7 +25,7 @@ export interface ReleaseLog {
 function syncReleaseSeeds(db: Database['db'], seeds: SeedInput[]) {
   return atomically(db, async (tx) => {
     for (const id of seeds.map(({ model }) => model.id).sort())
-      await lockRows(tx, homes, eq(homes.id, id));
+      await lockSelected(tx, homes, { id: homes.id }, eq(homes.id, id));
     const managed = new Set(
       (await tx.select({ id: layoutHeads.homeId }).from(layoutHeads)).map(({ id }) => id),
     );
