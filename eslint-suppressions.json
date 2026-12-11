@@ -381,11 +381,6 @@
       "count": 4
     }
   },
-  "apps/api/test/previous-version.test.ts": {
-    "escapes/no-non-null": {
-      "count": 7
-    }
-  },
   "apps/api/test/release.test.ts": {
     "escapes/no-non-null": {
       "count": 9
