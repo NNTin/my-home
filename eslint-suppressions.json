@@ -1823,7 +1823,7 @@
   },
   "packages/shared/src/android/index.ts": {
     "size/max-lines": {
-      "count": 96
+      "count": 81
     }
   },
   "packages/shared/src/catalog/catalog.test.ts": {

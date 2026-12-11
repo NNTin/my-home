@@ -979,6 +979,40 @@
         "title": "my-home home model",
         "description": "A building with levels, apartments, rooms, walls, openings, terrain and outdoor areas. Units are metres; Y-up; ground level is y = 0."
       },
+      "SignedValueInput": {
+        "description": "A value the Android context may sign: a safe integer, a string, a boolean, null, or a list or object of these.",
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignedValueInput"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SignedValueInput"
+            }
+          }
+        ]
+      },
       "FinishId": {
         "type": "string",
         "maxLength": 64,
@@ -1944,6 +1978,40 @@
         "additionalProperties": false,
         "title": "my-home home model",
         "description": "A building with levels, apartments, rooms, walls, openings, terrain and outdoor areas. Units are metres; Y-up; ground level is y = 0."
+      },
+      "SignedValue": {
+        "description": "A value the Android context may sign: a safe integer, a string, a boolean, null, or a list or object of these.",
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignedValue"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SignedValue"
+            }
+          }
+        ]
       }
     }
   },
@@ -25119,30 +25187,37 @@
                       "maximum": 9007199254740991
                     },
                     "capabilities": {
-                      "type": "object",
-                      "properties": {
-                        "signedContext": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "captureIdempotency": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "photoCaptureMetadata": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "photoRollProjection": {
-                          "type": "number",
-                          "enum": [1]
-                        },
-                        "placementCommandIdempotency": {
-                          "type": "number",
-                          "enum": [1]
+                      "allOf": [
+                        {},
+                        {
+                          "type": "object",
+                          "properties": {
+                            "signedContext": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "captureIdempotency": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "photoCaptureMetadata": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "photoRollProjection": {
+                              "type": "number",
+                              "enum": [1]
+                            },
+                            "placementCommandIdempotency": {
+                              "type": "number",
+                              "enum": [1]
+                            }
+                          },
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/SignedValue"
+                          }
                         }
-                      },
-                      "additionalProperties": {}
+                      ]
                     }
                   },
                   "required": [
