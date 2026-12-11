@@ -329,19 +329,13 @@ export const photoRoutes =
         schema: {
           params: PhotoParams,
           body: FulfilPhotoRequestBody,
-          response: { 200: PhotoRequest, ...fails.invalid, ...fails.gone },
+          response: { 200: PhotoRequest, ...fails.invalid, ...fails.conflict, ...fails.gone },
         },
       },
       async (request) => {
-        const result = await store.fulfilRequest(request.params.id, request.body.photoId);
-        if (result.status === 'fulfilled') return result.request;
-        if (result.status === 'not-found') {
-          throw notFound('Photo request', request.params.id);
-        }
-        throw refused(
-          'invalid',
-          `Photo "${request.body.photoId}" is not a photo of this request's home`,
-        );
+        const fulfilled = await store.fulfilRequest(request.params.id, request.body.photoId);
+        if (fulfilled) return fulfilled;
+        throw notFound('Photo request', request.params.id);
       },
     );
 
@@ -353,7 +347,12 @@ export const photoRoutes =
     for (const [action, run] of Object.entries(requestActions)) {
       app.post(
         `/photo-requests/:id/${action}`,
-        { schema: { params: PhotoParams, response: { 200: PhotoRequest, ...fails.gone } } },
+        {
+          schema: {
+            params: PhotoParams,
+            response: { 200: PhotoRequest, ...fails.conflict, ...fails.gone },
+          },
+        },
         async (request) => found(await run(request.params.id), 'Photo request', request.params.id),
       );
     }

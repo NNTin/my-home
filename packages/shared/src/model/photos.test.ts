@@ -2,8 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HomeModel } from './home-model';
 import {
+  aimOf,
   CreatePhotoMeta,
   CreatePhotoRequestBody,
+  PHOTO_REQUEST_MOVES,
+  PhotoRequest,
+  requestMove,
   ListPhotosQuery,
   PhotoPose,
   poseDirection,
@@ -147,5 +151,89 @@ describe('photo request and query schemas', () => {
     expect(CreatePhotoRequestBody.safeParse({ ...base, position: { x: 1, z: 2 } }).success).toBe(
       true,
     );
+  });
+
+  it('takes a yaw or a pitch only from a position', () => {
+    const base = { reason: 'Which side is the door on?', roomId: 'kitchen' };
+    expect(CreatePhotoRequestBody.safeParse({ ...base, yaw: 1 }).success).toBe(false);
+    expect(CreatePhotoRequestBody.safeParse({ ...base, pitch: 0 }).success).toBe(false);
+    expect(
+      CreatePhotoRequestBody.safeParse({ ...base, position: { x: 1, z: 2 }, yaw: 1 }).success,
+    ).toBe(true);
+  });
+});
+
+describe('the states of a photo request', () => {
+  const request = (status: 'open' | 'fulfilled' | 'cancelled', photoIds: string[] = []) => ({
+    status,
+    photoIds,
+    deletedAt: null,
+  });
+
+  it('moves open to fulfilled or cancelled, cancelled to open, and fulfilled to open only without a photo', () => {
+    expect(PHOTO_REQUEST_MOVES).toEqual({
+      open: ['fulfilled', 'cancelled'],
+      cancelled: ['open'],
+      fulfilled: ['open'],
+    });
+    expect(requestMove(request('open'), 'fulfilled')).toBeNull();
+    expect(requestMove(request('open'), 'cancelled')).toBeNull();
+    expect(requestMove(request('cancelled'), 'open')).toBeNull();
+    expect(requestMove(request('fulfilled'), 'open')).toBeNull();
+    expect(requestMove(request('fulfilled', ['photo']), 'open')).toContain('stays fulfilled');
+    expect(requestMove(request('open', ['photo']), 'fulfilled')).toBeNull();
+    expect(requestMove(request('open', ['photo']), 'cancelled')).toBeNull();
+    expect(requestMove(request('cancelled', ['photo']), 'open')).toBeNull();
+    expect(requestMove(request('cancelled'), 'fulfilled')).toContain('cannot become fulfilled');
+    expect(requestMove(request('fulfilled'), 'cancelled')).toContain('cannot become cancelled');
+    expect(requestMove(request('open'), 'open')).toContain('cannot become open');
+  });
+
+  it('moves nothing while the request is in the trash', () => {
+    for (const to of ['open', 'fulfilled', 'cancelled'] as const)
+      expect(
+        requestMove({ ...request('open'), deletedAt: '2026-03-02T00:00:00.000Z' }, to),
+      ).toContain('in the trash');
+  });
+
+  it('closes a fulfilled or cancelled request at closedAt, and leaves an open one unclosed', () => {
+    const fields = {
+      id: 'r',
+      homeId: 'mock-home',
+      levelId: null,
+      roomId: null,
+      roomName: null,
+      position: null,
+      yaw: null,
+      pitch: null,
+      reason: 'Why?',
+      requester: 'agent',
+      photoIds: [],
+      createdAt: '2026-03-01T00:00:00.000Z',
+      updatedAt: '2026-03-01T00:00:00.000Z',
+      deletedAt: null,
+      purgeAt: null,
+    };
+    const closedAt = '2026-03-02T00:00:00.000Z';
+    expect(PhotoRequest.safeParse({ ...fields, status: 'open', closedAt: null }).success).toBe(
+      true,
+    );
+    expect(PhotoRequest.safeParse({ ...fields, status: 'open', closedAt }).success).toBe(false);
+    expect(PhotoRequest.safeParse({ ...fields, status: 'fulfilled', closedAt }).success).toBe(true);
+    expect(PhotoRequest.safeParse({ ...fields, status: 'cancelled', closedAt: null }).success).toBe(
+      false,
+    );
+  });
+
+  it('groups the aim from a position, with the yaw and pitch it has', () => {
+    expect(aimOf({ position: null, yaw: 1, pitch: 0 })).toBeNull();
+    expect(aimOf({ position: { x: 1, z: 2 }, yaw: null, pitch: null })).toEqual({
+      position: { x: 1, z: 2 },
+    });
+    expect(aimOf({ position: { x: 1, z: 2 }, yaw: 1, pitch: 0 })).toEqual({
+      position: { x: 1, z: 2 },
+      yaw: 1,
+      pitch: 0,
+    });
   });
 });

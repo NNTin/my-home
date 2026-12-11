@@ -855,7 +855,7 @@ describe('WalkHud', () => {
       });
 
       it('offers nothing without open requests', async () => {
-        render(<Harness requests={[{ ...here, status: 'fulfilled' }]} />);
+        render(<Harness requests={[testRequest({ ...here, status: 'fulfilled' })]} />);
         expect(screen.queryByRole('button', { name: /Requests/ })).not.toBeInTheDocument();
         await takePhoto();
         expect(

@@ -23,6 +23,7 @@ import { openRequests } from '../photos/requests';
 import { NO_GENERATED_IMAGES, type GeneratedImages } from '../photos/useGeneratedImages';
 import type { Photos } from '../photos/usePhotos';
 import { SkButton } from '../hud/SkButton';
+import { RequestMoves } from './RequestMoves';
 import { SkCard } from '../hud/SkCard';
 import { SkCheckbox } from '../hud/SkCheckbox';
 import { SkField } from '../hud/SkField';
@@ -625,23 +626,7 @@ export function PhotosPanel({
                       Show photos
                     </SkButton>
                   )}
-                  {request.status === 'open' ? (
-                    <SkButton
-                      size="compact"
-                      variant="secondary"
-                      onClick={() => void photos.cancelRequest(request.id)}
-                    >
-                      Cancel
-                    </SkButton>
-                  ) : (
-                    <SkButton
-                      size="compact"
-                      variant="secondary"
-                      onClick={() => void photos.reopenRequest(request.id)}
-                    >
-                      Reopen
-                    </SkButton>
-                  )}
+                  <RequestMoves request={request} photos={photos} />
                   <SkButton
                     size="compact"
                     variant="secondary"

@@ -368,6 +368,23 @@ describe('photo-requests.sh (photos.test.sh)', () => {
     ]);
   });
 
+  it('close shows the refusal of a request the api will not close', async () => {
+    const refusal = 'Photo request "done": a fulfilled request cannot become cancelled';
+    const fake = fakeSite((request: Sent) =>
+      request.path === '/api/photo-requests/done/cancel'
+        ? status(409, { statusCode: 409, error: 'Conflict', message: refusal, kind: 'conflict' })
+        : status(404, { message: 'unexpected' }),
+    );
+    const { code, io } = await run(photoRequests(fake.connect, levels), [
+      'staging',
+      'close',
+      'done',
+    ]);
+    expect(code).toBe(EXIT.http);
+    expect(io.errors()).toContain('HTTP 409');
+    expect(io.errors()).toContain('a fulfilled request cannot become cancelled');
+  });
+
   it('builds the body in the same order as before', () => {
     expect(
       requestBody({

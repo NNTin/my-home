@@ -7,6 +7,7 @@ import {
   effectiveParams,
   modelUses,
   openingFitIssues,
+  requestMove,
   roomAt,
   type HistoryEntry,
   type GeneratedImage,
@@ -54,6 +55,14 @@ export interface FakeApiOptions {
   actor?: 'owner' | 'agent';
   access?: AccessStatus;
 }
+
+const REQUEST_MOVES: Record<string, 'cancelled' | 'open'> = { cancel: 'cancelled', reopen: 'open' };
+
+const refusal = (kind: string | undefined, action: string, item: Photo | PhotoRequest) => {
+  if (action === 'purge') return item.deletedAt === null ? 'not in the trash' : null;
+  const to = REQUEST_MOVES[action];
+  return kind === 'photo-requests' && to ? requestMove(item as PhotoRequest, to) : null;
+};
 
 export function fakeApi({
   homes = [homeSummary('mock-home', 'Mock home')],
@@ -664,10 +673,9 @@ export function fakeApi({
       const item = items.get(id);
       if (!item) return notFound(`"${id}" not found`);
       const action = m[3] ?? method;
+      const why = refusal(m[1], action, item);
+      if (why) return json({ statusCode: 409, error: 'Conflict', message: why }, 409);
       if (action === 'purge') {
-        if (item.deletedAt === null) {
-          return json({ statusCode: 409, error: 'Conflict', message: 'not in the trash' }, 409);
-        }
         items.delete(id);
         return new Response(null, { status: 204 });
       }
