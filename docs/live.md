@@ -14,7 +14,8 @@ message, a client what it reads.
 - **Entity:** an opaque `entityId` (issued by the api), a `category` for drawing it, its latest `pose`, an
   optional tracking `quality`, `updatedAt` (the api's time of the write that carried the pose) and a `source`.
   A viewer receives exactly these fields: never a lease, a secret, an account name, a device id or a camera frame.
-- **Category:** `person`; `robot` and `pet` are reserved for later sources.
+- **Category:** `person`; `robot` and `pet` are reserved for later sources (people and cats seen by the phone's
+  camera: [design/object-tracking.md](design/object-tracking.md)).
 - **Source:** `walk` (the walk controls) and `android-tracking` (the Android app's tracking); `synthetic`,
   `vacuum` and `camera-track` are reserved. A value outside these lists is refused. Adding one is one line in
   `LIVE_CATEGORIES` or `LIVE_SOURCES`.
