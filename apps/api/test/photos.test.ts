@@ -250,10 +250,9 @@ describe('photos API', () => {
 
     it('reads a photo whose stored snapshot it cannot understand as having none', async () => {
       const photo = await upload({ sensors });
-      await ctx.database.db
-        .update(photos)
-        .set({ sensors: { source: 'from-a-newer-branch' } as never })
-        .where(eq(photos.id, photo.id));
+      await ctx.database.db.execute(
+        sql`update ${photos} set sensors = ${JSON.stringify({ source: 'from-a-newer-branch' })}::jsonb where id = ${photo.id}`,
+      );
       const res = await inject('GET', `/api/photos/${photo.id}`);
       expect(res.statusCode).toBe(200);
       expect(Photo.parse(res.json()).sensors).toBeNull();

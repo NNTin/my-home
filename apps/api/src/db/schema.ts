@@ -1,5 +1,6 @@
-import type { HomeId, HomeModel } from '@my-home/shared';
-import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { HomeId, HomeModel } from '@my-home/shared';
+import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { columnsOf } from './columns';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -9,11 +10,13 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
+const homeColumns = columnsOf('public.homes');
+
 export const homes = pgTable('homes', {
-  id: text('id').$type<HomeId>().primaryKey(),
+  id: homeColumns.textOf('id', HomeId).primaryKey(),
   name: text('name').notNull(),
   schemaVersion: integer('schema_version').notNull(),
-  model: jsonb('model').$type<HomeModel>().notNull(),
+  model: homeColumns.jsonbOf('model', HomeModel).notNull(),
   ...timestamps,
 });
 

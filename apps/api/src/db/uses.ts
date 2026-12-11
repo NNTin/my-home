@@ -322,7 +322,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
             const row = await recordHistory(tx, {
               homeId,
               useId,
-              useKind: entry.useKind as 'placement' | 'opening' | 'home',
+              useKind: entry.useKind,
               action: 'undo',
               actor,
               before: locked.state,
@@ -393,10 +393,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
         catalog.types.map((t) => [t.id, 0]),
       );
       for (const row of await db.select({ model: homes.model }).from(homes)) {
-        const parsed = HomeModel.safeParse(row.model);
-        if (!parsed.success) continue;
-        for (const use of modelUses(parsed.data))
-          counts[use.typeId] = (counts[use.typeId] ?? 0) + 1;
+        for (const use of modelUses(row.model)) counts[use.typeId] = (counts[use.typeId] ?? 0) + 1;
       }
       const placed = await db
         .select({ typeId: placements.typeId, n: count() })

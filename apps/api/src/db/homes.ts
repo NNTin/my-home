@@ -58,7 +58,7 @@ export function homeStore(db: Db) {
 
     async get(id: HomeId): Promise<HomeModel | undefined> {
       const [row] = await db.select({ model: homes.model }).from(homes).where(eq(homes.id, id));
-      return row && HomeModel.parse(row.model);
+      return row?.model;
     },
 
     async insert(model: HomeModel): Promise<boolean> {

@@ -15,7 +15,7 @@ import { conflict, found, refused } from '../core/errors';
 import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
 import { sameJson } from './history';
 import { writeHomeProjection } from './homes';
-import { layoutHeads, layoutProposals } from './layout-schema';
+import { LegacyLayoutProposal, layoutHeads, layoutProposals } from './layout-schema';
 import { placementStore } from './placements';
 import { exportSeed } from './seed-sync';
 import { homes } from './schema';
@@ -31,8 +31,7 @@ const key = (homeId: HomeId, id: string) =>
 
 async function revisionOf(db: Db, homeId: HomeId, model: HomeModel): Promise<LayoutBaseline> {
   const [managed] = await db.select().from(layoutHeads).where(eq(layoutHeads.homeId, homeId));
-  if (managed)
-    return { managed: true, model: HomeModel.parse(managed.model), revision: managed.revision };
+  if (managed) return { managed: true, model: managed.model, revision: managed.revision };
   const revision = createHash('sha256').update(JSON.stringify(model)).digest('hex');
   return { managed: false, model, revision };
 }
@@ -41,7 +40,7 @@ async function current(db: Db, homeId: HomeId, lock: boolean) {
   const rows = lock
     ? await lockRows(db, homes, onHome(homeId))
     : await db.select().from(homes).where(onHome(homeId));
-  return revisionOf(db, homeId, HomeModel.parse(found(rows[0], 'Home', homeId).model));
+  return revisionOf(db, homeId, found(rows[0], 'Home', homeId).model);
 }
 
 async function versionOf(db: Db, homeId: HomeId, id: string, version?: number) {
@@ -58,12 +57,10 @@ async function versionOf(db: Db, homeId: HomeId, id: string, version?: number) {
   return row;
 }
 
-const LegacyProposal = LayoutProposal.omit({ operations: true, consequences: true });
-
 function storedProposal(snapshot: unknown): LayoutProposal {
   const current = LayoutProposal.safeParse(snapshot);
   if (current.success) return current.data;
-  const legacy = LegacyProposal.parse(snapshot);
+  const legacy = LegacyLayoutProposal.parse(snapshot);
   const status = legacy.status === 'accepted' ? 'accepted' : 'rejected';
   return { ...legacy, operations: [], consequences: [], status };
 }

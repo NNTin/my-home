@@ -1,12 +1,24 @@
-import type {
-  GeneratedImageSource,
+import {
+  Actor,
+  ActorSource,
+  GeneratedImageKind,
+  GeneratedImageSourceKind,
+  GeneratedImageSourceRole,
+  GeneratedImageStatus,
   HomeId,
+  ImageGenerationOutcome,
+  ImageGenerationProvider,
+  ImageGenerationSkill,
+  ImageGenerator,
   PhotoCapture,
   PhotoPose,
+  PhotoRequestStatus,
+  PhotoRequester,
   PhotoSensors,
   PoseProjectionMode,
   SubjectKind,
 } from '@my-home/shared';
+import { CaptureReceipt } from '@my-home/shared/android';
 import { isNotNull } from 'drizzle-orm';
 import {
   bigint,
@@ -15,13 +27,14 @@ import {
   doublePrecision,
   index,
   integer,
-  jsonb,
   pgSchema,
   primaryKey,
   text,
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { z } from 'zod';
+import { columnsOf } from './columns';
 
 export const MEDIA_SCHEMA = 'media';
 export const media = pgSchema(MEDIA_SCHEMA);
@@ -33,23 +46,30 @@ const bytea = customType<{ data: Buffer; driverData: Uint8Array }>({
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
+const Strings = z.array(z.string());
+const Params = z.record(z.string(), z.unknown());
+
+const ingestColumns = columnsOf('media.photo_ingests');
+
 export const photoIngests = media.table(
   'photo_ingests',
   {
     principalId: text('principal_id').notNull(),
     key: text('key').notNull(),
     requestHash: text('request_hash').notNull(),
-    result: jsonb('result'),
+    result: ingestColumns.jsonbOf('result', CaptureReceipt),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.principalId, t.key] })],
 );
 
+const photoColumns = columnsOf('media.photos');
+
 export const photos = media.table(
   'photos',
   {
     id: text('id').primaryKey(),
-    homeId: text('home_id').$type<HomeId>().notNull(),
+    homeId: photoColumns.textOf('home_id', HomeId).notNull(),
     levelId: text('level_id'),
     x: doublePrecision('x').notNull(),
     y: doublePrecision('y').notNull(),
@@ -61,7 +81,7 @@ export const photos = media.table(
     capturedRoomName: text('captured_room_name'),
     takenAt: timestamptz('taken_at').notNull(),
     note: text('note').notNull().default(''),
-    tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    tags: photoColumns.jsonbOf('tags', Strings).notNull().default([]),
     requestId: text('request_id'),
     contentType: text('content_type').notNull(),
     width: integer('width').notNull(),
@@ -72,13 +92,13 @@ export const photos = media.table(
     thumbnailHeight: integer('thumbnail_height').notNull(),
     thumbnailByteSize: integer('thumbnail_byte_size').notNull(),
     sha256: text('sha256').notNull(),
-    sensors: jsonb('sensors').$type<PhotoSensors>(),
+    sensors: photoColumns.jsonbOf('sensors', PhotoSensors, () => null),
     poseRoll: doublePrecision('pose_roll').notNull().default(0),
-    poseProjectionMode: text('pose_projection_mode')
-      .$type<PoseProjectionMode>()
+    poseProjectionMode: photoColumns
+      .textOf('pose_projection_mode', PoseProjectionMode)
       .notNull()
       .default('symmetric'),
-    capture: jsonb('capture').$type<PhotoCapture>(),
+    capture: photoColumns.jsonbOf('capture', PhotoCapture),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     deletedAt: timestamptz('deleted_at'),
@@ -104,13 +124,15 @@ export const photoThumbnails = media.table('photo_thumbnails', {
   data: bytea('data').notNull(),
 });
 
+const photoSubjectColumns = columnsOf('media.photo_subjects');
+
 export const photoSubjects = media.table(
   'photo_subjects',
   {
     photoId: text('photo_id')
       .notNull()
       .references(() => photos.id, { onDelete: 'cascade' }),
-    subjectKind: text('subject_kind').$type<SubjectKind>().notNull(),
+    subjectKind: photoSubjectColumns.textOf('subject_kind', SubjectKind).notNull(),
     subjectId: text('subject_id').notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
@@ -120,11 +142,13 @@ export const photoSubjects = media.table(
   ],
 );
 
+const requestColumns = columnsOf('media.photo_requests');
+
 export const photoRequests = media.table(
   'photo_requests',
   {
     id: text('id').primaryKey(),
-    homeId: text('home_id').$type<HomeId>().notNull(),
+    homeId: requestColumns.textOf('home_id', HomeId).notNull(),
     levelId: text('level_id'),
     roomId: text('room_id'),
     roomName: text('room_name'),
@@ -133,9 +157,9 @@ export const photoRequests = media.table(
     yaw: doublePrecision('yaw'),
     pitch: doublePrecision('pitch'),
     reason: text('reason').notNull(),
-    requester: text('requester').notNull(),
-    status: text('status').notNull().default('open'),
-    subjectKind: text('subject_kind').$type<SubjectKind>(),
+    requester: requestColumns.textOf('requester', PhotoRequester).notNull(),
+    status: requestColumns.textOf('status', PhotoRequestStatus).notNull().default('open'),
+    subjectKind: requestColumns.textOf('subject_kind', SubjectKind),
     subjectId: text('subject_id'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
@@ -146,6 +170,8 @@ export const photoRequests = media.table(
 );
 export type PhotoRequestRow = typeof photoRequests.$inferSelect;
 
+const poseChangeColumns = columnsOf('media.photo_pose_changes');
+
 export const photoPoseChanges = media.table(
   'photo_pose_changes',
   {
@@ -154,16 +180,16 @@ export const photoPoseChanges = media.table(
     photoId: text('photo_id')
       .notNull()
       .references(() => photos.id, { onDelete: 'cascade' }),
-    actor: text('actor').notNull(),
-    actorSource: text('actor_source').notNull(),
+    actor: poseChangeColumns.textOf('actor', Actor).notNull(),
+    actorSource: poseChangeColumns.textOf('actor_source', ActorSource).notNull(),
     actorName: text('actor_name'),
     at: timestamptz('at').notNull().defaultNow(),
-    before: jsonb('before').$type<PhotoPose>().notNull(),
-    after: jsonb('after').$type<PhotoPose>().notNull(),
+    before: poseChangeColumns.jsonbOf('before', PhotoPose).notNull(),
+    after: poseChangeColumns.jsonbOf('after', PhotoPose).notNull(),
     rollBefore: doublePrecision('roll_before'),
     rollAfter: doublePrecision('roll_after'),
-    projectionBefore: text('projection_before').$type<PoseProjectionMode>(),
-    projectionAfter: text('projection_after').$type<PoseProjectionMode>(),
+    projectionBefore: poseChangeColumns.textOf('projection_before', PoseProjectionMode),
+    projectionAfter: poseChangeColumns.textOf('projection_after', PoseProjectionMode),
     reason: text('reason'),
     undoesId: text('undoes_id'),
   },
@@ -174,23 +200,25 @@ export const photoPoseChanges = media.table(
 );
 export type PhotoPoseChangeRow = typeof photoPoseChanges.$inferSelect;
 
+const generatedColumns = columnsOf('media.generated_images');
+
 export const generatedImages = media.table(
   'generated_images',
   {
     id: text('id').primaryKey(),
-    homeId: text('home_id').$type<HomeId>().notNull(),
-    kind: text('kind').notNull(),
-    status: text('status').notNull().default('pending'),
-    generator: text('generator').notNull(),
+    homeId: generatedColumns.textOf('home_id', HomeId).notNull(),
+    kind: generatedColumns.textOf('kind', GeneratedImageKind).notNull(),
+    status: generatedColumns.textOf('status', GeneratedImageStatus).notNull().default('pending'),
+    generator: generatedColumns.textOf('generator', ImageGenerator).notNull(),
     prompt: text('prompt').notNull().default(''),
     template: text('template'),
     model: text('model'),
     generatorVersion: text('generator_version'),
-    params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
-    actor: text('actor').notNull(),
+    params: generatedColumns.jsonbOf('params', Params).notNull().default({}),
+    actor: generatedColumns.textOf('actor', Actor).notNull(),
     actorName: text('actor_name'),
     note: text('note').notNull().default(''),
-    tags: jsonb('tags').$type<string[]>().notNull().default([]),
+    tags: generatedColumns.jsonbOf('tags', Strings).notNull().default([]),
     supersedesId: text('supersedes_id'),
     contentType: text('content_type').notNull(),
     width: integer('width').notNull(),
@@ -223,6 +251,8 @@ export const generatedImageThumbnails = media.table('generated_image_thumbnails'
   data: bytea('data').notNull(),
 });
 
+const sourceColumns = columnsOf('media.generated_image_sources');
+
 export const generatedImageSources = media.table(
   'generated_image_sources',
   {
@@ -230,9 +260,9 @@ export const generatedImageSources = media.table(
       .notNull()
       .references(() => generatedImages.id, { onDelete: 'cascade' }),
     ordinal: integer('ordinal').notNull(),
-    sourceKind: text('source_kind').$type<GeneratedImageSource['kind']>().notNull(),
+    sourceKind: sourceColumns.textOf('source_kind', GeneratedImageSourceKind).notNull(),
     sourceId: text('source_id').notNull(),
-    role: text('role').$type<GeneratedImageSource['role']>().notNull(),
+    role: sourceColumns.textOf('role', GeneratedImageSourceRole).notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.generatedImageId, t.ordinal] }),
@@ -241,13 +271,15 @@ export const generatedImageSources = media.table(
 );
 export type GeneratedImageSourceRow = typeof generatedImageSources.$inferSelect;
 
+const generatedSubjectColumns = columnsOf('media.generated_image_subjects');
+
 export const generatedImageSubjects = media.table(
   'generated_image_subjects',
   {
     generatedImageId: text('generated_image_id')
       .notNull()
       .references(() => generatedImages.id, { onDelete: 'cascade' }),
-    subjectKind: text('subject_kind').$type<SubjectKind>().notNull(),
+    subjectKind: generatedSubjectColumns.textOf('subject_kind', SubjectKind).notNull(),
     subjectId: text('subject_id').notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
@@ -257,24 +289,28 @@ export const generatedImageSubjects = media.table(
   ],
 );
 
+const limitColumns = columnsOf('media.image_generation_limit');
+
 export const imageGenerationLimit = media.table('image_generation_limit', {
-  provider: text('provider').primaryKey(),
+  provider: limitColumns.textOf('provider', ImageGenerationProvider).primaryKey(),
   blockedUntil: timestamptz('blocked_until').notNull(),
   estimated: boolean('estimated').notNull().default(false),
   message: text('message').notNull().default(''),
-  recordedBy: text('recorded_by').notNull(),
+  recordedBy: limitColumns.textOf('recorded_by', Actor).notNull(),
   recordedAt: timestamptz('recorded_at').notNull().defaultNow(),
 });
+
+const attemptColumns = columnsOf('media.image_generation_attempts');
 
 export const imageGenerationAttempts = media.table(
   'image_generation_attempts',
   {
     id: text('id').primaryKey(),
-    provider: text('provider').notNull(),
-    skill: text('skill').notNull(),
-    outcome: text('outcome').notNull(),
+    provider: attemptColumns.textOf('provider', ImageGenerationProvider).notNull(),
+    skill: attemptColumns.textOf('skill', ImageGenerationSkill).notNull(),
+    outcome: attemptColumns.textOf('outcome', ImageGenerationOutcome).notNull(),
     generatedImageId: text('generated_image_id'),
-    actor: text('actor').notNull(),
+    actor: attemptColumns.textOf('actor', Actor).notNull(),
     at: timestamptz('at').notNull().defaultNow(),
   },
   (t) => [index('image_generation_attempts_at_idx').on(t.provider, t.at)],

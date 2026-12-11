@@ -75,10 +75,10 @@ export async function readSeedFile(file: string, model: HomeModel): Promise<Home
 
 const toSeedNote = (row: NoteRow): SeedNote => ({
   id: row.id,
-  subject: { kind: row.subjectKind as SeedNote['subject']['kind'], id: row.subjectId },
+  subject: { kind: row.subjectKind, id: row.subjectId },
   body: row.body,
-  createdBy: row.createdBy as SeedNote['createdBy'],
-  updatedBy: row.updatedBy as SeedNote['updatedBy'],
+  createdBy: row.createdBy,
+  updatedBy: row.updatedBy,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });

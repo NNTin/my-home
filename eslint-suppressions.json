@@ -160,7 +160,7 @@
       "count": 21
     },
     "size/max-lines": {
-      "count": 412
+      "count": 407
     }
   },
   "apps/api/src/db/placements.ts": {
@@ -362,13 +362,13 @@
   },
   "apps/api/test/photos.test.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 2
     },
     "escapes/no-non-null": {
       "count": 21
     },
     "size/max-lines": {
-      "count": 5
+      "count": 4
     }
   },
   "apps/api/test/placements.test.ts": {

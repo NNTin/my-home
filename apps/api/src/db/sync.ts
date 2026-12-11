@@ -66,7 +66,7 @@ export async function syncHomes(
     for (const id of ids) {
       const [stored] = await lockRows(tx, homes, eq(homes.id, id));
       const [head] = await tx.select().from(layoutHeads).where(eq(layoutHeads.homeId, id));
-      const model = head ? HomeModel.parse(head.model) : byId.get(id);
+      const model = head ? head.model : byId.get(id);
       if (!model) continue;
       statuses.set(id, await materializeHome(tx, model, stored?.model, stored?.name));
     }
