@@ -2445,6 +2445,18 @@
   },
   {
     "file": "perf-smoke.mjs",
+    "name": "on a ${device}: the home has an actor to send for a walk",
+    "home": ["perf"],
+    "note": "counted: without an actor the two actor budgets would not be measured"
+  },
+  {
+    "file": "perf-smoke.mjs",
+    "name": "on a ${device}: the walking actor drew frames to measure",
+    "home": ["perf"],
+    "note": "counted: the measurement itself drew, so a zero is never a false pass"
+  },
+  {
+    "file": "perf-smoke.mjs",
     "name": "every budget of perf-budgets.json was measured",
     "home": ["perf"],
     "note": "the budgets file names nothing the check no longer measures"
