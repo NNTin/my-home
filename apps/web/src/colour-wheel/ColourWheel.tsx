@@ -43,7 +43,7 @@ interface Drag {
 export interface ColourWheelProps {
   label: string;
   value: string;
-  onInput?(hex: string): void;
+  onInput?: ((hex: string) => void) | undefined;
   onChange(hex: string): void;
 }
 

@@ -63,7 +63,9 @@ function failureOfResponse(message: string, status: number, body: unknown): Fail
           kind: 'conflict',
           message,
           conflicts: conflict.data.conflicts,
-          currentVersion: conflict.data.currentVersion,
+          ...(conflict.data.currentVersion !== undefined && {
+            currentVersion: conflict.data.currentVersion,
+          }),
         }
       : { kind: 'conflict', message, conflicts: [] };
   }
@@ -120,10 +122,10 @@ export async function request<T>(
     body,
     signal,
     headers = {},
-  }: { body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {},
+  }: { body?: unknown; signal?: AbortSignal | undefined; headers?: Record<string, string> } = {},
 ): Promise<T> {
   if (session.signedOut) throw signedOutError(method, url);
-  const init: RequestInit = { signal, redirect: 'manual' };
+  const init: RequestInit = { redirect: 'manual', ...(signal && { signal }) };
   if (method !== 'GET') init.method = method;
   if (Object.keys(headers).length) init.headers = headers;
   if (body !== undefined) {

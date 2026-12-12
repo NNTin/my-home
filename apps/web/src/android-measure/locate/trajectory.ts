@@ -330,8 +330,8 @@ export class TrajectoryTracker {
       best: fits[0],
       margin,
       position: this.locate(at),
-      adjustment,
-      verification,
+      ...(adjustment && { adjustment }),
+      ...(verification && { verification }),
     };
   }
 

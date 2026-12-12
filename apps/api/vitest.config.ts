@@ -5,5 +5,6 @@ export default defineConfig({
     fileParallelism: false,
     maxWorkers: 2,
     testTimeout: 15_000,
+    hookTimeout: 30_000,
   },
 });

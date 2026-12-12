@@ -38,11 +38,16 @@ export function defaultParams(type: CatalogType): ParamValues {
 
 const TEXTURE_KEYS = [TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY] as const;
 
+const withoutGaps = (values: Record<string, string | number | undefined>): ParamValues =>
+  Object.fromEntries(
+    Object.entries(values).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+  );
+
 export function basicOverridesSchema(type: CatalogType): z.ZodType<ParamValues> {
   const shape = Object.fromEntries(
     basicEntries(type).map(([key, spec]) => [key, valueSchema(spec).optional()]),
   );
-  if (type.texture === undefined) return z.strictObject(shape) as unknown as z.ZodType<ParamValues>;
+  if (type.texture === undefined) return z.strictObject(shape).transform(withoutGaps);
   return z
     .strictObject({
       ...shape,
@@ -54,7 +59,8 @@ export function basicOverridesSchema(type: CatalogType): z.ZodType<ParamValues> 
       if (missing.length === 1) {
         ctx.addIssue({ code: 'custom', path: [missing[0]!], message: TEXTURE_PAIR_MESSAGE });
       }
-    });
+    })
+    .transform(withoutGaps);
 }
 
 export function effectiveParams(

@@ -15,7 +15,7 @@ export interface SkButtonProps {
   variant?: 'primary' | 'secondary';
   size?: 'compact';
   appearance?: 'clear';
-  tone?: 'dark' | 'light';
+  tone?: 'dark' | 'light' | undefined;
   backing?: boolean;
   type?: 'button' | 'submit';
   disabled?: boolean;

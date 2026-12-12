@@ -14,7 +14,7 @@ export interface SkSegmentedProps<V extends string> {
   label: string;
   options: readonly { value: V; label: string; name?: string; disabled?: boolean }[];
   value: V;
-  size?: 'compact';
+  size?: 'compact' | undefined;
   disabled?: boolean;
   className?: string;
   onChange(value: V): void;

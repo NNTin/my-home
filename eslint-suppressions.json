@@ -471,10 +471,10 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 201
+      "count": 200
     },
     "size/max-component-lines": {
-      "count": 1292
+      "count": 1286
     },
     "size/max-lines": {
       "count": 1233
@@ -1715,7 +1715,7 @@
       "count": 414
     },
     "size/max-lines": {
-      "count": 297
+      "count": 295
     },
     "size/max-state": {
       "count": 8
@@ -1825,9 +1825,6 @@
     }
   },
   "packages/shared/src/catalog/effective.ts": {
-    "escapes/no-double-cast": {
-      "count": 1
-    },
     "escapes/no-non-null": {
       "count": 1
     }

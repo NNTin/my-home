@@ -12,17 +12,13 @@ import { createContext, defaultSettings } from '../editor/operations';
 import { furnitureViews } from '../scene/furnitureViews';
 import { CAP_OVERLAP, capped, capQuad, capSolids, furnitureItems, homeItems } from './caps';
 import { LOOKS, sectionPlane, sectionRange } from './named';
+import { seedItem } from '../test/fixtures';
 
 const model = HomeModel.parse(structuredClone(homeJson));
 const seed = HomeSeed.parse(structuredClone(seedJson));
 const home = buildHome(model);
 const ctx = createContext(model, furniture, defaultSettings);
-const placed = furnitureViews(
-  ctx,
-  seed.placements.map((p) => ({ ...p, params: { ...p.params } })),
-  home,
-  wholeVisibility(home),
-);
+const placed = furnitureViews(ctx, seed.placements.map(seedItem), home, wholeVisibility(home));
 const items = [...homeItems(home), ...furnitureItems(placed)];
 const solids = capSolids(items);
 

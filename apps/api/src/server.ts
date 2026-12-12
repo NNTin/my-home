@@ -18,8 +18,8 @@ try {
     app.log.info({ driver: database.driver }, 'migrations applied');
   }
   if (config.seedOnStart) {
-    const files = config.seedFile ? [config.seedFile] : undefined;
-    for (const result of await seedHomes(database.db, { files })) {
+    const files = config.seedFile ? { files: [config.seedFile] } : {};
+    for (const result of await seedHomes(database.db, files)) {
       app.log.info(result, 'seed finished');
     }
   }

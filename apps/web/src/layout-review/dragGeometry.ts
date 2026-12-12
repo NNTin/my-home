@@ -87,7 +87,7 @@ export function limitedStep(
     else good = middle;
   }
   const limit = check(make(bad));
-  return good ? { operation: make(good), limit } : { limit };
+  return { ...(good && { operation: make(good) }), ...(limit !== undefined && { limit }) };
 }
 
 function outwardOf(edge: RoomEdge) {

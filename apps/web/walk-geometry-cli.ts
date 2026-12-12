@@ -81,8 +81,8 @@ export function parseGeometryManifest(value: unknown): Manifest {
   return {
     walks: walks.map(walkInput),
     spans: spans?.map(spanInput) ?? [],
-    compareModel,
-    baseModel,
+    ...(compareModel !== undefined && { compareModel }),
+    ...(baseModel !== undefined && { baseModel }),
   };
 }
 
@@ -189,7 +189,9 @@ export async function geometryFromManifest(file: string, read: Read, proposal = 
     if (home.id !== header.start.homeId)
       throw new Error('The candidate model and the recordings are for different homes');
     const map = locateMap(home, header.start.figure.levelId, header.params.scoredMinM);
-    if (map.recovery) map.recovery.objects = header.map.recovery?.objects;
+    const objects = header.map.recovery?.objects;
+    if (map.recovery && objects) map.recovery.objects = objects;
+    else if (map.recovery) delete map.recovery.objects;
     const revision = createHash('sha256').update(JSON.stringify(home)).digest('hex');
     result.push(
       `## Candidate geometry · ${revision}`,

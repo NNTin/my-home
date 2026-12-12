@@ -1,8 +1,8 @@
 import type { Photo, PhotoRequest, TrashResponse, UpdatePhotoBody } from '@my-home/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRuns } from '../scope/useRuns';
-import { photosApi, type Failure, type PhotosApi } from '../api';
-import { attempt } from '../save';
+import { photosApi, type PhotosApi } from '../api';
+import { attempt, type Outcome } from '../save';
 
 export interface PhotosState {
   photos: Photo[];
@@ -51,7 +51,7 @@ export function usePhotos(homeId: string, api: PhotosApi = photosApi): Photos {
   }, [reload]);
 
   return useMemo(() => {
-    const settle = async (saving: Promise<{ failure?: Failure }>) => {
+    const settle = async (saving: Promise<Outcome<unknown>>) => {
       const { failure } = await saving;
       await reload();
       if (failure) setState((s) => ({ ...s, error: failure.message }));

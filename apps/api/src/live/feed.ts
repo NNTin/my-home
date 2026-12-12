@@ -99,7 +99,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
   };
 
   const send = (home: HomeLive, entity: Entity) => {
-    entity.pending = undefined;
+    delete entity.pending;
     entity.sentAt = clock.now();
     const shown = publicEntity(entity);
     if (shown) tell(home, { type: 'pose', entity: shown });
@@ -125,7 +125,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
     const entity = home.entities.get(entityId);
     if (!entity?.shown) return;
     entity.pending?.();
-    entity.pending = undefined;
+    delete entity.pending;
     delete entity.shown;
     tell(home, { type: 'gone', entityId, reason: 'removed' });
   };

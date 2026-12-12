@@ -54,7 +54,9 @@ const OPTIONS = {
 } as const;
 
 export function givenOf(options: ReturnType<typeof parseOptions>, fromFile: Given): Given {
-  const given: Record<string, number> = { ...fromFile };
+  const given: Record<string, number> = Object.fromEntries(
+    Object.entries(fromFile).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]])),
+  );
   for (const { name, value } of options.given) {
     const option = `--${name}`;
     if (name === 'yaw') given.yaw = numberOf(option, value ?? undefined);

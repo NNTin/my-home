@@ -86,7 +86,9 @@ export function Link({
         const target = new URL(to, window.location.href);
         if (target.origin !== window.location.origin) return;
         e.preventDefault();
-        navigate(target.pathname + target.search + target.hash, { replace });
+        navigate(target.pathname + target.search + target.hash, {
+          ...(replace !== undefined && { replace }),
+        });
       }}
     />
   );

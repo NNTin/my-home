@@ -7,7 +7,7 @@ import type { Vec2 } from '../geom/types';
 import { createContext, typeOf, worldFootprints } from '../editor/operations';
 import { elevationOfItem, mountingOfItem } from '../editor/item';
 import { furniture } from '../catalog/furniture';
-import { mockHome } from '../test/fixtures';
+import { mockHome, seedItem } from '../test/fixtures';
 import {
   buildWalkWorld,
   FIGURE_RADIUS,
@@ -91,7 +91,7 @@ describe('walking through the souterrain apartment', () => {
 
   it('keeps the work room, bathroom and living room routes open with seeded furniture', () => {
     const seed = HomeSeed.parse(realSeedJson);
-    const blockers = seed.placements.flatMap((item): FurnitureBlocker[] => {
+    const blockers = seed.placements.map(seedItem).flatMap((item): FurnitureBlocker[] => {
       const type = typeOf(context, item);
       if (!type || type.outdoor || type.open || mountingOfItem(item) !== 'floor') return [];
       return worldFootprints(context, item).map((polygon) => ({

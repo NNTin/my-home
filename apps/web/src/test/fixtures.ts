@@ -6,6 +6,7 @@ import {
   type Photo,
   PhotoRequest,
   type Placement,
+  type SeedPlacement,
 } from '@my-home/shared';
 import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.json';
 import type { EditorItem } from '../editor/item';
@@ -144,3 +145,15 @@ export const testRequest = (
       overrides.closedAt ??
       ((overrides.status ?? 'open') === 'open' ? null : '2026-03-02T09:00:00.000Z'),
   });
+
+export const seedItem = (p: SeedPlacement): EditorItem => ({
+  id: p.id,
+  typeId: p.typeId,
+  name: p.name ?? '',
+  levelId: p.levelId,
+  position: p.position,
+  rotationY: p.rotationY,
+  params: { ...p.params },
+  ...(p.mounting !== undefined && { mounting: p.mounting }),
+  ...(p.elevation !== undefined && { elevation: p.elevation }),
+});

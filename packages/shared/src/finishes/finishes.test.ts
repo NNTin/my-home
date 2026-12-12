@@ -120,7 +120,9 @@ describe('the finish library', () => {
     expect(broken({ surfaces: ['wall', 'wall'] })).toThrow('distinct kinds of surface');
     expect(broken({ surfaces: ['window' as FinishSurface] })).toThrow('distinct kinds');
     expect(broken({ tileSize: 1 })).toThrow('a plain finish has no tile size');
-    expect(broken({ tileSize: undefined }, textured)).toThrow('needs a tile size');
+    const untiled = { ...textured };
+    delete untiled.tileSize;
+    expect(() => createFinishLibrary([untiled])).toThrow('needs a tile size');
     expect(broken({ texture: { id: 'wood-test', maps: ['color'] } }, textured)).toThrow(
       'has a normal map',
     );

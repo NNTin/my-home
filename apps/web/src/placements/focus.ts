@@ -93,7 +93,7 @@ export interface FrameRequest {
   center: Vec3;
   radius: number;
   from: Vec3;
-  fov?: number;
+  fov?: number | undefined;
   extent?: [number, number];
   distance?: number;
   corners?: Vec3[];

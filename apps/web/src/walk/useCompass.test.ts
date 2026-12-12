@@ -34,7 +34,12 @@ function setup(
   const { initialMode, ...settings } = options;
   const hook = renderHook(
     (props: { northBearing: number; declination: number }) =>
-      useCompass({ ...props, setFollow, getFigure: () => figure, initialMode }),
+      useCompass({
+        ...props,
+        setFollow,
+        getFigure: () => figure,
+        ...(initialMode && { initialMode }),
+      }),
     { initialProps: { northBearing: 0, declination: 0, ...settings } },
   );
   const lastYaw = () => setFollow.mock.lastCall?.[0]?.yaw;

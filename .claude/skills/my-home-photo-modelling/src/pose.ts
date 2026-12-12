@@ -79,7 +79,12 @@ export interface Move {
 }
 
 export function nextPose(current: PhotoPose, given: Given, move: Move): PhotoPose {
-  const merged = { ...current, ...given };
+  const merged = {
+    ...current,
+    ...(given.yaw !== undefined && { yaw: given.yaw }),
+    ...(given.pitch !== undefined && { pitch: given.pitch }),
+    ...(given.fovH !== undefined && { fovH: given.fovH }),
+  };
   return {
     ...merged,
     yaw: Math.atan2(Math.sin(merged.yaw), Math.cos(merged.yaw)),

@@ -28,8 +28,9 @@ import { exportSeed } from './seed-sync';
 import { homes } from './schema';
 import type { Db } from './types';
 
-type LayoutProposalFilter = { status?: LayoutProposalStatus } & {
-  source?: LayoutProposal['source']['kind'];
+type LayoutProposalFilter = {
+  status?: LayoutProposalStatus | undefined;
+  source?: LayoutProposal['source']['kind'] | undefined;
 };
 
 const onHome = (homeId: HomeId) => eq(homes.id, homeId);

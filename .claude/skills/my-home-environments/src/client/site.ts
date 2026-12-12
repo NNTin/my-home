@@ -387,7 +387,7 @@ export class SiteClient {
           const response = await this.deps.fetch(url, {
             method: init.method ?? 'GET',
             headers: { ...init.headers, authorization: `Bearer ${token}` },
-            body: init.body,
+            ...(init.body !== undefined && { body: init.body }),
             redirect: 'manual',
             signal: AbortSignal.timeout(this.settings.requestSeconds * 1000),
           });
