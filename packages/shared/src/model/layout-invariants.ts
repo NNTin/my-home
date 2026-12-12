@@ -1,4 +1,5 @@
-import { formatPath, HomeModel, wallLength, type Opening, type Wall } from './home-model';
+import { HomeModel, wallLength, type Opening, type Wall } from './home-model';
+import { formatPath } from './issues';
 import { axesOf, onWall, placeOnWall, SLACK_M, vec } from './layout-geometry';
 import { LAYOUT_LIMITS, type LayoutOperationIssue } from './layout-operations';
 import { dot } from './plan-maths';

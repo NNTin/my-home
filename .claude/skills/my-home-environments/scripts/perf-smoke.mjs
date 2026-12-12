@@ -9,7 +9,7 @@ import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
 import { frozenPage } from './smoke-page.mjs';
 import { TIMEOUT } from './timeouts.mjs';
-import { reacted, settled, until } from './waits.mjs';
+import { reacted, settled, stateIs, until } from './waits.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
 const base = siteBase();
@@ -185,6 +185,43 @@ async function viewBudgets(device, { context, page, requests, loading }) {
   timed(`on a ${device}: a fast frame, the app's own median`, [frame]);
 }
 
+const ACTOR_WALK_MS = 90_000;
+
+async function actorBudgets(device, { page, requests }) {
+  const walk = page.locator('[data-testid=actor-roster] button').first();
+  const there = (await walk.count()) > 0;
+  check(`on a ${device}: the home has an actor to send for a walk`, there);
+  if (!there) return;
+  await stateIs(page, 'models', 'ready', {
+    what: 'the models to be ready',
+    timeout: TIMEOUT.SETTLE,
+  });
+  await settled(page, { tier: 'fast' });
+  await page.evaluate(clearSamples);
+  const before = await page.evaluate(readTally);
+  const asked = requests.count;
+  await walk.focus();
+  await page.keyboard.press('Enter');
+  await stateIs(page, 'actors', 'moving', { what: 'the actor to walk', timeout: TIMEOUT.REACTS });
+  await stateIs(page, 'actors', 'still', {
+    what: 'the actor to be back at rest',
+    timeout: ACTOR_WALK_MS,
+  });
+  await page.evaluate(() => document.activeElement?.blur());
+  await settled(page, { tier: 'fast' });
+  const after = await page.evaluate(readTally);
+  check(
+    `on a ${device}: the walking actor drew frames to measure`,
+    after.draws > before.draws,
+    `${after.draws - before.draws} draw calls`,
+  );
+  counted(device, 'programs linked by an actor that walks', after.links - before.links);
+  for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
+  counted(device, 'requests made by an actor that walks', requests.count - asked);
+  const frame = await page.evaluate(() => window.__myHomePerf?.().medianFrameMs);
+  timed(`on a ${device}: a fast frame with an actor walking, the app's own median`, [frame]);
+}
+
 async function share(homeId, at) {
   const lease = await api('POST', `/api/homes/${homeId}/live/leases`, {
     entities: [{ category: 'person', source: 'synthetic' }],
@@ -287,6 +324,7 @@ async function main() {
     for (const device of Object.keys(DEVICES)) {
       const viewer = await openViewer(browser, device, home.id);
       await viewBudgets(device, viewer);
+      await actorBudgets(device, viewer);
       if (device === 'desktop') await liveBudgets(viewer.page, home.id, model);
       await viewer.context.close();
       lap(`perf/${device}`);

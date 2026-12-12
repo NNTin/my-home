@@ -1,4 +1,5 @@
 import { POOL_SIZE, SHADOW_LAMPS } from '../lighting/lamps';
+import { modelReports, type ModelReport } from '../actors/report';
 import type { PerfData } from './governor';
 
 export const BUDGETS = {
@@ -8,6 +9,8 @@ export const BUDGETS = {
   shadowLights: { phone: 1 + SHADOW_LAMPS.phone, desktop: 1 + SHADOW_LAMPS.desktop },
   litLamps: POOL_SIZE,
   medianFrameMs: { phone: 33, desktop: 17 },
+  modelParseMs: 150,
+  modelWarmMs: 100,
   refinedFrameMs: { phone: 300, desktop: undefined },
 } as const;
 
@@ -20,7 +23,17 @@ export interface PerfRow {
 const ms = (value: number | undefined) => (value === undefined ? '–' : `${value.toFixed(1)} ms`);
 const count = (value: number) => value.toLocaleString('en-US');
 
-export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
+const modelRow = ({ id, bytes, triangles, fetchMs, parseMs, warmMs }: ModelReport): PerfRow => ({
+  name: `Model ${id}`,
+  value: `${Math.round(bytes / 1000)} kB, ${count(triangles)} triangles a pose; fetch ${ms(fetchMs)}, parse ${ms(parseMs)}, link and upload ${ms(warmMs)}`,
+  budget: `parse ≤ ${BUDGETS.modelParseMs} ms, link and upload ≤ ${BUDGETS.modelWarmMs} ms`,
+});
+
+export function perfRows(
+  data: PerfData,
+  phone: boolean,
+  models: readonly ModelReport[] = modelReports(),
+): PerfRow[] {
   const device = phone ? 'phone' : 'desktop';
   const calls = BUDGETS.drawCalls;
   const refined = BUDGETS.refinedFrameMs[device];
@@ -79,6 +92,7 @@ export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
       budget: refined === undefined ? 'n/a' : `≤ ${refined} ms`,
     },
     { name: 'Frames', value: String(data.frames) },
+    ...models.map(modelRow),
   ];
 }
 

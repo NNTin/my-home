@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { describeIssues, formatIssues, HomeModel } from '../src/model/home-model';
+import { HomeModel } from '../src/model/home-model';
+import { describeIssues, formatIssues } from '../src/model/issues';
 import { HomeSeed, seedGeometryIssues, seedIssues } from '../src/model/home-seed';
 import { describeGeometryIssue } from '../src/model/placement-check';
 

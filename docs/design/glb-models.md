@@ -2,7 +2,9 @@
 
 The viewer draws everything from parameters today: no file of a model is loaded anywhere. This document plans
 how GLB models come in beside the parametric catalogue, and measures the plan on the first one, the owner's cat
-Chili. Nothing here is built yet; the numbers come from a prototype of the pipeline that ran on the real file.
+Chili. The numbers come from a prototype of the pipeline that ran on the real file. Phase 2 of §11 is built:
+[models.md](../models.md) says what exists, and where the build went another way than this plan it is marked
+**As built**.
 
 What is modelled how stays the owner's rule: simple objects (tables, cabinets, shelves, beds) stay parametric
 catalogue types. A GLB is for what parameters cannot say: decorative objects with organic shapes, pets, and
@@ -55,7 +57,7 @@ which is what a skeleton needs.
 | lying on its side       | 288,216                 | 0.157 × 0.095 × 0.256      | `lie`                               |
 | the other eleven        | 3,593,972               |                            | dropped                             |
 
-The three poses after the pipeline, at 3,000 triangles each, in four views (rendered by the prototype):
+The three poses of the built model, at 3,000 triangles each, in four views (drawn by `pnpm models:preview`):
 
 ![The three poses after the pipeline](glb-models/poses.jpg)
 
@@ -103,6 +105,9 @@ A cat is not a placement: it has no place of its own, it moves, and nobody arran
 - The home's actors are listed in the seed, each with a resting place:
   `actors: [{ id: 'chili', name: 'Chili', model: 'cat.chili', rest: { levelId, x, z, yaw, state: 'lie' } }]`.
   A second cat is a second entry; nothing else names a cat.
+- **As built:** the list is in the home file (`home.json`), not in the seed. The home file is stored and served
+  whole; a list in the seed needs a table, a sync, a history and an export, which is the walking work's to
+  decide together with where a cat was last.
 - An actor is drawn by the lazy model layer in Orbit and in Walk, under the level rules of the live markers
   (a hidden level hides it), and on the minimap with a pet icon, distinct from a person's cone.
 - **While its model loads, and when it failed, an actor is not drawn in 3D.** A box in place of a cat is worse
@@ -135,6 +140,8 @@ steps; three steps are our own because no tool has them.
 - **Scale.** The sheet's figures are not to one scale: the sitting figure is as tall as the standing one. The
   recipe gives one real measure, the height at the shoulder of the standing cat (0.24 m until the owner measures
   Chili), and the other poses are scaled until their heads are as wide as the standing one's.
+  **As built:** the recipe gives each pose its own real measure (the standing cat 0.33 m to the ears, the
+  sitting one 0.42 m, the lying one 0.42 m long); matching the heads is not built.
 - **Why the maps go.** At a cat's size on screen the normal map changes nothing that can be seen, and the fur
   has one roughness. The two maps are 7.0 of the 10.1 MB of textures.
 - **Why the atlas is baked anew.** The three poses use 3 of the source atlas's 16 figures. Scaling the whole
@@ -199,7 +206,7 @@ sequenceDiagram
   draws actors: 21.4 kB gzipped for the three library parts, measured; a budget of 26 kB with the layer. The
   main chunk gets the manifest's addresses and the actor list only.
 - **When:** after the first frame, if the home has an actor or a placed model type. A home without them never
-  asks for the chunk.
+  asks for the chunk. **As built:** with the scene, in parallel with the first view, which waits for it.
 - **One parse per asset, shared by every instance.** An instance is a clone of the node tree that shares the
   geometry and the material of the first (`SkeletonUtils.clone`); it has its own skeleton and mixer. The asset's
   material is made once and kept for the page's life. This is the lesson of the per-instance materials: a
@@ -232,13 +239,15 @@ Chili has no rig and no clip. Three ways to move it were weighed:
 **The skeleton.** The recipe places 14 joints on the standing pose by eye, in the pose's own measures (along the
 body, up from the floor, left or right): spine, neck, head, three for the tail, and an upper and a lower joint
 for each leg. The pipeline gives every vertex its three nearest joints, weighted by distance, where a leg's
-joints take only vertices of their own side and below the belly. A walk cycle from that, eight phases, seen from
-the side (prototype, 2,850 vertices):
+joints take only vertices of their own side and below the belly. A walk cycle from that, eight phases, from the
+side and from the front quarter (the built model, drawn by `pnpm models:preview`):
 
 ![A walk cycle from the pipeline's skeleton](glb-models/walk-cycle.jpg)
 
-The legs step apart and the body keeps its shape. The skin between the front paws stretches where both legs
-claim it; the weights need the tuning that the build of this step is for.
+The legs step apart and the body keeps its shape. In the prototype the skin between the front paws stretched
+where both legs claimed it. **As built:** a leg's hold fades across the middle of the body over a twentieth of
+its length, so that skin follows both legs, and the cats walk in the order of a real walk: hind left, front
+left, hind right, front right.
 
 **The clips** are made by the pipeline from a few numbers in the recipe (swing, lift, phase of each leg) and
 written into the GLB as ordinary glTF animations. The viewer plays them with three's `AnimationMixer` and knows
@@ -265,6 +274,12 @@ nothing of how they were made.
 - **A rigged file later.** If the source has a skin, step 8 of the pipeline only renames its clips to the states
   through the recipe. For a person, a library rig comes with its clips in the same way.
 
+- **As built:** the lying pose is the sheet's figure on its back. The figure lying on its side was made from a
+  view from above: its underside is invented, with legs that hang below the body.
+- **As built:** a cat strolls only when asked (a click on it, or the button of the list of pets), not on a
+  timer: the checks run on real time, and a cat that set off by itself would move the view under every check
+  that waits for it to settle. Wandering is the walking work's, with a way for a check to hold it.
+
 ## 7. Budgets
 
 | What               | Budget                                                                                  | Chili                           |
@@ -286,6 +301,9 @@ nothing of how they were made.
 - **In the perf check,** counted and exact, on a phone and a desktop, added with the build: draw calls an actor
   adds (2), programs linked by an actor that starts to walk (0), requests made by an actor that walks (0). Timed
   and reported: a fast frame with a cat walking, and the first view, which now waits for the model.
+  **As built:** the programs linked and the requests made by an actor that is sent for a walk, both 0, and the
+  frame with it walking as a timed value. The two draw calls are held by a unit test of the layer instead: the
+  check has no view without the cat to compare with.
 - **On the S23** nothing is measured yet: the numbers of §10 are from software rendering. The build adds the
   model's lines to the `?perf=1` readout (load, link and upload, triangles, the frame's time with a cat walking)
   so that its Copy button gives them from the phone. The aims there: 150 ms from the request to the parsed
@@ -341,6 +359,8 @@ No test here compares pixels.
 
 - The standing pose alone, at 6,000 triangles and a 512² atlas, is 101 kB.
 - The skin adds 8 bytes a vertex before compression and the clips a few kB: the built file stays under 230 kB.
+  **As built:** 255 kB. The three poses have 8,976 vertices after the atlas's seams, not 7,589, and each carries
+  a skin.
 - 1,500 triangles still read as the same cat; the whiskers go first. 3,000 keeps them and costs 48 kB more.
 
 **Load and frame time,** in headless Chromium on software rendering (SwiftShader, the renderer of the checks),

@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { actorStore } from '../actors/store';
 import { facing } from './figure';
 
 const LazyMapLive = lazy(async () => ({ default: (await import('../live/live-layer')).MapLive }));
@@ -30,14 +31,68 @@ export function MapPhotos({
   ));
 }
 
-export function MapLive(props: {
+const PAW = 'M0 3.2C-2.6 3.2-3.6 1.6-2.6 0.2C-1.7-1.1 1.7-1.1 2.6 0.2C3.6 1.6 2.6 3.2 0 3.2Z';
+const TOES: readonly (readonly [number, number])[] = [
+  [-3.1, -1.6],
+  [-1.1, -3.1],
+  [1.1, -3.1],
+  [3.1, -1.6],
+];
+
+function MapPets({
+  levelId,
+  metre,
+  rotation,
+}: {
   levelId: string;
-  groundLevelId: string | undefined;
   metre: number;
+  rotation: number;
 }) {
+  const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
+  return shown
+    .filter((actor) => actor.levelId === levelId)
+    .map(({ id, name, x, z, state }) => (
+      <g
+        key={id}
+        className="map-pet"
+        data-actor={id}
+        data-state={state}
+        data-x={x.toFixed(2)}
+        data-z={z.toFixed(2)}
+        transform={`translate(${x.toFixed(3)} ${z.toFixed(3)}) rotate(${(-rotation).toFixed(2)}) scale(${metre})`}
+      >
+        <title>{name}</title>
+        <path d={PAW} />
+        {TOES.map(([cx, cy]) => (
+          <circle key={cx} cx={cx} cy={cy} r={1.05} />
+        ))}
+      </g>
+    ));
+}
+
+function MapLive(props: { levelId: string; groundLevelId: string | undefined; metre: number }) {
   return (
     <Suspense fallback={null}>
       <LazyMapLive {...props} />
     </Suspense>
+  );
+}
+
+export function MapMoving({
+  level,
+  ground,
+  metre,
+  turn,
+}: {
+  level: string;
+  ground: string | undefined;
+  metre: number;
+  turn: number;
+}) {
+  return (
+    <>
+      <MapLive levelId={level} groundLevelId={ground} metre={metre} />
+      <MapPets levelId={level} metre={metre} rotation={turn} />
+    </>
   );
 }

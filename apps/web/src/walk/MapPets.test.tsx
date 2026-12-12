@@ -1,0 +1,52 @@
+import { render } from '@testing-library/react';
+import { act } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { actorStore } from '../actors/store';
+import type { Actor } from '../actors/stroll';
+import { MapMoving } from './MapMarks';
+
+const chili: Actor = {
+  id: 'chili',
+  name: 'Chili',
+  model: 'cat.chili',
+  rest: { levelId: 'souterrain', x: 2.4, z: -2.6, yaw: 0, state: 'sit' },
+  stretch: { x: 2.4, z: -1 },
+};
+
+afterEach(() => act(() => actorStore.setActors([])));
+
+const map = (level: string) =>
+  render(
+    <svg>
+      <MapMoving level={level} ground="ground" metre={0.1} turn={30} />
+    </svg>,
+  ).container;
+
+describe('pets on the map', () => {
+  it('draws a paw where the pet is, upright whatever the map is turned to', () => {
+    act(() => actorStore.setActors([chili]));
+    const pet = map('souterrain').querySelector('.map-pet');
+    expect(pet?.getAttribute('data-actor')).toBe('chili');
+    expect(pet?.getAttribute('data-state')).toBe('sit');
+    expect(pet?.getAttribute('transform')).toBe(
+      'translate(2.400 -2.600) rotate(-30.00) scale(0.1)',
+    );
+    expect(pet?.querySelector('title')?.textContent).toBe('Chili');
+    expect(pet?.querySelectorAll('circle')).toHaveLength(4);
+    expect(pet?.querySelector('.map-heading, .map-live')).toBeNull();
+  });
+
+  it('draws it on its own level only, and follows it', () => {
+    act(() => actorStore.setActors([chili]));
+    expect(map('ground').querySelector('.map-pet')).toBeNull();
+    const shown = map('souterrain');
+    act(() => {
+      actorStore.ask('chili');
+      actorStore.tick(0);
+      actorStore.tick(2000);
+    });
+    const pet = shown.querySelector('.map-pet');
+    expect(pet?.getAttribute('data-state')).toBe('walk');
+    expect(Number(pet?.getAttribute('data-z'))).toBeGreaterThan(-2.6);
+  });
+});

@@ -22,6 +22,8 @@ that is not known has no attribute.
 | `data-app-map`     | `open`, `closed`                                                              | the map (`walk/Minimap.tsx`), while one is shown                                                                                                                        |
 | `data-app-sheet`   | `collapsed`, `half`, `full`, `moving`                                         | the phone's sheet (`overlay/Sheet.tsx`)                                                                                                                                 |
 | `data-app-native`  | `absent`, `binding`, `bound`, `lost`                                          | the page's end of the Android app's channel (`native/port.ts`): `binding` once the app handed over a port, `bound` once it spoke, `lost` when a request went unanswered |
+| `data-app-models`  | `loading`, `ready`, `failed`                                                  | the model layer (`models/model-layer.tsx`), while the home has an actor                                                                                                 |
+| `data-app-actors`  | `moving`, `still`                                                             | the same: `moving` while an actor strolls                                                                                                                               |
 | `data-app-chunks`  | the lazy chunks that ran, sorted, separated by spaces                         | each lazy entry, when its module runs                                                                                                                                   |
 
 What each one means:
@@ -39,6 +41,11 @@ What each one means:
 - **`live` still:** no marker of another person is gliding, and the list `[data-testid=live-roster]` shows each
   one where it is drawn (`data-x`, `data-y`, `data-z`, `data-yaw`, `data-level`, `data-shown`) and the last pose
   received (`data-to`). With no remote entity the attribute is absent.
+- **`models` ready:** every model the home's actors need is parsed, its atlas uploaded and its programs asked
+  for. While it is `loading` the view is not settled; `failed` lets it settle without the actor.
+- **`actors` still:** no actor strolls, and the list `[data-testid=actor-roster]` shows each one where it is drawn
+  (`data-x`, `data-z`, `data-yaw`, `data-state`, `data-level`). An actor strolls only when asked, so a check
+  that does not ask never waits for one.
 - **`sheet` at a snap:** the Sakuga sheet springs its size to a new snap and holds an inline size while it does;
   the state is the snap once the spring let go and no finger drags it, and `moving` before.
 - **`map` closed:** a walk map that is not enlarged. With no map on the page the attribute is absent; the
