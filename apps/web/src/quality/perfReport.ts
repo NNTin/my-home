@@ -29,11 +29,10 @@ const modelRow = ({ id, bytes, triangles, fetchMs, parseMs, warmMs }: ModelRepor
   budget: `parse ≤ ${BUDGETS.modelParseMs} ms, link and upload ≤ ${BUDGETS.modelWarmMs} ms`,
 });
 
-export function perfRows(
-  data: PerfData,
-  phone: boolean,
-  models: readonly ModelReport[] = modelReports(),
-): PerfRow[] {
+export const modelRows = (models: readonly ModelReport[] = modelReports()): PerfRow[] =>
+  models.map(modelRow);
+
+export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
   const device = phone ? 'phone' : 'desktop';
   const calls = BUDGETS.drawCalls;
   const refined = BUDGETS.refinedFrameMs[device];
@@ -92,7 +91,6 @@ export function perfRows(
       budget: refined === undefined ? 'n/a' : `≤ ${refined} ms`,
     },
     { name: 'Frames', value: String(data.frames) },
-    ...models.map(modelRow),
   ];
 }
 
@@ -160,7 +158,7 @@ export function perfReport(data: PerfData, context: PerfContext): string {
   const lines = [
     `| \`?perf=1\` | Measured | Budget (${device}) |`,
     '| --- | --- | --- |',
-    ...[...about, ...perfRows(data, context.phone)].map((row) =>
+    ...[...about, ...perfRows(data, context.phone), ...modelRows()].map((row) =>
       `| ${[row.name, row.value, row.budget ?? ''].map(cell).join(' | ')} |`.replace(/ {2,}/g, ' '),
     ),
   ];

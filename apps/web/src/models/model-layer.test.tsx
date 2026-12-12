@@ -39,7 +39,10 @@ function frameSource() {
   };
 }
 
+const onSettled = vi.fn();
+
 beforeEach(() => {
+  onSettled.mockReset();
   vi.mocked(loadModel).mockReset();
   act(() => actorStore.setActors([chili]));
 });
@@ -50,21 +53,25 @@ afterEach(() => {
 });
 
 describe('the actors in the scene', () => {
-  it('says loading while the model is fetched, holds the view, then draws the actor at rest', async () => {
+  it('draws nothing while the model is fetched, then says ready and draws the actor at rest', async () => {
     let arrive: (model: LoadedModel) => void = () => {};
     vi.mocked(loadModel).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     const frame = frameSource();
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels actors={[chili]} levels={levels} frame={frame} onCanvas={() => true} />,
+      <ActorModels
+        actors={[chili]}
+        levels={levels}
+        frame={frame}
+        onCanvas={() => true}
+        onSettled={onSettled}
+      />,
     );
-    expect(attribute('models')).toBe('loading');
-    expect(frame.moving.has('models')).toBe(true);
+    expect(onSettled).not.toHaveBeenCalled();
     expect(renderer.scene.children[0]?.children).toHaveLength(0);
 
     await settle(() => arrive(testModel()));
     await renderer.advanceFrames(1, 16);
-    expect(attribute('models')).toBe('ready');
-    expect(frame.moving.has('models')).toBe(false);
+    expect(onSettled.mock.calls).toEqual([['ready']]);
     expect(frame.materialsChanged).toHaveBeenCalledTimes(1);
     const actor = renderer.scene.children[0]?.children[0]?.instance;
     if (!actor) throw new Error('no actor drawn');
@@ -75,18 +82,23 @@ describe('the actors in the scene', () => {
     expect(attribute('actors')).toBe('still');
     expect(frame.moving.has('actors')).toBe(false);
     await renderer.unmount();
-    expect(attribute('models')).toBeNull();
     expect(attribute('actors')).toBeNull();
   });
 
-  it('says failed and draws nothing when the model does not arrive, and lets the view settle', async () => {
+  it('says failed and draws nothing when the model does not arrive', async () => {
     vi.mocked(loadModel).mockRejectedValue(new Error('gone'));
     const frame = frameSource();
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels actors={[chili]} levels={levels} frame={frame} onCanvas={() => true} />,
+      <ActorModels
+        actors={[chili]}
+        levels={levels}
+        frame={frame}
+        onCanvas={() => true}
+        onSettled={onSettled}
+      />,
     );
     await settle();
-    expect(attribute('models')).toBe('failed');
+    expect(onSettled.mock.calls).toEqual([['failed']]);
     expect(frame.moving.size).toBe(0);
     expect(renderer.scene.children[0]?.children).toHaveLength(0);
     await renderer.unmount();
@@ -97,7 +109,13 @@ describe('the actors in the scene', () => {
     vi.mocked(loadModel).mockResolvedValue(testModel());
     const frame = frameSource();
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels actors={[chili]} levels={levels} frame={frame} onCanvas={() => true} />,
+      <ActorModels
+        actors={[chili]}
+        levels={levels}
+        frame={frame}
+        onCanvas={() => true}
+        onSettled={onSettled}
+      />,
     );
     await settle();
     await renderer.advanceFrames(1, 16);
@@ -131,6 +149,7 @@ describe('the actors in the scene', () => {
         levels={levels}
         visibility={{ maxLevelIndex: 1, hiddenLevels: ['souterrain'] }}
         onCanvas={() => true}
+        onSettled={onSettled}
       />,
     );
     await settle();
@@ -143,7 +162,7 @@ describe('the actors in the scene', () => {
     vi.mocked(loadModel).mockResolvedValue(testModel());
     const onCanvas = vi.fn(() => false);
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels actors={[chili]} levels={levels} onCanvas={onCanvas} />,
+      <ActorModels actors={[chili]} levels={levels} onCanvas={onCanvas} onSettled={onSettled} />,
     );
     await settle();
     await renderer.advanceFrames(1, 16);

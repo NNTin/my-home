@@ -57,9 +57,14 @@ type. The home file lists them:
   clone that shares the geometry and the material and has a skeleton and a mixer of its own.
 - **Linked before shown:** once parsed, the atlas is uploaded (`renderer.initTexture`) and the frame's compile
   step runs. Every pose is skinned, so all poses use one program.
+- **A Lambert material:** the model's own PBR material is replaced by one Lambert material with its atlas. Fur
+  has no highlight, and the Lambert program is a fraction of the standard one's to link, which counts where the
+  shaders are compiled in software.
 - **No shadow map:** the shadow maps are drawn once and kept. A soft disc under the actor stands in.
 - **States:** `data-app-models` is `loading`, `ready` or `failed`, and the view does not settle while it is
-  `loading`. `data-app-actors` is `moving` while an actor strolls and `still` otherwise
+  `loading`. The scene's own slot (`scene/ActorSlots.tsx`) says `loading` and holds the view from the start,
+  before the chunk has arrived: held by the chunk itself, a view could settle first and move again when the
+  cat appeared. A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` while an actor strolls and `still` otherwise
   ([published-states.md](published-states.md)).
 - **When the model fails** the actor is not drawn in 3D, the map still shows it, and the viewer says nothing.
 
@@ -107,5 +112,6 @@ not built.
 
 ## On a phone
 
-`?perf=1` has a row per loaded model: its size, and the time to fetch, to parse and to link and upload it. Its
-Copy button gives them as markdown ([mobile.md](mobile.md)).
+The Copy button of `?perf=1` adds a row per loaded model to its markdown: its size, and the time to fetch, to
+parse and to link and upload it. The readout on screen does not show them: it has no room for a longer list on
+a phone held sideways ([mobile.md](mobile.md)).

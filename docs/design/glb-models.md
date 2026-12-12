@@ -216,6 +216,10 @@ sequenceDiagram
 - **Linked before shown.** The parsed model is added to the scene and goes through the frame's existing compile
   step (`renderer.compileAsync`, frames held meanwhile) together with `renderer.initTexture` for the atlas. A cat
   that starts to walk, changes its pose or comes into view links nothing and uploads nothing.
+- **As built:** the hold on the view is the scene's own, from its first render: held by the lazy chunk, a view
+  settled before the chunk arrived and moved again when the cat appeared. And the cat is drawn with a Lambert
+  material in place of the file's PBR one: on software rendering there is no parallel shader compile, the
+  programs are linked at the first draw, and a second full PBR program made that longer.
 - **No shadow map.** The sun's and the lamps' shadow maps are drawn once and kept. A moving cat in them would
   redraw them every frame. A cat gets a soft dark disc under it instead: one more draw call and one more
   program, shared by all actors.

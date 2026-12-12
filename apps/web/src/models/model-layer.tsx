@@ -1,13 +1,7 @@
 import type { ModelId } from '@my-home/shared';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import {
-  CircleGeometry,
-  CylinderGeometry,
-  MeshBasicMaterial,
-  type Group,
-  type MeshStandardMaterial,
-} from 'three';
+import { CircleGeometry, CylinderGeometry, MeshBasicMaterial, type Group } from 'three';
 import { actorLevel, type LevelView } from '../actors/levels';
 import { modelsWarmed } from '../actors/report';
 import { actorStore } from '../actors/store';
@@ -34,21 +28,15 @@ const PICK_SPREAD = 1.4;
 type Loaded = ReadonlyMap<ModelId, LoadedModel>;
 const NONE: Loaded = new Map();
 
-type ModelsState = ReturnType<typeof publisher<'models'>>;
+export type ModelsOutcome = 'ready' | 'failed';
 
-function useModels(wanted: string, frame: ActorFrame | undefined, state: ModelsState): Loaded {
+function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void): Loaded {
   const [loaded, setLoaded] = useState<Loaded>(NONE);
   useEffect(
     () =>
       inScope(async (scope) => {
         if (!wanted) return;
         const ids = wanted.split(' ') as ModelId[];
-        state.set('loading');
-        frame?.setMoving('models', true);
-        scope.onEnd(() => {
-          frame?.setMoving('models', false);
-          state.clear();
-        });
         const results = await Promise.allSettled(ids.map((id) => loadModel(id)));
         if (scope.ended) return;
         const next = new Map<ModelId, LoadedModel>();
@@ -57,11 +45,9 @@ function useModels(wanted: string, frame: ActorFrame | undefined, state: ModelsS
           if (result?.status === 'fulfilled') next.set(id, result.value);
         });
         setLoaded(next);
-        if (next.size === ids.length) return;
-        state.set('failed');
-        frame?.setMoving('models', false);
+        if (next.size < ids.length) onSettled('failed');
       }),
-    [wanted, frame, state],
+    [wanted, onSettled],
   );
   return loaded;
 }
@@ -106,12 +92,14 @@ export function ActorModels({
   visibility,
   frame,
   onCanvas,
+  onSettled,
 }: {
   actors: readonly Actor[];
   levels: LevelView['levels'];
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
   frame?: ActorFrame | undefined;
   onCanvas(event: Event): boolean;
+  onSettled(outcome: ModelsOutcome): void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const gl = useThree((s) => s.gl);
@@ -119,8 +107,7 @@ export function ActorModels({
     () => [...new Set(actors.map(({ model }) => model))].sort().join(' '),
     [actors],
   );
-  const [modelsState] = useState(() => publisher('models'));
-  const loaded = useModels(wanted, frame, modelsState);
+  const loaded = useModels(wanted, onSettled);
   const view: LevelView = useMemo(
     () => ({
       levels,
@@ -147,18 +134,16 @@ export function ActorModels({
     if (!drawn.length) return;
     const started = performance.now();
     for (const model of new Set(drawn.map((item) => item.model))) {
-      const { map } = model.material as MeshStandardMaterial;
-      if (map) gl.initTexture(map);
+      if (model.texture) gl.initTexture(model.texture);
     }
     frame?.materialsChanged();
     modelsWarmed([...new Set(drawn.map(({ actor }) => actor.model))], performance.now() - started);
-    modelsState.set('ready');
-    frame?.setMoving('models', false);
+    onSettled('ready');
     invalidate();
     return () => {
       for (const { instance } of drawn) instance.dispose();
     };
-  }, [drawn, gl, frame, invalidate, modelsState]);
+  }, [drawn, gl, frame, invalidate, onSettled]);
 
   useEffect(() => actorStore.subscribe(() => invalidate()), [invalidate]);
 

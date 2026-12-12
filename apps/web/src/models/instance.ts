@@ -6,6 +6,7 @@ import {
   type AnimationAction,
   type AnimationClip,
   type Material,
+  type Texture,
   type Object3D,
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -19,6 +20,7 @@ export interface LoadedModel {
   scene: Object3D;
   clips: readonly AnimationClip[];
   material: Material;
+  texture?: Texture | undefined;
 }
 
 export interface ModelInstance {

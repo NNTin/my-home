@@ -1,5 +1,5 @@
 import type { ModelId } from '@my-home/shared';
-import type { Material, Mesh } from 'three';
+import { MeshLambertMaterial, type Mesh, type MeshStandardMaterial } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelLoaded } from '../actors/report';
@@ -18,15 +18,24 @@ async function load(id: ModelId): Promise<LoadedModel> {
   const bytes = await response.arrayBuffer();
   const fetched = performance.now();
   const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '');
-  let material: Material | undefined;
+  const meshes: Mesh[] = [];
   gltf.scene.traverse((object) => {
     const mesh = object as Mesh;
-    if (!mesh.isMesh) return;
+    if (mesh.isMesh) meshes.push(mesh);
+  });
+  const [first] = meshes;
+  if (!first) throw new Error(`${id} has no mesh`);
+  const authored = (
+    Array.isArray(first.material) ? first.material[0] : first.material
+  ) as MeshStandardMaterial;
+  const texture = authored.map ?? undefined;
+  const material = new MeshLambertMaterial({ name: id, map: texture ?? null });
+  for (const mesh of meshes) {
     mesh.castShadow = false;
     mesh.receiveShadow = false;
-    material ??= Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-  });
-  if (!material) throw new Error(`${id} has no mesh`);
+    for (const made of [mesh.material].flat()) if (made !== material) made.dispose();
+    mesh.material = material;
+  }
   modelLoaded({
     id,
     bytes: bytes.byteLength,
@@ -34,7 +43,7 @@ async function load(id: ModelId): Promise<LoadedModel> {
     parseMs: performance.now() - fetched,
     triangles: Math.max(0, ...Object.values(row.poses).map((pose) => pose.triangles)),
   });
-  return { row, scene: gltf.scene, clips: gltf.animations, material };
+  return { row, scene: gltf.scene, clips: gltf.animations, material, texture };
 }
 
 export function loadModel(id: ModelId): Promise<LoadedModel> {
