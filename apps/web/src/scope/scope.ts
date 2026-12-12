@@ -49,9 +49,8 @@ export interface Scope {
 
 const nothing: Cancel = () => undefined;
 
-export function createScope(clock: Clock = realClock): Scope {
+export function createScope(clock: Clock = realClock, endings: Set<() => void> = new Set()): Scope {
   const controller = new AbortController();
-  const endings = new Set<() => void>();
   let ended = false;
 
   const owned = (start: (fired: () => void) => Cancel): Cancel => {
