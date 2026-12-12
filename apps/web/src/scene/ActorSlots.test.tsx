@@ -77,6 +77,18 @@ describe("the scene's slot for actors", () => {
     await renderer.unmount();
   });
 
+  it('keeps the outcome when the home is replaced by one with the same models', async () => {
+    const frame = frameSource();
+    const renderer = await mount(frame, [chili]);
+    await ReactThreeTestRenderer.act(async () => layer.settle('failed'));
+    await renderer.update(<ActorsHeld actors={[{ ...chili }]} scene={scene} frame={frame} />);
+    expect(attribute()).toBe('failed');
+    expect(frame.moving.size).toBe(0);
+    expect(actorStore.shown()).toHaveLength(1);
+    await renderer.unmount();
+    expect(attribute()).toBeNull();
+  });
+
   it('asks for nothing and holds nothing in a home without actors', async () => {
     const frame = frameSource();
     const renderer = await mount(frame, undefined);

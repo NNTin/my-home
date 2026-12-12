@@ -63,16 +63,20 @@ export function ActorsHeld({
   frame,
 }: SlotProps & { frame: Models['frame'] }) {
   const actors = useMemo(() => listed?.map(actorOf) ?? NO_ACTORS, [listed]);
+  const wanted = useMemo(
+    () => [...new Set(actors.map(({ model }) => model))].sort().join(' '),
+    [actors],
+  );
   const [models] = useState(() => publisher('models'));
   useLayoutEffect(() => {
-    if (!actors.length) return;
+    if (!wanted) return;
     models.set('loading');
     frame?.setMoving('models', true);
     return () => {
       frame?.setMoving('models', false);
       models.clear();
     };
-  }, [actors, frame, models]);
+  }, [wanted, frame, models]);
   const settled = useCallback(
     (outcome: 'ready' | 'failed') => {
       models.set(outcome);
