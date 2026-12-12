@@ -29,7 +29,10 @@ describe('usePlacements', () => {
     fakeApi({
       placements: [
         testPlacement(),
-        testPlacement({ id: 'souterrain-bed-2', removedAt: '2026-01-02T00:00:00.000Z' }),
+        testPlacement({
+          id: 'souterrain-bed-2',
+          trash: { removedAt: '2026-01-02T00:00:00.000Z', purgeAt: '2026-02-01T00:00:00.000Z' },
+        }),
       ],
     });
     const { result } = renderHook(() => usePlacements('mock-home', 0, undefined, ops));
@@ -57,9 +60,9 @@ describe('usePlacements', () => {
     expect(api.placements.size).toBe(1);
 
     act(() => result.current.dispatch({ type: 'undo' }));
-    await waitFor(() => expect(api.placements.get('souterrain-bed-1')?.removedAt).not.toBeNull());
+    await waitFor(() => expect(api.placements.get('souterrain-bed-1')?.trash).not.toBeNull());
     act(() => result.current.dispatch({ type: 'redo' }));
-    await waitFor(() => expect(api.placements.get('souterrain-bed-1')?.removedAt).toBeNull());
+    await waitFor(() => expect(api.placements.get('souterrain-bed-1')?.trash).toBeNull());
     expect(api.calls('POST', /\/placements$/)).toHaveLength(1);
     await waitFor(() => expect(result.current.syncState.status).toBe('saved'));
   });

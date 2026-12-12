@@ -234,7 +234,7 @@ describe('placement sync, under any order of edits, answers, failures and reload
         expect(world.stored).toEqual({ ops: [], kept: [] });
         expect(vi.getTimerCount()).toBe(0);
 
-        const live = [...world.server.placements.values()].filter((p) => p.removedAt === null);
+        const live = [...world.server.placements.values()].filter((p) => p.trash === null);
         expect(live.map((p) => p.id).sort()).toEqual(world.editor.map((i) => i.id).sort());
         for (const row of live) {
           const shown = nth(
@@ -244,7 +244,7 @@ describe('placement sync, under any order of edits, answers, failures and reload
           expect(changedFields(toEditorItem(row), shown)).toEqual({});
         }
         for (const id of world.deleted) {
-          expect(world.server.placements.get(id)?.removedAt).not.toBeNull();
+          expect(world.server.placements.get(id)?.trash).not.toBeNull();
         }
         world.sync.close();
       }),

@@ -39,7 +39,7 @@ describe('placements', () => {
 
   describe('POST', () => {
     it('assigns the id and name and derives the room', async () => {
-      const bed = await place({ roomId: 'souterrain-kitchen' });
+      const bed = await place();
       expect(bed).toMatchObject({
         id: 'souterrain-bed-1',
         homeId: 'mock-home',
@@ -49,8 +49,7 @@ describe('placements', () => {
         roomId: 'souterrain-bedroom',
         params: {},
         version: 1,
-        removedAt: null,
-        purgeAt: null,
+        trash: null,
       });
       const second = await place({ params: { width: 1.4, color: '#AABBCC' } });
       expect(second).toMatchObject({
@@ -247,8 +246,10 @@ describe('placements', () => {
       const removed = Placement.parse(
         (await inject('DELETE', `${url}/${bed.id}?version=1`)).json(),
       );
-      expect(removed.removedAt).not.toBeNull();
-      expect(Date.parse(removed.purgeAt!) - Date.parse(removed.removedAt!)).toBe(30 * DAY);
+      expect(removed.trash).not.toBeNull();
+      expect(
+        Date.parse(removed.trash?.purgeAt ?? '') - Date.parse(removed.trash?.removedAt ?? ''),
+      ).toBe(30 * DAY);
       expect((await inject('DELETE', `${url}/${bed.id}?version=2`)).statusCode).toBe(409);
       expect(await list()).toEqual([]);
       expect((await list('?include=removed')).map((p) => p.id)).toEqual([bed.id]);
@@ -256,7 +257,7 @@ describe('placements', () => {
       expect(patch.statusCode).toBe(409);
 
       const restored = await inject('POST', `${url}/${bed.id}/restore`);
-      expect(Placement.parse(restored.json())).toMatchObject({ removedAt: null, version: 3 });
+      expect(Placement.parse(restored.json())).toMatchObject({ trash: null, version: 3 });
       expect((await inject('POST', `${url}/${bed.id}/restore`)).statusCode).toBe(409);
       expect((await list()).map((p) => p.id)).toEqual([bed.id]);
     });

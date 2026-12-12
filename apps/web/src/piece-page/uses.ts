@@ -87,7 +87,7 @@ export function whereUsed(type: CatalogType, homes: HomeData[]): WhereUsed {
     return {
       data,
       levels: [...levels.values()].filter((l) => l.rows.length > 0),
-      trash: data.placements.filter((p) => p.typeId === type.id && p.removedAt !== null),
+      trash: data.placements.filter((p) => p.typeId === type.id && p.trash !== null),
     };
   });
   return { count, attention, homes: groups };

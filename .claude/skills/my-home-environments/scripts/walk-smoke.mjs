@@ -373,8 +373,7 @@ async function smoke(out) {
         version: 1,
         createdAt: now,
         updatedAt: now,
-        removedAt: null,
-        purgeAt: null,
+        trash: null,
       });
       await page.route(/\/api\/homes\/[^/]+\/placements(\?|$)/, async (route) => {
         if (route.request().method() !== 'GET') return route.abort();

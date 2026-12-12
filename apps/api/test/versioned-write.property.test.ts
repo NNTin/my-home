@@ -219,7 +219,7 @@ describe('versioned writes and receipts, as a state machine over the placement r
         for (const row of model.rows) {
           const now = listed.find((p) => p.id === row.id);
           expect(now).toMatchObject({ version: row.version, rotationY: row.rotationY });
-          expect(now?.removedAt !== null).toBe(row.removed);
+          expect(now?.trash !== null).toBe(row.removed);
           const entries = await historyOf(row.id);
           expect(
             entries.map((e) =>

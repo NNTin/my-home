@@ -1,24 +1,34 @@
 import { z } from 'zod';
 import { ParamValues } from '../catalog';
 import { Id } from './home-model';
-import { CreatePlacementBody, UpdatePlacementBody } from './userdata';
+import { TypeId } from '../catalog';
+import {
+  ceilingRule,
+  Elevation,
+  PlacementMounting,
+  PlacementVersion,
+  PlanPosition,
+} from './userdata';
 
 export const PLACEMENT_OUTBOX_VERSION = 1;
 
 const ItemId = z.string().min(1);
-const BaseVersion = UpdatePlacementBody.shape.version;
+const BaseVersion = PlacementVersion;
 
-export const OutboxItem = CreatePlacementBody.omit({
-  name: true,
-  roomId: true,
-  params: true,
-}).extend({
-  id: ItemId,
-  name: z.string(),
-  roomId: Id.optional(),
-  rotationY: z.number(),
-  params: ParamValues,
-});
+export const OutboxItem = z
+  .strictObject({
+    id: ItemId,
+    typeId: TypeId,
+    name: z.string(),
+    levelId: Id,
+    roomId: Id.optional(),
+    position: PlanPosition,
+    rotationY: z.number(),
+    mounting: PlacementMounting.optional(),
+    elevation: Elevation.optional(),
+    params: ParamValues,
+  })
+  .superRefine(ceilingRule);
 export type OutboxItem = z.infer<typeof OutboxItem>;
 
 export const OutboxOp = z.discriminatedUnion('op', [

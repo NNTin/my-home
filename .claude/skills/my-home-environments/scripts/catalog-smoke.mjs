@@ -1199,8 +1199,7 @@ async function usesStep({ label, device, open, press, base, homeId, shot }) {
           version: 1,
           createdAt: at,
           updatedAt: at,
-          removedAt: null,
-          purgeAt: null,
+          trash: null,
         }),
       };
     };

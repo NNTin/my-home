@@ -136,15 +136,15 @@ export function moveBody(current: Placement, input: MoveInput): Record<string, u
 
 export function removedPlacements(placements: readonly Placement[]): Record<string, unknown>[] {
   return placements
-    .filter((placement) => placement.removedAt !== null)
+    .filter((placement) => placement.trash !== null)
     .map((placement) => ({
       id: placement.id,
       typeId: placement.typeId,
       name: placement.name,
       source: 'db',
       levelId: placement.levelId,
-      removedAt: placement.removedAt,
-      purgeAt: placement.purgeAt,
+      removedAt: placement.trash?.removedAt ?? null,
+      purgeAt: placement.trash?.purgeAt ?? null,
       version: placement.version,
     }));
 }

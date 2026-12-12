@@ -36,7 +36,7 @@
       "count": 8
     },
     "size/max-lines": {
-      "count": 829
+      "count": 828
     }
   },
   ".claude/skills/my-home-environments/scripts/compass-smoke.mjs": {
@@ -65,7 +65,7 @@
       "count": 3
     },
     "size/max-lines": {
-      "count": 187
+      "count": 186
     }
   },
   ".claude/skills/my-home-environments/src/client/site.ts": {
@@ -166,7 +166,7 @@
       "count": 12
     },
     "size/max-lines": {
-      "count": 173
+      "count": 163
     }
   },
   "apps/api/src/db/release.ts": {
@@ -356,11 +356,6 @@
     },
     "size/max-lines": {
       "count": 4
-    }
-  },
-  "apps/api/test/placements.test.ts": {
-    "escapes/no-non-null": {
-      "count": 2
     }
   },
   "apps/api/test/plan-drawing.test.ts": {

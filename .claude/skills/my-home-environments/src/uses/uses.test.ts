@@ -48,8 +48,7 @@ function site() {
         items: [
           placement('souterrain-bed-1'),
           placement('souterrain-chair-1', {
-            removedAt: '2026-11-17T00:00:00Z',
-            purgeAt: '2026-12-17T00:00:00Z',
+            trash: { removedAt: '2026-11-17T00:00:00Z', purgeAt: '2026-12-17T00:00:00Z' },
             version: 2,
           }),
         ],

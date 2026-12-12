@@ -326,7 +326,7 @@ describe('the per-use editor', () => {
     expect(lastBody(api, 'PATCH', /placements/)).toEqual({ version: 1, name: 'Guest bed' });
     const renamed = within(await screen.findByRole('region', { name: 'Edit Guest bed' }));
     fireEvent.click(renamed.getByRole('button', { name: 'Remove (to the trash)' }));
-    await waitFor(() => expect(api.placements.get('souterrain-bed-1')!.removedAt).not.toBeNull());
+    await waitFor(() => expect(api.placements.get('souterrain-bed-1')!.trash).not.toBeNull());
     expect(api.calls('DELETE', /placements\/souterrain-bed-1\?version=2$/)).toHaveLength(1);
     expect(await screen.findByText('0 uses in this environment')).toBeInTheDocument();
     fireEvent.click(screen.getByText('In the trash (1)'));

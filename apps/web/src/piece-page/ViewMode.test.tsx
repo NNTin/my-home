@@ -92,8 +92,7 @@ describe('the piece page in view mode', () => {
       id: 'trashed-1',
       name: 'Trashed bed',
       typeId: 'furniture.bed',
-      removedAt: '2026-01-02T00:00:00.000Z',
-      purgeAt: '2026-02-01T00:00:00.000Z',
+      trash: { removedAt: '2026-01-02T00:00:00.000Z', purgeAt: '2026-02-01T00:00:00.000Z' },
     });
     openPiece(
       '/catalog/furniture/furniture.bed',

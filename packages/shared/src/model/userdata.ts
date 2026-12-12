@@ -22,24 +22,42 @@ export type Actor = z.infer<typeof Actor>;
 export const ActorSource = z.enum(['identity', 'declared', 'default']);
 export type ActorSource = z.infer<typeof ActorSource>;
 
-export const Placement = z.object({
-  id: Id,
-  homeId: HomeId,
-  typeId: TypeId,
-  name: z.string(),
-  levelId: Id,
-  roomId: Id.nullable(),
-  position: PlanPosition,
-  rotationY: z.number(),
-  mounting: PlacementMounting.default('floor'),
-  elevation: z.number().min(0).default(0),
-  params: ParamValues,
-  version: z.number().int().positive(),
-  createdAt: Timestamp,
-  updatedAt: Timestamp,
-  removedAt: Timestamp.nullable(),
-  purgeAt: Timestamp.nullable(),
-});
+export const CEILING_ELEVATION =
+  'A piece under the ceiling has no elevation: it hangs at the ceiling';
+
+export const ceilingRule = (
+  mount: { mounting?: PlacementMounting | undefined; elevation?: number | undefined },
+  ctx: z.RefinementCtx,
+) => {
+  if (mount.mounting === 'ceiling' && mount.elevation !== undefined && mount.elevation !== 0) {
+    ctx.addIssue({ code: 'custom', path: ['elevation'], message: CEILING_ELEVATION });
+  }
+};
+
+export const PlacementVersion = z.number().int().positive();
+
+export const PlacementTrash = z.strictObject({ removedAt: Timestamp, purgeAt: Timestamp });
+export type PlacementTrash = z.infer<typeof PlacementTrash>;
+
+export const Placement = z
+  .object({
+    id: Id,
+    homeId: HomeId,
+    typeId: TypeId,
+    name: z.string(),
+    levelId: Id,
+    roomId: Id.nullable(),
+    position: PlanPosition,
+    rotationY: z.number(),
+    mounting: PlacementMounting.default('floor'),
+    elevation: z.number().min(0).default(0),
+    params: ParamValues,
+    version: PlacementVersion,
+    createdAt: Timestamp,
+    updatedAt: Timestamp,
+    trash: PlacementTrash.nullable(),
+  })
+  .superRefine(ceilingRule);
 export type Placement = z.infer<typeof Placement>;
 
 export const OpeningOverride = z.object({
@@ -165,30 +183,46 @@ export type ListPlacementsQuery = z.infer<typeof ListPlacementsQuery>;
 export const ListPlacementsResponse = z.object({ items: z.array(Placement) });
 export type ListPlacementsResponse = z.infer<typeof ListPlacementsResponse>;
 
-export const CreatePlacementBody = z.strictObject({
+const onTheCeiling = { mounting: z.literal('ceiling'), elevation: z.literal(0).optional() };
+const onFloorOrWall = {
+  mounting: z.enum(['floor', 'wall']).optional(),
+  elevation: Elevation.optional(),
+};
+
+export const PlacementMount = z.union([
+  z.strictObject(onTheCeiling),
+  z.strictObject({ ...onFloorOrWall, mounting: z.enum(['floor', 'wall']), elevation: Elevation }),
+]);
+export type PlacementMount = z.infer<typeof PlacementMount>;
+
+const createFields = {
   typeId: TypeId,
   levelId: Id,
-  roomId: Id.nullable().optional(),
   position: PlanPosition,
   rotationY: z.number().default(0),
-  mounting: PlacementMounting.optional(),
-  elevation: Elevation.optional(),
   params: z.record(z.string(), z.unknown()).default({}),
   name: Name.optional(),
-});
+};
+
+export const CreatePlacementBody = z.union([
+  z.strictObject({ ...createFields, ...onTheCeiling }),
+  z.strictObject({ ...createFields, ...onFloorOrWall }),
+]);
 export type CreatePlacementBody = z.input<typeof CreatePlacementBody>;
 
-export const UpdatePlacementBody = z.strictObject({
-  version: z.number().int().positive(),
+const updateFields = {
+  version: PlacementVersion,
   name: Name.optional(),
   levelId: Id.optional(),
-  roomId: Id.nullable().optional(),
   position: PlanPosition.optional(),
   rotationY: z.number().optional(),
-  mounting: PlacementMounting.optional(),
-  elevation: Elevation.optional(),
   params: z.record(z.string(), z.unknown()).optional(),
-});
+};
+
+export const UpdatePlacementBody = z.union([
+  z.strictObject({ ...updateFields, ...onTheCeiling }),
+  z.strictObject({ ...updateFields, ...onFloorOrWall }),
+]);
 export type UpdatePlacementBody = z.infer<typeof UpdatePlacementBody>;
 
 export const RemovePlacementQuery = z.object({ version: z.coerce.number().int().positive() });

@@ -2,6 +2,7 @@ import type {
   CreatePlacementBody,
   Placement,
   PlacementEdit,
+  PlacementMounting,
   UpdatePlacementBody,
 } from '@my-home/shared';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
@@ -33,11 +34,31 @@ export const canonical = (value: unknown): string =>
       : v,
   );
 
-export function changedFields(
-  server: EditorItem,
-  item: EditorItem,
-): Omit<UpdatePlacementBody, 'version'> {
-  const body: Omit<UpdatePlacementBody, 'version'> = {};
+export interface PlacementChanges {
+  name?: string;
+  levelId?: string;
+  position?: { x: number; z: number };
+  rotationY?: number;
+  mounting?: PlacementMounting;
+  elevation?: number;
+  params?: EditorItem['params'];
+}
+
+export const mountFields = (
+  mounting: PlacementMounting | undefined,
+  elevation: number | undefined,
+) =>
+  mounting === 'ceiling'
+    ? { mounting }
+    : { ...(mounting && { mounting }), ...(elevation !== undefined && { elevation }) };
+
+export function updateBody(version: number, changes: PlacementChanges): UpdatePlacementBody {
+  const { mounting, elevation, ...rest } = changes;
+  return { ...rest, version, ...mountFields(mounting, elevation) };
+}
+
+export function changedFields(server: EditorItem, item: EditorItem): PlacementChanges {
+  const body: PlacementChanges = {};
   if (item.name !== '' && item.name !== server.name) body.name = item.name;
   if (item.levelId !== server.levelId) body.levelId = item.levelId;
   if (item.position.x !== server.position.x || item.position.z !== server.position.z) {
@@ -83,10 +104,9 @@ export function createBody(
     levelId: item.levelId,
     position: item.position,
     rotationY: item.rotationY,
-    mounting: mountingOfItem(item),
-    elevation: elevationOfItem(item),
     params: item.params,
     ...(item.name !== '' && { name: item.name }),
+    ...mountFields(mountingOfItem(item), elevationOfItem(item)),
   };
 }
 
@@ -96,7 +116,7 @@ export function proposalEdit(known: ReadonlyMap<string, Known>, op: PendingOp): 
   if (op.op === 'delete') return [{ kind: 'remove', id, version: baseVersion }];
   const base = known.get(id);
   return base
-    ? [{ kind: 'update', id, body: { ...changedFields(base.item, op.item), version: baseVersion } }]
+    ? [{ kind: 'update', id, body: updateBody(baseVersion, changedFields(base.item, op.item)) }]
     : [];
 }
 
@@ -106,7 +126,7 @@ export function rebasePlacements(
   edits: PlacementEdit[],
 ) {
   const saved = new Map(
-    placements.filter((row) => !row.removedAt).map((row) => [row.id, toEditorItem(row)]),
+    placements.filter((row) => !row.trash).map((row) => [row.id, toEditorItem(row)]),
   );
   const draft = new Map(items.map((item) => [item.id, item]));
   for (const edit of edits) {
@@ -124,12 +144,18 @@ export function rebasePlacements(
       throw new Error(
         `The edited item "${edit.id}" was removed elsewhere. Your draft is still open.`,
       );
-    const fields: Partial<UpdatePlacementBody> = { ...edit.body };
-    delete fields.version;
-    delete fields.roomId;
-    const changes: Omit<typeof fields, 'roomId'> = fields;
-    const params = fields.params ? (draft.get(edit.id)?.params ?? current.params) : current.params;
-    saved.set(edit.id, { ...current, ...changes, params });
+    const b = edit.body;
+    const params = b.params ? (draft.get(edit.id)?.params ?? current.params) : current.params;
+    saved.set(edit.id, {
+      ...current,
+      ...(b.name !== undefined && { name: b.name }),
+      ...(b.levelId !== undefined && { levelId: b.levelId }),
+      ...(b.position && { position: b.position }),
+      ...(b.rotationY !== undefined && { rotationY: b.rotationY }),
+      ...(b.mounting !== undefined && { mounting: b.mounting }),
+      ...(b.elevation !== undefined && { elevation: b.elevation }),
+      params,
+    });
   }
   return [...saved.values()];
 }

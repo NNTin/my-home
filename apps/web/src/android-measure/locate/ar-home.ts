@@ -20,7 +20,7 @@ export function arHome(
 ): ArHomeScene {
   const scene = buildHome(home, overrides);
   const visibility = { ...wholeVisibility(scene), showRoomNames: false };
-  const items = placements.filter((p) => p.removedAt === null).map(toEditorItem);
+  const items = placements.filter((p) => p.trash === null).map(toEditorItem);
   const context = createContext(home, furniture);
   return { scene, visibility, furniture: furnitureViews(context, items, scene, visibility) };
 }
