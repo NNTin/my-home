@@ -61,11 +61,11 @@ prints `seed: …, path: "…"` and its counterexample, and the job copies those
 Mutation testing changes the code one small step at a time (a condition to `true`, a string to `""`) and runs the
 tests: a change no test notices is a surviving mutant, behaviour nothing checks.
 
-| Where          | What runs                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| a pull request | nothing; `check` only refuses a floor in `tools/mutation/floors.json` that went down              |
-| locally        | one target at a time in a `/tmp` copy, through the heavy queue: `MUTATION_IN_PLACE=1 stryker run` |
-| the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target             |
+| Where          | What runs                                                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a pull request | the job `mutation` in `ci.yml`, only on the lines it changes in a target file, reported, never blocking; and `check` refuses a floor in `tools/mutation/floors.json` that went down |
+| locally        | one target at a time in a `/tmp` copy, through the heavy queue: `MUTATION_IN_PLACE=1 stryker run`                                                                                   |
+| the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target                                                                                               |
 
 The targets are in [`tools/mutation/targets.mjs`](../tools/mutation/targets.mjs): the files to mutate, the tests that
 kill them, and whether they need Postgres. Each has a Stryker config (`tools/mutation/<target>.stryker.mjs`) and a
@@ -81,6 +81,12 @@ the report stays as the artifact `mutation-<target>` for 30 days. A score below 
 2026-12-27 (`reportOnlyUntil`); until then it is only reported. Floors only go up: raise a floor in a pull request when
 the nights beat it. A mutant that cannot change behaviour is excluded in the target's config, with a `mutate` range or
 `excludedMutations`, never by a comment in the code.
+
+On a pull request that changes a target file, `mutation-plan` turns its diff into Stryker line ranges
+(`tools/mutation/changed.mjs --plan`), and `mutation` runs Stryker on only those lines, starting from the nightly's
+incremental file of `main`, two workers, at most 9 minutes. The summary lists the survivors on the changed lines and
+the time it took. It never fails the pull request; whether it ever blocks is decided once the nightly floors have held
+for four weeks.
 
 A target is added in `targets.mjs`, with its two configs, a floor and a matrix entry in the job;
 `node tools/mutation/ratchet.mjs` (in `pnpm lint`) checks that the four agree.

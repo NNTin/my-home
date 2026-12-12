@@ -24,6 +24,7 @@ export const TARGETS = {
       'test/versioned-write.test.ts',
       'test/versioned-write.property.test.ts',
       'test/android-receipts.test.ts',
+      'test/unreadable-stored.test.ts',
     ],
     postgres: true,
   },
