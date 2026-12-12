@@ -333,6 +333,10 @@ work.
 - **`properties`**, which needs no staging: every vitest suite with `PROPERTY_SEED=random`, a new seed and ten times
   the runs of a pull request. A failed property's seed, path and counterexample go into the summary
   ([`testing.md`](testing.md)).
+- **`mutation`**, which needs no staging either: StrykerJS on the audited targets, one matrix entry per target, two
+  at a time, two workers each and at most 30 minutes, the api targets against a Postgres service. Each target's
+  score and surviving mutants go into the summary, and its floor is held from 2026-12-27
+  ([`testing.md`](testing.md#mutation-testing)).
 
 `visual-diff` still runs on pull requests until the nightly has been green for a week; then it leaves them.
 

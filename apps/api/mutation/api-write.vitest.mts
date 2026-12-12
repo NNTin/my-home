@@ -1,0 +1,19 @@
+import { mergeConfig } from 'vitest/config';
+import base from '../vitest.config';
+
+const merged = mergeConfig(base, {
+  root: process.cwd(),
+  test: { maxWorkers: 2, fileParallelism: false, testTimeout: 30_000 },
+});
+
+export default {
+  ...merged,
+  test: {
+    ...merged.test,
+    include: [
+      'test/versioned-write.test.ts',
+      'test/versioned-write.property.test.ts',
+      'test/android-receipts.test.ts',
+    ],
+  },
+};

@@ -1,0 +1,11 @@
+{
+  "reportOnlyUntil": "2026-12-27",
+  "floors": {
+    "shared-live": 93,
+    "api-live-feed": 77,
+    "api-write": 88,
+    "web-scope": 71,
+    "web-save": 98,
+    "web-operations": 71
+  }
+}
