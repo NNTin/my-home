@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,17 +46,27 @@ export const TARGETS = {
   },
   'web-operations-2': {
     package: 'apps/web',
-    mutate: ['src/editor/operations.ts:331-609'],
+    mutate: ['src/editor/operations.ts:331-'],
     tests: ['src/editor/*.test.ts', 'src/editor/*.test.tsx'],
   },
 };
 
 export const mutateEntries = (target) =>
   target.mutate.map((entry) => {
-    const range = /^(.*):(\d+)-(\d+)$/.exec(entry);
+    const range = /^(.*):(\d+)-(\d*)$/.exec(entry);
     return range
-      ? { file: range[1], from: Number(range[2]), to: Number(range[3]) }
+      ? { file: range[1], from: Number(range[2]), to: range[3] ? Number(range[3]) : Infinity }
       : { file: entry, from: 1, to: Infinity };
+  });
+
+export const linesIn = (text) => text.replace(/\n$/, '').split('\n').length;
+export const lineCount = (file) => linesIn(readFileSync(path.join(REPO, file), 'utf8'));
+
+export const strykerMutate = (target, lines = lineCount) =>
+  target.mutate.map((entry) => {
+    const [{ file, from, to }] = mutateEntries({ mutate: [entry] });
+    if (!/:\d+-\d*$/.test(entry)) return entry;
+    return `${file}:${from}-${to === Infinity ? lines(`${target.package}/${file}`) : to}`;
   });
 
 const targetOf = (name) => {
@@ -77,7 +88,7 @@ export function strykerConfig(name, env = process.env) {
       configFile: path.join(REPO, vitestConfigOf(name)),
       related: false,
     },
-    mutate: target.mutate,
+    mutate: strykerMutate(target),
     ignoreStatic: true,
     mutator: { excludedMutations: target.excludedMutations ?? [] },
     checkers: [],

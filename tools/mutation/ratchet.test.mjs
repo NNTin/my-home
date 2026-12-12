@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { growth, main, scoreOf, summary, sync, verdict } from './ratchet.mjs';
-import { REPO, strykerConfig, TARGETS } from './targets.mjs';
+import { coverage, growth, main, scoreOf, summary, sync, verdict } from './ratchet.mjs';
+import { REPO, strykerConfig, strykerMutate, TARGETS } from './targets.mjs';
 
 const mutant = (status, line, extra = {}) => ({
   status,
@@ -144,6 +144,44 @@ describe('the targets, floors, configs and nightly', () => {
       ].sort(),
     );
     assert.ok(Object.keys(floors.floors).length > 0);
+  });
+
+  it('cover every line of a file split between targets, up to an open end', () => {
+    const lines = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join('\n');
+    const split = (...ranges) =>
+      Object.fromEntries(
+        ranges.map((range, i) => [`t${i}`, { package: 'apps/web', mutate: [`src/x.ts:${range}`] }]),
+      );
+    const covered = (targets) =>
+      coverage(
+        targets,
+        () => true,
+        () => lines,
+      );
+    assert.deepEqual(covered(split('1-10', '11-')), []);
+    assert.deepEqual(covered(split('11-', '1-10')), []);
+    assert.deepEqual(covered(split('1-10', '11-20')), []);
+    assert.deepEqual(covered(split('1-8', '11-')), [
+      'apps/web/src/x.ts: the mutation ranges leave out lines 9-10',
+    ]);
+    assert.deepEqual(covered(split('1-12', '11-')), [
+      'apps/web/src/x.ts: the mutation ranges repeat lines 11-12',
+    ]);
+    assert.deepEqual(covered(split('1-10', '11-15')), [
+      'apps/web/src/x.ts: the mutation ranges end at line 15 of 20: leave the last one open, ending in "-"',
+    ]);
+  });
+
+  it('give Stryker the real last line of an open range', () => {
+    const target = { package: 'apps/web', mutate: ['src/a.ts', 'src/x.ts:1-10', 'src/x.ts:11-'] };
+    assert.deepEqual(
+      strykerMutate(target, () => 42),
+      ['src/a.ts', 'src/x.ts:1-10', 'src/x.ts:11-42'],
+    );
+    assert.match(
+      strykerConfig('web-operations-2', {}).mutate[0],
+      /^src\/editor\/operations\.ts:331-\d+$/,
+    );
   });
 
   it('run two workers, incremental with one file per target, in place only on the runner, without a checker', () => {

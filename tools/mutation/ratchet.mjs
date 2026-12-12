@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mutateEntries, REPO, reportFile, TARGETS } from './targets.mjs';
+import { linesIn, mutateEntries, REPO, reportFile, TARGETS } from './targets.mjs';
 
 export const FLOORS = 'tools/mutation/floors.json';
 export const WORKFLOW = '.github/workflows/nightly.yml';
@@ -81,6 +81,35 @@ export function growth(before, after) {
   return found;
 }
 
+export function coverage(targets, exists, read) {
+  const split = new Map();
+  for (const target of Object.values(targets))
+    for (const entry of target.mutate)
+      if (/:\d+-\d*$/.test(entry)) {
+        const [{ file, from, to }] = mutateEntries({ mutate: [entry] });
+        const key = `${target.package}/${file}`;
+        split.set(key, [...(split.get(key) ?? []), { from, to }]);
+      }
+  const found = [];
+  for (const [file, ranges] of split) {
+    if (!exists(file)) continue;
+    const last = linesIn(read(file));
+    let next = 1;
+    for (const { from, to } of [...ranges].sort((a, b) => a.from - b.from)) {
+      if (from !== next)
+        found.push(
+          `${file}: the mutation ranges ${from > next ? 'leave out' : 'repeat'} lines ${Math.min(from, next)}-${Math.max(from, next) - 1}`,
+        );
+      next = Math.max(next, to === Infinity ? Infinity : to + 1);
+    }
+    if (next !== Infinity && next <= last)
+      found.push(
+        `${file}: the mutation ranges end at line ${next - 1} of ${last}: leave the last one open, ending in "-"`,
+      );
+  }
+  return found;
+}
+
 export function sync({ floors, targets, workflow, exists, read }) {
   const found = [];
   const names = Object.keys(targets);
@@ -105,6 +134,7 @@ export function sync({ floors, targets, workflow, exists, read }) {
       if (!exists(path.join(targets[name].package, file)))
         found.push(`${name}: ${targets[name].package}/${file} no longer exists`);
   }
+  found.push(...coverage(targets, exists, read));
   for (const name of Object.keys(floors.floors ?? {}))
     if (!names.includes(name)) found.push(`${FLOORS}: ${name} is no mutation target`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(floors.reportOnlyUntil ?? ''))

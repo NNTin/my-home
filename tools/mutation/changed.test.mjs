@@ -62,6 +62,11 @@ describe('the changed lines of a pull request', () => {
         ['web-operations-2', 'src/editor/operations.ts:331-340'],
       ],
     );
+    const grown = changedLines('+++ b/apps/web/src/editor/operations.ts\n@@ -609 +700,2 @@\n');
+    assert.deepEqual(
+      plan(grown).map(({ target, mutate }) => [target, mutate]),
+      [['web-operations-2', 'src/editor/operations.ts:700-701']],
+    );
   });
 });
 
