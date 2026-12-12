@@ -86,9 +86,14 @@ export const sharedEntries = [
   '@my-home/shared/layout',
   '@my-home/shared/live',
   '@my-home/shared/locate',
+  '@my-home/shared/locate-kept',
   '@my-home/shared/viewer',
 ];
 
-export const lazySharedEntries = ['@my-home/shared/hud-measure', '@my-home/shared/locate'];
+export const lazySharedEntries = [
+  '@my-home/shared/hud-measure',
+  '@my-home/shared/locate',
+  '@my-home/shared/locate-kept',
+];
 
 export const testData = ['data/homes', 'packages/shared/test-fixtures'];

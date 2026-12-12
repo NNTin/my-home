@@ -1,4 +1,8 @@
-import { LOCATE_KEPT_VERSION, StoredLocatePending, StoredLocates } from '@my-home/shared/locate';
+import {
+  LOCATE_KEPT_VERSION,
+  StoredLocatePending,
+  StoredLocates,
+} from '@my-home/shared/locate-kept';
 import { readStored, removeStored, storedValue, writeStored, type Store } from '../storage/stored';
 import type { LocateOutcome } from './locate-report';
 

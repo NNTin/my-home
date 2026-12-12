@@ -1,7 +1,7 @@
 import type { HomeModel, SeedPlacement } from '@my-home/shared';
 import type { EvidencePass } from './walk-evidence';
 import type { PassReading } from './walk-evidence-pass';
-import { KEPT_WALKS_VERSION, StoredKeptWalks } from '@my-home/shared/locate';
+import { KEPT_WALKS_VERSION, StoredKeptWalks } from '@my-home/shared/locate-kept';
 import { readStored, removeStored, storedValue, writeStored } from '../../storage/stored';
 import type { GateResult } from './walk-evidence-gate';
 
