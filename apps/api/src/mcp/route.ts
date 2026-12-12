@@ -75,7 +75,7 @@ export const mcpRoutes =
             : CAPTURE_TOOLS),
     ]);
     const limits = createLimits(deps.now);
-    const store = accessStore(db, accessOptions(config, deps.now));
+    const store = accessStore(db, accessOptions(config, deps.now, app.log));
     const resource = mcpResource(config);
     const metadata = `${config.publicOrigin}${OAUTH_PATHS.protectedResource}`;
     const challenge = (extra = '') => `Bearer ${extra}resource_metadata="${metadata}"`;

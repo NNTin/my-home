@@ -5,7 +5,9 @@ import {
   ConsentBody,
   CreateKeyBody,
   expiryDate,
+  Grant,
   isMetadataClientId,
+  redirectBack,
   redirectUriProblem,
   sameRedirectUri,
 } from './api';
@@ -68,11 +70,70 @@ describe('the access api shapes', () => {
       'http://[::1]/callback',
       'custom://callback',
       'https://client.test/callback#f',
+      'https://user:secret@client.test/cb',
+      'https://client.test/cb?state=mine',
+      'http://localhost/cb?code=1',
       '/callback',
       '',
     ]) {
       expect(redirectUriProblem(uri), uri).toBeDefined();
     }
+  });
+
+  it('say why a redirect address is refused', () => {
+    expect(redirectUriProblem('nonsense')).toBe('is not an address');
+    expect(redirectUriProblem('https://client.test/cb#')).toBe('must not have a fragment');
+    for (const uri of ['https://user@client.test/cb', 'https://:secret@client.test/cb'])
+      expect(redirectUriProblem(uri), uri).toBe('must not carry a user name or password');
+    expect(redirectUriProblem('https://client.test/cb?a=1&iss=x')).toBe(
+      'must not carry "iss" in its query: the answer adds it',
+    );
+    expect(redirectUriProblem('ws://localhost/cb')).toBe(
+      'must be https, or http://localhost or http://127.0.0.1 with any port',
+    );
+  });
+
+  it('send the answer back with its parameters after the query the address already has', () => {
+    expect(redirectBack('https://client.test/cb', {})).toBe('https://client.test/cb');
+    expect(redirectBack('https://client.test/cb', { code: 'c', state: null })).toBe(
+      'https://client.test/cb?code=c',
+    );
+    expect(redirectBack('https://client.test/cb?', { code: 'c' })).toBe(
+      'https://client.test/cb?code=c',
+    );
+    expect(redirectBack('https://client.test/cb?a=b+c&', { state: 's&t' })).toBe(
+      'https://client.test/cb?a=b+c&state=s%26t',
+    );
+    expect(redirectBack('https://client.test/cb?flag', { error: 'access_denied', iss: 'x' })).toBe(
+      'https://client.test/cb?flag&iss=x&error=access_denied',
+    );
+  });
+
+  it('take a grant as a connection with its client, or a key with its prefix', () => {
+    const fields = {
+      id: '10000000-0000-4000-8000-000000000001',
+      name: 'Claude',
+      grantedBy: { username: 'the-owner', actor: 'owner' },
+      mine: true,
+      scopes: ['home:read'],
+      createdAt: '2026-12-01T10:00:00.000Z',
+      expiresAt: null,
+      lastAccessAt: null,
+      lastTool: null,
+      state: 'active',
+      revoked: null,
+    };
+    const client = { id: 'mhc_1', name: 'Claude', uri: null, registration: 'dynamic' };
+    const key = { ...fields, kind: 'key', keyPrefix: 'mhk_AbCd' };
+    expect(Grant.safeParse({ ...fields, kind: 'connection', client }).success).toBe(true);
+    expect(Grant.safeParse(key).success).toBe(true);
+    expect(Grant.safeParse({ ...key, client }).success).toBe(false);
+    expect(Grant.safeParse({ ...fields, kind: 'connection' }).success).toBe(false);
+    expect(Grant.safeParse({ ...fields, kind: 'connection', client: null }).success).toBe(false);
+    const revoked = { at: '2026-12-02T10:00:00.000Z', by: 'the-owner' };
+    expect(Grant.safeParse({ ...key, state: 'revoked', revoked }).success).toBe(true);
+    expect(Grant.safeParse({ ...key, state: 'revoked' }).success).toBe(false);
+    expect(Grant.safeParse({ ...key, revoked }).success).toBe(false);
   });
 
   it('compare a redirect address exactly, but a loopback one on any port', () => {
@@ -86,6 +147,10 @@ describe('the access api shapes', () => {
     expect(sameRedirectUri('http://127.0.0.1:1/cb', 'http://127.0.0.1:60000/other')).toBe(false);
     expect(sameRedirectUri('http://127.0.0.1:1/cb', 'https://127.0.0.1:60000/cb')).toBe(false);
     expect(sameRedirectUri('http://127.0.0.1:1/cb', 'nonsense')).toBe(false);
+    expect(sameRedirectUri('http://client.test/cb', 'http://client.test/cb')).toBe(false);
+    expect(sameRedirectUri('https://localhost/cb', 'https://localhost:9/cb')).toBe(false);
+    expect(sameRedirectUri('http://localhost:1', 'http://localhost:2')).toBe(true);
+    expect(sameRedirectUri('http://localhost:1?a=1', 'http://localhost?a=1')).toBe(true);
   });
 
   it('know a metadata-document client by its https address', () => {

@@ -1,5 +1,5 @@
 import { Actor } from '@my-home/shared';
-import { ClientRegistration, GrantKind, ScopeName } from '@my-home/shared/access';
+import { ClientRegistration, GrantKind } from '@my-home/shared/access';
 import { bigint, index, pgSchema, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { columnsOf } from './columns';
@@ -9,7 +9,7 @@ export const access = pgSchema(ACCESS_SCHEMA);
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
-const Scopes = z.array(ScopeName);
+const Scopes = z.array(z.string());
 const GrantedAs = z.enum(['owner', 'agent']);
 
 const clientColumns = columnsOf('access.clients');

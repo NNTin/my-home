@@ -73,8 +73,8 @@ describe('access: keys and grants', () => {
     expect(grant).toMatchObject({
       kind: 'key',
       name: 'Laptop',
-      client: null,
       keyPrefix: key.slice(0, 8),
+      revoked: null,
       grantedBy: { username: 'the-owner', actor: 'owner' },
       mine: true,
       scopes: ['home:read'],
@@ -83,6 +83,7 @@ describe('access: keys and grants', () => {
       lastTool: null,
       state: 'active',
     });
+    expect(grant).not.toHaveProperty('client');
     const stored = await ctx.database.db.select().from(tokens);
     expect(stored).toMatchObject([{ hash: hashToken(key), kind: 'key', expiresAt: null }]);
     const everything = JSON.stringify([
@@ -166,6 +167,66 @@ describe('access: keys and grants', () => {
     ]);
   });
 
+  it('authenticates a grant with a scope it does not know, leaving the scope out and naming it', async () => {
+    const { grant, key } = await createKey();
+    await ctx.database.db
+      .update(grants)
+      .set({ scopes: ['home:read', 'garden:write'] })
+      .where(sql`${grants.id} = ${grant.id}`);
+    const warned: string[] = [];
+    const principal = await accessStore(ctx.database.db, {
+      resource: RESOURCE,
+      retentionDays: 30,
+      now,
+      warn: (message) => warned.push(message),
+    }).authenticate(key);
+    expect(principal).toMatchObject({ grantId: grant.id, grantKind: 'key', scopes: ['home:read'] });
+    expect(warned).toEqual([
+      `Grant "${grant.id}" has scopes this api does not know, left out: garden:write`,
+    ]);
+    expect((await list()).map((g) => g.scopes)).toEqual([['home:read']]);
+  });
+
+  it('lists a connection whose client is gone with what the grant knows of it', async () => {
+    for (const [id, clientId] of [
+      ['10000000-0000-4000-8000-0000000000a1', 'https://client.test/metadata.json'],
+      ['10000000-0000-4000-8000-0000000000a2', 'mhc_gone'],
+    ])
+      await ctx.database.db.insert(grants).values({
+        id,
+        kind: 'connection',
+        name: 'Old client',
+        clientId,
+        grantedBy: 'the-owner',
+        grantedAs: 'owner',
+        scopes: ['home:read'],
+        resource: RESOURCE,
+        createdAt: clock,
+      });
+    const clients = (await list()).flatMap((g) => (g.kind === 'connection' ? [g.client] : []));
+    expect(clients).toEqual(
+      expect.arrayContaining([
+        {
+          id: 'https://client.test/metadata.json',
+          name: 'Old client',
+          uri: null,
+          registration: 'metadata',
+        },
+        { id: 'mhc_gone', name: 'Old client', uri: null, registration: 'dynamic' },
+      ]),
+    );
+  });
+
+  it('leaves out a grant whose kind and client or key prefix disagree', async () => {
+    const { grant, key } = await createKey();
+    await ctx.database.db
+      .update(grants)
+      .set({ clientId: 'mhc_somebody' })
+      .where(sql`${grants.id} = ${grant.id}`);
+    expect(await store().authenticate(key)).toBeUndefined();
+    expect(await list()).toEqual([]);
+  });
+
   it('revokes a grant at once: the next call is refused, and the row stays as a record', async () => {
     const { grant, key } = await createKey();
     expect(await store().authenticate(key)).toBeDefined();
@@ -174,15 +235,14 @@ describe('access: keys and grants', () => {
     expect(Grant.parse(response.json())).toMatchObject({
       id: grant.id,
       state: 'revoked',
-      revokedAt: clock.toISOString(),
-      revokedBy: 'nntin-bot',
+      revoked: { at: clock.toISOString(), by: 'nntin-bot' },
       mine: false,
     });
     expect(await store().authenticate(key)).toBeUndefined();
     expect((await list()).map((g) => g.state)).toEqual(['revoked']);
     advance(5000);
     const again = await call('POST', `/api/access/grants/${grant.id}/revoke`);
-    expect(Grant.parse(again.json()).revokedBy).toBe('nntin-bot');
+    expect(Grant.parse(again.json()).revoked?.by).toBe('nntin-bot');
     expect((await ctx.database.db.select().from(events)).map((e) => [e.action, e.by])).toEqual([
       ['created', 'the-owner'],
       ['revoked', 'nntin-bot'],

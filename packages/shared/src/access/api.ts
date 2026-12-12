@@ -67,12 +67,12 @@ export const GrantClient = z.strictObject({
 });
 export type GrantClient = z.infer<typeof GrantClient>;
 
-export const Grant = z.strictObject({
+export const GrantRevocation = z.strictObject({ at: Timestamp, by: z.string() });
+export type GrantRevocation = z.infer<typeof GrantRevocation>;
+
+const grantFields = {
   id: z.uuid(),
-  kind: GrantKind,
   name: z.string(),
-  client: GrantClient.nullable(),
-  keyPrefix: z.string().nullable(),
   grantedBy: z.strictObject({
     username: z.string().nullable(),
     actor: z.enum(['owner', 'agent']),
@@ -84,9 +84,18 @@ export const Grant = z.strictObject({
   lastAccessAt: Timestamp.nullable(),
   lastTool: z.string().nullable(),
   state: GrantState,
-  revokedAt: Timestamp.nullable(),
-  revokedBy: z.string().nullable(),
-});
+  revoked: GrantRevocation.nullable(),
+};
+
+export const Grant = z
+  .discriminatedUnion('kind', [
+    z.strictObject({ ...grantFields, kind: z.literal('connection'), client: GrantClient }),
+    z.strictObject({ ...grantFields, kind: z.literal('key'), keyPrefix: z.string() }),
+  ])
+  .refine((grant) => (grant.state === 'revoked') === (grant.revoked !== null), {
+    message: 'A grant is revoked exactly when it has a revocation',
+    path: ['revoked'],
+  });
 export type Grant = z.infer<typeof Grant>;
 
 export const ListGrantsResponse = z.strictObject({ items: z.array(Grant) });
@@ -255,6 +264,10 @@ export const OAuthError = z.strictObject({
 });
 export type OAuthError = z.infer<typeof OAuthError>;
 
+export const REDIRECT_PARAMS = ['code', 'state', 'iss', 'error', 'error_description'] as const;
+
+const isLoopback = (url: URL) => url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+
 export function redirectUriProblem(uri: string): string | undefined {
   let url: URL;
   try {
@@ -262,29 +275,47 @@ export function redirectUriProblem(uri: string): string | undefined {
   } catch {
     return 'is not an address';
   }
-  if (url.hash !== '') return 'must not have a fragment';
+  if (uri.includes('#')) return 'must not have a fragment';
+  if (url.username !== '' || url.password !== '') return 'must not carry a user name or password';
+  const reserved = REDIRECT_PARAMS.find((name) => url.searchParams.has(name));
+  if (reserved) return `must not carry "${reserved}" in its query: the answer adds it`;
   if (url.protocol === 'https:') return undefined;
-  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-  if (url.protocol === 'http:' && local) return undefined;
+  if (url.protocol === 'http:' && isLoopback(url)) return undefined;
   return 'must be https, or http://localhost or http://127.0.0.1 with any port';
 }
 
+const withPort = (uri: string, port: string) => {
+  const parts = /^(http:\/\/[^/?#:@]+)(?::\d*)?([/?].*)?$/s.exec(uri);
+  return parts ? `${parts[1]}${port ? `:${port}` : ''}${parts[2] ?? ''}` : undefined;
+};
+
 export function sameRedirectUri(registered: string, given: string): boolean {
+  if (redirectUriProblem(registered) !== undefined) return false;
   if (registered === given) return true;
+  let b: URL;
   try {
-    const [a, b] = [new URL(registered), new URL(given)];
-    const local = a.hostname === 'localhost' || a.hostname === '127.0.0.1';
-    if (a.protocol !== 'http:' || !local) return false;
-    return (
-      b.protocol === 'http:' &&
-      a.hostname === b.hostname &&
-      a.pathname === b.pathname &&
-      a.search === b.search &&
-      b.hash === ''
-    );
+    b = new URL(given);
   } catch {
     return false;
   }
+  return withPort(registered, b.port) === given;
+}
+
+export function redirectBack(
+  redirectUri: string,
+  params: Readonly<Partial<Record<(typeof REDIRECT_PARAMS)[number], string | null>>>,
+): string {
+  const added = new URLSearchParams(
+    REDIRECT_PARAMS.flatMap((name): [string, string][] => {
+      const value = params[name];
+      return typeof value === 'string' ? [[name, value]] : [];
+    }),
+  ).toString();
+  if (added === '') return redirectUri;
+  const query = redirectUri.indexOf('?');
+  const separator =
+    query < 0 ? '?' : query === redirectUri.length - 1 || redirectUri.endsWith('&') ? '' : '&';
+  return `${redirectUri}${separator}${added}`;
 }
 
 export const isMetadataClientId = (clientId: string): boolean => clientId.startsWith('https://');

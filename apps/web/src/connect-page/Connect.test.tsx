@@ -20,23 +20,34 @@ const PRODUCTION = environmentOf({
   hostname: 'home.example.test',
 });
 
-const grant = (overrides: Partial<Grant> = {}): Grant => ({
-  id: '10000000-0000-4000-8000-000000000001',
+type GrantFields = Omit<Extract<Grant, { kind: 'key' }>, 'kind' | 'keyPrefix'>;
+const grantFields = (overrides: Partial<GrantFields>): GrantFields => {
+  const fields: GrantFields = {
+    id: '10000000-0000-4000-8000-000000000001',
+    name: 'Claude',
+    grantedBy: { username: 'the-owner', actor: 'owner' },
+    mine: true,
+    scopes: ['home:read'],
+    createdAt: '2026-12-01T10:00:00.000Z',
+    expiresAt: '2026-12-31T10:00:00.000Z',
+    lastAccessAt: null,
+    lastTool: null,
+    state: 'active',
+    revoked: null,
+    ...overrides,
+  };
+  const revoked = fields.state === 'revoked' ? { at: fields.createdAt, by: 'the-owner' } : null;
+  return { ...fields, revoked: fields.revoked ?? revoked };
+};
+const grant = (overrides: Partial<GrantFields> = {}): Grant => ({
   kind: 'connection',
-  name: 'Claude',
   client: { id: 'mhc_1', name: 'Claude', uri: null, registration: 'dynamic' },
-  keyPrefix: null,
-  grantedBy: { username: 'the-owner', actor: 'owner' },
-  mine: true,
-  scopes: ['home:read'],
-  createdAt: '2026-12-01T10:00:00.000Z',
-  expiresAt: '2026-12-31T10:00:00.000Z',
-  lastAccessAt: null,
-  lastTool: null,
-  state: 'active',
-  revokedAt: null,
-  revokedBy: null,
-  ...overrides,
+  ...grantFields(overrides),
+});
+const keyGrant = (keyPrefix: string, overrides: Partial<GrantFields> = {}): Grant => ({
+  kind: 'key',
+  keyPrefix,
+  ...grantFields(overrides),
 });
 
 const pending = (overrides: Partial<PendingRequest> = {}): PendingRequest => ({
@@ -54,7 +65,7 @@ function stubApi(overrides: Partial<AccessApi> = {}): AccessApi {
     list: vi.fn(async () => ({ items: [] })),
     createKey: vi.fn(async (body) => ({
       key: 'mhk_the-key-shown-once',
-      grant: grant({ kind: 'key', name: body.name, client: null, keyPrefix: 'mhk_the-' }),
+      grant: keyGrant('mhk_the-', { name: body.name }),
     })),
     revoke: vi.fn(async () => grant({ state: 'revoked' })),
     remove: vi.fn(async () => undefined),
@@ -502,12 +513,9 @@ describe('the AI access tab', () => {
       list: vi.fn(async () => ({
         items: [
           grant({ lastAccessAt: used, lastTool: 'get_home' }),
-          grant({
+          keyGrant('mhk_AbCd', {
             id: '10000000-0000-4000-8000-000000000002',
-            kind: 'key',
             name: 'mcp.sh',
-            client: null,
-            keyPrefix: 'mhk_AbCd',
             grantedBy: { username: 'nntin-bot', actor: 'agent' },
             mine: false,
             expiresAt: null,

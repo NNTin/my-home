@@ -21,10 +21,15 @@ export type AccessConfig = Pick<
   'agentUsernames' | 'publicOrigin' | 'userdataTrashRetentionDays'
 >;
 
-export const accessOptions = (config: AccessConfig, now?: () => Date): AccessOptions => ({
+export const accessOptions = (
+  config: AccessConfig,
+  now: (() => Date) | undefined,
+  log: { warn: (message: string) => void },
+): AccessOptions => ({
   resource: mcpResource(config),
   retentionDays: config.userdataTrashRetentionDays,
   ...(now ? { now } : {}),
+  warn: (message) => log.warn(message),
 });
 
 export const accessOffRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -34,7 +39,7 @@ export const accessOffRoutes: FastifyPluginAsyncZod = async (app) => {
 export const accessRoutes =
   (db: Db, config: AccessConfig, now?: () => Date, viewer = false): FastifyPluginAsyncZod =>
   async (app) => {
-    const store = accessStore(db, accessOptions(config, now));
+    const store = accessStore(db, accessOptions(config, now, app.log));
     const callerOf = (headers: Parameters<typeof resolveActor>[0]): Caller => {
       const { actor, username } = resolveActor(headers, config);
       return { actor, username };

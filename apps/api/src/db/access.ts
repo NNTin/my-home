@@ -5,7 +5,6 @@ import {
   type AccessStatus,
   type ClientRegistration,
   type Grant,
-  type GrantState,
   type OAuthErrorCode,
   type ScopeName,
 } from '@my-home/shared/access';
@@ -24,6 +23,7 @@ import {
   type PendingRow,
   type TokenKind,
 } from './access-schema';
+import { grantOf, pendingOf, stateOf, stored, toGrant, type StoredGrant } from './access-rows';
 import type { Db } from './types';
 
 const MINUTE_MS = 60 * 1000;
@@ -38,6 +38,7 @@ export interface AccessOptions {
   resource: string;
   retentionDays: number;
   now?: () => Date;
+  warn?: (message: string) => void;
 }
 
 export interface Caller {
@@ -90,45 +91,6 @@ const invalidGrant = (description: string): TokenResult => ({
 export function accessStore(db: Db, options: AccessOptions) {
   const now = options.now ?? (() => new Date());
 
-  const stateOf = (row: GrantRow, at: Date): GrantState =>
-    row.revokedAt !== null
-      ? 'revoked'
-      : row.expiresAt !== null && row.expiresAt.getTime() <= at.getTime()
-        ? 'expired'
-        : 'active';
-
-  const iso = (date: Date | null) => (date ? date.toISOString() : null);
-
-  const toGrant = (
-    row: GrantRow,
-    client: ClientRow | undefined,
-    caller: Caller,
-    at: Date,
-  ): Grant => ({
-    id: row.id,
-    kind: row.kind,
-    name: row.name,
-    client: client
-      ? {
-          id: client.clientId,
-          name: client.name,
-          uri: client.uri,
-          registration: client.registration,
-        }
-      : null,
-    keyPrefix: row.keyPrefix,
-    grantedBy: { username: row.grantedBy, actor: row.grantedAs },
-    mine: caller.username !== null && row.grantedBy === caller.username,
-    scopes: row.scopes,
-    createdAt: row.createdAt.toISOString(),
-    expiresAt: iso(row.expiresAt),
-    lastAccessAt: iso(row.lastAccessAt),
-    lastTool: row.lastTool,
-    state: stateOf(row, at),
-    revokedAt: iso(row.revokedAt),
-    revokedBy: row.revokedBy,
-  });
-
   const record = (
     tx: Db | Tx,
     grant: Pick<GrantRow, 'id' | 'name'> & { kind: string },
@@ -156,7 +118,11 @@ export function accessStore(db: Db, options: AccessOptions) {
     return row;
   };
 
-  const issue = async (tx: Tx, grant: GrantRow, at: Date): Promise<IssuedTokens> => {
+  const issue = async (
+    tx: Tx,
+    { row: grant, scopes }: StoredGrant,
+    at: Date,
+  ): Promise<IssuedTokens> => {
     const ends = grant.expiresAt?.getTime() ?? Infinity;
     const accessEnds = Math.min(at.getTime() + ACCESS_TOKEN_LIFETIME_MS, ends);
     const accessToken = newToken('access');
@@ -181,7 +147,7 @@ export function accessStore(db: Db, options: AccessOptions) {
       accessToken,
       refreshToken,
       expiresIn: Math.max(0, Math.floor((accessEnds - at.getTime()) / 1000)),
-      scopes: grant.scopes,
+      scopes,
     };
   };
 
@@ -259,15 +225,17 @@ export function accessStore(db: Db, options: AccessOptions) {
     async request(
       id: string,
       caller: Caller,
-    ): Promise<{ request: PendingRow; client: ClientRow } | undefined> {
+    ): Promise<{ request: PendingRow & { scopes: ScopeName[] }; client: ClientRow } | undefined> {
       const [row] = await db
         .select()
         .from(pending)
         .where(and(eq(pending.id, id), eq(pending.kind, 'request')));
-      if (!row || row.expiresAt.getTime() <= now().getTime()) return undefined;
-      if (row.username !== caller.username) return undefined;
-      const client = await clientOf(db, row.clientId);
-      return client && { request: row, client };
+      const request = row && pendingOf(row);
+      if (request?.kind !== 'request' || request.expiresAt.getTime() <= now().getTime())
+        return undefined;
+      if (request.username !== caller.username) return undefined;
+      const client = await clientOf(db, request.clientId);
+      return client && { request, client };
     },
 
     async allow(
@@ -277,12 +245,13 @@ export function accessStore(db: Db, options: AccessOptions) {
     ): Promise<{ redirectUri: string; state: string | null; code: string } | undefined> {
       const at = now();
       return atomically(db, async (tx) => {
-        const [row] = await lockRows(
+        const [locked] = await lockRows(
           tx,
           pending,
           and(eq(pending.id, id), eq(pending.kind, 'request')),
         );
-        if (!row || row.expiresAt.getTime() <= at.getTime()) return undefined;
+        const row = locked && pendingOf(locked);
+        if (row?.kind !== 'request' || row.expiresAt.getTime() <= at.getTime()) return undefined;
         if (row.username !== caller.username) return undefined;
         const client = await clientOf(tx, row.clientId);
         if (!client) return undefined;
@@ -339,12 +308,13 @@ export function accessStore(db: Db, options: AccessOptions) {
     }): Promise<TokenResult> {
       const at = now();
       return atomically(db, async (tx) => {
-        const [row] = await lockRows(
+        const [locked] = await lockRows(
           tx,
           pending,
           and(eq(pending.id, hashToken(input.code)), eq(pending.kind, 'code')),
         );
-        if (!row || row.grantId === null) return invalidGrant('The code is not known');
+        const row = locked && pendingOf(locked);
+        if (row?.kind !== 'code') return invalidGrant('The code is not known');
         if (row.usedAt !== null) {
           await revokeIn(tx, row.grantId, 'system', at);
           return invalidGrant('The code was used already: the grant is revoked');
@@ -359,8 +329,9 @@ export function accessStore(db: Db, options: AccessOptions) {
         if (pkceChallenge(input.verifier) !== row.codeChallenge) {
           return invalidGrant('The code_verifier does not match the challenge');
         }
-        const [grant] = await lockRows(tx, grants, eq(grants.id, row.grantId));
-        if (!grant || stateOf(grant, at) !== 'active') {
+        const [lockedGrant] = await lockRows(tx, grants, eq(grants.id, row.grantId));
+        const grant = lockedGrant && grantOf(lockedGrant);
+        if (!grant || stateOf(grant.row, at) !== 'active') {
           return invalidGrant('The grant is revoked or has expired');
         }
         await tx.update(pending).set({ usedAt: at }).where(eq(pending.id, row.id));
@@ -378,16 +349,17 @@ export function accessStore(db: Db, options: AccessOptions) {
           and(eq(tokens.hash, hashToken(input.refreshToken)), eq(tokens.kind, 'refresh')),
         );
         if (!token) return invalidGrant('The refresh token is not known');
-        const [grant] = await lockRows(tx, grants, eq(grants.id, token.grantId));
+        const [locked] = await lockRows(tx, grants, eq(grants.id, token.grantId));
+        const grant = locked && grantOf(locked);
         if (!grant) return invalidGrant('The refresh token is not known');
         if (token.replacedBy !== null) {
-          await revokeIn(tx, grant.id, 'system', at);
+          await revokeIn(tx, grant.row.id, 'system', at);
           return invalidGrant('The refresh token was used already: the grant is revoked');
         }
-        if (stateOf(grant, at) !== 'active') {
+        if (stateOf(grant.row, at) !== 'active') {
           return invalidGrant('The grant is revoked or has expired');
         }
-        if (grant.clientId !== input.clientId) {
+        if (grant.identity.kind !== 'connection' || grant.identity.clientId !== input.clientId) {
           return invalidGrant('The refresh token was issued to another client');
         }
         const issued = await issue(tx, grant, at);
@@ -440,7 +412,7 @@ export function accessStore(db: Db, options: AccessOptions) {
         await record(tx, grant!, 'created', caller, at);
         return grant!;
       });
-      return { grant: toGrant(row, undefined, caller, at), key };
+      return { grant: toGrant(stored(row), undefined, caller, at), key };
     },
 
     async list(caller: Caller): Promise<Grant[]> {
@@ -451,7 +423,12 @@ export function accessStore(db: Db, options: AccessOptions) {
         .from(grants)
         .leftJoin(clients, eq(clients.clientId, grants.clientId))
         .orderBy(desc(grants.createdAt), desc(grants.id));
-      return rows.map((r) => toGrant(r.grant, r.client ?? undefined, caller, at));
+      return rows.flatMap((r) => {
+        const grant = grantOf(r.grant);
+        if (grant) return [toGrant(grant, r.client ?? undefined, caller, at)];
+        options.warn?.(`Grant "${r.grant.id}" is stored in a shape this api cannot read: left out`);
+        return [];
+      });
     },
 
     async revoke(id: string, caller: Caller): Promise<Grant> {
@@ -459,8 +436,12 @@ export function accessStore(db: Db, options: AccessOptions) {
       await revokeIn(db, id, caller, at);
       const [row] = await db.select().from(grants).where(eq(grants.id, id));
       if (!row) throw notFound('Grant', id);
-      const client = row.clientId === null ? undefined : await clientOf(db, row.clientId);
-      return toGrant(row, client, caller, at);
+      const grant = stored(row);
+      const client =
+        grant.identity.kind === 'connection'
+          ? await clientOf(db, grant.identity.clientId)
+          : undefined;
+      return toGrant(grant, client, caller, at);
     },
 
     async remove(id: string, caller: Caller): Promise<void> {
@@ -553,14 +534,23 @@ export function accessStore(db: Db, options: AccessOptions) {
       if (stateOf(row.grant, at) !== 'active' || row.grant.resource !== options.resource) {
         return undefined;
       }
+      const grant = grantOf(row.grant);
+      if (!grant) {
+        options.warn?.(`Grant "${row.grant.id}" is stored in a shape this api cannot read`);
+        return undefined;
+      }
+      if (grant.unknownScopes.length)
+        options.warn?.(
+          `Grant "${grant.row.id}" has scopes this api does not know, left out: ${grant.unknownScopes.join(', ')}`,
+        );
       return {
-        grantId: row.grant.id,
-        grantKind: row.grant.kind,
-        name: row.grant.name,
-        username: row.grant.grantedBy,
-        actor: row.grant.grantedAs,
-        scopes: row.grant.scopes,
-        expiresAt: row.grant.expiresAt,
+        grantId: grant.row.id,
+        grantKind: grant.identity.kind,
+        name: grant.row.name,
+        username: grant.row.grantedBy,
+        actor: grant.row.grantedAs,
+        scopes: grant.scopes,
+        expiresAt: grant.row.expiresAt,
       };
     },
 
