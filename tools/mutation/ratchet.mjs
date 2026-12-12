@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REPO, reportFile, TARGETS } from './targets.mjs';
+import { mutateEntries, REPO, reportFile, TARGETS } from './targets.mjs';
 
 export const FLOORS = 'tools/mutation/floors.json';
 export const WORKFLOW = '.github/workflows/nightly.yml';
@@ -101,7 +101,7 @@ export function sync({ floors, targets, workflow, exists, read }) {
     }
     if (!new RegExp(`target: ${name}\\b`).test(workflow))
       found.push(`${WORKFLOW}: the mutation job runs no ${name}`);
-    for (const file of targets[name].mutate)
+    for (const { file } of mutateEntries(targets[name]))
       if (!exists(path.join(targets[name].package, file)))
         found.push(`${name}: ${targets[name].package}/${file} no longer exists`);
   }

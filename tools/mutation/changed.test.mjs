@@ -52,6 +52,17 @@ describe('the changed lines of a pull request', () => {
     ]);
     assert.deepEqual(plan(changedLines('+++ b/README.md\n@@ -1 +1 @@\n')), []);
   });
+
+  it('splits the changed lines of a file between the targets that each mutate a range of it', () => {
+    const lines = changedLines('+++ b/apps/web/src/editor/operations.ts\n@@ -320,21 +320,21 @@\n');
+    assert.deepEqual(
+      plan(lines).map(({ target, mutate }) => [target, mutate]),
+      [
+        ['web-operations-1', 'src/editor/operations.ts:320-330'],
+        ['web-operations-2', 'src/editor/operations.ts:331-340'],
+      ],
+    );
+  });
 });
 
 const mutant = (status, line) => ({

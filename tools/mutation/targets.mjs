@@ -38,12 +38,25 @@ export const TARGETS = {
     mutate: ['src/save/loop.ts', 'src/save/drafts.ts', 'src/save/attempt.ts'],
     tests: ['src/save/*.test.ts'],
   },
-  'web-operations': {
+  'web-operations-1': {
     package: 'apps/web',
-    mutate: ['src/editor/operations.ts'],
+    mutate: ['src/editor/operations.ts:1-330'],
+    tests: ['src/editor/*.test.ts', 'src/editor/*.test.tsx'],
+  },
+  'web-operations-2': {
+    package: 'apps/web',
+    mutate: ['src/editor/operations.ts:331-609'],
     tests: ['src/editor/*.test.ts', 'src/editor/*.test.tsx'],
   },
 };
+
+export const mutateEntries = (target) =>
+  target.mutate.map((entry) => {
+    const range = /^(.*):(\d+)-(\d+)$/.exec(entry);
+    return range
+      ? { file: range[1], from: Number(range[2]), to: Number(range[3]) }
+      : { file: entry, from: 1, to: Infinity };
+  });
 
 const targetOf = (name) => {
   const target = TARGETS[name];

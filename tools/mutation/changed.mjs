@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { scoreOf } from './ratchet.mjs';
-import { REPO, reportFile, TARGETS } from './targets.mjs';
+import { mutateEntries, REPO, reportFile, TARGETS } from './targets.mjs';
 
 export function changedLines(diff) {
   const lines = {};
@@ -25,8 +25,11 @@ export function changedLines(diff) {
 export function plan(lines, targets = TARGETS) {
   const entries = [];
   for (const [target, { package: dir, mutate, postgres }] of Object.entries(targets)) {
-    const ranges = mutate.flatMap((file) =>
-      (lines[`${dir}/${file}`] ?? []).map(([from, to]) => `${file}:${from}-${to}`),
+    const ranges = mutateEntries({ mutate }).flatMap(({ file, from: start, to: end }) =>
+      (lines[`${dir}/${file}`] ?? []).flatMap(([from, to]) => {
+        const [a, b] = [Math.max(from, start), Math.min(to, end)];
+        return a <= b ? [`${file}:${a}-${b}`] : [];
+      }),
     );
     if (ranges.length > 0)
       entries.push({ target, package: dir, postgres: Boolean(postgres), mutate: ranges.join(',') });

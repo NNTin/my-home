@@ -125,7 +125,8 @@ jobs:
           - { target: api-write, package: apps/api, postgres: true }
           - { target: web-scope, package: apps/web }
           - { target: web-save, package: apps/web }
-          - { target: web-operations, package: apps/web }
+          - { target: web-operations-1, package: apps/web }
+          - { target: web-operations-2, package: apps/web }
     services:
       postgres:
         image: postgres:17-alpine
