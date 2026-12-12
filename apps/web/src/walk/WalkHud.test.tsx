@@ -865,7 +865,7 @@ describe('WalkHud', () => {
     });
   });
 
-  const kept = () => JSON.parse(sessionStorage.getItem(WALK_SESSION_KEY) ?? 'null');
+  const kept = () => JSON.parse(sessionStorage.getItem(WALK_SESSION_KEY) ?? 'null')?.value;
 
   describe('when the camera app takes the page away', () => {
     it('keeps the walk and the pose of the tap for this tab, and forgets them on exit', () => {
@@ -975,9 +975,7 @@ describe('WalkHud', () => {
         'aria-checked',
         'true',
       );
-      expect(JSON.parse(sessionStorage.getItem(WALK_SESSION_KEY)!)).toMatchObject({
-        mode: 'sensors',
-      });
+      expect(kept()).toMatchObject({ mode: 'sensors' });
       unmount();
       vi.stubGlobal(
         'DeviceOrientationEvent',
