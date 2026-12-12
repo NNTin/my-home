@@ -111,6 +111,78 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  mutation:
+    name: mutation (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { target: shared-live, package: packages/shared }
+          - { target: api-live-feed, package: apps/api, postgres: true }
+          - { target: api-write, package: apps/api, postgres: true }
+          - { target: web-scope, package: apps/web }
+          - { target: web-save, package: apps/web }
+          - { target: web-operations, package: apps/web }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: myhome
+          POSTGRES_PASSWORD: myhome
+          POSTGRES_DB: myhome
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U myhome -d myhome"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TARGET: ${{ matrix.target }}
+      INCREMENTAL: reports/mutation/${{ matrix.target }}.incremental.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The incremental file of the nights before
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.INCREMENTAL }}
+          key: mutation-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: mutation-${{ matrix.target }}-
+      - name: Stryker on ${{ matrix.target }}, two workers, at most 25 minutes
+        working-directory: ${{ matrix.package }}
+        env:
+          POSTGRES: ${{ matrix.postgres && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ "$POSTGRES" = true ]; then export DATABASE_URL=postgres://myhome:myhome@localhost:5432/myhome; fi
+          timeout 25m "$GITHUB_WORKSPACE/node_modules/.bin/stryker" run "$GITHUB_WORKSPACE/tools/mutation/$TARGET.stryker.mjs"
+      - name: Keep the incremental file for the next night
+        if: always() && hashFiles(env.INCREMENTAL) != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.INCREMENTAL }}
+          key: mutation-${{ matrix.target }}-${{ github.run_id }}
+      - name: The score against its floor, and the surviving mutants
+        if: always()
+        run: node tools/mutation/ratchet.mjs --report "$TARGET" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-${{ matrix.target }}
+          path: reports/mutation/${{ matrix.target }}.json
+          if-no-files-found: ignore
+          retention-days: 30
+
   checks:
     name: checks (${{ matrix.check }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: [staging, perf]

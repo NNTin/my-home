@@ -1,0 +1,81 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+export const REPORTS = 'reports/mutation';
+export const WORKERS = 2;
+
+export const TARGETS = {
+  'shared-live': {
+    package: 'packages/shared',
+    mutate: ['src/live/index.ts'],
+    tests: ['src/live/*.test.ts'],
+  },
+  'api-live-feed': {
+    package: 'apps/api',
+    mutate: ['src/live/feed.ts'],
+    tests: ['test/live.test.ts', 'test/live-feed.test.ts', 'test/live-feed.property.test.ts'],
+    postgres: true,
+  },
+  'api-write': {
+    package: 'apps/api',
+    mutate: ['src/write/index.ts'],
+    tests: [
+      'test/versioned-write.test.ts',
+      'test/versioned-write.property.test.ts',
+      'test/android-receipts.test.ts',
+    ],
+    postgres: true,
+  },
+  'web-scope': {
+    package: 'apps/web',
+    mutate: ['src/scope/scope.ts'],
+    tests: ['src/scope/*.test.ts', 'src/scope/*.test.tsx'],
+  },
+  'web-save': {
+    package: 'apps/web',
+    mutate: ['src/save/loop.ts', 'src/save/drafts.ts', 'src/save/attempt.ts'],
+    tests: ['src/save/*.test.ts'],
+  },
+  'web-operations': {
+    package: 'apps/web',
+    mutate: ['src/editor/operations.ts'],
+    tests: ['src/editor/*.test.ts', 'src/editor/*.test.tsx'],
+  },
+};
+
+const targetOf = (name) => {
+  const target = TARGETS[name];
+  if (!target) throw new Error(`No mutation target "${name}" (${Object.keys(TARGETS).join(', ')})`);
+  return target;
+};
+
+export const vitestConfigOf = (name) => `${targetOf(name).package}/mutation/${name}.vitest.mts`;
+export const reportFile = (name) => path.join(REPO, REPORTS, `${name}.json`);
+export const incrementalFile = (name) => path.join(REPO, REPORTS, `${name}.incremental.json`);
+
+export function strykerConfig(name, env = process.env) {
+  const target = targetOf(name);
+  return {
+    testRunner: 'vitest',
+    plugins: ['@stryker-mutator/vitest-runner'],
+    vitest: {
+      configFile: path.join(REPO, vitestConfigOf(name)),
+      related: false,
+    },
+    mutate: target.mutate,
+    ignoreStatic: true,
+    mutator: { excludedMutations: target.excludedMutations ?? [] },
+    checkers: [],
+    coverageAnalysis: 'perTest',
+    concurrency: WORKERS,
+    incremental: true,
+    incrementalFile: incrementalFile(name),
+    inPlace: env.GITHUB_ACTIONS === 'true' || env.MUTATION_IN_PLACE === '1',
+    reporters: ['clear-text', 'json', 'progress'],
+    jsonReporter: { fileName: reportFile(name) },
+    cleanTempDir: 'always',
+    timeoutMS: 60_000,
+    dryRunTimeoutMinutes: 10,
+  };
+}

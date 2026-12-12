@@ -56,6 +56,35 @@ prints `seed: …, path: "…"` and its counterexample, and the job copies those
 
    Each `examples` entry is the tuple of the property's arguments.
 
+## Mutation testing
+
+Mutation testing changes the code one small step at a time (a condition to `true`, a string to `""`) and runs the
+tests: a change no test notices is a surviving mutant, behaviour nothing checks.
+
+| Where          | What runs                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| a pull request | nothing; `check` only refuses a floor in `tools/mutation/floors.json` that went down              |
+| locally        | one target at a time in a `/tmp` copy, through the heavy queue: `MUTATION_IN_PLACE=1 stryker run` |
+| the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target             |
+
+The targets are in [`tools/mutation/targets.mjs`](../tools/mutation/targets.mjs): the files to mutate, the tests that
+kill them, and whether they need Postgres. Each has a Stryker config (`tools/mutation/<target>.stryker.mjs`) and a
+vitest config in its package (`<package>/mutation/<target>.vitest.mts`, which merges the package's own). All of them
+run two workers, `perTest` coverage and `incremental`, with one incremental file per target kept in the Actions cache
+from night to night, `ignoreStatic` and no type checker. Stryker mutates in place only on the runner's checkout and
+with `MUTATION_IN_PLACE=1` in a `/tmp` copy; elsewhere it works in a sandbox, where a test that imports from another
+package cannot run. On Postgres each Stryker worker gets a database of its own (`<database>_worker_<n>`,
+`apps/api/mutation/worker-database.ts`), so one worker's clears and inserts never reach another's assertions.
+
+Each night's summary shows every target's score and its surviving mutants (file and line, mutator, replacement), and
+the report stays as the artifact `mutation-<target>` for 30 days. A score below its floor fails the night from
+2026-12-27 (`reportOnlyUntil`); until then it is only reported. Floors only go up: raise a floor in a pull request when
+the nights beat it. A mutant that cannot change behaviour is excluded in the target's config, with a `mutate` range or
+`excludedMutations`, never by a comment in the code.
+
+A target is added in `targets.mjs`, with its two configs, a floor and a matrix entry in the job;
+`node tools/mutation/ratchet.mjs` (in `pnpm lint`) checks that the four agree.
+
 ## The CI budget
 
 All property tests together add at most about 30 s to `pnpm test` on a pull request. A property that needs more
