@@ -188,9 +188,9 @@ describe('access: keys and grants', () => {
   });
 
   it('lists a connection whose client is gone with what the grant knows of it', async () => {
-    for (const [id, clientId] of [
-      ['10000000-0000-4000-8000-0000000000a1', 'https://client.test/metadata.json'],
-      ['10000000-0000-4000-8000-0000000000a2', 'mhc_gone'],
+    for (const { id, clientId } of [
+      { id: '10000000-0000-4000-8000-0000000000a1', clientId: 'https://client.test/metadata.json' },
+      { id: '10000000-0000-4000-8000-0000000000a2', clientId: 'mhc_gone' },
     ])
       await ctx.database.db.insert(grants).values({
         id,
