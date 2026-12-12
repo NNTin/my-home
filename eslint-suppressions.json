@@ -474,13 +474,13 @@
       "count": 200
     },
     "size/max-component-lines": {
-      "count": 1286
+      "count": 1266
     },
     "size/max-lines": {
-      "count": 1233
+      "count": 1214
     },
     "size/max-state": {
-      "count": 27
+      "count": 16
     }
   },
   "apps/web/src/android-app/AndroidApp.test.tsx": {
