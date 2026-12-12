@@ -51,13 +51,39 @@ export const SeedNote = z.strictObject({
 });
 export type SeedNote = z.infer<typeof SeedNote>;
 
-export const HomeSeed = z.strictObject({
-  schemaVersion: z.literal(SEED_SCHEMA_VERSION),
-  homeId: HomeId,
-  placements: z.array(SeedPlacement),
-  openingOverrides: z.array(SeedOpeningOverride),
-  notes: z.array(SeedNote),
-});
+const uniqueIn = <T>(
+  list: readonly T[],
+  name: 'placements' | 'openingOverrides' | 'notes',
+  key: 'id' | 'useId',
+  idOf: (item: T) => string,
+  ctx: z.RefinementCtx,
+) => {
+  const first = new Map<string, number>();
+  list.forEach((item, i) => {
+    const id = idOf(item);
+    const at = first.get(id);
+    if (at === undefined) return void first.set(id, i);
+    ctx.addIssue({
+      code: 'custom',
+      path: [name, i, key],
+      message: `"${id}" is in ${name} twice: at ${name}[${at}] and ${name}[${i}]`,
+    });
+  });
+};
+
+export const HomeSeed = z
+  .strictObject({
+    schemaVersion: z.literal(SEED_SCHEMA_VERSION),
+    homeId: HomeId,
+    placements: z.array(SeedPlacement),
+    openingOverrides: z.array(SeedOpeningOverride),
+    notes: z.array(SeedNote),
+  })
+  .superRefine((seed, ctx) => {
+    uniqueIn(seed.placements, 'placements', 'id', (p) => p.id, ctx);
+    uniqueIn(seed.openingOverrides, 'openingOverrides', 'useId', (o) => o.useId, ctx);
+    uniqueIn(seed.notes, 'notes', 'id', (n) => n.id, ctx);
+  });
 export type HomeSeed = z.infer<typeof HomeSeed>;
 
 const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -112,10 +138,9 @@ export function normalizeSeed(seed: HomeSeed): HomeSeed {
   return canonicalSeed({
     ...seed,
     placements: seed.placements.map((p) => ({ ...p, params: normalize(p.typeId, p.params) })),
-    openingOverrides: seed.openingOverrides.map((o) => ({
-      ...o,
-      params: normalize(o.typeId, o.params),
-    })),
+    openingOverrides: seed.openingOverrides
+      .map((o) => ({ ...o, params: normalize(o.typeId, o.params) }))
+      .filter((o) => Object.keys(o.params).length > 0),
   });
 }
 

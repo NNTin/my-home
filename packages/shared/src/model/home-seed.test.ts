@@ -14,6 +14,7 @@ import {
   type SeedPlacement,
 } from './home-seed';
 import { HomeId } from './home-model';
+import { modelUses } from './uses';
 
 const homesFolder = new URL('../../../../data/homes/', import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, homesFolder), 'utf8');
@@ -53,8 +54,66 @@ describe('the seeds in data/homes', () => {
       it('is canonical and normalised (what the export writes)', () => {
         expect(text).toBe(formatSeed(normalizeSeed(seed)));
       });
+
+      it('places nothing under an id of a use of its home', () => {
+        const uses = new Set(modelUses(model).map((u) => u.id));
+        expect(seed.placements.map((p) => p.id).filter((id) => uses.has(id))).toEqual([]);
+      });
     });
   }
+});
+
+describe('HomeSeed', () => {
+  const note = {
+    id: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e51',
+    subject: { kind: 'type', id: 'furniture.bed' },
+    body: 'A note',
+    createdBy: 'owner',
+    updatedBy: 'owner',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+  const override = { useId: 'souterrain-living-window', typeId: 'window.casement', params: {} };
+
+  it('refuses an id twice in a list, naming it and both places', () => {
+    const empty = emptySeed(HomeId.parse('home'));
+    for (const [list, items, key, id] of [
+      ['placements', [bed, { ...bed, name: 'Second bed' }], 'id', bed.id],
+      [
+        'openingOverrides',
+        [override, { ...override, params: { sashes: 2 } }],
+        'useId',
+        override.useId,
+      ],
+      ['notes', [note, { ...note, body: 'Another' }], 'id', note.id],
+    ] as const) {
+      const parsed = HomeSeed.safeParse({ ...empty, [list]: items });
+      expect(parsed.success, list).toBe(false);
+      expect(parsed.error?.issues).toEqual([
+        expect.objectContaining({
+          path: [list, 1, key],
+          message: `"${id}" is in ${list} twice: at ${list}[0] and ${list}[1]`,
+        }),
+      ]);
+    }
+  });
+
+  it('flags a placement under the id of an opening of its home', () => {
+    const home = HomeModel.parse(
+      JSON.parse(
+        readFileSync(new URL('../../test-fixtures/mock-home.json', import.meta.url), 'utf8'),
+      ),
+    );
+    const opening = modelUses(home)[0]?.id ?? '';
+    const issues = seedIssues(
+      { ...emptySeed(home.id), placements: [{ ...bed, id: opening, levelId: 'souterrain' }] },
+      home,
+    );
+    expect(issues).toContainEqual({
+      path: 'placements[0].id',
+      message: `"${opening}" is already an id in the home model`,
+    });
+  });
 });
 
 describe('seedIssues', () => {
