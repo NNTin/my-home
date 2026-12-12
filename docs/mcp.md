@@ -62,6 +62,12 @@ What holds, each with a test:
 - **A grant names its resource.** A token is refused by an environment whose `PUBLIC_ORIGIN` is another.
 - **An invalid authorization request is never redirected to the client.** It goes to `/connect/allow?error=…`
   with one of the reasons of `AUTHORIZE_ERRORS` (`@my-home/shared/access`).
+- **A redirect address** is `https`, or `http://localhost` or `http://127.0.0.1` with any port; it has no
+  fragment, no user name or password, and none of `code`, `state`, `iss`, `error` or `error_description` in its
+  query. An `https` address matches only exactly; a loopback one matches when only its port differs. The answer
+  goes back to the address as it was given, with its parameters added once (`redirectBack`).
+- **A grant's scopes are read, not trusted:** a stored scope this api no longer knows is left out of the
+  token's scopes, and the api logs the grant and the scope.
 - **Consent is checked against cross-site requests:** the `Origin` must be the environment's own, and the
   request must belong to the same Authentik username.
 - **A client that is a metadata document** (a `client_id` that is an `https` URL) is fetched only in

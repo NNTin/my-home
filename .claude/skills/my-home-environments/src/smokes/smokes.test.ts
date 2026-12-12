@@ -33,7 +33,6 @@ function world(
           id: '00000000-0000-4000-8000-000000000001',
           kind: 'key',
           name: 'x',
-          client: null,
           keyPrefix: 'mhk_',
           grantedBy: { username: null, actor: 'agent' },
           mine: true,
@@ -43,8 +42,7 @@ function world(
           lastAccessAt: null,
           lastTool: null,
           state: 'active',
-          revokedAt: null,
-          revokedBy: null,
+          revoked: null,
         },
       });
     }

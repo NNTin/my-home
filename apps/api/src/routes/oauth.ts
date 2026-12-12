@@ -10,6 +10,7 @@ import {
   parseScopeParam,
   PendingRequest,
   PendingRequestParams,
+  redirectBack,
   redirectUriProblem,
   RegisterClientBody,
   sameRedirectUri,
@@ -136,7 +137,7 @@ export const oauthRoutes =
   (db: Db, config: OAuthConfig, deps: OAuthDeps): FastifyPluginAsyncZod =>
   async (app) => {
     const now = deps.now ?? (() => new Date());
-    const store = accessStore(db, accessOptions(config, deps.now));
+    const store = accessStore(db, accessOptions(config, deps.now, app.log));
     const limited = rateLimiter(now);
     const resource = mcpResource(config);
 
@@ -361,14 +362,8 @@ export const oauthRoutes =
       return request.headers['sec-fetch-site'] === 'same-origin';
     };
 
-    const back = (redirectUri: string, params: Record<string, string | null>) => {
-      const url = new URL(redirectUri);
-      for (const [key, value] of Object.entries(params)) {
-        if (value !== null) url.searchParams.set(key, value);
-      }
-      url.searchParams.set('iss', config.publicOrigin);
-      return url.toString();
-    };
+    const back = (redirectUri: string, params: Parameters<typeof redirectBack>[1]) =>
+      redirectBack(redirectUri, { ...params, iss: config.publicOrigin });
 
     app.post(
       api(OAUTH_PATHS.consent),

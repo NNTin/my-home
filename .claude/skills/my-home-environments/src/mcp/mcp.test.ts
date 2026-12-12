@@ -16,7 +16,6 @@ function grant(n: number) {
     id: grantId(n),
     kind: 'key',
     name: 'mcp.sh',
-    client: null,
     keyPrefix: 'mhk_',
     grantedBy: { username: null, actor: 'agent' },
     mine: true,
@@ -26,8 +25,7 @@ function grant(n: number) {
     lastAccessAt: null,
     lastTool: null,
     state: 'active',
-    revokedAt: null,
-    revokedBy: null,
+    revoked: null,
   };
 }
 

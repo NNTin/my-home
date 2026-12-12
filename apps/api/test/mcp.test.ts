@@ -146,9 +146,10 @@ describe('the MCP endpoint', () => {
       id: grant,
       kind: 'key',
       name: `scopes: ${scopes.join(' ') || 'none'}`,
+      keyPrefix: token.slice(0, 8),
       grantedBy: 'the-owner',
       grantedAs: 'owner',
-      scopes: scopes as ScopeName[],
+      scopes,
       resource,
     });
     await ctx.database.db
