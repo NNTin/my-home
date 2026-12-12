@@ -2,8 +2,8 @@ export const packages = [
   {
     root: 'apps/web',
     layers: [
-      ['scope', 'published'],
-      ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'storage', 'native', 'controls'],
+      ['scope', 'published', 'storage'],
+      ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'native', 'controls'],
       ['save'],
       ['hud', 'live-feed'],
       ['catalog', 'vision', 'live'],
@@ -66,7 +66,7 @@ export const packages = [
   {
     root: 'packages/shared',
     layers: [
-      ['finishes', 'access', 'android'],
+      ['finishes', 'access', 'android', 'locate'],
       ['catalog'],
       ['model'],
       ['viewer', 'layout', 'live'],
@@ -82,9 +82,18 @@ export const sharedEntries = [
   '@my-home/shared/access-status',
   '@my-home/shared/android',
   '@my-home/shared/finish-listing',
+  '@my-home/shared/hud-measure',
   '@my-home/shared/layout',
   '@my-home/shared/live',
+  '@my-home/shared/locate',
+  '@my-home/shared/locate-kept',
   '@my-home/shared/viewer',
+];
+
+export const lazySharedEntries = [
+  '@my-home/shared/hud-measure',
+  '@my-home/shared/locate',
+  '@my-home/shared/locate-kept',
 ];
 
 export const testData = ['data/homes', 'packages/shared/test-fixtures'];

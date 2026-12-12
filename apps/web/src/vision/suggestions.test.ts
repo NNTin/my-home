@@ -4,6 +4,8 @@ import { catalog } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { LABEL_TYPES, LABELER, LABELS } from './labels';
 import {
+  CATEGORIES_KEY,
+  CATEGORIES_VERSION,
   DEFAULT_CATEGORIES,
   readCategories,
   SUGGESTION_CATEGORIES,
@@ -130,7 +132,21 @@ describe('the category setting', () => {
     });
   });
 
-  it('falls back to the defaults for anything it cannot read', () => {
+  it('stores the choice with its version', () => {
+    const store = memory();
+    writeCategories({ ...DEFAULT_CATEGORIES, people: true }, store);
+    expect(JSON.parse(store.getItem(CATEGORIES_KEY) ?? 'null')).toEqual({
+      v: CATEGORIES_VERSION,
+      value: { ...DEFAULT_CATEGORIES, people: true },
+    });
+    store.setItem(
+      CATEGORIES_KEY,
+      JSON.stringify({ v: CATEGORIES_VERSION, value: { ...DEFAULT_CATEGORIES, people: 'yes' } }),
+    );
+    expect(readCategories(store)).toEqual(DEFAULT_CATEGORIES);
+  });
+
+  it('migrates a choice stored before it had a version, and falls back to the defaults for anything it cannot read', () => {
     const store = memory();
     store.setItem('my-home.suggestions.categories', '{"people":"yes","animals":false,"x":1}');
     expect(readCategories(store)).toEqual({ ...DEFAULT_CATEGORIES, animals: false });

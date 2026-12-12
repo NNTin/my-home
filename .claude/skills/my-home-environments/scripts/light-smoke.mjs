@@ -150,7 +150,10 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
       context,
       ([key, session]) => {
         if (window.sessionStorage.getItem(key) === null)
-          window.sessionStorage.setItem(key, JSON.stringify({ ...session, savedAt: Date.now() }));
+          window.sessionStorage.setItem(
+            key,
+            JSON.stringify({ v: 2, value: { ...session, savedAt: Date.now() } }),
+          );
       },
       [
         SESSION_KEY,

@@ -20,7 +20,8 @@ const LAYERS = {
     { root: 'apps/api', layers: [['core', 'paths.ts'], ['db'], ['(root)']], lazy: [] },
     { root: 'packages/shared', layers: [['model'], ['(root)']], lazy: [] },
   ],
-  sharedEntries: ['@my-home/shared', '@my-home/shared/finish-listing'],
+  sharedEntries: ['@my-home/shared', '@my-home/shared/finish-listing', '@my-home/shared/locate'],
+  lazySharedEntries: ['@my-home/shared/locate'],
   testData: ['data/homes', 'packages/shared/test-fixtures'],
 };
 
@@ -48,6 +49,10 @@ const CLEAN = {
   'apps/web/src/test/helper.ts': "import { b } from '../mid/b';\nexport const helper = b;",
   'apps/web/src/page/types.ts': 'export type PageProps = { n: number };',
   'apps/web/src/page/part.ts': "import { b } from '../mid/b';\nexport const part = b;",
+  'apps/web/src/page/recording.ts':
+    "import { RecordingHeader } from '@my-home/shared/locate';\nexport const header = RecordingHeader;",
+  'apps/web/src/mid/recorded.ts':
+    "import type { RecordingHeader } from '@my-home/shared/locate';\nexport const recorded = (h: RecordingHeader) => h;",
   'apps/web/src/page/Page.tsx':
     "import budget from '../../budget.json';\nimport { part } from './part';\nimport type { PageProps } from './types';\nexport const Page = (p: PageProps) => [p, part, budget];",
   'apps/web/src/main.tsx':
@@ -168,6 +173,14 @@ const BROKEN = [
       'apps/web/src/mid/b.ts': "export { home as b } from '@my-home/shared/src/model/home';",
     },
     expect: [['apps/web/src/mid/b.ts', ORDER, 'sharedEntry']],
+  },
+  {
+    name: 'a value from a lazy entry of @my-home/shared outside a lazy folder',
+    files: {
+      'apps/web/src/mid/recorded.ts':
+        "import { RecordingHeader } from '@my-home/shared/locate';\nexport const recorded = RecordingHeader;",
+    },
+    expect: [['apps/web/src/mid/recorded.ts', ORDER, 'lazySharedEntry']],
   },
   {
     name: 'an app imports the other app',

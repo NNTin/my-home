@@ -2,10 +2,10 @@ import {
   LayoutBaseline,
   LayoutProposal,
   LayoutProposalList,
-  type LayoutDecision,
-  type LayoutEditInput,
+  LayoutDecision,
+  LayoutEditInput,
 } from '@my-home/shared/layout';
-import { request } from '.';
+import { request, sent } from '.';
 
 const layout = (homeId: string) => `/api/homes/${encodeURIComponent(homeId)}/layout`;
 const proposal = (homeId: string, id: string) =>
@@ -25,7 +25,13 @@ export const layoutApi = {
   read: (homeId: string, id: string, signal?: AbortSignal) =>
     request('GET', proposal(homeId, id), LayoutProposal, { signal }),
   put: (homeId: string, id: string, body: LayoutEditInput, signal?: AbortSignal) =>
-    request('PUT', proposal(homeId, id), LayoutProposal, { body, signal }),
+    request('PUT', proposal(homeId, id), LayoutProposal, {
+      body: sent(LayoutEditInput, body),
+      signal,
+    }),
   decide: (homeId: string, id: string, body: LayoutDecision, signal?: AbortSignal) =>
-    request('POST', `${proposal(homeId, id)}/decision`, LayoutProposal, { body, signal }),
+    request('POST', `${proposal(homeId, id)}/decision`, LayoutProposal, {
+      body: sent(LayoutDecision, body),
+      signal,
+    }),
 };

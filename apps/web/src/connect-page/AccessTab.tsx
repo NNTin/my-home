@@ -191,7 +191,9 @@ export function AccessTab({ api = accessApi }: { api?: AccessApi }) {
   const act = async (id: string, action: 'revoke' | 'remove') => {
     setBusy(id);
     setError(undefined);
-    const { failure } = await attempt(() => api[action](id));
+    const { failure } = await attempt(async () => {
+      await api[action](id);
+    });
     if (failure) setError(failure.message);
     setBusy(undefined);
     reload();

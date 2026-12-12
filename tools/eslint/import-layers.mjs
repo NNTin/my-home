@@ -6,8 +6,8 @@ const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.mjs', '.js', '/index.ts', '/ind
 const ROOT = '(root)';
 const posix = (p) => p.split(path.sep).join('/');
 
-/** @param {{ repo: string, packages: {root: string, layers: string[][], lazy: string[]}[], sharedEntries: string[], testData: string[] }} options */
-export function importLayers({ repo, packages, sharedEntries, testData }) {
+/** @param {{ repo: string, packages: {root: string, layers: string[][], lazy: string[]}[], sharedEntries: string[], lazySharedEntries?: string[], testData: string[] }} options */
+export function importLayers({ repo, packages, sharedEntries, lazySharedEntries = [], testData }) {
   const isFile = new Map();
   const fileExists = (file) => {
     if (!isFile.has(file))
@@ -78,6 +78,8 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
           'A relative import may not leave its package ({{pkg}}). Import another package by its name.',
         testFile: "A production file may not import a test file or a test helper ('{{target}}').",
         sharedEntry: "'{{specifier}}' is not an entry of @my-home/shared: import {{entries}}.",
+        lazySharedEntry:
+          "'{{specifier}}' holds what only a lazy chunk reads: '{{from}}' is not lazy and may take only types from it, or its schemas land in the main chunk (tools/eslint/layers.mjs).",
         app: "'{{specifier}}': the apps do not import each other. What both need is in @my-home/shared.",
       },
     },
@@ -88,6 +90,30 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
       const from = place(pkg, file);
       const declared = (folder) => pkg.layerOf.has(folder);
 
+      const lazyOnly = (specifier, kind) =>
+        kind === 'value' &&
+        from.production &&
+        lazySharedEntries.includes(specifier) &&
+        pkg.lazyFolders.size > 0 &&
+        !pkg.lazyFolders.has(from.folder);
+
+      const checkPackage = (source, specifier, kind) => {
+        if (/^@my-home\/(web|api)(\/|$)/.test(specifier))
+          context.report({ node: source, messageId: 'app', data: { specifier } });
+        else if (/^@my-home\/shared(\/|$)/.test(specifier) && !sharedEntries.includes(specifier))
+          context.report({
+            node: source,
+            messageId: 'sharedEntry',
+            data: { specifier, entries: sharedEntries.map((e) => `'${e}'`).join(' or ') },
+          });
+        else if (lazyOnly(specifier, kind))
+          context.report({
+            node: source,
+            messageId: 'lazySharedEntry',
+            data: { specifier, from: from.folder },
+          });
+      };
+
       const check = (node, source, kind) => {
         if (!source || typeof source.value !== 'string') {
           if (kind === 'dynamic' && from.production)
@@ -95,17 +121,7 @@ export function importLayers({ repo, packages, sharedEntries, testData }) {
           return;
         }
         const specifier = source.value;
-        if (!specifier.startsWith('.')) {
-          if (/^@my-home\/(web|api)(\/|$)/.test(specifier))
-            context.report({ node: source, messageId: 'app', data: { specifier } });
-          else if (/^@my-home\/shared(\/|$)/.test(specifier) && !sharedEntries.includes(specifier))
-            context.report({
-              node: source,
-              messageId: 'sharedEntry',
-              data: { specifier, entries: sharedEntries.map((e) => `'${e}'`).join(' or ') },
-            });
-          return;
-        }
+        if (!specifier.startsWith('.')) return checkPackage(source, specifier, kind);
         const target = resolve(file, specifier);
         if (!inside(pkg.dir, target)) {
           const data =

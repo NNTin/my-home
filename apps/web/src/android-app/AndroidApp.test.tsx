@@ -1,7 +1,7 @@
 import type { AndroidRelease } from '@my-home/shared';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CATEGORIES_KEY } from '../vision/categories';
+import { CATEGORIES_KEY, CATEGORIES_VERSION } from '../vision/categories';
 import { AndroidApp, androidAppLines, megabytes } from './AndroidApp';
 
 const inside = vi.hoisted(() => ({
@@ -152,10 +152,8 @@ describe('the suggestion categories in Tools', () => {
     expect(group.getByRole('switch', { name: 'Other' })).toBeChecked();
     fireEvent.click(group.getByRole('switch', { name: 'People' }));
     expect(JSON.parse(localStorage.getItem(CATEGORIES_KEY)!)).toEqual({
-      furniture: true,
-      animals: true,
-      people: true,
-      other: true,
+      v: CATEGORIES_VERSION,
+      value: { furniture: true, animals: true, people: true, other: true },
     });
     unmount();
     render(<AndroidApp />);

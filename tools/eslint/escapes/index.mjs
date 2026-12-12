@@ -2,6 +2,7 @@ import { exception } from './exception.mjs';
 import { noCaughtCast } from './no-caught-cast.mjs';
 import { noDoubleCast } from './no-double-cast.mjs';
 import { noNonNull } from './no-non-null.mjs';
+import { noParseCast } from './no-parse-cast.mjs';
 
 export const escapes = {
   rules: {
@@ -9,6 +10,7 @@ export const escapes = {
     'no-caught-cast': noCaughtCast,
     'no-double-cast': noDoubleCast,
     'no-non-null': noNonNull,
+    'no-parse-cast': noParseCast,
   },
 };
 
@@ -40,6 +42,12 @@ export const ESCAPES_BLOCKS = [
         { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true, 'ts-check': false },
       ],
     },
+  },
+  {
+    files: ['**/*.{ts,tsx,mts}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/test/**'],
+    plugins: { escapes },
+    rules: { 'escapes/no-parse-cast': 'error' },
   },
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx}'],

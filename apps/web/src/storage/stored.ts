@@ -12,15 +12,24 @@ export type Stored<T> =
   | { kind: 'read'; value: T }
   | { kind: 'unreadable'; raw: unknown; error: string };
 
-function storageOf(storage: Storage | undefined): Storage | undefined {
+export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+function storageOf<S extends Partial<Store>>(
+  storage: S | 'session' | undefined,
+): S | Storage | undefined {
   try {
+    if (storage === 'session') return globalThis.sessionStorage;
     return storage ?? globalThis.localStorage;
   } catch {
     return undefined;
   }
 }
 
-export function readStored<T>(key: string, schema: Schema<T>, storage?: Storage): Stored<T> {
+export function readStored<T>(
+  key: string,
+  schema: Schema<T>,
+  storage?: Pick<Store, 'getItem'> | 'session',
+): Stored<T> {
   let raw: string | null | undefined;
   try {
     raw = storageOf(storage)?.getItem(key);
@@ -44,12 +53,18 @@ export function writeStored<T>(
   key: string,
   schema: Schema<T>,
   value: T,
-  storage?: Storage,
+  storage?: Pick<Store, 'setItem'> | 'session',
 ): boolean {
   const json = JSON.stringify(schema.parse(value));
   return storedIfPossible(() => storageOf(storage)?.setItem(key, json));
 }
 
-export function removeStored(key: string, storage?: Storage): boolean {
+export function removeStored(
+  key: string,
+  storage?: Pick<Store, 'removeItem'> | 'session',
+): boolean {
   return storedIfPossible(() => storageOf(storage)?.removeItem(key));
 }
+
+export const storedValue = <T>(stored: Stored<T>): T | undefined =>
+  stored.kind === 'read' ? stored.value : undefined;

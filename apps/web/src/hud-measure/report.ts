@@ -1,3 +1,5 @@
+import { KEPT_RUNS_VERSION, KeptRuns } from '@my-home/shared/hud-measure';
+
 export type RunKind = 'orbit' | 'walk';
 
 export interface Run {
@@ -16,6 +18,8 @@ export interface Rest {
   running: boolean;
   unsettled?: boolean;
 }
+
+export { KEPT_RUNS_VERSION, KeptRuns };
 
 export interface HudContext {
   commit: string | undefined;

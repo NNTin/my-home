@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   LOCATE_START_KEY,
+  LOCATE_START_VERSION,
   clearLocateStart,
   loadLocateStart,
   locateStartLabel,
@@ -9,6 +10,7 @@ import {
   saveWalkSession,
   WALK_SESSION_KEY,
   WALK_SESSION_MAX_AGE_MS,
+  WALK_SESSION_VERSION,
 } from './walkSession';
 
 const figure = { x: 1, y: -1.2, z: 2, levelId: 'souterrain', yaw: 0.5, pitch: -0.1 };
@@ -38,46 +40,41 @@ describe('walkSession', () => {
     saveWalkSession(walk);
     expect(loadWalkSession('home')).toBeUndefined();
     expect(loadWalkSession('mock-home', Date.now() + WALK_SESSION_MAX_AGE_MS + 1)).toBeUndefined();
+    const stored = (value: object) =>
+      JSON.stringify({
+        v: WALK_SESSION_VERSION,
+        value: { ...walk, savedAt: Date.now(), ...value },
+      });
     for (const value of [
       'not json',
       'null',
-      JSON.stringify({ ...walk, savedAt: Date.now(), view: 'sideways' }),
-      JSON.stringify({ ...walk, savedAt: Date.now(), figure: { ...figure, x: 'one' } }),
-      JSON.stringify({ ...walk, figure }),
+      stored({ view: 'sideways' }),
+      stored({ mode: 'sideways' }),
+      stored({ figure: { ...figure, x: 'one' } }),
+      stored({ pending: { figure: null } }),
+      stored({ draft: { note: 1, tags: [] } }),
+      JSON.stringify({ v: WALK_SESSION_VERSION, value: { ...walk, figure } }),
     ]) {
       sessionStorage.setItem(WALK_SESSION_KEY, value);
       expect(loadWalkSession('mock-home')).toBeUndefined();
     }
   });
 
-  it('drops a malformed photo on its way or draft, and keeps the walk', () => {
+  it('drops a walk saved by an older version on purpose', () => {
+    const old = { ...walk, view: 'third', figure, savedAt: Date.now() };
+    for (const value of [
+      { ...old, heading: true, tilt: false },
+      { v: WALK_SESSION_VERSION - 1, value: old },
+      { v: WALK_SESSION_VERSION + 1, value: old },
+    ]) {
+      sessionStorage.setItem(WALK_SESSION_KEY, JSON.stringify(value));
+      expect(loadWalkSession('mock-home')).toBeUndefined();
+    }
     sessionStorage.setItem(
       WALK_SESSION_KEY,
-      JSON.stringify({
-        ...walk,
-        savedAt: Date.now(),
-        pending: { figure: null },
-        draft: { note: 1, tags: [] },
-      }),
+      JSON.stringify({ v: WALK_SESSION_VERSION, value: old }),
     );
-    const loaded = loadWalkSession('mock-home');
-    expect(loaded).toMatchObject(walk);
-    expect(loaded).not.toHaveProperty('pending');
-    expect(loaded).not.toHaveProperty('draft');
-  });
-
-  it('reads a walk saved before the camera modes: Heading or Tilt on is Sensor mode', () => {
-    const old = { homeId: 'mock-home', view: 'third', figure, savedAt: Date.now() };
-    for (const [heading, tilt, mode] of [
-      [true, false, 'sensors'],
-      [false, true, 'sensors'],
-      [false, false, 'manual'],
-    ] as const) {
-      sessionStorage.setItem(WALK_SESSION_KEY, JSON.stringify({ ...old, heading, tilt }));
-      expect(loadWalkSession('mock-home')).toMatchObject({ view: 'third', mode });
-    }
-    sessionStorage.setItem(WALK_SESSION_KEY, JSON.stringify({ ...old, mode: 'sideways' }));
-    expect(loadWalkSession('mock-home')?.mode).toBe('manual');
+    expect(loadWalkSession('mock-home')).toMatchObject({ view: 'third', mode: 'sensors' });
   });
 
   it('keeps the locate start after walk mode ends, until it is cleared or too old', () => {
@@ -97,7 +94,18 @@ describe('walkSession', () => {
     expect(loadLocateStart(Date.now() + WALK_SESSION_MAX_AGE_MS + 1)).toBeUndefined();
     clearLocateStart();
     expect(loadLocateStart()).toBeUndefined();
-    sessionStorage.setItem(LOCATE_START_KEY, '{"homeId":"h","figure":{"x":"one"},"savedAt":1}');
+    const start = { homeId: 'h', figure, savedAt: Date.now() };
+    sessionStorage.setItem(LOCATE_START_KEY, JSON.stringify(start));
     expect(loadLocateStart()).toBeUndefined();
+    sessionStorage.setItem(
+      LOCATE_START_KEY,
+      JSON.stringify({ v: LOCATE_START_VERSION, value: { ...start, figure: { x: 'one' } } }),
+    );
+    expect(loadLocateStart()).toBeUndefined();
+    sessionStorage.setItem(
+      LOCATE_START_KEY,
+      JSON.stringify({ v: LOCATE_START_VERSION, value: start }),
+    );
+    expect(loadLocateStart()).toMatchObject({ homeId: 'h' });
   });
 });
