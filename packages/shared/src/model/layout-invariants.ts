@@ -58,7 +58,7 @@ function touching(model: HomeModel) {
   return result;
 }
 
-function junctions(before: HomeModel, after: HomeModel, report: Report) {
+function junctions(before: HomeModel, after: HomeModel, touched: Touched, report: Report) {
   const was = touching(before);
   const now = touching(after);
   for (const [key, ids] of was) {
@@ -68,7 +68,12 @@ function junctions(before: HomeModel, after: HomeModel, report: Report) {
       (id) => kept && !kept.has(id) && after.walls.some((w) => w.id === id),
     );
     if (lost)
-      report(wallId, `walls.${wallId}`, `Wall "${wallId}" would come loose from wall "${lost}"`);
+      report(
+        wallId,
+        `walls.${wallId}`,
+        `Wall "${wallId}" would come loose from wall "${lost}"`,
+        touched.get(wallId) ?? touched.get(lost),
+      );
   }
 }
 
@@ -158,8 +163,10 @@ function openings(before: HomeModel, after: HomeModel, touched: Touched, report:
 }
 
 function idAt(model: HomeModel, path: readonly PropertyKey[]) {
-  const [collection, index] = path;
+  const [collection, index, , entrance, field] = path;
   if (typeof index !== 'number') return '';
+  if (collection === 'apartments' && typeof entrance === 'number' && field === 'viaId')
+    return model.apartments[index]?.entrances?.[entrance]?.viaId ?? '';
   const lists: Record<string, readonly { id: string }[]> = {
     rooms: model.rooms,
     walls: model.walls,
@@ -168,11 +175,14 @@ function idAt(model: HomeModel, path: readonly PropertyKey[]) {
   return (typeof collection === 'string' && lists[collection]?.[index]?.id) || '';
 }
 
-function modelRules(after: HomeModel, report: Report) {
+function modelRules(after: HomeModel, touched: Touched, report: Report) {
   const parsed = HomeModel.safeParse(after);
   if (parsed.success) return;
-  for (const issue of parsed.error.issues)
-    report(idAt(after, issue.path), formatPath(issue.path), issue.message);
+  const last = touched.size ? Math.max(...touched.values()) : undefined;
+  for (const issue of parsed.error.issues) {
+    const id = idAt(after, issue.path);
+    report(id, formatPath(issue.path), issue.message, touched.get(id) ?? last);
+  }
 }
 
 export function checkLayout(
@@ -189,9 +199,9 @@ export function checkLayout(
   };
   fixedGeometry(before, after, report);
   wallShapes(before, after, touched, report);
-  junctions(before, after, report);
+  junctions(before, after, touched, report);
   rooms(before, after, touched, report, reshaped);
   openings(before, after, touched, report);
-  if (!issues.length) modelRules(after, report);
+  if (!issues.length) modelRules(after, touched, report);
   return issues;
 }

@@ -19,14 +19,16 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const edges = (points: Vec2[]) =>
   points.map((p, i): [Vec2, Vec2] => [p, points[(i + 1) % points.length] ?? p]);
 
-const supported = ([a, b]: [Vec2, Vec2], walls: readonly Wall[], footprint: Vec2[]) =>
-  [0.1, 0.3, 0.5, 0.7, 0.9].every((t) => {
-    const p: Vec2 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    return (
-      walls.some((wall) => onWall(p, wall)) ||
-      edges(footprint).some(([c, d]) => distanceToSegment(p, c, d) <= SLACK_M)
-    );
-  });
+const SAMPLES = [0.1, 0.3, 0.5, 0.7, 0.9];
+const sample = ([a, b]: [Vec2, Vec2], t: number): Vec2 => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+];
+const supportedAt = (p: Vec2, walls: readonly Wall[], footprint: Vec2[]) =>
+  walls.some((wall) => onWall(p, wall)) ||
+  edges(footprint).some(([c, d]) => distanceToSegment(p, c, d) <= SLACK_M);
+const supported = (edge: [Vec2, Vec2], walls: readonly Wall[], footprint: Vec2[]) =>
+  SAMPLES.every((t) => supportedAt(sample(edge, t), walls, footprint));
 
 function strictlyInside(points: Vec2[], other: Vec2[]) {
   const probes = [
@@ -121,9 +123,16 @@ function reshapedRoom(room: Room, before: HomeModel, after: HomeModel, report: R
         path,
         `Room "${room.id}" would have a side shorter than ${LAYOUT_LIMITS.roomEdge} m`,
       );
-    const wasOnWall = source ? supported(source, level(before), footprint(before)) : true;
-    if (wasOnWall && !supported(edge, level(after), footprint(after)))
-      report(room.id, path, `A side of room "${room.id}" would leave its wall`);
+    const leaves = source
+      ? supported(source, level(before), footprint(before)) &&
+        !supported(edge, level(after), footprint(after))
+      : SAMPLES.map((t) => sample(edge, t)).some(
+          (p) =>
+            (!old.some(([c, d]) => distanceToSegment(p, c, d) <= SLACK_M) ||
+              supportedAt(p, level(before), footprint(before))) &&
+            !supportedAt(p, level(after), footprint(after)),
+        );
+    if (leaves) report(room.id, path, `A side of room "${room.id}" would leave its wall`);
   }
 }
 

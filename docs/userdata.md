@@ -366,10 +366,10 @@ refuse it, each naming the operation (its index in the list) and the feature.
 
 Each operation may carry `source` (default `measured`) and `note`, the provenance of the values it writes.
 
-A wall move carries the line it belongs to (the collinear walls joined end to end), the ends of the walls that
-meet it, the room sides along it and the corners on it. A point slides along the wall or room side it belongs
-to, so a T-junction stays a T-junction. A door or window keeps its place in the room when its wall grows or
-shrinks at the start. The consequences list what followed and the ceilings and stairs to check.
+A wall move carries the line it belongs to (the collinear walls of its kind joined end to end), the ends of the
+walls that meet it, the room sides along it and the corners on it. A point slides along the wall or room side it
+belongs to, so a T-junction stays a T-junction. A door or window keeps its place in the room when its wall grows
+or shrinks at the start. The consequences list what followed and the ceilings and stairs to check.
 
 The result is refused when it would:
 
