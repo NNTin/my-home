@@ -150,7 +150,7 @@ function planeAxes([nx, ny, nz]: Vec3): { u: Vec3; v: Vec3 } {
 
 const area = (points: readonly Vector2[]) => ShapeUtils.area(points);
 
-function inside(point: Vector2, outline: readonly Vector2[]): boolean {
+export function insideCutOutline(point: Vector2, outline: readonly Vector2[]): boolean {
   let within = false;
   for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
     const [a, b] = [outline[i]!, outline[j]!];
@@ -181,7 +181,7 @@ export function capGeometry(
       .map((loop) => ({ ...loop, holes: [] as typeof outlines }));
     for (const hole of outlines.filter((loop) => loop.area > 0)) {
       const around = outer
-        .filter((solid) => inside(hole.flat[0]!, solid.flat))
+        .filter((solid) => insideCutOutline(hole.flat[0]!, solid.flat))
         .sort((a, b) => Math.abs(a.area) - Math.abs(b.area))[0];
       around?.holes.push(hole);
     }
