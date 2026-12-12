@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
-import { createEdge } from './edge-stand-in.mjs';
+import { CLOUDFLARED_KEEP_ALIVE_MS, createEdge } from './edge-stand-in.mjs';
 
 const listen = (server) =>
   new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
@@ -57,6 +57,11 @@ describe('the edge stand-in', () => {
       headers: token ? { authorization: `Bearer ${token}` } : {},
     });
   const siteToken = async () => (await (await exchange('bot-token')).json()).access_token;
+
+  it('keeps an idle connection open longer than cloudflared does, so cloudflared never reuses one it closed', () => {
+    assert.ok(edge.keepAliveTimeout > CLOUDFLARED_KEEP_ALIVE_MS);
+    assert.ok(edge.headersTimeout > edge.keepAliveTimeout);
+  });
 
   it('redirects a request without a sign-in to the sign-on, and the app never sees it', async () => {
     seen.length = 0;
