@@ -1,6 +1,6 @@
 import type { HomeId } from '@my-home/shared';
 import { catalog, HomeModel, modelUses, type Subject, type SubjectRef } from '@my-home/shared';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from './types';
 import { homes } from './schema';
 import { placements } from './userdata-schema';
@@ -17,7 +17,10 @@ export function subjectResolver(db: Pick<Db, 'select'>) {
 
   const load = async (homeId: HomeId) => {
     const byId = new Map<string, SubjectUse>();
-    const [row] = await db.select({ model: homes.model }).from(homes).where(eq(homes.id, homeId));
+    const [row] = await db
+      .select({ model: sql<unknown>`${homes.model}` })
+      .from(homes)
+      .where(eq(homes.id, homeId));
     const parsed = HomeModel.safeParse(row?.model);
     if (parsed.success) {
       for (const use of modelUses(parsed.data)) {

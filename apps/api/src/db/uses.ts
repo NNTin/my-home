@@ -17,7 +17,7 @@ import {
   type Use,
   type UseState,
 } from '@my-home/shared';
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from './types';
 import {
   conflictText,
@@ -322,7 +322,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
             const row = await recordHistory(tx, {
               homeId,
               useId,
-              useKind: entry.useKind as 'placement' | 'opening' | 'home',
+              useKind: entry.useKind,
               action: 'undo',
               actor,
               before: locked.state,
@@ -392,7 +392,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       const counts: Record<string, number> = Object.fromEntries(
         catalog.types.map((t) => [t.id, 0]),
       );
-      for (const row of await db.select({ model: homes.model }).from(homes)) {
+      for (const row of await db.select({ model: sql<unknown>`${homes.model}` }).from(homes)) {
         const parsed = HomeModel.safeParse(row.model);
         if (!parsed.success) continue;
         for (const use of modelUses(parsed.data))

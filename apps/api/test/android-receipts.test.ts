@@ -253,6 +253,18 @@ describe('idempotent writes of the Android app', () => {
   });
 
   describe('once, the part of the write module', () => {
+    const made = (tag: string | number) => ({
+      commandId: command,
+      environment: 'staging' as const,
+      principalId: 'p',
+      method: 'POST' as const,
+      route: '/api/homes/mock-home/placements',
+      requestSha256: 'a'.repeat(64),
+      homeId: 'mock-home',
+      placementId: `made-${tag}`,
+      version: 1,
+      response: null,
+    });
     const claim = (requestHash: string) => ({
       table: placementCommands,
       principalId: 'p',
@@ -267,7 +279,7 @@ describe('idempotent writes of the Android app', () => {
         atomically(ctx.database.db, (tx) =>
           once(tx, claim('h'), async () => {
             runs += 1;
-            return { made: runs };
+            return made(runs);
           }),
         );
       const [a, b] = await Promise.all([write(), write()]);
@@ -292,20 +304,20 @@ describe('idempotent writes of the Android app', () => {
             },
             async () => {
               runs.push(hash);
-              return { made: hash };
+              return made(hash);
             },
           ),
         );
-      expect(await write('h')).toEqual({ replayed: false, result: { made: 'h' } });
-      expect(await write('h')).toEqual({ replayed: true, result: { made: 'h' } });
+      expect(await write('h')).toEqual({ replayed: false, result: made('h') });
+      expect(await write('h')).toEqual({ replayed: true, result: made('h') });
       await expect(write('other')).rejects.toMatchObject({
         statusCode: 409,
         body: { conflicts: ['command'] },
       });
       expect(runs).toEqual(['h']);
-      expect(seen).toEqual([{ made: 'h' }]);
+      expect(seen).toEqual([made('h')]);
       expect(await ctx.database.db.select().from(placementCommands)).toMatchObject([
-        { principalId: 'p', key: command, requestHash: 'h', result: { made: 'h' } },
+        { principalId: 'p', key: command, requestHash: 'h', result: made('h') },
       ]);
     });
 
@@ -314,11 +326,11 @@ describe('idempotent writes of the Android app', () => {
         .insert(placementCommands)
         .values({ principalId: 'p', key: command, requestHash: 'old', result: null });
       const { replayed, result } = await atomically(ctx.database.db, (tx) =>
-        once(tx, claim('new'), async () => ({ made: 'now' })),
+        once(tx, claim('new'), async () => made('now')),
       );
-      expect({ replayed, result }).toEqual({ replayed: false, result: { made: 'now' } });
+      expect({ replayed, result }).toEqual({ replayed: false, result: made('now') });
       expect(await ctx.database.db.select().from(placementCommands)).toMatchObject([
-        { requestHash: 'new', result: { made: 'now' } },
+        { requestHash: 'new', result: made('now') },
       ]);
     });
 

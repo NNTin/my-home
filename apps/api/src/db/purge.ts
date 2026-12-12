@@ -1,6 +1,6 @@
 import type { HomeId } from '@my-home/shared';
 import { count, eq } from 'drizzle-orm';
-import { atomically, lockRows } from '../write';
+import { atomically, lockSelected } from '../write';
 import type { Db } from './types';
 import { photoRequests, photos } from './media-schema';
 import { homes } from './schema';
@@ -24,7 +24,7 @@ export interface PurgeReport {
 
 export async function purgeHome(db: Db, homeId: HomeId): Promise<PurgeReport> {
   return atomically(db, async (tx) => {
-    await lockRows(tx, homes, eq(homes.id, homeId));
+    await lockSelected(tx, homes, { id: homes.id }, eq(homes.id, homeId));
     const removed: Record<string, number> = {};
     const del = async (name: string, run: () => Promise<{ id?: unknown }[]>) => {
       removed[name] = (await run()).length;

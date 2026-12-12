@@ -131,7 +131,7 @@ export function accessStore(db: Db, options: AccessOptions) {
 
   const record = (
     tx: Db | Tx,
-    grant: Pick<GrantRow, 'id' | 'kind' | 'name'>,
+    grant: Pick<GrantRow, 'id' | 'name'> & { kind: string },
     action: 'created' | 'revoked' | 'deleted',
     by: Caller | 'system',
     at: Date,
@@ -139,7 +139,7 @@ export function accessStore(db: Db, options: AccessOptions) {
     tx.insert(events).values({
       grantId: grant.id,
       action,
-      kind: grant.kind,
+      kind: sql`${grant.kind}`,
       name: grant.name,
       by: by === 'system' ? null : by.username,
       actor: by === 'system' ? 'system' : by.actor,
@@ -509,7 +509,7 @@ export function accessStore(db: Db, options: AccessOptions) {
         const gone = await tx
           .delete(grants)
           .where(or(lt(grants.revokedAt, cutoff), lt(grants.expiresAt, cutoff)))
-          .returning({ id: grants.id, kind: grants.kind, name: grants.name });
+          .returning({ id: grants.id, kind: sql<string>`${grants.kind}`, name: grants.name });
         for (const grant of gone) await record(tx, grant, 'deleted', 'system', at);
         await tx.delete(pending).where(lt(pending.expiresAt, at));
         await tx.delete(tokens).where(and(lt(tokens.expiresAt, at), eq(tokens.kind, 'access')));

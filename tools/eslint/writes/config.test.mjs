@@ -24,6 +24,14 @@ describe('the writes rules in the configuration', () => {
       [...api, 'no-tables-in-routes'].sort(),
     );
     assert.deepEqual(await on('apps/api/src/write/index.ts'), ['no-disable', 'no-status-literals']);
+    for (const schema of ['schema.ts', 'userdata-schema.ts', 'access-schema.ts']) {
+      assert.deepEqual(
+        await on(`apps/api/src/db/${schema}`),
+        [...api, 'parsed-columns'].sort(),
+        schema,
+      );
+    }
+    assert.deepEqual(await on('apps/api/src/db/columns.ts'), api);
     assert.deepEqual(await on('apps/api/src/core/errors.ts'), [
       'no-disable',
       'only-in-write-module',
@@ -43,7 +51,7 @@ describe('the writes rules in the configuration', () => {
   it('have no options and no list of exceptions', async () => {
     const config = await import('../../../eslint.config.js');
     const blocks = config.default.filter((block) => block.plugins?.writes);
-    assert.equal(blocks.length, 6);
+    assert.equal(blocks.length, 7);
     for (const block of blocks) {
       for (const [rule, setting] of Object.entries(block.rules)) {
         assert.equal(setting, 'error', rule);

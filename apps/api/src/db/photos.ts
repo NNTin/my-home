@@ -4,7 +4,6 @@ import {
   Photo,
   PhotoPoseChange,
   PhotoRequest,
-  PhotoSensors,
   Polygon,
   resolvePhotoRoom,
   roomAt,
@@ -61,11 +60,6 @@ const StoredModelRooms = z.object({
     }),
   ),
 });
-
-const storedSensors = (value: unknown): PhotoSensors | null => {
-  const parsed = PhotoSensors.nullable().safeParse(value ?? null);
-  return parsed.success ? parsed.data : null;
-};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_ACTOR = { actor: 'owner', source: 'default', username: null } as const;
@@ -182,7 +176,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     source: Db | Tx = db,
   ): Promise<ModelRooms | undefined> => {
     const [row] = await source
-      .select({ model: homes.model })
+      .select({ model: sql<unknown>`${homes.model}` })
       .from(homes)
       .where(eq(homes.id, homeId));
     const parsed = StoredModelRooms.safeParse(row?.model);
@@ -227,7 +221,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         height: row.thumbnailHeight,
         byteSize: row.thumbnailByteSize,
       },
-      sensors: storedSensors(row.sensors),
+      sensors: row.sensors,
       subjects,
       generated: generatedCount,
       createdAt: row.createdAt.toISOString(),

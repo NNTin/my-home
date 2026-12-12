@@ -2,7 +2,7 @@ import type { HomeId } from '@my-home/shared';
 import { HomeModel, HOME_SCHEMA_VERSION, type HomeSummary } from '@my-home/shared';
 import { asc, eq } from 'drizzle-orm';
 import { conflict, notFound } from '../core/errors';
-import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
+import { atomically, insertIfAbsent, lockSelected, type TxOf } from '../write';
 import type { Db } from './types';
 import { homes, type HomeRow } from './schema';
 import { layoutHeads } from './layout-schema';
@@ -58,7 +58,7 @@ export function homeStore(db: Db) {
 
     async get(id: HomeId): Promise<HomeModel | undefined> {
       const [row] = await db.select({ model: homes.model }).from(homes).where(eq(homes.id, id));
-      return row && HomeModel.parse(row.model);
+      return row?.model;
     },
 
     async insert(model: HomeModel): Promise<boolean> {
@@ -68,7 +68,7 @@ export function homeStore(db: Db) {
 
     async replace(model: HomeModel): Promise<boolean> {
       return atomically(db, async (tx) => {
-        const [current] = await lockRows(tx, homes, eq(homes.id, model.id));
+        const [current] = await lockSelected(tx, homes, { id: homes.id }, eq(homes.id, model.id));
         if (!current) return false;
         const [managed] = await tx
           .select({ id: layoutHeads.homeId })
