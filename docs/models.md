@@ -56,7 +56,8 @@ type. The home file lists them:
 - **One parse per model** (`models/load.ts`), shared by every instance. An instance (`models/instance.ts`) is a
   clone that shares the geometry and the material and has a skeleton and a mixer of its own.
 - **Linked before shown:** once parsed, the atlas is uploaded (`renderer.initTexture`) and the frame's compile
-  step runs. Every pose is skinned, so all poses use one program.
+  step runs. The layer says `ready` only after a frame was drawn with the model, so that a check which counts
+  programs before and after something else never counts the cat's. Every pose is skinned, so all poses use one program.
 - **A Lambert material:** the model's own PBR material is replaced by one Lambert material with its atlas. Fur
   has no highlight, and the Lambert program is a fraction of the standard one's to link, which counts where the
   shaders are compiled in software.

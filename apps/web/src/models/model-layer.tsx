@@ -1,7 +1,13 @@
 import type { ModelId } from '@my-home/shared';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CircleGeometry, CylinderGeometry, MeshBasicMaterial, type Group } from 'three';
+import {
+  CircleGeometry,
+  CylinderGeometry,
+  MeshBasicMaterial,
+  type Group,
+  type WebGLRenderer,
+} from 'three';
 import { actorLevel, type LevelView } from '../actors/levels';
 import { modelsWarmed } from '../actors/report';
 import { actorStore } from '../actors/store';
@@ -18,6 +24,8 @@ export interface ActorFrame {
   setMoving(source: string, moving: boolean): void;
   materialsChanged(): void;
 }
+
+const framesRendered = (gl: WebGLRenderer): number | undefined => gl.info?.render?.frame;
 
 const MAX_STEP_SECONDS = 0.1;
 const SHADOW_OPACITY = 0.22;
@@ -130,20 +138,20 @@ export function ActorModels({
   const moving = useRef(false);
   const state = useRef(publisher('actors'));
 
+  const warming = useRef<{ since: number; frame: number | undefined } | undefined>(undefined);
+
   useEffect(() => {
     if (!drawn.length) return;
-    const started = performance.now();
     for (const model of new Set(drawn.map((item) => item.model))) {
       if (model.texture) gl.initTexture(model.texture);
     }
     frame?.materialsChanged();
-    modelsWarmed([...new Set(drawn.map(({ actor }) => actor.model))], performance.now() - started);
-    onSettled('ready');
+    warming.current = { since: performance.now(), frame: framesRendered(gl) };
     invalidate();
     return () => {
       for (const { instance } of drawn) instance.dispose();
     };
-  }, [drawn, gl, frame, invalidate, onSettled]);
+  }, [drawn, gl, frame, invalidate]);
 
   useEffect(() => actorStore.subscribe(() => invalidate()), [invalidate]);
 
@@ -173,6 +181,13 @@ export function ActorModels({
       node.rotation.y = pose.yaw;
       instance.set(pose.state, pose.speed);
       instance.advance(seconds);
+    }
+    const warm = warming.current;
+    if (warm && framesRendered(gl) === warm.frame && warm.frame !== undefined) invalidate();
+    else if (warm) {
+      warming.current = undefined;
+      modelsWarmed([...new Set(drawn.map(({ actor }) => actor.model))], now - warm.since);
+      onSettled('ready');
     }
     if (walking) invalidate();
     if (walking !== moving.current) {

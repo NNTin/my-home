@@ -24,6 +24,7 @@ import {
   chunkLoaded,
   figureCondition,
   holding,
+  modelsLoaded,
   reacted,
   settled as viewSettled,
   sheetAt,
@@ -467,8 +468,7 @@ async function textureChecks(browser, { device, base, host, homeId }) {
         () => true,
         () => false,
       );
-    await firstTexture;
-    await reacted(page);
+    await firstTexture.then(() => modelsLoaded(page));
     const before = await perf();
     if (before?.textureFiles === undefined) {
       console.log(`skip  finish textures ${where}: a build before #112 (no texture files)`);

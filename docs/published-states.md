@@ -41,8 +41,8 @@ What each one means:
 - **`live` still:** no marker of another person is gliding, and the list `[data-testid=live-roster]` shows each
   one where it is drawn (`data-x`, `data-y`, `data-z`, `data-yaw`, `data-level`, `data-shown`) and the last pose
   received (`data-to`). With no remote entity the attribute is absent.
-- **`models` ready:** every model the home's actors need is parsed, its atlas uploaded and its programs asked
-  for. While it is `loading` the view is not settled; `failed` lets it settle without the actor.
+- **`models` ready:** every model the home's actors need is parsed, its atlas uploaded, its programs linked and
+  a frame drawn with it. While it is `loading` the view is not settled; `failed` lets it settle without the actor.
 - **`actors` still:** no actor strolls, and the list `[data-testid=actor-roster]` shows each one where it is drawn
   (`data-x`, `data-z`, `data-yaw`, `data-state`, `data-level`). An actor strolls only when asked, so a check
   that does not ask never waits for one.

@@ -1,3 +1,4 @@
+import { useFrame } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { render, screen } from '@testing-library/react';
 import { act } from 'react';
@@ -29,6 +30,11 @@ const settle = (run: () => void = () => {}) =>
     await Promise.resolve();
   });
 
+function Drawing() {
+  useFrame(({ gl }) => void (gl.info.render.frame += 1));
+  return null;
+}
+
 function frameSource() {
   const moving = new Set<string>();
   return {
@@ -58,22 +64,25 @@ describe('the actors in the scene', () => {
     vi.mocked(loadModel).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
     const frame = frameSource();
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels
-        actors={[chili]}
-        levels={levels}
-        frame={frame}
-        onCanvas={() => true}
-        onSettled={onSettled}
-      />,
+      <>
+        <Drawing />
+        <ActorModels
+          actors={[chili]}
+          levels={levels}
+          frame={frame}
+          onCanvas={() => true}
+          onSettled={onSettled}
+        />
+      </>,
     );
     expect(onSettled).not.toHaveBeenCalled();
-    expect(renderer.scene.children[0]?.children).toHaveLength(0);
+    expect(renderer.scene.children.at(-1)?.children).toHaveLength(0);
 
     await settle(() => arrive(testModel()));
-    await renderer.advanceFrames(1, 16);
+    await renderer.advanceFrames(2, 16);
     expect(onSettled.mock.calls).toEqual([['ready']]);
     expect(frame.materialsChanged).toHaveBeenCalledTimes(1);
-    const actor = renderer.scene.children[0]?.children[0]?.instance;
+    const actor = renderer.scene.children.at(-1)?.children[0]?.instance;
     if (!actor) throw new Error('no actor drawn');
     expect(actor.position.toArray()).toEqual([2, -2.6, -3]);
     expect(actor.rotation.y).toBe(1);
@@ -89,18 +98,21 @@ describe('the actors in the scene', () => {
     vi.mocked(loadModel).mockRejectedValue(new Error('gone'));
     const frame = frameSource();
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels
-        actors={[chili]}
-        levels={levels}
-        frame={frame}
-        onCanvas={() => true}
-        onSettled={onSettled}
-      />,
+      <>
+        <Drawing />
+        <ActorModels
+          actors={[chili]}
+          levels={levels}
+          frame={frame}
+          onCanvas={() => true}
+          onSettled={onSettled}
+        />
+      </>,
     );
     await settle();
     expect(onSettled.mock.calls).toEqual([['failed']]);
     expect(frame.moving.size).toBe(0);
-    expect(renderer.scene.children[0]?.children).toHaveLength(0);
+    expect(renderer.scene.children.at(-1)?.children).toHaveLength(0);
     await renderer.unmount();
   });
 
@@ -109,31 +121,34 @@ describe('the actors in the scene', () => {
     vi.mocked(loadModel).mockResolvedValue(testModel());
     const frame = frameSource();
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels
-        actors={[chili]}
-        levels={levels}
-        frame={frame}
-        onCanvas={() => true}
-        onSettled={onSettled}
-      />,
+      <>
+        <Drawing />
+        <ActorModels
+          actors={[chili]}
+          levels={levels}
+          frame={frame}
+          onCanvas={() => true}
+          onSettled={onSettled}
+        />
+      </>,
     );
     await settle();
-    await renderer.advanceFrames(1, 16);
-    const actor = renderer.scene.children[0]?.children[0]?.instance;
+    await renderer.advanceFrames(2, 16);
+    const actor = renderer.scene.children.at(-1)?.children[0]?.instance;
     if (!actor) throw new Error('no actor drawn');
 
     act(() => void actorStore.ask('chili'));
-    await renderer.advanceFrames(1, 16);
+    await renderer.advanceFrames(2, 16);
     expect(attribute('actors')).toBe('moving');
     expect(frame.moving.has('actors')).toBe(true);
     expect(actor.getObjectByName('pose_stand')?.visible).toBe(true);
 
     vi.advanceTimersByTime(strollMs(chili) / 2);
-    await renderer.advanceFrames(1, 16);
+    await renderer.advanceFrames(2, 16);
     expect(actor.position.z).toBeGreaterThan(-3);
 
     vi.advanceTimersByTime(strollMs(chili));
-    await renderer.advanceFrames(1, 16);
+    await renderer.advanceFrames(2, 16);
     expect(attribute('actors')).toBe('still');
     expect(frame.moving.has('actors')).toBe(false);
     expect(actor.position.toArray()).toEqual([2, -2.6, -3]);
@@ -144,17 +159,20 @@ describe('the actors in the scene', () => {
   it('hides an actor on a level that is not shown', async () => {
     vi.mocked(loadModel).mockResolvedValue(testModel());
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels
-        actors={[chili]}
-        levels={levels}
-        visibility={{ maxLevelIndex: 1, hiddenLevels: ['souterrain'] }}
-        onCanvas={() => true}
-        onSettled={onSettled}
-      />,
+      <>
+        <Drawing />
+        <ActorModels
+          actors={[chili]}
+          levels={levels}
+          visibility={{ maxLevelIndex: 1, hiddenLevels: ['souterrain'] }}
+          onCanvas={() => true}
+          onSettled={onSettled}
+        />
+      </>,
     );
     await settle();
-    await renderer.advanceFrames(1, 16);
-    expect(renderer.scene.children[0]?.children[0]?.instance.visible).toBe(false);
+    await renderer.advanceFrames(2, 16);
+    expect(renderer.scene.children.at(-1)?.children[0]?.instance.visible).toBe(false);
     await renderer.unmount();
   });
 
@@ -162,11 +180,14 @@ describe('the actors in the scene', () => {
     vi.mocked(loadModel).mockResolvedValue(testModel());
     const onCanvas = vi.fn(() => false);
     const renderer = await ReactThreeTestRenderer.create(
-      <ActorModels actors={[chili]} levels={levels} onCanvas={onCanvas} onSettled={onSettled} />,
+      <>
+        <Drawing />
+        <ActorModels actors={[chili]} levels={levels} onCanvas={onCanvas} onSettled={onSettled} />
+      </>,
     );
     await settle();
-    await renderer.advanceFrames(1, 16);
-    const pick = renderer.scene.children[0]?.children[0]?.children[2];
+    await renderer.advanceFrames(2, 16);
+    const pick = renderer.scene.children.at(-1)?.children[0]?.children[2];
     if (!pick) throw new Error('nothing to click');
     const click = { button: 0, nativeEvent: new Event('click'), stopPropagation: vi.fn() };
     await renderer.fireEvent(pick, 'click', click);
