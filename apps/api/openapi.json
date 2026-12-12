@@ -1000,9 +1000,6 @@
                   },
                   "required": ["levelId", "at", "yaw", "state"],
                   "additionalProperties": false
-                },
-                "stretch": {
-                  "$ref": "#/components/schemas/PointInput"
                 }
               },
               "required": ["id", "name", "model", "rest"],
@@ -2645,9 +2642,6 @@
                   },
                   "required": ["levelId", "at", "yaw", "state"],
                   "additionalProperties": false
-                },
-                "stretch": {
-                  "$ref": "#/components/schemas/Point"
                 }
               },
               "required": ["id", "name", "model", "rest"],

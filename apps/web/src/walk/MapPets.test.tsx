@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { actorStore } from '../actors/store';
-import type { Actor } from '../actors/stroll';
+import type { Actor } from '../actors/actor';
 import { MapMoving } from './MapMarks';
 
 const chili: Actor = {
@@ -10,7 +10,6 @@ const chili: Actor = {
   name: 'Chili',
   model: 'cat.chili',
   rest: { levelId: 'souterrain', x: 2.4, z: -2.6, yaw: 0, state: 'sit' },
-  stretch: { x: 2.4, z: -1 },
 };
 
 afterEach(() => act(() => actorStore.setActors([])));
@@ -40,11 +39,11 @@ describe('pets on the map', () => {
     act(() => actorStore.setActors([chili]));
     expect(map('ground').querySelector('.map-pet')).toBeNull();
     const shown = map('souterrain');
-    act(() => {
-      actorStore.ask('chili');
-      actorStore.tick(0);
-      actorStore.tick(2000);
-    });
+    act(() =>
+      actorStore.show([
+        { id: 'chili', levelId: 'souterrain', x: 2.4, z: -2, yaw: 0, state: 'walk', moving: true },
+      ]),
+    );
     const pet = shown.querySelector('.map-pet');
     expect(pet?.getAttribute('data-state')).toBe('walk');
     expect(Number(pet?.getAttribute('data-z'))).toBeGreaterThan(-2.6);

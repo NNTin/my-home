@@ -20,33 +20,58 @@ type. The home file lists them:
       "at": { "x": { "value": 2.4, "source": "mock" }, "z": { "value": -2.6, "source": "mock" } },
       "yaw": { "value": 137, "source": "mock" },
       "state": "sit"
-    },
-    "stretch": { "x": { "value": 4.4, "source": "mock" }, "z": { "value": -3.55, "source": "mock" } }
+    }
   }
 ]
 ```
 
-- `model` is a `ModelId` of `@my-home/shared` (`packages/shared/src/model/actors.ts`), `rest` the place, the
-  yaw in degrees (zero facing `-z`) and the still state (`sit` or `lie`) it is drawn in, and `stretch` the point
-  it walks to and back from when asked. Every number carries its source like all numbers of the home file;
-  a chosen place is `mock`.
-- The schema refuses an unknown level, an id another thing of the home has, and an unknown model. A test walks
-  every stretch through the real home with its furniture, in a straight line (`apps/web/src/actors/home.test.ts`).
-- A second cat is a second entry and a second model.
+- `model` is a `ModelId` of `@my-home/shared` (`packages/shared/src/model/actors.ts`) and `rest` the place, the
+  yaw in degrees (zero facing `-z`) and the still state (`sit` or `lie`) it starts in. Every number carries its
+  source like all numbers of the home file; a chosen place is `mock`.
+- The schema refuses an unknown level, an id another thing of the home has, and an unknown model.
+- A second cat is a second entry and a second model: nothing else names a cat.
 
 ## What an actor does
 
 - **At rest it is still, and nothing is drawn for it.** The viewer draws on demand; a clip that looped for ever
   would keep it drawing.
-- **Asked, it takes a stroll:** it turns, walks to its stretch (0.7 m/s), stands idle for 3 s, walks back, stands
-  idle for 2 s and rests again. A click on the cat asks, and so does the button "Chili: go for a walk" of the
-  list of pets (`[data-testid=actor-roster]`), which a keyboard and a screen reader reach and which is shown
-  while it has the focus. A stroll that is under way is not asked for again.
-- **Where it is** comes from one pure function of the time since the stroll began (`actors/stroll.ts`), kept in
-  `actors/store.ts`. The 3D layer, the map and the list all read that store.
+- **It wanders.** After a pause of 20 to 80 s it picks a place it can reach, walks there, stands idle for 2 s and
+  sits or lies down. While it walks the view is moving: fast frames are drawn, and the beautiful frame waits.
+  **Pets wander by themselves** in the list of pets switches this off and on; the device remembers
+  (`my-home.pets` in the storage), and `?pets=rest` or `?pets=wander` decides for one visit.
+- **It can be sent.** A click on the cat picks it (a ring shows it, and the list says that it listens); the next
+  click says where: a spot on the floor, or a piece of furniture, whose top it jumps onto. Escape lets it go.
+  From the keyboard: **Chili: send somewhere** in the list picks it, and **Chili: go for a walk** sends it on
+  one trip at once.
 - It is drawn in Orbit and in Walk, under the level rules of the live markers, and on the walk map as a paw.
 - It does not block the walker, takes no part in the furniture editor, and is left out of exported pictures, the
   MCP App's viewer and Locate.
+
+## Where a cat can go
+
+`apps/web/src/models/walking/` builds the navigation from the walk world the viewer already has
+(`walk/world.ts`: the floors and stair steps, the walls with their doorways, the furniture as boxes), for a cat of
+0.12 m radius and 0.33 m height:
+
+| What              | How                                                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Floors and stairs | a grid of 0.1 m cells; a cell is a node where a cat fits: on a floor or a step, clear of every wall and box that reaches into its height. Two nodes are joined when they are neighbours and at most 0.25 m apart in height, so a stair is climbed step by step, and no corner is cut |
+| Doors             | a doorway is a gap in a wall, so it is open. The home model has no state for a door; a closed one is a polygon the builder is given (`closed`), which the tests use                                                                                                                  |
+| Furniture tops    | the top of a box that is 0.25 to 1.2 m above the floor, with room for a cat and nothing over it within its height, is a patch of nodes                                                                                                                                               |
+| Jump links        | a top is linked to the nearest lower node within 0.45 m, both ways (down from at most 1.5 m); a jump costs more than the same distance walked, so a cat does not cross a table to save a step                                                                                        |
+| Outdoors          | no node: Chili stays inside                                                                                                                                                                                                                                                          |
+
+- **Paths:** A\* on that graph (`path.ts`), with the straight line as its estimate. A path over open floor is
+  straightened into a few legs.
+- **The real home** has about 31,600 nodes on its three levels. Building it takes 130 to 250 ms of work on the
+  CI machine, so it is done in slices of 6 ms in idle time and never as one long task; a path takes 5 to 65 ms.
+  It is built again 0.3 s after the furniture or the home last changed, and a cat on its way plans again from
+  where it is, or stops if its way is gone.
+- **Two cats** keep 0.3 m apart: a path is planned round the other, a cat waits when the other is in its way,
+  and gives up after three tries.
+- **Where a cat is** is kept in the engine (`engine.ts`), which the layer steps with every frame; what the map
+  and the list show is in `actors/store.ts`. Nothing is saved: a visit starts with every cat at its resting
+  place, and each viewer has its own cats.
 
 ## The lazy layer
 
@@ -65,11 +90,11 @@ type. The home file lists them:
 - **States:** `data-app-models` is `loading`, `ready` or `failed`, and the view does not settle while it is
   `loading`. The scene's own slot (`scene/ActorSlots.tsx`) says `loading` and holds the view from the start,
   before the chunk has arrived: held by the chunk itself, a view could settle first and move again when the
-  cat appeared. A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` while an actor strolls and `still` otherwise
+  cat appeared. A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` while an actor is on its way and `still` otherwise
   ([published-states.md](published-states.md)).
 - **When the model fails** the actor is not drawn in 3D, the map still shows it, and the viewer says nothing.
 
-A state of an actor (`idle`, `walk`, `sit`, `lie`, later `run` and the jumps) is a pose and, for some, a clip: the
+A state of an actor (`idle`, `walk`, `jump-up`, `jump-down`, `sit`, `lie`, later `run`) is a pose and, for some, a clip: the
 model's row says which (`models/clips.ts`). A looped clip with a stride is played at the speed of the ground, so
 the paws do not slide. Two clips of one pose cross-fade in 0.2 s; two poses are swapped.
 
@@ -95,7 +120,7 @@ browser.
 3. Simplify to the recipe's triangles, unwrap all poses into one atlas, bake the colour from the source.
 4. Rig: the recipe places the joints of a quadruped on the standing pose; the weights come from the distance to
    each joint's bone, a leg taking its own side with a blend across the middle. Still poses get one joint.
-5. Clips: `walk` and `idle`, made from the recipe's numbers, written as ordinary glTF animations.
+5. Clips: `walk`, `idle` and `jump`, made from the recipe's numbers, written as ordinary glTF animations.
 6. Quantize, meshopt, check the limits (`tools/models/lib/limits.mjs`).
 
 A source that already has a skeleton and clips needs the rig step replaced by a renaming of its clips; that is
@@ -106,10 +131,17 @@ not built.
 - `tools/models/build.test.mjs`: each step by itself, and the whole pipeline on a made-up sheet of two boxes.
 - `tools/models/assets.test.mjs`: every committed model against its row and the limits: bytes, checksum,
   extensions, the atlas, joints, triangles and size of each pose, feet on the floor, over its pivot.
-- `apps/web/src/actors/`, `apps/web/src/models/`: the stroll as properties, the store, state to clip, instances
-  that share, the layer's states, the list and the click, the paw on the map.
+- `apps/web/src/models/walking/`: the navigation, the paths (also as properties: only along edges, never
+  longer than through a third place, never through a closed door), the engine (orders, stairs, jumps, wandering
+  with a seeded generator, two cats), the pick of a target, and the real home: Chili reaches every room of the
+  souterrain without a jump, the tops of its furniture with one, and the ground floor by the stairs.
+- `apps/web/src/actors/`, `apps/web/src/models/`: the store, the setting, state to clip, instances that share,
+  the layer's states, the list, the click, the paw on the map.
 - The `perf` check sends the actor for a walk on a phone and a desktop: no program is linked and no request is
   made by it, exactly ([deployment.md](deployment.md#checks-on-staging)).
+- **Every check holds the pets at rest:** the checks' browser (`browser.mjs`) sets `my-home.pets` to `rest` in
+  each context before a page loads. A cat that set off by itself would move the view under a check that waits
+  for it to settle.
 
 ## On a phone
 

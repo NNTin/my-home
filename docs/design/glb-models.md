@@ -280,9 +280,9 @@ nothing of how they were made.
 
 - **As built:** the lying pose is the sheet's figure on its back. The figure lying on its side was made from a
   view from above: its underside is invented, with legs that hang below the body.
-- **As built:** a cat strolls only when asked (a click on it, or the button of the list of pets), not on a
-  timer: the checks run on real time, and a cat that set off by itself would move the view under every check
-  that waits for it to settle. Wandering is the walking work's, with a way for a check to hold it.
+- **As built:** in phase 2 a cat walked only when asked, because the checks run on real time and a cat that
+  set off by itself moves the view under every check that waits for it to settle. Phase 3 lets it wander and
+  has every check's browser hold the pets at rest.
 
 ## 7. Budgets
 
@@ -420,6 +420,25 @@ with and without the cats were drawn in turn, 20 pairs, and the difference of ea
 | 5     | Pepper                                                                                                                                                                                                                                                                                                                                                                                        | a recipe and a seed entry once the owner has the file |
 
 Phase 2 also adds one line to `AGENTS.md`: a model's optimised GLB is in git, its source never.
+
+### Phase 3, as built
+
+[models.md](../models.md) § Where a cat can go has what exists. Where it settles a question this plan left open:
+
+- **Navigation from the walk world.** The viewer already builds floors, stair steps, walls with doorways and
+  furniture boxes for walk mode; the cats' grid, tops and jump links come from the same world, so a wall or a
+  piece that stops the walker stops a cat.
+- **A walkable top is any box top a cat can reach** (0.25 to 1.2 m up, room for a cat, nothing over it): no flag
+  in the catalogue. A sofa's box is as high as its back, so Chili lands on the height of the back, not on the
+  seat; the catalogue would have to say where a seat is.
+- **Doors are open.** The home model has no state for a door. The builder takes closed doors as polygons, which
+  the tests use; the state itself is not modelled.
+- **Wandering is on by default**, switched off in the list of pets, by `?pets=rest`, and by every check's browser.
+- **Each viewer has its own cats.** The live feed's `pet` category stays for the cat a camera sees; a wandering
+  cat that every viewer sees at the same place needs one viewer or the api to own it.
+- **Nothing is saved:** a visit starts with every cat at its resting place.
+- **The jumps are one clip**, `jump`, for up and down. `run` is not built: a cat walks.
+- **The build is sliced** into idle time: the real home has about 31,600 nodes and takes 130 to 250 ms to build.
 
 ## 12. For the owner to check
 

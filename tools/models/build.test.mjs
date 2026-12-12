@@ -42,6 +42,7 @@ const RIG = {
   ],
   walk: { seconds: 0.72, strideMetres: 0.5, swing: 0.42, lift: 0.75, bob: 0.004 },
   idle: { seconds: 4 },
+  jump: { seconds: 0.6 },
 };
 
 function box(min, max) {
@@ -231,7 +232,7 @@ test('a sheet of two parts becomes a model with poses, a skin and clips within t
   assert.deepEqual(Object.keys(row.poses), ['stand', 'sit']);
   assert.deepEqual(row.poses.stand.size, [0.15, 0.3, 0.45]);
   assert.deepEqual(row.poses.sit.size, [0.267, 0.4, 0.133]);
-  assert.deepEqual(Object.keys(row.clips).sort(), ['idle', 'walk']);
+  assert.deepEqual(Object.keys(row.clips).sort(), ['idle', 'jump', 'walk']);
   assert.equal(row.clips.walk.strideMetres, 0.5);
   assert.equal(row.bytes, glb.length);
   assert.deepEqual(limitIssues(row), []);
@@ -244,7 +245,7 @@ test('a sheet of two parts becomes a model with poses, a skin and clips within t
       .listAnimations()
       .map((clip) => clip.getName())
       .sort(),
-    ['idle', 'walk'],
+    ['idle', 'jump', 'walk'],
   );
   assert.equal(root.listTextures().length, 1);
   assert.equal(root.listMaterials().length, 1);

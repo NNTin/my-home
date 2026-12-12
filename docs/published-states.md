@@ -23,7 +23,7 @@ that is not known has no attribute.
 | `data-app-sheet`   | `collapsed`, `half`, `full`, `moving`                                         | the phone's sheet (`overlay/Sheet.tsx`)                                                                                                                                 |
 | `data-app-native`  | `absent`, `binding`, `bound`, `lost`                                          | the page's end of the Android app's channel (`native/port.ts`): `binding` once the app handed over a port, `bound` once it spoke, `lost` when a request went unanswered |
 | `data-app-models`  | `loading`, `ready`, `failed`                                                  | the scene's slot for actors (`scene/ActorSlots.tsx`), while the home has an actor                                                                                       |
-| `data-app-actors`  | `moving`, `still`                                                             | the model layer (`models/model-layer.tsx`): `moving` while an actor strolls                                                                                             |
+| `data-app-actors`  | `moving`, `still`                                                             | the model layer (`models/model-layer.tsx`): `moving` while an actor is on its way                                                                                       |
 | `data-app-chunks`  | the lazy chunks that ran, sorted, separated by spaces                         | each lazy entry, when its module runs                                                                                                                                   |
 
 What each one means:
@@ -43,9 +43,10 @@ What each one means:
   received (`data-to`). With no remote entity the attribute is absent.
 - **`models` ready:** every model the home's actors need is parsed, its atlas uploaded, its programs linked and
   a frame drawn with it. While it is `loading` the view is not settled; `failed` lets it settle without the actor.
-- **`actors` still:** no actor strolls, and the list `[data-testid=actor-roster]` shows each one where it is drawn
-  (`data-x`, `data-z`, `data-yaw`, `data-state`, `data-level`). An actor strolls only when asked, so a check
-  that does not ask never waits for one.
+- **`actors` still:** no actor walks, jumps or stands idle after a walk, and the list `[data-testid=actor-roster]`
+  shows each one where it is (`data-x`, `data-z`, `data-yaw`, `data-state`, `data-level`). A cat wanders by
+  itself unless `my-home.pets` is `rest`, which every check's browser sets: a check then waits for a cat only
+  when it sent one.
 - **`sheet` at a snap:** the Sakuga sheet springs its size to a new snap and holds an inline size while it does;
   the state is the snap once the spring let go and no finger drags it, and `moving` before.
 - **`map` closed:** a walk map that is not enlarged. With no map on the page the attribute is absent; the

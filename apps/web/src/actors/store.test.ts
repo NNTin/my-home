@@ -1,20 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Actor } from './actor';
 import { createActorStore } from './store';
-import { strollMs, type Actor } from './stroll';
 
 const chili: Actor = {
   id: 'chili',
   name: 'Chili',
   model: 'cat.chili',
   rest: { levelId: 'souterrain', x: 1, z: 2, yaw: 0, state: 'sit' },
-  stretch: { x: 1, z: 4 },
 };
-const still: Actor = { ...chili, id: 'pepper', name: 'Pepper', stretch: undefined };
+const pepper: Actor = { ...chili, id: 'pepper', name: 'Pepper' };
+const walking = {
+  id: 'chili',
+  levelId: 'souterrain',
+  x: 1.5,
+  z: 2,
+  yaw: 1,
+  state: 'walk',
+  moving: true,
+} as const;
 
 describe('the actor store', () => {
   it('shows every actor at its resting place', () => {
-    const store = createActorStore();
-    store.setActors([chili, still]);
+    const store = createActorStore(() => true);
+    store.setActors([chili, pepper]);
     expect(store.shown()).toMatchObject([
       {
         id: 'chili',
@@ -27,68 +35,76 @@ describe('the actor store', () => {
       },
       { id: 'pepper', state: 'sit', moving: false },
     ]);
-    expect(store.tick(0)).toBe(false);
+    expect(store.actors()).toEqual([chili, pepper]);
   });
 
-  it('starts a stroll at the first tick after it was asked, and ends it at rest', () => {
-    const store = createActorStore();
+  it('shows the poses it is given, tells its listeners, and keeps the list while nothing changed', () => {
+    const store = createActorStore(() => true);
     const told = vi.fn();
-    store.setActors([chili]);
+    store.setActors([chili, pepper]);
     store.subscribe(told);
-    expect(store.ask('chili')).toBe(true);
+    store.show([walking]);
     expect(told).toHaveBeenCalledTimes(1);
-    expect(store.waiting).toBe(true);
-    expect(store.tick(10_000)).toBe(true);
-    expect(store.waiting).toBe(false);
-    expect(store.shown()[0]).toMatchObject({ state: 'walk', moving: true });
-    expect(store.tick(10_000 + strollMs(chili) / 2)).toBe(true);
-    expect(store.tick(10_000 + strollMs(chili))).toBe(false);
-    expect(store.shown()[0]).toMatchObject({ x: 1, z: 2, state: 'sit', moving: false });
-    expect(store.tick(10_000 + strollMs(chili) + 5000)).toBe(false);
-  });
-
-  it('refuses a second ask while one is wanted or walked, an unknown actor and one without a stretch', () => {
-    const store = createActorStore();
-    store.setActors([chili, still]);
-    expect(store.ask('nobody')).toBe(false);
-    expect(store.ask('pepper')).toBe(false);
-    expect(store.ask('chili')).toBe(true);
-    expect(store.ask('chili')).toBe(false);
-    store.tick(0);
-    expect(store.ask('chili')).toBe(false);
-    store.tick(strollMs(chili));
-    expect(store.ask('chili')).toBe(true);
-  });
-
-  it('keeps the same list while nothing changed, and tells nobody', () => {
-    const store = createActorStore();
-    const told = vi.fn();
-    store.setActors([chili]);
+    expect(store.shown()[0]).toMatchObject({ name: 'Chili', x: 1.5, state: 'walk', moving: true });
     const before = store.shown();
-    store.subscribe(told);
-    store.tick(1);
-    store.tick(2);
+    store.show([walking, { ...walking, id: 'nobody' }]);
     expect(store.shown()).toBe(before);
-    expect(told).not.toHaveBeenCalled();
+    expect(store.shown()[1]).toBe(before[1]);
+    expect(told).toHaveBeenCalledTimes(1);
   });
 
-  it('forgets a stroll when the home changes', () => {
-    const store = createActorStore();
+  it('keeps the commands until they are taken, for actors of the home only', () => {
+    const store = createActorStore(() => true);
     store.setActors([chili]);
-    store.ask('chili');
-    store.tick(0);
-    store.setActors([]);
-    expect(store.shown()).toEqual([]);
-    expect(store.tick(100)).toBe(false);
+    expect(store.ask('nobody', { kind: 'trip' })).toBe(false);
+    expect(store.ask('chili', { kind: 'trip' })).toBe(true);
+    expect(store.ask('chili', { kind: 'goto', node: 4 })).toBe(true);
+    expect(store.waiting).toBe(true);
+    expect(store.takeCommands()).toEqual([
+      { id: 'chili', command: { kind: 'trip' } },
+      { id: 'chili', command: { kind: 'goto', node: 4 } },
+    ]);
+    expect(store.waiting).toBe(false);
+    expect(store.takeCommands()).toEqual([]);
+  });
+
+  it('selects one actor of the home at a time, and none when the home changes', () => {
+    const store = createActorStore(() => true);
+    const told = vi.fn();
+    store.setActors([chili, pepper]);
+    store.subscribe(told);
+    store.select('chili');
+    store.select('chili');
+    expect(store.selected()).toBe('chili');
+    expect(told).toHaveBeenCalledTimes(1);
+    store.select('nobody');
+    expect(store.selected()).toBeUndefined();
+    store.select('pepper');
+    store.ask('pepper', { kind: 'trip' });
     store.setActors([chili]);
-    expect(store.tick(200)).toBe(false);
+    expect(store.selected()).toBeUndefined();
+    expect(store.waiting).toBe(false);
+  });
+
+  it('wanders as the device wants at first, and remembers a change', () => {
+    localStorage.removeItem('my-home.pets');
+    const store = createActorStore(() => false);
+    const told = vi.fn();
+    store.subscribe(told);
+    expect(store.wander()).toBe(false);
+    store.setWander(false);
+    expect(told).not.toHaveBeenCalled();
+    store.setWander(true);
+    expect(store.wander()).toBe(true);
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('my-home.pets')).toBe('wander');
+    localStorage.removeItem('my-home.pets');
   });
 
   it('stops telling a listener that left', () => {
-    const store = createActorStore();
+    const store = createActorStore(() => true);
     const told = vi.fn();
-    const leave = store.subscribe(told);
-    leave();
+    store.subscribe(told)();
     store.setActors([chili]);
     expect(told).not.toHaveBeenCalled();
   });

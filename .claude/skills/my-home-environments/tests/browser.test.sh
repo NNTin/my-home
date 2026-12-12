@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 const dir = process.env.SCRIPTS_DIR;
 const lib = pathToFileURL(path.join(dir, 'browser.mjs')).href;
-const { browserErrors, watched, siteScript, probeOrigin, reachedInBrowser, neverAnswered, BROWSER_CHECK, OUTSIDE, PROBES } =
+const { browserErrors, watched, petsAtRest, siteScript, probeOrigin, reachedInBrowser, neverAnswered, BROWSER_CHECK, OUTSIDE, PROBES } =
   await import(lib);
 let passed = 0;
 const check = async (name, run) => {
@@ -213,11 +213,13 @@ await check('a repeated error is shown once with its count, and the site token i
   assert.match(lines[1], /bad \[redacted\] .*\(3 times\)$/);
 });
 
-await check('every page of every context is watched, and closing the browser reports', async () => {
-  const context = Object.assign(new EventEmitter(), { pages: () => [] });
+await check('every page of every context is watched and holds the pets at rest, and closing the browser reports', async () => {
+  const scripts = [];
+  const addInitScript = async ({ content }) => void scripts.push(content);
+  const context = Object.assign(new EventEmitter(), { pages: () => [], addInitScript });
   const browser = {
     newContext: async () => context,
-    newPage: async () => fakePage(),
+    newPage: async () => Object.assign(fakePage(), { addInitScript }),
     close: async () => undefined,
   };
   const watch = browserErrors();
@@ -229,13 +231,24 @@ await check('every page of every context is watched, and closing the browser rep
   (await browser.newPage()).emit('pageerror', new Error('own'));
   assert.equal(watch.errors.length, 2);
   watch.errors.length = 0;
+  assert.equal(scripts.length, 2);
+  for (const script of scripts) assert.match(script, /^if \(self\.origin !== 'null'\) \(function petsAtRest/);
+  const stored = new Map();
+  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
+  petsAtRest();
+  assert.equal(stored.get('my-home.pets'), 'rest');
+  stored.set('my-home.pets', 'wander');
+  petsAtRest();
+  assert.equal(stored.get('my-home.pets'), 'wander');
+  delete globalThis.localStorage;
+  petsAtRest();
 });
 
 await check('a check that passed fails when the browser logged an error', () => {
   const program = `
     import { EventEmitter } from 'node:events';
     import { watched } from ${JSON.stringify(lib)};
-    const page = Object.assign(new EventEmitter(), { url: () => 'https://site.test/' });
+    const page = Object.assign(new EventEmitter(), { url: () => 'https://site.test/', addInitScript: async () => {} });
     const browser = watched({ newContext: async () => {}, newPage: async () => page, close: async () => {} });
     await browser.newPage();
     page.emit('pageerror', new Error('boom'));

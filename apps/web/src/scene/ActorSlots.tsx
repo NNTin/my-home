@@ -11,7 +11,7 @@ import {
   type ComponentProps,
 } from 'react';
 import { actorStore } from '../actors/store';
-import { actorOf, type Actor } from '../actors/stroll';
+import { actorOf, type Actor } from '../actors/actor';
 import { publisher } from '../published/states';
 import { onCanvas } from './canvasEvent';
 import { useFrameControl } from './frameControl';
@@ -41,6 +41,7 @@ interface SlotProps {
   actors?: readonly HomeActor[] | undefined;
   scene: { levels: Models['levels'] };
   visibility?: Models['visibility'];
+  world?: Models['world'];
 }
 
 export function ActorsInScene(props: SlotProps) {
@@ -60,6 +61,7 @@ export function ActorsHeld({
   actors: listed,
   scene,
   visibility,
+  world,
   frame,
 }: SlotProps & { frame: Models['frame'] }) {
   const actors = useMemo(() => listed?.map(actorOf) ?? NO_ACTORS, [listed]);
@@ -96,6 +98,7 @@ export function ActorsHeld({
         levels={scene.levels}
         visibility={visibility}
         frame={frame}
+        world={world}
         onCanvas={onCanvas}
         onSettled={settled}
       />

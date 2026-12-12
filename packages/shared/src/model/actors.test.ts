@@ -22,7 +22,6 @@ const chili = (levelId: string): HomeActor => ({
   name: 'Chili',
   model: 'cat.chili',
   rest: { levelId, at: at(1, 2), yaw: { value: 90, source: 'mock' }, state: 'sit' },
-  stretch: at(2, 3),
 });
 
 describe('the actors of a home', () => {
@@ -50,7 +49,7 @@ describe('the actors of a home', () => {
     expect(unknownModel).toBe(false);
     expect(HomeActor.safeParse(walking).success).toBe(false);
     expect(HomeActor.safeParse({ ...chili('a'), speed: 2 }).success).toBe(false);
-    expect(HomeActor.safeParse({ ...chili('a'), stretch: undefined }).success).toBe(true);
+    expect(HomeActor.safeParse({ ...chili('a'), stretch: at(2, 3) }).success).toBe(false);
   });
 
   it('rest in a state every model can be asked for', () => {

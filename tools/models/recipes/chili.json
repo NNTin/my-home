@@ -13,6 +13,8 @@
   "states": {
     "idle": { "pose": "stand", "clip": "idle" },
     "walk": { "pose": "stand", "clip": "walk" },
+    "jump-up": { "pose": "stand", "clip": "jump" },
+    "jump-down": { "pose": "stand", "clip": "jump" },
     "sit": { "pose": "sit" },
     "lie": { "pose": "lie" }
   },
@@ -55,7 +57,8 @@
           [0.7, 0]
         ],
         "walk": { "seconds": 0.72, "strideMetres": 0.5, "swing": 0.42, "lift": 0.75, "bob": 0.004 },
-        "idle": { "seconds": 4 }
+        "idle": { "seconds": 4 },
+        "jump": { "seconds": 0.6 }
       }
     },
     {

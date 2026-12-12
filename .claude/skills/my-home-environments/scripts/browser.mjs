@@ -198,13 +198,26 @@ export function browserErrors(now = () => Date.now(), probe = probeOrigin) {
   };
 }
 
+export function petsAtRest() {
+  try {
+    if (localStorage.getItem('my-home.pets') === null) localStorage.setItem('my-home.pets', 'rest');
+  } catch {
+    return;
+  }
+}
+
 export function watched(browser, watch = browserErrors()) {
   const newContext = browser.newContext.bind(browser);
   const newPage = browser.newPage.bind(browser);
   const close = browser.close.bind(browser);
-  browser.newContext = async (...args) => watch.watchContext(await newContext(...args));
+  browser.newContext = async (...args) => {
+    const context = watch.watchContext(await newContext(...args));
+    await addSiteScript(context, petsAtRest);
+    return context;
+  };
   browser.newPage = async (...args) => {
     const page = await newPage(...args);
+    await page.addInitScript({ content: siteScript(petsAtRest) });
     watch.watchPage(page);
     return page;
   };

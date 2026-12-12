@@ -1,0 +1,124 @@
+import type { ModelId } from '@my-home/shared';
+import { useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CircleGeometry, CylinderGeometry, MeshBasicMaterial, RingGeometry } from 'three';
+import type { Actor } from '../actors/actor';
+import { modelsWarmed } from '../actors/report';
+import { inScope } from '../scope/scope';
+import { createInstance, type LoadedModel, type ModelInstance } from './instance';
+import { loadModel } from './load';
+
+export type ModelsOutcome = 'ready' | 'failed';
+
+export interface Drawn {
+  actor: Actor;
+  instance: ModelInstance;
+  model: LoadedModel;
+}
+
+const SHADOW_OPACITY = 0.22;
+const RING_OPACITY = 0.9;
+
+type Loaded = ReadonlyMap<ModelId, LoadedModel>;
+const NONE: Loaded = new Map();
+
+function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void): Loaded {
+  const [loaded, setLoaded] = useState<Loaded>(NONE);
+  useEffect(
+    () =>
+      inScope(async (scope) => {
+        if (!wanted) return;
+        const ids = wanted.split(' ') as ModelId[];
+        const results = await Promise.allSettled(ids.map((id) => loadModel(id)));
+        if (scope.ended) return;
+        const next = new Map<ModelId, LoadedModel>();
+        ids.forEach((id, i) => {
+          const result = results[i];
+          if (result?.status === 'fulfilled') next.set(id, result.value);
+        });
+        setLoaded(next);
+        if (next.size < ids.length) onSettled('failed');
+      }),
+    [wanted, onSettled],
+  );
+  return loaded;
+}
+
+export function useActorShapes() {
+  const shapes = useMemo(
+    () => ({
+      shadow: new CircleGeometry(1, 24),
+      ring: new RingGeometry(1.5, 1.9, 32),
+      pick: new CylinderGeometry(1, 1, 1, 12),
+      shadowMaterial: new MeshBasicMaterial({
+        color: '#000000',
+        transparent: true,
+        opacity: SHADOW_OPACITY,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+      ringMaterial: new MeshBasicMaterial({
+        color: '#ffffff',
+        transparent: true,
+        opacity: RING_OPACITY,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+      pickMaterial: new MeshBasicMaterial({ visible: false }),
+    }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      for (const made of Object.values(shapes)) made.dispose();
+    },
+    [shapes],
+  );
+  return shapes;
+}
+
+export function useDrawn(
+  actors: readonly Actor[],
+  materialsChanged: (() => void) | undefined,
+  onSettled: (outcome: ModelsOutcome) => void,
+) {
+  const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const wanted = useMemo(
+    () => [...new Set(actors.map(({ model }) => model))].sort().join(' '),
+    [actors],
+  );
+  const loaded = useModels(wanted, onSettled);
+  const drawn: readonly Drawn[] = useMemo(
+    () =>
+      actors.flatMap((actor) => {
+        const model = loaded.get(actor.model);
+        return model ? [{ actor, model, instance: createInstance(model) }] : [];
+      }),
+    [actors, loaded],
+  );
+  const warming = useRef<{ since: number; frame: number | undefined } | undefined>(undefined);
+
+  useEffect(() => {
+    if (!drawn.length) return;
+    for (const model of new Set(drawn.map((item) => item.model))) {
+      if (model.texture) gl.initTexture(model.texture);
+    }
+    materialsChanged?.();
+    warming.current = { since: performance.now(), frame: gl.info?.render?.frame };
+    invalidate();
+    return () => {
+      for (const { instance } of drawn) instance.dispose();
+    };
+  }, [drawn, gl, materialsChanged, invalidate]);
+
+  const warmed = (now: number) => {
+    const warm = warming.current;
+    if (!warm) return;
+    if (warm.frame !== undefined && gl.info?.render?.frame === warm.frame) return invalidate();
+    warming.current = undefined;
+    modelsWarmed([...new Set(drawn.map(({ actor }) => actor.model))], now - warm.since);
+    onSettled('ready');
+  };
+  return { drawn, warmed };
+}
