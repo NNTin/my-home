@@ -1,7 +1,7 @@
 import {
   HomeId,
   type GeneratedImage,
-  type HistoryEntry,
+  HistoryEntry,
   type Note,
   type Photo,
   type PhotoRequest,
@@ -138,7 +138,7 @@ export function placement(id: string, overrides: Partial<Placement> = {}): Place
 export const ENTRY = '00000000-0000-4000-8000-000000000001';
 
 export function historyEntry(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
-  return {
+  return HistoryEntry.parse({
     id: ENTRY,
     homeId: HOME,
     useId: 'souterrain-bed-1',
@@ -155,7 +155,7 @@ export function historyEntry(overrides: Partial<HistoryEntry> = {}): HistoryEntr
     undoneById: null,
     canUndo: true,
     ...overrides,
-  };
+  });
 }
 
 export function photoRequest(id: string): PhotoRequest {
