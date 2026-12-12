@@ -5,10 +5,10 @@ import {
   ListGrantsResponse,
   OAUTH_PATHS,
   PendingRequest,
-  type ConsentBody,
-  type CreateKeyBody,
+  ConsentBody,
+  CreateKeyBody,
 } from '@my-home/shared/access';
-import { request } from './index';
+import { request, sent } from './index';
 
 const grantUrl = (id: string) => `/api/access/grants/${encodeURIComponent(id)}`;
 
@@ -16,7 +16,7 @@ export const accessApi = {
   list: (signal?: AbortSignal) =>
     request('GET', '/api/access/grants', ListGrantsResponse, { signal }),
   createKey: (body: CreateKeyBody) =>
-    request('POST', '/api/access/keys', CreateKeyResponse, { body }),
+    request('POST', '/api/access/keys', CreateKeyResponse, { body: sent(CreateKeyBody, body) }),
   revoke: (id: string) => request('POST', `${grantUrl(id)}/revoke`, Grant),
   remove: (id: string) => request('DELETE', grantUrl(id), undefined),
 };
@@ -27,6 +27,7 @@ export const consentApi = {
     request('GET', `${OAUTH_PATHS.requests}/${encodeURIComponent(id)}`, PendingRequest, {
       signal,
     }),
-  answer: (body: ConsentBody) => request('POST', OAUTH_PATHS.consent, ConsentResponse, { body }),
+  answer: (body: ConsentBody) =>
+    request('POST', OAUTH_PATHS.consent, ConsentResponse, { body: sent(ConsentBody, body) }),
 };
 export type ConsentApi = typeof consentApi;

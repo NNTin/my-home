@@ -11,12 +11,11 @@ import {
   screenToMap,
   type MapView,
   type MinimapLevel,
-  type MinimapOrientation,
 } from './minimap';
 import { SkButton } from '../hud/SkButton';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkSegmented } from '../hud/SkSegmented';
-import { storedIfPossible } from '../storage/storedIfPossible';
+import { readMinimapSettings, writeMinimapSettings, type MinimapSettings } from './minimapSettings';
 import { publisher } from '../published/states';
 
 const ORIENTATIONS = [
@@ -46,29 +45,7 @@ interface Props {
   onExpand?(): void;
 }
 
-export const MINIMAP_KEY = 'my-home.walk.minimap';
 const SMALL_SPAN = 12;
-
-interface Settings {
-  orientation: MinimapOrientation;
-  photos: boolean;
-}
-
-function storedSettings(): Settings {
-  try {
-    const value = JSON.parse(localStorage.getItem(MINIMAP_KEY) ?? '{}') as Partial<Settings>;
-    return {
-      orientation: value.orientation === 'north' ? 'north' : 'heading',
-      photos: !!value.photos,
-    };
-  } catch {
-    return { orientation: 'heading', photos: false };
-  }
-}
-
-function storeSettings(settings: Settings) {
-  storedIfPossible(() => localStorage.setItem(MINIMAP_KEY, JSON.stringify(settings)));
-}
 
 const path = (polygons: Vec2[][]) =>
   polygons
@@ -88,10 +65,10 @@ export function Minimap({
   onPlace,
   onExpand,
 }: Props) {
-  const [settings, setSettings] = useState(storedSettings);
-  const change = (next: Partial<Settings>) => {
+  const [settings, setSettings] = useState(readMinimapSettings);
+  const change = (next: Partial<MinimapSettings>) => {
     const value = { ...settings, ...next };
-    storeSettings(value);
+    writeMinimapSettings(value);
     setSettings(value);
   };
   const [enlarged, setLarge] = useState(false);

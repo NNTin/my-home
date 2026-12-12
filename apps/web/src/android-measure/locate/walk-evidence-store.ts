@@ -1,6 +1,8 @@
 import type { HomeModel, SeedPlacement } from '@my-home/shared';
 import type { EvidencePass } from './walk-evidence';
 import type { PassReading } from './walk-evidence-pass';
+import { KEPT_WALKS_VERSION, StoredKeptWalks } from '@my-home/shared/locate';
+import { readStored, removeStored, storedValue, writeStored } from '../../storage/stored';
 import type { GateResult } from './walk-evidence-gate';
 
 export interface EvidenceSummary {
@@ -26,20 +28,21 @@ export interface Kept {
 export const keptKey = (homeId: string, levelId: string) =>
   `my-home.layout-evidence.v1:${homeId}:${levelId}`;
 
+export { KEPT_WALKS_VERSION as KEPT_VERSION };
+
 export function keptWalks(homeId: string, levelId: string, revision: string): Kept {
-  try {
-    const kept = JSON.parse(
-      localStorage.getItem(keptKey(homeId, levelId)) ?? 'null',
-    ) as Kept | null;
-    if (kept?.revision === revision && Array.isArray(kept.walks)) return kept;
-  } catch {
-    localStorage.removeItem(keptKey(homeId, levelId));
-  }
-  return { revision, walks: [] };
+  const key = keptKey(homeId, levelId);
+  const stored = readStored(key, StoredKeptWalks);
+  if (stored.kind === 'unreadable') removeStored(key);
+  const kept = storedValue(stored)?.value;
+  return kept?.revision === revision ? kept : { revision, walks: [] };
 }
 
+export const keepWalks = (homeId: string, levelId: string, value: Kept) =>
+  writeStored(keptKey(homeId, levelId), StoredKeptWalks, { v: KEPT_WALKS_VERSION, value });
+
 export const forgetWalks = (homeId: string, levelId: string) =>
-  localStorage.removeItem(keptKey(homeId, levelId));
+  removeStored(keptKey(homeId, levelId));
 
 type Listener = () => void;
 let offered: WalkEvidence | null = null;

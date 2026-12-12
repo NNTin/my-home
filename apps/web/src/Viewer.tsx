@@ -115,13 +115,14 @@ import { useOpeningOverrides } from './placements/useOpeningOverrides';
 import { useStagedPlacements, useVisibleAgain } from './placements/usePlacements';
 import { aspectOf, fovHOf, frustumCorners } from './photos/frustum';
 import { usePhotoFocus } from './photos/photoFocus';
+import { useViewpoint } from './photos/viewpoint';
 import type { OverlaySettings, PhotosTab } from './photos-panel/PhotosPanel';
 import { openRequests } from './photos/requests';
 import { useGeneratedImages } from './photos/useGeneratedImages';
 import { usePhotos } from './photos/usePhotos';
 import type { FurnitureHandlers } from './scene/FurnitureLayer';
 import { furnitureViews } from './scene/furnitureViews';
-import type { PhotoMarkerView, RequestGhostView, Viewpoint } from './scene/PhotoMarkers';
+import type { PhotoMarkerView, RequestGhostView } from './scene/PhotoMarkers';
 import { Scene } from './scene/Scene';
 import type { NamedView } from './views/named';
 import { shownName, useNamedViews } from './named-views/namedViews';
@@ -388,18 +389,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const viewedPhoto = !walking && photoFocus.viewing ? photo : undefined;
   const viewed =
     viewedPhoto && (photoFocus.draft ? { ...viewedPhoto, pose: photoFocus.draft } : viewedPhoto);
-  const viewKey =
-    viewed &&
-    JSON.stringify({
-      pose: viewed.pose,
-      roll: viewed.poseRoll,
-      fovH: fovHOf(viewed),
-      aspect: aspectOf(viewed),
-    });
-  const viewpoint = useMemo(
-    () => (viewKey === undefined ? undefined : (JSON.parse(viewKey) as Viewpoint)),
-    [viewKey],
-  );
+  const viewpoint = useViewpoint(viewed);
 
   const presented = walkView || viewedPhoto ? undefined : view;
   const visibility = useMemo(() => {

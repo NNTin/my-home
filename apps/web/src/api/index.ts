@@ -1,7 +1,6 @@
 import {
   ApiError,
   CatalogUsageResponse,
-  FailureBody,
   HomeModel,
   ListHomesResponse,
   ListHistoryResponse,
@@ -12,9 +11,7 @@ import {
   Note,
   OpeningOverride,
   UndoResponse,
-  UseConflict,
   WhoAmIResponse,
-  meaningOfStatus,
   EmptyTrashResponse,
   GeneratedImage,
   HomeSettings,
@@ -28,128 +25,22 @@ import {
   Placement,
   TrashResponse,
   UndoPhotoPoseResponse,
-  type CreateNoteBody,
+  CreateNoteBody,
+  UpdateGeneratedImageBody,
+  UpdateNoteBody,
   type GeneratedImageStatus,
   type CreatePhotoMeta,
-  type PutOpeningOverrideBody,
-  type RefusedReason,
+  PutOpeningOverrideBody,
   type Subject,
-  type CreatePlacementBody,
-  type PutHomeSettingsBody,
-  type UpdatePhotoBody,
-  type UpdatePlacementBody,
+  CreatePlacementBody,
+  PutHomeSettingsBody,
+  UpdatePhotoBody,
+  UpdatePlacementBody,
 } from '@my-home/shared';
 import { ACCESS_STATUS_PATH, AccessStatus } from '@my-home/shared/access-status';
-import { session, sessionAnswered } from './session';
+import { ApiRequestError, request, sent } from './request';
 
-interface Schema<T> {
-  parse(value: unknown): T;
-}
-
-export type Failure =
-  | { kind: 'offline'; message: string }
-  | { kind: 'signed-out'; message: string }
-  | { kind: 'conflict'; message: string; conflicts: string[]; currentVersion?: number }
-  | { kind: 'gone'; message: string }
-  | { kind: 'refused'; message: string; reason: RefusedReason; issues: string[] };
-
-function failureOfResponse(message: string, status: number, body: unknown): Failure {
-  const typed = FailureBody.safeParse(body);
-  const meaning = typed.success ? typed.data : meaningOfStatus(status);
-  if (meaning.kind === 'conflict') {
-    const conflict = typed.success ? typed : UseConflict.safeParse(body);
-    return conflict.success && 'conflicts' in conflict.data
-      ? {
-          kind: 'conflict',
-          message,
-          conflicts: conflict.data.conflicts,
-          ...(conflict.data.currentVersion !== undefined && {
-            currentVersion: conflict.data.currentVersion,
-          }),
-        }
-      : { kind: 'conflict', message, conflicts: [] };
-  }
-  if (meaning.kind === 'refused') {
-    const described = typed.success ? typed : ApiError.safeParse(body);
-    const issues = described.success
-      ? (described.data.issues?.map((i) => i.message) ?? [described.data.message])
-      : [];
-    return { kind: 'refused', message, reason: meaning.reason, issues };
-  }
-  return { kind: meaning.kind, message };
-}
-
-export class ApiRequestError extends Error {
-  readonly failure: Failure;
-
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly body: unknown,
-    failure?: Failure,
-  ) {
-    super(message);
-    this.name = 'ApiRequestError';
-    this.failure = failure ?? failureOfResponse(message, status, body);
-  }
-}
-
-export const SIGNED_OUT_MESSAGE = 'the sign-in has expired: sign in again';
-
-const signedOutError = (method: string, url: string) => {
-  const message = `${method} ${url} failed: ${SIGNED_OUT_MESSAGE}`;
-  return new ApiRequestError(message, 0, undefined, { kind: 'signed-out', message });
-};
-
-export const failureOf = (err: unknown): Failure =>
-  err instanceof ApiRequestError
-    ? err.failure
-    : { kind: 'offline', message: err instanceof Error ? err.message : String(err) };
-
-async function jsonIfItIsOne(res: Response): Promise<unknown> {
-  try {
-    return await res.json();
-  } catch {
-    return undefined;
-  }
-}
-
-export async function request<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  url: string,
-  schema: Schema<T> | undefined,
-  {
-    body,
-    signal,
-    headers = {},
-  }: { body?: unknown; signal?: AbortSignal | undefined; headers?: Record<string, string> } = {},
-): Promise<T> {
-  if (session.signedOut) throw signedOutError(method, url);
-  const init: RequestInit = { redirect: 'manual', ...(signal && { signal }) };
-  if (method !== 'GET') init.method = method;
-  if (Object.keys(headers).length) init.headers = headers;
-  if (body !== undefined) {
-    init.headers = { ...headers, 'content-type': 'application/json' };
-    init.body = JSON.stringify(body);
-  }
-  const res = await fetch(url, init);
-  if (res.type === 'opaqueredirect') {
-    sessionAnswered(false);
-    throw signedOutError(method, url);
-  }
-  sessionAnswered(true);
-  if (!res.ok) {
-    const json = await jsonIfItIsOne(res);
-    const error = ApiError.safeParse(json);
-    throw new ApiRequestError(
-      `${method} ${url} failed: ${error.success ? error.data.message : res.status}`,
-      res.status,
-      json,
-    );
-  }
-  if (!schema) return undefined as T;
-  return schema.parse(await res.json());
-}
+export * from './request';
 
 const homeUrl = (id: string) => `/api/homes/${encodeURIComponent(id)}`;
 
@@ -173,7 +64,9 @@ export const homeSettingsApi = {
   get: (homeId: string, signal?: AbortSignal) =>
     request('GET', `${homeUrl(homeId)}/settings`, HomeSettings, { signal }),
   put: (homeId: string, body: PutHomeSettingsBody) =>
-    request('PUT', `${homeUrl(homeId)}/settings`, HomeSettings, { body }),
+    request('PUT', `${homeUrl(homeId)}/settings`, HomeSettings, {
+      body: sent(PutHomeSettingsBody, body),
+    }),
 };
 export type HomeSettingsApi = typeof homeSettingsApi;
 
@@ -186,9 +79,13 @@ export const placementsApi = {
       signal,
     }),
   create: (homeId: string, body: CreatePlacementBody) =>
-    request('POST', `${homeUrl(homeId)}/placements`, Placement, { body }),
+    request('POST', `${homeUrl(homeId)}/placements`, Placement, {
+      body: sent(CreatePlacementBody, body),
+    }),
   update: (homeId: string, id: string, body: UpdatePlacementBody) =>
-    request('PATCH', placementUrl(homeId, id), Placement, { body }),
+    request('PATCH', placementUrl(homeId, id), Placement, {
+      body: sent(UpdatePlacementBody, body),
+    }),
   remove: (homeId: string, id: string, version: number) =>
     request('DELETE', `${placementUrl(homeId, id)}?version=${version}`, Placement),
   restore: (homeId: string, id: string) =>
@@ -206,7 +103,7 @@ export const openingOverridesApi = {
       'PUT',
       `${homeUrl(homeId)}/opening-overrides/${encodeURIComponent(useId)}`,
       OpeningOverride,
-      { body },
+      { body: sent(PutOpeningOverrideBody, body) },
     ),
 };
 export type OpeningOverridesApi = typeof openingOverridesApi;
@@ -246,9 +143,12 @@ export const notesApi = {
       ListNotesResponse,
       { signal },
     ),
-  create: (body: CreateNoteBody) => request('POST', '/api/notes', Note, { body }),
+  create: (body: CreateNoteBody) =>
+    request('POST', '/api/notes', Note, { body: sent(CreateNoteBody, body) }),
   update: (id: string, body: string) =>
-    request('PATCH', `/api/notes/${encodeURIComponent(id)}`, Note, { body: { body } }),
+    request('PATCH', `/api/notes/${encodeURIComponent(id)}`, Note, {
+      body: sent(UpdateNoteBody, { body }),
+    }),
   remove: (id: string) => request('DELETE', `/api/notes/${encodeURIComponent(id)}`, undefined),
 };
 export type NotesApi = typeof notesApi;
@@ -322,7 +222,8 @@ export const photosApi = {
         return { items, total: items.length };
     }
   },
-  update: (id: string, body: UpdatePhotoBody) => request('PATCH', photoUrl(id), Photo, { body }),
+  update: (id: string, body: UpdatePhotoBody) =>
+    request('PATCH', photoUrl(id), Photo, { body: sent(UpdatePhotoBody, body) }),
   poseHistory: (id: string, signal?: AbortSignal) =>
     request('GET', `${photoUrl(id)}/pose-history`, PhotoPoseHistoryResponse, { signal }),
   undoPose: (id: string, changeId: string) =>
@@ -367,7 +268,9 @@ export const generatedImagesApi = {
     }
   },
   setStatus: (id: string, version: number, status: GeneratedImageStatus) =>
-    request('PATCH', generatedUrl(id), GeneratedImage, { body: { version, status } }),
+    request('PATCH', generatedUrl(id), GeneratedImage, {
+      body: sent(UpdateGeneratedImageBody, { version, status }),
+    }),
   remove: (id: string) => request('DELETE', generatedUrl(id), GeneratedImage),
   restore: (id: string) => request('POST', `${generatedUrl(id)}/restore`, GeneratedImage),
   purge: (id: string) => request('POST', `${generatedUrl(id)}/purge`, undefined),

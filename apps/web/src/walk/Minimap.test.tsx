@@ -8,7 +8,8 @@ import { createContext } from '../editor/operations';
 import { furniture } from '../catalog/furniture';
 import { mockHome } from '../test/fixtures';
 import type { Figure } from './figure';
-import { Minimap, MINIMAP_KEY, type MapSpot } from './Minimap';
+import { Minimap, type MapSpot } from './Minimap';
+import { MINIMAP_KEY } from './minimapSettings';
 import { groundLevelId, minimapLevels } from './minimap';
 import { buildWalkWorld, placeAt, walk, type Footing } from './world';
 
@@ -79,7 +80,10 @@ describe('Minimap', () => {
     fireEvent.click(screen.getByRole('radio', { name: /North/ }));
     expect(svg().dataset).toMatchObject({ orientation: 'north', rotation: '-30.0' });
     expect(svg().querySelector('.map-north path')!.getAttribute('transform')).toBe('rotate(0.0)');
-    expect(JSON.parse(localStorage.getItem(MINIMAP_KEY)!)).toMatchObject({ orientation: 'north' });
+    expect(JSON.parse(localStorage.getItem(MINIMAP_KEY)!)).toMatchObject({
+      v: 1,
+      value: { orientation: 'north' },
+    });
     unmount();
     setup({ figure: { ...start, yaw: 1 } });
     expect(svg().dataset.orientation).toBe('north');

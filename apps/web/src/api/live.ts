@@ -2,10 +2,10 @@ import {
   LIVE_LEASE_HEADER,
   LiveLease,
   LivePublished,
-  type LiveLeaseRequest,
-  type LivePublish,
+  LiveLeaseRequest,
+  LivePublish,
 } from '@my-home/shared/live';
-import { request } from '.';
+import { request, sent } from '.';
 
 const live = (homeId: string) => `/api/homes/${encodeURIComponent(homeId)}/live`;
 
@@ -22,9 +22,12 @@ export const liveStreamUrl = (homeId: string) => `${live(homeId)}/stream`;
 
 export const liveApi = {
   lease: (homeId: string, body: LiveLeaseRequest) =>
-    request('POST', `${live(homeId)}/leases`, LiveLease, { body }),
+    request('POST', `${live(homeId)}/leases`, LiveLease, { body: sent(LiveLeaseRequest, body) }),
   publish: (homeId: string, lease: HeldLease, body: LivePublish) =>
-    request('PUT', leaseUrl(homeId, lease), LivePublished, { body, headers: holding(lease) }),
+    request('PUT', leaseUrl(homeId, lease), LivePublished, {
+      body: sent(LivePublish, body),
+      headers: holding(lease),
+    }),
   release: (homeId: string, lease: HeldLease) =>
     request('DELETE', leaseUrl(homeId, lease), undefined, { headers: holding(lease) }),
 };

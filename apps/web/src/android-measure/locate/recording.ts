@@ -8,8 +8,10 @@ import type { PlaneLine } from './plane-spans';
 import type { TrackedPose, TrackingDecision, TrackingStatus } from './trajectory';
 import type { TrajectoryFit } from './trajectory-fit';
 import type { AlignmentAdjustment } from './walk-alignment';
+import { parseRecordingHeader, parseRecordingLine, RECORDING_FORMAT } from '@my-home/shared/locate';
 
-export const RECORDING_FORMAT = 1;
+export { RECORDING_FORMAT };
+
 export const RECORDING_MOST_MS = 5 * 60_000;
 export const RECORDING_MOST_BYTES = 120_000_000;
 export const RECORDING_NAME = /^my-home-locate-\d{8}-\d{6}\.zip$/;
@@ -313,20 +315,27 @@ export async function buildRecording(
   ]);
 }
 
+function json(text: string, where: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`not a locate recording: ${where} is not JSON`);
+  }
+}
+
 export async function readRecording(bytes: Uint8Array): Promise<Recording> {
   const entries = new Map(unzipStored(bytes).map((entry) => [entry.name, entry.bytes]));
   const head = entries.get('recording.json');
   const frames = entries.get('frames.ndjson.gz');
   if (!head || !frames) throw new Error('not a locate recording: recording.json or frames missing');
-  const header = JSON.parse(new TextDecoder().decode(head)) as RecordingHeader;
-  if (header.format !== RECORDING_FORMAT)
-    throw new Error(
-      `recording format ${String(header.format)}, this harness reads ${RECORDING_FORMAT}`,
-    );
+  const header: RecordingHeader = parseRecordingHeader(
+    json(new TextDecoder().decode(head), 'recording.json'),
+  );
   const lines = (await gunzip(frames))
     .split('\n')
-    .filter((line) => line.length > 0)
-    .map((line) => JSON.parse(line) as RecordingLine);
+    .flatMap((line, i) =>
+      line.length > 0 ? [parseRecordingLine(json(line, `frames line ${i + 1}`), i + 1)] : [],
+    );
   return { header, lines, video: entries.get('video.webm') ?? null };
 }
 

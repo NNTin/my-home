@@ -4,6 +4,7 @@ import {
   crc32,
   depthSamplerOf,
   fromBase64,
+  gzip,
   readRecording,
   recordingLog,
   recordingName,
@@ -95,6 +96,36 @@ describe('the recording file', () => {
     await expect(
       readRecording(zipStored([{ name: 'x.txt', bytes: new Uint8Array([1]) }])),
     ).rejects.toThrow('not a locate recording');
+  });
+
+  it('fails on a bad header or a bad line with a message that names it', async () => {
+    const entry = (name: string, text: string) => ({ name, bytes: new TextEncoder().encode(text) });
+    const broken = { ...header(), depth: { ...header().depth, betweenChecksHz: 'five' } };
+    await expect(
+      readRecording(
+        zipStored([
+          entry('recording.json', JSON.stringify(broken)),
+          { name: 'frames.ndjson.gz', bytes: await gzip('') },
+        ]),
+      ),
+    ).rejects.toThrow('not a locate recording: recording.json depth.betweenChecksHz');
+    await expect(
+      readRecording(zipStored([entry('recording.json', '{'), entry('frames.ndjson.gz', '')])),
+    ).rejects.toThrow('recording.json is not JSON');
+    const log = recordingLog();
+    log.add({ t: 0, kind: 'prompt', text: 'fix' });
+    log.add({ t: 1, kind: 'floor', floorX: 0, how: 'hit test' });
+    const good = await readRecording(await buildRecording(header(), log, null));
+    const lines = [...good.lines.map((line) => JSON.stringify(line)), '{"t":2,"kind":"tap"}'];
+    const gzipped = await gzip(lines.join('\n'));
+    await expect(
+      readRecording(
+        zipStored([
+          entry('recording.json', JSON.stringify(header())),
+          { name: 'frames.ndjson.gz', bytes: gzipped },
+        ]),
+      ),
+    ).rejects.toThrow('frames line 3: point');
   });
 
   it('reports the live search and marked phone position from their recorded times', async () => {

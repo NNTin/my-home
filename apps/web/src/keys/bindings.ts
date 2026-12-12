@@ -1,3 +1,4 @@
+import { KEY_BINDINGS_VERSION, KeySlots, StoredKeyBindings } from '@my-home/shared';
 import { useSyncExternalStore } from 'react';
 import {
   actionFor,
@@ -9,9 +10,9 @@ import {
   type ActionId,
   type Context,
 } from './actions';
+import { readStored, storedValue, writeStored } from '../storage/stored';
 
 export const BINDINGS_KEY = 'my-home.keys';
-const VERSION = 1;
 export const SLOTS = 2;
 
 type Saved = Partial<Record<ActionId, (string | null)[]>>;
@@ -24,32 +25,23 @@ let version = 0;
 const listeners = new Set<() => void>();
 
 function load(): Saved {
-  try {
-    const raw = JSON.parse(localStorage.getItem(BINDINGS_KEY) ?? 'null') as {
-      v?: number;
-      bindings?: Record<string, unknown>;
-    } | null;
-    if (!raw || raw.v !== VERSION || typeof raw.bindings !== 'object' || !raw.bindings) return {};
-    const out: Saved = {};
-    for (const action of ACTIONS) {
-      const slots = raw.bindings[action.id];
-      if (!Array.isArray(slots) || slots.length > SLOTS || FIXED.has(action.id)) continue;
-      if (!slots.every((s) => s === null || (typeof s === 'string' && !reserved(s)))) continue;
-      out[action.id] = slots as (string | null)[];
-    }
-    return out;
-  } catch {
-    return {};
+  const stored = storedValue(readStored(BINDINGS_KEY, StoredKeyBindings));
+  const out: Saved = {};
+  if (!stored) return out;
+  for (const action of ACTIONS) {
+    const parsed = KeySlots.safeParse(stored.bindings[action.id]);
+    if (!parsed.success || parsed.data.length > SLOTS || FIXED.has(action.id)) continue;
+    const slots = parsed.data;
+    if (slots.every((s) => s === null || !reserved(s))) out[action.id] = slots;
   }
+  return out;
 }
 
 function save() {
-  try {
-    localStorage.setItem(BINDINGS_KEY, JSON.stringify({ v: VERSION, bindings: saved }));
-    persistent = true;
-  } catch {
-    persistent = false;
-  }
+  persistent = writeStored(BINDINGS_KEY, StoredKeyBindings, {
+    v: KEY_BINDINGS_VERSION,
+    bindings: saved,
+  });
   version++;
   for (const listener of listeners) listener();
 }

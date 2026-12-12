@@ -9,8 +9,10 @@
     "./access-status": "./src/access/status.ts",
     "./android": "./src/android/index.ts",
     "./finish-listing": "./src/finishes/listing.ts",
+    "./hud-measure": "./src/hud-measure.ts",
     "./layout": "./src/layout/index.ts",
     "./live": "./src/live/index.ts",
+    "./locate": "./src/locate/index.ts",
     "./viewer": "./src/viewer/index.ts"
   },
   "scripts": {

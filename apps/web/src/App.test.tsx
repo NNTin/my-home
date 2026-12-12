@@ -6,7 +6,7 @@ import type { SceneProps } from './scene/Scene';
 import { fakeApi, homeSummary } from './test/fakeApi';
 import { mockHome } from './test/fixtures';
 import { openLevelPicker, shownScene, stubScreen } from './test/screen';
-import { WALK_SESSION_KEY } from './walk/walkSession';
+import { WALK_SESSION_KEY, WALK_SESSION_VERSION } from './walk/walkSession';
 
 let lastScene: SceneProps | undefined;
 const shown = () => lastScene && shownScene(lastScene);
@@ -268,7 +268,10 @@ describe('App', () => {
       fireEvent.click(screen.getByLabelText('Take photo'));
       expect(lastScene?.paused).toBe(true);
       const kept = sessionStorage.getItem(WALK_SESSION_KEY);
-      expect(JSON.parse(kept!)).toMatchObject({ homeId: 'mock-home', view: 'third' });
+      expect(JSON.parse(kept!)).toMatchObject({
+        v: WALK_SESSION_VERSION,
+        value: { homeId: 'mock-home', view: 'third' },
+      });
       first.unmount();
       sessionStorage.setItem(WALK_SESSION_KEY, kept!);
 
@@ -296,13 +299,15 @@ describe('App', () => {
       sessionStorage.setItem(
         WALK_SESSION_KEY,
         JSON.stringify({
-          homeId: 'mock-home',
-          view: 'third',
-          figure,
-          heading: false,
-          tilt: false,
-          pending: { figure, sensors: { source: 'manual' }, at: 1 },
-          savedAt: Date.now(),
+          v: WALK_SESSION_VERSION,
+          value: {
+            homeId: 'mock-home',
+            view: 'third',
+            figure,
+            mode: 'manual',
+            pending: { figure, sensors: { source: 'manual' }, at: 1 },
+            savedAt: Date.now(),
+          },
         }),
       );
       stubApi();

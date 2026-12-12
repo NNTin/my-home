@@ -18,8 +18,8 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 | Layer | Folders                                                                                                   | What is there                                                                                                                                                                                                                                        |
 | ----- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | `scope`, `published`                                                                                      | the one owner of "is this still wanted": scopes, timers, latest wins (`docs/scope.md`); the states the app publishes for a test (`docs/published-states.md`)                                                                                         |
-| 1     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `storage`, `native`, `controls`                 | leaves: vectors and plan maths, the api client, the addresses, a write to the browser's storage that may fail, the page's end of the Android app's channel, the default orbit controls typed once                                                    |
+| 0     | `scope`, `published`, `storage`                                                                           | the one owner of "is this still wanted": scopes, timers, latest wins (`docs/scope.md`); the states the app publishes for a test (`docs/published-states.md`); every read and write of the browser's storage, parsed by its versioned schema          |
+| 1     | `geom`, `keys`, `loading`, `routing`, `api`, `beautiful`, `native`, `controls`                            | leaves: vectors and plan maths, the api client, the addresses, the page's end of the Android app's channel, the default orbit controls typed once                                                                                                    |
 | 2     | `save`                                                                                                    | the one way to save from the page: the queue, the retry, what a failure means (`docs/userdata.md`)                                                                                                                                                   |
 | 3     | `hud`, `live-feed`                                                                                        | the Sakuga wrappers; the live feed a viewer follows (`docs/live.md`)                                                                                                                                                                                 |
 | 4     | `catalog`, `vision`, `live`                                                                               | the piece modules; the photo suggestions of the Android app                                                                                                                                                                                          |
@@ -52,13 +52,13 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `packages/shared`
 
-| Layer | Folders                         | What is there                                                                                                                                          |
-| ----- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0     | `finishes`, `access`, `android` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`)               |
-| 1     | `catalog`                       | the catalogue types                                                                                                                                    |
-| 2     | `model`                         | the home model, the seed, the api's shapes                                                                                                             |
-| 3     | `viewer`, `layout`, `live`      | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`); the live pose contract (the entry `./live`) |
-| 4     | `(root)`                        | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                               |
+| Layer | Folders                                   | What is there                                                                                                                                                                                                            |
+| ----- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | `finishes`, `access`, `android`, `locate` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`); a Locate recording and what Locate keeps in the browser (the entry `./locate`) |
+| 1     | `catalog`                                 | the catalogue types                                                                                                                                                                                                      |
+| 2     | `model`                                   | the home model, the seed, the api's shapes                                                                                                                                                                               |
+| 3     | `viewer`, `layout`, `live`                | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`); the live pose contract (the entry `./live`)                                                                   |
+| 4     | `(root)`                                  | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                                                                                                 |
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
 
@@ -106,7 +106,7 @@ that the same rules hold for it: nothing of the main chunk imports it, and it ma
 
 What only a lazy page reads is not exported by `@my-home/shared`'s index: the index is in the main chunk, and a
 bundler keeps a module where its first importer is. It goes in a module behind an entry of its own
-(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`, `@my-home/shared/live`). What the main chunk does read of such a module gets
+(`@my-home/shared/finish-listing`, `@my-home/shared/access`, `@my-home/shared/viewer`, `@my-home/shared/android`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate`, `@my-home/shared/hud-measure`). What the main chunk does read of such a module gets
 an entry of its own again: the Tools badge reads `@my-home/shared/access-status`, not the whole of `access`.
 
 ## The rules
@@ -117,7 +117,7 @@ an entry of its own again: the Tools badge reads `@my-home/shared/access-status`
    `packages/shared/test-fixtures/`, nothing else. A file beside `src` in the same package (`bundle-budget.json`)
    is inside.
 2. **`@my-home/shared` only by its entries**, `@my-home/shared`, `@my-home/shared/access`,
-   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing`, `@my-home/shared/layout`, `@my-home/shared/live` and `@my-home/shared/viewer`. The apps
+   `@my-home/shared/access-status`, `@my-home/shared/android`, `@my-home/shared/finish-listing`, `@my-home/shared/hud-measure`, `@my-home/shared/layout`, `@my-home/shared/live`, `@my-home/shared/locate` and `@my-home/shared/viewer`. The apps
    never import each other.
 3. **No production file imports a test file** (`*.test.ts`, `src/test/`, `test-setup.ts`, a package's `test/`).
 
@@ -130,6 +130,9 @@ And for the production files of `src` (test files are held to rules 1 to 3 only:
 7. **No static import of a lazy entry, and none from a folder that is not lazy into a lazy one.** It would put
    the chunk into the main one. `import type` is allowed where the layers allow it: the whole
    declaration, since `import { type A }` keeps the import itself (`verbatimModuleSyntax`).
+8. **A lazy entry of `@my-home/shared` only in a lazy folder.** `@my-home/shared/locate` and
+   `@my-home/shared/hud-measure` (`lazySharedEntries` of `tools/eslint/layers.mjs`) hold the schemas of a
+   recording and of what a measure page keeps: outside a lazy folder only their types are imported.
 
 `import-layers/no-cycle`:
 

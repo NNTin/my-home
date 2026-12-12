@@ -471,13 +471,13 @@
       "count": 1
     },
     "size/complexity": {
-      "count": 200
+      "count": 199
     },
     "size/max-component-lines": {
-      "count": 1266
+      "count": 1255
     },
     "size/max-lines": {
-      "count": 1214
+      "count": 1204
     },
     "size/max-state": {
       "count": 16
@@ -1772,11 +1772,6 @@
       "count": 4
     }
   },
-  "apps/web/src/walk/walkSession.ts": {
-    "size/complexity": {
-      "count": 4
-    }
-  },
   "apps/web/src/walk/world.test.ts": {
     "escapes/no-non-null": {
       "count": 19
@@ -1993,7 +1988,7 @@
   },
   "tools/eslint/import-layers.mjs": {
     "size/complexity": {
-      "count": 5
+      "count": 2
     }
   },
   "packages/shared/src/model/history.ts": {

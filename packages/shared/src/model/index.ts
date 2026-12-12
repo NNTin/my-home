@@ -13,6 +13,7 @@ export * from './homes';
 export * from './layout';
 export * from './mounting';
 export * from './android-release';
+export * from './browser-storage';
 export * from './photos';
 export * from './placement-area';
 export * from './placement-check';

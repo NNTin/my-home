@@ -6,7 +6,16 @@ import { Vector3 } from 'three';
 import type { FrameGovernor } from '../quality/governor';
 import { shortUserAgent } from '../quality/perfReport';
 import { sakuga, type SakugaApi } from '../hud/sakuga';
-import { hudReport, type HudContext, type Rest, type Run, type RunKind } from './report';
+import {
+  hudReport,
+  KEPT_RUNS_VERSION,
+  KeptRuns,
+  type HudContext,
+  type Rest,
+  type Run,
+  type RunKind,
+} from './report';
+import { readStored, removeStored, storedValue, writeStored } from '../storage/stored';
 import './hud-measure.css';
 import { chunkLoaded } from '../published/states';
 
@@ -198,12 +207,10 @@ export function MeasurePage({ walking }: { walking: boolean }) {
       await until(() => bridge.ready && !document.getElementById('boot'));
       await sleep(2000);
       if (scope.ended) return;
-      const kept: Kept = walking
-        ? ((JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as Kept | null) ?? {
-            runs: [],
-            rests: [],
-          })
-        : { runs: [], rests: [] };
+      const kept: Kept = (walking && storedValue(readStored(KEPT, KeptRuns, 'session'))?.value) || {
+        runs: [],
+        rests: [],
+      };
       const phase = walking ? 'walk' : 'orbit';
       say('At rest: is the Sakuga clock asleep?');
       kept.rests.push(await rest(walking ? 'Walking, before the runs' : 'Before the runs'));
@@ -224,14 +231,14 @@ export function MeasurePage({ walking }: { walking: boolean }) {
       );
       if (scope.ended) return;
       if (!walking) {
-        sessionStorage.setItem(KEPT, JSON.stringify(kept));
+        writeStored(KEPT, KeptRuns, { v: KEPT_RUNS_VERSION, value: kept }, 'session');
         say('Now walking: the page opens again…');
         const next = new URL(window.location.href);
         next.searchParams.set('walk', 'first');
         window.location.replace(next);
         return;
       }
-      sessionStorage.removeItem(KEPT);
+      removeStored(KEPT, 'session');
       say('Drawing the words…');
       await settled();
       const drawn = await words();

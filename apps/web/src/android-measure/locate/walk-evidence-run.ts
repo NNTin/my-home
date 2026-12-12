@@ -5,7 +5,12 @@ import { attempt, savedOrThrow } from '../../save';
 import type { GateResult } from './walk-evidence-gate';
 import type { EvidenceRequest, EvidenceResponse } from './walk-evidence-worker';
 import type { EvidencePass } from './walk-evidence';
-import { keptKey, keptWalks, type EvidenceSummary, type WalkEvidence } from './walk-evidence-store';
+import {
+  keepWalks,
+  keptWalks,
+  type EvidenceSummary,
+  type WalkEvidence,
+} from './walk-evidence-store';
 
 export type { EvidenceSummary } from './walk-evidence-store';
 
@@ -92,7 +97,7 @@ export async function evaluateWalk(
     signal,
   );
   kept.walks = [...others, { walk, passes }].slice(-MOST_WALKS);
-  localStorage.setItem(keptKey(home.id, levelId), JSON.stringify(kept));
+  keepWalks(home.id, levelId, kept);
   const summary = { walks: kept.walks.length, passes, result };
   if (!result.operations.length) return summary;
   return { ...summary, proposal: await propose(baseline, levelId, result, signal) };
