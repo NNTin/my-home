@@ -19914,103 +19914,221 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "homeId": {
-                            "$ref": "#/components/schemas/Id"
-                          },
-                          "useId": {
-                            "$ref": "#/components/schemas/Id"
-                          },
-                          "useKind": {
-                            "type": "string",
-                            "enum": ["placement", "opening", "home"]
-                          },
-                          "action": {
-                            "type": "string",
-                            "enum": ["create", "update", "remove", "restore", "undo", "import"]
-                          },
-                          "actor": {
-                            "type": "string",
-                            "enum": ["owner", "agent", "system"]
-                          },
-                          "actorSource": {
-                            "type": "string",
-                            "enum": ["identity", "declared", "default"]
-                          },
-                          "actorName": {
-                            "type": ["string", "null"]
-                          },
-                          "at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                          },
-                          "before": {
-                            "anyOf": [
+                        "anyOf": [
+                          {
+                            "oneOf": [
                               {
                                 "type": "object",
                                 "properties": {
-                                  "name": {
-                                    "type": "string"
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
-                                  "params": {
-                                    "type": "object",
-                                    "propertyNames": {
-                                      "type": "string"
-                                    },
-                                    "additionalProperties": {
-                                      "type": ["string", "number"]
-                                    }
-                                  },
-                                  "levelId": {
+                                  "homeId": {
                                     "$ref": "#/components/schemas/Id"
                                   },
-                                  "roomId": {
+                                  "useId": {
+                                    "$ref": "#/components/schemas/Id"
+                                  },
+                                  "actorName": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  "changes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "field": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["field", "text"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "undoesId": {
                                     "anyOf": [
                                       {
-                                        "$ref": "#/components/schemas/Id"
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                       },
                                       {
                                         "type": "null"
                                       }
                                     ]
                                   },
-                                  "position": {
-                                    "type": "object",
-                                    "properties": {
-                                      "x": {
-                                        "type": "number"
-                                      },
-                                      "z": {
-                                        "type": "number"
-                                      }
-                                    },
-                                    "required": ["x", "z"],
-                                    "additionalProperties": false
-                                  },
-                                  "rotationY": {
-                                    "type": "number"
-                                  },
-                                  "mounting": {
-                                    "type": "string",
-                                    "enum": ["floor", "wall", "ceiling"]
-                                  },
-                                  "elevation": {
-                                    "type": "number"
-                                  },
-                                  "removed": {
-                                    "type": "boolean"
-                                  },
-                                  "magneticDeclination": {
+                                  "undoneById": {
                                     "anyOf": [
                                       {
-                                        "$ref": "#/components/schemas/Bearing"
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "create",
+                                      "update",
+                                      "remove",
+                                      "restore",
+                                      "undo",
+                                      "import"
+                                    ]
+                                  },
+                                  "actor": {
+                                    "type": "string",
+                                    "enum": ["owner", "agent", "system"]
+                                  },
+                                  "actorSource": {
+                                    "type": "string",
+                                    "enum": ["identity", "declared", "default"]
+                                  },
+                                  "canUndo": {
+                                    "type": "boolean"
+                                  },
+                                  "useKind": {
+                                    "type": "string",
+                                    "enum": ["placement"]
+                                  },
+                                  "before": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "params": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": ["string", "number"]
+                                            }
+                                          },
+                                          "levelId": {
+                                            "$ref": "#/components/schemas/Id"
+                                          },
+                                          "roomId": {
+                                            "anyOf": [
+                                              {
+                                                "$ref": "#/components/schemas/Id"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "position": {
+                                            "type": "object",
+                                            "properties": {
+                                              "x": {
+                                                "type": "number"
+                                              },
+                                              "z": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": ["x", "z"],
+                                            "additionalProperties": false
+                                          },
+                                          "rotationY": {
+                                            "type": "number"
+                                          },
+                                          "mounting": {
+                                            "type": "string",
+                                            "enum": ["floor", "wall", "ceiling"]
+                                          },
+                                          "elevation": {
+                                            "type": "number"
+                                          },
+                                          "removed": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": ["params"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "after": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "params": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": ["string", "number"]
+                                            }
+                                          },
+                                          "levelId": {
+                                            "$ref": "#/components/schemas/Id"
+                                          },
+                                          "roomId": {
+                                            "anyOf": [
+                                              {
+                                                "$ref": "#/components/schemas/Id"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "position": {
+                                            "type": "object",
+                                            "properties": {
+                                              "x": {
+                                                "type": "number"
+                                              },
+                                              "z": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": ["x", "z"],
+                                            "additionalProperties": false
+                                          },
+                                          "rotationY": {
+                                            "type": "number"
+                                          },
+                                          "mounting": {
+                                            "type": "string",
+                                            "enum": ["floor", "wall", "ceiling"]
+                                          },
+                                          "elevation": {
+                                            "type": "number"
+                                          },
+                                          "removed": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        "required": ["params"],
+                                        "additionalProperties": false
                                       },
                                       {
                                         "type": "null"
@@ -20018,74 +20136,153 @@
                                     ]
                                   }
                                 },
-                                "required": ["params"],
+                                "required": [
+                                  "id",
+                                  "homeId",
+                                  "useId",
+                                  "actorName",
+                                  "at",
+                                  "changes",
+                                  "undoesId",
+                                  "undoneById",
+                                  "action",
+                                  "actor",
+                                  "actorSource",
+                                  "canUndo",
+                                  "useKind",
+                                  "before",
+                                  "after"
+                                ],
                                 "additionalProperties": false
                               },
                               {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "after": {
-                            "anyOf": [
-                              {
                                 "type": "object",
                                 "properties": {
-                                  "name": {
-                                    "type": "string"
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
-                                  "params": {
-                                    "type": "object",
-                                    "propertyNames": {
-                                      "type": "string"
-                                    },
-                                    "additionalProperties": {
-                                      "type": ["string", "number"]
-                                    }
-                                  },
-                                  "levelId": {
+                                  "homeId": {
                                     "$ref": "#/components/schemas/Id"
                                   },
-                                  "roomId": {
+                                  "useId": {
+                                    "$ref": "#/components/schemas/Id"
+                                  },
+                                  "actorName": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  "changes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "field": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["field", "text"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "undoesId": {
                                     "anyOf": [
                                       {
-                                        "$ref": "#/components/schemas/Id"
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                       },
                                       {
                                         "type": "null"
                                       }
                                     ]
                                   },
-                                  "position": {
-                                    "type": "object",
-                                    "properties": {
-                                      "x": {
-                                        "type": "number"
-                                      },
-                                      "z": {
-                                        "type": "number"
-                                      }
-                                    },
-                                    "required": ["x", "z"],
-                                    "additionalProperties": false
-                                  },
-                                  "rotationY": {
-                                    "type": "number"
-                                  },
-                                  "mounting": {
-                                    "type": "string",
-                                    "enum": ["floor", "wall", "ceiling"]
-                                  },
-                                  "elevation": {
-                                    "type": "number"
-                                  },
-                                  "removed": {
-                                    "type": "boolean"
-                                  },
-                                  "magneticDeclination": {
+                                  "undoneById": {
                                     "anyOf": [
                                       {
-                                        "$ref": "#/components/schemas/Bearing"
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "create",
+                                      "update",
+                                      "remove",
+                                      "restore",
+                                      "undo",
+                                      "import"
+                                    ]
+                                  },
+                                  "actor": {
+                                    "type": "string",
+                                    "enum": ["owner", "agent", "system"]
+                                  },
+                                  "actorSource": {
+                                    "type": "string",
+                                    "enum": ["identity", "declared", "default"]
+                                  },
+                                  "canUndo": {
+                                    "type": "boolean"
+                                  },
+                                  "useKind": {
+                                    "type": "string",
+                                    "enum": ["opening"]
+                                  },
+                                  "before": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "params": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": ["string", "number"]
+                                            }
+                                          }
+                                        },
+                                        "required": ["params"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "after": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "params": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": ["string", "number"]
+                                            }
+                                          }
+                                        },
+                                        "required": ["params"],
+                                        "additionalProperties": false
                                       },
                                       {
                                         "type": "null"
@@ -20093,76 +20290,311 @@
                                     ]
                                   }
                                 },
-                                "required": ["params"],
+                                "required": [
+                                  "id",
+                                  "homeId",
+                                  "useId",
+                                  "actorName",
+                                  "at",
+                                  "changes",
+                                  "undoesId",
+                                  "undoneById",
+                                  "action",
+                                  "actor",
+                                  "actorSource",
+                                  "canUndo",
+                                  "useKind",
+                                  "before",
+                                  "after"
+                                ],
                                 "additionalProperties": false
                               },
                               {
-                                "type": "null"
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "homeId": {
+                                    "$ref": "#/components/schemas/Id"
+                                  },
+                                  "useId": {
+                                    "$ref": "#/components/schemas/Id"
+                                  },
+                                  "actorName": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  "changes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "field": {
+                                          "type": "string"
+                                        },
+                                        "text": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["field", "text"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "undoesId": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "undoneById": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "create",
+                                      "update",
+                                      "remove",
+                                      "restore",
+                                      "undo",
+                                      "import"
+                                    ]
+                                  },
+                                  "actor": {
+                                    "type": "string",
+                                    "enum": ["owner", "agent", "system"]
+                                  },
+                                  "actorSource": {
+                                    "type": "string",
+                                    "enum": ["identity", "declared", "default"]
+                                  },
+                                  "canUndo": {
+                                    "type": "boolean"
+                                  },
+                                  "useKind": {
+                                    "type": "string",
+                                    "enum": ["home"]
+                                  },
+                                  "before": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "params": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": ["string", "number"]
+                                            }
+                                          },
+                                          "magneticDeclination": {
+                                            "anyOf": [
+                                              {
+                                                "$ref": "#/components/schemas/Bearing"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["params", "magneticDeclination"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "after": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "params": {
+                                            "type": "object",
+                                            "propertyNames": {
+                                              "type": "string"
+                                            },
+                                            "additionalProperties": {
+                                              "type": ["string", "number"]
+                                            }
+                                          },
+                                          "magneticDeclination": {
+                                            "anyOf": [
+                                              {
+                                                "$ref": "#/components/schemas/Bearing"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": ["params", "magneticDeclination"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "homeId",
+                                  "useId",
+                                  "actorName",
+                                  "at",
+                                  "changes",
+                                  "undoesId",
+                                  "undoneById",
+                                  "action",
+                                  "actor",
+                                  "actorSource",
+                                  "canUndo",
+                                  "useKind",
+                                  "before",
+                                  "after"
+                                ],
+                                "additionalProperties": false
                               }
                             ]
                           },
-                          "changes": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "field": {
-                                  "type": "string"
-                                },
-                                "text": {
-                                  "type": "string"
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "homeId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "useId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "actorName": {
+                                "type": ["string", "null"]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "changes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "text": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["field", "text"],
+                                  "additionalProperties": false
                                 }
                               },
-                              "required": ["field", "text"],
-                              "additionalProperties": false
-                            }
-                          },
-                          "undoesId": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              "undoesId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "undoneById": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              "undoneById": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               },
-                              {
+                              "useKind": {
+                                "type": "string"
+                              },
+                              "action": {
+                                "type": "string"
+                              },
+                              "actor": {
+                                "type": "string"
+                              },
+                              "actorSource": {
+                                "type": "string"
+                              },
+                              "before": {
                                 "type": "null"
+                              },
+                              "after": {
+                                "type": "null"
+                              },
+                              "canUndo": {
+                                "type": "boolean",
+                                "enum": [false]
+                              },
+                              "unreadable": {
+                                "type": "boolean",
+                                "enum": [true]
                               }
-                            ]
-                          },
-                          "canUndo": {
-                            "type": "boolean"
+                            },
+                            "required": [
+                              "id",
+                              "homeId",
+                              "useId",
+                              "actorName",
+                              "at",
+                              "changes",
+                              "undoesId",
+                              "undoneById",
+                              "useKind",
+                              "action",
+                              "actor",
+                              "actorSource",
+                              "before",
+                              "after",
+                              "canUndo",
+                              "unreadable"
+                            ],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "id",
-                          "homeId",
-                          "useId",
-                          "useKind",
-                          "action",
-                          "actor",
-                          "actorSource",
-                          "actorName",
-                          "at",
-                          "before",
-                          "after",
-                          "changes",
-                          "undoesId",
-                          "undoneById",
-                          "canUndo"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     }
                   },
@@ -20261,103 +20693,221 @@
                       "type": "object",
                       "properties": {
                         "entry": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            "homeId": {
-                              "$ref": "#/components/schemas/Id"
-                            },
-                            "useId": {
-                              "$ref": "#/components/schemas/Id"
-                            },
-                            "useKind": {
-                              "type": "string",
-                              "enum": ["placement", "opening", "home"]
-                            },
-                            "action": {
-                              "type": "string",
-                              "enum": ["create", "update", "remove", "restore", "undo", "import"]
-                            },
-                            "actor": {
-                              "type": "string",
-                              "enum": ["owner", "agent", "system"]
-                            },
-                            "actorSource": {
-                              "type": "string",
-                              "enum": ["identity", "declared", "default"]
-                            },
-                            "actorName": {
-                              "type": ["string", "null"]
-                            },
-                            "at": {
-                              "type": "string",
-                              "format": "date-time",
-                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                            },
-                            "before": {
-                              "anyOf": [
+                          "anyOf": [
+                            {
+                              "oneOf": [
                                 {
                                   "type": "object",
                                   "properties": {
-                                    "name": {
-                                      "type": "string"
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                     },
-                                    "params": {
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {
-                                        "type": ["string", "number"]
-                                      }
-                                    },
-                                    "levelId": {
+                                    "homeId": {
                                       "$ref": "#/components/schemas/Id"
                                     },
-                                    "roomId": {
+                                    "useId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "actorName": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "changes": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["field", "text"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "undoesId": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Id"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                         },
                                         {
                                           "type": "null"
                                         }
                                       ]
                                     },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "type": "number"
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["floor", "wall", "ceiling"]
-                                    },
-                                    "elevation": {
-                                      "type": "number"
-                                    },
-                                    "removed": {
-                                      "type": "boolean"
-                                    },
-                                    "magneticDeclination": {
+                                    "undoneById": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Bearing"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "enum": [
+                                        "create",
+                                        "update",
+                                        "remove",
+                                        "restore",
+                                        "undo",
+                                        "import"
+                                      ]
+                                    },
+                                    "actor": {
+                                      "type": "string",
+                                      "enum": ["owner", "agent", "system"]
+                                    },
+                                    "actorSource": {
+                                      "type": "string",
+                                      "enum": ["identity", "declared", "default"]
+                                    },
+                                    "canUndo": {
+                                      "type": "boolean"
+                                    },
+                                    "useKind": {
+                                      "type": "string",
+                                      "enum": ["placement"]
+                                    },
+                                    "before": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "levelId": {
+                                              "$ref": "#/components/schemas/Id"
+                                            },
+                                            "roomId": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Id"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "position": {
+                                              "type": "object",
+                                              "properties": {
+                                                "x": {
+                                                  "type": "number"
+                                                },
+                                                "z": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": ["x", "z"],
+                                              "additionalProperties": false
+                                            },
+                                            "rotationY": {
+                                              "type": "number"
+                                            },
+                                            "mounting": {
+                                              "type": "string",
+                                              "enum": ["floor", "wall", "ceiling"]
+                                            },
+                                            "elevation": {
+                                              "type": "number"
+                                            },
+                                            "removed": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "after": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "levelId": {
+                                              "$ref": "#/components/schemas/Id"
+                                            },
+                                            "roomId": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Id"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "position": {
+                                              "type": "object",
+                                              "properties": {
+                                                "x": {
+                                                  "type": "number"
+                                                },
+                                                "z": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": ["x", "z"],
+                                              "additionalProperties": false
+                                            },
+                                            "rotationY": {
+                                              "type": "number"
+                                            },
+                                            "mounting": {
+                                              "type": "string",
+                                              "enum": ["floor", "wall", "ceiling"]
+                                            },
+                                            "elevation": {
+                                              "type": "number"
+                                            },
+                                            "removed": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
                                         },
                                         {
                                           "type": "null"
@@ -20365,74 +20915,153 @@
                                       ]
                                     }
                                   },
-                                  "required": ["params"],
+                                  "required": [
+                                    "id",
+                                    "homeId",
+                                    "useId",
+                                    "actorName",
+                                    "at",
+                                    "changes",
+                                    "undoesId",
+                                    "undoneById",
+                                    "action",
+                                    "actor",
+                                    "actorSource",
+                                    "canUndo",
+                                    "useKind",
+                                    "before",
+                                    "after"
+                                  ],
                                   "additionalProperties": false
                                 },
                                 {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "after": {
-                              "anyOf": [
-                                {
                                   "type": "object",
                                   "properties": {
-                                    "name": {
-                                      "type": "string"
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                     },
-                                    "params": {
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {
-                                        "type": ["string", "number"]
-                                      }
-                                    },
-                                    "levelId": {
+                                    "homeId": {
                                       "$ref": "#/components/schemas/Id"
                                     },
-                                    "roomId": {
+                                    "useId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "actorName": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "changes": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["field", "text"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "undoesId": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Id"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                         },
                                         {
                                           "type": "null"
                                         }
                                       ]
                                     },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "type": "number"
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["floor", "wall", "ceiling"]
-                                    },
-                                    "elevation": {
-                                      "type": "number"
-                                    },
-                                    "removed": {
-                                      "type": "boolean"
-                                    },
-                                    "magneticDeclination": {
+                                    "undoneById": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Bearing"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "enum": [
+                                        "create",
+                                        "update",
+                                        "remove",
+                                        "restore",
+                                        "undo",
+                                        "import"
+                                      ]
+                                    },
+                                    "actor": {
+                                      "type": "string",
+                                      "enum": ["owner", "agent", "system"]
+                                    },
+                                    "actorSource": {
+                                      "type": "string",
+                                      "enum": ["identity", "declared", "default"]
+                                    },
+                                    "canUndo": {
+                                      "type": "boolean"
+                                    },
+                                    "useKind": {
+                                      "type": "string",
+                                      "enum": ["opening"]
+                                    },
+                                    "before": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "after": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
                                         },
                                         {
                                           "type": "null"
@@ -20440,76 +21069,311 @@
                                       ]
                                     }
                                   },
-                                  "required": ["params"],
+                                  "required": [
+                                    "id",
+                                    "homeId",
+                                    "useId",
+                                    "actorName",
+                                    "at",
+                                    "changes",
+                                    "undoesId",
+                                    "undoneById",
+                                    "action",
+                                    "actor",
+                                    "actorSource",
+                                    "canUndo",
+                                    "useKind",
+                                    "before",
+                                    "after"
+                                  ],
                                   "additionalProperties": false
                                 },
                                 {
-                                  "type": "null"
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "homeId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "useId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "actorName": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "changes": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["field", "text"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "undoesId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "undoneById": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "enum": [
+                                        "create",
+                                        "update",
+                                        "remove",
+                                        "restore",
+                                        "undo",
+                                        "import"
+                                      ]
+                                    },
+                                    "actor": {
+                                      "type": "string",
+                                      "enum": ["owner", "agent", "system"]
+                                    },
+                                    "actorSource": {
+                                      "type": "string",
+                                      "enum": ["identity", "declared", "default"]
+                                    },
+                                    "canUndo": {
+                                      "type": "boolean"
+                                    },
+                                    "useKind": {
+                                      "type": "string",
+                                      "enum": ["home"]
+                                    },
+                                    "before": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "magneticDeclination": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Bearing"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": ["params", "magneticDeclination"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "after": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "magneticDeclination": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Bearing"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": ["params", "magneticDeclination"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "homeId",
+                                    "useId",
+                                    "actorName",
+                                    "at",
+                                    "changes",
+                                    "undoesId",
+                                    "undoneById",
+                                    "action",
+                                    "actor",
+                                    "actorSource",
+                                    "canUndo",
+                                    "useKind",
+                                    "before",
+                                    "after"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               ]
                             },
-                            "changes": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "field": {
-                                    "type": "string"
-                                  },
-                                  "text": {
-                                    "type": "string"
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "homeId": {
+                                  "$ref": "#/components/schemas/Id"
+                                },
+                                "useId": {
+                                  "$ref": "#/components/schemas/Id"
+                                },
+                                "actorName": {
+                                  "type": ["string", "null"]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                },
+                                "changes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["field", "text"],
+                                    "additionalProperties": false
                                   }
                                 },
-                                "required": ["field", "text"],
-                                "additionalProperties": false
-                              }
-                            },
-                            "undoesId": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid",
-                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "undoesId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "undoneById": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid",
-                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "undoneById": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
-                                {
+                                "useKind": {
+                                  "type": "string"
+                                },
+                                "action": {
+                                  "type": "string"
+                                },
+                                "actor": {
+                                  "type": "string"
+                                },
+                                "actorSource": {
+                                  "type": "string"
+                                },
+                                "before": {
                                   "type": "null"
+                                },
+                                "after": {
+                                  "type": "null"
+                                },
+                                "canUndo": {
+                                  "type": "boolean",
+                                  "enum": [false]
+                                },
+                                "unreadable": {
+                                  "type": "boolean",
+                                  "enum": [true]
                                 }
-                              ]
-                            },
-                            "canUndo": {
-                              "type": "boolean"
+                              },
+                              "required": [
+                                "id",
+                                "homeId",
+                                "useId",
+                                "actorName",
+                                "at",
+                                "changes",
+                                "undoesId",
+                                "undoneById",
+                                "useKind",
+                                "action",
+                                "actor",
+                                "actorSource",
+                                "before",
+                                "after",
+                                "canUndo",
+                                "unreadable"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "id",
-                            "homeId",
-                            "useId",
-                            "useKind",
-                            "action",
-                            "actor",
-                            "actorSource",
-                            "actorName",
-                            "at",
-                            "before",
-                            "after",
-                            "changes",
-                            "undoesId",
-                            "undoneById",
-                            "canUndo"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "use": {
                           "type": "object",
@@ -20639,103 +21503,221 @@
                       "type": "object",
                       "properties": {
                         "entry": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid",
-                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                            },
-                            "homeId": {
-                              "$ref": "#/components/schemas/Id"
-                            },
-                            "useId": {
-                              "$ref": "#/components/schemas/Id"
-                            },
-                            "useKind": {
-                              "type": "string",
-                              "enum": ["placement", "opening", "home"]
-                            },
-                            "action": {
-                              "type": "string",
-                              "enum": ["create", "update", "remove", "restore", "undo", "import"]
-                            },
-                            "actor": {
-                              "type": "string",
-                              "enum": ["owner", "agent", "system"]
-                            },
-                            "actorSource": {
-                              "type": "string",
-                              "enum": ["identity", "declared", "default"]
-                            },
-                            "actorName": {
-                              "type": ["string", "null"]
-                            },
-                            "at": {
-                              "type": "string",
-                              "format": "date-time",
-                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                            },
-                            "before": {
-                              "anyOf": [
+                          "anyOf": [
+                            {
+                              "oneOf": [
                                 {
                                   "type": "object",
                                   "properties": {
-                                    "name": {
-                                      "type": "string"
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                     },
-                                    "params": {
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {
-                                        "type": ["string", "number"]
-                                      }
-                                    },
-                                    "levelId": {
+                                    "homeId": {
                                       "$ref": "#/components/schemas/Id"
                                     },
-                                    "roomId": {
+                                    "useId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "actorName": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "changes": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["field", "text"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "undoesId": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Id"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                         },
                                         {
                                           "type": "null"
                                         }
                                       ]
                                     },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "type": "number"
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["floor", "wall", "ceiling"]
-                                    },
-                                    "elevation": {
-                                      "type": "number"
-                                    },
-                                    "removed": {
-                                      "type": "boolean"
-                                    },
-                                    "magneticDeclination": {
+                                    "undoneById": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Bearing"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "enum": [
+                                        "create",
+                                        "update",
+                                        "remove",
+                                        "restore",
+                                        "undo",
+                                        "import"
+                                      ]
+                                    },
+                                    "actor": {
+                                      "type": "string",
+                                      "enum": ["owner", "agent", "system"]
+                                    },
+                                    "actorSource": {
+                                      "type": "string",
+                                      "enum": ["identity", "declared", "default"]
+                                    },
+                                    "canUndo": {
+                                      "type": "boolean"
+                                    },
+                                    "useKind": {
+                                      "type": "string",
+                                      "enum": ["placement"]
+                                    },
+                                    "before": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "levelId": {
+                                              "$ref": "#/components/schemas/Id"
+                                            },
+                                            "roomId": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Id"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "position": {
+                                              "type": "object",
+                                              "properties": {
+                                                "x": {
+                                                  "type": "number"
+                                                },
+                                                "z": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": ["x", "z"],
+                                              "additionalProperties": false
+                                            },
+                                            "rotationY": {
+                                              "type": "number"
+                                            },
+                                            "mounting": {
+                                              "type": "string",
+                                              "enum": ["floor", "wall", "ceiling"]
+                                            },
+                                            "elevation": {
+                                              "type": "number"
+                                            },
+                                            "removed": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "after": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "levelId": {
+                                              "$ref": "#/components/schemas/Id"
+                                            },
+                                            "roomId": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Id"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "position": {
+                                              "type": "object",
+                                              "properties": {
+                                                "x": {
+                                                  "type": "number"
+                                                },
+                                                "z": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "required": ["x", "z"],
+                                              "additionalProperties": false
+                                            },
+                                            "rotationY": {
+                                              "type": "number"
+                                            },
+                                            "mounting": {
+                                              "type": "string",
+                                              "enum": ["floor", "wall", "ceiling"]
+                                            },
+                                            "elevation": {
+                                              "type": "number"
+                                            },
+                                            "removed": {
+                                              "type": "boolean"
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
                                         },
                                         {
                                           "type": "null"
@@ -20743,74 +21725,153 @@
                                       ]
                                     }
                                   },
-                                  "required": ["params"],
+                                  "required": [
+                                    "id",
+                                    "homeId",
+                                    "useId",
+                                    "actorName",
+                                    "at",
+                                    "changes",
+                                    "undoesId",
+                                    "undoneById",
+                                    "action",
+                                    "actor",
+                                    "actorSource",
+                                    "canUndo",
+                                    "useKind",
+                                    "before",
+                                    "after"
+                                  ],
                                   "additionalProperties": false
                                 },
                                 {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "after": {
-                              "anyOf": [
-                                {
                                   "type": "object",
                                   "properties": {
-                                    "name": {
-                                      "type": "string"
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                     },
-                                    "params": {
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string"
-                                      },
-                                      "additionalProperties": {
-                                        "type": ["string", "number"]
-                                      }
-                                    },
-                                    "levelId": {
+                                    "homeId": {
                                       "$ref": "#/components/schemas/Id"
                                     },
-                                    "roomId": {
+                                    "useId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "actorName": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "changes": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["field", "text"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "undoesId": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Id"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                         },
                                         {
                                           "type": "null"
                                         }
                                       ]
                                     },
-                                    "position": {
-                                      "type": "object",
-                                      "properties": {
-                                        "x": {
-                                          "type": "number"
-                                        },
-                                        "z": {
-                                          "type": "number"
-                                        }
-                                      },
-                                      "required": ["x", "z"],
-                                      "additionalProperties": false
-                                    },
-                                    "rotationY": {
-                                      "type": "number"
-                                    },
-                                    "mounting": {
-                                      "type": "string",
-                                      "enum": ["floor", "wall", "ceiling"]
-                                    },
-                                    "elevation": {
-                                      "type": "number"
-                                    },
-                                    "removed": {
-                                      "type": "boolean"
-                                    },
-                                    "magneticDeclination": {
+                                    "undoneById": {
                                       "anyOf": [
                                         {
-                                          "$ref": "#/components/schemas/Bearing"
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "enum": [
+                                        "create",
+                                        "update",
+                                        "remove",
+                                        "restore",
+                                        "undo",
+                                        "import"
+                                      ]
+                                    },
+                                    "actor": {
+                                      "type": "string",
+                                      "enum": ["owner", "agent", "system"]
+                                    },
+                                    "actorSource": {
+                                      "type": "string",
+                                      "enum": ["identity", "declared", "default"]
+                                    },
+                                    "canUndo": {
+                                      "type": "boolean"
+                                    },
+                                    "useKind": {
+                                      "type": "string",
+                                      "enum": ["opening"]
+                                    },
+                                    "before": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "after": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            }
+                                          },
+                                          "required": ["params"],
+                                          "additionalProperties": false
                                         },
                                         {
                                           "type": "null"
@@ -20818,76 +21879,311 @@
                                       ]
                                     }
                                   },
-                                  "required": ["params"],
+                                  "required": [
+                                    "id",
+                                    "homeId",
+                                    "useId",
+                                    "actorName",
+                                    "at",
+                                    "changes",
+                                    "undoesId",
+                                    "undoneById",
+                                    "action",
+                                    "actor",
+                                    "actorSource",
+                                    "canUndo",
+                                    "useKind",
+                                    "before",
+                                    "after"
+                                  ],
                                   "additionalProperties": false
                                 },
                                 {
-                                  "type": "null"
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "homeId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "useId": {
+                                      "$ref": "#/components/schemas/Id"
+                                    },
+                                    "actorName": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "at": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "changes": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "field": {
+                                            "type": "string"
+                                          },
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["field", "text"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "undoesId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "undoneById": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "action": {
+                                      "type": "string",
+                                      "enum": [
+                                        "create",
+                                        "update",
+                                        "remove",
+                                        "restore",
+                                        "undo",
+                                        "import"
+                                      ]
+                                    },
+                                    "actor": {
+                                      "type": "string",
+                                      "enum": ["owner", "agent", "system"]
+                                    },
+                                    "actorSource": {
+                                      "type": "string",
+                                      "enum": ["identity", "declared", "default"]
+                                    },
+                                    "canUndo": {
+                                      "type": "boolean"
+                                    },
+                                    "useKind": {
+                                      "type": "string",
+                                      "enum": ["home"]
+                                    },
+                                    "before": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "magneticDeclination": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Bearing"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": ["params", "magneticDeclination"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "after": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "params": {
+                                              "type": "object",
+                                              "propertyNames": {
+                                                "type": "string"
+                                              },
+                                              "additionalProperties": {
+                                                "type": ["string", "number"]
+                                              }
+                                            },
+                                            "magneticDeclination": {
+                                              "anyOf": [
+                                                {
+                                                  "$ref": "#/components/schemas/Bearing"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": ["params", "magneticDeclination"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "homeId",
+                                    "useId",
+                                    "actorName",
+                                    "at",
+                                    "changes",
+                                    "undoesId",
+                                    "undoneById",
+                                    "action",
+                                    "actor",
+                                    "actorSource",
+                                    "canUndo",
+                                    "useKind",
+                                    "before",
+                                    "after"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               ]
                             },
-                            "changes": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "field": {
-                                    "type": "string"
-                                  },
-                                  "text": {
-                                    "type": "string"
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "homeId": {
+                                  "$ref": "#/components/schemas/Id"
+                                },
+                                "useId": {
+                                  "$ref": "#/components/schemas/Id"
+                                },
+                                "actorName": {
+                                  "type": ["string", "null"]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                },
+                                "changes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["field", "text"],
+                                    "additionalProperties": false
                                   }
                                 },
-                                "required": ["field", "text"],
-                                "additionalProperties": false
-                              }
-                            },
-                            "undoesId": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid",
-                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "undoesId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "undoneById": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "format": "uuid",
-                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                "undoneById": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 },
-                                {
+                                "useKind": {
+                                  "type": "string"
+                                },
+                                "action": {
+                                  "type": "string"
+                                },
+                                "actor": {
+                                  "type": "string"
+                                },
+                                "actorSource": {
+                                  "type": "string"
+                                },
+                                "before": {
                                   "type": "null"
+                                },
+                                "after": {
+                                  "type": "null"
+                                },
+                                "canUndo": {
+                                  "type": "boolean",
+                                  "enum": [false]
+                                },
+                                "unreadable": {
+                                  "type": "boolean",
+                                  "enum": [true]
                                 }
-                              ]
-                            },
-                            "canUndo": {
-                              "type": "boolean"
+                              },
+                              "required": [
+                                "id",
+                                "homeId",
+                                "useId",
+                                "actorName",
+                                "at",
+                                "changes",
+                                "undoesId",
+                                "undoneById",
+                                "useKind",
+                                "action",
+                                "actor",
+                                "actorSource",
+                                "before",
+                                "after",
+                                "canUndo",
+                                "unreadable"
+                              ],
+                              "additionalProperties": false
                             }
-                          },
-                          "required": [
-                            "id",
-                            "homeId",
-                            "useId",
-                            "useKind",
-                            "action",
-                            "actor",
-                            "actorSource",
-                            "actorName",
-                            "at",
-                            "before",
-                            "after",
-                            "changes",
-                            "undoesId",
-                            "undoneById",
-                            "canUndo"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "settings": {
                           "type": "object",

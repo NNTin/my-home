@@ -4,13 +4,13 @@ import {
   type HomeModel,
   type ParamValues,
   type SeedPlacement,
-  type UseState,
+  type StoredUseState,
 } from '@my-home/shared';
 import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { lockTolerant } from '../write';
 import { recordHistory, type HistoryActor, type Tx } from './history';
 import { overrideState } from './opening-overrides';
-import { placementState } from './placements';
+import { placementState } from './placement-state';
 import { notes, openingOverrides, placements } from './userdata-schema';
 
 export interface LostRows {
@@ -22,7 +22,7 @@ export interface LostRows {
 
 type PlacementValues = Partial<typeof placements.$inferInsert>;
 
-export const seedState = (model: HomeModel, p: SeedPlacement): UseState => ({
+export const seedState = (model: HomeModel, p: SeedPlacement): StoredUseState => ({
   name: p.name,
   params: p.params,
   levelId: p.levelId,

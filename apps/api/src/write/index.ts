@@ -54,18 +54,10 @@ export interface Tolerated<T extends PgTable> {
   unreadable: Record<string, unknown>[];
 }
 
-export async function lockTolerant<T extends PgTable>(
-  tx: AnyDb,
-  table: T,
-  where: SQL | undefined,
-): Promise<Tolerated<T>> {
-  const columns = Object.entries(getTableColumns(table));
-  const source: PgTable = table;
-  const raw = await tx
-    .select(Object.fromEntries(columns.map(([key, column]) => [key, sql`${column}`])))
-    .from(source)
-    .where(where)
-    .for('update');
+function tolerate<T extends PgTable>(
+  columns: [string, AnyPgColumn][],
+  raw: Record<string, unknown>[],
+): Tolerated<T> {
   const tolerated: Tolerated<T> = { readable: [], unreadable: [] };
   for (const row of raw) {
     try {
@@ -81,6 +73,33 @@ export async function lockTolerant<T extends PgTable>(
     }
   }
   return tolerated;
+}
+
+const rawColumns = (table: PgTable) => {
+  const columns = Object.entries(getTableColumns(table));
+  const fields = Object.fromEntries(columns.map(([key, column]) => [key, sql`${column}`]));
+  return { columns, fields };
+};
+
+export async function lockTolerant<T extends PgTable>(
+  tx: AnyDb,
+  table: T,
+  where: SQL | undefined,
+): Promise<Tolerated<T>> {
+  const source: PgTable = table;
+  const { columns, fields } = rawColumns(source);
+  const raw = await tx.select(fields).from(source).where(where).for('update');
+  return tolerate(columns, raw);
+}
+
+export async function readTolerant<T extends PgTable>(
+  db: AnyDb,
+  table: T,
+  where: SQL | undefined,
+): Promise<Tolerated<T>> {
+  const source: PgTable = table;
+  const { columns, fields } = rawColumns(source);
+  return tolerate(columns, await db.select(fields).from(source).where(where));
 }
 
 export async function insertIfAbsent<T extends PgTable>(

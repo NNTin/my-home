@@ -222,8 +222,10 @@ describe('versioned writes and receipts, as a state machine over the placement r
           expect(now?.removedAt !== null).toBe(row.removed);
           const entries = await historyOf(row.id);
           expect(
-            entries.map(
-              (e) => e.after && { rotationY: e.after.rotationY, removed: e.after.removed },
+            entries.map((e) =>
+              'unreadable' in e || e.useKind !== 'placement' || !e.after
+                ? null
+                : { rotationY: e.after.rotationY, removed: e.after.removed },
             ),
           ).toEqual(row.states);
           expect(entries.map((e) => e.before)).toEqual([

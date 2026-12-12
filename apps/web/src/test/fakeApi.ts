@@ -15,7 +15,7 @@ import {
   type ImageGenerationLimit,
   type Note,
   type Use,
-  type UseState,
+  type StoredUseState,
   type HomeSettings,
   type OpeningOverride,
   type Photo,
@@ -26,6 +26,7 @@ import {
 import type { AccessStatus } from '@my-home/shared/access-status';
 import { vi } from 'vitest';
 import { fakeLayout } from './fakeLayout';
+import type { FakeHistoryEntry } from './fakeHistory';
 import { mockHome } from './fixtures';
 
 const json = (body: unknown, status = 200) =>
@@ -81,7 +82,7 @@ export function fakeApi({
 }: FakeApiOptions = {}) {
   let actor = initialActor;
   const overrideRows = new Map(overrides.map((o) => [`${o.homeId}/${o.useId}`, o]));
-  const historyRows: HistoryEntry[] = [...initialHistory];
+  const historyRows: FakeHistoryEntry[] = [...initialHistory];
   const notes = new Map(initialNotes.map((n) => [n.id, n]));
   let serial = 0;
   const uuid = () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}`;
@@ -150,7 +151,7 @@ export function fakeApi({
     };
   };
 
-  const placementState = (p: Placement): UseState => ({
+  const placementState = (p: Placement): StoredUseState => ({
     name: p.name,
     params: p.params,
     levelId: p.levelId,
@@ -159,7 +160,7 @@ export function fakeApi({
     rotationY: p.rotationY,
     removed: p.removedAt !== null,
   });
-  const stateOf = (homeId: HomeId, useId: string): UseState | undefined => {
+  const stateOf = (homeId: HomeId, useId: string): StoredUseState | undefined => {
     const p = placements.get(useId);
     if (p && p.homeId === homeId) return placementState(p);
     const o = overrideRows.get(`${homeId}/${useId}`);
@@ -173,7 +174,7 @@ export function fakeApi({
       p?.typeId ?? modelUses(modelOf(homeId) ?? mockHome).find((u) => u.id === useId)?.typeId;
     return typeId === undefined ? undefined : catalog.get(typeId);
   };
-  const changed = (e: Pick<HistoryEntry, 'before' | 'after'>) => {
+  const changed = (e: Pick<FakeHistoryEntry, 'before' | 'after'>) => {
     const before = e.before ?? { ...e.after!, removed: true };
     const after = e.after!;
     const keys = new Set([...Object.keys(before.params), ...Object.keys(after.params)]);
@@ -182,11 +183,11 @@ export function fakeApi({
       ...[...keys].filter((k) => before.params[k] !== after.params[k]).map((k) => `params.${k}`),
     ];
   };
-  const read = (state: UseState, field: string) =>
+  const read = (state: StoredUseState, field: string) =>
     field.startsWith('params.')
       ? state.params[field.slice(7)]
       : (state as Record<string, unknown>)[field];
-  const undoTarget = (e: HistoryEntry, current: UseState): UseState => {
+  const undoTarget = (e: FakeHistoryEntry, current: StoredUseState): StoredUseState => {
     const before = e.before ?? { ...e.after!, removed: true };
     const target = { ...current, params: { ...current.params } };
     for (const field of changed(e)) {
@@ -198,7 +199,7 @@ export function fakeApi({
     }
     return target;
   };
-  const apply = (homeId: HomeId, useId: string, state: UseState) => {
+  const apply = (homeId: HomeId, useId: string, state: StoredUseState) => {
     const p = placements.get(useId);
     if (p && p.homeId === homeId) {
       const at = now();
@@ -224,13 +225,13 @@ export function fakeApi({
   const record = (
     homeId: HomeId,
     useId: string,
-    useKind: HistoryEntry['useKind'],
-    action: HistoryEntry['action'],
-    before: UseState | null,
-    after: UseState,
+    useKind: string,
+    action: string,
+    before: StoredUseState | null,
+    after: StoredUseState,
     undoesId: string | null = null,
   ) => {
-    const entry: HistoryEntry = {
+    const entry: FakeHistoryEntry = {
       id: uuid(),
       homeId,
       useId,
@@ -250,7 +251,7 @@ export function fakeApi({
     historyRows.push(entry);
     return entry;
   };
-  const entriesOf = (homeId: HomeId, useId: string): HistoryEntry[] => {
+  const entriesOf = (homeId: HomeId, useId: string): FakeHistoryEntry[] => {
     const current = stateOf(homeId, useId);
     const rows = historyRows.filter((e) => e.homeId === homeId && e.useId === useId);
     return rows

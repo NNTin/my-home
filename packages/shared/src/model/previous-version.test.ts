@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SubjectKind } from './subjects';
-import { Actor, ActorSource, HistoryAction, PlacementMounting, UseKind } from './userdata';
+import { HistoryAction, UseKind } from './history';
+import { Actor, ActorSource, PlacementMounting } from './userdata';
 
 const previous = JSON.parse(
   readFileSync(new URL('../../test-fixtures/previous-version.json', import.meta.url), 'utf8'),

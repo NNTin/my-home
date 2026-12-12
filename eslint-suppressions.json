@@ -132,11 +132,6 @@
       "count": 107
     }
   },
-  "apps/api/src/db/history.ts": {
-    "escapes/no-non-null": {
-      "count": 1
-    }
-  },
   "apps/api/src/db/home-settings.ts": {
     "escapes/no-non-null": {
       "count": 1
@@ -171,7 +166,7 @@
       "count": 12
     },
     "size/max-lines": {
-      "count": 183
+      "count": 173
     }
   },
   "apps/api/src/db/release.ts": {
@@ -190,11 +185,6 @@
   "apps/api/src/db/sync.ts": {
     "escapes/no-non-null": {
       "count": 1
-    }
-  },
-  "apps/api/src/db/uses.ts": {
-    "escapes/no-non-null": {
-      "count": 6
     }
   },
   "apps/api/src/mcp/limits.ts": {
@@ -1981,11 +1971,6 @@
       "count": 8
     }
   },
-  "packages/shared/src/model/userdata.ts": {
-    "size/complexity": {
-      "count": 27
-    }
-  },
   "packages/shared/src/model/uses.ts": {
     "escapes/no-non-null": {
       "count": 1
@@ -2017,6 +2002,11 @@
   "tools/eslint/import-layers.mjs": {
     "size/complexity": {
       "count": 5
+    }
+  },
+  "packages/shared/src/model/history.ts": {
+    "size/complexity": {
+      "count": 27
     }
   }
 }
