@@ -48,7 +48,8 @@ export class WalkRooms {
   }
 
   private uncertain(roomReason: RoomReason): RoomState {
-    return { room: null, lastRoom: this.map.names[this.confirmed], roomReason };
+    const lastRoom = this.map.names[this.confirmed];
+    return { room: null, ...(lastRoom !== undefined && { lastRoom }), roomReason };
   }
 
   observe(

@@ -249,7 +249,7 @@ export interface SceneCanvasProps {
   paused?: boolean;
   pieces?: PieceHandlers | undefined;
   quality?: Quality;
-  onNotice?(message: string): void;
+  onNotice?: ((message: string) => void) | undefined;
   planColours?: boolean;
   lightsOff?: ReadonlySet<string> | undefined;
   beautifulChunk?: BeautifulChunk | undefined;

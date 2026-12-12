@@ -87,7 +87,8 @@ function usePlanDrag(props: Props, plan: ReturnType<typeof planGeometry>, projec
     if (!active.last && length(movement) * active.projection.pixelsPerMetre < 3) return;
     const step = active.change(movement);
     setNotice(step.limit);
-    active.last = step.operation;
+    if (step.operation) active.last = step.operation;
+    else delete active.last;
     onPreview(step.operation);
   }
 

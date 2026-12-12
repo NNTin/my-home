@@ -3,11 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   generatedImagesApi,
   imageGenerationApi,
-  type Failure,
   type GeneratedImagesApi,
   type ImageGenerationApi,
 } from '../api';
-import { attempt } from '../save';
+import { attempt, type Outcome } from '../save';
 import { useRuns } from '../scope/useRuns';
 
 interface State {
@@ -59,7 +58,7 @@ export function useGeneratedImages(
   }, [reload]);
 
   return useMemo(() => {
-    const settle = async (saving: Promise<{ failure?: Failure }>) => {
+    const settle = async (saving: Promise<Outcome<unknown>>) => {
       const { failure } = await saving;
       await Promise.all([reload(), onChanged()]);
       if (failure) setState((s) => ({ ...s, error: failure.message }));

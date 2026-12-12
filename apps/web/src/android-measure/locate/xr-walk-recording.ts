@@ -31,7 +31,7 @@ export function recordWalk(recorder: Recorder, row: HTMLElement) {
       n: ++count,
       poseAt: recorder.since(latest.at),
       position: latest.position,
-      xr: latest.xr,
+      ...(latest.xr && { xr: latest.xr }),
     });
     mark.textContent = `Mark phone position (${count} saved)`;
   });
@@ -61,7 +61,7 @@ export function recordWalk(recorder: Recorder, row: HTMLElement) {
         recorder.line({ kind: 'walk-motion' });
         motionRecorded = true;
       }
-      latest = { at, position, xr };
+      latest = { at, position, ...(xr && { xr }) };
       sample(at, status, position);
     },
     reset() {
@@ -81,8 +81,8 @@ export function recordWalk(recorder: Recorder, row: HTMLElement) {
         best: decision.best ?? null,
         margin: decision.margin ?? null,
         status: decision.status,
-        adjustment: adjustment && { ...adjustment, at: recorder.since(adjustment.at) },
-        verification: decision.verification,
+        ...(adjustment && { adjustment: { ...adjustment, at: recorder.since(adjustment.at) } }),
+        ...(decision.verification && { verification: decision.verification }),
       });
     },
   };

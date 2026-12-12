@@ -53,7 +53,7 @@ export async function mcpRequest(
     response = await fetch(`${base}/api/mcp`, {
       method,
       headers,
-      body: body ?? undefined,
+      ...(body !== null && body !== undefined && { body }),
       redirect: 'manual',
       signal: AbortSignal.timeout(seconds * 1000),
     });

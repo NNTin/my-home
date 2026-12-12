@@ -54,21 +54,21 @@ export interface CreateInput {
   levelId: string;
   position: { x: number; z: number };
   rotationY: number;
-  mounting?: PlacementMounting;
-  elevation?: number;
+  mounting?: PlacementMounting | undefined;
+  elevation?: number | undefined;
   params: Record<string, unknown>;
-  name?: string;
+  name?: string | undefined;
 }
 
 export interface UpdateInput {
   version: number;
-  name?: string;
-  levelId?: string;
-  position?: { x: number; z: number };
-  rotationY?: number;
-  mounting?: PlacementMounting;
-  elevation?: number;
-  params?: Record<string, unknown>;
+  name?: string | undefined;
+  levelId?: string | undefined;
+  position?: { x: number; z: number } | undefined;
+  rotationY?: number | undefined;
+  mounting?: PlacementMounting | undefined;
+  elevation?: number | undefined;
+  params?: Record<string, unknown> | undefined;
 }
 
 function collect(value: unknown, key: string, into = new Set<string>()): Set<string> {

@@ -26,7 +26,10 @@ export type LayoutResolution =
   | { ok: true; after: HomeModel; consequences: LayoutConsequence[]; affected: string[] }
   | { ok: false; issues: LayoutOperationIssue[] };
 
-const provenanceOf = (op: { source?: Provenance['source']; note?: string }): Provenance => ({
+const provenanceOf = (op: {
+  source?: Provenance['source'] | undefined;
+  note?: string | undefined;
+}): Provenance => ({
   source: op.source ?? 'measured',
   note: op.note,
 });

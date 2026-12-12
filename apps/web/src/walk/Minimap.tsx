@@ -42,7 +42,7 @@ interface Props {
   roomId: string | undefined;
   requests: MapSpot[];
   photos: MapSpot[];
-  onPlace?(point: Vec2, levelId: string): boolean;
+  onPlace?: ((point: Vec2, levelId: string) => boolean) | undefined;
   onExpand?(): void;
 }
 

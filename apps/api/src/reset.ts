@@ -14,8 +14,8 @@ const database = createDatabase(config, { error: (obj, msg) => console.error(msg
 try {
   await resetDatabase(database.db);
   await database.migrate();
-  const files = config.seedFile ? [config.seedFile] : undefined;
-  for (const result of await seedHomes(database.db, { files })) {
+  const files = config.seedFile ? { files: [config.seedFile] } : {};
+  for (const result of await seedHomes(database.db, files)) {
     console.log(`database reset: migrations applied, home "${result.id}" ${result.status}`);
   }
 } catch (err) {

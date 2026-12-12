@@ -78,9 +78,7 @@ interface Props {
   };
   sensors?: boolean;
   tone?: 'dark' | 'light';
-  restored?: Pick<WalkSession, 'mode' | 'draft'> & {
-    lostPhoto: boolean;
-  };
+  restored?: (Pick<WalkSession, 'mode' | 'draft'> & { lostPhoto: boolean }) | undefined;
 }
 
 type Draft = NonNullable<WalkSession['draft']>;

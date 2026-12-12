@@ -1017,8 +1017,8 @@ describe('finishes', () => {
   it('accepts the real home: every finish cites photos, or is a default that names its photo request', () => {
     const home = HomeModel.parse(realHome());
     const uses = [
-      ...home.rooms.flatMap((r) => Object.values(r.finishes ?? {})),
-      ...Object.values(home.building.finishes ?? {}),
+      ...home.rooms.flatMap((r) => Object.values(r.finishes ?? {}).flatMap((u) => (u ? [u] : []))),
+      ...Object.values(home.building.finishes ?? {}).flatMap((u) => (u ? [u] : [])),
       ...home.outdoorAreas.flatMap((a) => (a.finish ? [a.finish] : [])),
     ];
     expect(uses.length).toBeGreaterThan(40);

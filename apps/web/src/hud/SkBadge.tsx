@@ -1,13 +1,13 @@
 import { createElement, type ReactNode } from 'react';
 
 export interface SkBadgeProps {
-  children?: ReactNode;
+  children?: ReactNode | undefined;
   shown: boolean;
-  kind?: 'warn';
+  kind?: 'warn' | undefined;
   count?: number;
   label?: string;
   done?: boolean;
-  duration?: number;
+  duration?: number | undefined;
   role?: string;
   'aria-label'?: string;
   className?: string;

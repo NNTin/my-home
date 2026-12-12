@@ -96,9 +96,9 @@ export function trajectoryMap(map: LocateMap): TrajectoryMap | undefined {
     openCrossings: (recovery.doors ?? []).map(paddedOpening),
     ranges: distanceField(walls, FIELD_CELL_M, 0.55),
     floor,
-    objects: recovery.objects?.length
-      ? distanceField(recovery.objects, FIELD_CELL_M, 0.36)
-      : undefined,
+    ...(recovery.objects?.length && {
+      objects: distanceField(recovery.objects, FIELD_CELL_M, 0.36),
+    }),
     areas: recovery.areas,
     names: recovery.names ?? [],
     grid: gridOf(floor),

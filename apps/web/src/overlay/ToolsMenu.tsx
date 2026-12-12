@@ -46,7 +46,7 @@ export interface ToolsMenuProps {
   onMeasure?: (() => void) | undefined;
   generationLimit?: ImageGenerationLimit | undefined;
   onClearGenerationLimit?: (() => void) | undefined;
-  className?: string;
+  className?: string | undefined;
   clock?: { text: string; simulated: boolean; open(): void } | undefined;
 }
 

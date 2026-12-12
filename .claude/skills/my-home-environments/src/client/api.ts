@@ -73,7 +73,11 @@ export class Api {
       headers.accept = 'application/json';
       body = payload.text ?? JSON.stringify(payload.json);
     }
-    const answer = await this.client.request(path, { method, headers, body });
+    const answer = await this.client.request(path, {
+      method,
+      headers,
+      ...(body !== undefined && { body }),
+    });
     if (isFailure(answer)) throw new CheckError(answer.message);
     if (answer.status >= 400) {
       throw new HttpError(

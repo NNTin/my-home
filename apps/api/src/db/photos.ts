@@ -298,7 +298,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     model: ModelRooms | undefined,
     levelId: string | null,
     position: { x: number; z: number },
-    given: { capturedRoomId?: string | null; capturedRoomName?: string | null },
+    given: Partial<Record<'capturedRoomId' | 'capturedRoomName', string | null | undefined>>,
   ) => {
     if (given.capturedRoomId !== undefined) {
       const known = model?.rooms.find((r) => r.id === given.capturedRoomId);

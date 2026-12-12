@@ -772,7 +772,7 @@ describe('ai-image.sh (ai-image.test.sh)', () => {
       const other = scene();
       await other.run('staging', 'cleanup', PHOTO);
       writeFileSync(logs.codex, '');
-      const refused = scene({ image });
+      const refused = scene(image ? { image } : {});
       for (const [id, entry] of other.stored) refused.stored.set(id, entry);
       const { code, err } = await refused.run('staging', 'geometry', FIRST);
       expect(code).toBe(EXIT.error);

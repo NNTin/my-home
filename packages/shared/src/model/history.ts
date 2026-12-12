@@ -180,7 +180,7 @@ export function describeChanges(
   type: CatalogType | undefined,
   before: StoredUseState | null,
   after: StoredUseState | null,
-  names: { roomName?: string; levelName?: string } = {},
+  names: { roomName?: string | undefined; levelName?: string | undefined } = {},
 ): Change[] {
   if (!after) return [];
   if (!before) {

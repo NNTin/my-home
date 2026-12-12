@@ -41,14 +41,14 @@ export interface SkIconButtonProps {
   hit?: 'puff';
   size?: 'compact';
   appearance?: 'clear';
-  tone?: 'dark' | 'light';
+  tone?: 'dark' | 'light' | undefined;
   backing?: boolean;
   disabled?: boolean;
   pressed?: boolean;
   href?: string;
   title?: string;
   className?: string;
-  onClick?(): void;
+  onClick?: (() => void) | undefined;
 }
 
 export function SkIconButton({

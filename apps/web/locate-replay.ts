@@ -175,6 +175,13 @@ function addFeatureIds(recorded: LocateMap, reference: LocateMap): LocateMap {
   };
 }
 
+const replaySettings = (args: ReplayArgs, map: LocateMap | undefined) => ({
+  overrides: args.overrides,
+  free: args.free,
+  ...(args.recover && { recover: true }),
+  ...(map && { map }),
+});
+
 async function detailedReplay(
   recording: Recording,
   args: ReplayArgs,
@@ -189,12 +196,7 @@ async function detailedReplay(
     candidate?.revision === recording.header.modelSha256 && candidate
       ? addFeatureIds(recording.header.map, candidate.map)
       : undefined;
-  const options = {
-    overrides: args.overrides,
-    free: args.free,
-    recover: args.recover,
-    map: model?.map ?? recordedMap,
-  };
+  const options = replaySettings(args, model?.map ?? recordedMap);
   const baseline = diagnoseReplay(recording, options);
   const label = model ? 'Selected model' : 'Recorded model';
   const revision = model?.revision ?? recording.header.modelSha256;
@@ -266,12 +268,7 @@ export async function main(
   }
   if (args.diagnose || args.compare || args.overlay)
     return detailedReplay(recording, args, read, model);
-  const result = replayLocate(recording, {
-    overrides: args.overrides,
-    free: args.free,
-    recover: args.recover,
-    ...(model && { map: model.map }),
-  });
+  const result = replayLocate(recording, replaySettings(args, model?.map));
   return `${replayMarkdown(result)}\n`;
 }
 

@@ -129,7 +129,7 @@ import type { Figure } from './walk/figure';
 import { useWalk } from './walk/useWalk';
 import { saveHomeDeclination } from './walk/declination';
 import { WalkHud, type DeclinationSource, type WalkView } from './walk/WalkHud';
-import { loadWalkSession } from './walk/walkSession';
+import { loadWalkSession, type WalkSession } from './walk/walkSession';
 import { groundLevelId, minimapLevels } from './walk/minimap';
 import { buildWalkWorld, placeAt, standAt, startPose, type FurnitureBlocker } from './walk/world';
 import { MeasureBar } from './measure/MeasureBar';
@@ -205,6 +205,13 @@ interface Props {
   onSelectHome(id: string): void;
   onLayoutSaved?(model: HomeModel): void;
 }
+
+const restoredWalk = (restored: WalkSession | undefined) =>
+  restored && {
+    mode: restored.mode,
+    ...(restored.draft && { draft: restored.draft }),
+    lostPhoto: restored.pending !== undefined,
+  };
 
 export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const visibleAgain = useVisibleAgain();
@@ -1573,13 +1580,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 photos: mapPhotos,
                 onPlace: placeFromMap,
               }}
-              restored={
-                restored && {
-                  mode: restored.mode,
-                  draft: restored.draft,
-                  lostPhoto: restored.pending !== undefined,
-                }
-              }
+              restored={restoredWalk(restored)}
             />
           )}
         </div>
