@@ -1864,6 +1864,11 @@
       "count": 2
     }
   },
+  "packages/shared/src/model/history.ts": {
+    "size/complexity": {
+      "count": 27
+    }
+  },
   "packages/shared/src/model/home-model.test.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -1875,7 +1880,7 @@
       "count": 154
     },
     "size/max-lines": {
-      "count": 385
+      "count": 382
     }
   },
   "packages/shared/src/model/home-model.ts": {
@@ -1883,7 +1888,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 519
+      "count": 473
     }
   },
   "packages/shared/src/model/home-seed.test.ts": {
@@ -1989,11 +1994,6 @@
   "tools/eslint/import-layers.mjs": {
     "size/complexity": {
       "count": 2
-    }
-  },
-  "packages/shared/src/model/history.ts": {
-    "size/complexity": {
-      "count": 27
     }
   }
 }

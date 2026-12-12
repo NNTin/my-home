@@ -10,6 +10,8 @@ export interface AppStates {
   sheet: 'collapsed' | 'half' | 'full' | 'moving';
   session: 'signed-in' | 'signed-out';
   native: 'absent' | 'binding' | 'bound' | 'lost';
+  models: 'loading' | 'ready' | 'failed';
+  actors: 'moving' | 'still';
 }
 
 export type StateName = keyof AppStates;
@@ -33,6 +35,7 @@ export const LAZY_CHUNKS = [
   'LayoutWorkbench',
   'live-layer',
   'live-share',
+  'model-layer',
 ] as const;
 
 export type LazyChunk = (typeof LAZY_CHUNKS)[number];

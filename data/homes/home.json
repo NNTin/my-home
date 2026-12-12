@@ -8286,5 +8286,29 @@
         "note": "Box (bulkhead) across the full corridor width, underside ≈2.00 ±0.07, 0.10–0.20 below the suspended ceiling (#60 survey: b25c9288, 3d121b8f, 326d2127); no downlights under it"
       }
     }
+  ],
+  "actors": [
+    {
+      "id": "chili",
+      "name": "Chili",
+      "model": "cat.chili",
+      "rest": {
+        "levelId": "souterrain",
+        "at": {
+          "x": {
+            "value": 2.4,
+            "source": "mock",
+            "note": "A place Chili likes: chosen, not measured"
+          },
+          "z": { "value": -2.6, "source": "mock" }
+        },
+        "yaw": { "value": 137, "source": "mock", "note": "Degrees, zero facing -z" },
+        "state": "sit"
+      },
+      "stretch": {
+        "x": { "value": 4.4, "source": "mock", "note": "Where Chili walks to when asked" },
+        "z": { "value": -3.55, "source": "mock" }
+      }
+    }
   ]
 }

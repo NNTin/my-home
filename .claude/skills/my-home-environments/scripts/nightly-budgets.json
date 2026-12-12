@@ -16,9 +16,11 @@
     "on a phone: from the page's start to a settled first view",
     "on a phone: from an input to a settled view",
     "on a phone: a fast frame, the app's own median",
+    "on a phone: a fast frame with an actor walking, the app's own median",
     "on a desktop: from the page's start to a settled first view",
     "on a desktop: from an input to a settled view",
     "on a desktop: a fast frame, the app's own median",
+    "on a desktop: a fast frame with an actor walking, the app's own median",
     "on a desktop: from sharing to a drawn marker"
   ]
 }

@@ -960,6 +960,54 @@
             "items": {
               "$ref": "#/components/schemas/CeilingInput"
             }
+          },
+          "actors": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "model": {
+                  "type": "string",
+                  "enum": ["cat.chili"]
+                },
+                "rest": {
+                  "type": "object",
+                  "properties": {
+                    "levelId": {
+                      "$ref": "#/components/schemas/IdInput"
+                    },
+                    "at": {
+                      "$ref": "#/components/schemas/PointInput"
+                    },
+                    "yaw": {
+                      "$ref": "#/components/schemas/BearingInput"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["sit", "lie"]
+                    }
+                  },
+                  "required": ["levelId", "at", "yaw", "state"],
+                  "additionalProperties": false
+                },
+                "stretch": {
+                  "$ref": "#/components/schemas/PointInput"
+                }
+              },
+              "required": ["id", "name", "model", "rest"],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -2556,6 +2604,54 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Ceiling"
+            }
+          },
+          "actors": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "model": {
+                  "type": "string",
+                  "enum": ["cat.chili"]
+                },
+                "rest": {
+                  "type": "object",
+                  "properties": {
+                    "levelId": {
+                      "$ref": "#/components/schemas/Id"
+                    },
+                    "at": {
+                      "$ref": "#/components/schemas/Point"
+                    },
+                    "yaw": {
+                      "$ref": "#/components/schemas/Bearing"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["sit", "lie"]
+                    }
+                  },
+                  "required": ["levelId", "at", "yaw", "state"],
+                  "additionalProperties": false
+                },
+                "stretch": {
+                  "$ref": "#/components/schemas/Point"
+                }
+              },
+              "required": ["id", "name", "model", "rest"],
+              "additionalProperties": false
             }
           }
         },

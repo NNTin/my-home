@@ -6,66 +6,23 @@ import type { CatalogType } from '../catalog/types';
 import { GeneratedImageId, TEXTURE_PAIR_MESSAGE, TextureMetres } from '../finishes/custom-texture';
 import { finishes } from '../finishes/library';
 import { FinishId, type FinishSurface } from '../finishes/types';
+import { HomeActor } from './actors';
+import {
+  Bearing,
+  Dimension,
+  DimensionSource,
+  HomeId,
+  Id,
+  NonNegativeDimension,
+  Point,
+  Polygon,
+  PositiveDimension,
+} from './dimensions';
+import { formatPath } from './issues';
 
 export const HOME_SCHEMA_VERSION = 1;
 
-export const DimensionSource = z
-  .enum(['mock', 'estimated-from-photo', 'measured', 'geodata'])
-  .meta({ id: 'DimensionSource', description: 'Where a dimension value comes from.' });
-export type DimensionSource = z.infer<typeof DimensionSource>;
-
-const dimension = (value: z.ZodNumber, id: string, description: string) =>
-  z
-    .strictObject({
-      value,
-      source: DimensionSource,
-      note: z.string().max(500).optional(),
-    })
-    .meta({ id, description });
-
-export const Dimension = dimension(z.number(), 'Dimension', 'A value in metres with provenance.');
-export type Dimension = z.infer<typeof Dimension>;
-
-export const PositiveDimension = dimension(
-  z.number().positive(),
-  'PositiveDimension',
-  'A strictly positive value in metres with provenance.',
-);
-export const NonNegativeDimension = dimension(
-  z.number().nonnegative(),
-  'NonNegativeDimension',
-  'A non-negative value in metres with provenance.',
-);
-
-export const Id = z
-  .string()
-  .regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/, 'Ids use letters, digits, "-" and "_"')
-  .max(64)
-  .meta({ id: 'Id' });
-export type Id = z.infer<typeof Id>;
-
-export const HomeId = Id.brand<'HomeId'>();
-export type HomeId = z.infer<typeof HomeId>;
-
-export const Point = z
-  .strictObject({ x: Dimension, z: Dimension })
-  .meta({ id: 'Point', description: 'A plan point (x east, z south) in metres.' });
-export type Point = z.infer<typeof Point>;
-
-export const Polygon = z
-  .array(Point)
-  .min(3)
-  .meta({ id: 'Polygon', description: 'A simple polygon on the plan, at least 3 points.' });
-export type Polygon = z.infer<typeof Polygon>;
-
-export const Bearing = z
-  .strictObject({
-    value: z.number().min(-360).max(360),
-    source: DimensionSource,
-    note: z.string().max(500).optional(),
-  })
-  .meta({ id: 'Bearing', description: 'An angle in degrees with provenance.' });
-export type Bearing = z.infer<typeof Bearing>;
+export * from './dimensions';
 
 export const Pitch = z
   .strictObject({
@@ -395,6 +352,7 @@ const HomeModelShape = z.strictObject({
   stairs: z.array(Stair).optional(),
   fences: z.array(Fence).optional(),
   ceilings: z.array(Ceiling).optional(),
+  actors: z.array(HomeActor).max(8).optional(),
 });
 
 const LENGTH_TOLERANCE_M = 1e-3;
@@ -511,6 +469,7 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
     b.openings?.forEach((o, j) => claim(o.id, ['outbuildings', i, 'openings', j, 'id']));
   });
   model.stairs?.forEach((s, i) => claim(s.id, ['stairs', i, 'id']));
+  model.actors?.forEach((actor, i) => claim(actor.id, ['actors', i, 'id']));
   model.fences?.forEach((f, i) => claim(f.id, ['fences', i, 'id']));
   model.ceilings?.forEach((c, i) => claim(c.id, ['ceilings', i, 'id']));
   const roof = model.building.roof;
@@ -602,6 +561,10 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
     }
     if (wallLength(w) < LENGTH_TOLERANCE_M)
       issue(['walls', i, 'end'], 'Wall start and end are the same point');
+  });
+  model.actors?.forEach((actor, i) => {
+    if (!levels.has(actor.rest.levelId))
+      issue(['actors', i, 'rest', 'levelId'], missing('level', actor.rest.levelId));
   });
 
   const byWall = new Map<string, { index: number; from: number; to: number }[]>();
@@ -978,25 +941,4 @@ export type HomeModel = z.infer<typeof HomeModel>;
 
 export function homeModelJsonSchema() {
   return z.toJSONSchema(HomeModel, { target: 'draft-2020-12', io: 'input' });
-}
-
-export interface ValidationIssue {
-  path: string;
-  message: string;
-}
-
-export function formatPath(path: readonly PropertyKey[]): string {
-  return path
-    .map((part, i) =>
-      typeof part === 'number' ? `[${part}]` : `${i === 0 ? '' : '.'}${String(part)}`,
-    )
-    .join('');
-}
-
-export function formatIssues(error: z.ZodError): ValidationIssue[] {
-  return error.issues.map((issue) => ({ path: formatPath(issue.path), message: issue.message }));
-}
-
-export function describeIssues(issues: ValidationIssue[]): string {
-  return issues.map((i) => `- ${i.path || '(root)'}: ${i.message}`).join('\n');
 }

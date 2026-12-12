@@ -3,7 +3,7 @@ import { mapPlaced, SkMap } from '../hud/SkMap';
 import { useHost } from '../hud/useElement';
 import type { Vec2 } from '../geom/types';
 import type { Figure } from './figure';
-import { MapLive, MapPhotos } from './MapMarks';
+import { MapMoving, MapPhotos } from './MapMarks';
 import {
   fromMap,
   MAP_SIZE,
@@ -199,7 +199,7 @@ export function Minimap({
             r={(large ? 1.6 : 3) * metre}
           />
         ))}
-        <MapLive levelId={level.levelId} groundLevelId={groundLevelId} metre={metre} />
+        <MapMoving level={level.levelId} ground={groundLevelId} metre={metre} turn={rotation} />
         {figure && (
           <g className="map-figure" data-x={figure.x.toFixed(2)} data-z={figure.z.toFixed(2)}>
             <path

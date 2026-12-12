@@ -1,4 +1,5 @@
 import { POOL_SIZE, SHADOW_LAMPS } from '../lighting/lamps';
+import { modelReports, type ModelReport } from '../actors/report';
 import type { PerfData } from './governor';
 
 export const BUDGETS = {
@@ -8,6 +9,8 @@ export const BUDGETS = {
   shadowLights: { phone: 1 + SHADOW_LAMPS.phone, desktop: 1 + SHADOW_LAMPS.desktop },
   litLamps: POOL_SIZE,
   medianFrameMs: { phone: 33, desktop: 17 },
+  modelParseMs: 150,
+  modelWarmMs: 100,
   refinedFrameMs: { phone: 300, desktop: undefined },
 } as const;
 
@@ -19,6 +22,15 @@ export interface PerfRow {
 
 const ms = (value: number | undefined) => (value === undefined ? '–' : `${value.toFixed(1)} ms`);
 const count = (value: number) => value.toLocaleString('en-US');
+
+const modelRow = ({ id, bytes, triangles, fetchMs, parseMs, warmMs }: ModelReport): PerfRow => ({
+  name: `Model ${id}`,
+  value: `${Math.round(bytes / 1000)} kB, ${count(triangles)} triangles a pose; fetch ${ms(fetchMs)}, parse ${ms(parseMs)}, link and upload ${ms(warmMs)}`,
+  budget: `parse ≤ ${BUDGETS.modelParseMs} ms, link and upload ≤ ${BUDGETS.modelWarmMs} ms`,
+});
+
+export const modelRows = (models: readonly ModelReport[] = modelReports()): PerfRow[] =>
+  models.map(modelRow);
 
 export function perfRows(data: PerfData, phone: boolean): PerfRow[] {
   const device = phone ? 'phone' : 'desktop';
@@ -146,7 +158,7 @@ export function perfReport(data: PerfData, context: PerfContext): string {
   const lines = [
     `| \`?perf=1\` | Measured | Budget (${device}) |`,
     '| --- | --- | --- |',
-    ...[...about, ...perfRows(data, context.phone)].map((row) =>
+    ...[...about, ...perfRows(data, context.phone), ...modelRows()].map((row) =>
       `| ${[row.name, row.value, row.budget ?? ''].map(cell).join(' | ')} |`.replace(/ {2,}/g, ' '),
     ),
   ];

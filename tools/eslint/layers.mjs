@@ -5,8 +5,8 @@ export const packages = [
       ['scope', 'published', 'storage'],
       ['geom', 'keys', 'loading', 'routing', 'api', 'beautiful', 'native', 'controls'],
       ['save'],
-      ['hud', 'live-feed'],
-      ['catalog', 'vision', 'live'],
+      ['hud', 'live-feed', 'actors'],
+      ['catalog', 'vision', 'live', 'models'],
       ['builder'],
       ['editor'],
       ['finishes', 'lighting'],
@@ -49,6 +49,7 @@ export const packages = [
       'android-measure/locate/android-locate',
       'live/live-layer',
       'live/live-share',
+      'models/model-layer',
     ],
   },
   {

@@ -363,6 +363,54 @@
           "items": {
             "$ref": "#/$defs/Ceiling"
           }
+        },
+        "actors": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "model": {
+                "type": "string",
+                "enum": ["cat.chili"]
+              },
+              "rest": {
+                "type": "object",
+                "properties": {
+                  "levelId": {
+                    "$ref": "#/$defs/Id"
+                  },
+                  "at": {
+                    "$ref": "#/$defs/Point"
+                  },
+                  "yaw": {
+                    "$ref": "#/$defs/Bearing"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": ["sit", "lie"]
+                  }
+                },
+                "required": ["levelId", "at", "yaw", "state"],
+                "additionalProperties": false
+              },
+              "stretch": {
+                "$ref": "#/$defs/Point"
+              }
+            },
+            "required": ["id", "name", "model", "rest"],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

@@ -1,0 +1,69 @@
+{
+  "cat.chili": {
+    "file": "chili.glb",
+    "kind": "pet",
+    "name": "Chili",
+    "poses": {
+      "stand": {
+        "triangles": 2996,
+        "size": [0.122, 0.33, 0.468]
+      },
+      "sit": {
+        "triangles": 2994,
+        "size": [0.205, 0.42, 0.39]
+      },
+      "lie": {
+        "triangles": 3000,
+        "size": [0.237, 0.194, 0.42]
+      }
+    },
+    "clips": {
+      "walk": {
+        "pose": "stand",
+        "loop": true,
+        "seconds": 0.72,
+        "strideMetres": 0.5
+      },
+      "idle": {
+        "pose": "stand",
+        "loop": true,
+        "seconds": 4
+      }
+    },
+    "states": {
+      "idle": {
+        "pose": "stand",
+        "clip": "idle"
+      },
+      "walk": {
+        "pose": "stand",
+        "clip": "walk"
+      },
+      "sit": {
+        "pose": "sit"
+      },
+      "lie": {
+        "pose": "lie"
+      }
+    },
+    "collision": {
+      "radius": 0.12,
+      "height": 0.33
+    },
+    "texture": {
+      "width": 1024,
+      "height": 1024,
+      "mimeType": "image/webp"
+    },
+    "atlasUsed": 0.63,
+    "joints": 15,
+    "provenance": {
+      "tool": "Tripo, from the owner's reference sheet of the cat",
+      "licence": "the owner's own model, used with permission",
+      "sourceSha256": "781e4ad58645fddfacd34b6a950a73956383147f520ee74b419355e12288cab8"
+    },
+    "bytes": 255164,
+    "sha256": "0d659e93eb2e703705f0b81156bc7b93a7aeeb8b41377ebcedd6480545e856b3",
+    "extensions": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"]
+  }
+}
