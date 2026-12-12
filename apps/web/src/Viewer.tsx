@@ -9,7 +9,6 @@ import {
   type HomeModel,
   type PlacementMounting,
   type HomeSummary,
-  type PhotoPose,
   type PhotoRequest,
 } from '@my-home/shared';
 import { useNotice } from './hud/notice';
@@ -90,6 +89,7 @@ import {
 } from './overlay/FurniturePanel';
 import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToolbar';
 import { Hints } from './overlay/Hints';
+import { usePhoneSheet } from './overlay/phoneSheet';
 import { Sheet, sheetSize, type SheetSnap } from './overlay/Sheet';
 import { StageTools } from './overlay/StageTools';
 import { ToolsMenu } from './overlay/ToolsMenu';
@@ -114,6 +114,7 @@ import {
 import { useOpeningOverrides } from './placements/useOpeningOverrides';
 import { useStagedPlacements, useVisibleAgain } from './placements/usePlacements';
 import { aspectOf, fovHOf, frustumCorners } from './photos/frustum';
+import { usePhotoFocus } from './photos/photoFocus';
 import type { OverlaySettings, PhotosTab } from './photos-panel/PhotosPanel';
 import { openRequests } from './photos/requests';
 import { useGeneratedImages } from './photos/useGeneratedImages';
@@ -264,7 +265,6 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       }),
     [],
   );
-  const [cameraOpen, setCameraOpen] = useState(false);
   const photos = usePhotos(model.id);
   const generated = useGeneratedImages(model.id, photos.reload);
   const layout = useLayoutMode();
@@ -285,26 +285,19 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     initial.panel === 'furniture' ? 'furniture' : 'view',
   );
   const [snap, setSnap] = useState<SheetSnap>(initial.snap);
-  const [phoneFurniture, setPhoneFurniture] = useState<'add' | 'inspector'>();
   const [surface, setSurface] = useState<Surface | undefined>(
     initial.panel === 'view' ? 'views' : initial.panel === 'furniture' ? 'furniture' : undefined,
   );
-  const [phoneTools, setPhoneTools] = useState(false);
-  const [connectOpen, setConnectOpen] = useState(false);
-  const [phoneClock, setPhoneClock] = useState(false);
+  const sheet = usePhoneSheet();
   const [scrubbingClock, setScrubbingClock] = useState(false);
   const sceneClock = useSceneTime();
-  const [levelOpen, setLevelOpen] = useState(false);
   const [helpAsked, setHelpAsked] = useState(0);
-  const [phoneMap, setPhoneMap] = useState(false);
   const [photoFilters, setPhotoFilters] = useState(NO_FILTERS);
-  const [photoId, setPhotoId] = useState<string>();
-  const [viewingPhoto, setViewingPhoto] = useState(false);
+  const photoFocus = usePhotoFocus();
   const [overlay, setOverlay] = useState<OverlaySettings>({ on: false, opacity: 0.5 });
-  const [chosenRequest, setChosenRequest] = useState<string>();
   const closePhotos = () => {
     setPhotosOpen(false);
-    setViewingPhoto(false);
+    photoFocus.leave();
   };
   const panel: PanelId = photosOpen
     ? photosTab === 'requests'
@@ -312,8 +305,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       : 'photos'
     : plainPanel;
   const showPanel = (id: PanelId) => {
-    setLevelOpen(false);
-    setPhoneFurniture(undefined);
+    sheet.close('level', 'furniture');
     if (id === 'view' || id === 'furniture') {
       closePhotos();
       setPlainPanel(id);
@@ -392,10 +384,10 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   };
   const roomIdOf = (figure: Figure) => roomAt(figure)?.id;
 
-  const photo = photos.photos.find((p) => p.id === photoId);
-  const viewedPhoto = !walking && viewingPhoto ? photo : undefined;
-  const [draftPose, setDraftPose] = useState<PhotoPose>();
-  const viewed = viewedPhoto && (draftPose ? { ...viewedPhoto, pose: draftPose } : viewedPhoto);
+  const photo = photos.photos.find((p) => p.id === photoFocus.photoId);
+  const viewedPhoto = !walking && photoFocus.viewing ? photo : undefined;
+  const viewed =
+    viewedPhoto && (photoFocus.draft ? { ...viewedPhoto, pose: photoFocus.draft } : viewedPhoto);
   const viewKey =
     viewed &&
     JSON.stringify({
@@ -427,10 +419,10 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         id: p.id,
         position: [p.pose.position.x, p.pose.position.y, p.pose.position.z],
         corners: frustumCorners(p.pose, fovHOf(p), aspectOf(p), VIEW_CONE_LENGTH, p.poseRoll),
-        selected: p.id === photoId,
+        selected: p.id === photoFocus.photoId,
         measured: p.sensors?.source === 'sensor',
       }));
-  }, [markersShown, scene, visibility, photos.photos, photoFilters, photoId]);
+  }, [markersShown, scene, visibility, photos.photos, photoFilters, photoFocus.photoId]);
 
   const requestSpot = (request: PhotoRequest) => {
     if (!request.position) return undefined;
@@ -448,7 +440,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 id: request.id,
                 position: [spot.x, spot.y, spot.z],
                 yaw: request.yaw,
-                active: request.id === chosenRequest,
+                active: request.id === photoFocus.requestId,
               },
             ]
           : [];
@@ -518,8 +510,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const selectedPieceId = selection.pieceId;
   const selectedPiece = selectedPieceId === undefined ? undefined : pieces.get(selectedPieceId);
   if (!editing && surface === 'add') setSurface(undefined);
-  if (!editing && phoneFurniture === 'add') {
-    setPhoneFurniture(undefined);
+  if (!editing && sheet.furniture === 'add') {
+    sheet.close('furniture');
     setSnap('collapsed');
   }
   const { notice, show: showNotice, hold: holdRefusal, release: releaseRefusal } = useNotice();
@@ -542,8 +534,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const measureApplies = !walking && !editing && !rendering;
   if (measuring && !measureApplies) measurement.stop();
   const startMeasure = () => {
-    setLevelOpen(false);
-    if (mobile) setPhoneTools(false);
+    sheet.close('level');
+    if (mobile) sheet.close('tools');
     else {
       closePhotos();
       setSurface(undefined);
@@ -772,7 +764,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
 
   const showFurniture = () => {
     showPanel('furniture');
-    setPhoneFurniture('inspector');
+    sheet.openFurniture('inspector');
     if (snap === 'collapsed') setSnap('half');
   };
   const touchHandlers: FurnitureHandlers = {
@@ -858,8 +850,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       : furniture.some((f) => f.id === editor.selectedId);
   const labelled = subjectShown ? (pieceInfo ?? roomInfo ?? selected) : undefined;
   if (surface === 'inspector' && !labelled) setSurface(undefined);
-  if (phoneFurniture === 'inspector' && !labelled) {
-    setPhoneFurniture(undefined);
+  if (sheet.furniture === 'inspector' && !labelled) {
+    sheet.close('furniture');
     setSnap('collapsed');
   }
 
@@ -913,7 +905,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       leaveView();
     },
     onWalk: () => {
-      setLevelOpen(false);
+      sheet.close('level');
       namedViews.render(false);
       setWalkView('first');
     },
@@ -921,42 +913,35 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     openRequests: openRequests(photos.requests).length,
   };
   const shown: Surface | 'photos' | undefined = photosOpen ? 'photos' : surface;
-  const clockOpen = mobile ? phoneClock : shown === 'clock';
+  const clockOpen = mobile ? sheet.isOpen('clock') : shown === 'clock';
   const dismissClock = () => {
     setScrubbingClock(false);
-    if (mobile) setPhoneClock(false);
+    if (mobile) sheet.close('clock');
     else setSurface(undefined);
   };
   const toggleClock = () => {
     if (clockOpen) return closeSurface();
     if (!mobile) return toggleSurface('clock');
-    setLevelOpen(false);
-    setPhoneMap(false);
-    setPhoneTools(false);
-    setPhoneClock(true);
+    sheet.open('clock');
   };
   const toggleLevel = () => {
-    if (!levelOpen) {
-      setPhoneTools(false);
-      setPhoneMap(false);
-      if (!mobile && (surface === 'views' || surface === 'tools' || surface === 'map'))
-        setSurface(undefined);
-    }
-    setLevelOpen(!levelOpen);
+    const covered = surface === 'views' || surface === 'tools' || surface === 'map';
+    if (!sheet.isOpen('level') && !mobile && covered) setSurface(undefined);
+    sheet.toggle('level');
   };
   const toggleSurface = (next: Surface) => {
-    setLevelOpen(false);
+    sheet.close('level');
     closePhotos();
     setSurface(shown === next ? undefined : next);
   };
   const addOpen =
     editing &&
     (mobile
-      ? panel === 'furniture' && phoneFurniture === 'add' && snap !== 'collapsed'
+      ? panel === 'furniture' && sheet.furniture === 'add' && snap !== 'collapsed'
       : shown === 'add');
   const closeAdd = () => {
     if (mobile) {
-      setPhoneFurniture(undefined);
+      sheet.close('furniture');
       setSnap('collapsed');
     } else {
       setSurface(undefined);
@@ -966,15 +951,12 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const toggleAdd = () => {
     if (addOpen) return closeAdd();
     if (!mobile) return toggleSurface('add');
-    setPhoneTools(false);
-    setPhoneMap(false);
     showPanel('furniture');
-    setPhoneFurniture('add');
+    sheet.openFurniture('add');
     setSnap('half');
   };
   const openPhonePanel = (id: PanelId) => {
-    setPhoneTools(false);
-    setPhoneMap(false);
+    sheet.close('tools', 'map');
     showPanel(id);
     if (snap === 'collapsed') setSnap('half');
   };
@@ -990,7 +972,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         ? '.stage-tools .hud-tools'
         : '.scene-clock-trigger'
       : mobile
-        ? phoneMap
+        ? sheet.isOpen('map')
           ? '.map-entry'
           : '.stage-tools .hud-tools'
         : shown === 'views'
@@ -1002,9 +984,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               ? '.selection-label'
               : '.hud-tools';
     if (mobile) {
-      setPhoneTools(false);
-      setPhoneMap(false);
-      setPhoneClock(false);
+      sheet.close('tools', 'map', 'clock');
     } else {
       closePhotos();
       setSurface(undefined);
@@ -1014,12 +994,12 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const compactInspector =
     !!labelled &&
     (mobile
-      ? !addOpen && panel === 'furniture' && (!editing || phoneFurniture === 'inspector')
+      ? !addOpen && panel === 'furniture' && (!editing || sheet.furniture === 'inspector')
       : shown === 'inspector');
   const closeInspector = () => {
     if (!mobile) return closeSurface();
     setSnap('collapsed');
-    setPhoneFurniture(undefined);
+    sheet.close('furniture');
     document
       .querySelector<HTMLElement>(
         editing
@@ -1055,12 +1035,12 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             return true;
           }
         }
-        if (levelOpen) {
-          setLevelOpen(false);
+        if (sheet.isOpen('level')) {
+          sheet.close('level');
           document.querySelector<HTMLElement>('.hud-level-trigger')?.focus();
           return true;
         }
-        if (mobile && (phoneTools || phoneMap)) return (closeSurface(), true);
+        if (mobile && (sheet.isOpen('tools') || sheet.isOpen('map'))) return (closeSurface(), true);
         if (addOpen) return (closeAdd(), true);
         if (!mobile && shown) return (closeSurface(), true);
         if (mobile && snap !== 'collapsed') return (changeSheetSnap('collapsed'), true);
@@ -1079,9 +1059,9 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         return false;
       }
       case 'help':
-        setLevelOpen(false);
+        sheet.close('level');
         setHelpAsked((n) => n + 1);
-        if (mobile) setPhoneTools(true);
+        if (mobile) sheet.open('tools');
         else {
           closePhotos();
           setSurface('tools');
@@ -1101,8 +1081,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           return map ? (map.click(), true) : false;
         }
         if (mobile) {
-          setLevelOpen(false);
-          setPhoneMap((open) => !open);
+          sheet.toggle('map');
         } else toggleSurface('map');
         return true;
       }
@@ -1135,15 +1114,15 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     }
   };
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (connectOpen || keptByTarget(e)) return;
+    if (sheet.isOpen('connect') || keptByTarget(e)) return;
     const chord = chordOf(e);
     const action = chord && boundAction(chord, walking ? 'walk' : editing ? 'edit' : 'orbit');
     if (action && run(action.id)) e.preventDefault();
   });
   useEffect(() => inScope((scope) => void scope.listen(window, 'keydown', (e) => onKey(e))), []);
-  const overviewOpen = mobile ? phoneMap : shown === 'map';
+  const overviewOpen = mobile ? sheet.isOpen('map') : shown === 'map';
   const closeOverview = () => {
-    if (mobile) setPhoneMap(false);
+    if (mobile) sheet.close('map');
     else setSurface(undefined);
     document.querySelector<HTMLElement>('.map-entry')?.focus();
   };
@@ -1168,13 +1147,11 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   };
   const toolsTrigger = mobile ? '.stage-tools .hud-tools' : '.hud-tools';
   const openConnect = () => {
-    setLevelOpen(false);
-    if (mobile) setPhoneTools(false);
-    else setSurface(undefined);
-    setConnectOpen(true);
+    if (!mobile) setSurface(undefined);
+    sheet.open('connect');
   };
   const closeConnect = () => {
-    setConnectOpen(false);
+    sheet.close('connect');
     document.querySelector<HTMLElement>(toolsTrigger)?.focus();
   };
   const toolsMenu = (
@@ -1204,7 +1181,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       onPhotos={() => {
         if (mobile) {
           if (panel === 'photos' && snap !== 'collapsed') {
-            setPhoneTools(false);
+            sheet.close('tools');
             return changeSheetSnap('collapsed');
           }
           return openPhonePanel('photos');
@@ -1224,15 +1201,15 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       levels={scene.levels}
       tab={photosTab}
       onTab={setPhotosTab}
-      selectedId={photoId}
-      onSelect={setPhotoId}
+      selectedId={photoFocus.photoId}
+      onSelect={photoFocus.select}
       filters={photoFilters}
       onFilters={setPhotoFilters}
       viewing={viewed !== undefined}
-      onViewFromHere={setViewingPhoto}
+      onViewFromHere={photoFocus.view}
       overlay={overlay}
       onOverlay={setOverlay}
-      onDraftPose={setDraftPose}
+      onDraftPose={photoFocus.setDraft}
       onClose={closePhotos}
       compact={mobile}
     />
@@ -1352,9 +1329,9 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
           visibility={chosenVisibility}
           onChange={controls.onChange}
           onWalk={controls.onWalk}
-          levelOpen={levelOpen}
+          levelOpen={sheet.isOpen('level')}
           onLevelToggle={toggleLevel}
-          onLevelDismiss={() => setLevelOpen(false)}
+          onLevelDismiss={() => sheet.close('level')}
           tone={hudTone}
         />
       )}
@@ -1401,7 +1378,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             walk={walkView && { figure: walk.figureRef, view: walkView }}
             photoMarkers={photoMarkers}
             onSelectPhoto={(id) => {
-              setPhotoId(id);
+              photoFocus.select(id);
               setPhotosTab('photos');
               setPhotosOpen(true);
               if (snap === 'collapsed') setSnap('half');
@@ -1409,7 +1386,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             }}
             requestGhosts={requestGhosts}
             viewpoint={viewpoint}
-            paused={walking && cameraOpen}
+            paused={walking && photoFocus.cameraOpen}
             pieces={
               walking || measuring
                 ? undefined
@@ -1439,7 +1416,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
             />
           )}
           <SkNotice className="viewer-toast" notice={notice} duration={4} />
-          {connectOpen && (
+          {sheet.isOpen('connect') && (
             <Suspense fallback={null}>
               <ConnectAiPanel onClose={closeConnect} />
             </Suspense>
@@ -1504,7 +1481,11 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               title={`Floor overview${hint('map')}`}
               pressed={overviewOpen}
               onClick={() =>
-                mobile ? (phoneMap ? closeOverview() : setPhoneMap(true)) : toggleSurface('map')
+                mobile
+                  ? sheet.isOpen('map')
+                    ? closeOverview()
+                    : sheet.open('map')
+                  : toggleSurface('map')
               }
             />
           )}
@@ -1540,8 +1521,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                     ? changeSheetSnap('collapsed')
                     : openPhonePanel('view')
                 }
-                toolsOpen={phoneTools}
-                onTools={() => setPhoneTools((open) => !open)}
+                toolsOpen={sheet.isOpen('tools')}
+                onTools={() => sheet.toggle('tools')}
                 tools={toolsMenu}
                 tone={hudTone}
               />
@@ -1569,9 +1550,9 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 if (spot)
                   walk.place({ ...spot, yaw: request.yaw ?? yaw, pitch: request.pitch ?? pitch });
               }}
-              onChoose={setChosenRequest}
+              onChoose={photoFocus.choose}
               onSaved={() => void photos.reload()}
-              onCamera={setCameraOpen}
+              onCamera={photoFocus.camera}
               sensors={mobile}
               tone={hudTone}
               map={{
@@ -1635,9 +1616,9 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
                 surface={shown}
                 onSurface={toggleSurface}
                 status={stageStatus}
-                levelOpen={levelOpen}
+                levelOpen={sheet.isOpen('level')}
                 onLevelToggle={toggleLevel}
-                onLevelDismiss={() => setLevelOpen(false)}
+                onLevelDismiss={() => sheet.close('level')}
                 onResetView={viewed ? undefined : closeView}
                 tone={hudTone}
               />
