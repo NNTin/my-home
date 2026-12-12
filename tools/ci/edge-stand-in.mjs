@@ -22,6 +22,8 @@ const PUBLIC = [
 ];
 
 const ABANDONED_MS = 1000;
+export const CLOUDFLARED_KEEP_ALIVE_MS = 90_000;
+export const KEEP_ALIVE_MS = CLOUDFLARED_KEEP_ALIVE_MS + 30_000;
 
 const isPublic = (path) => PUBLIC.some((pattern) => pattern.test(path));
 
@@ -132,7 +134,7 @@ export function createEdge({
     request.pipe(onward);
   }
 
-  return http.createServer((request, response) => {
+  const server = http.createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://edge').pathname;
     if (path === '/agent-auth/token') {
       if (request.method !== 'POST') return json(response, 405, { error: 'method_not_allowed' });
@@ -144,6 +146,9 @@ export function createEdge({
     response.writeHead(302, { location: signOn, 'cache-control': 'no-store' });
     return response.end();
   });
+  server.keepAliveTimeout = KEEP_ALIVE_MS;
+  server.headersTimeout = KEEP_ALIVE_MS + 5_000;
+  return server;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
