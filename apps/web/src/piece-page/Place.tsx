@@ -5,6 +5,7 @@ import { attempt } from '../save';
 import { furniture } from '../catalog/furniture';
 import { elevationOfItem, mountingOfItem } from '../editor/item';
 import { createContext, createItem } from '../editor/operations';
+import { mountFields } from '../placements/placementEdits';
 import { toEditorItem } from '../placements/sync';
 import { useEditMode } from '../editMode/editMode';
 import { href, navigate } from '../routing';
@@ -63,7 +64,7 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
     setBusy(true);
     setError(undefined);
     const ctx = createContext(model, furniture);
-    const items = data.placements.filter((p) => p.removedAt === null).map(toEditorItem);
+    const items = data.placements.filter((p) => p.trash === null).map(toEditorItem);
     const placed = createItem(ctx, items, {
       id: 'new',
       typeId: type.id,
@@ -83,9 +84,8 @@ function PlaceForm({ type, homes, params, defaultHomeId }: PlaceProps) {
         levelId,
         position: item.position,
         rotationY: item.rotationY,
-        mounting: mountingOfItem(item),
-        elevation: elevationOfItem(item),
         params,
+        ...mountFields(mountingOfItem(item), elevationOfItem(item)),
       });
       navigate(href({ page: 'viewer' }, { home: homeId, focus: created.id, panel: 'furniture' }));
     });

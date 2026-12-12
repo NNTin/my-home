@@ -129,8 +129,7 @@ export function placement(id: string, overrides: Partial<Placement> = {}): Place
     version: 3,
     createdAt: AT,
     updatedAt: AT,
-    removedAt: null,
-    purgeAt: null,
+    trash: null,
     ...overrides,
   };
 }

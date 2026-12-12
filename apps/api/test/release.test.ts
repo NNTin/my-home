@@ -20,7 +20,7 @@ import {
 import { homesFolder } from '../src/paths';
 import { mockHomeFile } from './fixtures';
 import { clearMedia, clearUserdata, createTestApp, injector } from './helpers';
-import { HomeId } from '@my-home/shared';
+import { HomeId, ListPlacementsResponse } from '@my-home/shared';
 
 const mockHome = await readHomeFile(mockHomeFile);
 const seedPlacements = (
@@ -165,7 +165,7 @@ describe('the release job (dist/release.js)', () => {
   it('purges a retired home and its userdata, never photos, and nothing of another home', async () => {
     await clearMedia(ctx);
     await runRelease(ctx.database, config({ homeFiles: [mockHomeFile, 'home.json'] }), log);
-    const bed = { typeId: 'furniture.bed', levelId: 'souterrain', roomId: 'souterrain-bedroom' };
+    const bed = { typeId: 'furniture.bed', levelId: 'souterrain' };
     const place = (home: string) =>
       inject('POST', `/api/homes/${home}/placements`, { ...bed, position: { x: 0, z: 0 } });
     expect((await place('mock-home')).statusCode).toBe(201);
@@ -191,9 +191,11 @@ describe('the release job (dist/release.js)', () => {
       'release: home "mock-home" keeps 0 photo(s) and 1 photo request(s) (never deleted)',
     );
     expect((await stored()).map((h) => h.id)).toEqual(['home']);
-    const kept = (await inject('GET', '/api/homes/home/placements?include=removed')).json().items;
+    const kept = ListPlacementsResponse.parse(
+      (await inject('GET', '/api/homes/home/placements?include=removed')).json(),
+    ).items;
     expect(kept).toHaveLength(seedPlacements + 1);
-    expect(kept.filter((p: { removedAt: string | null }) => p.removedAt !== null)).toHaveLength(1);
+    expect(kept.filter((p) => p.trash !== null)).toHaveLength(1);
     expect((await inject('GET', `/api/photo-requests/${request.json().id}`)).statusCode).toBe(200);
     await clearMedia(ctx);
   });

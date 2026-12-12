@@ -434,7 +434,7 @@ describe('a versioned write', () => {
       });
       const now = await read(bed.id);
       expect(now.version).toBe(2);
-      expect(now.removedAt === null).toBe(updated);
+      expect(now.trash === null).toBe(updated);
       expect(await entries(bed.id)).toHaveLength(2);
     });
 

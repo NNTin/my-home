@@ -14,6 +14,7 @@ import {
   pendingOps,
   proposalEdit,
   toEditorItem,
+  updateBody,
   type Known,
   type PendingOp,
 } from './placementEdits';
@@ -188,11 +189,11 @@ export class PlacementSync {
     this.known = new Map(
       placements.map((p) => [
         p.id,
-        { item: toEditorItem(p), version: p.version, removed: p.removedAt !== null },
+        { item: toEditorItem(p), version: p.version, removed: p.trash !== null },
       ]),
     );
     this.desired = new Map(
-      placements.filter((p) => p.removedAt === null).map((p) => [p.id, toEditorItem(p)]),
+      placements.filter((p) => p.trash === null).map((p) => [p.id, toEditorItem(p)]),
     );
   }
 
@@ -284,7 +285,7 @@ export class PlacementSync {
           if (!k) return;
           const body = changedFields(k.item, op.item);
           if (Object.keys(body).length === 0) return;
-          this.remember(await api.update(homeId, op.id, { version, ...body }));
+          this.remember(await api.update(homeId, op.id, updateBody(version, body)));
         };
         await perform();
         this.done = sameChange(op);
@@ -302,7 +303,7 @@ export class PlacementSync {
     this.known.set(p.id, {
       item: toEditorItem(p),
       version: p.version,
-      removed: p.removedAt !== null,
+      removed: p.trash !== null,
     });
   }
 
@@ -318,7 +319,7 @@ export class PlacementSync {
       id;
     if (fresh) this.remember(fresh);
     else this.known.delete(id);
-    const item = fresh && fresh.removedAt === null ? toEditorItem(fresh) : undefined;
+    const item = fresh && fresh.trash === null ? toEditorItem(fresh) : undefined;
     if (item) this.desired.set(id, item);
     else this.desired.delete(id);
     this.options.onSynced(id, item);

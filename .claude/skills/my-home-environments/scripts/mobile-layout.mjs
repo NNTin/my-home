@@ -22,8 +22,7 @@ function createPlacement(homeId, index, body) {
     version: 1,
     createdAt: at,
     updatedAt: at,
-    removedAt: null,
-    purgeAt: null,
+    trash: null,
   };
 }
 
@@ -40,9 +39,11 @@ function applyEdits(homeId, previous, edits) {
     const current = placements.get(edit.id);
     const updatedAt = new Date().toISOString();
     const patch =
-      edit.kind === 'update' ? edit.body : { version: edit.version, removedAt: updatedAt };
+      edit.kind === 'update'
+        ? edit.body
+        : { version: edit.version, trash: { removedAt: updatedAt, purgeAt: updatedAt } };
     const { version, ...changes } = patch;
-    if (!current || current.removedAt || current.version !== version) return;
+    if (!current || current.trash || current.version !== version) return;
     placements.set(edit.id, { ...current, ...changes, version: version + 1, updatedAt });
   }
   return { placements, created: Object.fromEntries(created) };
@@ -144,7 +145,7 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
       if (!response.ok()) return route.fulfill({ response });
       const { items } = await response.json();
       return json({
-        items: [...items, ...placements.values()].filter((row) => row.removedAt === null),
+        items: [...items, ...placements.values()].filter((row) => row.trash === null),
       });
     }
     if (method === 'GET' || method === 'HEAD') return route.continue({ headers });
@@ -152,7 +153,7 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
     return route.abort();
   });
   return {
-    active: () => [...placements.values()].filter((row) => row.removedAt === null),
+    active: () => [...placements.values()].filter((row) => row.trash === null),
     decisions: () => accepted,
     operations: () => [...operations],
   };

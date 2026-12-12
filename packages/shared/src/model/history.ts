@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { formatCm, formatDegrees, formatPercent, ParamValues, type CatalogType } from '../catalog';
 import { Bearing, HomeId, Id } from './home-model';
-import { Actor, ActorSource, HomeSettings, PlacementMounting, PlanPosition, Use } from './userdata';
+import {
+  Actor,
+  ActorSource,
+  ceilingRule,
+  HomeSettings,
+  PlacementMounting,
+  PlanPosition,
+  Use,
+} from './userdata';
 
 const Timestamp = z.iso.datetime({ offset: true });
 
@@ -19,7 +27,7 @@ export const StoredUseState = z.object({
 });
 export type StoredUseState = z.infer<typeof StoredUseState>;
 
-const PlacementShape = StoredUseState.omit({ magneticDeclination: true });
+const PlacementShape = StoredUseState.omit({ magneticDeclination: true }).superRefine(ceilingRule);
 const OverrideShape = z.object({ params: ParamValues });
 const HomeSettingsShape = z.object({
   params: ParamValues,

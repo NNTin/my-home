@@ -146,8 +146,7 @@ export function fakeApi({
       version: 1,
       createdAt: at,
       updatedAt: at,
-      removedAt: null,
-      purgeAt: null,
+      trash: null,
     };
   };
 
@@ -158,7 +157,7 @@ export function fakeApi({
     roomId: p.roomId,
     position: p.position,
     rotationY: p.rotationY,
-    removed: p.removedAt !== null,
+    removed: p.trash !== null,
   });
   const stateOf = (homeId: HomeId, useId: string): StoredUseState | undefined => {
     const p = placements.get(useId);
@@ -207,8 +206,9 @@ export function fakeApi({
         ...p,
         name: state.name ?? p.name,
         params: state.params,
-        removedAt: state.removed ? at : null,
-        purgeAt: state.removed ? new Date(Date.parse(at) + RETENTION_MS).toISOString() : null,
+        trash: state.removed
+          ? { removedAt: at, purgeAt: new Date(Date.parse(at) + RETENTION_MS).toISOString() }
+          : null,
         version: p.version + 1,
         updatedAt: at,
       });
@@ -291,12 +291,12 @@ export function fakeApi({
       status: problems.length > 0 ? 'needs-attention' : 'ok',
       problems,
       updatedAt: p.updatedAt,
-      removedAt: p.removedAt,
+      removedAt: p.trash?.removedAt ?? null,
     };
   };
   const trashedUses = (homeId: HomeId) =>
     [...placements.values()]
-      .filter((p) => p.homeId === homeId && p.removedAt !== null)
+      .filter((p) => p.homeId === homeId && p.trash !== null)
       .map((p) => placementUse(modelOf(homeId)!, p));
   const usesOf = (homeId: HomeId, model: HomeModel): Use[] => {
     const git = modelUses(model);
@@ -359,7 +359,7 @@ export function fakeApi({
         };
       });
     const active = [...placements.values()]
-      .filter((p) => p.homeId === homeId && p.removedAt === null)
+      .filter((p) => p.homeId === homeId && p.trash === null)
       .map((p) => placementUse(model, p));
     return [...gitUses, ...orphans, ...active];
   };
@@ -506,7 +506,7 @@ export function fakeApi({
         if (method === 'GET') {
           const all = [...placements.values()].filter((p) => p.homeId === homeId);
           return json({
-            items: query.get('include') === 'removed' ? all : all.filter((p) => !p.removedAt),
+            items: query.get('include') === 'removed' ? all : all.filter((p) => !p.trash),
           });
         }
         const created = createPlacement(homeId, body);
@@ -520,19 +520,18 @@ export function fakeApi({
       const at = now();
       let next: Placement;
       if (m[3]) {
-        if (!current.removedAt) return conflict(current.version);
-        next = { ...current, removedAt: null, purgeAt: null };
+        if (!current.trash) return conflict(current.version);
+        next = { ...current, trash: null };
       } else if (method === 'DELETE') {
-        if (current.removedAt || Number(query.get('version')) !== current.version) {
+        if (current.trash || Number(query.get('version')) !== current.version) {
           return conflict(current.version);
         }
         next = {
           ...current,
-          removedAt: at,
-          purgeAt: new Date(Date.parse(at) + RETENTION_MS).toISOString(),
+          trash: { removedAt: at, purgeAt: new Date(Date.parse(at) + RETENTION_MS).toISOString() },
         };
       } else {
-        if (current.removedAt || body.version !== current.version) return conflict(current.version);
+        if (current.trash || body.version !== current.version) return conflict(current.version);
         const patch = { ...(body as Record<string, unknown>) };
         delete patch.version;
         next = { ...current, ...(patch as Partial<Placement>) };

@@ -50,7 +50,9 @@ const placement = (id: string) =>
         typeId,
         mounting: nth(mountings, mounting % mountings.length),
         position: { x, z },
-        removedAt: removed ? '2026-01-02T00:00:00.000Z' : null,
+        trash: removed
+          ? { removedAt: '2026-01-02T00:00:00.000Z', purgeAt: '2026-02-01T00:00:00.000Z' }
+          : null,
       }),
     );
 
@@ -62,7 +64,7 @@ const knownOf = (rows: readonly Placement[]) =>
   new Map<string, Known>(
     rows.map((p) => [
       p.id,
-      { item: toEditorItem(p), version: p.version, removed: p.removedAt !== null },
+      { item: toEditorItem(p), version: p.version, removed: p.trash !== null },
     ]),
   );
 
@@ -138,7 +140,7 @@ const scenario = (restore: boolean) =>
       .map(({ rows: r, changes, added, back }) => {
         const desired = new Map<string, EditorItem>();
         r.forEach((p, k) => {
-          if (p.removedAt !== null) {
+          if (p.trash !== null) {
             if (restore && back[k]) desired.set(p.id, toEditorItem(p));
             return;
           }
@@ -169,7 +171,10 @@ function server(known: Map<string, Known>, op: PendingOp): Placement {
   if (op.op === 'delete') {
     const row = known.get(op.id);
     if (!row) throw new Error(`${op.id} is deleted but not known`);
-    return { ...echo(row.item, version), removedAt: '2026-01-03T00:00:00.000Z' };
+    return {
+      ...echo(row.item, version),
+      trash: { removedAt: '2026-01-02T00:00:00.000Z', purgeAt: '2026-02-01T00:00:00.000Z' },
+    };
   }
   return echo(op.item, version);
 }
@@ -215,7 +220,7 @@ describe('pending ops', () => {
           known.set(op.id, {
             item: toEditorItem(row),
             version: row.version,
-            removed: row.removedAt !== null,
+            removed: row.trash !== null,
           });
         }
         expect(pendingOps(known, desired)).toEqual([]);
@@ -226,7 +231,7 @@ describe('pending ops', () => {
 });
 
 describe('rebasing placements', () => {
-  const saved = (rows: readonly Placement[]) => rows.filter((p) => p.removedAt === null);
+  const saved = (rows: readonly Placement[]) => rows.filter((p) => p.trash === null);
   const same = (a: readonly EditorItem[], b: ReadonlyMap<string, EditorItem>) => {
     expect(a.map((i) => i.id).sort()).toEqual([...b.keys()].sort());
     for (const item of a) expect(changedFields(item, b.get(item.id) ?? item)).toEqual({});

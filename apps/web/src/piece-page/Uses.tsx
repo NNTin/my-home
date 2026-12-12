@@ -204,7 +204,7 @@ function Trash({
       <ul>
         {trash.map((p) => (
           <li key={p.id}>
-            {p.name} <span className="piece-note">until {until(p.purgeAt)}</span>{' '}
+            {p.name} <span className="piece-note">until {until(p.trash?.purgeAt ?? null)}</span>{' '}
             {editing && (
               <SkButton
                 size="compact"

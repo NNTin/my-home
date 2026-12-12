@@ -91,7 +91,7 @@ describe('PlacementSync', () => {
     expect(synced).toEqual([
       ['new-1', { ...fresh, id: 'souterrain-desk-1', name: 'Bedroom · Desk' }],
     ]);
-    expect(server.placements.get('souterrain-chair-1')?.removedAt).not.toBeNull();
+    expect(server.placements.get('souterrain-chair-1')?.trash).not.toBeNull();
     expect(sync.current.status).toBe('saved');
     expect(states).toContain('saving');
 
@@ -324,7 +324,7 @@ describe('PlacementSync', () => {
     await sync.flush();
     expect(synced).toEqual([]);
     expect(writes()).toEqual(['DELETE /souterrain-bed-1?version=1']);
-    expect(server.placements.get(bed.id)?.removedAt).not.toBeNull();
+    expect(server.placements.get(bed.id)?.trash).not.toBeNull();
     expect(sync.idle).toBe(true);
   });
 

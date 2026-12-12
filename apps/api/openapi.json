@@ -6414,66 +6414,111 @@
                               "$ref": "#/components/schemas/IdInput"
                             },
                             "body": {
-                              "type": "object",
-                              "properties": {
-                                "typeId": {
-                                  "$ref": "#/components/schemas/TypeIdInput"
-                                },
-                                "levelId": {
-                                  "$ref": "#/components/schemas/IdInput"
-                                },
-                                "roomId": {
-                                  "anyOf": [
-                                    {
-                                      "$ref": "#/components/schemas/IdInput"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "position": {
+                              "anyOf": [
+                                {
                                   "type": "object",
                                   "properties": {
-                                    "x": {
+                                    "typeId": {
+                                      "$ref": "#/components/schemas/TypeIdInput"
+                                    },
+                                    "levelId": {
+                                      "$ref": "#/components/schemas/IdInput"
+                                    },
+                                    "position": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "number"
+                                        },
+                                        "z": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": ["x", "z"],
+                                      "additionalProperties": false
+                                    },
+                                    "rotationY": {
+                                      "default": 0,
                                       "type": "number"
                                     },
-                                    "z": {
-                                      "type": "number"
+                                    "params": {
+                                      "default": {},
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "mounting": {
+                                      "type": "string",
+                                      "enum": ["ceiling"]
+                                    },
+                                    "elevation": {
+                                      "type": "number",
+                                      "enum": [0]
                                     }
                                   },
-                                  "required": ["x", "z"],
+                                  "required": ["typeId", "levelId", "position", "mounting"],
                                   "additionalProperties": false
                                 },
-                                "rotationY": {
-                                  "default": 0,
-                                  "type": "number"
-                                },
-                                "mounting": {
-                                  "type": "string",
-                                  "enum": ["floor", "wall", "ceiling"]
-                                },
-                                "elevation": {
-                                  "type": "number",
-                                  "minimum": 0,
-                                  "maximum": 10
-                                },
-                                "params": {
-                                  "default": {},
+                                {
                                   "type": "object",
-                                  "propertyNames": {
-                                    "type": "string"
+                                  "properties": {
+                                    "typeId": {
+                                      "$ref": "#/components/schemas/TypeIdInput"
+                                    },
+                                    "levelId": {
+                                      "$ref": "#/components/schemas/IdInput"
+                                    },
+                                    "position": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "number"
+                                        },
+                                        "z": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": ["x", "z"],
+                                      "additionalProperties": false
+                                    },
+                                    "rotationY": {
+                                      "default": 0,
+                                      "type": "number"
+                                    },
+                                    "params": {
+                                      "default": {},
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "mounting": {
+                                      "type": "string",
+                                      "enum": ["floor", "wall"]
+                                    },
+                                    "elevation": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 10
+                                    }
                                   },
-                                  "additionalProperties": {}
-                                },
-                                "name": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 200
+                                  "required": ["typeId", "levelId", "position"],
+                                  "additionalProperties": false
                                 }
-                              },
-                              "required": ["typeId", "levelId", "position"],
-                              "additionalProperties": false
+                              ]
                             }
                           },
                           "required": ["kind", "id", "body"],
@@ -6490,66 +6535,111 @@
                               "$ref": "#/components/schemas/IdInput"
                             },
                             "body": {
-                              "type": "object",
-                              "properties": {
-                                "version": {
-                                  "type": "integer",
-                                  "exclusiveMinimum": 0,
-                                  "maximum": 9007199254740991
-                                },
-                                "name": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 200
-                                },
-                                "levelId": {
-                                  "$ref": "#/components/schemas/IdInput"
-                                },
-                                "roomId": {
-                                  "anyOf": [
-                                    {
-                                      "$ref": "#/components/schemas/IdInput"
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "position": {
+                              "anyOf": [
+                                {
                                   "type": "object",
                                   "properties": {
-                                    "x": {
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "levelId": {
+                                      "$ref": "#/components/schemas/IdInput"
+                                    },
+                                    "position": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "number"
+                                        },
+                                        "z": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": ["x", "z"],
+                                      "additionalProperties": false
+                                    },
+                                    "rotationY": {
                                       "type": "number"
                                     },
-                                    "z": {
-                                      "type": "number"
+                                    "params": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "mounting": {
+                                      "type": "string",
+                                      "enum": ["ceiling"]
+                                    },
+                                    "elevation": {
+                                      "type": "number",
+                                      "enum": [0]
                                     }
                                   },
-                                  "required": ["x", "z"],
+                                  "required": ["version", "mounting"],
                                   "additionalProperties": false
                                 },
-                                "rotationY": {
-                                  "type": "number"
-                                },
-                                "mounting": {
-                                  "type": "string",
-                                  "enum": ["floor", "wall", "ceiling"]
-                                },
-                                "elevation": {
-                                  "type": "number",
-                                  "minimum": 0,
-                                  "maximum": 10
-                                },
-                                "params": {
+                                {
                                   "type": "object",
-                                  "propertyNames": {
-                                    "type": "string"
+                                  "properties": {
+                                    "version": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "levelId": {
+                                      "$ref": "#/components/schemas/IdInput"
+                                    },
+                                    "position": {
+                                      "type": "object",
+                                      "properties": {
+                                        "x": {
+                                          "type": "number"
+                                        },
+                                        "z": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": ["x", "z"],
+                                      "additionalProperties": false
+                                    },
+                                    "rotationY": {
+                                      "type": "number"
+                                    },
+                                    "params": {
+                                      "type": "object",
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "additionalProperties": {}
+                                    },
+                                    "mounting": {
+                                      "type": "string",
+                                      "enum": ["floor", "wall"]
+                                    },
+                                    "elevation": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 10
+                                    }
                                   },
-                                  "additionalProperties": {}
+                                  "required": ["version"],
+                                  "additionalProperties": false
                                 }
-                              },
-                              "required": ["version"],
-                              "additionalProperties": false
+                              ]
                             }
                           },
                           "required": ["kind", "id", "body"],
@@ -22444,24 +22534,24 @@
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                           },
-                          "removedAt": {
+                          "trash": {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "format": "date-time",
-                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "purgeAt": {
-                            "anyOf": [
-                              {
-                                "type": "string",
-                                "format": "date-time",
-                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                "type": "object",
+                                "properties": {
+                                  "removedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  },
+                                  "purgeAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  }
+                                },
+                                "required": ["removedAt", "purgeAt"],
+                                "additionalProperties": false
                               },
                               {
                                 "type": "null"
@@ -22484,8 +22574,7 @@
                           "version",
                           "createdAt",
                           "updatedAt",
-                          "removedAt",
-                          "purgeAt"
+                          "trash"
                         ],
                         "additionalProperties": false
                       }
@@ -22606,66 +22695,111 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "typeId": {
-                    "$ref": "#/components/schemas/TypeIdInput"
-                  },
-                  "levelId": {
-                    "$ref": "#/components/schemas/IdInput"
-                  },
-                  "roomId": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/components/schemas/IdInput"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "position": {
+                "anyOf": [
+                  {
                     "type": "object",
                     "properties": {
-                      "x": {
+                      "typeId": {
+                        "$ref": "#/components/schemas/TypeIdInput"
+                      },
+                      "levelId": {
+                        "$ref": "#/components/schemas/IdInput"
+                      },
+                      "position": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["x", "z"],
+                        "additionalProperties": false
+                      },
+                      "rotationY": {
+                        "default": 0,
                         "type": "number"
                       },
-                      "z": {
-                        "type": "number"
+                      "params": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "mounting": {
+                        "type": "string",
+                        "enum": ["ceiling"]
+                      },
+                      "elevation": {
+                        "type": "number",
+                        "enum": [0]
                       }
                     },
-                    "required": ["x", "z"],
+                    "required": ["typeId", "levelId", "position", "mounting"],
                     "additionalProperties": false
                   },
-                  "rotationY": {
-                    "default": 0,
-                    "type": "number"
-                  },
-                  "mounting": {
-                    "type": "string",
-                    "enum": ["floor", "wall", "ceiling"]
-                  },
-                  "elevation": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 10
-                  },
-                  "params": {
-                    "default": {},
+                  {
                     "type": "object",
-                    "propertyNames": {
-                      "type": "string"
+                    "properties": {
+                      "typeId": {
+                        "$ref": "#/components/schemas/TypeIdInput"
+                      },
+                      "levelId": {
+                        "$ref": "#/components/schemas/IdInput"
+                      },
+                      "position": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["x", "z"],
+                        "additionalProperties": false
+                      },
+                      "rotationY": {
+                        "default": 0,
+                        "type": "number"
+                      },
+                      "params": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "mounting": {
+                        "type": "string",
+                        "enum": ["floor", "wall"]
+                      },
+                      "elevation": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10
+                      }
                     },
-                    "additionalProperties": {}
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "required": ["typeId", "levelId", "position"],
+                    "additionalProperties": false
                   }
-                },
-                "required": ["typeId", "levelId", "position"],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -22763,24 +22897,24 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                     },
-                    "removedAt": {
+                    "trash": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "purgeAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          "type": "object",
+                          "properties": {
+                            "removedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            "purgeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": ["removedAt", "purgeAt"],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
@@ -22803,8 +22937,7 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "removedAt",
-                    "purgeAt"
+                    "trash"
                   ],
                   "additionalProperties": false
                 }
@@ -22893,24 +23026,24 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                     },
-                    "removedAt": {
+                    "trash": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "purgeAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          "type": "object",
+                          "properties": {
+                            "removedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            "purgeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": ["removedAt", "purgeAt"],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
@@ -22933,8 +23066,7 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "removedAt",
-                    "purgeAt"
+                    "trash"
                   ],
                   "additionalProperties": false
                 }
@@ -23220,66 +23352,111 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "version": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
-                  },
-                  "levelId": {
-                    "$ref": "#/components/schemas/IdInput"
-                  },
-                  "roomId": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/components/schemas/IdInput"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "position": {
+                "anyOf": [
+                  {
                     "type": "object",
                     "properties": {
-                      "x": {
+                      "version": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "levelId": {
+                        "$ref": "#/components/schemas/IdInput"
+                      },
+                      "position": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["x", "z"],
+                        "additionalProperties": false
+                      },
+                      "rotationY": {
                         "type": "number"
                       },
-                      "z": {
-                        "type": "number"
+                      "params": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      "mounting": {
+                        "type": "string",
+                        "enum": ["ceiling"]
+                      },
+                      "elevation": {
+                        "type": "number",
+                        "enum": [0]
                       }
                     },
-                    "required": ["x", "z"],
+                    "required": ["version", "mounting"],
                     "additionalProperties": false
                   },
-                  "rotationY": {
-                    "type": "number"
-                  },
-                  "mounting": {
-                    "type": "string",
-                    "enum": ["floor", "wall", "ceiling"]
-                  },
-                  "elevation": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 10
-                  },
-                  "params": {
+                  {
                     "type": "object",
-                    "propertyNames": {
-                      "type": "string"
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "levelId": {
+                        "$ref": "#/components/schemas/IdInput"
+                      },
+                      "position": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "number"
+                          },
+                          "z": {
+                            "type": "number"
+                          }
+                        },
+                        "required": ["x", "z"],
+                        "additionalProperties": false
+                      },
+                      "rotationY": {
+                        "type": "number"
+                      },
+                      "params": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      "mounting": {
+                        "type": "string",
+                        "enum": ["floor", "wall"]
+                      },
+                      "elevation": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 10
+                      }
                     },
-                    "additionalProperties": {}
+                    "required": ["version"],
+                    "additionalProperties": false
                   }
-                },
-                "required": ["version"],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -23385,24 +23562,24 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                     },
-                    "removedAt": {
+                    "trash": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "purgeAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          "type": "object",
+                          "properties": {
+                            "removedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            "purgeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": ["removedAt", "purgeAt"],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
@@ -23425,8 +23602,7 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "removedAt",
-                    "purgeAt"
+                    "trash"
                   ],
                   "additionalProperties": false
                 }
@@ -23816,24 +23992,24 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                     },
-                    "removedAt": {
+                    "trash": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "purgeAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          "type": "object",
+                          "properties": {
+                            "removedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            "purgeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": ["removedAt", "purgeAt"],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
@@ -23856,8 +24032,7 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "removedAt",
-                    "purgeAt"
+                    "trash"
                   ],
                   "additionalProperties": false
                 }
@@ -24127,24 +24302,24 @@
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                     },
-                    "removedAt": {
+                    "trash": {
                       "anyOf": [
                         {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "purgeAt": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          "type": "object",
+                          "properties": {
+                            "removedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            "purgeAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": ["removedAt", "purgeAt"],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
@@ -24167,8 +24342,7 @@
                     "version",
                     "createdAt",
                     "updatedAt",
-                    "removedAt",
-                    "purgeAt"
+                    "trash"
                   ],
                   "additionalProperties": false
                 }

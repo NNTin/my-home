@@ -36,6 +36,7 @@ import {
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { homeStore, requireHome } from './homes';
+import { homes as homesTable } from './schema';
 import {
   history,
   issuedIds,
@@ -43,7 +44,7 @@ import {
   placements,
   type PlacementRow,
 } from './userdata-schema';
-import { placementState } from './placement-state';
+import { placementOf, placementState } from './placement-state';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ID = 64;
@@ -145,24 +146,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
   const retentionMs = options.retentionDays * DAY_MS;
   const homes = homeStore(db);
 
-  const toPlacement = (row: PlacementRow): Placement => ({
-    id: row.id,
-    homeId: row.homeId,
-    typeId: row.typeId,
-    name: row.name,
-    levelId: row.levelId,
-    roomId: row.roomId,
-    position: { x: row.x, z: row.z },
-    rotationY: row.rotationY,
-    mounting: row.mounting,
-    elevation: row.elevation,
-    params: row.params,
-    version: row.version,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    removedAt: row.removedAt ? row.removedAt.toISOString() : null,
-    purgeAt: row.removedAt ? new Date(row.removedAt.getTime() + retentionMs).toISOString() : null,
-  });
+  const toPlacement = placementOf(retentionMs);
 
   const model = async (homeId: HomeId) => {
     const found = await homes.get(homeId);
@@ -556,6 +540,12 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       state: PlacementState,
       recorded: (tx: Tx, before: PlacementRow | undefined, after: PlacementRow) => Promise<unknown>,
     ) {
+      const levelId = state.levelId ?? row.levelId;
+      const position = state.position ?? { x: row.x, z: row.z };
+      const [home] = await tx
+        .select({ model: homesTable.model })
+        .from(homesTable)
+        .where(eq(homesTable.id, row.homeId));
       const updated = await writeLocked(tx, {
         table: placements,
         row: rowOf(row.homeId, row.id),
@@ -564,10 +554,10 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
         change: {
           set: {
             name: state.name ?? row.name,
-            levelId: state.levelId ?? row.levelId,
-            roomId: state.roomId === undefined ? row.roomId : state.roomId,
-            x: state.position?.x ?? row.x,
-            z: state.position?.z ?? row.z,
+            levelId,
+            roomId: home ? (roomOf(home.model, levelId, position)?.id ?? null) : null,
+            x: position.x,
+            z: position.z,
             rotationY: state.rotationY ?? row.rotationY,
             mounting: state.mounting ?? row.mounting,
             elevation: state.elevation ?? row.elevation,
