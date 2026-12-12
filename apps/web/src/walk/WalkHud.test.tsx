@@ -12,7 +12,7 @@ import { saveHomeDeclination } from './declination';
 import { useWalk, type Walk } from './useWalk';
 import { WalkHud, type WalkView } from './WalkHud';
 import { minimapLevels } from './minimap';
-import { WALK_SESSION_KEY } from './walkSession';
+import { loadWalkSession, WALK_SESSION_KEY } from './walkSession';
 import { restoreAll, setSlot } from '../keys/bindings';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
 import { HomeId } from '@my-home/shared';
@@ -865,20 +865,20 @@ describe('WalkHud', () => {
     });
   });
 
-  const kept = () => JSON.parse(sessionStorage.getItem(WALK_SESSION_KEY) ?? 'null')?.value;
+  const kept = () => loadWalkSession('mock-home');
 
   describe('when the camera app takes the page away', () => {
     it('keeps the walk and the pose of the tap for this tab, and forgets them on exit', () => {
       const view = render(<Harness />);
       expect(kept()).toMatchObject({ homeId: 'mock-home', view: 'first', figure: start });
-      expect(kept().pending).toBeUndefined();
+      expect(kept()?.pending).toBeUndefined();
 
       fireEvent.click(screen.getByLabelText('Take photo'));
-      expect(kept().pending).toMatchObject({ figure: start, sensors: { source: 'manual' } });
+      expect(kept()?.pending).toMatchObject({ figure: start, sensors: { source: 'manual' } });
       fireEvent.change(screen.getByLabelText('Take photo'), {
         target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] },
       });
-      expect(kept().pending).toBeUndefined();
+      expect(kept()?.pending).toBeUndefined();
 
       view.unmount();
       expect(sessionStorage.getItem(WALK_SESSION_KEY)).toBeNull();
@@ -892,13 +892,13 @@ describe('WalkHud', () => {
       expect(onCamera).toHaveBeenLastCalledWith(true);
       act(() => void input.dispatchEvent(new Event('cancel')));
       expect(onCamera).toHaveBeenLastCalledWith(false);
-      expect(kept().pending).toBeUndefined();
+      expect(kept()?.pending).toBeUndefined();
 
       fireEvent.click(input);
       expect(onCamera).toHaveBeenLastCalledWith(true);
       fireEvent.pointerDown(hud());
       expect(onCamera).toHaveBeenLastCalledWith(false);
-      expect(kept().pending).toBeUndefined();
+      expect(kept()?.pending).toBeUndefined();
     });
 
     it('stops the scene while the camera app is open, and starts it when the page is back', () => {
@@ -913,7 +913,7 @@ describe('WalkHud', () => {
       act(() => void window.dispatchEvent(new Event('blur')));
       act(() => void window.dispatchEvent(new Event('focus')));
       expect(onCamera).toHaveBeenLastCalledWith(false);
-      expect(kept().pending).toBeUndefined();
+      expect(kept()?.pending).toBeUndefined();
     });
 
     it('says that the photo was lost when the page was reloaded meanwhile', async () => {
@@ -930,8 +930,8 @@ describe('WalkHud', () => {
       await takePhoto();
       fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Kitchen window' } });
       fireEvent.click(screen.getByRole('checkbox', { name: 'window' }));
-      expect(kept().draft).toEqual({ note: 'Kitchen window', tags: ['window'] });
-      const draft = kept().draft;
+      expect(kept()?.draft).toEqual({ note: 'Kitchen window', tags: ['window'] });
+      const draft = { note: 'Kitchen window', tags: ['window'] };
       first.unmount();
 
       const api = fakeApi();
@@ -944,7 +944,7 @@ describe('WalkHud', () => {
         note: 'Kitchen window',
         tags: ['window'],
       });
-      expect(kept().draft).toBeUndefined();
+      expect(kept()?.draft).toBeUndefined();
     });
 
     it('stays in Manual when Manual is tapped before the quiet permission answer arrives', async () => {
@@ -1064,7 +1064,7 @@ describe('WalkHud', () => {
       );
       const take = camera.getByRole('button', { name: 'Take the photo' });
       await waitFor(() => expect(take).toBeEnabled());
-      expect(kept().pending).toBeUndefined();
+      expect(kept()?.pending).toBeUndefined();
       expect(track.stop).not.toHaveBeenCalled();
       fireEvent.click(take);
 
@@ -1111,7 +1111,7 @@ describe('WalkHud', () => {
       );
       fireEvent.click(camera.getByLabelText('Camera app'));
       expect(track.stop).toHaveBeenCalled();
-      expect(kept().pending).toBeDefined();
+      expect(kept()?.pending).toBeDefined();
       vi.spyOn(document, 'hasFocus').mockReturnValueOnce(false);
       act(() => void window.dispatchEvent(new Event('blur')));
       act(() => void window.dispatchEvent(new Event('focus')));
@@ -1134,7 +1134,7 @@ describe('WalkHud', () => {
       await waitFor(() =>
         expect(camera.getByRole('button', { name: 'Take the photo' })).toBeEnabled(),
       );
-      expect(kept().pending).toBeUndefined();
+      expect(kept()?.pending).toBeUndefined();
       expect(screen.getByRole('region', { name: 'Camera' })).toBeInTheDocument();
     });
   });
