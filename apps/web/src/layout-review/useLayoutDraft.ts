@@ -7,6 +7,7 @@ import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
 import { requireArBaseline, useArProposals } from './useArProposals';
 import { backToGit, levelIn, refreshed, type Refreshed } from './gitLayout';
+import { createdBy } from './storedProposal';
 import { useOperationDraft } from './useOperationDraft';
 import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
@@ -156,7 +157,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
         reset();
         return;
       }
-      adopt(await refreshed(homeId, scope, dirty), scope, decided.createdPlacements);
+      adopt(await refreshed(homeId, scope, dirty), scope, createdBy(decided));
     });
   }
 

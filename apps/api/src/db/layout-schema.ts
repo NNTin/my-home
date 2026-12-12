@@ -1,5 +1,10 @@
 import { HomeId, HomeModel } from '@my-home/shared';
-import { LayoutEditInput, LayoutProposal } from '@my-home/shared/layout';
+import {
+  LayoutEditInput,
+  LayoutProposalContent,
+  LayoutProposalOutcome,
+  LayoutProposalStatus,
+} from '@my-home/shared/layout';
 import { integer, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { columnsOf } from './columns';
@@ -13,8 +18,21 @@ export const layoutHeads = userdata.table('layout_heads', {
   model: headColumns.jsonbOf('model', HomeModel).notNull(),
 });
 
-export const LegacyLayoutProposal = LayoutProposal.omit({ operations: true, consequences: true });
-const StoredLayoutProposal = z.union([LayoutProposal, LegacyLayoutProposal]);
+const OldLayoutProposal = LayoutProposalContent.extend({
+  status: LayoutProposalStatus,
+  acceptedRevision: LayoutProposalContent.shape.baseRevision.optional(),
+  createdPlacements: z.record(z.string(), z.string()).optional(),
+});
+const OldLayoutProposalWithoutOperations = OldLayoutProposal.omit({
+  operations: true,
+  consequences: true,
+});
+export const StoredLayoutSnapshot = z.union([
+  LayoutProposalContent,
+  OldLayoutProposal,
+  OldLayoutProposalWithoutOperations,
+]);
+export type StoredLayoutSnapshot = z.infer<typeof StoredLayoutSnapshot>;
 
 const proposalColumns = columnsOf('userdata.layout_proposals');
 
@@ -25,7 +43,9 @@ export const layoutProposals = userdata.table(
     id: text('id').notNull(),
     version: integer('version').notNull(),
     input: proposalColumns.jsonbOf('input', LayoutEditInput).notNull(),
-    snapshot: proposalColumns.jsonbOf('snapshot', StoredLayoutProposal).notNull(),
+    snapshot: proposalColumns.jsonbOf('snapshot', StoredLayoutSnapshot).notNull(),
+    status: proposalColumns.textOf('status', LayoutProposalStatus),
+    outcome: proposalColumns.jsonbOf('outcome', LayoutProposalOutcome),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.homeId, table.id, table.version] })],

@@ -1,27 +1,34 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { HomeModel, seedGeometryIssues, describeGeometryIssue, type HomeId } from '@my-home/shared';
 import {
-  LayoutProposal,
+  accept,
+  decide,
+  outcomeOf,
   ProposalSource,
   resolveLayout,
+  type LayoutProposal,
+  type LayoutProposalContent,
+  type LayoutProposalOutcome,
+  type LayoutProposalStatus,
+  type PendingProposal,
   type LayoutBaseline,
   type LayoutConsequence,
   type LayoutDecision,
   type LayoutEditInput,
 } from '@my-home/shared/layout';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { ResolvedActor } from '../core/actor';
 import { conflict, found, refused } from '../core/errors';
 import { atomically, insertIfAbsent, lockRows, type TxOf } from '../write';
 import { sameJson } from './history';
 import { writeHomeProjection } from './homes';
-import { LegacyLayoutProposal, layoutHeads, layoutProposals } from './layout-schema';
+import { layoutHeads, layoutProposals, type StoredLayoutSnapshot } from './layout-schema';
 import { placementStore } from './placements';
 import { exportSeed } from './seed-sync';
 import { homes } from './schema';
 import type { Db } from './types';
 
-type LayoutProposalFilter = Partial<Pick<LayoutProposal, 'status'>> & {
+type LayoutProposalFilter = { status?: LayoutProposalStatus } & {
   source?: LayoutProposal['source']['kind'];
 };
 
@@ -57,13 +64,45 @@ async function versionOf(db: Db, homeId: HomeId, id: string, version?: number) {
   return row;
 }
 
-function storedProposal(snapshot: unknown): LayoutProposal {
-  const current = LayoutProposal.safeParse(snapshot);
-  if (current.success) return current.data;
-  const legacy = LegacyLayoutProposal.parse(snapshot);
-  const status = legacy.status === 'accepted' ? 'accepted' : 'rejected';
-  return { ...legacy, operations: [], consequences: [], status };
+function legacyOutcome(snapshot: StoredLayoutSnapshot): LayoutProposalOutcome {
+  if (!('status' in snapshot)) return { status: 'pending' };
+  if (snapshot.status === 'accepted')
+    return {
+      status: 'accepted',
+      acceptedRevision: snapshot.acceptedRevision ?? snapshot.baseRevision,
+      createdPlacements: snapshot.createdPlacements ?? {},
+    };
+  if (snapshot.status === 'pending' && 'operations' in snapshot) return { status: 'pending' };
+  return { status: 'rejected', reason: 'owner' };
 }
+
+function contentOfSnapshot(snapshot: StoredLayoutSnapshot): LayoutProposalContent {
+  const { id, version, baseRevision, before, after, affected, source } = snapshot;
+  const { operations, consequences } =
+    'operations' in snapshot ? snapshot : { operations: [], consequences: [] };
+  return { id, version, baseRevision, before, after, affected, operations, consequences, source };
+}
+
+type StoredRow = { snapshot: StoredLayoutSnapshot; outcome: LayoutProposalOutcome | null };
+
+const readProposal = ({ snapshot, outcome }: StoredRow): LayoutProposal => ({
+  ...contentOfSnapshot(snapshot),
+  ...(outcome ?? legacyOutcome(snapshot)),
+});
+
+const latestOf = (
+  homeId: HomeId,
+): SQL => sql`(${layoutProposals.id}, ${layoutProposals.version}) in (
+  select distinct on (id) id, version from ${layoutProposals}
+  where home_id = ${homeId}
+  order by id, version desc)`;
+
+const statusOf = (): SQL<LayoutProposalStatus> => {
+  const { snapshot, status } = layoutProposals;
+  return sql<LayoutProposalStatus>`coalesce(${status}, case
+    when ${snapshot} -> 'operations' is null and ${snapshot} ->> 'status' <> 'accepted' then 'rejected'
+    else ${snapshot} ->> 'status' end)`;
+};
 
 function resolvedLayout(model: HomeModel, input: LayoutEditInput) {
   const resolved = resolveLayout(model, input.operations);
@@ -153,6 +192,22 @@ function ensureAcceptable(saved: LayoutBaseline, proposal: LayoutProposal, manag
 }
 
 export function layoutStore(db: Db, retentionDays: number) {
+  const accepted = async (
+    tx: TxOf<Db>,
+    saved: LayoutBaseline,
+    proposal: PendingProposal,
+    input: LayoutEditInput,
+    {
+      homeId,
+      manageLayout,
+      actor,
+    }: { homeId: HomeId; manageLayout: boolean; actor: ResolvedActor },
+  ) => {
+    const changesGeometry = ensureAcceptable(saved, proposal, manageLayout);
+    const revision = changesGeometry ? await writeLayout(tx, proposal.after) : saved.revision;
+    const created = await applyPlacements(tx, homeId, input, actor, retentionDays);
+    return accept(proposal, revision, Object.fromEntries(created));
+  };
   return {
     baseline: (homeId: HomeId) => current(db, homeId, false),
     async list(homeId: HomeId, { source, status }: LayoutProposalFilter) {
@@ -162,8 +217,7 @@ export function layoutStore(db: Db, retentionDays: number) {
         .selectDistinctOn([layoutProposals.id], {
           id: layoutProposals.id,
           version: layoutProposals.version,
-          status: sql<LayoutProposal['status']>`case when ${snapshot} -> 'operations' is null
-            then 'rejected' else ${snapshot} ->> 'status' end`.as('status'),
+          status: statusOf().as('status'),
           baseRevision: sql<string>`${snapshot} ->> 'baseRevision'`.as('base_revision'),
           source: sql<unknown>`${snapshot} -> 'source'`.as('source'),
           kind: sql<string>`${snapshot} -> 'source' ->> 'kind'`.as('kind'),
@@ -199,32 +253,29 @@ export function layoutStore(db: Db, retentionDays: number) {
         await current(tx, homeId, true);
         await tx.delete(layoutHeads).where(eq(layoutHeads.homeId, homeId));
         await writeHomeProjection(tx, git, true);
-        await tx.execute(sql`
-          update ${layoutProposals}
-          set snapshot = jsonb_set(snapshot, '{status}', '"rejected"')
-          where home_id = ${homeId}
-            and (id, version) in (
-              select distinct on (id) id, version from ${layoutProposals}
-              where home_id = ${homeId}
-              order by id, version desc
-            )
-            and snapshot ->> 'status' = 'pending'
-            and snapshot -> 'operations' is not null`);
+        await tx
+          .update(layoutProposals)
+          .set({ status: 'rejected', outcome: { status: 'rejected', reason: 'returned-to-git' } })
+          .where(
+            and(
+              eq(layoutProposals.homeId, homeId),
+              latestOf(homeId),
+              sql`${statusOf()} = 'pending'`,
+            ),
+          );
         return current(tx, homeId, false);
       });
     },
     async read(homeId: HomeId, id: string, version?: number) {
-      return storedProposal(
-        found(await versionOf(db, homeId, id, version), 'Layout proposal', id).snapshot,
-      );
+      return readProposal(found(await versionOf(db, homeId, id, version), 'Layout proposal', id));
     },
     put(homeId: HomeId, id: string, input: LayoutEditInput) {
       return atomically(db, async (tx) => {
         const saved = await current(tx, homeId, true);
         const previous = await versionOf(tx, homeId, id);
-        if (previous && sameJson(previous.input, input)) return storedProposal(previous.snapshot);
+        if (previous && sameJson(previous.input, input)) return readProposal(previous);
         if ((previous?.version ?? 0) !== input.version) throw staleVersion(previous?.version ?? 0);
-        if (previous && storedProposal(previous.snapshot).status !== 'pending')
+        if (previous && readProposal(previous).status !== 'pending')
           throw staleVersion(previous.version);
         if (input.baseRevision !== saved.revision) throw staleBase();
         if (
@@ -238,6 +289,7 @@ export function layoutStore(db: Db, retentionDays: number) {
           ...(await furnitureConsequences(tx, saved.model, resolved.after)),
         ];
         const proposal: LayoutProposal = {
+          status: 'pending',
           id,
           version: input.version + 1,
           baseRevision: saved.revision,
@@ -250,14 +302,15 @@ export function layoutStore(db: Db, retentionDays: number) {
           operations: input.operations,
           consequences,
           source: input.source,
-          status: 'pending',
         };
         await tx.insert(layoutProposals).values({
           homeId,
           id,
           version: proposal.version,
           input,
-          snapshot: proposal,
+          snapshot: contentOfSnapshot(proposal),
+          status: 'pending',
+          outcome: { status: 'pending' },
         });
         return proposal;
       });
@@ -267,26 +320,22 @@ export function layoutStore(db: Db, retentionDays: number) {
         const saved = await current(tx, homeId, true);
         const row = found(await versionOf(tx, homeId, id), 'Layout proposal', id);
         if (row.version !== decision.version) throw staleVersion(row.version);
-        const proposal = storedProposal(row.snapshot);
-        const status = decision.action === 'accept' ? 'accepted' : 'rejected';
-        if (proposal.status === status) return proposal;
-        if (proposal.status !== 'pending')
-          throw conflict('This proposal has already been reviewed');
-
-        if (decision.action === 'accept') {
-          const changesGeometry = ensureAcceptable(saved, proposal, decision.manageLayout ?? false);
-          proposal.acceptedRevision = changesGeometry
-            ? await writeLayout(tx, proposal.after)
-            : saved.revision;
-          const created = await applyPlacements(tx, homeId, row.input, actor, retentionDays);
-          if (created.length) proposal.createdPlacements = Object.fromEntries(created);
-        }
-        proposal.status = status;
+        const decided = decide(readProposal(row), decision);
+        if (decided.kind === 'repeated') return decided.proposal;
+        if (decided.kind === 'conflict') throw conflict(decided.message);
+        const next =
+          decided.kind === 'reject'
+            ? decided.proposal
+            : await accepted(tx, saved, decided.proposal, row.input, {
+                homeId,
+                manageLayout: decision.action === 'accept' && (decision.manageLayout ?? false),
+                actor,
+              });
         await tx
           .update(layoutProposals)
-          .set({ snapshot: proposal })
+          .set({ status: next.status, outcome: outcomeOf(next) })
           .where(and(key(homeId, id), eq(layoutProposals.version, row.version)));
-        return proposal;
+        return next;
       });
     },
   };

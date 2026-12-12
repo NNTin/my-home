@@ -57,6 +57,12 @@ const inputFor = (baseRevision: string): LayoutEditInput => ({
   operations: [{ kind: 'setOpening', openingId: door.id, offset: shifted(0.05) }],
   source: { kind: 'manual' },
 });
+function acceptedProposal(body: unknown) {
+  const proposal = LayoutProposal.parse(body);
+  if (proposal.status !== 'accepted')
+    throw new Error(`Expected an accepted proposal: ${proposal.status}`);
+  return proposal;
+}
 const take = (id: string, version: number, manageLayout = true) =>
   request('POST', `${proposalUrl(id)}/decision`, { action: 'accept', version, manageLayout });
 
@@ -84,7 +90,7 @@ it('stores exact versions, applies only the latest reviewed one, and survives a 
   expect((await take('manual', second.version, false)).statusCode).toBe(409);
   expect((await request('GET', homeUrl)).json()).toEqual(saved.model);
 
-  const applied = LayoutProposal.parse((await take('manual', second.version)).json());
+  const applied = acceptedProposal((await take('manual', second.version)).json());
   expect(applied).toMatchObject({ status: 'accepted', after: second.after });
   expect((await take('manual', second.version)).json()).toEqual(applied);
   expect((await request('PUT', proposalUrl('old-base'), input)).statusCode).toBe(409);
@@ -196,7 +202,7 @@ it('keeps a proposal pinned to its base and says so when the saved layout moved 
   const input = inputFor(saved.revision);
   expect((await request('PUT', proposalUrl('pinned'), input)).statusCode).toBe(200);
   expect((await request('PUT', proposalUrl('ahead'), input)).statusCode).toBe(200);
-  const applied = LayoutProposal.parse((await take('ahead', 1)).json());
+  const applied = acceptedProposal((await take('ahead', 1)).json());
   const moved = await request('PUT', proposalUrl('pinned'), {
     ...input,
     version: 1,
@@ -233,26 +239,76 @@ it('reports furniture that a wall move leaves misplaced', async () => {
   );
 });
 
-it('reads a proposal stored before operations as rejected', async () => {
-  const saved = await seedBaseline();
-  expect((await request('PUT', proposalUrl('legacy'), inputFor(saved.revision))).statusCode).toBe(
-    200,
+const withoutOperations = (stored: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(stored).filter(([key]) => key !== 'operations' && key !== 'consequences'),
   );
+const storeLegacy = async (id: string, snapshot: (stored: Record<string, unknown>) => unknown) => {
+  const [row] = await ctx.database.db
+    .select()
+    .from(layoutProposals)
+    .where(and(eq(layoutProposals.homeId, homeId), eq(layoutProposals.id, id)));
+  if (!row) throw new Error(`no proposal ${id}`);
   await ctx.database.db
     .update(layoutProposals)
-    .set({ snapshot: sql`${layoutProposals.snapshot} - 'operations' - 'consequences'` })
-    .where(and(eq(layoutProposals.homeId, homeId), eq(layoutProposals.id, 'legacy')));
+    .set({
+      snapshot: sql`${JSON.stringify(snapshot({ ...row.snapshot }))}::jsonb`,
+      status: null,
+      outcome: null,
+    })
+    .where(and(eq(layoutProposals.homeId, homeId), eq(layoutProposals.id, id)));
+};
+
+it('reads a proposal stored before operations as rejected, and one stored with its status as it was', async () => {
+  const saved = await seedBaseline();
+  for (const id of ['legacy', 'legacy-accepted', 'legacy-pending', 'legacy-rejected'])
+    expect((await request('PUT', proposalUrl(id), inputFor(saved.revision))).statusCode).toBe(200);
+  await storeLegacy('legacy', (stored) => ({ ...withoutOperations(stored), status: 'pending' }));
+  await storeLegacy('legacy-accepted', (stored) => ({
+    ...withoutOperations(stored),
+    status: 'accepted',
+    acceptedRevision: 'r-1',
+  }));
+  await storeLegacy('legacy-pending', (stored) => ({ ...stored, status: 'pending' }));
+  await storeLegacy('legacy-rejected', (stored) => ({ ...stored, status: 'rejected' }));
   expect((await request('GET', proposalUrl('legacy'))).json()).toMatchObject({
     status: 'rejected',
+    reason: 'owner',
     operations: [],
+  });
+  expect((await request('GET', proposalUrl('legacy-accepted'))).json()).toMatchObject({
+    status: 'accepted',
+    acceptedRevision: 'r-1',
+    createdPlacements: {},
   });
   expect((await take('legacy', 1)).statusCode).toBe(409);
   const listed = LayoutProposalList.parse((await request('GET', `${url}/proposals`)).json());
-  expect(listed.items).toEqual([
-    expect.objectContaining({ id: 'legacy', status: 'rejected', changes: 0 }),
-  ]);
+  expect(listed.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'legacy', status: 'rejected', changes: 0 }),
+      expect.objectContaining({ id: 'legacy-accepted', status: 'accepted', changes: 0 }),
+      expect.objectContaining({ id: 'legacy-pending', status: 'pending', changes: 1 }),
+      expect.objectContaining({ id: 'legacy-rejected', status: 'rejected', changes: 1 }),
+    ]),
+  );
   const waiting = await request('GET', `${url}/proposals?status=pending`);
-  expect(LayoutProposalList.parse(waiting.json()).items).toEqual([]);
+  expect(LayoutProposalList.parse(waiting.json()).items.map(({ id }) => id)).toEqual([
+    'legacy-pending',
+  ]);
+  const rejected = await request('POST', `${proposalUrl('legacy-pending')}/decision`, {
+    action: 'reject',
+    version: 1,
+  });
+  expect(rejected.json()).toMatchObject({ status: 'rejected', reason: 'owner' });
+  const [row] = await ctx.database.db
+    .select()
+    .from(layoutProposals)
+    .where(and(eq(layoutProposals.homeId, homeId), eq(layoutProposals.id, 'legacy-pending')));
+  expect(row).toMatchObject({
+    status: 'rejected',
+    outcome: { status: 'rejected', reason: 'owner' },
+  });
+  expect(row?.snapshot).toMatchObject({ status: 'pending' });
 });
 
 it('lists the latest version of each pending AR proposal for the saved layout', async () => {
@@ -294,6 +350,12 @@ it('returns a managed home to its layout in git and rejects the proposals still 
     operations: [{ kind: 'setOpening' as const, openingId: door.id, offset: shifted(0.1) }],
   };
   expect((await request('PUT', proposalUrl('waiting'), waiting)).statusCode).toBe(200);
+  const again = {
+    ...waiting,
+    version: 1,
+    operations: [{ kind: 'setOpening' as const, openingId: door.id, offset: shifted(0.2) }],
+  };
+  expect((await request('PUT', proposalUrl('waiting'), again)).statusCode).toBe(200);
   expect((await request('DELETE', url, undefined, { 'x-my-home-actor': 'agent' })).statusCode).toBe(
     403,
   );
@@ -308,9 +370,14 @@ it('returns a managed home to its layout in git and rejects the proposals still 
   const home = HomeModel.parse((await request('GET', homeUrl)).json());
   expect(home.openings.find(({ id }) => id === door.id)?.offset.value).toBe(door.offset.value);
   expect(LayoutBaseline.parse((await request('GET', url)).json())).toEqual(baseline);
-  expect(LayoutProposal.parse((await request('GET', proposalUrl('waiting'))).json()).status).toBe(
-    'rejected',
-  );
+  expect((await request('GET', proposalUrl('waiting'))).json()).toMatchObject({
+    version: 2,
+    status: 'rejected',
+    reason: 'returned-to-git',
+  });
+  expect((await request('GET', `${proposalUrl('waiting')}?version=1`)).json()).toMatchObject({
+    status: 'pending',
+  });
   expect(LayoutProposal.parse((await request('GET', proposalUrl('kept'))).json()).status).toBe(
     'accepted',
   );
