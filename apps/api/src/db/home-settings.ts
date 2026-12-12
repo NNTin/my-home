@@ -1,5 +1,5 @@
 import type { HomeId } from '@my-home/shared';
-import type { HomeModel, HomeSettings, UseState } from '@my-home/shared';
+import { HomeSettingsState, type HomeModel, type HomeSettings } from '@my-home/shared';
 import { eq } from 'drizzle-orm';
 import { lockRows, versionedWrite, writeLocked } from '../write';
 import type { Db } from './types';
@@ -18,7 +18,8 @@ const toHomeSettings = (homeId: HomeId, row: HomeSettingsRow | undefined): HomeS
 
 export const settingsState = (
   row: Pick<HomeSettingsRow, 'magneticDeclination'> | undefined,
-): UseState => ({ params: {}, magneticDeclination: row?.magneticDeclination ?? null });
+): HomeSettingsState =>
+  HomeSettingsState.parse({ params: {}, magneticDeclination: row?.magneticDeclination ?? null });
 
 export function withSettings(model: HomeModel, settings: HomeSettings): HomeModel {
   if (!settings.magneticDeclination) return model;
@@ -79,7 +80,7 @@ export function homeSettingsStore(db: Db) {
 
     state: async (homeId: HomeId) => settingsState(await find(db, homeId)),
 
-    async lockState(tx: Tx, homeId: HomeId) {
+    async lockState(tx: Tx, homeId: HomeId, _useId?: string) {
       const [row] = await lockRows(tx, homeSettings, eq(homeSettings.homeId, homeId));
       return row && { row, state: settingsState(row) };
     },
@@ -87,7 +88,7 @@ export function homeSettingsStore(db: Db) {
     async applyState(
       tx: Tx,
       row: HomeSettingsRow,
-      state: UseState,
+      state: HomeSettingsState,
       recorded: (
         tx: Tx,
         before: HomeSettingsRow | undefined,

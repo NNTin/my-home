@@ -8,7 +8,7 @@ import {
   PlacementMounting,
   SubjectKind,
   UseKind,
-  UseState,
+  StoredUseState,
 } from '@my-home/shared';
 import { PlacementCommandReceipt } from '@my-home/shared/android';
 import {
@@ -107,8 +107,8 @@ export const history = userdata.table(
     actorSource: historyColumns.textOf('actor_source', ActorSource).notNull(),
     actorName: text('actor_name'),
     at: timestamptz('at').notNull().defaultNow(),
-    before: historyColumns.jsonbOf('before', UseState),
-    after: historyColumns.jsonbOf('after', UseState),
+    before: historyColumns.jsonbOf('before', StoredUseState),
+    after: historyColumns.jsonbOf('after', StoredUseState),
     undoesId: text('undoes_id'),
   },
   (t) => [

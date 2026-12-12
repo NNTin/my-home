@@ -34,6 +34,9 @@ export function relativeTime(iso: string, now = Date.now()): string {
   return format.format(0, 'second');
 }
 
+const labelOf = (labels: Readonly<Record<string, string>>, key: string): string =>
+  Object.entries(labels).find(([k]) => k === key)?.[1] ?? key;
+
 const exactTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 
@@ -47,7 +50,7 @@ function Who({ entry }: { entry: HistoryEntry }) {
   }
   return (
     <span className="history-who">
-      {ACTORS[entry.actor]}
+      {labelOf(ACTORS, entry.actor)}
       {entry.actorSource !== 'identity' && (
         <span
           className="declared"
@@ -66,7 +69,9 @@ function Who({ entry }: { entry: HistoryEntry }) {
 }
 
 const whatOf = (entry: HistoryEntry) =>
-  entry.changes.length > 0 ? entry.changes.map((c) => c.text).join(', ') : ACTIONS[entry.action];
+  entry.changes.length > 0
+    ? entry.changes.map((c) => c.text).join(', ')
+    : labelOf(ACTIONS, entry.action);
 
 export function History({
   homeId,
@@ -156,7 +161,7 @@ export function History({
                     {' '}
                     undone
                     {undoneBy &&
-                      ` by ${isSeedChange(undoneBy) ? 'the seed from git' : BY[undoneBy.actor]} at ${exactTime(undoneBy.at)}`}
+                      ` by ${isSeedChange(undoneBy) ? 'the seed from git' : labelOf(BY, undoneBy.actor)} at ${exactTime(undoneBy.at)}`}
                   </span>
                 )}
                 {entry.canUndo && canUndo && (

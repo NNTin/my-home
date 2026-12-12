@@ -23,7 +23,7 @@ import { atomically, insertIfAbsent, writeLocked, type Change } from '../write';
 import type { Db } from './types';
 import { recordHistory, sameJson, type HistoryActor, type Tx } from './history';
 import { overrideState } from './opening-overrides';
-import { placementState } from './placements';
+import { placementState } from './placement-state';
 import {
   lockActiveNotes,
   lockSeedNote,

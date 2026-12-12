@@ -18,7 +18,7 @@ import {
   type ParamValues,
   type Placement,
   type PlacementMounting,
-  type UseState,
+  type PlacementState,
 } from '@my-home/shared';
 import type { PlacementCommandReceipt } from '@my-home/shared/android';
 import { and, asc, eq, isNull, like, lt } from 'drizzle-orm';
@@ -43,6 +43,7 @@ import {
   placements,
   type PlacementRow,
 } from './userdata-schema';
+import { placementState } from './placement-state';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ID = 64;
@@ -79,18 +80,6 @@ function collect(value: unknown, key: string, into = new Set<string>()): Set<str
   }
   return into;
 }
-
-export const placementState = (row: PlacementRow): UseState => ({
-  name: row.name,
-  params: row.params,
-  levelId: row.levelId,
-  roomId: row.roomId,
-  position: { x: row.x, z: row.z },
-  rotationY: row.rotationY,
-  mounting: row.mounting,
-  elevation: row.elevation,
-  removed: row.removedAt !== null,
-});
 
 const WORDS = { is: 'the use is', was: 'the use was' };
 
@@ -564,7 +553,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     async applyState(
       tx: Tx,
       row: PlacementRow,
-      state: UseState,
+      state: PlacementState,
       recorded: (tx: Tx, before: PlacementRow | undefined, after: PlacementRow) => Promise<unknown>,
     ) {
       const updated = await writeLocked(tx, {

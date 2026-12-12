@@ -7,6 +7,7 @@ export * from './health';
 export * from './home-model';
 export * from './generated-images';
 export * from './geometry';
+export * from './history';
 export * from './home-seed';
 export * from './homes';
 export * from './layout';

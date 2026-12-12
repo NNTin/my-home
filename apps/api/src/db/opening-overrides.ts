@@ -4,8 +4,8 @@ import {
   effectiveParams,
   modelUses,
   openingFitIssues,
+  OverrideState,
   type OpeningOverride,
-  type UseState,
 } from '@my-home/shared';
 import { and, asc, eq } from 'drizzle-orm';
 import { gone, notFound, refused } from '../core/errors';
@@ -27,9 +27,8 @@ export const toOpeningOverride = (row: OpeningOverrideRow): OpeningOverride => (
   updatedAt: row.updatedAt.toISOString(),
 });
 
-export const overrideState = (row: Pick<OpeningOverrideRow, 'params'> | undefined): UseState => ({
-  params: row?.params ?? {},
-});
+export const overrideState = (row: Pick<OpeningOverrideRow, 'params'> | undefined): OverrideState =>
+  OverrideState.parse({ params: row?.params ?? {} });
 
 export function openingOverrideStore(db: Db) {
   const homes = homeStore(db);
@@ -107,7 +106,7 @@ export function openingOverrideStore(db: Db) {
     async applyState(
       tx: Tx,
       row: OpeningOverrideRow,
-      state: UseState,
+      state: OverrideState,
       recorded: (
         tx: Tx,
         before: OpeningOverrideRow | undefined,

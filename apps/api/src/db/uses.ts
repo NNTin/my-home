@@ -15,30 +15,29 @@ import {
   type ListUsesQuery,
   type ModelUse,
   type Use,
-  type UseState,
 } from '@my-home/shared';
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import type { Db } from './types';
 import {
-  conflictText,
   listHistoryRows,
-  recordHistory,
+  readHistory,
   toHistoryEntry,
-  undoPlan,
+  toUnreadableEntry,
   type HistoryActor,
 } from './history';
 import { conflict, notFound } from '../core/errors';
 import { atomically } from '../write';
-import { homeSettingsStore, settingsState } from './home-settings';
+import { undoKnown, useRowsOf } from './undo';
+import { homeSettingsStore } from './home-settings';
 import { homeStore } from './homes';
 import { openingOverrideStore, overrideState } from './opening-overrides';
-import { placementState, placementStore } from './placements';
+import { placementState } from './placement-state';
+import { placementStore } from './placements';
 import { homes } from './schema';
 import {
   history,
   openingOverrides,
   placements,
-  type HomeSettingsRow,
   type OpeningOverrideRow,
   type PlacementRow,
 } from './userdata-schema';
@@ -73,7 +72,8 @@ const withStatus = (use: Omit<Use, 'status'>): Use => ({
 });
 
 function gitUse(homeId: HomeId, model: HomeModel, use: ModelUse, o?: OpeningOverrideRow): Use {
-  const type = catalog.get(use.typeId)!;
+  const type = catalog.get(use.typeId);
+  if (!type) throw new Error(`the catalogue has no type "${use.typeId}"`);
   const { values, ignored } = effectiveParams(type, o?.params);
   const problems: string[] = [];
   if (o && o.typeId !== use.typeId) problems.push(`type changed from ${o.typeId}`);
@@ -229,12 +229,12 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       .select()
       .from(openingOverrides)
       .where(and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)));
-    const git = modelUses(m).find((u) => u.id === useId);
-    if (!o && !git) return undefined;
+    const typeId = modelUses(m).find((u) => u.id === useId)?.typeId ?? o?.typeId;
+    if (typeId === undefined) return undefined;
     return {
       kind: 'opening' as const,
-      typeId: git?.typeId ?? o!.typeId,
-      state: o ? overrideState(o) : ({ params: {} } satisfies UseState),
+      typeId,
+      state: overrideState(o),
     };
   };
 
@@ -246,16 +246,42 @@ export function useStore(db: Db, options: { retentionDays: number }) {
   const entries = async (homeId: HomeId, m: HomeModel, useId: string): Promise<HistoryEntry[]> => {
     const s = await subject(homeId, m, useId);
     if (!s) throw notFound('Use', useId);
-    const rows = await listHistoryRows(db, homeId, useId);
-    const undoneBy = new Map(rows.filter((r) => r.undoesId).map((r) => [r.undoesId!, r.id]));
-    return rows.map((row) =>
-      toHistoryEntry(row, {
-        type: s.typeId === undefined ? undefined : catalog.get(s.typeId),
-        current: s.state,
-        undoneById: undoneBy.get(row.id) ?? null,
-        ...names(m),
-      }),
+    const read = await listHistoryRows(db, homeId, useId);
+    const rows = read.map((r) => ('known' in r ? r.known : r.unreadable));
+    const undoneBy = new Map(
+      rows.flatMap((r) => (r.undoesId === null ? [] : [[r.undoesId, r.id] as const])),
     );
+    const type = s.typeId === undefined ? undefined : catalog.get(s.typeId);
+    return read.map((r) =>
+      'known' in r
+        ? toHistoryEntry(r.known, {
+            type,
+            kind: s.kind,
+            current: s.state,
+            undoneById: undoneBy.get(r.known.id) ?? null,
+            ...names(m),
+          })
+        : toUnreadableEntry(r.unreadable, undoneBy.get(r.unreadable.id) ?? null),
+    );
+  };
+
+  const useRows = useRowsOf(placementRows, overrideRows, settingsRows);
+
+  const versionOf = async (homeId: HomeId, m: HomeModel, useId: string) => {
+    const now = await subject(homeId, m, useId);
+    const [row] =
+      now?.kind === 'home'
+        ? [await settingsRows.find(homeId)]
+        : now?.kind === 'placement'
+          ? await db
+              .select({ version: placements.version })
+              .from(placements)
+              .where(and(eq(placements.homeId, homeId), eq(placements.id, useId)))
+          : await db
+              .select({ version: openingOverrides.version })
+              .from(openingOverrides)
+              .where(and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)));
+    return row?.version ?? 0;
   };
 
   return {
@@ -281,111 +307,39 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       { entry: HistoryEntry; use: Use } | { entry: HistoryEntry; settings: HomeSettings }
     > {
       const m = await model(homeId);
-      const [entry] = await db
-        .select()
-        .from(history)
-        .where(and(eq(history.id, entryId), eq(history.homeId, homeId), eq(history.useId, useId)));
-      if (!entry) throw notFound('History entry', entryId);
+      const [read] = await readHistory(
+        db,
+        and(eq(history.id, entryId), eq(history.homeId, homeId), eq(history.useId, useId)),
+      );
+      if (!read) throw notFound('History entry', entryId);
+      if ('unreadable' in read) {
+        throw conflict('A newer version wrote this change: it cannot be undone here', {
+          currentVersion: await versionOf(homeId, m, useId),
+          conflicts: ['unreadable'],
+        });
+      }
+      const entry = read.known;
       let undoId: string;
       try {
-        undoId = await atomically(db, async (tx) => {
-          const locked =
-            entry.useKind === 'placement'
-              ? await placementRows.lockState(tx, homeId, useId)
-              : entry.useKind === 'home'
-                ? await settingsRows.lockState(tx, homeId)
-                : await overrideRows.lockState(tx, homeId, useId);
-          if (!locked) throw notFound('Use', useId);
-          const version = locked.row.version;
-          const [undone] = await tx
-            .select({ id: history.id })
-            .from(history)
-            .where(eq(history.undoesId, entryId));
-          if (undone) {
-            throw conflict('This change was already undone', {
-              currentVersion: version,
-              conflicts: ['already undone'],
-            });
-          }
-          const plan = undoPlan(entry, locked.state);
-          if (plan.fields.length === 0) {
-            throw conflict('Nothing to undo', { currentVersion: version });
-          }
-          if (plan.conflicts.length > 0) {
-            throw conflict('Changed again later: undo the later change first', {
-              currentVersion: version,
-              conflicts: plan.conflicts.map(conflictText),
-            });
-          }
-          let recorded: string | undefined;
-          const record = async (after: UseState) => {
-            const row = await recordHistory(tx, {
-              homeId,
-              useId,
-              useKind: entry.useKind,
-              action: 'undo',
-              actor,
-              before: locked.state,
-              after,
-              undoesId: entryId,
-            });
-            recorded = row.id;
-          };
-          if (entry.useKind === 'placement') {
-            await placementRows.applyState(
-              tx,
-              locked.row as PlacementRow,
-              plan.target,
-              (_tx, _before, after) => record(placementState(after)),
-            );
-          } else if (entry.useKind === 'home') {
-            await settingsRows.applyState(
-              tx,
-              locked.row as HomeSettingsRow,
-              plan.target,
-              (_tx, _before, after) => record(settingsState(after)),
-            );
-          } else {
-            await overrideRows.applyState(
-              tx,
-              locked.row as OpeningOverrideRow,
-              plan.target,
-              (_tx, _before, after) => record(overrideState(after)),
-            );
-          }
-          return recorded!;
-        });
+        undoId = await atomically(db, (tx) => undoKnown(useRows, tx, homeId, useId, entry, actor));
       } catch (err) {
         if (isUniqueViolation(err)) {
-          const now = await subject(homeId, m, useId);
-          const [row] =
-            now?.kind === 'home'
-              ? [await settingsRows.find(homeId)]
-              : now?.kind === 'placement'
-                ? await db
-                    .select({ version: placements.version })
-                    .from(placements)
-                    .where(and(eq(placements.homeId, homeId), eq(placements.id, useId)))
-                : await db
-                    .select({ version: openingOverrides.version })
-                    .from(openingOverrides)
-                    .where(
-                      and(eq(openingOverrides.homeId, homeId), eq(openingOverrides.useId, useId)),
-                    );
           throw conflict('This change was already undone', {
-            currentVersion: row?.version ?? 0,
+            currentVersion: await versionOf(homeId, m, useId),
             conflicts: ['already undone'],
           });
         }
         throw err;
       }
       const all = await entries(homeId, m, useId);
-      const done = all.find((e) => e.id === undoId)!;
+      const done = all.find((e) => e.id === undoId);
+      if (!done) throw new Error('the undo was recorded but is not listed');
       if (entry.useKind === 'home') {
         return { entry: done, settings: await settingsRows.find(homeId) };
       }
       const use = await useOf(homeId, m, useId);
-      return { entry: done, use: use! };
+      if (!use) throw notFound('Use', useId);
+      return { entry: done, use };
     },
 
     async usage(): Promise<Record<string, number>> {
@@ -413,8 +367,8 @@ export function useStore(db: Db, options: { retentionDays: number }) {
 export type UseStore = ReturnType<typeof useStore>;
 
 function isUniqueViolation(err: unknown): boolean {
-  for (let e = err; e && typeof e === 'object'; e = (e as { cause?: unknown }).cause) {
-    if ((e as { code?: unknown }).code === '23505') return true;
+  for (let e: unknown = err; e && typeof e === 'object'; e = 'cause' in e ? e.cause : undefined) {
+    if ('code' in e && e.code === '23505') return true;
   }
   return false;
 }
