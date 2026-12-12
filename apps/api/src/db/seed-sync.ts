@@ -353,7 +353,7 @@ export async function syncSeeds(
   }
   return atomically(db, async (tx) => {
     const report: SeedSyncReport = { homes: [], typeNotes: noteChanges() };
-    for (const { model, seed } of inputs) {
+    for (const { model, seed } of inputs.map((i) => ({ ...i, seed: normalizeSeed(i.seed) }))) {
       if (seed.homeId !== model.id) {
         throw new Error(`The seed of home "${seed.homeId}" was given for "${model.id}"`);
       }

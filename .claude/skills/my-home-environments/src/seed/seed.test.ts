@@ -162,6 +162,33 @@ describe('seed.sh (seed.test.sh)', () => {
     expect(w.site.sent).toEqual([]);
   });
 
+  it('export refuses a seed with an id twice before it prints or checks anything', async () => {
+    const bed = {
+      id: 'souterrain-bed-1',
+      typeId: 'furniture.bed',
+      name: 'Bed',
+      levelId: 'souterrain',
+      position: { x: 0, z: 0 },
+      rotationY: 0,
+      params: {},
+    };
+    const twice = JSON.stringify({
+      schemaVersion: 1,
+      homeId: 'home',
+      placements: [bed, { ...bed, name: 'Another bed' }],
+      openingOverrides: [],
+      notes: [],
+    });
+    const w = world(twice);
+    const { code, io } = await run(w.command(), ['staging', 'export']);
+    expect(code).toBe(EXIT.error);
+    expect(io.output()).toBe('');
+    expect(io.errors()).toMatch(
+      /"souterrain-bed-1" is in placements twice: at placements\[0\] and placements\[1\]/,
+    );
+    expect(w.checks).toEqual([]);
+  });
+
   it.each([[['--home', 'home']], [['purge']]])('%j is a usage error', async (args) => {
     expect((await run(world().command(), ['staging', ...args])).code).toBe(EXIT.usage);
   });
