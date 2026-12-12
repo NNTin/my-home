@@ -80,7 +80,8 @@ export function wallLine(walls: readonly Wall[], wall: Wall): Wall[] {
     const current = line[i];
     if (!current) break;
     for (const other of walls) {
-      if (seen.has(other.id) || !joined(current, other) || !collinear(wall, other)) continue;
+      if (seen.has(other.id) || other.kind !== wall.kind) continue;
+      if (!joined(current, other) || !collinear(wall, other)) continue;
       seen.add(other.id);
       line.push(other);
     }
