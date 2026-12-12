@@ -33,7 +33,7 @@ export function lampRooms(scene: Pick<HomeScene, 'roomFloors' | 'levels'>): Lamp
   });
 }
 
-function inside(outline: readonly Vec2[], x: number, z: number): boolean {
+export function insideLampOutline(outline: readonly Vec2[], x: number, z: number): boolean {
   let within = false;
   for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
     const [xi, zi] = outline[i]!;
@@ -44,7 +44,7 @@ function inside(outline: readonly Vec2[], x: number, z: number): boolean {
 }
 
 export const roomAt = (rooms: readonly LampRoom[], [x, y, z]: Vec3): LampRoom | undefined =>
-  rooms.find((r) => y >= r.floor && y <= r.ceiling && inside(r.outline, x, z));
+  rooms.find((r) => y >= r.floor && y <= r.ceiling && insideLampOutline(r.outline, x, z));
 
 export interface Emitter {
   id: string;
@@ -120,7 +120,7 @@ function toSegment([ax, az]: Vec2, [bx, bz]: Vec2, x: number, z: number): number
 }
 
 export function outsideBy(outline: readonly Vec2[], x: number, z: number): number {
-  if (outline.length < 3 || inside(outline, x, z)) return 0;
+  if (outline.length < 3 || insideLampOutline(outline, x, z)) return 0;
   return outline.reduce(
     (least, corner, i) =>
       Math.min(least, toSegment(corner, outline[(i + 1) % outline.length]!, x, z)),

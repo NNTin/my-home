@@ -698,7 +698,7 @@ export function buildHome(
     const outline = toOutline(r.outline);
     const y = elevationOf(r.levelId) + SURFACE_OFFSET;
     const [cx, cz] = centroid(outline);
-    const holes = wellsOf(r.levelId).filter((well) => inside(centroid(well), outline));
+    const holes = wellsOf(r.levelId).filter((well) => insideFloorOutline(centroid(well), outline));
     return {
       id: `${r.id}:floor`,
       roomId: r.id,
@@ -720,7 +720,7 @@ export function buildHome(
     const holes = stairs
       .filter((s) => s.levelId === r.levelId)
       .map((s) => s.well)
-      .filter((well) => inside(centroid(well), outline));
+      .filter((well) => insideFloorOutline(centroid(well), outline));
     return [
       {
         id: `${r.id}:ceiling`,
@@ -990,7 +990,7 @@ export function centroid(outline: Vec2[]): Vec2 {
   return [x / (3 * area), z / (3 * area)];
 }
 
-function inside([x, z]: Vec2, outline: Vec2[]): boolean {
+export function insideFloorOutline([x, z]: Vec2, outline: Vec2[]): boolean {
   let result = false;
   outline.forEach(([ax, az], i) => {
     const [bx, bz] = outline[(i + 1) % outline.length]!;
