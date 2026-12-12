@@ -2,16 +2,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ceilingHeightAt,
-  describeIssues,
-  formatIssues,
-  formatPath,
   HomeModel,
   homeModelJsonSchema,
   northBearingOf,
   roofOf,
-  type ValidationIssue,
   wallLength,
 } from './home-model';
+import { describeIssues, formatIssues, formatPath, type ValidationIssue } from './issues';
 import { catalog } from '../catalog';
 import { modelUses } from './uses';
 import { ListHomesQuery } from './homes';

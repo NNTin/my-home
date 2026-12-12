@@ -18,6 +18,8 @@
     "LayoutWorkbench": { "maxGzipBytes": 22000, "required": true },
     "live-layer": { "maxGzipBytes": 6000, "required": true },
     "live-share": { "maxGzipBytes": 4000, "required": true },
+    "model-layer": { "maxGzipBytes": 28000, "required": true },
+    "chili": { "maxGzipBytes": 280000, "required": true, "ext": ".glb" },
     "android-measure": { "maxGzipBytes": 20000, "required": true },
     "android-locate": { "maxGzipBytes": 32000, "required": true },
     "android-hands": {

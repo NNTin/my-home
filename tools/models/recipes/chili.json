@@ -1,0 +1,76 @@
+{
+  "id": "cat.chili",
+  "file": "chili.glb",
+  "kind": "pet",
+  "name": "Chili",
+  "cell": 0.004,
+  "atlas": { "size": 1024, "padding": 6, "quality": 80 },
+  "collision": { "radius": 0.12, "height": 0.33 },
+  "provenance": {
+    "tool": "Tripo, from the owner's reference sheet of the cat",
+    "licence": "the owner's own model, used with permission"
+  },
+  "states": {
+    "idle": { "pose": "stand", "clip": "idle" },
+    "walk": { "pose": "stand", "clip": "walk" },
+    "sit": { "pose": "sit" },
+    "lie": { "pose": "lie" }
+  },
+  "poses": [
+    {
+      "name": "stand",
+      "at": [-0.02, 0.195, -0.196],
+      "turns": [],
+      "metres": { "axis": "y", "value": 0.33 },
+      "triangles": 3000,
+      "rig": {
+        "type": "quadruped",
+        "legHalfWidth": 0.05,
+        "spine": [
+          [0.3, 0.62],
+          [0.68, 0.62]
+        ],
+        "neck": [
+          [0.3, 0.64],
+          [0.14, 0.78]
+        ],
+        "head": [
+          [0.14, 0.78],
+          [0.02, 0.8]
+        ],
+        "tail": [
+          [0.72, 0.6],
+          [0.82, 0.42],
+          [0.92, 0.22],
+          [1.0, 0.06]
+        ],
+        "frontLeg": [
+          [0.27, 0.5],
+          [0.265, 0.26],
+          [0.25, 0]
+        ],
+        "hindLeg": [
+          [0.7, 0.52],
+          [0.73, 0.27],
+          [0.7, 0]
+        ],
+        "walk": { "seconds": 0.72, "strideMetres": 0.5, "swing": 0.42, "lift": 0.75, "bob": 0.004 },
+        "idle": { "seconds": 4 }
+      }
+    },
+    {
+      "name": "sit",
+      "at": [0.02, 0.2, 0.04],
+      "turns": [["y", 90]],
+      "metres": { "axis": "y", "value": 0.42 },
+      "triangles": 3000
+    },
+    {
+      "name": "lie",
+      "at": [0.02, -0.043, -0.375],
+      "turns": [],
+      "metres": { "axis": "z", "value": 0.42 },
+      "triangles": 3000
+    }
+  ]
+}

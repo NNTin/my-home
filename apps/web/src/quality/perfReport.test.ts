@@ -66,6 +66,19 @@ const table = (text: string) =>
     );
 
 describe('perfRows', () => {
+  it('adds a row for each model that was loaded, with what loading it took', () => {
+    const chili = { id: 'cat.chili', bytes: 255_164, fetchMs: 12.34, parseMs: 57, triangles: 3000 };
+    expect(perfRows(data, true, []).some((row) => row.name.startsWith('Model'))).toBe(false);
+    expect(perfRows(data, true, [chili]).at(-1)).toEqual({
+      name: 'Model cat.chili',
+      value: '255 kB, 3,000 triangles a pose; fetch 12.3 ms, parse 57.0 ms, link and upload –',
+      budget: 'parse ≤ 150 ms, link and upload ≤ 100 ms',
+    });
+    expect(perfRows(data, false, [{ ...chili, warmMs: 40 }]).at(-1)?.value).toContain(
+      'link and upload 40.0 ms',
+    );
+  });
+
   it('holds the measured values against the budgets of the device class', () => {
     const budget = (phone: boolean, name: string) =>
       perfRows(data, phone).find((r) => r.name === name)?.budget;

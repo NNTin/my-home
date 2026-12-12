@@ -1373,7 +1373,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               )
             }
             onOrbit={leaveView}
-            liveHomeId={model.id}
+            moving={model}
             busy={(viewAsked && !walking) || (clockOpen && scrubbingClock)}
             walk={walkView && { figure: walk.figureRef, view: walkView }}
             photoMarkers={photoMarkers}

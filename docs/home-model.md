@@ -452,6 +452,13 @@ holds only its id, and the viewer loads it at runtime.
 - **Other environments** get the image through the copy tool, where it arrives pending until the owner approves
   it there ([photos.md](photos.md#stores-per-environment-and-the-copy-tool)).
 
+### Actors
+
+`actors` (optional, at most 8) lists what moves in the home: the owner's cat. An actor has an `id`, a `name`, a
+`model` (a GLB model the app has), a `rest` (`levelId`, the point `at`, the `yaw` in degrees with zero facing
+`-z`, and the still state `sit` or `lie`) and optionally a `stretch`, the point it walks to and back from when
+asked. The numbers carry a source like every number of the file; a place that was chosen is `mock`. What the viewer does with them is in [models.md](models.md).
+
 ### Validation beyond the shape
 
 The zod schema also checks what JSON Schema cannot, so these only show up in `pnpm test`, the api

@@ -1161,6 +1161,13 @@ body {
   fill: var(--sk-pri);
 }
 
+.map-pet {
+  fill: var(--sk-ink);
+  stroke: var(--sk-card);
+  stroke-width: 0.6px;
+  vector-effect: non-scaling-stroke;
+}
+
 .map-heading {
   fill: var(--sk-acc);
   stroke: var(--sk-ink);
