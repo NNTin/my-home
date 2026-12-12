@@ -37,7 +37,10 @@ export async function viewerContext(browser, { host, token, phone = false, sessi
       context,
       ([key, value]) => {
         if (window.sessionStorage.getItem(key) === null)
-          window.sessionStorage.setItem(key, JSON.stringify({ ...value, savedAt: Date.now() }));
+          window.sessionStorage.setItem(
+            key,
+            JSON.stringify({ v: 2, value: { ...value, savedAt: Date.now() } }),
+          );
       },
       [SESSION_KEY, session],
     );
