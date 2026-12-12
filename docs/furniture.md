@@ -27,10 +27,13 @@ The named layouts of earlier versions are gone ([§ The named layouts](#the-name
   "version": 3,
   "createdAt": "2026-11-18T00:00:00.000Z",
   "updatedAt": "2026-11-18T00:00:00.000Z",
-  "removedAt": null,
-  "purgeAt": null
+  "trash": null
 }
 ```
+
+- `roomId` is derived from the position; a create or update body takes none. `trash` is `null`, or
+  `{ "removedAt", "purgeAt" }` for a placement in the trash. Under the ceiling (`mounting: "ceiling"`) a body takes
+  no `elevation`, or 0.
 
 - `position` is the centre on the plan in metres (x east, z south, as in the [home model](home-model.md));
   `rotationY` is in radians, counter-clockwise seen from above.

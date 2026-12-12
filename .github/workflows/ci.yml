@@ -459,7 +459,7 @@ jobs:
           curl -fsS -X PUT "$home/settings" "${json[@]}" --data '{"version":1,"magneticDeclination":null}' \
             | jq -e '.version == 2'
           curl -fsS "$home/placements?include=removed" \
-            | jq -e --arg id "$id" 'any(.items[]; .id == $id and .removedAt != null)'
+            | jq -e --arg id "$id" 'any(.items[]; .id == $id and .trash != null)'
           curl -fsS "$home/seed" -o seed.json
           curl -fsS -X PUT "$home/seed" "${json[@]}" --data @seed.json \
             | jq -e '.homes[0].placements.created == [] and .homes[0].openingOverrides.set == []'
