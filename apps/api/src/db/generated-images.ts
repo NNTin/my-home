@@ -2,22 +2,20 @@ import type { HomeId } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
   GeneratedImage,
-  ImageGenerationAttempt,
-  ImageGenerationLimit,
+  generatedImageMove,
   type CreateGeneratedImageMeta,
   type GeneratedImageSource,
   type GeneratedImageSourceRef,
-  type ImageGenerationProvider,
   type ListGeneratedImagesQuery,
-  type RecordImageGenerationAttemptBody,
-  type RecordImageGenerationLimitBody,
   type Subject,
   type UpdateGeneratedImageBody,
 } from '@my-home/shared';
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { ResolvedActor } from '../core/actor';
-import { atomically, insertIfAbsent } from '../write';
+import { atomically, insertIfAbsent, versionedWrite } from '../write';
+import { conflict, notFound } from '../core/errors';
+import { sameJson } from './history';
 import type { ProcessedImage } from '../photos/image';
 import type { Db } from './types';
 import type { Tx } from './history';
@@ -27,21 +25,18 @@ import {
   generatedImageSources,
   generatedImageSubjects,
   generatedImageThumbnails,
-  imageGenerationAttempts,
-  imageGenerationLimit,
   photos,
   type GeneratedImageRow,
-  type ImageGenerationAttemptRow,
 } from './media-schema';
+import { imageGenerationStore } from './image-generation';
 import { subjectResolver } from './subjects';
 
 type CreateMeta = z.output<typeof CreateGeneratedImageMeta>;
 type UpdateBody = z.output<typeof UpdateGeneratedImageBody>;
 type ListQuery = z.output<typeof ListGeneratedImagesQuery>;
-type LimitBody = z.output<typeof RecordImageGenerationLimitBody>;
-type AttemptBody = z.output<typeof RecordImageGenerationAttemptBody>;
 type Who = Pick<ResolvedActor, 'actor' | 'username'>;
 
+const WORDS = { is: 'the generated image is', was: 'the generated image was' };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
 const sourceKey = (source: Pick<GeneratedImageSource, 'kind' | 'id'>) =>
@@ -124,6 +119,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
           homeId: row.homeId,
           kind: row.kind,
           status: row.status,
+          version: row.version,
           generator: row.generator,
           prompt: row.prompt,
           template: row.template,
@@ -171,32 +167,6 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       subjects.map((s) => ({ generatedImageId: id, subjectKind: s.kind, subjectId: s.id })),
     );
   };
-
-  const toLimit = (
-    provider: ImageGenerationProvider,
-    row: typeof imageGenerationLimit.$inferSelect | undefined,
-    now: Date,
-  ): ImageGenerationLimit =>
-    ImageGenerationLimit.parse({
-      provider,
-      blocked: row !== undefined && row.blockedUntil.getTime() > now.getTime(),
-      blockedUntil: iso(row?.blockedUntil ?? null),
-      estimated: row?.estimated ?? false,
-      message: row?.message ?? '',
-      recordedBy: row?.recordedBy ?? null,
-      recordedAt: iso(row?.recordedAt ?? null),
-    });
-
-  const toAttempt = (row: ImageGenerationAttemptRow): ImageGenerationAttempt =>
-    ImageGenerationAttempt.parse({
-      id: row.id,
-      provider: row.provider,
-      skill: row.skill,
-      outcome: row.outcome,
-      generatedImageId: row.generatedImageId,
-      actor: row.actor,
-      at: row.at.toISOString(),
-    });
 
   return {
     async create(
@@ -362,24 +332,42 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
     },
 
     async update(id: string, body: UpdateBody): Promise<GeneratedImage | undefined> {
-      const row = await atomically(db, async (tx) => {
-        const [updated] = await tx
-          .update(generatedImages)
-          .set({
-            ...(body.note !== undefined && { note: body.note }),
-            ...(body.tags !== undefined && { tags: body.tags }),
-            ...(body.status !== undefined && { status: body.status }),
-            updatedAt: new Date(),
-          })
-          .where(eq(generatedImages.id, id))
-          .returning();
-        if (updated && body.subjects !== undefined) {
-          await tx
-            .delete(generatedImageSubjects)
-            .where(eq(generatedImageSubjects.generatedImageId, id));
-          await link(tx, id, body.subjects);
-        }
-        return updated;
+      const { version, subjects, ...fields } = body;
+      const row = await versionedWrite(db, {
+        table: generatedImages,
+        row: eq(generatedImages.id, id),
+        expected: version,
+        words: WORDS,
+        within: async () => {},
+        absent: () => notFound('Generated image', id),
+        check: (current) => {
+          const refusal = fields.status && generatedImageMove(current, fields.status);
+          if (refusal) {
+            throw conflict(`Generated image "${id}": ${refusal}`, {
+              currentVersion: current.version,
+              conflicts: ['status'],
+            });
+          }
+        },
+        change: async (current, tx) => {
+          const set = {
+            ...(fields.note !== undefined &&
+              fields.note !== current?.note && { note: fields.note }),
+            ...(fields.tags !== undefined &&
+              !sameJson(fields.tags, current?.tags) && { tags: fields.tags }),
+            ...(fields.status !== undefined &&
+              fields.status !== current?.status && { status: fields.status }),
+          };
+          if (subjects !== undefined) {
+            await tx
+              .delete(generatedImageSubjects)
+              .where(eq(generatedImageSubjects.generatedImageId, id));
+            await link(tx, id, subjects);
+            return { set };
+          }
+          return Object.keys(set).length > 0 ? { set } : { same: true };
+        },
+        record: async () => {},
       });
       return one(row);
     },
@@ -387,7 +375,10 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
     async softDelete(id: string): Promise<GeneratedImage | undefined> {
       const [row] = await db
         .update(generatedImages)
-        .set({ deletedAt: sql`coalesce(${generatedImages.deletedAt}, now())` })
+        .set({
+          deletedAt: sql`coalesce(${generatedImages.deletedAt}, now())`,
+          version: sql`${generatedImages.version} + 1`,
+        })
         .where(eq(generatedImages.id, id))
         .returning();
       return one(row);
@@ -396,7 +387,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
     async restore(id: string): Promise<GeneratedImage | undefined> {
       const [row] = await db
         .update(generatedImages)
-        .set({ deletedAt: null })
+        .set({ deletedAt: null, version: sql`${generatedImages.version} + 1` })
         .where(eq(generatedImages.id, id))
         .returning();
       return one(row);
@@ -461,74 +452,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       for (const row of rows) counts.set(row.id, row.value);
       return counts;
     },
-
-    async limit(provider: ImageGenerationProvider, now = new Date()) {
-      const [row] = await db
-        .select()
-        .from(imageGenerationLimit)
-        .where(eq(imageGenerationLimit.provider, provider));
-      return toLimit(provider, row, now);
-    },
-
-    async recordLimit(body: LimitBody, who: Who, now = new Date()) {
-      const blockedUntil = new Date(body.blockedUntil);
-      const values = {
-        provider: body.provider,
-        blockedUntil,
-        estimated: body.estimated,
-        message: body.message,
-        recordedBy: who.actor,
-        recordedAt: now,
-      };
-      await atomically(db, async (tx) => {
-        const [inserted] = await insertIfAbsent(tx, imageGenerationLimit, values);
-        if (inserted) return;
-        await tx
-          .update(imageGenerationLimit)
-          .set(values)
-          .where(
-            and(
-              eq(imageGenerationLimit.provider, body.provider),
-              lt(imageGenerationLimit.blockedUntil, blockedUntil),
-            ),
-          );
-      });
-      return this.limit(body.provider, now);
-    },
-
-    async clearLimit(provider: ImageGenerationProvider, now = new Date()) {
-      await db.delete(imageGenerationLimit).where(eq(imageGenerationLimit.provider, provider));
-      return this.limit(provider, now);
-    },
-
-    async recordAttempt(body: AttemptBody, who: Who): Promise<ImageGenerationAttempt> {
-      const [row] = await db
-        .insert(imageGenerationAttempts)
-        .values({
-          id: randomUUID(),
-          provider: body.provider,
-          skill: body.skill,
-          outcome: body.outcome,
-          generatedImageId: body.generatedImageId ?? null,
-          actor: who.actor,
-        })
-        .returning();
-      return toAttempt(row!);
-    },
-
-    async attempts(provider: ImageGenerationProvider, since: Date) {
-      const rows = await db
-        .select()
-        .from(imageGenerationAttempts)
-        .where(
-          and(
-            eq(imageGenerationAttempts.provider, provider),
-            gte(imageGenerationAttempts.at, since),
-          ),
-        )
-        .orderBy(desc(imageGenerationAttempts.at), desc(imageGenerationAttempts.id));
-      return { items: rows.map(toAttempt), total: rows.length, since: since.toISOString() };
-    },
+    ...imageGenerationStore(db),
   };
 }
 export type GeneratedImageStore = ReturnType<typeof generatedImageStore>;

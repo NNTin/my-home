@@ -156,7 +156,6 @@ function scene(setup: Scene = {}) {
   const asImage = (meta: Record<string, unknown>): GeneratedImage => ({
     ...generated(1, (meta.kind as GeneratedImage['kind']) ?? 'cleanup', 'pending', []),
     id: String(meta.id),
-    generator: (meta.generator as GeneratedImage['generator']) ?? 'codex',
     sources: (
       (meta.sources as { kind: 'photo' | 'generated'; id: string; role: 'base' }[]) ?? []
     ).map((source) => ({

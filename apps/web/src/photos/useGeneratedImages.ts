@@ -18,7 +18,7 @@ interface State {
 
 export interface GeneratedImages extends State {
   reload(): Promise<void>;
-  setStatus(id: string, status: GeneratedImageStatus): Promise<void>;
+  setStatus(image: GeneratedImage, status: GeneratedImageStatus): Promise<void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;
   purge(id: string): Promise<void>;
@@ -67,7 +67,8 @@ export function useGeneratedImages(
     return {
       ...state,
       reload,
-      setStatus: (id, status) => settle(attempt(() => api.setStatus(id, status))),
+      setStatus: (image, status) =>
+        settle(attempt(() => api.setStatus(image.id, image.version, status))),
       remove: (id) => settle(attempt(() => api.remove(id))),
       restore: (id) => settle(attempt(() => api.restore(id))),
       purge: (id) => settle(attempt(() => api.purge(id))),

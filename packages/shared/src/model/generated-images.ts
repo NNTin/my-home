@@ -51,12 +51,11 @@ const Tags = z
 const Label = z.string().trim().min(1).max(200);
 const Params = z.record(z.string(), z.unknown());
 
-export const GeneratedImage = z.object({
+const generatedFields = {
   id: GeneratedImageId,
   homeId: HomeId,
-  kind: GeneratedImageKind,
   status: GeneratedImageStatus,
-  generator: ImageGenerator,
+  version: z.number().int().positive(),
   prompt: z.string(),
   template: z.string().nullable(),
   model: z.string().nullable(),
@@ -76,8 +75,38 @@ export const GeneratedImage = z.object({
   updatedAt: Timestamp,
   deletedAt: Timestamp.nullable(),
   purgeAt: Timestamp.nullable(),
-});
+};
+
+const CODEX_KINDS = ['geometry', 'perspective', 'cleanup', 'texture'] as const;
+
+export const GeneratedImage = z.discriminatedUnion('generator', [
+  z.object({
+    ...generatedFields,
+    generator: z.literal('my-home'),
+    kind: z.literal('model-render'),
+  }),
+  z.object({ ...generatedFields, generator: z.literal('codex'), kind: z.enum(CODEX_KINDS) }),
+]);
 export type GeneratedImage = z.infer<typeof GeneratedImage>;
+
+export const GENERATED_IMAGE_MOVES: Readonly<
+  Record<GeneratedImageStatus, readonly GeneratedImageStatus[]>
+> = {
+  pending: ['approved', 'rejected'],
+  approved: ['pending'],
+  rejected: ['pending'],
+};
+
+export const generatedImageMove = (
+  image: { status: GeneratedImageStatus; deletedAt: unknown },
+  to: GeneratedImageStatus,
+): string | null => {
+  if (image.status === to) return null;
+  if (image.deletedAt !== null) return 'the image is in the trash: restore it first';
+  if (!GENERATED_IMAGE_MOVES[image.status].includes(to))
+    return `the image is ${image.status} and cannot become ${to}: set it back to pending first`;
+  return null;
+};
 
 export const CreateGeneratedImageMeta = z
   .strictObject({
@@ -105,14 +134,13 @@ export const CreateGeneratedImageMeta = z
   });
 export type CreateGeneratedImageMeta = z.input<typeof CreateGeneratedImageMeta>;
 
-export const UpdateGeneratedImageBody = z
-  .strictObject({
-    note: Note,
-    tags: Tags,
-    subjects: Subjects,
-    status: GeneratedImageStatus,
-  })
-  .partial();
+export const UpdateGeneratedImageBody = z.strictObject({
+  version: z.number().int().positive(),
+  note: Note.optional(),
+  tags: Tags.optional(),
+  subjects: Subjects.optional(),
+  status: GeneratedImageStatus.optional(),
+});
 export type UpdateGeneratedImageBody = z.input<typeof UpdateGeneratedImageBody>;
 
 export const GeneratedImageParams = z.object({ id: GeneratedImageId });

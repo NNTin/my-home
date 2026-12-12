@@ -4,7 +4,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 112
+      "count": 111
     }
   },
   ".claude/skills/my-home-ai-images/src/commands/ai-image.ts": {
@@ -126,10 +126,10 @@
   },
   "apps/api/src/db/generated-images.ts": {
     "escapes/no-non-null": {
-      "count": 3
+      "count": 2
     },
     "size/max-lines": {
-      "count": 107
+      "count": 38
     }
   },
   "apps/api/src/db/home-settings.ts": {
@@ -444,7 +444,7 @@
   },
   "apps/web/src/GeneratedImages.test.tsx": {
     "escapes/no-non-null": {
-      "count": 14
+      "count": 12
     },
     "size/no-root-file": {
       "count": 1
@@ -1541,10 +1541,10 @@
   },
   "apps/web/src/test/fakeApi.ts": {
     "escapes/no-non-null": {
-      "count": 40
+      "count": 39
     },
     "size/complexity": {
-      "count": 83
+      "count": 78
     }
   },
   "apps/web/src/test/piecePage.tsx": {

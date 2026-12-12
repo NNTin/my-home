@@ -1,6 +1,8 @@
 import {
   HomeModel,
-  type GeneratedImage,
+  GeneratedImage,
+  type GeneratedImageKind,
+  type ImageGenerator,
   type Photo,
   PhotoRequest,
   type Placement,
@@ -78,33 +80,40 @@ export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
   ...overrides,
 });
 
-export const testGeneratedImage = (overrides: Partial<GeneratedImage> = {}): GeneratedImage => ({
-  id: 'ai-00000000-0000-4000-8000-000000000001',
-  homeId: HomeId.parse('mock-home'),
-  kind: 'cleanup',
-  status: 'pending',
-  generator: 'codex',
-  prompt: 'Remove the mess from this room photo.',
-  template: 'cleanup@1',
-  model: 'codex default',
-  generatorVersion: 'codex-cli 0.172.0',
-  params: {},
-  actor: 'agent',
-  actorName: null,
-  note: '',
-  tags: [],
-  supersedesId: null,
-  sources: [{ kind: 'photo', id: 'photo-1', role: 'base', status: 'current' }],
-  subjects: [],
-  image: { contentType: 'image/webp', width: 1086, height: 1448, byteSize: 1000 },
-  thumbnail: { contentType: 'image/webp', width: 360, height: 480, byteSize: 100 },
-  sha256: 'abc',
-  createdAt: '2026-03-05T10:00:00.000Z',
-  updatedAt: '2026-03-05T10:00:00.000Z',
-  deletedAt: null,
-  purgeAt: null,
-  ...overrides,
-});
+export const testGeneratedImage = (
+  overrides: Partial<Omit<GeneratedImage, 'kind' | 'generator'>> & {
+    kind?: GeneratedImageKind;
+    generator?: ImageGenerator;
+  } = {},
+): GeneratedImage =>
+  GeneratedImage.parse({
+    id: 'ai-00000000-0000-4000-8000-000000000001',
+    version: 1,
+    homeId: HomeId.parse('mock-home'),
+    kind: 'cleanup',
+    status: 'pending',
+    generator: 'codex',
+    prompt: 'Remove the mess from this room photo.',
+    template: 'cleanup@1',
+    model: 'codex default',
+    generatorVersion: 'codex-cli 0.172.0',
+    params: {},
+    actor: 'agent',
+    actorName: null,
+    note: '',
+    tags: [],
+    supersedesId: null,
+    sources: [{ kind: 'photo', id: 'photo-1', role: 'base', status: 'current' }],
+    subjects: [],
+    image: { contentType: 'image/webp', width: 1086, height: 1448, byteSize: 1000 },
+    thumbnail: { contentType: 'image/webp', width: 360, height: 480, byteSize: 100 },
+    sha256: 'abc',
+    createdAt: '2026-03-05T10:00:00.000Z',
+    updatedAt: '2026-03-05T10:00:00.000Z',
+    deletedAt: null,
+    purgeAt: null,
+    ...overrides,
+  });
 
 export const testRequest = (
   overrides: Partial<Omit<PhotoRequest, 'status' | 'closedAt'>> & {

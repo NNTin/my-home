@@ -209,11 +209,25 @@ describe('generated images in the photo library', () => {
       'alt',
       expect.stringMatching(/Cleanup · approved/),
     );
-    expect(api.calls('PATCH', /generated-images/)[0]![1]!.body).toBe('{"status":"approved"}');
+    const bodies = () => api.calls('PATCH', /generated-images/).map(([, init]) => init?.body);
+    expect(bodies()).toEqual(['{"version":1,"status":"approved"}']);
+    expect(details(panel).queryByRole('button', { name: 'Reject' })).toBeNull();
 
-    fireEvent.click(details(panel).getByRole('button', { name: 'Reject' }));
-    await waitFor(() => expect(api.generated.get(CLEANUP)!.status).toBe('rejected'));
+    fireEvent.click(details(panel).getByRole('button', { name: 'Back to pending' }));
+    await waitFor(() => expect(api.generated.get(CLEANUP)?.status).toBe('pending'));
+    expect(bodies()[1]).toBe('{"version":2,"status":"pending"}');
+    fireEvent.click(await details(panel).findByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(api.generated.get(CLEANUP)?.status).toBe('rejected'));
     expect(await details(panel).findByText('rejected')).toBeInTheDocument();
+  });
+
+  it('says so when the image changed elsewhere, and keeps its status', async () => {
+    const { api, panel } = await openGallery();
+    fireEvent.click(generatedTiles(panel)[2]!);
+    api.generated.set(CLEANUP, testGeneratedImage({ ...cleanup, version: 2 }));
+    fireEvent.click(details(panel).getByRole('button', { name: 'Approve' }));
+    expect(await panel.findByRole('alert')).toBeInTheDocument();
+    expect(api.generated.get(CLEANUP)?.status).toBe('pending');
   });
 
   it('says so when the server refuses an approval', async () => {
