@@ -117,7 +117,7 @@ describe('the targets, floors, configs and nightly', () => {
       targets: {
         'web-save': TARGETS['web-save'],
         extra: { package: 'apps/web', mutate: ['src/x.ts'], tests: [] },
-        lean: { package: 'apps/web', mutate: [], tests: ['src/lean/*.test.ts'] },
+        lean: { package: 'apps/web', mutate: [], tests: ['src/lean/*.test.ts'], postgres: true },
       },
       workflow,
       exists: (file) => !file.includes('extra') && !file.endsWith('src/x.ts'),
@@ -137,6 +137,7 @@ describe('the targets, floors, configs and nightly', () => {
         'tools/mutation/floors.json: lean has no floor',
         '.github/workflows/nightly.yml: the mutation job runs no lean',
         'lean: apps/web/mutation/lean.vitest.mts runs other than two workers',
+        'lean: apps/web/mutation/lean.vitest.mts shares one database between its workers',
         'lean: apps/web/mutation/lean.vitest.mts does not include src/lean/*.test.ts',
         'tools/mutation/floors.json: gone is no mutation target',
         'tools/mutation/floors.json: reportOnlyUntil is a date, YYYY-MM-DD',

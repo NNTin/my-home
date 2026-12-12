@@ -73,7 +73,8 @@ vitest config in its package (`<package>/mutation/<target>.vitest.mts`, which me
 run two workers, `perTest` coverage and `incremental`, with one incremental file per target kept in the Actions cache
 from night to night, `ignoreStatic` and no type checker. Stryker mutates in place only on the runner's checkout and
 with `MUTATION_IN_PLACE=1` in a `/tmp` copy; elsewhere it works in a sandbox, where a test that imports from another
-package cannot run.
+package cannot run. On Postgres each Stryker worker gets a database of its own (`<database>_worker_<n>`,
+`apps/api/mutation/worker-database.ts`), so one worker's clears and inserts never reach another's assertions.
 
 Each night's summary shows every target's score and its surviving mutants (file and line, mutator, replacement), and
 the report stays as the artifact `mutation-<target>` for 30 days. A score below its floor fails the night from

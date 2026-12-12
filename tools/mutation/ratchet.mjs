@@ -93,6 +93,8 @@ export function sync({ floors, targets, workflow, exists, read }) {
       const config = read(vitest);
       if (!config.includes('maxWorkers: 2'))
         found.push(`${name}: ${vitest} runs other than two workers`);
+      if (targets[name].postgres && !config.includes('workerDatabase('))
+        found.push(`${name}: ${vitest} shares one database between its workers`);
       for (const test of targets[name].tests)
         if (!config.includes(`'${test}'`))
           found.push(`${name}: ${vitest} does not include ${test}`);
