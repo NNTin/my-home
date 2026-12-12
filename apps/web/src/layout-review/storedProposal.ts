@@ -34,3 +34,6 @@ export async function waitingProposals(homeId: string): Promise<LayoutProposalSu
   const outcome = await attempt(() => layoutApi.list(homeId, { source: 'ar', status: 'pending' }));
   return outcome.failure ? [] : savedOrThrow(outcome).items;
 }
+
+export const createdBy = (proposal: LayoutProposal) =>
+  proposal.status === 'accepted' ? proposal.createdPlacements : undefined;

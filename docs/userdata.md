@@ -333,11 +333,15 @@ An invalid batch returns 400 with one issue per feature, its message starting wi
 (`Operation 2: …`), and nothing is stored. Send the current proposal version, or zero for a new ID. Use
 `GET` at that path with `?version=` to read exact snapshots of an earlier version. `POST` to the same path
 with `/decision` and the reviewed version to accept or reject. A stale base or version returns a conflict.
+The same decision again answers with the proposal as it is; the other decision on a reviewed proposal is a
+conflict. A `LayoutProposal` is `pending`, `accepted` (with `acceptedRevision` and `createdPlacements`) or
+`rejected` (with `reason`: `owner`, or `returned-to-git` when the home went back to its layout in git). The
+stored snapshot is written once; the status and its outcome are columns of their own.
 After refreshing the baseline, the user reviews the retained draft again. A proposal stays pinned to the
 revision it was created against: once the saved layout has moved on, a new version for the same ID returns
 a `proposalBase` conflict, and the client starts a new proposal ID. AR proposals require verified alignment
 before acceptance. A proposal stored before operations existed (whole features instead of operations) reads
-as rejected.
+as rejected, unless it was accepted.
 
 `GET /api/homes/:homeId/layout/proposals` lists the latest version of each proposal made against the current
 saved revision (`LayoutProposalList`: id, version, status, source and the number of operations).

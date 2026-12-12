@@ -32,7 +32,10 @@ export const LayoutEditInput = z.strictObject({
 });
 export type LayoutEditInput = z.infer<typeof LayoutEditInput>;
 
-export const LayoutProposal = z.strictObject({
+export const LayoutProposalStatus = z.enum(['pending', 'accepted', 'rejected']);
+export type LayoutProposalStatus = z.infer<typeof LayoutProposalStatus>;
+
+export const LayoutProposalContent = z.strictObject({
   id: Id,
   version: Version,
   baseRevision: Revision,
@@ -42,17 +45,38 @@ export const LayoutProposal = z.strictObject({
   operations: z.array(LayoutOperation),
   consequences: z.array(LayoutConsequence),
   source: ProposalSource,
-  status: z.enum(['pending', 'accepted', 'rejected']),
-  acceptedRevision: Revision.optional(),
-  createdPlacements: z.record(Id, Id).optional(),
 });
+export type LayoutProposalContent = z.infer<typeof LayoutProposalContent>;
+
+export const RejectionReason = z.enum(['owner', 'returned-to-git']);
+export type RejectionReason = z.infer<typeof RejectionReason>;
+
+export const LayoutProposalOutcome = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal('pending') }),
+  z.strictObject({
+    status: z.literal('accepted'),
+    acceptedRevision: Revision,
+    createdPlacements: z.record(Id, Id),
+  }),
+  z.strictObject({ status: z.literal('rejected'), reason: RejectionReason }),
+]);
+export type LayoutProposalOutcome = z.infer<typeof LayoutProposalOutcome>;
+
+export const LayoutProposal = z.discriminatedUnion('status', [
+  LayoutProposalContent.extend(LayoutProposalOutcome.options[0].shape),
+  LayoutProposalContent.extend(LayoutProposalOutcome.options[1].shape),
+  LayoutProposalContent.extend(LayoutProposalOutcome.options[2].shape),
+]);
 export type LayoutProposal = z.infer<typeof LayoutProposal>;
+export type PendingProposal = Extract<LayoutProposal, { status: 'pending' }>;
+export type AcceptedProposal = Extract<LayoutProposal, { status: 'accepted' }>;
+export type RejectedProposal = Extract<LayoutProposal, { status: 'rejected' }>;
 
 export const LayoutProposalSummary = z.strictObject({
   id: Id,
   version: Version,
   baseRevision: Revision,
-  status: LayoutProposal.shape.status,
+  status: LayoutProposalStatus,
   source: ProposalSource,
   changes: z.number().int().nonnegative(),
 });
@@ -63,7 +87,7 @@ export type LayoutProposalList = z.infer<typeof LayoutProposalList>;
 
 export const LayoutProposalListQuery = z.object({
   source: z.enum(['manual', 'ar']).optional(),
-  status: LayoutProposal.shape.status.optional(),
+  status: LayoutProposalStatus.optional(),
 });
 
 export const LayoutDecision = z.discriminatedUnion('action', [
@@ -90,3 +114,47 @@ export const ArLayoutImport = z.strictObject({
   leftOut: z.array(z.string().max(300)).max(100).optional(),
 });
 export type ArLayoutImport = z.infer<typeof ArLayoutImport>;
+
+export type Decided =
+  | { kind: 'repeated'; proposal: LayoutProposal }
+  | { kind: 'conflict'; message: string }
+  | { kind: 'accept'; proposal: PendingProposal }
+  | { kind: 'reject'; proposal: RejectedProposal };
+
+export const contentOf = (proposal: LayoutProposal): LayoutProposalContent => {
+  const { id, version, baseRevision, before, after, affected, operations, consequences, source } =
+    proposal;
+  return { id, version, baseRevision, before, after, affected, operations, consequences, source };
+};
+
+export const outcomeOf = (proposal: LayoutProposal): LayoutProposalOutcome => {
+  if (proposal.status === 'accepted') {
+    const { acceptedRevision, createdPlacements } = proposal;
+    return { status: 'accepted', acceptedRevision, createdPlacements };
+  }
+  if (proposal.status === 'rejected') return { status: 'rejected', reason: proposal.reason };
+  return { status: 'pending' };
+};
+
+export function decide(proposal: LayoutProposal, decision: LayoutDecision): Decided {
+  const wanted = decision.action === 'accept' ? 'accepted' : 'rejected';
+  if (proposal.status === wanted) return { kind: 'repeated', proposal };
+  if (proposal.status !== 'pending')
+    return { kind: 'conflict', message: `This proposal has already been ${proposal.status}` };
+  if (decision.action === 'accept') return { kind: 'accept', proposal };
+  return {
+    kind: 'reject',
+    proposal: { ...contentOf(proposal), status: 'rejected', reason: 'owner' },
+  };
+}
+
+export const accept = (
+  proposal: PendingProposal,
+  acceptedRevision: string,
+  createdPlacements: Record<string, string>,
+): AcceptedProposal => ({
+  ...contentOf(proposal),
+  status: 'accepted',
+  acceptedRevision,
+  createdPlacements,
+});
