@@ -25,6 +25,7 @@ import {
 } from '@my-home/shared';
 import type { AccessStatus } from '@my-home/shared/access-status';
 import { vi } from 'vitest';
+import { fakeGeneratedImage } from './fakeGenerated';
 import { fakeLayout } from './fakeLayout';
 import type { FakeHistoryEntry } from './fakeHistory';
 import { mockHome } from './fixtures';
@@ -609,29 +610,16 @@ export function fakeApi({
       return json(generationLimit);
     }
     if ((m = /^\/api\/generated-images\/([^/]+)(?:\/(\w+))?$/.exec(url))) {
-      const id = decodeURIComponent(m[1]!);
-      const item = generated.get(id);
-      if (!item) return notFound(`"${id}" not found`);
-      const action = m[2] ?? method;
-      if (actor === 'agent' && (action !== 'PATCH' || body?.status !== undefined)) {
-        return json(
-          { statusCode: 403, error: 'Forbidden', message: 'Only the owner approves' },
-          403,
-        );
-      }
-      if (action === 'purge') {
-        generated.delete(id);
-        return new Response(null, { status: 204 });
-      }
-      const at = now();
-      const patch: Record<string, object> = {
-        PATCH: body ?? {},
-        DELETE: { deletedAt: at, purgeAt: new Date(Date.parse(at) + RETENTION_MS).toISOString() },
-        restore: { deletedAt: null, purgeAt: null },
-      };
-      const updated = { ...item, ...patch[action], updatedAt: at };
-      generated.set(id, updated);
-      return json(updated);
+      const id = decodeURIComponent(m[1] ?? '');
+      return fakeGeneratedImage(generated, {
+        item: generated.get(id),
+        id,
+        action: m[2] ?? method,
+        body,
+        actor,
+        at: now(),
+        retentionMs: RETENTION_MS,
+      });
     }
     if ((m = /^\/api\/photos\/([^/]+)\/pose-history(?:\/([^/]+)\/undo)?$/.exec(url))) {
       const photo = photos.get(decodeURIComponent(m[1]!));

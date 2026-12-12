@@ -364,8 +364,8 @@ export const generatedImagesApi = {
       if (items.length >= page.total || page.items.length === 0) return items;
     }
   },
-  setStatus: (id: string, status: GeneratedImageStatus) =>
-    request('PATCH', generatedUrl(id), GeneratedImage, { body: { status } }),
+  setStatus: (id: string, version: number, status: GeneratedImageStatus) =>
+    request('PATCH', generatedUrl(id), GeneratedImage, { body: { version, status } }),
   remove: (id: string) => request('DELETE', generatedUrl(id), GeneratedImage),
   restore: (id: string) => request('POST', `${generatedUrl(id)}/restore`, GeneratedImage),
   purge: (id: string) => request('POST', `${generatedUrl(id)}/purge`, undefined),

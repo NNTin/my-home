@@ -189,7 +189,13 @@ export const generatedImageRoutes =
         schema: {
           params: GeneratedImageParams,
           body: UpdateGeneratedImageBody,
-          response: { 200: GeneratedImage, ...fails.invalid, ...fails.forbidden, ...fails.gone },
+          response: {
+            200: GeneratedImage,
+            ...fails.invalid,
+            ...fails.forbidden,
+            ...fails.gone,
+            ...fails.conflict,
+          },
         },
       },
       async (request) => {

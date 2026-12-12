@@ -151,23 +151,28 @@ export function GeneratedDetail({
         </details>
       )}
       <div className="buttons">
-        <SkButton
-          size="compact"
-          pressed={image.status === 'approved'}
-          disabled={image.status === 'approved'}
-          onClick={() => void generated.setStatus(image.id, 'approved')}
-        >
-          Approve
-        </SkButton>
-        <SkButton
-          size="compact"
-          variant="secondary"
-          pressed={image.status === 'rejected'}
-          disabled={image.status === 'rejected'}
-          onClick={() => void generated.setStatus(image.id, 'rejected')}
-        >
-          Reject
-        </SkButton>
+        {image.status === 'pending' ? (
+          <>
+            <SkButton size="compact" onClick={() => void generated.setStatus(image, 'approved')}>
+              Approve
+            </SkButton>
+            <SkButton
+              size="compact"
+              variant="secondary"
+              onClick={() => void generated.setStatus(image, 'rejected')}
+            >
+              Reject
+            </SkButton>
+          </>
+        ) : (
+          <SkButton
+            size="compact"
+            variant="secondary"
+            onClick={() => void generated.setStatus(image, 'pending')}
+          >
+            Back to pending
+          </SkButton>
+        )}
         <SkButton size="compact" variant="secondary" onClick={onClose}>
           Close
         </SkButton>

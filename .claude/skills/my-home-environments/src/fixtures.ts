@@ -1,6 +1,6 @@
 import {
   HomeId,
-  type GeneratedImage,
+  GeneratedImage,
   HistoryEntry,
   type Note,
   type Photo,
@@ -63,11 +63,12 @@ export function generated(
   }[],
   supersedes: number | null = null,
 ): GeneratedImage {
-  return {
+  return GeneratedImage.parse({
     id: gid(n),
     homeId: HOME,
     kind,
     status,
+    version: 1,
     generator: kind === 'model-render' ? 'my-home' : 'codex',
     prompt: 'p',
     template: kind === 'model-render' ? null : `${kind}@1`,
@@ -88,7 +89,7 @@ export function generated(
     updatedAt: AT,
     deletedAt: null,
     purgeAt: null,
-  };
+  });
 }
 
 export function use(id: string, overrides: Partial<Use> = {}): Use {

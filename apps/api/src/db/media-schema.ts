@@ -232,6 +232,7 @@ export const generatedImages = media.table(
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     deletedAt: timestamptz('deleted_at'),
+    version: integer('version').notNull().default(1),
   },
   (t) => [index('generated_images_home_created_idx').on(t.homeId, t.createdAt)],
 );

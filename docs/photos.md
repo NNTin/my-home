@@ -401,6 +401,9 @@ camera marker, answers no request and is not in the photo lists. The design is
   `GET /homes/:homeId/trash` as `generatedImages`, is restored unchanged with its status, and is purged with the
   photos after the retention period. A photo's `generated` is the number of images made from it that are not in
   the trash.
+- **The status** moves from `pending` to `approved` or `rejected`, and from either only back to `pending`; an
+  image in the trash keeps its status. Every change carries the `version` it was read at: a stale one, or a move
+  the table does not allow, is a 409 with `currentVersion`.
 - **The limit** only moves later: a `PUT` with an earlier time changes nothing. `blocked` is true while
   `blockedUntil` lies in the future. Only the owner clears it.
 
@@ -416,8 +419,8 @@ camera marker, answers no request and is not in the photo lists. The design is
   in the trash or purged is named as such), its id, template, model and prompt, and for a texture a three-by-three
   tiling. A photo's details list the images generated from it, unless the filter
   is "only photos".
-- **Approve, Reject, Delete** are the owner's: the api refuses an agent and the panel shows why. A deleted image
-  is in the Trash tab with Restore and Delete for good, and Empty trash takes it too.
+- **Approve, Reject, Delete** are the owner's: the api refuses an agent and the panel shows why. An approved or
+  rejected image offers **Back to pending** instead. A deleted image is in the Trash tab with Restore and Delete for good, and Empty trash takes it too.
 - **Tools:** while Codex is blocked by its usage limit, the tools say until when (and whether that time is
   estimated), with **Clear the block** for the owner.
 
@@ -430,7 +433,7 @@ Shapes: [`packages/shared/src/model/generated-images.ts`](../packages/shared/src
 | `GET /generated-images/:id`                                | metadata with resolved sources                                                                  |
 | `GET /generated-images/:id/image`, `…/thumbnail`           | the WebP bytes                                                                                  |
 | `GET /generated-images/:id/texture`                        | the WebP bytes for the viewer: only a `texture` that is approved and not in the trash, else 404 |
-| `PATCH /generated-images/:id`                              | note, tags, subjects; `status` for the owner only                                               |
+| `PATCH /generated-images/:id`                              | `version`, and note, tags, subjects; `status` for the owner only                                |
 | `DELETE /generated-images/:id`, `…/restore`, `…/purge`     | the trash; delete and purge for the owner only                                                  |
 | `GET /image-generation/limit`                              | `{ provider, blocked, blockedUntil, estimated, message }`                                       |
 | `PUT /image-generation/limit`                              | record a limit's reset time                                                                     |
