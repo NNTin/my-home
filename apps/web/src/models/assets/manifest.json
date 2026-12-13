@@ -104,8 +104,8 @@
       "licence": "the owner's own model, used with permission",
       "sourceSha256": "781e4ad58645fddfacd34b6a950a73956383147f520ee74b419355e12288cab8"
     },
-    "bytes": 304668,
-    "sha256": "3c056f9c1d0cb811febb9f2d5fab4fd2cb4c857b94c0bf7e76ca20a6ad8d513f",
+    "bytes": 257672,
+    "sha256": "7c9dfb25dfadeacb0c395f0f1d38adc29e847f155300c126b7d8cf01fe457b6c",
     "extensions": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"]
   }
 }

@@ -17,6 +17,13 @@ test('the manifest and the folder name the same files', () => {
   assert.ok(rows.length > 0);
 });
 
+test('Chili fits the viewer’s download budget for the complete GLB', () => {
+  const file = new URL('../../apps/web/bundle-budget.json', import.meta.url);
+  const { maxGzipBytes, ext } = JSON.parse(readFileSync(file, 'utf8')).lazy.chili;
+  const bytes = readFileSync(path.join(ASSETS, 'chili' + ext)).length;
+  assert.ok(bytes <= maxGzipBytes, `Chili is ${bytes} bytes, over ${maxGzipBytes}`);
+});
+
 test('all models in git stay under their sum', () => {
   const sum = rows.reduce((total, [, row]) => total + row.bytes, 0);
   assert.ok(sum <= ALL_ASSETS_BYTES, `${sum} bytes of models, over ${ALL_ASSETS_BYTES}`);

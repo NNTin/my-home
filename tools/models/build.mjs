@@ -342,7 +342,7 @@ export async function buildModel({ recipe, source }) {
   await document.transform(
     prune(),
     reorder({ encoder: MeshoptEncoder }),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+    meshopt({ encoder: MeshoptEncoder, level: 'high' }),
   );
   const glb = await io.writeBinary(document);
   row.bytes = glb.length;
