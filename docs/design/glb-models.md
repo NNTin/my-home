@@ -234,6 +234,7 @@ sequenceDiagram
 
 This section records the prototype. The [current rig and motion](../models.md#chili-in-motion) use one
 mesh, a joint per paw and separate clips for getting onto furniture and coming down.
+See [Chili’s animation and interaction](chili-animation.md) for the proposed state machine.
 
 Chili has no rig and no clip. Three ways to move it were weighed:
 
