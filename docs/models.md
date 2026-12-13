@@ -43,6 +43,10 @@ type. The home file lists them:
   click says where: a spot on the floor, or a piece of furniture, whose top it jumps onto. Escape lets it go.
   From the keyboard: **Chili: send somewhere** in the list picks it, and **Chili: go for a walk** sends it on
   one trip at once.
+- **Pet Chili.** Hold on the resting cat for 350 ms with a mouse, pen or finger. Move across her to guide
+  the lean. Lift, move off her or press Escape to end the stroke. A tap still selects Chili, and dragging
+  more than six pixels before the hold gives the gesture to the camera. The **Pet Chili** button in the
+  keyboard list gives her a 1.5 s scratch. Both work with wandering turned off.
 - It is drawn in Orbit and in Walk, under the level rules of the live markers, and on the walk map as a paw.
 - It does not block the walker, takes no part in the furniture editor, and is left out of exported pictures, the
   MCP App's viewer and Locate.
@@ -95,16 +99,17 @@ type. The home file lists them:
 - **States:** `data-app-models` is `loading`, `ready` or `failed`, and the view does not settle while it is
   `loading`. The scene's own slot (`scene/ActorSlots.tsx`) says `loading` and holds the view from the start,
   before the chunk has arrived: held by the chunk itself, a view could settle first and move again when the
-  cat appeared. A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` while an actor is on its way and `still` otherwise
+  cat appeared. A chunk that does not arrive counts as `failed`. `data-app-actors` is `moving` through a trip or gesture
+  and `still` once the pose settles
   ([published-states.md](published-states.md)).
 - **When the model fails** the actor is not drawn in 3D, the map still shows it, and the viewer says nothing.
 
 ## Chili in motion
 
-The [animation and interaction design](design/chili-animation.md) proposes the next set of poses,
-transitions and responses to touch. This section describes the current rig.
+The [animation and interaction design](design/chili-animation.md) covers the full plan. The first implementation
+adds resting poses and petting to the walk and jump system.
 
-Chili uses one mesh with 4,800 triangles and 21 joints. The face, markings and size stay consistent as Chili
+Chili uses one mesh with 4,800 triangles, 21 joints, ten clips and a blink morph target. The face, markings and size stay consistent as Chili
 stands up, walks and settles. The manifest maps each state to a pose and clip. The mixer blends clips of the
 same pose over 0.14 s.
 
@@ -119,6 +124,15 @@ same pose over 0.14 s.
   a crouch over 0.6 s. The last sample is the resting frame, also shown on first load. The engine plays
   the transition backwards when leaving, even if an order arrives halfway through it. The continuous
   frame requests end once the cat is at rest.
+- With wandering enabled, `walking/posture.ts` wakes partway through the pause (45%) to choose a gesture
+  or keep resting. A sitting Chili can wash a paw (`groom`) or settle directly into a loaf (`fold`). On
+  open floor she can extend one forepaw from the loaf (`lounge`). She draws it back before standing.
+- At the start of a wash a touch or destination can reverse the weight shift. Once the paw lifts, Chili
+  finishes the wash and plants the paw before leaning or rising. Her ears can respond during the wash.
+  A sustained stroke closes her eyes and tips her head toward the hand. A steady hand lets the viewer
+  stop drawing. Releasing early cancels the lean, and a hidden tab pauses the animation clock.
+- During a jump Chili keeps her landing point. The latest destination replaces any earlier request and
+  the engine plans a path from the landing once the jump ends.
 
 ## The files
 
@@ -159,15 +173,16 @@ not built.
   extensions, the atlas, joints, triangles and size of each pose, feet on the floor, over its pivot.
   The tests also sample Chili’s exported walk 96 times per cycle, check planted paw drift under 5 mm,
   check ground contact within 2 mm and measure stretching at the paws. They sample the idle, turning,
-  rest and jump clips too.
+  rest and jump clips too. The new clips match the seated and lying frames at their joins. A wash keeps
+  all three supporting paws in place.
 - `apps/web/src/models/walking/`: the navigation, the paths (also as properties: only along edges, never
   longer than through a third place, never through a closed door), the engine (orders, stairs, jumps, wandering
   with a seeded generator, two cats), the pick of a target, and the real home: Chili reaches every room of the
   souterrain without a jump, the tops of its furniture with one, and the ground floor by the stairs.
 - `apps/web/src/actors/`, `apps/web/src/models/`: the store, the setting, state to clip, instances that share,
   the layer's states, the list, the click, the paw on the map.
-- The `perf` check sends the actor for a walk on a phone and a desktop: no program is linked and no request is
-  made by it, exactly ([deployment.md](deployment.md#checks-on-staging)).
+- The `perf` check pets the cat and sends her for a walk on a phone and a desktop. Each action must link
+  zero new programs and make zero requests ([deployment.md](deployment.md#checks-on-staging)).
 - **Every check holds the pets at rest:** the checks' browser (`browser.mjs`) sets `my-home.pets` to `rest` in
   each context before a page loads. A cat that set off by itself would move the view under a check that waits
   for it to settle.

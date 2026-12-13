@@ -22,10 +22,12 @@ function hinge(a, b, upper, lower, front) {
   return knee;
 }
 
-function solveLeg(rest, { name, front }, hip, { lift = 0, travel = 0, roll = 0 }) {
+function solveLeg(rest, { name, front }, hip, { lift = 0, travel = 0, roll = 0, tuck = 0 }) {
   const [a, b, c] = ['Upper', 'Lower', 'Paw'].map((suffix) => rest[name + suffix]);
   const paw = offset(c, lift, travel);
   const middle = hinge(hip, paw, span(a, b), span(b, c), front);
+  middle[1] += (hip[1] - 0.086 - middle[1]) * tuck;
+  middle[2] += (hip[2] + 0.012 - middle[2]) * tuck;
   return {
     [name + 'Upper']: {
       translation: hip,
@@ -42,6 +44,7 @@ function solveLeg(rest, { name, front }, hip, { lift = 0, travel = 0, roll = 0 }
 function pose(rest, motion) {
   const {
     rise = 0,
+    shift = 0,
     back = 0,
     tilt = 0,
     look = 0,
@@ -53,6 +56,7 @@ function pose(rest, motion) {
     step,
   } = motion;
   const body = offset(rest.body, rise, back);
+  body[0] += shift;
   const joints = {
     body: { translation: body, rotation: pitch(tilt) },
     neck: { rotation: turn(-tilt * 0.46 + nod * 0.5, look * 0.4) },
@@ -69,7 +73,7 @@ function pose(rest, motion) {
     const y = top[1] - rest.body[1],
       z = top[2] - rest.body[2];
     const hip = [
-      top[0],
+      top[0] + shift,
       body[1] + y * Math.cos(tilt) - z * Math.sin(tilt),
       body[2] + y * Math.sin(tilt) + z * Math.cos(tilt) + (foot.shoulder ?? 0),
     ];
@@ -80,7 +84,7 @@ function pose(rest, motion) {
 
 function clip(skeleton, name, { seconds, strideMetres }, motion) {
   const rest = Object.fromEntries(skeleton.joints.map((joint) => [joint.name, joint.position]));
-  const keys = name === 'walk' ? 48 : 32;
+  const keys = name === 'walk' || name === 'groom' ? 48 : 32;
   const times = Array.from({ length: keys + 1 }, (_, k) => (seconds * k) / keys);
   const frames = times.map((_, k) => pose(rest, motion(k / keys)));
   const tracks = [];
@@ -163,8 +167,83 @@ function restPose(t, sitting) {
     step: ({ front }) => {
       const shift = front ? smooth(0.36, 0.95, t) : smooth(0, 0.36, t);
       return {
-        travel: (front ? (sitting ? 0.026 : -0.065) : -0.038) * shift,
+        travel: (front ? (sitting ? 0.026 : -0.018) : -0.038) * shift,
         lift: 0.012 * Math.sin(Math.PI * shift) ** 2,
+      };
+    },
+  };
+}
+
+function fold(t) {
+  const sit = restPose(1, true);
+  const lie = restPose(1, false);
+  const ease = smooth(0, 1, t);
+  const between = (from, to) => from + (to - from) * ease;
+  return {
+    ...lie,
+    tilt: between(sit.tilt, lie.tilt),
+    rise: between(sit.rise, lie.rise),
+    back: between(sit.back, lie.back),
+    tail: between(sit.tail, lie.tail),
+    nod: between(sit.nod, lie.nod) - 0.16 * Math.sin(Math.PI * ease),
+    step: (leg) => {
+      if (!leg.front) return sit.step(leg);
+      const reach = leg.side < 0 ? smooth(0, 0.5, t) : smooth(0.42, 0.92, t);
+      const start = sit.step(leg).travel;
+      return {
+        travel: start + (lie.step(leg).travel - start) * reach,
+        lift: 0.014 * Math.sin(Math.PI * reach) ** 2,
+      };
+    },
+  };
+}
+
+function lounge(t) {
+  const lie = restPose(1, false);
+  const reach = smooth(0.1, 0.85, t);
+  const lift = Math.sin(Math.PI * reach);
+  return {
+    ...lie,
+    shift: 0.008 * lift,
+    look: -0.26 * reach,
+    nod: lie.nod + 0.16 * reach - 0.1 * lift,
+    sway: lie.sway + 0.12 * reach,
+    step: (leg) => {
+      const foot = lie.step(leg);
+      if (leg.name !== 'frontLeft') return foot;
+      return {
+        travel: foot.travel - 0.096 * reach,
+        shoulder: -0.024 * reach,
+        lift: 0.015 * lift ** 2,
+      };
+    },
+  };
+}
+
+function groom(t) {
+  const sit = restPose(1, true);
+  const weight = smooth(0, 0.16, t) * (1 - smooth(0.85, 1, t));
+  const reach = smooth(0.125, 0.375, t) * (1 - smooth(0.67, 0.92, t));
+  const lick = Math.sin(TAU * smooth(0.34, 0.7, t)) ** 2;
+  const bow = smooth(0.12, 0.37, t) * (1 - smooth(0.69, 0.94, t));
+  return {
+    ...sit,
+    shift: 0.012 * weight,
+    tilt: sit.tilt - 0.19 * bow,
+    back: sit.back - 0.023 * bow,
+    nod: sit.nod - 0.91 * bow - 0.13 * lick,
+    look: 0.57 * bow,
+    ear: 0.18 * Math.sin(Math.PI * smooth(0.03, 0.3, t)) ** 2,
+    flick: sit.flick + 0.21 * Math.sin(TAU * t),
+    step: (leg) => {
+      const foot = sit.step(leg);
+      if (leg.name !== 'frontLeft') return foot;
+      return {
+        travel: foot.travel - 0.083 * reach,
+        lift: 0.152 * reach + 0.001 * lick,
+        roll: 1.48 * reach,
+        shoulder: -0.015 * reach,
+        tuck: 0.62 * reach,
       };
     },
   };
@@ -200,5 +279,8 @@ export function quadrupedClips(rig, skeleton) {
     clip(skeleton, 'jump-down', rig.jump, (t) => jump(t, false)),
     clip(skeleton, 'sit', rig.rest, (t) => restPose(t, true)),
     clip(skeleton, 'lie', rig.rest, (t) => restPose(t, false)),
+    clip(skeleton, 'fold', rig.fold, fold),
+    clip(skeleton, 'lounge', rig.lounge, lounge),
+    clip(skeleton, 'groom', rig.groom, groom),
   ];
 }

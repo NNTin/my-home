@@ -1,18 +1,17 @@
-import type { ActorState, RestState } from '@my-home/shared';
+import type { ActorState } from '@my-home/shared';
 import type { Actor } from '../../actors/actor';
+import type { ActorCommand } from '../../actors/store';
+import { Behaviour, type RestClip, type Touch } from './posture';
+export { IDLE_MS, PAUSE_MS } from './posture';
 import { nearestNode, type Nav } from './nav';
 import { findPath, straighten } from './path';
 
 export const WALK_SPEED = 0.7;
 export const TURN_SPEED = 5;
 const ACCELERATION = 4;
-const RISE_SECONDS = 0.42;
-const SETTLE_SECONDS = 0.6;
 export const JUMP_SECONDS = 0.8;
 export const JUMP_ARC = 0.12;
 export const JUMP_LIFT = 0.3;
-export const IDLE_MS = 2000;
-export const PAUSE_MS: readonly [number, number] = [20_000, 80_000];
 export const KEEP_APART = 0.3;
 export const WAIT_MS = 2000;
 export const REPLANS = 3;
@@ -40,9 +39,11 @@ export interface Posed extends Spot {
   distance: number;
   progress: number;
   moving: boolean;
+  clip?: RestClip;
+  reaction: Pick<Touch, 'ear' | 'lean' | 'side'>;
 }
 
-export type Command = { kind: 'trip' } | { kind: 'goto'; node: number };
+export type Command = ActorCommand;
 
 interface Leg {
   from: Spot;
@@ -56,19 +57,16 @@ interface Walker {
   at: Spot;
   node: number | undefined;
   yaw: number;
-  rest: RestState;
-  mode: 'rest' | 'go' | 'idle';
+  behaviour: Behaviour;
   legs: Leg[];
   done: number;
-  goal: number | undefined;
-  wakeAt: number | undefined;
-  until: number;
+  goal: Spot | undefined;
+  pending: Spot | undefined;
   waited: number;
   replans: number;
   state: ActorState;
   speed: number;
   distance: number;
-  rested: number;
 }
 
 export interface EngineOptions {
@@ -101,7 +99,6 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
     const spot = nav && spotOf(nav, index);
     return !!spot && others(me).some((other) => apart(other.at, spot) < PLAN_APART);
   };
-  const pause = () => PAUSE_MS[0] + rng() * (PAUSE_MS[1] - PAUSE_MS[0]);
 
   function place(walker: Walker) {
     if (!nav) return;
@@ -120,8 +117,21 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
       legs.push({ from, to, node: hop.node, jump: hop.jump });
       from = to;
     }
-    Object.assign(walker, { legs, done: 0, goal, mode: 'go', waited: 0, wakeAt: undefined });
+    walker.behaviour.leave();
+    Object.assign(walker, { legs, done: 0, goal: from, waited: 0 });
     return true;
+  }
+
+  function replan(walker: Walker, target: Spot | undefined) {
+    if (!nav || !target) return false;
+    const goal = nearestNode(
+      nav,
+      [target.x, target.z],
+      target.y,
+      0.08,
+      (i) => nav?.nodes[i]?.levelId === target.levelId,
+    );
+    return goal !== undefined && plan(walker, goal);
   }
 
   function trip(walker: Walker): boolean {
@@ -137,16 +147,15 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
 
   function arrive(walker: Walker, now: number) {
     Object.assign(walker, {
-      mode: 'idle',
+      pending: undefined,
+      goal: undefined,
       legs: [],
-      until: now + IDLE_MS,
-      rested: 0,
       distance: 0,
       done: 0,
       state: 'idle',
       speed: 0,
     });
-    walker.rest = rng() < 0.5 ? 'sit' : 'lie';
+    walker.behaviour.arrive(now);
   }
 
   function jump(walker: Walker, leg: Leg, seconds: number) {
@@ -196,10 +205,6 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
   function go(walker: Walker, seconds: number, now: number) {
     const leg = walker.legs[0];
     if (!leg) return arrive(walker, now);
-    if (walker.rested > 0) {
-      walker.rested = Math.max(0, walker.rested - seconds / RISE_SECONDS);
-      return;
-    }
     const turn = turnBetween(walker.yaw, yawTowards(leg.to.x - leg.from.x, leg.to.z - leg.from.z));
     const turned = Math.sign(turn) * Math.min(Math.abs(turn), TURN_SPEED * seconds);
     walker.yaw += turned;
@@ -214,51 +219,79 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
       walker.node = leg.node;
       walker.legs = walker.legs.slice(1);
       walker.done = 0;
-      if (leg.jump) walker.state = 'idle';
+      if (leg.jump) {
+        walker.state = 'idle';
+        if (walker.pending) {
+          const target = walker.pending;
+          walker.pending = undefined;
+          place(walker);
+          if (!replan(walker, target)) arrive(walker, now);
+          return;
+        }
+      }
       if (walker.legs.length === 0) arrive(walker, now);
     } else if (walker.waited > WAIT_MS && walker.goal !== undefined) {
       place(walker);
       walker.replans += 1;
-      if (walker.replans > REPLANS || !plan(walker, walker.goal)) arrive(walker, now);
+      if (walker.replans > REPLANS || !replan(walker, walker.goal)) arrive(walker, now);
     }
   }
 
-  function step(walker: Walker, seconds: number, now: number) {
-    if (walker.mode === 'go') return go(walker, seconds, now);
-    if (walker.mode === 'idle' && now >= walker.until) {
-      walker.state = walker.rest;
-      walker.rested = Math.min(1, (now - walker.until) / (SETTLE_SECONDS * 1000));
-      if (walker.rested === 1) Object.assign(walker, { mode: 'rest', wakeAt: now + pause() });
-    }
-    if (walker.mode === 'rest') {
-      walker.wakeAt ??= now + pause();
-      if (wander && now >= walker.wakeAt) {
-        walker.replans = 0;
-        if (!trip(walker)) walker.wakeAt = now + pause();
-      }
+  function canReachForward(walker: Walker) {
+    if (!nav) return false;
+    const x = walker.at.x - 0.26 * Math.sin(walker.yaw);
+    const z = walker.at.z - 0.26 * Math.cos(walker.yaw);
+    const surface = nav.nodes[walker.node ?? -1];
+    return (
+      surface?.kind === 'floor' &&
+      nearestNode(nav, [x, z], walker.at.y, 0.08, (i) => nav?.nodes[i]?.kind === 'floor') !==
+        undefined &&
+      others(walker).every((other) => apart(other.at, { ...walker.at, x, z }) > KEEP_APART)
+    );
+  }
+
+  function step(walker: Walker, seconds: number, now: number, canWander: boolean) {
+    const next = walker.behaviour.step(now, seconds, walker.legs.length > 0, canWander, () =>
+      canReachForward(walker),
+    );
+    if (next === 'travel' || next === 'stood') go(walker, next === 'stood' ? 0 : seconds, now);
+    if (next === 'trip') {
+      walker.replans = 0;
+      if (!trip(walker)) walker.behaviour.retry(now);
     }
   }
 
   function order(id: string, command: Command): boolean {
     const walker = walkers.find((candidate) => candidate.actor.id === id);
-    if (!walker || walker.state === 'jump-up' || walker.state === 'jump-down') return false;
-    if (walker.mode === 'go') place(walker);
+    if (!walker) return false;
+    if (command.kind !== 'goto' && command.kind !== 'trip') {
+      return walker.legs.length === 0 && walker.behaviour.pet(command);
+    }
+    if (walker.state === 'jump-up' || walker.state === 'jump-down') {
+      if (command.kind !== 'goto' || !nav) return false;
+      const target = spotOf(nav, command.node);
+      if (!target) return false;
+      walker.pending = target;
+      return true;
+    }
+    if (walker.legs.length) place(walker);
     walker.replans = 0;
     return command.kind === 'trip' ? trip(walker) : plan(walker, command.node);
   }
+
+  const busy = (walker: Walker) => walker.behaviour.moving || walker.legs.length > 0;
 
   const posed = (walker: Walker): Posed => ({
     id: walker.actor.id,
     ...walker.at,
     yaw: walker.yaw,
-    state: walker.state,
     speed: walker.speed,
     distance: walker.distance,
+    state: walker.state,
     progress:
-      walker.state === 'jump-up' || walker.state === 'jump-down'
-        ? Math.min(1, walker.done)
-        : walker.rested,
-    moving: walker.mode !== 'rest',
+      walker.state === 'jump-up' || walker.state === 'jump-down' ? Math.min(1, walker.done) : 0,
+    ...walker.behaviour.sample(),
+    moving: busy(walker),
   });
 
   return {
@@ -272,19 +305,16 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
           at: { x: rest.x, z: rest.z, y: floorOf(rest.levelId), levelId: rest.levelId },
           node: undefined,
           yaw: rest.yaw,
-          rest: rest.state,
-          mode: 'rest',
+          behaviour: new Behaviour(actor, rng),
           legs: [],
           done: 0,
+          pending: undefined,
           goal: undefined,
-          wakeAt: undefined,
-          until: 0,
           waited: 0,
           replans: 0,
           state: rest.state,
           speed: 0,
           distance: 0,
-          rested: 1,
         };
         place(walker);
         return walker;
@@ -295,12 +325,11 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
       for (const walker of walkers) {
         const jumping = walker.state === 'jump-up' || walker.state === 'jump-down';
         if (jumping) {
-          walker.at = walker.legs[0]?.to ?? walker.at;
-          walker.state = 'idle';
+          walker.pending ??= walker.goal;
+          continue;
         }
         place(walker);
-        if (walker.mode === 'go' && (walker.goal === undefined || !plan(walker, walker.goal)))
-          arrive(walker, last ?? 0);
+        if (walker.legs.length > 0 && !replan(walker, walker.goal)) arrive(walker, last ?? 0);
       }
     },
     setWander(on: boolean) {
@@ -308,23 +337,25 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
     },
     order,
     tick(now: number, orders: readonly { id: string; command: Command }[] = []): Posed[] {
-      const asleep = walkers.every((walker) => walker.mode === 'rest');
+      const asleep = !walkers.some(busy);
       let left = last === undefined || asleep ? 0 : Math.min(CATCH_UP_MS, now - last);
       last = now;
       do {
         const ms = Math.min(STEP_MS, left);
         left -= ms;
-        for (const walker of walkers) step(walker, ms / 1000, now - left);
+        for (const walker of walkers) {
+          const canWander = wander && !orders.some(({ id }) => id === walker.actor.id);
+          step(walker, ms / 1000, now - left, canWander);
+        }
       } while (left > 0);
       for (const { id, command } of orders) order(id, command);
       return walkers.map(posed);
     },
     wakeAt(): number | undefined {
       const times = walkers.flatMap((walker) => {
-        if (walker.mode === 'idle') return [walker.until];
-        return walker.mode === 'rest' && wander && walker.wakeAt !== undefined
-          ? [walker.wakeAt]
-          : [];
+        const { wakeAt } = walker.behaviour;
+        if (!wander || busy(walker) || wakeAt === undefined) return [];
+        return [wakeAt];
       });
       return times.length ? Math.min(...times) : undefined;
     },

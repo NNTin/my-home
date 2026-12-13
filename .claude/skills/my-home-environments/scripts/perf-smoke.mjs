@@ -200,6 +200,23 @@ async function actorBudgets(device, { page, requests }) {
   await page.evaluate(clearSamples);
   const before = await page.evaluate(readTally);
   const asked = requests.count;
+  const pet = page.getByRole('button', { name: /^Pet / }).first();
+  await pet.focus();
+  await page.keyboard.press('Enter');
+  await stateIs(page, 'actors', 'moving', {
+    what: 'the actor to react to petting',
+    timeout: TIMEOUT.REACTS,
+  });
+  await stateIs(page, 'actors', 'still', {
+    what: 'the actor to settle after petting',
+    timeout: TIMEOUT.SETTLE,
+  });
+  await settled(page, { tier: 'fast' });
+  const petted = await page.evaluate(readTally);
+  counted(device, 'programs linked by petting', petted.links - before.links);
+  counted(device, 'requests made by petting', requests.count - asked);
+  const beforeWalk = requests.count;
+  await page.evaluate(clearSamples);
   await walk.focus();
   await page.keyboard.press('Enter');
   await stateIs(page, 'actors', 'moving', { what: 'the actor to walk', timeout: TIMEOUT.REACTS });
@@ -212,12 +229,12 @@ async function actorBudgets(device, { page, requests }) {
   const after = await page.evaluate(readTally);
   check(
     `on a ${device}: the walking actor drew frames to measure`,
-    after.draws > before.draws,
-    `${after.draws - before.draws} draw calls`,
+    after.draws > petted.draws,
+    `${after.draws - petted.draws} draw calls`,
   );
-  counted(device, 'programs linked by an actor that walks', after.links - before.links);
-  for (const name of after.linked.slice(before.linked.length)) console.log(`      linked: ${name}`);
-  counted(device, 'requests made by an actor that walks', requests.count - asked);
+  counted(device, 'programs linked by an actor that walks', after.links - petted.links);
+  for (const name of after.linked.slice(petted.linked.length)) console.log(`      linked: ${name}`);
+  counted(device, 'requests made by an actor that walks', requests.count - beforeWalk);
   const frame = await page.evaluate(() => window.__myHomePerf?.().medianFrameMs);
   timed(`on a ${device}: a fast frame with an actor walking, the app's own median`, [frame]);
 }

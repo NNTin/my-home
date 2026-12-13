@@ -1,7 +1,12 @@
 import { atRest, type Actor, type ShownActor } from './actor';
 import { storeWander, wanderWanted } from './settings';
 
-export type ActorCommand = { kind: 'trip' } | { kind: 'goto'; node: number };
+export type ActorCommand =
+  | { kind: 'trip' }
+  | { kind: 'goto'; node: number }
+  | { kind: 'pet' }
+  | { kind: 'stroke'; side: number }
+  | { kind: 'release' };
 
 export type ActorPose = Pick<ShownActor, 'id' | 'levelId' | 'x' | 'z' | 'yaw' | 'state' | 'moving'>;
 
@@ -49,7 +54,10 @@ export function createActorStore(wanderAtFirst: () => boolean = wanderWanted) {
     shown: () => shown,
     ask(id: string, command: ActorCommand): boolean {
       if (!actors.some((actor) => actor.id === id)) return false;
-      commands.push({ id, command });
+      const last = commands.at(-1);
+      if (command.kind === 'stroke' && last?.id === id && last.command.kind === 'stroke')
+        last.command = command;
+      else commands.push({ id, command });
       tell();
       return true;
     },

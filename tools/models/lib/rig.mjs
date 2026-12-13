@@ -178,3 +178,18 @@ export function skinWeights(positions, { joints, rig, height, length, minZ }, tr
   });
   return { indices, weights };
 }
+
+export function closeEyes(positions, eyes) {
+  const delta = new Float32Array(positions.length);
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = Math.abs(positions[i] - eyes.centre) - eyes.offset;
+    const seam = eyes.height + 0.06 * x + 6 * x * x;
+    const y = positions[i + 1] - seam;
+    const lid =
+      (1 - smooth(0.013, 0.02, Math.abs(x))) *
+      (1 - smooth(0.012, 0.02, Math.abs(y))) *
+      smooth(0, 0.016, eyes.front - positions[i + 2]);
+    delta[i + 1] = -0.89 * y * lid;
+  }
+  return delta;
+}

@@ -19,7 +19,7 @@ import * as watlas from 'watlas';
 import { bakeAtlas } from './lib/bake.mjs';
 import { limitIssues } from './lib/limits.mjs';
 import { rotationMatrix, transformDirection, transformPoint } from './lib/mat.mjs';
-import { bounds, levelPaws, quadrupedJoints, skinWeights } from './lib/rig.mjs';
+import { bounds, closeEyes, levelPaws, quadrupedJoints, skinWeights } from './lib/rig.mjs';
 import { quadrupedClips } from './lib/motion.mjs';
 import { partAt, splitParts, takePart } from './lib/split.mjs';
 
@@ -310,6 +310,15 @@ export async function buildModel({ recipe, source }) {
     const skeleton = quadrupedJoints(pose.rig, positions);
     levelPaws(positions, skeleton);
     primitive.getAttribute('POSITION').setArray(positions);
+    if (pose.rig.eyes) {
+      const blink = document
+        .createAccessor()
+        .setType('VEC3')
+        .setArray(closeEyes(positions, pose.rig.eyes))
+        .setBuffer(buffer);
+      primitive.addTarget(document.createPrimitiveTarget('blink').setAttribute('POSITION', blink));
+      node.getMesh().setWeights([0]);
+    }
     const jointNodes = addSkin(
       document,
       buffer,

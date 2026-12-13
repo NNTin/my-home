@@ -45,6 +45,21 @@
         "pose": "stand",
         "loop": false,
         "seconds": 0.6
+      },
+      "fold": {
+        "pose": "stand",
+        "loop": false,
+        "seconds": 0.9
+      },
+      "lounge": {
+        "pose": "stand",
+        "loop": false,
+        "seconds": 0.8
+      },
+      "groom": {
+        "pose": "stand",
+        "loop": false,
+        "seconds": 2.4
       }
     },
     "states": {
@@ -89,8 +104,8 @@
       "licence": "the owner's own model, used with permission",
       "sourceSha256": "781e4ad58645fddfacd34b6a950a73956383147f520ee74b419355e12288cab8"
     },
-    "bytes": 268796,
-    "sha256": "1f494e744c6619030bb8a26284799675b39a114aa5650bea3e838fdbe8ccdc65",
+    "bytes": 304668,
+    "sha256": "3c056f9c1d0cb811febb9f2d5fab4fd2cb4c857b94c0bf7e76ca20a6ad8d513f",
     "extensions": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"]
   }
 }

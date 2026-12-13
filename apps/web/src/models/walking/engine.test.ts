@@ -177,7 +177,7 @@ describe('a cat that is ordered somewhere', () => {
     expect(heights.size).toBeGreaterThanOrEqual(6);
   });
 
-  it('refuses an order it cannot follow, an unknown cat, and an order in the middle of a jump', () => {
+  it('refuses an order it cannot follow or an unknown cat', () => {
     const shut = buildNav(twoRooms(), { closed: [DOORWAY] });
     const engine = createEngine({ rng: seeded(1), floorOf: () => 0 });
     engine.setActors([cat('chili', 1, 0.5)]);
@@ -185,15 +185,24 @@ describe('a cat that is ordered somewhere', () => {
     engine.tick(0);
     expect(engine.order('chili', { kind: 'goto', node: at(shut, 7, 2.5) })).toBe(false);
     expect(engine.order('pepper', { kind: 'trip' })).toBe(false);
+  });
 
+  it('finishes a jump and follows only the latest target, even if the graph is rebuilt', () => {
     const jumper = start([cat('chili', 1.3, 0.75)]);
     jumper.order('chili', { kind: 'goto', node: at(nav, 1.3, 1.3, 0.7) });
-    let refused = false;
-    run(jumper, 50, 10_000, ([pose]) => {
-      if (pose?.state === 'jump-up' && !refused)
-        refused = !jumper.order('chili', { kind: 'goto', node: at(nav, 3, 2.5) });
-    });
-    expect(refused).toBe(true);
+    let now = 0;
+    while (now < 5000 && jumper.tick(now)[0]?.state !== 'jump-up') now += 20;
+    now += 380;
+    const airborne = jumper.tick(now)[0];
+    expect(airborne?.state).toBe('jump-up');
+    expect(jumper.order('chili', { kind: 'pet' })).toBe(false);
+    expect(jumper.order('chili', { kind: 'goto', node: at(nav, 3, 2.5) })).toBe(true);
+    const target = at(nav, 0.5, 0.5);
+    expect(jumper.order('chili', { kind: 'goto', node: target })).toBe(true);
+    jumper.setNav(buildNav(twoRooms()));
+    expect(jumper.tick(now)[0]).toEqual(airborne);
+    const [back] = run(jumper, now + 50, now + 15000);
+    expect(back).toMatchObject({ moving: false, x: nav.nodes[target]?.x, z: nav.nodes[target]?.z });
   });
 
   it('can be sent elsewhere while it walks', () => {
@@ -231,7 +240,7 @@ describe('cats that wander', () => {
     engine.setWander(true);
     engine.tick(50);
     const wake = engine.wakeAt() ?? 0;
-    expect(wake).toBeGreaterThanOrEqual(PAUSE_MS[0]);
+    expect(wake).toBeGreaterThanOrEqual(PAUSE_MS[0] * 0.45);
     expect(wake).toBeLessThanOrEqual(50 + PAUSE_MS[1]);
     expect(run(engine, 100, wake - 100)[0]?.moving).toBe(false);
     let walked = 0;
@@ -296,5 +305,108 @@ describe('two cats', () => {
     expect(engine.order('chili', { kind: 'goto', node: at(nav, 5.6, 1.45) })).toBe(false);
     const poses = run(engine, 50, 5000);
     expect(poses[0]?.x).toBeCloseTo(3, 0);
+  });
+});
+
+describe('resting and reacting to touch', () => {
+  function activity(choice: number, lying = false) {
+    const actor = cat('chili', 2.5, 2.5);
+    if (lying) actor.rest.state = 'lie';
+    const engine = start([actor], () => choice);
+    engine.setWander(true);
+    const now = engine.wakeAt() ?? 0;
+    const [first] = engine.tick(now);
+    return { engine, now, first };
+  }
+
+  it.each([5, 10, 30, 60])('puts the paw down before rising from a wash at %i fps', (fps) => {
+    const { engine, now, first } = activity(0.5);
+    expect(first?.clip).toBe('groom');
+    const [washing] = engine.tick(now + 1000, [
+      { id: 'chili', command: { kind: 'goto', node: at(nav, 3.5, 2.5) } },
+    ]);
+    expect(washing?.clip).toBe('groom');
+    const seen = new Set<string>();
+    for (let i = 1; i <= 3 * fps; i++) {
+      const pose = engine.tick(now + 1000 + (1000 * i) / fps)[0];
+      if (!pose) continue;
+      seen.add(pose.clip ?? pose.state);
+      if (pose.clip) expect(pose).toMatchObject({ x: 2.5, z: 2.5, distance: 0 });
+    }
+    expect([...seen].slice(0, 3)).toEqual(['groom', 'sit', 'walk']);
+  });
+
+  it('honours petting before a spontaneous wash due on the same frame', () => {
+    const engine = start([cat('chili', 2, 2)], () => 0.5);
+    engine.setWander(true);
+    const now = engine.wakeAt() ?? 0;
+    engine.tick(now, [{ id: 'chili', command: { kind: 'pet' } }]);
+    expect(engine.tick(now + 500)[0]).toMatchObject({ clip: 'sit', reaction: { lean: 1 } });
+  });
+
+  it('can return a weight shift before the grooming paw leaves the ground', () => {
+    const { engine, now } = activity(0.5);
+    engine.tick(now + 100, [{ id: 'chili', command: { kind: 'stroke', side: 0.8 } }]);
+    expect(engine.tick(now + 160)[0]?.progress).toBeLessThan(0.02);
+    expect(engine.tick(now + 600)[0]).toMatchObject({ clip: 'sit', reaction: { lean: 1 } });
+  });
+
+  it('acknowledges a stroke with an ear and only leans once the grooming paw returns', () => {
+    const { engine, now } = activity(0.5);
+    engine.tick(now + 1000);
+    engine.order('chili', { kind: 'stroke', side: -1 });
+    expect(engine.tick(now + 1300)[0]).toMatchObject({
+      clip: 'groom',
+      reaction: { ear: 1, lean: 0 },
+    });
+    const [held] = engine.tick(now + 3000);
+    expect(held).toMatchObject({ clip: 'sit', moving: false, reaction: { lean: 1, side: -1 } });
+    expect(engine.wakeAt()).toBeUndefined();
+    engine.tick(now + 5000, [{ id: 'chili', command: { kind: 'stroke', side: 1 } }]);
+    expect(engine.tick(now + 5100)[0]?.reaction.side).toBeCloseTo(-0.5);
+    engine.order('chili', { kind: 'release' });
+    expect(engine.tick(now + 5600)[0]).toMatchObject({
+      moving: false,
+      reaction: { ear: 0, lean: 0 },
+    });
+    expect(engine.wakeAt()).toBeGreaterThan(now + 5600);
+  });
+
+  it('forgets a cancelled stroke and keeps the original trip separate from autonomous gestures', () => {
+    const { engine, now } = activity(0.45);
+    engine.order('chili', { kind: 'stroke', side: 0.5 });
+    engine.tick(now + 100);
+    engine.order('chili', { kind: 'release' });
+    const [rest] = run(engine, now + 150, now + 3000);
+    expect(rest).toMatchObject({ moving: false, clip: 'sit', reaction: { ear: 0, lean: 0 } });
+  });
+
+  it('folds down without standing and holds a lounge until the next trip', () => {
+    const fold = activity(0.9);
+    expect(fold.first?.clip).toBe('fold');
+    expect(fold.engine.tick(fold.now + 1200)[0]).toMatchObject({ clip: 'lie', moving: false });
+    const { engine, now, first } = activity(0.6, true);
+    expect(first?.clip).toBe('lounge');
+    expect(engine.tick(now + 1000)[0]).toMatchObject({
+      clip: 'lounge',
+      progress: 1,
+      moving: false,
+    });
+    expect(engine.wakeAt()).toBeCloseTo(PAUSE_MS[0] + 0.6 * (PAUSE_MS[1] - PAUSE_MS[0]));
+    engine.order('chili', { kind: 'goto', node: at(nav, 3.5, 2.5) });
+    expect(engine.tick(now + 1400)[0]?.progress).toBeCloseTo(0.5);
+    expect(engine.tick(now + 1900)[0]).toMatchObject({ clip: 'lie', distance: 0 });
+    expect(engine.tick(now + 3000)[0]?.distance).toBeGreaterThan(0);
+  });
+
+  it('responds at rest after a long pause with wandering off and settles after a short pet', () => {
+    const engine = start([cat('chili', 2, 2)]);
+    expect(engine.tick(90000, [{ id: 'chili', command: { kind: 'pet' } }])[0]).toMatchObject({
+      moving: true,
+      reaction: { lean: 0 },
+    });
+    expect(engine.tick(90400)[0]?.reaction.lean).toBe(1);
+    expect(engine.tick(92000)[0]).toMatchObject({ moving: false, reaction: { lean: 0 } });
+    expect(engine.wakeAt()).toBeUndefined();
   });
 });
