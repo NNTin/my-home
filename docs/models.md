@@ -72,8 +72,8 @@ type. The home file lists them:
 - **A resting cat is exactly where the home file puts it,** not on the nearest node: the navigation arrives at no
   fixed moment, and a cat that moved then would make two pictures of one view differ. Its arrival draws no frame
   either, unless a cat is wanted somewhere.
-- **The engine covers the time that passed,** in steps of 0.1 s, so a cat is as fast where a frame takes 0.2 s
-  as where it takes 16 ms. A trip by itself or by **go for a walk** ends at most 8 m away.
+- **The engine covers the time that passed,** in steps of at most 20 ms, so a cat is as fast where a frame takes 0.2 s
+  as where it takes 16 ms. It accepts new orders after that interval, so a pause before a click adds no travel. A trip by itself or by **go for a walk** ends at most 8 m away.
 - **Where a cat is** is kept in the engine (`engine.ts`), which the layer steps with every frame; what the map
   and the list show is in `actors/store.ts`. Nothing is saved: a visit starts with every cat at its resting
   place, and each viewer has its own cats.
@@ -91,7 +91,7 @@ type. The home file lists them:
 - **A Lambert material:** the model's own PBR material is replaced by one Lambert material with its atlas. Fur
   has no highlight, and the Lambert program is a fraction of the standard one's to link, which counts where the
   shaders are compiled in software.
-- **No shadow map:** the shadow maps are drawn once and kept. A soft disc under the actor stands in.
+- **No shadow map:** the shadow maps are drawn once and kept. An oval under the actor fades to transparent at its edge.
 - **States:** `data-app-models` is `loading`, `ready` or `failed`, and the view does not settle while it is
   `loading`. The scene's own slot (`scene/ActorSlots.tsx`) says `loading` and holds the view from the start,
   before the chunk has arrived: held by the chunk itself, a view could settle first and move again when the
@@ -99,9 +99,23 @@ type. The home file lists them:
   ([published-states.md](published-states.md)).
 - **When the model fails** the actor is not drawn in 3D, the map still shows it, and the viewer says nothing.
 
-A state of an actor (`idle`, `walk`, `jump-up`, `jump-down`, `sit`, `lie`, later `run`) is a pose and, for some, a clip: the
-model's row says which (`models/clips.ts`). A looped clip with a stride is played at the speed of the ground, so
-the paws do not slide. Two clips of one pose cross-fade in 0.2 s; two poses are swapped.
+## Chili in motion
+
+Chili uses one mesh with 4,800 triangles and 21 joints. The face, markings and size stay consistent as Chili
+stands up, walks and settles. The manifest maps each state to a pose and clip. The mixer blends clips of the
+same pose over 0.14 s.
+
+- On a straight walk each paw stays planted for seven twelfths of a stride. It moves backwards relative to
+  the chest by the distance the cat travels, then lifts and swings forward. The engine counts horizontal
+  metres actually walked, including partial steps on arrival. The mixer uses that distance modulo the
+  0.36 m stride to sample the walk. While turning in place the cat steps with the `turn` clip instead.
+- The engine accelerates to 0.7 m/s and slows on approach to a stop or jump. For both `jump-up` and
+  `jump-down` the first and last fifths of 0.8 s stay on the support surface for the crouch and landing.
+  The middle three fifths follow the arc. The two clips pitch the body in opposite directions.
+- After arrival Chili looks around for two seconds. The `sit` and `lie` clips lower the body into a sit or
+  a crouch over 0.6 s. The last sample is the resting frame, also shown on first load. The engine plays
+  the transition backwards when leaving, even if an order arrives halfway through it. The continuous
+  frame requests end once the cat is at rest.
 
 ## The files
 
@@ -123,9 +137,13 @@ browser.
 1. Split the source into the parts that do not touch; the recipe names a part by a point inside it.
 2. Per pose: turn it, scale it to its real size, put it on the floor over its pivot, facing `-z`.
 3. Simplify to the recipe's triangles, unwrap all poses into one atlas, bake the colour from the source.
-4. Rig: the recipe places the joints of a quadruped on the standing pose; the weights come from the distance to
-   each joint's bone, a leg taking its own side with a blend across the middle. Still poses get one joint.
-5. Clips: `walk`, `idle` and `jump`, made from the recipe's numbers, written as ordinary glTF animations.
+4. The recipe places joints on the standing pose. Coordinates along the body and up from the floor are
+   fractions of length and height. The centre between each pair of legs is a lateral offset in lengths.
+   `tools/models/lib/rig.mjs` levels the four soles independently and smooths skin weights along mesh
+   edges, keeping the soles attached to their own paw joints.
+5. `tools/models/lib/motion.mjs` sets the chest and paw positions for each sample. A two-segment inverse
+   kinematics solve places the elbow or knee. The GLB stores the resulting translations and rotations
+   as standard glTF tracks, so the viewer only needs the mixer.
 6. Quantize, meshopt, check the limits (`tools/models/lib/limits.mjs`).
 
 A source that already has a skeleton and clips needs the rig step replaced by a renaming of its clips; that is
@@ -136,6 +154,9 @@ not built.
 - `tools/models/build.test.mjs`: each step by itself, and the whole pipeline on a made-up sheet of two boxes.
 - `tools/models/assets.test.mjs`: every committed model against its row and the limits: bytes, checksum,
   extensions, the atlas, joints, triangles and size of each pose, feet on the floor, over its pivot.
+  The tests also sample Chili’s exported walk 96 times per cycle, check planted paw drift under 5 mm,
+  check ground contact within 2 mm and measure stretching at the paws. They sample the idle, turning,
+  rest and jump clips too.
 - `apps/web/src/models/walking/`: the navigation, the paths (also as properties: only along edges, never
   longer than through a third place, never through a closed door), the engine (orders, stairs, jumps, wandering
   with a seeded generator, two cats), the pick of a target, and the real home: Chili reaches every room of the

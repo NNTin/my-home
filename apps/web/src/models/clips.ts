@@ -1,7 +1,14 @@
 import type { ActorState } from '@my-home/shared';
 import type { ModelRow } from './assets';
 
-export const CROSS_FADE_SECONDS = 0.2;
+export const CROSS_FADE_SECONDS = 0.14;
+
+export interface Motion {
+  state: ActorState;
+  speed: number;
+  distance: number;
+  progress: number;
+}
 
 export interface Playing {
   pose: string;
@@ -15,10 +22,11 @@ export function playingFor(row: Pick<ModelRow, 'states' | 'poses'>, state: Actor
   return { pose, clip: named?.pose === pose ? named.clip : undefined };
 }
 
-export function timeScale(
-  clip: { seconds: number; strideMetres?: number } | undefined,
-  speed: number,
-): number {
-  if (!clip?.strideMetres) return 1;
-  return Math.max(0, speed) / (clip.strideMetres / clip.seconds);
+export function clipTime(
+  clip: { seconds: number; loop: boolean; strideMetres?: number },
+  motion: Pick<Motion, 'distance' | 'progress'>,
+): number | undefined {
+  if (clip.strideMetres)
+    return ((motion.distance % clip.strideMetres) / clip.strideMetres) * clip.seconds;
+  return clip.loop ? undefined : motion.progress * clip.seconds;
 }

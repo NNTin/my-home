@@ -19,7 +19,8 @@ import * as watlas from 'watlas';
 import { bakeAtlas } from './lib/bake.mjs';
 import { limitIssues } from './lib/limits.mjs';
 import { rotationMatrix, transformDirection, transformPoint } from './lib/mat.mjs';
-import { bounds, quadrupedClips, quadrupedJoints, skinWeights } from './lib/rig.mjs';
+import { bounds, levelPaws, quadrupedJoints, skinWeights } from './lib/rig.mjs';
+import { quadrupedClips } from './lib/motion.mjs';
 import { partAt, splitParts, takePart } from './lib/split.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -307,13 +308,15 @@ export async function buildModel({ recipe, source }) {
       continue;
     }
     const skeleton = quadrupedJoints(pose.rig, positions);
+    levelPaws(positions, skeleton);
+    primitive.getAttribute('POSITION').setArray(positions);
     const jointNodes = addSkin(
       document,
       buffer,
       `rig_${pose.name}`,
       { node, primitive },
       skeleton,
-      skinWeights(positions, skeleton),
+      skinWeights(positions, skeleton, primitive.getIndices().getArray()),
     );
     row.joints = Math.max(row.joints, skeleton.joints.length);
     for (const clip of quadrupedClips(pose.rig, skeleton)) {

@@ -1,7 +1,13 @@
 import type { ModelId } from '@my-home/shared';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleGeometry, CylinderGeometry, MeshBasicMaterial, RingGeometry } from 'three';
+import {
+  CircleGeometry,
+  CylinderGeometry,
+  Float32BufferAttribute,
+  MeshBasicMaterial,
+  RingGeometry,
+} from 'three';
 import type { Actor } from '../actors/actor';
 import { modelsWarmed } from '../actors/report';
 import { inScope } from '../scope/scope';
@@ -16,7 +22,7 @@ export interface Drawn {
   model: LoadedModel;
 }
 
-const SHADOW_OPACITY = 0.22;
+const SHADOW_OPACITY = 0.4;
 const RING_OPACITY = 0.9;
 
 type Loaded = ReadonlyMap<ModelId, LoadedModel>;
@@ -44,14 +50,22 @@ function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void):
   return loaded;
 }
 
+function contactShadow() {
+  const disc = new CircleGeometry(1, 32);
+  const colours = new Float32Array(disc.getAttribute('position').count * 4);
+  colours[3] = 1;
+  disc.setAttribute('color', new Float32BufferAttribute(colours, 4));
+  return disc;
+}
+
 export function useActorShapes() {
   const shapes = useMemo(
     () => ({
-      shadow: new CircleGeometry(1, 24),
+      shadow: contactShadow(),
       ring: new RingGeometry(1.5, 1.9, 32),
       pick: new CylinderGeometry(1, 1, 1, 12),
       shadowMaterial: new MeshBasicMaterial({
-        color: '#000000',
+        vertexColors: true,
         transparent: true,
         opacity: SHADOW_OPACITY,
         depthWrite: false,

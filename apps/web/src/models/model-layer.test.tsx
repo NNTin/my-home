@@ -140,7 +140,7 @@ describe('the actors in the scene', () => {
     const start = actor.position.clone();
 
     act(() => void actorStore.ask('chili', { kind: 'trip' }));
-    await frames(renderer, 15);
+    await frames(renderer, 25);
     expect(attribute('actors')).toBe('moving');
     expect(frame.moving.has('actors')).toBe(true);
     expect(actor.getObjectByName('pose_stand')?.visible).toBe(true);
@@ -152,6 +152,23 @@ describe('the actors in the scene', () => {
     expect(frame.moving.has('actors')).toBe(false);
     expect(actorStore.shown()[0]).toMatchObject({ moving: false });
     expect(['sit', 'lie']).toContain(actorStore.shown()[0]?.state);
+    await renderer.unmount();
+  });
+
+  it('starts a new trip on the first frame after a long pause without skipping the first steps', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    const renderer = await mount();
+    await settle();
+    await frames(renderer, 3);
+    const actor = actorOf(renderer);
+    const start = actor.position.clone();
+    vi.advanceTimersByTime(5000);
+    act(() => void actorStore.ask('chili', { kind: 'trip' }));
+    await frames(renderer, 1);
+    expect(actor.position.distanceTo(start)).toBe(0);
+    expect(attribute('actors')).toBe('moving');
+    await frames(renderer, 3);
+    expect(actor.position.distanceTo(start)).toBe(0);
     await renderer.unmount();
   });
 

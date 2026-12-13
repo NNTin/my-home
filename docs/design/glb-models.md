@@ -232,6 +232,9 @@ sequenceDiagram
 
 ## 6. Animation
 
+This section records the prototype. The [current rig and motion](../models.md#chili-in-motion) use one
+mesh, a joint per paw and separate clips for getting onto furniture and coming down.
+
 Chili has no rig and no clip. Three ways to move it were weighed:
 
 | Way                                    | What it gives                                        | Verdict                                                    |
@@ -437,7 +440,7 @@ Phase 2 also adds one line to `AGENTS.md`: a model's optimised GLB is in git, it
 - **Each viewer has its own cats.** The live feed's `pet` category stays for the cat a camera sees; a wandering
   cat that every viewer sees at the same place needs one viewer or the api to own it.
 - **Nothing is saved:** a visit starts with every cat at its resting place.
-- **The jumps are one clip**, `jump`, for up and down. `run` is not built: a cat walks.
+- **The jumps** use separate `jump-up` and `jump-down` clips. Chili walks between jumps.
 - **The build is sliced** into idle time: the real home has about 31,600 nodes and takes 130 to 250 ms to build.
 
 ## 12. For the owner to check

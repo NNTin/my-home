@@ -11,39 +11,39 @@ import { posedVertices } from './preview.mjs';
 
 const RIG = {
   type: 'quadruped',
-  legHalfWidth: 0.1,
-  spine: [
-    [0.3, 0.62],
-    [0.68, 0.62],
-  ],
-  neck: [
-    [0.3, 0.64],
-    [0.14, 0.78],
-  ],
-  head: [
-    [0.14, 0.78],
-    [0.02, 0.8],
-  ],
+  legHalfWidth: 0.08,
+  chest: [0.3, 0.6],
+  neck: [0.27, 0.62],
+  head: [0.14, 0.77],
+  ear: [0.11, 0.88],
   tail: [
-    [0.72, 0.6],
-    [0.82, 0.42],
-    [0.92, 0.22],
-    [1, 0.06],
+    [0.755, 0.54],
+    [0.84, 0.37],
+    [0.9, 0.2],
   ],
-  frontLeg: [
-    [0.27, 0.5],
-    [0.265, 0.26],
-    [0.25, 0],
-  ],
-  hindLeg: [
-    [0.7, 0.52],
-    [0.73, 0.27],
-    [0.7, 0],
-  ],
-  walk: { seconds: 0.72, strideMetres: 0.5, swing: 0.42, lift: 0.75, bob: 0.004 },
+  frontLeg: {
+    centre: 0,
+    points: [
+      [0.27, 0.57],
+      [0.315, 0.31],
+      [0.252, 0.089],
+    ],
+  },
+  hindLeg: {
+    centre: 0,
+    points: [
+      [0.69, 0.57],
+      [0.62, 0.31],
+      [0.695, 0.089],
+    ],
+  },
+  walk: { seconds: 0.72, strideMetres: 0.5, lift: 0.037, bob: 0.003 },
+  turn: { seconds: 0.4 },
   idle: { seconds: 4 },
-  jump: { seconds: 0.6 },
+  jump: { seconds: 0.8 },
+  rest: { seconds: 0.6 },
 };
+const CLIPS = ['idle', 'jump-down', 'jump-up', 'lie', 'sit', 'turn', 'walk'];
 
 function box(min, max) {
   const positions = [];
@@ -173,7 +173,11 @@ test('every vertex has weights that sum to one, and a leg moves only its own sid
     -0.05, 0.02, -0.1, 0.05, 0.02, -0.1, 0, 0.2, 0, 0, 0.02, 0.15, 0, 0.3, -0.2,
   ]);
   const skeleton = quadrupedJoints(RIG, positions);
-  const { indices, weights } = skinWeights(positions, skeleton);
+  const { indices, weights } = skinWeights(
+    positions,
+    skeleton,
+    new Uint32Array([0, 2, 4, 1, 2, 4]),
+  );
   for (let v = 0; v < positions.length / 3; v++) {
     const sum = weights.subarray(v * 4, v * 4 + 4).reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(sum - 1) < 1e-5, `vertex ${v} sums to ${sum}`);
@@ -190,7 +194,7 @@ test('every vertex has weights that sum to one, and a leg moves only its own sid
     names(1).every((name) => !name.includes('Left')),
     names(1).join(),
   );
-  assert.equal(skeleton.joints.length, 7 + LEGS.length * 2);
+  assert.equal(skeleton.joints.length, 9 + LEGS.length * 3);
 });
 
 test('the limits name what is over them', () => {
@@ -232,7 +236,7 @@ test('a sheet of two parts becomes a model with poses, a skin and clips within t
   assert.deepEqual(Object.keys(row.poses), ['stand', 'sit']);
   assert.deepEqual(row.poses.stand.size, [0.15, 0.3, 0.45]);
   assert.deepEqual(row.poses.sit.size, [0.267, 0.4, 0.133]);
-  assert.deepEqual(Object.keys(row.clips).sort(), ['idle', 'jump', 'walk']);
+  assert.deepEqual(Object.keys(row.clips).sort(), CLIPS);
   assert.equal(row.clips.walk.strideMetres, 0.5);
   assert.equal(row.bytes, glb.length);
   assert.deepEqual(limitIssues(row), []);
@@ -245,7 +249,7 @@ test('a sheet of two parts becomes a model with poses, a skin and clips within t
       .listAnimations()
       .map((clip) => clip.getName())
       .sort(),
-    ['idle', 'jump', 'walk'],
+    CLIPS,
   );
   assert.equal(root.listTextures().length, 1);
   assert.equal(root.listMaterials().length, 1);
