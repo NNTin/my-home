@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,12 +13,12 @@ import {
   weldPrimitive,
 } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
-import sharp from 'sharp';
 import * as watlas from 'watlas';
-import { bakeAtlas } from './lib/bake.mjs';
-import { limitIssues } from './lib/limits.mjs';
+import { atlasTexture, sha256 } from './lib/bake.mjs';
+import { limitIssues, limitsFor } from './lib/limits.mjs';
 import { rotationMatrix, transformDirection, transformPoint } from './lib/mat.mjs';
 import { bounds, closeEyes, levelPaws, quadrupedJoints, skinWeights } from './lib/rig.mjs';
+import { addWhiskers } from './lib/whiskers.mjs';
 import { quadrupedClips } from './lib/motion.mjs';
 import { partAt, splitParts, takePart } from './lib/split.mjs';
 
@@ -27,8 +26,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const ASSETS = path.join(ROOT, 'apps/web/src/models/assets');
 export const RECIPES = path.join(ROOT, 'tools/models/recipes');
 const AXES = { x: 0, y: 1, z: 2 };
-
-export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export async function gltfIO() {
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
@@ -217,7 +214,7 @@ function stillSkin(positions) {
 
 const rounded = (values) => values.map((value) => Math.round(value * 1000) / 1000);
 
-export async function buildModel({ recipe, source }) {
+export async function buildModel({ recipe, source, paint }) {
   const io = await gltfIO();
   await watlas.Initialize();
   const input = await io.readBinary(source);
@@ -226,10 +223,6 @@ export async function buildModel({ recipe, source }) {
   await input.transform(weld());
   const arrays = readSource(input);
   const { parts, triangleParts } = splitParts(arrays.positions, arrays.indices, recipe.cell);
-  const image = sharp(Buffer.from(arrays.texture.getImage())).removeAlpha();
-  const { width, height } = await image.metadata();
-  const sourceTexture = { data: await image.raw().toBuffer(), width, height };
-
   const document = new Document().setLogger(quiet);
   const buffer = document.createBuffer();
   document.createScene('model');
@@ -251,21 +244,12 @@ export async function buildModel({ recipe, source }) {
     poses.push({ pose, ...made });
   }
   await document.transform(unwrap({ watlas, texcoord: 1, overwrite: true, groupBy: 'scene' }));
-  const { pixels, used } = bakeAtlas({
-    meshes: poses.map(({ primitive }) => ({
-      from: floats(primitive.getAttribute('TEXCOORD_0')),
-      to: floats(primitive.getAttribute('TEXCOORD_1')),
-      indices: primitive.getIndices().getArray(),
-    })),
-    source: sourceTexture,
-    size: recipe.atlas.size,
-    padding: recipe.atlas.padding,
-  });
-  const webp = await sharp(Buffer.from(pixels), {
-    raw: { width: recipe.atlas.size, height: recipe.atlas.size, channels: 3 },
-  })
-    .webp({ quality: recipe.atlas.quality, effort: 6 })
-    .toBuffer();
+  const meshes = poses.map(({ primitive }) => ({
+    from: floats(primitive.getAttribute('TEXCOORD_0')),
+    to: floats(primitive.getAttribute('TEXCOORD_1')),
+    indices: primitive.getIndices().getArray(),
+  }));
+  const { webp, used } = await atlasTexture(recipe.atlas, meshes, arrays.texture.getImage(), paint);
   document.createExtension(EXTTextureWebP).setRequired(true);
   material.setBaseColorTexture(
     document.createTexture(recipe.id).setImage(new Uint8Array(webp)).setMimeType('image/webp'),
@@ -291,11 +275,6 @@ export async function buildModel({ recipe, source }) {
   };
   for (const { pose, node, primitive } of poses) {
     const positions = floats(primitive.getAttribute('POSITION'));
-    const { min, max } = bounds(positions);
-    row.poses[pose.name] = {
-      triangles: primitive.getIndices().getCount() / 3,
-      size: rounded(max.map((value, axis) => value - min[axis])),
-    };
     if (pose.rig === undefined) {
       addSkin(
         document,
@@ -327,6 +306,7 @@ export async function buildModel({ recipe, source }) {
       skeleton,
       skinWeights(positions, skeleton, primitive.getIndices().getArray()),
     );
+    if (pose.rig.muzzle) addWhiskers(primitive, pose.rig.muzzle);
     row.joints = Math.max(row.joints, skeleton.joints.length);
     for (const clip of quadrupedClips(pose.rig, skeleton)) {
       addClip(document, buffer, clip, jointNodes);
@@ -337,6 +317,13 @@ export async function buildModel({ recipe, source }) {
         ...(clip.strideMetres !== undefined && { strideMetres: clip.strideMetres }),
       };
     }
+  }
+  for (const { pose, primitive } of poses) {
+    const { min, max } = bounds(primitive.getAttribute('POSITION').getArray());
+    row.poses[pose.name] = {
+      triangles: primitive.getIndices().getCount() / 3,
+      size: rounded(max.map((value, axis) => value - min[axis])),
+    };
   }
   row.joints = Math.max(row.joints, 1);
   await document.transform(
@@ -352,7 +339,7 @@ export async function buildModel({ recipe, source }) {
     .listExtensionsUsed()
     .map((extension) => extension.extensionName)
     .sort();
-  const issues = limitIssues(row);
+  const issues = limitIssues(row, limitsFor(recipe.id));
   if (issues.length) throw new Error(`${recipe.id} is over its limits:\n- ${issues.join('\n- ')}`);
   return { glb, row, parts };
 }
@@ -368,7 +355,10 @@ async function main([id, sourcePath]) {
     process.exit(2);
   }
   const recipe = JSON.parse(readFileSync(path.join(RECIPES, `${id}.json`), 'utf8'));
-  const { glb, row } = await buildModel({ recipe, source: readFileSync(sourcePath) });
+  const paint = recipe.atlas.paint
+    ? readFileSync(path.join(path.dirname(sourcePath), recipe.atlas.paint.file))
+    : undefined;
+  const { glb, row } = await buildModel({ recipe, source: readFileSync(sourcePath), paint });
   writeFileSync(path.join(ASSETS, recipe.file), glb);
   const manifest = { ...readManifest(), [recipe.id]: row };
   const sorted = Object.fromEntries(

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ASSETS, gltfIO, readManifest, RECIPES, sha256 } from './build.mjs';
-import { ALL_ASSETS_BYTES, limitIssues } from './lib/limits.mjs';
+import { ASSETS, gltfIO, readManifest, RECIPES } from './build.mjs';
+import { sha256 } from './lib/bake.mjs';
+import { ALL_ASSETS_BYTES, limitIssues, limitsFor } from './lib/limits.mjs';
 import { posedVertices } from './preview.mjs';
 
 const manifest = readManifest();
@@ -34,12 +35,13 @@ for (const [id, row] of rows)
     const bytes = readFileSync(path.join(ASSETS, row.file));
     assert.equal(bytes.length, row.bytes);
     assert.equal(sha256(bytes), row.sha256);
-    assert.deepEqual(limitIssues(row), []);
+    assert.deepEqual(limitIssues(row, limitsFor(id)), []);
     assert.match(row.provenance.sourceSha256, /^[0-9a-f]{64}$/);
     assert.ok(row.provenance.tool && row.provenance.licence);
     const recipeFile = path.join(RECIPES, `${row.file.replace(/\.glb$/, '')}.json`);
     assert.ok(existsSync(recipeFile), `${id} has its recipe`);
-    assert.equal(JSON.parse(readFileSync(recipeFile, 'utf8')).id, id);
+    const recipe = JSON.parse(readFileSync(recipeFile, 'utf8'));
+    assert.equal(recipe.id, id);
 
     const document = await (await gltfIO()).readBinary(new Uint8Array(bytes));
     const root = document.getRoot();
@@ -51,6 +53,8 @@ for (const [id, row] of rows)
       row.extensions,
     );
     assert.equal(root.listTextures().length, 1);
+    if (recipe.atlas.paint)
+      assert.equal(sha256(root.listTextures()[0].getImage()), recipe.atlas.paint.sha256);
     assert.deepEqual(root.listTextures()[0].getSize(), [row.texture.width, row.texture.height]);
     assert.deepEqual(
       root
@@ -82,11 +86,24 @@ for (const [id, row] of rows)
     assert.ok(row.collision.radius > 0 && row.collision.height > 0);
   });
 
+function edgeGrowth({ positions, indices }, frame, below = Infinity) {
+  const length = (points, a, b) => Math.hypot(...points[a].map((x, k) => x - points[b][k]));
+  let growth = 0;
+  for (let i = 0; i < indices.length; i++) {
+    const a = indices[i],
+      b = indices[i % 3 === 2 ? i - 2 : i + 1];
+    if (positions[a][1] < below && positions[b][1] < below)
+      growth = Math.max(growth, length(frame, a, b) - length(positions, a, b));
+  }
+  return growth;
+}
+
 test('Chili plants each paw on the floor for the support part of a stride', async () => {
   const row = manifest['cat.chili'];
   const doc = await (await gltfIO()).read(path.join(ASSETS, row.file));
   const { seconds, strideMetres } = row.clips.walk;
-  const { positions, indices } = posedVertices(doc, 'stand', undefined, 0);
+  const bind = posedVertices(doc, 'stand', undefined, 0);
+  const { positions } = bind;
   const feet = [
     [-1, 1],
     [-1, -1],
@@ -104,19 +121,13 @@ test('Chili plants each paw on the floor for the support part of a stride', asyn
   let penetration = 0,
     clearance = 0,
     stretch = 0;
-  const length = (points, a, b) => Math.hypot(...points[a].map((x, k) => x - points[b][k]));
   for (let k = 0; k < samples; k++) {
     const { positions: frame } = posedVertices(doc, 'stand', 'walk', (seconds * k) / samples);
     const floor = Math.min(...frame.map((p) => p[1]));
     penetration = Math.max(penetration, -floor);
     clearance = Math.max(clearance, floor);
     for (const [leg, i] of feet.entries()) marks[leg].push(frame[i]);
-    for (let i = 0; i < indices.length; i++) {
-      const a = indices[i],
-        b = indices[i % 3 === 2 ? i - 2 : i + 1];
-      if (positions[a][1] < 0.04 && positions[b][1] < 0.04)
-        stretch = Math.max(stretch, length(frame, a, b) - length(positions, a, b));
-    }
+    stretch = Math.max(stretch, edgeGrowth(bind, frame, 0.04));
   }
   assert.ok(
     penetration < 0.002 && clearance < 0.002,
@@ -172,7 +183,8 @@ test('Chili plants three paws to groom and changes posture through matching fram
   same(lie, frame('fold', 1));
   same(lie, frame('lounge', 0));
 
-  const rest = posedVertices(doc, 'stand', undefined, 0).positions;
+  const bind = posedVertices(doc, 'stand', undefined, 0);
+  const rest = bind.positions;
   const feet = [-1, 1].flatMap((side) =>
     [-1, 1].map((end) => {
       const sole = rest
@@ -184,6 +196,10 @@ test('Chili plants three paws to groom and changes posture through matching fram
   for (const name of ['groom', 'fold', 'lounge']) {
     for (let k = 0; k <= 48; k++) {
       const current = frame(name, k / 48);
+      if (k % 12 === 0) {
+        const growth = edgeGrowth(bind, current);
+        assert.ok(growth < 0.024, name + ' stretched an edge by ' + growth + ' m at ' + k);
+      }
       assert.ok(Math.min(...current.map((p) => p[1])) > -0.002, name + ' went through the floor');
       assert.ok(
         feet.filter((i) => Math.abs(current[i][1]) < 0.002).length >= 3,
@@ -217,4 +233,27 @@ test('the blink only moves the eyelids of the shared skinned mesh', async () => 
     sides.add(Math.sign(x));
   }
   assert.equal(sides.size, 2);
+});
+
+test('both fans of whiskers follow the muzzle through a wash', async () => {
+  const row = manifest['cat.chili'];
+  const doc = await (await gltfIO()).read(path.join(ASSETS, row.file));
+  const { positions: rest } = posedVertices(doc, 'stand', undefined, 0);
+  const wash = posedVertices(doc, 'stand', 'groom', row.clips.groom.seconds / 2).positions;
+  const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  for (const sign of [-1, 1]) {
+    const pad = [0.003 + sign * 0.014, 0.234, -0.218];
+    const anchor = rest.reduce(
+      (best, p, i) => (distance(p, pad) < distance(rest[best], pad) ? i : best),
+      0,
+    );
+    const tips = rest.flatMap(([x, y, z], i) =>
+      sign * (x - 0.003) > 0.052 && y < 0.24 && z < -0.19 ? [i] : [],
+    );
+    assert.ok(tips.length > 0);
+    for (const i of tips) {
+      const drift = Math.abs(distance(rest[i], rest[anchor]) - distance(wash[i], wash[anchor]));
+      assert.ok(drift < 0.002, 'whisker drifted by ' + drift + ' m');
+    }
+  }
 });
