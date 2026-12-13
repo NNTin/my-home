@@ -1,5 +1,5 @@
 import { publish } from '../published/states';
-import { createScope } from '../scope/scope';
+import { createScope, latestWins } from '../scope/scope';
 
 export const PROBE_PATH = '/api/whoami';
 export const MANIFEST_HREF = '/manifest.webmanifest';
@@ -11,6 +11,8 @@ let signedOut = false;
 let confirmedWhileVisible = false;
 let unwatch: (() => void) | undefined;
 const listeners = new Set<Listener>();
+const resumed = new Set<Listener>();
+const probes = latestWins();
 
 const visibleNow = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
 
@@ -49,11 +51,17 @@ export async function fetchBehindSignOn(url: string, init: RequestInit = {}): Pr
 }
 
 async function probe() {
+  const run = probes.start();
+  let res: Response;
   try {
-    const res = await fetch(PROBE_PATH, { redirect: 'manual', cache: 'no-store' });
-    sessionAnswered(res.type !== 'opaqueredirect');
+    res = await fetch(PROBE_PATH, { redirect: 'manual', cache: 'no-store', signal: run.signal });
   } catch {
     return;
+  }
+  if (run.ended) return;
+  sessionAnswered(res.type !== 'opaqueredirect');
+  if (res.ok && !signedOut && visibleNow()) {
+    for (const listener of [...resumed]) listener();
   }
 }
 
@@ -62,6 +70,7 @@ export function watchSession(): () => void {
   const scope = createScope();
   scope.listen(document, 'visibilitychange', () => {
     if (visibleNow()) return void probe();
+    probes.end();
     confirmedWhileVisible = false;
     placeManifest();
   });
@@ -69,6 +78,7 @@ export function watchSession(): () => void {
     if (signedOut) void probe();
   });
   const stop = () => {
+    probes.end();
     scope.end();
     if (unwatch === stop) unwatch = undefined;
   };
@@ -84,6 +94,10 @@ export const session = {
   subscribe(listener: Listener): () => void {
     listeners.add(listener);
     return () => void listeners.delete(listener);
+  },
+  onResume(listener: Listener): () => void {
+    resumed.add(listener);
+    return () => void resumed.delete(listener);
   },
   whenSignedIn(run: () => void): () => void {
     const once = () => {
@@ -103,5 +117,6 @@ export function resetSessionForTests(): void {
   signedOut = false;
   confirmedWhileVisible = false;
   listeners.clear();
+  resumed.clear();
   publish('session', undefined);
 }

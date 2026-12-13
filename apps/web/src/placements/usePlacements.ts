@@ -2,6 +2,7 @@ import { inScope } from '../scope/scope';
 import type { Placement } from '@my-home/shared';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { placementsApi } from '../api';
+import { session } from '../api/session';
 import { editorReducer, initialEditorState, type EditorAction } from '../editor/editorState';
 import type { EditorItem } from '../editor/item';
 import { rebasePlacements } from './placementEdits';
@@ -18,12 +19,7 @@ const errorMessage = (err: unknown) => (err instanceof Error ? err.message : Str
 
 export function useVisibleAgain(): number {
   const [count, setCount] = useState(0);
-  useEffect(() => {
-    const onChange = () => {
-      if (document.visibilityState === 'visible') setCount((n) => n + 1);
-    };
-    return inScope((scope) => void scope.listen(document, 'visibilitychange', onChange));
-  }, []);
+  useEffect(() => session.onResume(() => setCount((n) => n + 1)), []);
   return count;
 }
 

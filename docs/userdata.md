@@ -217,7 +217,8 @@ gets back is the failure `signed-out`. From then on `api/session.ts` knows the p
 at once without going out (no polling, no refetch reaches the network), the save path keeps its drafts and waits,
 the page shows "Your sign-in has expired" with **Sign in again** (which opens the site in a new tab, so nothing of
 this page is lost), and drops its manifest link. When the page is shown or focused again, it asks `/api/whoami`
-once; an answer means it is signed in again, and the drafts are saved. A photo upload (an `XMLHttpRequest`, which
+once. A successful answer lets the page refresh the furniture and opening overrides and resume saving drafts.
+A photo upload (an `XMLHttpRequest`, which
 cannot refuse a redirect) asks `/api/whoami` first. The finish textures load the same way.
 
 The page decides what a failed request means in one place, `failureOf` in `apps/web/src/api/index.ts`. It reads
