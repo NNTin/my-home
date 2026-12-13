@@ -15,9 +15,11 @@ export const KEEP_APART = 0.3;
 export const WAIT_MS = 2000;
 export const REPLANS = 3;
 const PLAN_APART = KEEP_APART + 0.15;
-const MAX_STEP_SECONDS = 0.1;
+const STEP_MS = 100;
+const CATCH_UP_MS = 2000;
+export const MAX_TRIP = 8;
 const FACING = 1;
-const TRIES = 12;
+const TRIES = 40;
 const MIN_TRIP = 1;
 const FULL_TURN = Math.PI * 2;
 
@@ -98,8 +100,6 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
   function place(walker: Walker) {
     if (!nav) return;
     walker.node = nearestNode(nav, [walker.at.x, walker.at.z], walker.at.y);
-    const spot = walker.node === undefined ? undefined : spotOf(nav, walker.node);
-    if (spot) walker.at = spot;
   }
 
   function plan(walker: Walker, goal: number): boolean {
@@ -123,7 +123,8 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
     for (let attempt = 0; attempt < TRIES; attempt++) {
       const goal = Math.floor(rng() * nav.nodes.length);
       const spot = spotOf(nav, goal);
-      if (spot && apart(spot, walker.at) >= MIN_TRIP && plan(walker, goal)) return true;
+      const far = spot ? apart(spot, walker.at) : 0;
+      if (far >= MIN_TRIP && far <= MAX_TRIP && plan(walker, goal)) return true;
     }
     return false;
   }
@@ -274,9 +275,13 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
       return command.kind === 'trip' ? trip(walker) : plan(walker, command.node);
     },
     tick(now: number): Posed[] {
-      const seconds = last === undefined ? 0 : Math.min(MAX_STEP_SECONDS, (now - last) / 1000);
+      let left = last === undefined ? 0 : Math.min(CATCH_UP_MS, now - last);
       last = now;
-      for (const walker of walkers) step(walker, seconds, now);
+      do {
+        const ms = Math.min(STEP_MS, left);
+        left -= ms;
+        for (const walker of walkers) step(walker, ms / 1000, now - left);
+      } while (left > 0);
       return walkers.map(posed);
     },
     wakeAt(): number | undefined {

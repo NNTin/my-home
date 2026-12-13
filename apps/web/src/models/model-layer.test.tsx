@@ -169,6 +169,18 @@ describe('the actors in the scene', () => {
     await renderer.unmount();
   });
 
+  it('leaves a resting actor exactly where the home put it when the navigation arrives', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    const offGrid = { ...chili, rest: { ...chili.rest, x: 2.03, z: 2.08 } };
+    act(() => actorStore.setActors([offGrid]));
+    const renderer = await mount({ actors: [offGrid] });
+    await settle();
+    await frames(renderer, 30);
+    expect(actorOf(renderer).position.toArray()).toEqual([2.03, 0, 2.08]);
+    expect(actorStore.shown()[0]).toMatchObject({ x: 2.03, z: 2.08, moving: false });
+    await renderer.unmount();
+  });
+
   it('follows an order to a place', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
     const renderer = await mount();

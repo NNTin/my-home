@@ -5,6 +5,7 @@ import {
   createEngine,
   IDLE_MS,
   KEEP_APART,
+  MAX_TRIP,
   PAUSE_MS,
   turnBetween,
   WALK_SPEED,
@@ -58,8 +59,8 @@ function run(
 }
 
 describe('a cat that is ordered somewhere', () => {
-  it('rests where the home says until it is told otherwise', () => {
-    const engine = start([cat('chili', 1, 0.5)]);
+  it('rests exactly where the home says, before and after the navigation is there', () => {
+    const engine = start([cat('chili', 1.02, 0.53)]);
     const [pose] = run(engine, 50, 5000);
     expect(pose).toMatchObject({
       id: 'chili',
@@ -68,7 +69,13 @@ describe('a cat that is ordered somewhere', () => {
       speed: 0,
       levelId: 'low',
     });
-    expect(pose?.x).toBeCloseTo(1, 0);
+    expect([pose?.x, pose?.y, pose?.z]).toEqual([1.02, 0, 0.53]);
+    const early = createEngine({ rng: seeded(1), floorOf: () => 0 });
+    early.setActors([cat('chili', 1.02, 0.53)]);
+    const [before] = early.tick(0);
+    early.setNav(nav);
+    const [after] = early.tick(50);
+    expect(after).toEqual(before);
   });
 
   it('walks through the door to the place, facing the way it goes, then idles and rests', () => {
@@ -205,6 +212,30 @@ describe('cats that wander', () => {
     const engine = start([cat('chili', 1, 0.5)]);
     expect(engine.order('chili', { kind: 'trip' })).toBe(true);
     expect(run(engine, 50, 500)[0]).toMatchObject({ moving: true });
+  });
+});
+
+describe('a slow renderer', () => {
+  it('does not slow a cat down: a frame every 400 ms covers the same ground', () => {
+    const goal = at(nav, 7, 2.5);
+    const arrival = (every: number) => {
+      const engine = start([cat('chili', 1, 0.5)]);
+      engine.order('chili', { kind: 'goto', node: goal });
+      for (let now = every; now <= 60_000; now += every)
+        if (engine.tick(now)[0]?.state === 'idle') return now;
+      return Infinity;
+    };
+    expect(Math.abs(arrival(400) - arrival(50))).toBeLessThanOrEqual(400);
+  });
+
+  it('keeps a trip within reach, so that it ends in good time', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const engine = start([cat('chili', 1, 0.5)], seeded(seed));
+      expect(engine.order('chili', { kind: 'trip' })).toBe(true);
+      const [pose] = run(engine, 50, 45_000);
+      expect(pose?.moving).toBe(false);
+      expect(Math.hypot((pose?.x ?? 0) - 1, (pose?.z ?? 0) - 0.5)).toBeLessThanOrEqual(MAX_TRIP);
+    }
   });
 });
 

@@ -69,6 +69,11 @@ type. The home file lists them:
   where it is, or stops if its way is gone.
 - **Two cats** keep 0.3 m apart: a path is planned round the other, a cat waits when the other is in its way,
   and gives up after three tries.
+- **A resting cat is exactly where the home file puts it,** not on the nearest node: the navigation arrives at no
+  fixed moment, and a cat that moved then would make two pictures of one view differ. Its arrival draws no frame
+  either, unless a cat is wanted somewhere.
+- **The engine covers the time that passed,** in steps of 0.1 s, so a cat is as fast where a frame takes 0.2 s
+  as where it takes 16 ms. A trip by itself or by **go for a walk** ends at most 8 m away.
 - **Where a cat is** is kept in the engine (`engine.ts`), which the layer steps with every frame; what the map
   and the list show is in `actors/store.ts`. Nothing is saved: a visit starts with every cat at its resting
   place, and each viewer has its own cats.

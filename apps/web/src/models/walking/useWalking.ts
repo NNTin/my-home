@@ -48,7 +48,9 @@ export function useWalking(
             if (step.done) {
               nav.current = step.value;
               engine.setNav(step.value);
-              return invalidate();
+              if (actorStore.waiting || actorStore.wander() || engine.wakeAt() !== undefined)
+                invalidate();
+              return;
             }
             if (performance.now() >= until) return void scope.idle(slice, SLICE_MS);
           }
