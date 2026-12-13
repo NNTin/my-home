@@ -238,6 +238,20 @@ describe('placement sync, under any order of edits, answers, failures and reload
     world.sync.close();
   });
 
+  it('refreshes a conflicted deletion even if undo empties the outbox while offline', async () => {
+    const world = new World(fc.schedulerFor([1, 2, 3]));
+    await world.open();
+    world.network.push('touched', 'offline');
+    await new Edit({ kind: 'drop', at: 0 }).run({}, world);
+    await world.drain();
+    expect(world.sync.current.status).toBe('offline');
+    await new Edit({ kind: 'undo' }).run({}, world);
+    await heal(world);
+    expect(world.editor.find((item) => item.id === bed.id)?.rotationY).toBe(3);
+    expect(world.sync.current.status).toBe('conflict');
+    world.sync.close();
+  });
+
   it('converges to what the editor shows, empties the outbox and brings back no deleted item', async () => {
     await fc.assert(
       fc.asyncProperty(fc.scheduler(), commands, async (s, cmds) => {
