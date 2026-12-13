@@ -1,6 +1,7 @@
+import { BoxGeometry, Group, Mesh, OrthographicCamera } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScope } from '../scope/scope';
-import { beginStroke, HOLD_MS } from './stroke';
+import { beginStroke, HOLD_MS, strokeSampler } from './stroke';
 
 const pointer = (type: string, x = 20, pointerId = 7) =>
   new PointerEvent(type, { pointerId, clientX: x, clientY: 10, bubbles: true });
@@ -29,6 +30,26 @@ describe('stroking a cat', () => {
     vi.useFakeTimers();
   });
   afterEach(() => vi.useRealTimers());
+
+  it('measures the side of a hit in the cat’s frame and ignores empty space', () => {
+    const canvas = document.createElement('canvas');
+    canvas.getBoundingClientRect = () => new DOMRect(30, 20, 200, 200);
+    const camera = new OrthographicCamera(-0.1, 0.1, 0.1, -0.1, 0.01, 2);
+    camera.position.set(1, 0, 1);
+    camera.updateMatrixWorld();
+    const node = new Group();
+    node.position.x = 1;
+    node.rotation.y = Math.PI;
+    const mesh = new Mesh(new BoxGeometry(0.1, 0.1, 0.1));
+    node.add(mesh);
+    node.updateMatrixWorld();
+    const sample = strokeSampler(node, mesh, camera, canvas);
+    expect(sample(175, 120)).toBeCloseTo(-1);
+    expect(sample(85, 120)).toBeCloseTo(1);
+    expect(sample(190, 120)).toBeUndefined();
+    node.visible = false;
+    expect(sample(130, 120)).toBeUndefined();
+  });
 
   it('lets a tap, camera drag or second finger cancel before capture', () => {
     for (const event of [

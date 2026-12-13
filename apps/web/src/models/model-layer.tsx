@@ -7,11 +7,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { Raycaster, Vector2, type Group } from 'three';
+import type { Group } from 'three';
 import { inScope } from '../scope/scope';
 import { useRuns } from '../scope/useRuns';
 import { SkButton } from '../hud/SkButton';
-import { beginStroke, DRAG_PIXELS } from './stroke';
+import { beginStroke, DRAG_PIXELS, strokeSampler } from './stroke';
 import type { Actor } from '../actors/actor';
 import { actorLevel, type LevelView } from '../actors/levels';
 import { actorStore } from '../actors/store';
@@ -117,21 +117,12 @@ export function ActorModels({
       return;
     const { gl, camera } = get();
     const canvas = gl.domElement;
-    const ray = new Raycaster();
-    const mesh = event.object;
-    const sample = (x: number, y: number) => {
+    const sample = strokeSampler(node, event.object, camera, canvas);
+    const contact = (x: number, y: number) => {
       const shown = actorStore.shown().find((actor) => actor.id === id);
-      if (!node.visible || (shown?.state !== 'sit' && shown?.state !== 'lie')) return;
-      const box = canvas.getBoundingClientRect();
-      ray.setFromCamera(
-        new Vector2((2 * (x - box.left)) / box.width - 1, 1 - (2 * (y - box.top)) / box.height),
-        camera,
-      );
-      const hit = ray.intersectObject(mesh, false)[0];
-      if (!hit) return;
-      return node.worldToLocal(hit.point).x / 0.045;
+      if (shown?.state === 'sit' || shown?.state === 'lie') return sample(x, y);
     };
-    beginStroke(strokes.start(), canvas, down, sample, swallowNextClick, (command) =>
+    beginStroke(strokes.start(), canvas, down, contact, swallowNextClick, (command) =>
       actorStore.ask(id, command),
     );
   };

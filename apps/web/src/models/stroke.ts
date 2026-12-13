@@ -1,8 +1,29 @@
+import { Raycaster, Vector2, type Camera, type Object3D } from 'three';
 import type { ActorCommand } from '../actors/store';
 import type { Scope } from '../scope/scope';
 
 export const HOLD_MS = 350;
 export const DRAG_PIXELS = 6;
+
+const CHEEK_WIDTH = 0.045;
+
+export function strokeSampler(
+  node: Object3D,
+  mesh: Object3D,
+  camera: Camera,
+  canvas: HTMLCanvasElement,
+) {
+  const ray = new Raycaster();
+  const point = new Vector2();
+  return (x: number, y: number) => {
+    if (!node.visible) return;
+    const box = canvas.getBoundingClientRect();
+    point.set((2 * (x - box.left)) / box.width - 1, 1 - (2 * (y - box.top)) / box.height);
+    ray.setFromCamera(point, camera);
+    const hit = ray.intersectObject(mesh, false)[0];
+    if (hit) return node.worldToLocal(hit.point).x / CHEEK_WIDTH;
+  };
+}
 
 export function beginStroke(
   scope: Scope,
