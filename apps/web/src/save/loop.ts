@@ -37,6 +37,7 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
   const life = createScope();
   const retry = latestWins(() => life.child());
   let running: Promise<void> | undefined;
+  let retryChanged: (() => void | Promise<void>) | undefined;
   let busy = false;
   let again = false;
   let offline = false;
@@ -62,6 +63,19 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
     options.begin?.();
     for (;;) {
       if (life.ended) return;
+      if (retryChanged) {
+        try {
+          await retryChanged();
+          retryChanged = undefined;
+          online();
+        } catch (error) {
+          fail(error);
+          return;
+        } finally {
+          options.settled?.();
+        }
+        continue;
+      }
       const work = options.next();
       if (!work) return;
       options.step?.();
@@ -75,6 +89,7 @@ export function saveLoop(options: SaveLoopOptions): SaveLoop {
           try {
             await work.changed(failure);
           } catch (e) {
+            retryChanged = () => work.changed(failure);
             fail(e);
             return;
           }

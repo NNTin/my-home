@@ -22,11 +22,16 @@ function hinge(a, b, upper, lower, front) {
   return knee;
 }
 
-function solveLeg(rest, { name, front }, hip, { lift = 0, travel = 0, roll = 0, tuck = 0 }) {
+function solveLeg(
+  rest,
+  { name, front },
+  hip,
+  { lift = 0, travel = 0, roll = 0, tuck = 0, lowerElbow = 0 },
+) {
   const [a, b, c] = ['Upper', 'Lower', 'Paw'].map((suffix) => rest[name + suffix]);
   const paw = offset(c, lift, travel);
   const middle = hinge(hip, paw, span(a, b), span(b, c), front);
-  middle[1] += (hip[1] - 0.086 - middle[1]) * tuck;
+  middle[1] += (hip[1] - 0.086 - middle[1]) * tuck - lowerElbow;
   middle[2] += (hip[2] + 0.012 - middle[2]) * tuck;
   return {
     [name + 'Upper']: {
@@ -214,6 +219,7 @@ function lounge(t) {
       return {
         travel: foot.travel - 0.096 * reach,
         shoulder: -0.024 * reach,
+        lowerElbow: 0.024 * reach,
         lift: 0.015 * lift ** 2,
       };
     },

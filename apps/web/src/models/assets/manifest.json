@@ -5,8 +5,8 @@
     "name": "Chili",
     "poses": {
       "stand": {
-        "triangles": 4800,
-        "size": [0.122, 0.33, 0.468]
+        "triangles": 18672,
+        "size": [0.129, 0.33, 0.468]
       }
     },
     "clips": {
@@ -93,19 +93,19 @@
       "height": 0.33
     },
     "texture": {
-      "width": 1024,
-      "height": 1024,
+      "width": 2048,
+      "height": 2048,
       "mimeType": "image/webp"
     },
-    "atlasUsed": 0.6,
+    "atlasUsed": 0.61,
     "joints": 21,
     "provenance": {
-      "tool": "Tripo, from the owner's reference sheet of the cat",
+      "tool": "Tripo mesh with an owner-approved coat projected from generated illustrations of Chili",
       "licence": "the owner's own model, used with permission",
       "sourceSha256": "781e4ad58645fddfacd34b6a950a73956383147f520ee74b419355e12288cab8"
     },
-    "bytes": 257672,
-    "sha256": "7c9dfb25dfadeacb0c395f0f1d38adc29e847f155300c126b7d8cf01fe457b6c",
+    "bytes": 937888,
+    "sha256": "95f0cf6c460047d3f6dc0e3fd13e97f24a227c882c10c1045dbb6f215f907c4a",
     "extensions": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"]
   }
 }

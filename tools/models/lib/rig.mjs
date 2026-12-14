@@ -77,9 +77,10 @@ function influences(x, y, z, rig) {
       tail3: tail * tip,
     };
   }
-  const neck = (1 - smooth(0.19, 0.35, z)) * smooth(0.53, 0.69, y);
+  const face = (1 - smooth(0.09, 0.22, z)) * smooth(0.48, 0.65, y);
+  const neck = Math.max(face, (1 - smooth(0.19, 0.35, z)) * smooth(0.53, 0.69, y));
   if (neck > 0) {
-    const head = smooth(0.64, 0.8, y) * (1 - smooth(0.15, 0.26, z));
+    const head = Math.max(face, smooth(0.64, 0.8, y) * (1 - smooth(0.15, 0.26, z)));
     const ear = smooth(0.88, 0.96, y) * smooth(0.035, 0.075, Math.abs(x));
     return {
       body: 1 - neck,
@@ -95,17 +96,19 @@ function influences(x, y, z, rig) {
     (1 - smooth(0.235, 0.54, y)) *
     (1 - smooth(0.18, 0.28, y) * (1 - outside)) *
     (front ? 1 - smooth(0.31, 0.41, z) : smooth(0.51, 0.605, z));
-  const paw = 1 - smooth(0.09, 0.16, y);
-  const upper = smooth(0.16, 0.36, y);
+  const arm = front ? (1 - smooth(0.22, 0.42, y)) * (1 - smooth(0.32, 0.42, z)) : 0;
+  const joint = Math.max(arm, limb);
+  const paw = 1 - (front ? smooth(0.11, 0.19, y) : smooth(0.09, 0.16, y));
+  const upper = front ? smooth(0.23, 0.38, y) : smooth(0.16, 0.36, y);
   return {
-    body: 1 - limb,
-    [name + 'Upper']: limb * upper,
-    [name + 'Lower']: limb * (1 - upper - paw),
-    [name + 'Paw']: limb * paw,
+    body: 1 - joint,
+    [name + 'Upper']: joint * upper,
+    [name + 'Lower']: joint * (1 - upper - paw),
+    [name + 'Paw']: joint * paw,
   };
 }
 
-function neighbours(positions, triangles) {
+export function neighbours(positions, triangles) {
   const vertices = new Map();
   const links = [];
   for (let i = 0; i < positions.length; i += 3) {
@@ -143,6 +146,18 @@ function strongest(result) {
   return Object.fromEntries(kept.map(([name, w]) => [name, w / sum]));
 }
 
+function wristWeights(arm, name, y, z, offset) {
+  const outside = smooth(0, 0.06, Math.abs(offset));
+  const grip =
+    (1 - smooth(0.18 + 0.025 * outside, 0.29 + 0.065 * outside, y)) * (1 - smooth(0.32, 0.38, z));
+  if (grip === 0) return arm;
+  const lower = smooth(0.09, 0.157, y);
+  for (const key of Object.keys(arm)) arm[key] *= 1 - grip;
+  arm[name + 'Lower'] = (arm[name + 'Lower'] ?? 0) + grip * lower;
+  arm[name + 'Paw'] = (arm[name + 'Paw'] ?? 0) + grip * (1 - lower);
+  return strongest(arm);
+}
+
 export function skinWeights(positions, { joints, rig, height, length, minZ }, triangles) {
   const count = positions.length / 3;
   const indices = new Uint8Array(count * 4);
@@ -155,23 +170,35 @@ export function skinWeights(positions, { joints, rig, height, length, minZ }, tr
     const z = (positions[v * 3 + 2] - minZ) / length;
     return influences(x, y, z, rig);
   });
-  for (let pass = 0; pass < 9; pass++) {
+  for (let pass = 0; pass < 22; pass++) {
     skin = skin.map((current, v) => {
       const y = positions[v * 3 + 1] / height;
-      if ((positions[v * 3 + 2] - minZ) / length > 0.79 && y < 0.18) return current;
+      const z = (positions[v * 3 + 2] - minZ) / length;
+      if (z > 0.79 && y < 0.18) return current;
+      if (pass >= 9 && (y < 0.125 || y > 0.45 || z > 0.39)) return current;
       if (y <= 0.09 || y >= 0.65 || !links[v].size) return current;
       const mixed = blend(skin, links, v);
       const keep = smooth(0.09, 0.18, y);
       if (keep >= 1) return mixed;
-      const paw =
-        legAt(positions[v * 3] / length, (positions[v * 3 + 2] - minZ) / length, rig).name + 'Paw';
+      const paw = legAt(positions[v * 3] / length, z, rig).name + 'Paw';
       for (const key of Object.keys(mixed)) mixed[key] *= keep;
       mixed[paw] = (mixed[paw] ?? 0) + 1 - keep;
       return strongest(mixed);
     });
   }
   skin.forEach((current, v) => {
-    Object.entries(current).forEach(([name, weight], i) => {
+    const z = (positions[v * 3 + 2] - minZ) / length;
+    const leg = legAt(positions[v * 3] / length, z, rig);
+    const weightsForLeg = leg.front
+      ? wristWeights(
+          current,
+          leg.name,
+          positions[v * 3 + 1] / height,
+          z,
+          positions[v * 3] / length - rig.frontLeg.centre,
+        )
+      : current;
+    Object.entries(weightsForLeg).forEach(([name, weight], i) => {
       indices[v * 4 + i] = byName.get(name);
       weights[v * 4 + i] = weight;
     });

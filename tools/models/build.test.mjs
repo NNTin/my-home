@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { Document } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { buildModel, gltfIO } from './build.mjs';
-import { bakeAtlas } from './lib/bake.mjs';
-import { limitIssues, LIMITS } from './lib/limits.mjs';
+import { atlasLayout, atlasTexture, bakeAtlas, sha256 } from './lib/bake.mjs';
+import { limitIssues, LIMITS, limitsFor } from './lib/limits.mjs';
 import { LEGS, quadrupedJoints, skinWeights } from './lib/rig.mjs';
 import { partAt, splitParts } from './lib/split.mjs';
 import { posedVertices } from './preview.mjs';
@@ -209,6 +209,45 @@ test('every vertex has weights that sum to one, and a leg moves only its own sid
     names(1).join(),
   );
   assert.equal(skeleton.joints.length, 9 + LEGS.length * 3);
+});
+
+test('a painted atlas fits only its original UV layout and texture size', async () => {
+  const uv = new Float32Array([0, 0, 1, 0, 0, 1]);
+  const meshes = [{ from: uv, to: uv.slice(), indices: new Uint16Array([0, 1, 2]) }];
+  const bytes = await sharp({
+    create: { width: 16, height: 16, channels: 3, background: 'orange' },
+  })
+    .webp()
+    .toBuffer();
+  const paint = { file: 'coat.webp', sha256: sha256(bytes), layoutSha256: atlasLayout(meshes) };
+  const atlas = { size: 16, paint };
+  const { webp, used } = await atlasTexture(atlas, meshes, undefined, bytes);
+  assert.deepEqual(webp, bytes);
+  assert.ok(used > 0.4 && used < 0.6);
+  await assert.rejects(
+    atlasTexture(atlas, meshes, undefined, Buffer.alloc(1)),
+    /incorrect painted atlas/,
+  );
+  await assert.rejects(atlasTexture({ ...atlas, size: 32 }, meshes, undefined, bytes), /32 × 32/);
+  meshes[0].to[0] = 0.1;
+  await assert.rejects(atlasTexture(atlas, meshes, undefined, bytes), /UV layout/);
+});
+
+test('the larger coat and mesh budgets apply only to Chili', () => {
+  const cat = limitsFor('cat.chili');
+  const row = {
+    bytes: 950000,
+    poses: { stand: { triangles: 18000 } },
+    texture: { width: 2048, height: 2048 },
+    joints: 21,
+    extensions: [],
+    clips: {},
+    states: {},
+  };
+  assert.deepEqual(limitIssues(row, cat), []);
+  assert.equal(limitIssues(row, limitsFor('cat.test')).length, 3);
+  assert.equal(limitIssues({ ...row, bytes: cat.bytes + 1 }, cat).length, 1);
+  assert.equal(cat.joints, LIMITS.joints);
 });
 
 test('the limits name what is over them', () => {

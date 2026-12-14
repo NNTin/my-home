@@ -6,6 +6,10 @@ export const LIMITS = {
   extensions: ['EXT_meshopt_compression', 'KHR_mesh_quantization', 'EXT_texture_webp'],
 };
 
+const CHILI = { ...LIMITS, bytes: 1_000_000, trianglesInPose: 20_000, texturePixels: 2048 };
+
+export const limitsFor = (id) => (id === 'cat.chili' ? CHILI : LIMITS);
+
 export const ALL_ASSETS_BYTES = 3_000_000;
 
 export function limitIssues(row, limits = LIMITS) {

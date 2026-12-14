@@ -1,3 +1,8 @@
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
+
+export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
 const EDGE = 0.6;
 
 function sampler({ data, width, height }) {
@@ -64,7 +69,7 @@ function bakeTriangle({ from, to }, [a, b, c], size, pixels, filled, sample) {
       const least = Math.min(w0, w1, w2);
       const inside = least >= -1e-6;
       if (least < -EDGE || filled[p + x] === 2 || (!inside && filled[p + x])) continue;
-      sample(
+      sample?.(
         w0 * from[a * 2] + w1 * from[b * 2] + w2 * from[c * 2],
         w0 * from[a * 2 + 1] + w1 * from[b * 2 + 1] + w2 * from[c * 2 + 1],
         pixels,
@@ -75,14 +80,51 @@ function bakeTriangle({ from, to }, [a, b, c], size, pixels, filled, sample) {
 }
 
 export function bakeAtlas({ meshes, source, size, padding }) {
-  const pixels = new Uint8Array(size * size * 3);
+  const pixels = source ? new Uint8Array(size * size * 3) : undefined;
   const filled = new Uint8Array(size * size);
-  const sample = sampler(source);
+  const sample = source ? sampler(source) : undefined;
   for (const mesh of meshes)
     for (let t = 0; t < mesh.indices.length; t += 3)
       bakeTriangle(mesh, mesh.indices.subarray(t, t + 3), size, pixels, filled, sample);
   let inside = 0;
   for (const value of filled) if (value === 2) inside++;
-  spread(pixels, filled, size, padding);
+  if (pixels) spread(pixels, filled, size, padding);
   return { pixels, used: inside / (size * size) };
+}
+
+export function atlasLayout(meshes) {
+  const hash = createHash('sha256');
+  for (const { from, to, indices } of meshes) hash.update(from).update(to).update(indices);
+  return hash.digest('hex');
+}
+
+async function paintedAtlas({ size, paint }, meshes, bytes) {
+  const layout = atlasLayout(meshes);
+  if (layout !== paint.layoutSha256)
+    throw new Error('Painted atlas needs a new projection for UV layout ' + layout);
+  if (!bytes || sha256(bytes) !== paint.sha256)
+    throw new Error('Missing or incorrect painted atlas ' + paint.file);
+  const image = await sharp(bytes).metadata();
+  if (image.format !== 'webp' || image.width !== size || image.height !== size || image.pages > 1)
+    throw new Error('Expected a single ' + size + ' × ' + size + ' WebP atlas');
+  return bytes;
+}
+
+export async function atlasTexture(atlas, meshes, sourceBytes, paint) {
+  const { size, padding, quality } = atlas;
+  if (atlas.paint) {
+    const webp = await paintedAtlas(atlas, meshes, paint);
+    const { used } = bakeAtlas({ meshes, size });
+    return { webp, used };
+  }
+  const image = sharp(Buffer.from(sourceBytes)).removeAlpha();
+  const {
+    data,
+    info: { width, height },
+  } = await image.raw().toBuffer({ resolveWithObject: true });
+  const { pixels, used } = bakeAtlas({ meshes, source: { data, width, height }, size, padding });
+  const webp = await sharp(Buffer.from(pixels), { raw: { width: size, height: size, channels: 3 } })
+    .webp({ quality, effort: 6 })
+    .toBuffer();
+  return { webp, used };
 }

@@ -109,8 +109,9 @@ type. The home file lists them:
 The [animation and interaction design](design/chili-animation.md) covers the full plan. The first implementation
 adds resting poses and petting to the walk and jump system.
 
-Chili uses one mesh with 4,800 triangles, 21 joints, ten clips and a blink morph target. The face, markings and size stay consistent as Chili
-stands up, walks and settles. The manifest maps each state to a pose and clip. The mixer blends clips of the
+Chili uses one mesh with 18,672 triangles, 21 joints, ten clips and a blink morph target. The body uses
+18,000 triangles and the twelve tapered whiskers use 672. The face, markings and size stay consistent
+as Chili stands up, walks and settles. The manifest maps each state to a pose and clip. The mixer blends clips of the
 same pose over 0.14 s.
 
 - On a straight walk each paw stays planted for seven twelfths of a stride. It moves backwards relative to
@@ -136,13 +137,21 @@ same pose over 0.14 s.
 
 ## The files
 
-| File                                       | What                                                                              |
-| ------------------------------------------ | --------------------------------------------------------------------------------- |
-| `apps/web/src/models/assets/<name>.glb`    | the optimised model: at most 400 kB, 5,000 triangles a pose, one 1024² WebP atlas |
-| `apps/web/src/models/assets/manifest.json` | a row per model: bytes, checksums, poses, clips, states, collision, provenance    |
-| `tools/models/recipes/<name>.json`         | how the model is made from its source                                             |
+| File                                       | What                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| `apps/web/src/models/assets/<name>.glb`    | the optimised model with one WebP atlas                                        |
+| `apps/web/src/models/assets/manifest.json` | a row per model: bytes, checksums, poses, clips, states, collision, provenance |
+| `tools/models/recipes/<name>.json`         | how the model is made from its source                                          |
 
-The source of a model is never committed: the manifest keeps its checksum.
+The default limits are 400 kB, 5,000 triangles per pose and a 1024² atlas. Only Chili may use up to 1 MB,
+20,000 triangles and a 2048² atlas. The denser mesh rounds the ears and muzzle, and the extra texture
+resolution keeps the tabby markings legible at close range. The source stays outside git. The manifest
+keeps its checksum.
+
+Chili’s approved coat is embedded in her GLB. The front, profile and overhead illustrations were
+projected onto the standing mesh. The white blaze and small ginger mark beside her nose come from
+the front view. Both flanks use the same profile. No owner photos or separate image files ship with
+the model.
 
 ## The pipeline
 
@@ -153,11 +162,17 @@ browser.
 
 1. Split the source into the parts that do not touch; the recipe names a part by a point inside it.
 2. Per pose: turn it, scale it to its real size, put it on the floor over its pivot, facing `-z`.
-3. Simplify to the recipe's triangles, unwrap all poses into one atlas, bake the colour from the source.
+3. Simplify to the recipe's triangles and unwrap all poses into one atlas. By default the builder
+   bakes colour from the source. For Chili, put the approved `chili-coat.webp` beside the source GLB.
+   This is the same WebP embedded in the optimised file. The recipe pins its checksum and a hash of
+   the source UVs, destination UVs and indices. A new unwrap needs a new projection.
 4. The recipe places joints on the standing pose. Coordinates along the body and up from the floor are
    fractions of length and height. The centre between each pair of legs is a lateral offset in lengths.
    `tools/models/lib/rig.mjs` levels the four soles independently and smooths skin weights along mesh
-   edges, keeping the soles attached to their own paw joints.
+   edges, keeping the soles attached to their own paw joints. The wrists blend from paw to forearm
+   before the elbows so the extended leg keeps its thickness. For Chili, the recipe gives the muzzle
+   centre in metres. After unwrapping, `tools/models/lib/whiskers.mjs` smooths the old projections and
+   adds strands that follow the nearest whisker pad. They share the coat material and skin.
 5. `tools/models/lib/motion.mjs` sets the chest and paw positions for each sample. A two-segment inverse
    kinematics solve places the elbow or knee. The GLB stores the resulting translations and rotations
    as standard glTF tracks, so the viewer only needs the mixer.
@@ -174,7 +189,8 @@ not built.
   The tests also sample Chili’s exported walk 96 times per cycle, check planted paw drift under 5 mm,
   check ground contact within 2 mm and measure stretching at the paws. They sample the idle, turning,
   rest and jump clips too. The new clips match the seated and lying frames at their joins. A wash keeps
-  all three supporting paws in place.
+  all three supporting paws in place. The tests also check that the whiskers follow the muzzle
+  and measure edge growth across the mesh during a wash, fold and reach.
 - `apps/web/src/models/walking/`: the navigation, the paths (also as properties: only along edges, never
   longer than through a third place, never through a closed door), the engine (orders, stairs, jumps, wandering
   with a seeded generator, two cats), the pick of a target, and the real home: Chili reaches every room of the

@@ -145,7 +145,7 @@ describe('the save loop', () => {
     expect(loop.offline).toBe(false);
   });
 
-  it('goes offline and retries when changed throws', async () => {
+  it('retries the conflict refresh before the next write when changed throws', async () => {
     const { loop, queue, calls, failures, changedThrows, nexts } = setup();
     changedThrows.value = true;
     queue.push('a', 'b');
@@ -155,6 +155,9 @@ describe('the save loop', () => {
     expect(loop.offline).toBe(true);
     expect(failures).toEqual([{ kind: 'offline', message: 'reload failed' }]);
     expect(nexts.count).toBe(1);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(nexts.count).toBe(1);
+    changedThrows.value = false;
     await vi.advanceTimersByTimeAsync(300);
     expect(nexts.count).toBe(2);
     nth(calls, 1).answer();

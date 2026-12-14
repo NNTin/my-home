@@ -5,16 +5,20 @@
   "name": "Chili",
   "cell": 0.004,
   "atlas": {
-    "size": 1024,
-    "padding": 6,
-    "quality": 85
+    "size": 2048,
+    "padding": 10,
+    "paint": {
+      "file": "chili-coat.webp",
+      "sha256": "f9857b97462a28c52f2fe20e1fb1758cb5a0300fed78f0325923fbd4c1b750c1",
+      "layoutSha256": "47c358e34162beb8eba39e37f9e5731589a65001aa6e64b587d5692c301671b7"
+    }
   },
   "collision": {
     "radius": 0.12,
     "height": 0.33
   },
   "provenance": {
-    "tool": "Tripo, from the owner's reference sheet of the cat",
+    "tool": "Tripo mesh with an owner-approved coat projected from generated illustrations of Chili",
     "licence": "the owner's own model, used with permission"
   },
   "states": {
@@ -52,13 +56,14 @@
         "axis": "y",
         "value": 0.33
       },
-      "triangles": 4800,
+      "triangles": 18000,
       "rig": {
         "type": "quadruped",
         "legHalfWidth": 0.06,
         "neck": [0.27, 0.62],
         "head": [0.14, 0.77],
         "ear": [0.11, 0.88],
+        "muzzle": [0.003, 0.23, -0.218],
         "eyes": { "centre": 0.004, "offset": 0.022, "height": 0.261, "front": -0.19 },
         "tail": [
           [0.755, 0.54],
