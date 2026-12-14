@@ -101,6 +101,9 @@ type. The home file lists them:
 
 ## Chili in motion
 
+The [animation and interaction design](design/chili-animation.md) proposes the next set of poses,
+transitions and responses to touch. This section describes the current rig.
+
 Chili uses one mesh with 4,800 triangles and 21 joints. The face, markings and size stay consistent as Chili
 stands up, walks and settles. The manifest maps each state to a pose and clip. The mixer blends clips of the
 same pose over 0.14 s.
