@@ -89,6 +89,17 @@ describe("the scene's slot for actors", () => {
     expect(attribute()).toBeNull();
   });
 
+  it('lets go of a picked pet when the viewer is left, so that none is listening on return', async () => {
+    const renderer = await mount(frameSource(), [chili]);
+    await ReactThreeTestRenderer.act(async () => actorStore.select('chili'));
+    expect(actorStore.selected()).toBe('chili');
+    await renderer.unmount();
+    expect(actorStore.selected()).toBeUndefined();
+    const again = await mount(frameSource(), [chili]);
+    expect(actorStore.selected()).toBeUndefined();
+    await again.unmount();
+  });
+
   it('asks for nothing and holds nothing in a home without actors', async () => {
     const frame = frameSource();
     const renderer = await mount(frame, undefined);

@@ -1,26 +1,20 @@
-import { storedIfPossible } from '../storage/storedIfPossible';
+import { PETS_VERSION, PetsWanted, StoredPets } from '@my-home/shared';
+import { readStored, storedValue, writeStored } from '../storage/stored';
 
 export const PETS_KEY = 'my-home.pets';
 export const PETS_PARAMETER = 'pets';
 
-type Wanted = 'wander' | 'rest';
+const asked = (search: string): PetsWanted | undefined => {
+  const parsed = PetsWanted.safeParse(new URLSearchParams(search).get(PETS_PARAMETER));
+  return parsed.success ? parsed.data : undefined;
+};
 
-const wanted = (value: string | null): Wanted | undefined =>
-  value === 'wander' || value === 'rest' ? value : undefined;
-
-function stored(): Wanted | undefined {
-  try {
-    return wanted(localStorage.getItem(PETS_KEY));
-  } catch {
-    return undefined;
-  }
-}
+const stored = (): PetsWanted | undefined => storedValue(readStored(PETS_KEY, StoredPets))?.value;
 
 export function wanderWanted(search: string = window.location.search): boolean {
-  const asked = wanted(new URLSearchParams(search).get(PETS_PARAMETER));
-  return (asked ?? stored() ?? 'wander') === 'wander';
+  return (asked(search) ?? stored() ?? 'wander') === 'wander';
 }
 
 export function storeWander(on: boolean): void {
-  storedIfPossible(() => localStorage.setItem(PETS_KEY, on ? 'wander' : 'rest'));
+  writeStored(PETS_KEY, StoredPets, { v: PETS_VERSION, value: on ? 'wander' : 'rest' });
 }

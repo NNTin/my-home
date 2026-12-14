@@ -62,6 +62,13 @@ export const StoredMinimap = z.union([
     })),
 ]);
 
+export const PETS_VERSION = 1;
+
+export const PetsWanted = z.enum(['wander', 'rest']);
+export type PetsWanted = z.infer<typeof PetsWanted>;
+
+export const StoredPets = versioned(PETS_VERSION, PetsWanted);
+
 export const KEY_BINDINGS_VERSION = 1;
 
 export const StoredKeyBindings = z.object({

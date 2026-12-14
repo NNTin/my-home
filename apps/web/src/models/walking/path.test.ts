@@ -116,6 +116,40 @@ describe('any path', () => {
     );
   });
 
+  it('is a shortest one, on stairs and over jumps too: no search without an estimate finds a cheaper', () => {
+    const cheapest = (from: number, to: number) => {
+      const cost = new Map<number, number>([[from, 0]]);
+      const open = new Set<number>([from]);
+      const done = new Set<number>();
+      while (open.size) {
+        let at = -1;
+        for (const node of open)
+          if (at < 0 || (cost.get(node) ?? 0) < (cost.get(at) ?? 0)) at = node;
+        open.delete(at);
+        done.add(at);
+        if (at === to) return cost.get(at);
+        for (const edge of nav.edgesOf(at)) {
+          const reached = (cost.get(at) ?? 0) + edge.cost;
+          if (done.has(edge.to) || reached >= (cost.get(edge.to) ?? Infinity)) continue;
+          cost.set(edge.to, reached);
+          open.add(edge.to);
+        }
+      }
+      return undefined;
+    };
+    const high = nav.nodes.flatMap((node, i) => (node.y > 0 ? [i] : []));
+    fc.assert(
+      fc.property(index, fc.constantFrom(...high), fc.boolean(), (low, up, climb) => {
+        const [from, to] = climb ? [low, up] : [up, low];
+        const hops = findPath(nav, from, to);
+        const least = cheapest(from, to);
+        expect(hops === undefined).toBe(least === undefined);
+        if (hops && least !== undefined) expect(pathCost(nav, hops)).toBeCloseTo(least, 6);
+      }),
+      { ...propertyConfig(), numRuns: 25 },
+    );
+  });
+
   it('never passes a closed door: the two rooms stay apart', () => {
     fc.assert(
       fc.property(
