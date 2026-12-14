@@ -222,7 +222,7 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
       throw new Error(`${host} answered ${status} for the page: the environment, not the view`);
     const viewer = new URL(page.url()).pathname === '/';
     if (viewer)
-      await waitForViewerSurface(page, TIMEOUT.APPEARS).catch(async (error) => {
+      await waitForViewerSurface(page).catch(async (error) => {
         await stuck();
         throw error;
       });
@@ -231,9 +231,10 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
     await profile(async () => '');
     await cost('load');
     console.log(`title ${await page.title()}`);
-    await loadingScreenGone(page, TIMEOUT.PAGE).catch(() =>
-      console.log('warning: the loading screen is still up'),
-    );
+    if (!viewer)
+      await loadingScreenGone(page, TIMEOUT.PAGE).catch(() =>
+        console.log('warning: the loading screen is still up'),
+      );
     await shown(page, viewer);
     lap('settle');
     await cost('settle');

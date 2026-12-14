@@ -1,10 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PROBE_PATH, session, watchSession } from '../api/session';
 import { fakeApi } from '../test/fakeApi';
 import { pass, fakeTime } from '../test/time';
 import { editorItem, testPlacement } from '../test/fixtures';
 import type { OpStore, Outbox, PendingOp } from './sync';
-import { usePlacements } from './usePlacements';
+import { useOpeningOverrides } from './useOpeningOverrides';
+import { usePlacements, useVisibleAgain } from './usePlacements';
 
 fakeTime();
 
@@ -25,6 +27,44 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('usePlacements', () => {
+  it('checks the returning tab’s sign-in before refreshing placements and opening overrides', async () => {
+    watchSession();
+    const list = () => Promise.resolve(new Response('{"items":[]}'));
+    const request = vi.fn(list);
+    vi.stubGlobal('fetch', request);
+    const { result } = renderHook(() => {
+      const visible = useVisibleAgain();
+      useOpeningOverrides('mock-home', visible);
+      return usePlacements('mock-home', visible, undefined, ops);
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    request.mockClear();
+    request.mockResolvedValueOnce(
+      Object.defineProperty(new Response(), 'type', { value: 'opaqueredirect' }),
+    );
+    const show = () => act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    show();
+    expect(request).toHaveBeenCalledWith(
+      PROBE_PATH,
+      expect.objectContaining({ redirect: 'manual' }),
+    );
+    expect(request).toHaveBeenCalledOnce();
+    await waitFor(() => expect(session.signedOut).toBe(true));
+    expect(request).toHaveBeenCalledOnce();
+    request.mockClear();
+    show();
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(3));
+    expect(request).toHaveBeenNthCalledWith(1, PROBE_PATH, expect.anything());
+    expect(request).toHaveBeenCalledWith(
+      '/api/homes/mock-home/opening-overrides',
+      expect.anything(),
+    );
+    expect(request).toHaveBeenCalledWith(
+      '/api/homes/mock-home/placements?include=removed',
+      expect.anything(),
+    );
+  });
+
   it('loads the placements (not the trashed ones) into the editor', async () => {
     fakeApi({
       placements: [

@@ -155,7 +155,12 @@ export class PlacementSync {
     const next = new Map<string, EditorItem>();
     for (const item of items) {
       const id = this.aliases.get(item.id) ?? item.id;
-      next.set(id, id === item.id ? item : { ...item, id });
+      if (id === item.id) next.set(id, item);
+      else {
+        const restored = { ...item, id, name: item.name || this.known.get(id)?.item.name || '' };
+        next.set(id, restored);
+        this.options.onSynced(item.id, restored);
+      }
     }
     const before = canonical(this.pending());
     this.desired = next;

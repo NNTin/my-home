@@ -6,9 +6,9 @@ export async function loadingScreenGone(page, timeout = 30_000) {
   await page.waitForSelector('#boot', { state: 'detached', timeout });
 }
 
-export async function waitForViewerSurface(page, timeout) {
+export async function waitForViewerSurface(page, timeout = TIMEOUT.PAGE) {
   try {
-    await page.waitForSelector(SCENE, { timeout });
+    await Promise.all([page.waitForSelector(SCENE, { timeout }), loadingScreenGone(page, timeout)]);
   } catch (error) {
     const state = await page
       .evaluate(

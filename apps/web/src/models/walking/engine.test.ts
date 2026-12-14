@@ -78,6 +78,45 @@ describe('a cat that is ordered somewhere', () => {
     expect(after).toEqual(before);
   });
 
+  it.each([60, 30, 10, 5])('starts from rest and measures the ground covered at %i fps', (fps) => {
+    const engine = start([cat('chili', 1, 0.5)]);
+    const [first] = engine.tick(12_000, [
+      { id: 'chili', command: { kind: 'goto', node: at(nav, 3, 0.5) } },
+    ]);
+    expect(first).toMatchObject({ x: 1, z: 0.5, progress: 1, distance: 0, moving: true });
+    const [rising] = engine.tick(12_200);
+    expect(rising?.progress).toBeGreaterThan(0);
+    expect(rising?.progress).toBeLessThan(1);
+    expect(rising?.distance).toBe(0);
+    let turning = false;
+    let walking = false;
+    for (let i = 1; i <= fps * 2; i++) {
+      const pose = engine.tick(12_200 + (i * 1000) / fps)[0];
+      if (pose?.state !== 'walk') continue;
+      if (pose.speed === 0) turning = true;
+      else walking = true;
+      expect(pose.distance).toBeCloseTo(Math.hypot(pose.x - 1, pose.z - 0.5), 6);
+    }
+    expect(turning && walking).toBe(true);
+  });
+
+  it('reverses a half-finished rest transition when ordered out again', () => {
+    const engine = start([cat('chili', 1, 0.5)]);
+    engine.order('chili', { kind: 'goto', node: at(nav, 3, 0.5) });
+    let now = 0;
+    while (now < 10_000 && engine.tick(now)[0]?.state !== 'idle') now += 20;
+    now += IDLE_MS + 300;
+    const [settling] = engine.tick(now);
+    expect(settling?.progress).toBeCloseTo(0.5);
+    expect(settling?.moving).toBe(true);
+    engine.order('chili', { kind: 'goto', node: at(nav, 1, 0.5) });
+    const [back] = engine.tick(now + 100);
+    expect(back?.state).toBe(settling?.state);
+    expect(back?.progress).toBeLessThan(0.5);
+    expect(back?.progress).toBeGreaterThan(0);
+    expect(back?.x).toBe(settling?.x);
+  });
+
   it('walks through the door to the place, facing the way it goes, then idles and rests', () => {
     const engine = start([cat('chili', 1, 0.5)]);
     const goal = at(nav, 7, 2.5);
@@ -91,7 +130,7 @@ describe('a cat that is ordered somewhere', () => {
       if (pose.state === 'walk' && before?.state === 'walk' && pose.speed === WALK_SPEED) {
         const [dx, dz] = [pose.x - before.x, pose.z - before.z];
         if (Math.hypot(dx, dz) > 1e-6)
-          expect(Math.abs(turnBetween(pose.yaw, yawTowards(dx, dz)))).toBeLessThan(1.01);
+          expect(Math.abs(turnBetween(pose.yaw, yawTowards(dx, dz)))).toBeLessThan(0.13);
         expect(Math.hypot(dx, dz)).toBeLessThanOrEqual(WALK_SPEED * 0.05 + 1e-6);
       }
       if (pose.x > 3.9 && pose.x < 4.1) expect(pose.z > 1 && pose.z < 1.9).toBe(true);

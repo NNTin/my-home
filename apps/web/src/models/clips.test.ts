@@ -2,7 +2,7 @@ import { ACTOR_STATES } from '@my-home/shared';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
-import { playingFor, timeScale } from './clips';
+import { playingFor, clipTime } from './clips';
 
 const row = {
   poses: { stand: { triangles: 1, size: [1, 1, 1] }, sit: { triangles: 1, size: [1, 1, 1] } },
@@ -35,26 +35,26 @@ describe('the pose and clip of a state', () => {
   });
 });
 
-describe('the time scale of a clip', () => {
-  it('plays a looped clip at the speed of the ground', () => {
-    expect(timeScale({ seconds: 0.72, strideMetres: 0.5 }, 0.5 / 0.72)).toBeCloseTo(1);
-    expect(timeScale({ seconds: 0.72, strideMetres: 0.5 }, 0)).toBe(0);
+describe('locating a frame in a clip', () => {
+  it('lets idle loop and seeks directly into a jump or a rest transition', () => {
+    const sample = { distance: 0, progress: 0.75 };
+    expect(clipTime({ seconds: 4, loop: true }, sample)).toBeUndefined();
+    expect(clipTime({ seconds: 0.8, loop: false }, sample)).toBeCloseTo(0.6);
   });
-
-  it('plays a clip without a stride, and no clip, at its own speed', () => {
-    expect(timeScale({ seconds: 4 }, 3)).toBe(1);
-    expect(timeScale(undefined, 3)).toBe(1);
-  });
-
-  it('grows with the speed and is never negative', () => {
-    const speed = fc.double({ min: -2, max: 5, noNaN: true });
+  it('returns to the same phase after whole strides, regardless of frame time', () => {
+    const clip = { seconds: 0.52, strideMetres: 0.36, loop: true };
     fc.assert(
-      fc.property(speed, speed, (a, b) => {
-        const clip = { seconds: 0.72, strideMetres: 0.5 };
-        const [slow, fast] = [Math.min(a, b), Math.max(a, b)];
-        expect(timeScale(clip, slow)).toBeLessThanOrEqual(timeScale(clip, fast));
-        expect(timeScale(clip, slow)).toBeGreaterThanOrEqual(0);
-      }),
+      fc.property(
+        fc.integer({ min: 0, max: 1000 }),
+        fc.integer({ min: 1, max: 359 }),
+        (steps, mm) => {
+          const distance = steps * clip.strideMetres + mm / 1000;
+          expect(clipTime(clip, { distance, progress: 0 })).toBeCloseTo(
+            (clip.seconds * mm) / 360,
+            6,
+          );
+        },
+      ),
       propertyConfig(),
     );
   });

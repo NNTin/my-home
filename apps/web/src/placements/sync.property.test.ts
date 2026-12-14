@@ -78,6 +78,8 @@ class World {
       retryMs: RETRY_MS,
       onChange: () => {},
       onSynced: (from, item) => {
+        if (item && from !== item.id && this.editor.some((i) => i.id === from))
+          this.deleted.delete(item.id);
         const state = initialEditorState(this.editor);
         this.editor = editorReducer(state, { type: 'synced', from, item }).items;
       },
@@ -218,6 +220,22 @@ describe('placement sync, under any order of edits, answers, failures and reload
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it('remaps the temporary id when undo follows the answer to a dropped create', async () => {
+    const world = new World(fc.schedulerFor([1, 2, 3]));
+    await world.open();
+    await new Edit({ kind: 'add' }).run({}, world);
+    await new Edit({ kind: 'drop', at: 2 }).run({}, world);
+    await new Answer().run({}, world);
+    expect(world.editor).toHaveLength(2);
+    await new Edit({ kind: 'undo' }).run({}, world);
+    await new Answer().run({}, world);
+    await heal(world);
+    const desk = world.editor.find((item) => item.typeId === 'furniture.desk');
+    expect(desk).toMatchObject({ id: 'souterrain-desk-1', name: 'Bedroom · Desk' });
+    expect(world.server.placements.get('souterrain-desk-1')?.trash).toBeNull();
+    world.sync.close();
   });
 
   it('converges to what the editor shows, empties the outbox and brings back no deleted item', async () => {

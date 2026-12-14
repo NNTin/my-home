@@ -27,9 +27,7 @@ export interface ActorFrame {
   materialsChanged(): void;
 }
 
-const MAX_STEP_SECONDS = 0.1;
 const SHADOW_LIFT = 0.006;
-const SHADOW_SPREAD = 1.5;
 const PICK_SPREAD = 1.4;
 
 export function ActorModels({
@@ -83,8 +81,7 @@ export function ActorModels({
   useFrame(() => {
     if (!drawn.length) return;
     const now = performance.now();
-    const seconds =
-      last.current === undefined ? 0 : Math.min(MAX_STEP_SECONDS, (now - last.current) / 1000);
+    const seconds = last.current === undefined ? 0 : (now - last.current) / 1000;
     last.current = now;
     const poses = walking.tick(now);
     for (const { actor, instance } of drawn) {
@@ -94,7 +91,7 @@ export function ActorModels({
       node.visible = shownLevel(pose.levelId);
       node.position.set(pose.x, pose.y, pose.z);
       node.rotation.y = pose.yaw;
-      instance.set(pose.state, pose.speed);
+      instance.set(pose);
       instance.advance(seconds);
     }
     warmed(now);
@@ -125,7 +122,7 @@ export function ActorModels({
               material={shapes.shadowMaterial}
               rotation={[-Math.PI / 2, 0, 0]}
               position={[0, SHADOW_LIFT, 0]}
-              scale={radius * SHADOW_SPREAD}
+              scale={[radius * 1.2, radius * 2.2, 1]}
             />
             <mesh
               geometry={shapes.pick}

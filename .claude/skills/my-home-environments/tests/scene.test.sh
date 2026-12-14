@@ -10,6 +10,7 @@ import path from 'node:path';
 const { SCENE, loadingScreenGone, waitForViewerSurface } = await import(
   pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'scene.mjs')).href
 );
+const { TIMEOUT } = await import(pathToFileURL(path.join(process.env.SCRIPTS_DIR, 'timeouts.mjs')).href);
 let passed = 0;
 const check = async (name, run) => {
   await run();
@@ -47,9 +48,29 @@ await check('a screen that stays is an error the caller sees', async () => {
   await assert.rejects(loadingScreenGone(page, 1), /timeout/);
 });
 
+await check('the visible canvas and the loading screen share one page load deadline', async () => {
+  const calls = [];
+  let release;
+  const firstFrame = new Promise((resolve) => { release = resolve; });
+  const page = {
+    waitForSelector: (selector, options) => {
+      calls.push({ selector, ...options });
+      return firstFrame;
+    },
+  };
+  const ready = waitForViewerSurface(page);
+  assert.deepEqual(calls, [
+    { selector: SCENE, timeout: TIMEOUT.PAGE },
+    { selector: '#boot', state: 'detached', timeout: TIMEOUT.PAGE },
+  ]);
+  release();
+  await ready;
+});
+
 await check('a missing viewer surface keeps its timeout and reports startup state', async () => {
   const page = {
     waitForSelector: async (selector, options) => {
+      if (selector === '#boot') return;
       assert.equal(selector, SCENE);
       assert.equal(options.timeout, 1234);
       throw new Error('test timeout');

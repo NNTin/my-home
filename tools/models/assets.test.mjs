@@ -74,3 +74,78 @@ for (const [id, row] of rows)
     }
     assert.ok(row.collision.radius > 0 && row.collision.height > 0);
   });
+
+test('Chili plants each paw on the floor for the support part of a stride', async () => {
+  const row = manifest['cat.chili'];
+  const doc = await (await gltfIO()).read(path.join(ASSETS, row.file));
+  const { seconds, strideMetres } = row.clips.walk;
+  const { positions, indices } = posedVertices(doc, 'stand', undefined, 0);
+  const feet = [
+    [-1, 1],
+    [-1, -1],
+    [1, 1],
+    [1, -1],
+  ].map(([side, end]) => {
+    const candidates = positions
+      .map(([x, y, z], i) => ({ x, y, z, i }))
+      .filter(({ x, y, z }) => x * side > 0.006 && z * end > 0 && z < 0.13 && y < 0.01);
+    assert.ok(candidates.length);
+    return candidates.sort((a, b) => a.y - b.y)[0].i;
+  });
+  const samples = 96;
+  const marks = feet.map(() => []);
+  let penetration = 0,
+    clearance = 0,
+    stretch = 0;
+  const length = (points, a, b) => Math.hypot(...points[a].map((x, k) => x - points[b][k]));
+  for (let k = 0; k < samples; k++) {
+    const { positions: frame } = posedVertices(doc, 'stand', 'walk', (seconds * k) / samples);
+    const floor = Math.min(...frame.map((p) => p[1]));
+    penetration = Math.max(penetration, -floor);
+    clearance = Math.max(clearance, floor);
+    for (const [leg, i] of feet.entries()) marks[leg].push(frame[i]);
+    for (let i = 0; i < indices.length; i++) {
+      const a = indices[i],
+        b = indices[i % 3 === 2 ? i - 2 : i + 1];
+      if (positions[a][1] < 0.04 && positions[b][1] < 0.04)
+        stretch = Math.max(stretch, length(frame, a, b) - length(positions, a, b));
+    }
+  }
+  assert.ok(
+    penetration < 0.002 && clearance < 0.002,
+    `penetration ${penetration}, clearance ${clearance}`,
+  );
+  assert.ok(stretch < 0.005, `an edge of a paw stretched by ${stretch} m`);
+  for (const [leg, points] of marks.entries()) {
+    const support = Array.from(
+      { length: 57 },
+      (_, k) => points[(k + (leg * samples) / 4) % samples],
+    );
+    const slip = Math.max(
+      ...support.map(([, , z], k) => Math.abs(z - support[0][2] - (strideMetres * k) / samples)),
+    );
+    assert.ok(slip < 0.005, `paw ${leg} slipped ${slip} m`);
+    assert.ok(
+      support.every((p) => Math.abs(p[1]) < 0.002),
+      `paw ${leg} lost contact`,
+    );
+    assert.ok(Math.max(...points.map((p) => p[1])) > 0.02, `paw ${leg} never lifted`);
+  }
+});
+
+test('Chili turns and settles on the same grounded mesh, and only leaves the ground mid-jump', async () => {
+  const row = manifest['cat.chili'];
+  const doc = await (await gltfIO()).read(path.join(ASSETS, row.file));
+  assert.equal(Object.keys(row.poses).length, 1);
+  for (const name of ['idle', 'turn', 'sit', 'lie', 'jump-up', 'jump-down']) {
+    const { pose, seconds } = row.clips[name];
+    const jump = name.startsWith('jump');
+    for (let i = 0; i <= 16; i++) {
+      const { positions } = posedVertices(doc, pose, name, (seconds * i) / 16);
+      const y = Math.min(...positions.map((p) => p[1]));
+      assert.ok(y > -0.002, `${name} clipped at ${i} by ${-y} m`);
+      if (!jump || i <= 3 || i >= 13) assert.ok(y < 0.002, `${name} floated at ${i}`);
+      if (jump && i === 8) assert.ok(y > 0.02);
+    }
+  }
+});

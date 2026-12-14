@@ -61,13 +61,12 @@ export function useWalking(
   );
 
   const tick = (now: number): Posed[] => {
-    if (nav.current || !world)
-      for (const { id, command } of actorStore.takeCommands()) engine.order(id, command);
-    const poses = engine.tick(now);
+    const orders = nav.current || !world ? actorStore.takeCommands() : [];
+    const poses = engine.tick(now, orders);
     actorStore.show(poses);
     const wake = engine.wakeAt();
     const run = wakes.start();
-    if (wake !== undefined && !poses.some((pose) => pose.state === 'walk'))
+    if (wake !== undefined && !poses.some((pose) => pose.moving))
       run.after(Math.max(0, wake - now), invalidate);
     return poses;
   };

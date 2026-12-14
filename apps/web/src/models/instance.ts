@@ -1,4 +1,3 @@
-import type { ActorState } from '@my-home/shared';
 import {
   AnimationMixer,
   LoopOnce,
@@ -11,7 +10,7 @@ import {
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { ModelRow } from './assets';
-import { CROSS_FADE_SECONDS, playingFor, timeScale, type Playing } from './clips';
+import { CROSS_FADE_SECONDS, playingFor, clipTime, type Motion, type Playing } from './clips';
 
 export const POSE_PREFIX = 'pose_';
 
@@ -27,7 +26,7 @@ export interface ModelInstance {
   readonly root: Object3D;
   readonly animated: boolean;
   readonly playing: Playing;
-  set(state: ActorState, speed: number): void;
+  set(motion: Motion): void;
   advance(seconds: number): void;
   dispose(): void;
 }
@@ -62,21 +61,29 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
     get playing() {
       return playing;
     },
-    set(state, speed) {
-      const next = playingFor(loaded.row, state);
+    set(motion) {
+      const next = playingFor(loaded.row, motion.state);
+      if (motion.state === 'walk' && motion.speed === 0 && actions.has('turn')) next.clip = 'turn';
       const action = next.clip === undefined ? undefined : actions.get(next.clip);
-      if (action && next.clip) action.timeScale = timeScale(loaded.row.clips[next.clip], speed);
-      if (next.pose === playing.pose && next.clip === playing.clip) return;
-      const before = playing.clip === undefined ? undefined : actions.get(playing.clip);
-      if (next.pose !== playing.pose) {
-        mixer.stopAllAction();
-        show(next.pose);
-        action?.reset().play();
-      } else if (action) {
-        action.reset().play();
-        if (before) before.crossFadeTo(action, CROSS_FADE_SECONDS, false);
-      } else mixer.stopAllAction();
-      playing = { pose: next.pose, clip: action ? next.clip : undefined };
+      if (next.pose !== playing.pose || next.clip !== playing.clip) {
+        const before = playing.clip === undefined ? undefined : actions.get(playing.clip);
+        if (next.pose !== playing.pose || !action) {
+          mixer.stopAllAction();
+          show(next.pose);
+          action?.reset().play();
+        } else {
+          action.reset().play();
+          if (before) before.crossFadeTo(action, CROSS_FADE_SECONDS, false);
+        }
+        playing = { pose: next.pose, clip: action ? next.clip : undefined };
+      }
+      const clip = next.clip && loaded.row.clips[next.clip];
+      if (!action || !clip) return;
+      const at = clipTime(clip, motion);
+      if (at !== undefined) {
+        action.paused = true;
+        action.time = Math.min(action.getClip().duration, at);
+      }
     },
     advance(seconds) {
       if (playing.clip !== undefined) mixer.update(seconds);
