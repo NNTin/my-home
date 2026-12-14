@@ -117,6 +117,15 @@ describe('matching a redirect address', () => {
     );
   });
 
+  it('matches a loopback address on its default port, written or not, and the host only as registered', () => {
+    expect(sameRedirectUri('http://localhost:1/', 'http://localhost:80/')).toBe(true);
+    expect(sameRedirectUri('http://localhost:80/', 'http://localhost:1/')).toBe(true);
+    expect(sameRedirectUri('http://127.0.0.1/cb', 'http://127.0.0.1:80/cb')).toBe(true);
+    expect(sameRedirectUri('http://localhost:1/', 'http://LOCALHOST:80/')).toBe(false);
+    expect(sameRedirectUri('http://localhost:1/', 'http://localhost:99999/')).toBe(false);
+    expect(sameRedirectUri('http://localhost:1/', 'http://user@localhost:80/')).toBe(false);
+  });
+
   it('matches a loopback address on any port, and nothing else that differs from it', () => {
     fc.assert(
       fc.property(

@@ -292,13 +292,13 @@ const withPort = (uri: string, port: string) => {
 export function sameRedirectUri(registered: string, given: string): boolean {
   if (redirectUriProblem(registered) !== undefined) return false;
   if (registered === given) return true;
-  let b: URL;
   try {
-    b = new URL(given);
+    new URL(given);
   } catch {
     return false;
   }
-  return withPort(registered, b.port) === given;
+  const portless = withPort(registered, '');
+  return portless !== undefined && portless === withPort(given, '');
 }
 
 export function redirectBack(
