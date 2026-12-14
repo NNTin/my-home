@@ -17,6 +17,13 @@ test('the manifest and the folder name the same files', () => {
   assert.ok(rows.length > 0);
 });
 
+test('Chili fits the viewer’s download budget for the complete GLB', () => {
+  const file = new URL('../../apps/web/bundle-budget.json', import.meta.url);
+  const { maxGzipBytes, ext } = JSON.parse(readFileSync(file, 'utf8')).lazy.chili;
+  const bytes = readFileSync(path.join(ASSETS, 'chili' + ext)).length;
+  assert.ok(bytes <= maxGzipBytes, `Chili is ${bytes} bytes, over ${maxGzipBytes}`);
+});
+
 test('all models in git stay under their sum', () => {
   const sum = rows.reduce((total, [, row]) => total + row.bytes, 0);
   assert.ok(sum <= ALL_ASSETS_BYTES, `${sum} bytes of models, over ${ALL_ASSETS_BYTES}`);
@@ -148,4 +155,66 @@ test('Chili turns and settles on the same grounded mesh, and only leaves the gro
       if (jump && i === 8) assert.ok(y > 0.02);
     }
   }
+});
+
+test('Chili plants three paws to groom and changes posture through matching frames', async () => {
+  const row = manifest['cat.chili'];
+  const doc = await (await gltfIO()).read(path.join(ASSETS, row.file));
+  const frame = (name, phase) =>
+    posedVertices(doc, 'stand', name, row.clips[name].seconds * phase).positions;
+  const sit = frame('sit', 1);
+  const lie = frame('lie', 1);
+  const same = (a, b) =>
+    assert.ok(a.every((p, i) => p.every((v, k) => Math.abs(v - b[i][k]) < 0.001)));
+  same(sit, frame('groom', 0));
+  same(sit, frame('groom', 1));
+  same(sit, frame('fold', 0));
+  same(lie, frame('fold', 1));
+  same(lie, frame('lounge', 0));
+
+  const rest = posedVertices(doc, 'stand', undefined, 0).positions;
+  const feet = [-1, 1].flatMap((side) =>
+    [-1, 1].map((end) => {
+      const sole = rest
+        .map(([x, y, z], i) => ({ x, y, z, i }))
+        .filter(({ x, y, z }) => x * side > 0.006 && z * end > 0 && z < 0.13 && y < 0.01);
+      return sole.sort((a, b) => a.y - b.y)[0].i;
+    }),
+  );
+  for (const name of ['groom', 'fold', 'lounge']) {
+    for (let k = 0; k <= 48; k++) {
+      const current = frame(name, k / 48);
+      assert.ok(Math.min(...current.map((p) => p[1])) > -0.002, name + ' went through the floor');
+      assert.ok(
+        feet.filter((i) => Math.abs(current[i][1]) < 0.002).length >= 3,
+        name + ' lost support at ' + k,
+      );
+      if (name === 'groom')
+        for (const i of feet.slice(1)) {
+          assert.ok(
+            Math.hypot(...current[i].map((v, j) => v - sit[i][j])) < 0.002,
+            'a supporting paw slid',
+          );
+        }
+    }
+  }
+  assert.ok(frame('groom', 0.5)[feet[0]][1] > 0.12);
+  assert.ok(frame('lounge', 1)[feet[0]][2] < lie[feet[0]][2] - 0.08);
+});
+
+test('the blink only moves the eyelids of the shared skinned mesh', async () => {
+  const doc = await (await gltfIO()).read(path.join(ASSETS, manifest['cat.chili'].file));
+  const mesh = doc.getRoot().listMeshes()[0];
+  assert.deepEqual(mesh.getExtras().targetNames, ['blink']);
+  const deltas = mesh.listPrimitives()[0].listTargets()[0].getAttribute('POSITION');
+  const rest = posedVertices(doc, 'stand', undefined, 0).positions;
+  const sides = new Set();
+  for (let i = 0; i < deltas.getCount(); i++) {
+    const [dx, dy, dz] = deltas.getElement(i, []);
+    if (Math.hypot(dx, dy, dz) < 0.0001) continue;
+    const [x, y, z] = rest[i];
+    assert.ok(y > 0.23 && y < 0.3 && z < -0.185 && Math.abs(x) < 0.05);
+    sides.add(Math.sign(x));
+  }
+  assert.equal(sides.size, 2);
 });

@@ -68,6 +68,19 @@ describe('the actor store', () => {
     expect(store.takeCommands()).toEqual([]);
   });
 
+  it('collapses consecutive touch samples without losing a release', () => {
+    const store = createActorStore(() => false);
+    store.setActors([chili]);
+    for (const side of [0.2, 0.3, 0.4]) store.ask('chili', { kind: 'stroke', side });
+    store.ask('chili', { kind: 'release' });
+    store.ask('chili', { kind: 'stroke', side: 0.1 });
+    expect(store.takeCommands().map(({ command }) => command)).toEqual([
+      { kind: 'stroke', side: 0.4 },
+      { kind: 'release' },
+      { kind: 'stroke', side: 0.1 },
+    ]);
+  });
+
   it('selects one actor of the home at a time, and none when the home changes', () => {
     const store = createActorStore(() => true);
     const told = vi.fn();

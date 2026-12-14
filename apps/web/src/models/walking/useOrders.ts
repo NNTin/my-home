@@ -2,11 +2,10 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useSyncExternalStore, type RefObject } from 'react';
 import { Raycaster, Vector2 } from 'three';
 import { actorStore } from '../../actors/store';
+import { DRAG_PIXELS } from '../stroke';
 import { inScope } from '../../scope/scope';
 import type { Nav } from './nav';
 import { pickNode } from './pick';
-
-const DRAG_PIXELS = 6;
 
 export function useOrders(
   nav: RefObject<Nav | undefined>,

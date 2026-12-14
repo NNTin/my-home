@@ -1,4 +1,4 @@
-import type { Object3D, SkinnedMesh } from 'three';
+import { Bone, type Object3D, type SkinnedMesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { testModel } from '../test/models';
 import { createInstance } from './instance';
@@ -28,6 +28,26 @@ describe('an instance of a model', () => {
       );
     }
     expect(a.root).not.toBe(model.scene);
+  });
+
+  it('leans into a stroke without accumulating rotation or moving the other cat', () => {
+    const model = testModel();
+    const head = new Bone();
+    head.name = 'rig_stand_head';
+    model.scene.add(head);
+    const a = createInstance(model);
+    const b = createInstance(model);
+    const looking = (actor: typeof a) => actor.root.getObjectByName(head.name)?.quaternion.x ?? 0;
+    a.set({ ...sitting, reaction: { lean: 1, ear: 1, side: 0.3 } });
+    a.advance(0.1);
+    const leaned = looking(a);
+    expect(leaned).toBeGreaterThan(0.1);
+    for (let i = 0; i < 30; i++) a.advance(0.02);
+    expect(looking(a)).toBeCloseTo(leaned, 6);
+    expect(looking(b)).toBe(0);
+    a.set(sitting);
+    a.advance(0.01);
+    expect(looking(a)).toBe(0);
   });
 
   it('shows the pose of its state and nothing else', () => {

@@ -59,6 +59,7 @@ const mount = (props: Layer = {}) =>
         levels={levels}
         world={world}
         onCanvas={() => true}
+        swallowNextClick={vi.fn()}
         onSettled={onSettled}
         {...props}
       />
@@ -172,6 +173,44 @@ describe('the actors in the scene', () => {
     await renderer.unmount();
   });
 
+  it('requests frames for a head scratch and releases them without moving the cat', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    const frame = frameSource();
+    const renderer = await mount({ frame, world: undefined });
+    await settle();
+    await frames(renderer, 3);
+    const start = actorOf(renderer).position.clone();
+    act(() => void actorStore.ask('chili', { kind: 'pet' }));
+    await frames(renderer, 2);
+    expect(attribute('actors')).toBe('moving');
+    await frames(renderer, 22);
+    expect(attribute('actors')).toBe('still');
+    expect(frame.moving.size).toBe(0);
+    expect(actorOf(renderer).position.equals(start)).toBe(true);
+    await renderer.unmount();
+  });
+
+  it('resumes a scratch where it was when the tab became hidden', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+    const renderer = await mount({ world: undefined });
+    await settle();
+    await frames(renderer, 3);
+    act(() => void actorStore.ask('chili', { kind: 'pet' }));
+    await frames(renderer, 4);
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await frames(renderer, 2, 30000);
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await frames(renderer, 1);
+    expect(attribute('actors')).toBe('moving');
+    await frames(renderer, 20);
+    expect(attribute('actors')).toBe('still');
+    hidden.mockRestore();
+    await renderer.unmount();
+  });
+
   it('keeps an order that comes before the navigation is built, and follows it then', async () => {
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
     const renderer = await mount();
@@ -273,6 +312,14 @@ describe('the list of pets', () => {
     expect(button).toHaveProperty('disabled', true);
     expect(item?.getAttribute('data-state')).toBe('walk');
     expect(item?.getAttribute('data-x')).toBe('3.00');
+  });
+
+  it('pets the selected cat from the roster and stops listening for a destination', () => {
+    render(<ActorRoster />);
+    act(() => actorStore.select('chili'));
+    act(() => screen.getByText('Pet Chili').click());
+    expect(actorStore.selected()).toBeUndefined();
+    expect(actorStore.takeCommands()).toEqual([{ id: 'chili', command: { kind: 'pet' } }]);
   });
 
   it('lets a pet be picked to be sent somewhere, and says that it listens', () => {

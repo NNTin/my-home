@@ -5,6 +5,7 @@ import {
   type AnimationAction,
   type AnimationClip,
   type Material,
+  SkinnedMesh,
   type Texture,
   type Object3D,
 } from 'three';
@@ -49,6 +50,30 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
   }
   let playing: Playing = { pose: '', clip: undefined };
 
+  const eyes = poses.get('stand');
+  const blink = eyes instanceof SkinnedMesh ? eyes.morphTargetDictionary?.blink : undefined;
+  const head = root.getObjectByName('rig_stand_head');
+  const left = root.getObjectByName('rig_stand_leftEar');
+  const right = root.getObjectByName('rig_stand_rightEar');
+  const tail = root.getObjectByName('rig_stand_tail3');
+  const bones = [head, left, right, tail].flatMap((bone) =>
+    bone ? [{ bone, base: bone.quaternion.clone() }] : [],
+  );
+  let reaction: Motion['reaction'];
+  let applied = false;
+  const restore = () => {
+    if (!applied) return;
+    for (const { bone, base } of bones) bone.quaternion.copy(base);
+    applied = false;
+  };
+
+  const setEyes = (motion: Motion) => {
+    if (eyes instanceof SkinnedMesh && eyes.morphTargetInfluences && blink !== undefined) {
+      const closed = motion.clip === 'groom' ? 0.8 * Math.sin(Math.PI * motion.progress) ** 4 : 0;
+      eyes.morphTargetInfluences[blink] = Math.max(closed, motion.reaction?.lean ?? 0);
+    }
+  };
+
   const show = (pose: string) => {
     for (const [name, object] of poses) object.visible = name === pose;
   };
@@ -62,7 +87,11 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
       return playing;
     },
     set(motion) {
+      restore();
+      reaction = motion.reaction;
+      setEyes(motion);
       const next = playingFor(loaded.row, motion.state);
+      if (motion.clip && actions.has(motion.clip)) next.clip = motion.clip;
       if (motion.state === 'walk' && motion.speed === 0 && actions.has('turn')) next.clip = 'turn';
       const action = next.clip === undefined ? undefined : actions.get(next.clip);
       if (next.pose !== playing.pose || next.clip !== playing.clip) {
@@ -86,7 +115,18 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
       }
     },
     advance(seconds) {
+      restore();
       if (playing.clip !== undefined) mixer.update(seconds);
+      if (!reaction || (!reaction.lean && !reaction.ear)) return;
+      for (const { bone, base } of bones) base.copy(bone.quaternion);
+      applied = true;
+      const { lean, side } = reaction;
+      head?.rotateX(0.35 * lean);
+      head?.rotateZ(-0.25 * lean * side);
+      head?.rotateY(-0.18 * lean * side);
+      left?.rotateZ(0.155 * reaction.ear * (1 - side));
+      right?.rotateZ(-0.155 * reaction.ear * (1 + side));
+      tail?.rotateY(0.24 * lean);
     },
     dispose() {
       mixer.stopAllAction();

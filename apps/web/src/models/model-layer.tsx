@@ -8,6 +8,10 @@ import {
   type ReactNode,
 } from 'react';
 import type { Group } from 'three';
+import { inScope } from '../scope/scope';
+import { useRuns } from '../scope/useRuns';
+import { SkButton } from '../hud/SkButton';
+import { beginStroke, DRAG_PIXELS, strokeSampler } from './stroke';
 import type { Actor } from '../actors/actor';
 import { actorLevel, type LevelView } from '../actors/levels';
 import { actorStore } from '../actors/store';
@@ -30,6 +34,30 @@ export interface ActorFrame {
 const SHADOW_LIFT = 0.006;
 const PICK_SPREAD = 1.4;
 
+function useActorClock() {
+  const invalidate = useThree((s) => s.invalidate);
+  const paused = useRef(0);
+  useEffect(
+    () =>
+      inScope((scope) => {
+        let hiddenAt = document.hidden ? performance.now() : undefined;
+        scope.listen(document, 'visibilitychange', () => {
+          if (document.hidden) hiddenAt = performance.now();
+          else if (hiddenAt !== undefined) {
+            paused.current += performance.now() - hiddenAt;
+            hiddenAt = undefined;
+            invalidate();
+          }
+        });
+      }),
+    [invalidate],
+  );
+  return useCallback(() => {
+    const frameTime = performance.now();
+    return { frameTime, now: frameTime - paused.current };
+  }, []);
+}
+
 export function ActorModels({
   actors,
   levels,
@@ -37,6 +65,7 @@ export function ActorModels({
   frame,
   world,
   onCanvas,
+  swallowNextClick,
   onSettled,
 }: {
   actors: readonly Actor[];
@@ -45,6 +74,7 @@ export function ActorModels({
   frame?: ActorFrame | undefined;
   world?: NavWorld | undefined;
   onCanvas(event: Event): boolean;
+  swallowNextClick(): void;
   onSettled(outcome: ModelsOutcome): void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
@@ -64,10 +94,38 @@ export function ActorModels({
   const shapes = useActorShapes();
   const walking = useWalking(actors, world, levels);
   const selected = useOrders(walking.nav, shownLevel);
+  const strokes = useRuns();
+  const get = useThree((s) => s.get);
   const groups = useRef(new Map<string, Group>());
+  const readClock = useActorClock();
   const last = useRef<number | undefined>(undefined);
   const moving = useRef(false);
   const state = useRef(publisher('actors'));
+
+  useEffect(() => () => strokes.end(), [drawn, selected, shownLevel, strokes]);
+
+  const hold = (id: string, event: ThreeEvent<PointerEvent>) => {
+    const down = event.nativeEvent;
+    if (!down.isPrimary || down.button !== 0 || !onCanvas(down) || selected !== undefined) return;
+    const node = groups.current.get(id);
+    if (!node?.visible) return;
+    if (
+      event.intersections.some(
+        (hit) => hit.distance < event.distance && !node.getObjectById(hit.object.id),
+      )
+    )
+      return;
+    const { gl, camera } = get();
+    const canvas = gl.domElement;
+    const sample = strokeSampler(node, event.object, camera, canvas);
+    const contact = (x: number, y: number) => {
+      const shown = actorStore.shown().find((actor) => actor.id === id);
+      if (shown?.state === 'sit' || shown?.state === 'lie') return sample(x, y);
+    };
+    beginStroke(strokes.start(), canvas, down, contact, swallowNextClick, (command) =>
+      actorStore.ask(id, command),
+    );
+  };
 
   useEffect(() => actorStore.subscribe(() => invalidate()), [invalidate]);
   useEffect(() => {
@@ -79,8 +137,8 @@ export function ActorModels({
   }, [frame]);
 
   useFrame(() => {
-    if (!drawn.length) return;
-    const now = performance.now();
+    if (!drawn.length || document.hidden) return;
+    const { frameTime, now } = readClock();
     const seconds = last.current === undefined ? 0 : (now - last.current) / 1000;
     last.current = now;
     const poses = walking.tick(now);
@@ -94,7 +152,7 @@ export function ActorModels({
       instance.set(pose);
       instance.advance(seconds);
     }
-    warmed(now);
+    warmed(frameTime);
     const busy = poses.some((pose) => pose.moving);
     if (busy) invalidate();
     if (busy !== moving.current) {
@@ -116,7 +174,10 @@ export function ActorModels({
               else groups.current.delete(actor.id);
             }}
           >
-            <primitive object={instance.root} />
+            <primitive
+              object={instance.root}
+              onPointerDown={(event: ThreeEvent<PointerEvent>) => hold(actor.id, event)}
+            />
             <mesh
               geometry={shapes.shadow}
               material={shapes.shadowMaterial}
@@ -132,6 +193,7 @@ export function ActorModels({
               onClick={(event: ThreeEvent<MouseEvent>) => {
                 if (event.button !== 0 || !onCanvas(event.nativeEvent)) return;
                 event.stopPropagation();
+                if (event.delta > DRAG_PIXELS) return;
                 actorStore.select(actor.id);
               }}
             />
@@ -193,6 +255,16 @@ export function ActorRoster(): ReactNode {
             >
               {name}: send somewhere
             </button>
+            <SkButton
+              size="compact"
+              disabled={state !== 'sit' && state !== 'lie'}
+              onClick={() => {
+                actorStore.select(undefined);
+                actorStore.ask(id, { kind: 'pet' });
+              }}
+            >
+              Pet {name}
+            </SkButton>
           </li>
         ))}
       </ul>

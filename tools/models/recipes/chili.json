@@ -59,6 +59,7 @@
         "neck": [0.27, 0.62],
         "head": [0.14, 0.77],
         "ear": [0.11, 0.88],
+        "eyes": { "centre": 0.004, "offset": 0.022, "height": 0.261, "front": -0.19 },
         "tail": [
           [0.755, 0.54],
           [0.84, 0.37],
@@ -95,6 +96,9 @@
         "rest": {
           "seconds": 0.6
         },
+        "fold": { "seconds": 0.9 },
+        "lounge": { "seconds": 0.8 },
+        "groom": { "seconds": 2.4 },
         "chest": [0.3, 0.6],
         "turn": {
           "seconds": 0.4

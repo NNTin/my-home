@@ -1,4 +1,5 @@
 import type { ActorState } from '@my-home/shared';
+import type { RestClip, Touch } from './walking/posture';
 import type { ModelRow } from './assets';
 
 export const CROSS_FADE_SECONDS = 0.14;
@@ -8,6 +9,8 @@ export interface Motion {
   speed: number;
   distance: number;
   progress: number;
+  clip?: RestClip;
+  reaction?: Pick<Touch, 'ear' | 'lean' | 'side'>;
 }
 
 export interface Playing {

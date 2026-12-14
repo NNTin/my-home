@@ -42,8 +42,22 @@ const RIG = {
   idle: { seconds: 4 },
   jump: { seconds: 0.8 },
   rest: { seconds: 0.6 },
+  fold: { seconds: 0.9 },
+  lounge: { seconds: 0.8 },
+  groom: { seconds: 2.4 },
 };
-const CLIPS = ['idle', 'jump-down', 'jump-up', 'lie', 'sit', 'turn', 'walk'];
+const CLIPS = [
+  'fold',
+  'groom',
+  'idle',
+  'jump-down',
+  'jump-up',
+  'lie',
+  'lounge',
+  'sit',
+  'turn',
+  'walk',
+];
 
 function box(min, max) {
   const positions = [];

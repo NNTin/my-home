@@ -13,7 +13,7 @@ import {
 import { actorStore } from '../actors/store';
 import { actorOf, type Actor } from '../actors/actor';
 import { publisher } from '../published/states';
-import { onCanvas } from './canvasEvent';
+import { onCanvas, swallowNextClick } from './canvasEvent';
 import { useFrameControl } from './frameControl';
 
 type Layer = typeof import('../models/model-layer');
@@ -100,6 +100,7 @@ export function ActorsHeld({
         frame={frame}
         world={world}
         onCanvas={onCanvas}
+        swallowNextClick={swallowNextClick}
         onSettled={settled}
       />
     </Suspense>
