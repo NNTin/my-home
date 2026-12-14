@@ -20,6 +20,7 @@ describe('parseRoute', () => {
     ['/', { page: 'viewer' }],
     ['', { page: 'viewer' }],
     ['/catalog', { page: 'catalog' }],
+    ['/catalog/pets/cat.chili', { page: 'pet', model: 'cat.chili' }],
     ['/catalog/', { page: 'catalog' }],
     [
       '/catalog/furniture/furniture.bed',
@@ -47,6 +48,8 @@ describe('parseRoute', () => {
   it.each([
     '/catalogue',
     '/catalog//',
+    '/catalog/pets/furniture.bed',
+    '/catalog/pets/cat.unknown',
     '/catalog/furniture',
     '/catalog/furniture/',
     '/catalog/outdoor/furniture.bed',

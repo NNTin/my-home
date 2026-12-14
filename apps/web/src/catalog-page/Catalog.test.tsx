@@ -280,3 +280,15 @@ describe('CatalogPage', () => {
     expect(container.firstElementChild).toHaveClass('catalog-page', 'mobile', 'portrait');
   });
 });
+
+it('finds Chili in Pets and keeps the selected home on the link', () => {
+  window.history.replaceState(null, '', '/catalog?home=mock-home');
+  fakeApi();
+  render(<CatalogPage />);
+  fireEvent.change(search(), { target: { value: 'chili' } });
+  expect(section('Pets').getByRole('link', { name: 'Chili' })).toHaveAttribute(
+    'href',
+    '/catalog/pets/cat.chili?home=mock-home',
+  );
+  expect(screen.queryByText(/Nothing matches/)).toBeNull();
+});

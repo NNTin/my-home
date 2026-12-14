@@ -36,7 +36,7 @@
       "count": 8
     },
     "size/max-lines": {
-      "count": 828
+      "count": 824
     }
   },
   ".claude/skills/my-home-environments/scripts/compass-smoke.mjs": {
@@ -353,9 +353,6 @@
     },
     "escapes/no-non-null": {
       "count": 21
-    },
-    "size/max-lines": {
-      "count": 4
     }
   },
   "apps/api/test/plan-drawing.test.ts": {
@@ -467,17 +464,14 @@
     }
   },
   "apps/web/src/Viewer.tsx": {
-    "escapes/no-non-null": {
-      "count": 1
-    },
     "size/complexity": {
-      "count": 199
+      "count": 197
     },
     "size/max-component-lines": {
-      "count": 1255
+      "count": 1211
     },
     "size/max-lines": {
-      "count": 1204
+      "count": 1147
     },
     "size/max-state": {
       "count": 16

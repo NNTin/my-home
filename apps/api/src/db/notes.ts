@@ -1,7 +1,7 @@
 import type { HomeId } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
-  catalog,
+  subjectTypeName,
   Note,
   type CreateNoteBody,
   type Subject,
@@ -77,7 +77,7 @@ export function noteStore(db: Db) {
 
     async create(body: z.output<typeof CreateNoteBody>, actor: ResolvedActor): Promise<Note> {
       const homeId = scope(body.subject, body.homeId);
-      if (body.subject.kind === 'type' && !catalog.get(body.subject.id)) {
+      if (body.subject.kind === 'type' && !subjectTypeName(body.subject.id)) {
         throw refused('invalid', `Type "${body.subject.id}" is not in the catalogue`, [
           { path: 'subject.id', message: 'Unknown type' },
         ]);

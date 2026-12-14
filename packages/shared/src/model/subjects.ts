@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { catalog } from '../catalog';
+import { ModelId, MODEL_NAMES } from './actors';
+
+export function subjectTypeName(id: string): string | undefined {
+  const model = ModelId.safeParse(id);
+  return model.success ? MODEL_NAMES[model.data] : catalog.get(id)?.name;
+}
 
 export const SubjectKind = z.enum(['type', 'use']);
 export type SubjectKind = z.infer<typeof SubjectKind>;

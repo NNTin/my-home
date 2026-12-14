@@ -68,6 +68,14 @@ describe('notes', () => {
     expect(again.json()).toMatchObject({ statusCode: 404, error: 'Not Found' });
   });
 
+  it('keeps notes on a pet model across homes without a furniture placement', async () => {
+    const subject = { kind: 'type', id: 'cat.chili' };
+    const note = await add({ subject, body: 'Ginger mark on the left whisker pad' });
+    expect(note.homeId).toBeNull();
+    expect(await list('subject=type:cat.chili')).toEqual([note]);
+    expect(await list('subject=type:window.casement')).toEqual([]);
+  });
+
   it('keeps type notes environment-wide and use notes per home', async () => {
     const type = await add({ subject: typeSubject, body: 'All replaced in 2019' });
     expect(type.homeId).toBeNull();

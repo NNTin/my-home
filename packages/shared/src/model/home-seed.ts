@@ -6,7 +6,7 @@ import { effectiveParams } from '../catalog/effective';
 import { modelUses } from './uses';
 import { HomeId, Id, type HomeModel } from './home-model';
 import { createGeometryCheck, type GeometryIssue } from './placement-check';
-import { Subject } from './subjects';
+import { Subject, subjectTypeName } from './subjects';
 import { Actor, Elevation, MAX_NOTE_LENGTH, PlacementMounting, PlanPosition } from './userdata';
 
 export const SEED_SCHEMA_VERSION = 1;
@@ -239,7 +239,7 @@ export function seedIssues(seed: HomeSeed, model: HomeModel): SeedIssue[] {
     const at = `notes[${i}]`;
     if (noteIds.has(n.id)) add(`${at}.id`, `Duplicate note id "${n.id}"`);
     noteIds.add(n.id);
-    if (n.subject.kind === 'type' && !catalog.get(n.subject.id)) {
+    if (n.subject.kind === 'type' && !subjectTypeName(n.subject.id)) {
       add(`${at}.subject.id`, `Type "${n.subject.id}" is not in the catalogue`);
     }
     if (n.subject.kind === 'use' && !uses.has(n.subject.id) && !placed.has(n.subject.id)) {

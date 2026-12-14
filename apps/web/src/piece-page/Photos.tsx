@@ -1,11 +1,11 @@
-import type { Photo, PhotoRequest, Use } from '@my-home/shared';
+import type { Photo, PhotoRequest, Subject } from '@my-home/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { photosApi } from '../api';
 import { attempt } from '../save';
 import { roomLabel } from '../photos/filters';
 import { href, Link } from '../routing';
-import { photosOfUse, requestsOfUse } from './uses';
+import { openRequests } from '../photos/requests';
 import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
 import { SkCheckbox } from '../hud/SkCheckbox';
@@ -96,34 +96,39 @@ export function PhotoList({ photos, label }: { photos: Photo[]; label: string })
 
 const asSubjects = (photo: Photo) => photo.subjects.map(({ kind, id }) => ({ kind, id }));
 
-export function UsePhotos({
+export function SubjectPhotos({
   homeId,
-  use,
+  subject,
+  name,
+  roomIds = [],
   photos,
   requests,
   roomName,
   onChanged,
 }: {
   homeId: string;
-  use: Use;
+  subject: Subject;
+  name: string;
+  roomIds?: string[];
   photos: Photo[];
   requests: PhotoRequest[];
-  roomName(id: string): string | undefined;
+  roomName?(id: string): string | undefined;
   onChanged(): Promise<unknown>;
 }) {
   const [picking, setPicking] = useState(false);
-  const [onlyRoom, setOnlyRoom] = useState(use.roomIds.length > 0);
+  const [onlyRoom, setOnlyRoom] = useState(roomIds.length > 0);
   const [error, setError] = useState<string>();
-  const linked = photosOfUse(photos, use.id);
-  const open = requestsOfUse(requests, use.id);
-  const rooms = new Set(use.roomIds);
+  const matches = (s: Subject) => s.kind === subject.kind && s.id === subject.id;
+  const linked = photos.filter((p) => p.subjects.some(matches));
+  const open = openRequests(requests).filter((r) => r.subject && matches(r.subject));
+  const rooms = new Set(roomIds);
   const candidates = photos.filter(
     (p) =>
       !linked.includes(p) &&
       (!onlyRoom || rooms.has(p.room?.id ?? '') || rooms.has(p.capturedRoomId ?? '')),
   );
 
-  const patch = async (photo: Photo, subjects: { kind: 'type' | 'use'; id: string }[]) => {
+  const patch = async (photo: Photo, subjects: Subject[]) => {
     const { failure } = await attempt(async () => {
       await photosApi.update(photo.id, { subjects });
       setError(undefined);
@@ -131,11 +136,11 @@ export function UsePhotos({
     });
     if (failure) setError(failure.message);
   };
-  const link = (photo: Photo) => patch(photo, [...asSubjects(photo), { kind: 'use', id: use.id }]);
+  const link = (photo: Photo) => patch(photo, [...asSubjects(photo), subject]);
   const unlink = (photo: Photo) =>
     patch(
       photo,
-      asSubjects(photo).filter((s) => !(s.kind === 'use' && s.id === use.id)),
+      asSubjects(photo).filter((s) => !matches(s)),
     );
   const [viewing, setViewing] = useState<Photo>();
 
@@ -145,7 +150,7 @@ export function UsePhotos({
       {linked.length === 0 ? (
         <p className="piece-note">No photos linked yet.</p>
       ) : (
-        <ul className="photo-strip" aria-label={`Photos of ${use.name}`}>
+        <ul className="photo-strip" aria-label={`Photos of ${name}`}>
           {linked.map((photo) => (
             <li key={photo.id}>
               <SkCard
@@ -184,14 +189,14 @@ export function UsePhotos({
       </SkButton>
       {picking && (
         <div className="photo-picker" role="group" aria-label="Link a photo">
-          {use.roomIds.length > 0 && (
+          {roomIds.length > 0 && (
             <SkCheckbox
               className="piece-toggle"
               size="compact"
               checked={onlyRoom}
               onChange={setOnlyRoom}
             >
-              Only photos in {use.roomIds.map((id) => roomName(id) ?? id).join(' or ')}
+              Only photos in {roomIds.map((id) => roomName?.(id) ?? id).join(' or ')}
             </SkCheckbox>
           )}
           {candidates.length === 0 ? (

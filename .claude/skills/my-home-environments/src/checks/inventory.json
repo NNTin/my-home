@@ -337,6 +337,18 @@
   },
   {
     "file": "catalog-smoke.mjs",
+    "name": "${label}: Chili’s playground finishes a seated animation",
+    "home": ["browser"],
+    "note": "The pet page loads the GLB and plays a clip to completion on desktop and phone."
+  },
+  {
+    "file": "catalog-smoke.mjs",
+    "name": "${label}: the link keeps the selected animation",
+    "home": ["browser"],
+    "note": "Selecting a clip updates the address of the pet page."
+  },
+  {
+    "file": "catalog-smoke.mjs",
     "name": "${label}: no console or page errors on the deep link",
     "home": ["browser"],
     "note": "the catalogue page: layout, navigation, requests through the edge"

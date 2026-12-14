@@ -1,8 +1,9 @@
-import { catalog, CatalogKind, TypeId } from '@my-home/shared';
+import { catalog, CatalogKind, ModelId, TypeId } from '@my-home/shared';
 
 export type Route =
   | { page: 'viewer' }
   | { page: 'catalog' }
+  | { page: 'pet'; model: ModelId }
   | { page: 'piece'; kind: CatalogKind; typeId: TypeId }
   | { page: 'connect' }
   | { page: 'connect-allow' }
@@ -31,6 +32,10 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 1) return { page: 'catalog' };
   if (parts.length !== 3) return notFound;
   const [kind, typeId] = parts.slice(1).map(segment);
+  if (kind === 'pets') {
+    const pet = ModelId.safeParse(typeId);
+    return pet.success ? { page: 'pet', model: pet.data } : notFound;
+  }
   const k = CatalogKind.safeParse(kind);
   const t = TypeId.safeParse(typeId);
   if (!k.success || !t.success) return notFound;
@@ -50,6 +55,8 @@ export function pathOf(route: Route): string {
       return '/connect';
     case 'connect-allow':
       return '/connect/allow';
+    case 'pet':
+      return `/catalog/pets/${encodeURIComponent(route.model)}`;
     case 'piece':
       return `/catalog/${route.kind}/${encodeURIComponent(route.typeId)}`;
   }

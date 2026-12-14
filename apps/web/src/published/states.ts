@@ -27,6 +27,7 @@ export const LAZY_CHUNKS = [
   'catalog-page',
   'hud-measure',
   'piece-page',
+  'pet-page',
   'connect-page',
   'mcp-app',
   'android-measure',

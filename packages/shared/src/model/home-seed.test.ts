@@ -179,6 +179,7 @@ describe('seedIssues', () => {
       updatedAt: '2026-11-19T10:00:00.000Z',
     };
     expect(paths({ placements: [bed], notes: [note] })).toEqual([]);
+    expect(paths({ notes: [{ ...note, subject: { kind: 'type', id: 'cat.chili' } }] })).toEqual([]);
     expect(paths({ notes: [note] })).toEqual(['notes[0].subject.id']);
     expect(paths({ notes: [{ ...note, subject: { kind: 'type', id: 'window.nope' } }] })).toEqual([
       'notes[0].subject.id',

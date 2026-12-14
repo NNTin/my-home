@@ -1,3 +1,6 @@
+import type { HomeActor } from '@my-home/shared';
+import { actorOf } from './actors/actor';
+import { actorStore } from './actors/store';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -8,7 +11,7 @@ import type { SceneProps } from './scene/Scene';
 import { fakeApi } from './test/fakeApi';
 import { pass, fakeTime } from './test/time';
 import { mockHome, testPlacement } from './test/fixtures';
-import { shownScene } from './test/screen';
+import { shownScene, stubScreen } from './test/screen';
 
 fakeTime();
 
@@ -34,6 +37,7 @@ async function openAt(search: string, options?: Parameters<typeof fakeApi>[0]) {
 }
 
 afterEach(() => {
+  actorStore.setActors([]);
   vi.unstubAllGlobals();
   localStorage.clear();
   lastScene = undefined;
@@ -190,3 +194,44 @@ describe('focus helpers', () => {
     );
   });
 });
+
+it.each(['desktop', 'portrait'] as const)(
+  'opens Chili’s inspector on %s and keeps destination selection until dismissal',
+  async (layout) => {
+    stubScreen(layout);
+    const chili: HomeActor = {
+      id: 'chili',
+      name: 'Chili',
+      model: 'cat.chili',
+      rest: {
+        levelId: 'souterrain',
+        at: { x: { value: 2, source: 'mock' }, z: { value: -3, source: 'mock' } },
+        yaw: { value: 90, source: 'mock' },
+        state: 'sit',
+      },
+    };
+    await openAt('?focus=' + WINDOW, { models: { 'mock-home': { ...mockHome, actors: [chili] } } });
+    act(() => {
+      actorStore.setActors([actorOf(chili)]);
+      actorStore.select('chili');
+    });
+    if (layout === 'portrait') {
+      const bar = within(await screen.findByRole('toolbar', { name: 'Chili: piece' }));
+      expect(bar.getByRole('link', { name: /Open piece page/ })).toHaveAttribute(
+        'href',
+        '/catalog/pets/cat.chili?home=mock-home',
+      );
+      fireEvent.click(bar.getByRole('button', { name: 'Chili: details' }));
+    }
+    const pet = within(await screen.findByRole('region', { name: 'Selected pet' }));
+    expect(actorStore.selected()).toBe('chili');
+    expect(pet.getByRole('link', { name: /Open piece page/ })).toHaveAttribute(
+      'href',
+      '/catalog/pets/cat.chili?home=mock-home',
+    );
+    expect(screen.queryByLabelText('Selected piece')).toBeNull();
+    fireEvent.click(pet.getByRole('button', { name: 'Close inspector' }));
+    expect(actorStore.selected()).toBeUndefined();
+    expect(screen.queryByRole('region', { name: 'Selected pet' })).toBeNull();
+  },
+);

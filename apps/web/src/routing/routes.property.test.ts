@@ -12,6 +12,7 @@ const route: fc.Arbitrary<Route> = fc.oneof(
   fc.constantFrom<Route>(
     { page: 'viewer' },
     { page: 'catalog' },
+    { page: 'pet', model: 'cat.chili' },
     { page: 'connect' },
     { page: 'connect-allow' },
   ),

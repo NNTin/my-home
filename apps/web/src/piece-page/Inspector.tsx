@@ -53,7 +53,7 @@ export function fitDistance(radius: number, aspect: number, fov = FOV): number {
   return (radius * 1.1) / Math.sin(Math.min(vertical, horizontal));
 }
 
-function Framer({
+export function Framer({
   bounds,
   view,
   resetRef,
@@ -204,7 +204,7 @@ export interface InspectorProps {
   resetRef: RefObject<(() => void) | undefined>;
 }
 
-function PublishRest() {
+export function PublishRest() {
   const get = useThree((s) => s.get);
   const rest = useRef<ReturnType<typeof inspectorRest>>(undefined);
   useEffect(() => {

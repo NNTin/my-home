@@ -30,6 +30,22 @@ describe('an instance of a model', () => {
     expect(a.root).not.toBe(model.scene);
   });
 
+  it('scrubs a loop in both directions independently of elapsed time and stride', () => {
+    const actor = createInstance(testModel());
+    actor.seek('walk', 0.5);
+    actor.advance(0);
+    expect(bodyTurn(actor.root)).toBeCloseTo(Math.sin(0.3));
+    actor.advance(0.4);
+    expect(bodyTurn(actor.root)).toBeCloseTo(Math.sin(0.3));
+    actor.seek('idle', 0.5);
+    actor.advance(0);
+    expect(bodyTurn(actor.root)).toBeCloseTo(Math.sin(0.1));
+    actor.seek('idle', 0);
+    actor.advance(0);
+    expect(bodyTurn(actor.root)).toBeCloseTo(0);
+    actor.dispose();
+  });
+
   it('leans into a stroke without accumulating rotation or moving the other cat', () => {
     const model = testModel();
     const head = new Bone();
