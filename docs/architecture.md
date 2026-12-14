@@ -88,8 +88,8 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `render-mode/render-denoise`            | `render-mode/tracer.ts`                                   |
 | `catalog-page/CatalogPage`              | `App.tsx`                                                 |
 | `hud-measure/hud-measure`               | `scene/Scene.tsx`                                         |
-| `piece-page/pet-page`                   | `App.tsx`                                                 |
 | `piece-page/PiecePage`                  | `App.tsx`                                                 |
+| `piece-page/pet-page`                   | `App.tsx`                                                 |
 | `connect-page/ConnectPage`              | `App.tsx`, `panels/ConnectAiPanel.tsx`                    |
 | `mcp-app/main`                          | `mcp-app.html`                                            |
 | `android-measure/android-measure`       | `App.tsx`                                                 |
