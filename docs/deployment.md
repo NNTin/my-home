@@ -313,8 +313,11 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
 
 The workflow `nightly.yml` runs on `main` at 02:23 UTC, and on a dispatch, against staging as it is that night
 (the job `staging` reads its commit and release, and every check counts only if staging ran them before and
-after). It blocks no pull request, merge or deploy; a red night is read the next morning and fixed before new
-work.
+after). GitHub starts a scheduled night late, often in the afternoon, while merges deploy. So the checks on staging
+(`nightly-staging.yml`) and the deploy to staging take one concurrency group, `staging`, and queue in it: a deploy
+waits for the night's checks on staging, and the night waits for a deploy that runs (`tools/ci/check-staging-lock.mjs`
+holds the two groups equal). `properties` and `mutation` stay outside it, and the night blocks no pull request; a
+red night is read the next morning and fixed before new work.
 
 - **`perf` first, alone**, then its timed values judged by `nightly-timed.sh` against `scripts/nightly-budgets.json`.
   A time not bound to the GPU (a write reaching a viewer, an entity expiring) must stay within its milliseconds.
