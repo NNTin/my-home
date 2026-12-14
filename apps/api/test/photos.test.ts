@@ -678,22 +678,20 @@ describe('photos API', () => {
     const kitchenWindow = { kind: 'use', id: 'souterrain-kitchen-window' } as const;
 
     it('stores subjects on upload and resolves their names and status', async () => {
-      const photo = await upload({ subjects: [bedroomWindow, casement, bedroomWindow] });
+      const pet = { kind: 'type', id: 'cat.chili' } as const;
+      const photo = await upload({ subjects: [bedroomWindow, casement, bedroomWindow, pet] });
       expect(photo.subjects).toEqual([
+        { ...pet, name: 'Chili', status: 'current' },
         { ...casement, name: 'Casement window', status: 'current' },
         { ...bedroomWindow, name: expect.any(String), status: 'current' },
       ]);
       const plain = await upload();
       expect(plain.subjects).toEqual([]);
-      expect(
-        (
-          await post(
-            meta({
-              subjects: Array.from({ length: 11 }, (_, i) => ({ kind: 'use', id: `u${i}` })),
-            }),
-          )
-        ).statusCode,
-      ).toBe(400);
+      const subjects = Array.from({ length: 11 }, (_, i) => ({
+        kind: 'use' as const,
+        id: `u${i}`,
+      }));
+      expect((await post(meta({ subjects }))).statusCode).toBe(400);
       expect(
         (await post(meta({ subjects: [{ kind: 'room', id: 'x' }] as never }))).statusCode,
       ).toBe(400);

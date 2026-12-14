@@ -1,5 +1,11 @@
 import type { HomeId } from '@my-home/shared';
-import { catalog, HomeModel, modelUses, type Subject, type SubjectRef } from '@my-home/shared';
+import {
+  subjectTypeName,
+  HomeModel,
+  modelUses,
+  type Subject,
+  type SubjectRef,
+} from '@my-home/shared';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from './types';
 import { homes } from './schema';
@@ -63,8 +69,8 @@ export function subjectResolver(db: Pick<Db, 'select'>) {
           : new Map<string, SubjectUse>();
       return subjects.map((s) => {
         if (s.kind === 'type') {
-          const type = catalog.get(s.id);
-          return { ...s, name: type?.name ?? null, status: type ? 'current' : 'missing' };
+          const name = subjectTypeName(s.id);
+          return { ...s, name: name ?? null, status: name ? 'current' : 'missing' };
         }
         const use = uses.get(s.id);
         return {

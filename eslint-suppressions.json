@@ -353,9 +353,6 @@
     },
     "escapes/no-non-null": {
       "count": 21
-    },
-    "size/max-lines": {
-      "count": 4
     }
   },
   "apps/api/test/plan-drawing.test.ts": {
