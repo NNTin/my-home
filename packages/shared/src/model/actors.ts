@@ -29,6 +29,5 @@ export const HomeActor = z.strictObject({
   name: z.string().trim().min(1).max(80),
   model: ModelId,
   rest: ActorRest,
-  stretch: Point.optional(),
 });
 export type HomeActor = z.infer<typeof HomeActor>;

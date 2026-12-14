@@ -456,8 +456,8 @@ holds only its id, and the viewer loads it at runtime.
 
 `actors` (optional, at most 8) lists what moves in the home: the owner's cat. An actor has an `id`, a `name`, a
 `model` (a GLB model the app has), a `rest` (`levelId`, the point `at`, the `yaw` in degrees with zero facing
-`-z`, and the still state `sit` or `lie`) and optionally a `stretch`, the point it walks to and back from when
-asked. The numbers carry a source like every number of the file; a place that was chosen is `mock`. What the viewer does with them is in [models.md](models.md).
+`-z`, and the still state `sit` or `lie`): where it is when the viewer opens. The numbers carry a source like
+every number of the file; a place that was chosen is `mock`. What the viewer does with them is in [models.md](models.md).
 
 ### Validation beyond the shape
 

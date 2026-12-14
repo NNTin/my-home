@@ -1,74 +1,80 @@
-import { restPose, strollAt, type Actor, type ActorPose } from './stroll';
+import { atRest, type Actor, type ShownActor } from './actor';
+import { storeWander, wanderWanted } from './settings';
 
-export interface ShownActor extends ActorPose {
-  id: string;
-  name: string;
-  model: Actor['model'];
-  levelId: string;
-}
+export type ActorCommand = { kind: 'trip' } | { kind: 'goto'; node: number };
 
-export function createActorStore() {
+export type ActorPose = Pick<ShownActor, 'id' | 'levelId' | 'x' | 'z' | 'yaw' | 'state' | 'moving'>;
+
+const same = (a: ShownActor, b: ActorPose) =>
+  a.x === b.x &&
+  a.z === b.z &&
+  a.yaw === b.yaw &&
+  a.state === b.state &&
+  a.moving === b.moving &&
+  a.levelId === b.levelId;
+
+export function createActorStore(wanderAtFirst: () => boolean = wanderWanted) {
   let actors: readonly Actor[] = [];
   let shown: readonly ShownActor[] = [];
-  const asked = new Set<string>();
-  const strolls = new Map<string, number>();
+  let commands: { id: string; command: ActorCommand }[] = [];
+  let selected: string | undefined;
+  let wander: boolean | undefined;
   const listeners = new Set<() => void>();
 
   const tell = () => {
     for (const listener of [...listeners]) listener();
   };
-  const show = (actor: Actor, pose: ActorPose): ShownActor => ({
-    id: actor.id,
-    name: actor.name,
-    model: actor.model,
-    levelId: actor.rest.levelId,
-    ...pose,
-  });
-  const same = (a: ShownActor, b: ShownActor) =>
-    a.x === b.x && a.z === b.z && a.yaw === b.yaw && a.state === b.state && a.moving === b.moving;
 
   return {
     setActors(next: readonly Actor[]) {
       actors = next;
-      const ids = new Set(next.map(({ id }) => id));
-      for (const id of [...asked]) if (!ids.has(id)) asked.delete(id);
-      for (const id of [...strolls.keys()]) if (!ids.has(id)) strolls.delete(id);
-      shown = next.map((actor) => show(actor, restPose(actor)));
+      shown = next.map(atRest);
+      commands = [];
+      if (selected !== undefined && !next.some(({ id }) => id === selected)) selected = undefined;
       tell();
     },
-    ask(id: string) {
-      const actor = actors.find((candidate) => candidate.id === id);
-      if (!actor?.stretch || strolls.has(id) || asked.has(id)) return false;
-      asked.add(id);
+    actors: () => actors,
+    show(poses: readonly ActorPose[]) {
+      let changed = false;
+      const next = shown.map((before) => {
+        const pose = poses.find(({ id }) => id === before.id);
+        if (!pose || same(before, pose)) return before;
+        changed = true;
+        return { ...before, ...pose };
+      });
+      if (!changed) return;
+      shown = next;
+      tell();
+    },
+    shown: () => shown,
+    ask(id: string, command: ActorCommand): boolean {
+      if (!actors.some((actor) => actor.id === id)) return false;
+      commands.push({ id, command });
       tell();
       return true;
     },
+    takeCommands() {
+      const taken = commands;
+      commands = [];
+      return taken;
+    },
     get waiting() {
-      return asked.size > 0;
+      return commands.length > 0;
     },
-    tick(now: number): boolean {
-      for (const id of asked) strolls.set(id, now);
-      asked.clear();
-      let moving = false;
-      let changed = false;
-      const next = actors.map((actor, i) => {
-        const started = strolls.get(actor.id);
-        const pose = started === undefined ? restPose(actor) : strollAt(actor, now - started);
-        if (started !== undefined && !pose.moving) strolls.delete(actor.id);
-        moving ||= pose.moving;
-        const made = show(actor, pose);
-        const before = shown[i];
-        if (before && same(before, made)) return before;
-        changed = true;
-        return made;
-      });
-      if (changed) {
-        shown = next;
-        tell();
-      }
-      return moving;
+    selected: () => selected,
+    select(id: string | undefined) {
+      const next = id !== undefined && actors.some((actor) => actor.id === id) ? id : undefined;
+      if (next === selected) return;
+      selected = next;
+      tell();
     },
-    shown: () => shown,
+    wander: () => (wander ??= wanderAtFirst()),
+    setWander(on: boolean) {
+      if (on === (wander ??= wanderAtFirst())) return;
+      wander = on;
+      storeWander(on);
+      tell();
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

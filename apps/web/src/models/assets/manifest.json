@@ -28,6 +28,11 @@
         "pose": "stand",
         "loop": true,
         "seconds": 4
+      },
+      "jump": {
+        "pose": "stand",
+        "loop": false,
+        "seconds": 0.6
       }
     },
     "states": {
@@ -38,6 +43,14 @@
       "walk": {
         "pose": "stand",
         "clip": "walk"
+      },
+      "jump-up": {
+        "pose": "stand",
+        "clip": "jump"
+      },
+      "jump-down": {
+        "pose": "stand",
+        "clip": "jump"
       },
       "sit": {
         "pose": "sit"
@@ -62,8 +75,8 @@
       "licence": "the owner's own model, used with permission",
       "sourceSha256": "781e4ad58645fddfacd34b6a950a73956383147f520ee74b419355e12288cab8"
     },
-    "bytes": 255164,
-    "sha256": "0d659e93eb2e703705f0b81156bc7b93a7aeeb8b41377ebcedd6480545e856b3",
+    "bytes": 258928,
+    "sha256": "32c6d4aedea1ca8e7debc8ef67d9668e5afeeb4a123533beeeec5a1b1299b014",
     "extensions": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"]
   }
 }

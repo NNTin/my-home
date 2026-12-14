@@ -1,22 +1,24 @@
-import type { ModelId } from '@my-home/shared';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
-  CircleGeometry,
-  CylinderGeometry,
-  MeshBasicMaterial,
-  type Group,
-  type WebGLRenderer,
-} from 'three';
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import type { Group } from 'three';
+import type { Actor } from '../actors/actor';
 import { actorLevel, type LevelView } from '../actors/levels';
-import { modelsWarmed } from '../actors/report';
 import { actorStore } from '../actors/store';
-import type { Actor } from '../actors/stroll';
 import { chunkLoaded, publisher } from '../published/states';
-import { inScope } from '../scope/scope';
-import { createInstance, type LoadedModel, type ModelInstance } from './instance';
-import { loadModel } from './load';
+import { useActorShapes, useDrawn, type ModelsOutcome } from './useDrawn';
+import type { NavWorld } from './walking/nav';
+import { useOrders } from './walking/useOrders';
+import { useWalking } from './walking/useWalking';
 import './models.css';
+
+export type { ModelsOutcome } from './useDrawn';
 
 chunkLoaded('model-layer');
 
@@ -25,80 +27,17 @@ export interface ActorFrame {
   materialsChanged(): void;
 }
 
-const framesRendered = (gl: WebGLRenderer): number | undefined => gl.info?.render?.frame;
-
 const MAX_STEP_SECONDS = 0.1;
-const SHADOW_OPACITY = 0.22;
 const SHADOW_LIFT = 0.006;
 const SHADOW_SPREAD = 1.5;
 const PICK_SPREAD = 1.4;
-
-type Loaded = ReadonlyMap<ModelId, LoadedModel>;
-const NONE: Loaded = new Map();
-
-export type ModelsOutcome = 'ready' | 'failed';
-
-function useModels(wanted: string, onSettled: (outcome: ModelsOutcome) => void): Loaded {
-  const [loaded, setLoaded] = useState<Loaded>(NONE);
-  useEffect(
-    () =>
-      inScope(async (scope) => {
-        if (!wanted) return;
-        const ids = wanted.split(' ') as ModelId[];
-        const results = await Promise.allSettled(ids.map((id) => loadModel(id)));
-        if (scope.ended) return;
-        const next = new Map<ModelId, LoadedModel>();
-        ids.forEach((id, i) => {
-          const result = results[i];
-          if (result?.status === 'fulfilled') next.set(id, result.value);
-        });
-        setLoaded(next);
-        if (next.size < ids.length) onSettled('failed');
-      }),
-    [wanted, onSettled],
-  );
-  return loaded;
-}
-
-function useActorShapes() {
-  const shapes = useMemo(
-    () => ({
-      shadow: new CircleGeometry(1, 24),
-      pick: new CylinderGeometry(1, 1, 1, 12),
-      shadowMaterial: new MeshBasicMaterial({
-        color: '#000000',
-        transparent: true,
-        opacity: SHADOW_OPACITY,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-      pickMaterial: new MeshBasicMaterial({ visible: false }),
-    }),
-    [],
-  );
-  useEffect(
-    () => () => {
-      shapes.shadow.dispose();
-      shapes.pick.dispose();
-      shapes.shadowMaterial.dispose();
-      shapes.pickMaterial.dispose();
-    },
-    [shapes],
-  );
-  return shapes;
-}
-
-interface Drawn {
-  actor: Actor;
-  instance: ModelInstance;
-  model: LoadedModel;
-}
 
 export function ActorModels({
   actors,
   levels,
   visibility,
   frame,
+  world,
   onCanvas,
   onSettled,
 }: {
@@ -106,16 +45,11 @@ export function ActorModels({
   levels: LevelView['levels'];
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
   frame?: ActorFrame | undefined;
+  world?: NavWorld | undefined;
   onCanvas(event: Event): boolean;
   onSettled(outcome: ModelsOutcome): void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
-  const gl = useThree((s) => s.gl);
-  const wanted = useMemo(
-    () => [...new Set(actors.map(({ model }) => model))].sort().join(' '),
-    [actors],
-  );
-  const loaded = useModels(wanted, onSettled);
   const view: LevelView = useMemo(
     () => ({
       levels,
@@ -124,37 +58,20 @@ export function ActorModels({
     }),
     [levels, visibility],
   );
-  const drawn: readonly Drawn[] = useMemo(
-    () =>
-      actors.flatMap((actor) => {
-        const model = loaded.get(actor.model);
-        return model ? [{ actor, model, instance: createInstance(model) }] : [];
-      }),
-    [actors, loaded],
+  const shownLevel = useCallback(
+    (levelId: string | undefined) => levelId === undefined || actorLevel(levelId, view).shown,
+    [view],
   );
+  const { drawn, warmed } = useDrawn(actors, frame?.materialsChanged, onSettled);
   const shapes = useActorShapes();
+  const walking = useWalking(actors, world, levels);
+  const selected = useOrders(walking.nav, shownLevel);
   const groups = useRef(new Map<string, Group>());
   const last = useRef<number | undefined>(undefined);
   const moving = useRef(false);
   const state = useRef(publisher('actors'));
 
-  const warming = useRef<{ since: number; frame: number | undefined } | undefined>(undefined);
-
-  useEffect(() => {
-    if (!drawn.length) return;
-    for (const model of new Set(drawn.map((item) => item.model))) {
-      if (model.texture) gl.initTexture(model.texture);
-    }
-    frame?.materialsChanged();
-    warming.current = { since: performance.now(), frame: framesRendered(gl) };
-    invalidate();
-    return () => {
-      for (const { instance } of drawn) instance.dispose();
-    };
-  }, [drawn, gl, frame, invalidate]);
-
   useEffect(() => actorStore.subscribe(() => invalidate()), [invalidate]);
-
   useEffect(() => {
     const actorsState = state.current;
     return () => {
@@ -169,32 +86,25 @@ export function ActorModels({
     const seconds =
       last.current === undefined ? 0 : Math.min(MAX_STEP_SECONDS, (now - last.current) / 1000);
     last.current = now;
-    const walking = actorStore.tick(now);
-    const shown = actorStore.shown();
+    const poses = walking.tick(now);
     for (const { actor, instance } of drawn) {
-      const pose = shown.find(({ id }) => id === actor.id);
+      const pose = poses.find(({ id }) => id === actor.id);
       const node = groups.current.get(actor.id);
       if (!pose || !node) continue;
-      const level = actorLevel(pose.levelId, view);
-      node.visible = level.shown;
-      node.position.set(pose.x, level.elevation, pose.z);
+      node.visible = shownLevel(pose.levelId);
+      node.position.set(pose.x, pose.y, pose.z);
       node.rotation.y = pose.yaw;
       instance.set(pose.state, pose.speed);
       instance.advance(seconds);
     }
-    const warm = warming.current;
-    if (warm && framesRendered(gl) === warm.frame && warm.frame !== undefined) invalidate();
-    else if (warm) {
-      warming.current = undefined;
-      modelsWarmed([...new Set(drawn.map(({ actor }) => actor.model))], now - warm.since);
-      onSettled('ready');
+    warmed(now);
+    const busy = poses.some((pose) => pose.moving);
+    if (busy) invalidate();
+    if (busy !== moving.current) {
+      moving.current = busy;
+      frame?.setMoving('actors', busy);
     }
-    if (walking) invalidate();
-    if (walking !== moving.current) {
-      moving.current = walking;
-      frame?.setMoving('actors', walking);
-    }
-    state.current.set(walking ? 'moving' : 'still');
+    state.current.set(busy ? 'moving' : 'still');
   });
 
   return (
@@ -225,8 +135,16 @@ export function ActorModels({
               onClick={(event: ThreeEvent<MouseEvent>) => {
                 if (event.button !== 0 || !onCanvas(event.nativeEvent)) return;
                 event.stopPropagation();
-                actorStore.ask(actor.id);
+                actorStore.select(actor.id);
               }}
+            />
+            <mesh
+              visible={selected === actor.id}
+              geometry={shapes.ring}
+              material={shapes.ringMaterial}
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 2 * SHADOW_LIFT, 0]}
+              scale={radius}
             />
           </group>
         );
@@ -239,24 +157,56 @@ const fixed = (value: number, digits: number) => value.toFixed(digits);
 
 export function ActorRoster(): ReactNode {
   const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
+  const selected = useSyncExternalStore(actorStore.subscribe, actorStore.selected);
+  const wander = useSyncExternalStore(actorStore.subscribe, actorStore.wander);
   if (!shown.length) return null;
+  const listening = shown.find(({ id }) => id === selected);
   return (
-    <ul className="actor-roster" data-testid="actor-roster" aria-label="Pets">
-      {shown.map(({ id, name, x, z, yaw, state, levelId, moving }) => (
-        <li
-          key={id}
-          data-actor={id}
-          data-x={fixed(x, 2)}
-          data-z={fixed(z, 2)}
-          data-yaw={fixed(yaw, 3)}
-          data-state={state}
-          data-level={levelId}
-        >
-          <button type="button" disabled={moving} onClick={() => actorStore.ask(id)}>
-            {name}: go for a walk
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div
+      className={listening ? 'actor-roster listening' : 'actor-roster'}
+      data-testid="actor-roster"
+      role="group"
+      aria-label="Pets"
+    >
+      <p role="status">
+        {listening ? `${listening.name} is listening: click where to go, or press Escape` : ''}
+      </p>
+      <ul>
+        {shown.map(({ id, name, x, z, yaw, state, levelId, moving }) => (
+          <li
+            key={id}
+            data-actor={id}
+            data-x={fixed(x, 2)}
+            data-z={fixed(z, 2)}
+            data-yaw={fixed(yaw, 3)}
+            data-state={state}
+            data-level={levelId ?? ''}
+          >
+            <button
+              type="button"
+              disabled={moving}
+              onClick={() => actorStore.ask(id, { kind: 'trip' })}
+            >
+              {name}: go for a walk
+            </button>
+            <button
+              type="button"
+              aria-pressed={selected === id}
+              onClick={() => actorStore.select(selected === id ? undefined : id)}
+            >
+              {name}: send somewhere
+            </button>
+          </li>
+        ))}
+      </ul>
+      <label>
+        <input
+          type="checkbox"
+          checked={wander}
+          onChange={(event) => actorStore.setWander(event.currentTarget.checked)}
+        />
+        Pets wander by themselves
+      </label>
+    </div>
   );
 }

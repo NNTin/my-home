@@ -164,7 +164,31 @@ export function idleClip({ seconds }) {
   return { name: 'idle', seconds, loop: true, tracks };
 }
 
+export function jumpClip({ seconds }, rest) {
+  const tracks = [];
+  const rotation = (joint, at) => tracks.push({ joint, path: 'rotation', ...sampled(seconds, at) });
+  const reach = (t) => Math.sin(Math.min(1, t * 1.25) * Math.PI);
+  const tuck = (t) => Math.sin(t * Math.PI) ** 2;
+  for (const { name: leg, front } of LEGS) {
+    rotation(`${leg}Upper`, (t) =>
+      turnX((front ? 0.9 : -0.8) * reach(t) - (front ? 0.2 : -0.3) * tuck(t)),
+    );
+    rotation(`${leg}Lower`, (t) => turnX((front ? -0.5 : 0.9) * tuck(t)));
+  }
+  rotation('neck', (t) => turnX(-0.2 * reach(t)));
+  rotation('head', (t) => turnX(0.15 * reach(t)));
+  rotation('tail1', (t) => turnX(-0.5 * reach(t)));
+  rotation('tail2', (t) => turnX(-0.3 * reach(t)));
+  tracks.push({
+    joint: 'body',
+    path: 'translation',
+    ...sampled(seconds, (t) => [rest.body[0], rest.body[1] - 0.02 * tuck(t), rest.body[2]]),
+  });
+  return { name: 'jump', seconds, loop: false, tracks };
+}
+
 export function quadrupedClips(rig, skeleton) {
   const body = skeleton.joints.find((joint) => joint.name === 'body');
-  return [walkClip(rig.walk, { body: body.position }), idleClip(rig.idle)];
+  const rest = { body: body.position };
+  return [walkClip(rig.walk, rest), idleClip(rig.idle), jumpClip(rig.jump, rest)];
 }

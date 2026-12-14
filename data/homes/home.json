@@ -8304,10 +8304,6 @@
         },
         "yaw": { "value": 137, "source": "mock", "note": "Degrees, zero facing -z" },
         "state": "sit"
-      },
-      "stretch": {
-        "x": { "value": 4.4, "source": "mock", "note": "Where Chili walks to when asked" },
-        "z": { "value": -3.55, "source": "mock" }
       }
     }
   ]

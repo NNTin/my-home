@@ -5,10 +5,15 @@
   z-index: 5;
   margin: 0;
   padding: 0;
+}
+
+.actor-roster ul {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
-.actor-roster:not(:focus-within) {
+.actor-roster:not(:focus-within, .listening) {
   width: 1px;
   height: 1px;
   margin: -1px;
@@ -17,7 +22,28 @@
   white-space: nowrap;
 }
 
-.actor-roster button {
+.actor-roster.listening:not(:focus-within) ul,
+.actor-roster.listening:not(:focus-within) label {
+  display: none;
+}
+
+.actor-roster p {
+  margin: 8px;
+  padding: 0 12px;
+  border: var(--hud-line-compact);
+  border-radius: var(--hud-r-compact);
+  background: var(--sk-card);
+  color: var(--sk-ink);
+  font: inherit;
+}
+
+.actor-roster p:empty {
+  display: none;
+}
+
+.actor-roster button,
+.actor-roster label {
+  display: inline-block;
   margin: 8px;
   padding: 8px 12px;
   font: inherit;

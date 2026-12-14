@@ -1,4 +1,5 @@
 import type { HomeActor } from '@my-home/shared';
+import type { WalkWorld } from '../walk/world';
 import { lazy, Suspense, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { distance, metres } from '../measure/measure';
 import { MeasureRig, type MeasureRigProps } from '../measure/MeasureRig';
@@ -31,6 +32,11 @@ import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
 import { FrameView, SceneCanvas, SceneOrbit, useFrameGovernor, ViewReset } from './SceneCanvas';
 import { WalkRig, type WalkRigProps } from './WalkRig';
+
+const actorsOf = (moving: SceneProps['moving']) => ({
+  actors: moving?.actors,
+  world: moving?.world,
+});
 
 export interface SceneProps {
   scene: HomeScene;
@@ -66,7 +72,7 @@ export interface SceneProps {
   onOrbit?: (() => void) | undefined;
   busy?: boolean;
   measure?: Omit<MeasureRigProps, 'labelRef'> | undefined;
-  moving?: { id: string; actors?: readonly HomeActor[] | undefined } | undefined;
+  moving?: { id: string; actors?: readonly HomeActor[] | undefined; world?: WalkWorld } | undefined;
 }
 
 export { PHONE_DPR };
@@ -175,7 +181,7 @@ export function Scene({
         />
         {walk && <WalkRig figure={walk.figure} view={walk.view} rose={rose} />}
         <LiveInScene homeId={moving?.id} scene={scene} visibility={visibility} frame={governor} />
-        <ActorsInScene actors={moving?.actors} scene={scene} visibility={visibility} />
+        <ActorsInScene {...actorsOf(moving)} scene={scene} visibility={visibility} />
         {viewpoint && <ViewpointRig viewpoint={viewpoint} rose={rose} />}
         <group userData={{ overlay: true }}>
           <PhotoMarkers
