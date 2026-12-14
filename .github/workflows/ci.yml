@@ -702,8 +702,8 @@ jobs:
       name: ${{ matrix.environment }}
       url: ${{ matrix.environment == 'production' && 'https://home.nntin.xyz' || 'https://home-staging.nntin.xyz' }}
     concurrency:
-      group: deploy-${{ matrix.environment }}
-      cancel-in-progress: false
+      group: ${{ matrix.environment }}
+      queue: max
     env:
       REVISION: ${{ needs.publish.outputs.revision }}
       CHANNEL: ${{ matrix.environment == 'production' && 'main' || 'staging' }}
