@@ -5,7 +5,7 @@ import { attempt } from '../save';
 import { href } from '../routing';
 import { History } from './History';
 import { Notes } from './Notes';
-import { UsePhotos } from './Photos';
+import { SubjectPhotos } from './Photos';
 import { useEditMode } from '../editMode/editMode';
 import { UseEditor } from './UseEditor';
 import {
@@ -163,9 +163,11 @@ function UseItem({ type, row, data, attention, open, onOpen, draft, onDraft, rel
               canUndo={editing}
             />
           )}
-          <UsePhotos
+          <SubjectPhotos
             homeId={homeId}
-            use={use}
+            subject={{ kind: 'use', id: use.id }}
+            name={use.name}
+            roomIds={use.roomIds}
             photos={data.photos}
             requests={data.requests}
             roomName={roomName}

@@ -28,6 +28,7 @@ export interface ModelInstance {
   readonly animated: boolean;
   readonly playing: Playing;
   set(motion: Motion): void;
+  seek(clip: string, progress: number, reaction?: Motion['reaction']): void;
   advance(seconds: number): void;
   dispose(): void;
 }
@@ -67,10 +68,10 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
     applied = false;
   };
 
-  const setEyes = (motion: Motion) => {
+  const setEyes = (clip: string | undefined, progress: number) => {
     if (eyes instanceof SkinnedMesh && eyes.morphTargetInfluences && blink !== undefined) {
-      const closed = motion.clip === 'groom' ? 0.8 * Math.sin(Math.PI * motion.progress) ** 4 : 0;
-      eyes.morphTargetInfluences[blink] = Math.max(closed, motion.reaction?.lean ?? 0);
+      const closed = clip === 'groom' ? 0.8 * Math.sin(Math.PI * progress) ** 4 : 0;
+      eyes.morphTargetInfluences[blink] = Math.max(closed, reaction?.lean ?? 0);
     }
   };
 
@@ -89,7 +90,7 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
     set(motion) {
       restore();
       reaction = motion.reaction;
-      setEyes(motion);
+      setEyes(motion.clip, motion.progress);
       const next = playingFor(loaded.row, motion.state);
       if (motion.clip && actions.has(motion.clip)) next.clip = motion.clip;
       if (motion.state === 'walk' && motion.speed === 0 && actions.has('turn')) next.clip = 'turn';
@@ -113,6 +114,22 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
         action.paused = true;
         action.time = Math.min(action.getClip().duration, at);
       }
+    },
+    seek(clip, progress, touch) {
+      const action = actions.get(clip);
+      const info = loaded.row.clips[clip];
+      if (!action || !info) return;
+      restore();
+      reaction = touch;
+      setEyes(clip, progress);
+      if (playing.clip !== clip) {
+        mixer.stopAllAction();
+        show(info.pose);
+        action.reset().play();
+        playing = { pose: info.pose, clip };
+      }
+      action.paused = true;
+      action.time = action.getClip().duration * progress;
     },
     advance(seconds) {
       restore();

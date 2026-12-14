@@ -1,4 +1,4 @@
-import { isPlacedKind, type CatalogType, type HomeSummary } from '@my-home/shared';
+import { isPlacedKind, type CatalogType, type HomeSummary, type ModelId } from '@my-home/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { fetchHome, fetchHomes, photosApi, placementsApi, usesApi } from '../api';
@@ -11,8 +11,22 @@ export type WhereUsedState =
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-async function loadHome(type: CatalogType, home: HomeSummary, signal?: AbortSignal) {
+async function loadHome(type: CatalogType | ModelId, home: HomeSummary, signal?: AbortSignal) {
   try {
+    if (typeof type === 'string') {
+      const [photos, requests] = await Promise.all([
+        photosApi.list(home.id, signal),
+        photosApi.requests(home.id, signal),
+      ]);
+      return {
+        home,
+        model: undefined,
+        uses: [],
+        placements: [],
+        photos: photos.items,
+        requests: requests.items,
+      } satisfies HomeData;
+    }
     const [model, uses, placements, photos, requests] = await Promise.all([
       fetchHome(home.id, signal),
       usesApi.list(home.id, type.id, signal),
@@ -42,7 +56,7 @@ async function loadHome(type: CatalogType, home: HomeSummary, signal?: AbortSign
   }
 }
 
-export function useWhereUsed(type: CatalogType) {
+export function useWhereUsed(type: CatalogType | ModelId) {
   const [state, setState] = useState<WhereUsedState>({ status: 'loading' });
 
   useEffect(

@@ -1,9 +1,7 @@
 import { inScope } from './scope/scope';
 import {
   catalog,
-  effectiveParams,
   magneticDeclinationOf,
-  mountingsFor,
   northBearingOf,
   planRoomAt,
   type HomeModel,
@@ -11,6 +9,9 @@ import {
   type HomeSummary,
   type PhotoRequest,
 } from '@my-home/shared';
+import { flaggedItems, nameOf, selectedInfo, toolbarItem } from './overlay/inspectorItems';
+import { PetInspector } from './overlay/PetInspector';
+import { useSelectedPet } from './overlay/useSelectedPet';
 import { useNotice } from './hud/notice';
 import { SkNotice } from './hud/SkToast';
 import {
@@ -50,9 +51,6 @@ import {
   createItem,
   defaultSettings,
   duplicateItem,
-  hasIssues,
-  issuesOf,
-  mountHeightOf,
   loosePose,
   moveItem,
   movePiece,
@@ -79,14 +77,7 @@ import { SkIconButton } from './hud/SkIconButton';
 import { Minimap } from './walk/Minimap';
 import { focusOnRoom, openingSides, roomFloorAt } from './placements/rooms';
 import { useSelection } from './placements/selection';
-import {
-  FurniturePanel,
-  type FlaggedItem,
-  type PieceInfo,
-  type RoomInfo,
-  lightOf,
-  type SelectedInfo,
-} from './overlay/FurniturePanel';
+import { FurniturePanel, type PieceInfo, type RoomInfo } from './overlay/FurniturePanel';
 import { PieceToolbar, type FurnitureToolbarProps } from './overlay/FurnitureToolbar';
 import { Hints } from './overlay/Hints';
 import { usePhoneSheet } from './overlay/phoneSheet';
@@ -166,11 +157,6 @@ function initialFocus(): string | undefined {
 }
 
 const catalogTypeName = (typeId: string) => catalog.get(typeId)?.name ?? typeId;
-
-const ignoredParams = (item: EditorItem) => {
-  const type = catalog.get(item.typeId);
-  return type ? effectiveParams(type, item.params).ignored : [];
-};
 
 const panels = () => import('./panels/panels');
 const AddFurniturePanel = lazy(async () => ({ default: (await panels()).AddFurniturePanel }));
@@ -490,13 +476,18 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     [focus, furniture],
   );
 
-  const typeNameOf = (item: EditorItem) =>
-    furnitureTypes.get(item.typeId)?.name ?? `Unknown type "${item.typeId}"`;
-  const nameOf = (item: EditorItem) => item.name || typeNameOf(item);
-
   const pieces = useMemo(() => scenePieces(scene), [scene]);
   const pieceDraws = useMemo(() => new Map(scenePieceDraws(scene).map((p) => [p.id, p])), [scene]);
   const selection = useSelection();
+  const pet = useSelectedPet(model, walking, () => {
+    selection.clear();
+    dispatch({ type: 'select' });
+    closePhotos();
+    if (mobile) {
+      sheet.close('tools', 'map', 'furniture');
+      setSnap('collapsed');
+    } else setSurface('inspector');
+  });
   const selectedPieceId = selection.pieceId;
   const selectedPiece = selectedPieceId === undefined ? undefined : pieces.get(selectedPieceId);
   if (!editing && surface === 'add') setSurface(undefined);
@@ -766,38 +757,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     },
   };
 
-  const selected: SelectedInfo | undefined = selectedItem && {
-    name: nameOf(selectedItem),
-    typeName: typeNameOf(selectedItem),
-    href: piecePageHref(selectedItem.typeId, model.id, selectedItem.id),
-    where: (() => {
-      const p = ctx.plans.get(selectedItem.levelId);
-      const room = p?.rooms.find((r) => r.id === selectedItem.roomId);
-      return room ? `in ${room.name}` : p ? `on ${p.levelName}` : '';
-    })(),
-    mounting: mountingOfItem(selectedItem),
-    mountings: (() => {
-      const type = typeOf(ctx, selectedItem)?.type;
-      return type ? mountingsFor(type) : [mountingOfItem(selectedItem)];
-    })(),
-    elevation: elevationOfItem(selectedItem),
-    hangsAt: mountHeightOf(ctx, selectedItem),
-    ...lightOf(typeOf(ctx, selectedItem)),
-    problems: [
-      ...(found.get(selectedItem.id)?.wallIds.length ? ['Overlaps a wall'] : []),
-      ...(found.get(selectedItem.id)?.itemIds.length
-        ? [
-            `Overlaps ${found
-              .get(selectedItem.id)!
-              .itemIds.map((id) => {
-                const other = items.find((i) => i.id === id);
-                return other ? nameOf(other).toLowerCase() : id;
-              })
-              .join(', ')}`,
-          ]
-        : []),
-    ],
-  };
+  const selected =
+    selectedItem && selectedInfo(ctx, selectedItem, model.id, items, found.get(selectedItem.id));
 
   const selectedOpening = scene.openings.find((o) => o.id === selectedPiece?.id);
   const pieceInfo: PieceInfo | undefined = selectedPiece && {
@@ -825,48 +786,21 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     },
   };
 
-  const inspected =
-    pieceInfo ??
-    (roomShown && roomInfo
-      ? { name: roomInfo.name, typeName: 'Room', href: undefined }
-      : !editing && selected
-        ? selected
-        : undefined);
+  const inspected = pet ?? pieceInfo ?? toolbarItem(roomShown, roomInfo, editing, selected);
   const pieceDraw = selectedPieceId === undefined ? undefined : pieceDraws.get(selectedPieceId);
   const subjectShown = selectedPieceId
     ? !pieceDraw || groupShown(pieceDraw.group, scene, visibility)
     : selectedRoom
       ? roomShown
       : furniture.some((f) => f.id === editor.selectedId);
-  const labelled = subjectShown ? (pieceInfo ?? roomInfo ?? selected) : undefined;
+  const labelled = pet ?? (subjectShown ? (pieceInfo ?? roomInfo ?? selected) : undefined);
   if (surface === 'inspector' && !labelled) setSurface(undefined);
   if (sheet.furniture === 'inspector' && !labelled) {
     sheet.close('furniture');
     setSnap('collapsed');
   }
 
-  const flagged: FlaggedItem[] = items.flatMap((item) => {
-    const issues = issuesOf(ctx, item);
-    const ignored = ignoredParams(item);
-    if (!hasIssues(issues) && ignored.length === 0) return [];
-    return [
-      {
-        id: item.id,
-        label: nameOf(item),
-        problems: [
-          ...(issues.unknownType ? [`type "${item.typeId}" is not in the catalogue`] : []),
-          ...(issues.missingLevel ? [`level "${item.levelId}" is not in the home model`] : []),
-          ...(issues.missingRoom && !issues.missingLevel
-            ? [`room "${item.roomId}" is not in the home model`]
-            : []),
-          ...(issues.offWall ? ['hangs on no wall (its wall is gone or moved)'] : []),
-          ...(issues.aboveCeiling ? ['reaches above the ceiling'] : []),
-          ...(ignored.length > 0 ? [`ignored: ${ignored.join(', ')}`] : []),
-        ],
-        canRelocate: editing && issues.missingLevel,
-      },
-    ];
-  });
+  const flagged = flaggedItems(ctx, items, editing);
 
   const idle: FurnitureHandlers = {
     onSelect: () => {},
@@ -920,6 +854,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     sheet.toggle('level');
   };
   const toggleSurface = (next: Surface) => {
+    pet?.dismiss();
     sheet.close('level');
     closePhotos();
     setSurface(shown === next ? undefined : next);
@@ -956,6 +891,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
     setSurface('furniture');
   };
   const closeSurface = () => {
+    pet?.dismiss();
     if (clockOpen) setScrubbingClock(false);
     const trigger = clockOpen
       ? mobile && !walking
@@ -988,6 +924,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       : shown === 'inspector');
   const closeInspector = () => {
     if (!mobile) return closeSurface();
+    pet?.dismiss();
     setSnap('collapsed');
     sheet.close('furniture');
     document
@@ -1204,31 +1141,34 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       compact={mobile}
     />
   );
-  const furniturePanel = (
-    <FurniturePanel
-      editing={editing}
-      onCloseInspector={compactInspector ? closeInspector : undefined}
-      onOpenFurniture={compactInspector && editing ? openFurniture : undefined}
-      loading={placements.loading}
-      error={placements.error}
-      sync={placements.syncState}
-      levelName={level?.name ?? ''}
-      piece={pieceInfo}
-      room={roomShown ? roomInfo : undefined}
-      selected={selected}
-      onRotate={commands.rotate}
-      onDuplicate={commands.duplicate}
-      onDelete={commands.remove}
-      onElevation={commands.elevate}
-      onMounting={commands.mount}
-      onLightColour={commands.colour}
-      settings={settings}
-      onSettings={setSettings}
-      flagged={flagged}
-      onSelectItem={(id) => dispatch({ type: 'select', id })}
-      onRelocate={commands.relocate}
-    />
-  );
+  const furniturePanel =
+    pet && compactInspector ? (
+      <PetInspector name={pet.name} href={pet.href} onClose={closeInspector} />
+    ) : (
+      <FurniturePanel
+        editing={editing}
+        onCloseInspector={compactInspector ? closeInspector : undefined}
+        onOpenFurniture={compactInspector && editing ? openFurniture : undefined}
+        loading={placements.loading}
+        error={placements.error}
+        sync={placements.syncState}
+        levelName={level?.name ?? ''}
+        piece={pieceInfo}
+        room={roomShown ? roomInfo : undefined}
+        selected={selected}
+        onRotate={commands.rotate}
+        onDuplicate={commands.duplicate}
+        onDelete={commands.remove}
+        onElevation={commands.elevate}
+        onMounting={commands.mount}
+        onLightColour={commands.colour}
+        settings={settings}
+        onSettings={setSettings}
+        flagged={flagged}
+        onSelectItem={(id) => dispatch({ type: 'select', id })}
+        onRelocate={commands.relocate}
+      />
+    );
   const addFurniture = addOpen && (
     <Suspense fallback={null}>
       <AddFurniturePanel
@@ -1443,6 +1383,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
               href={inspected.href}
               onDetails={showFurniture}
               onClose={() => {
+                pet?.dismiss();
                 selection.clearRoom();
                 if (selectedItem) dispatch({ type: 'select' });
                 else selection.clearPiece();

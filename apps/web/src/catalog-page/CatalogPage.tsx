@@ -1,4 +1,4 @@
-import { catalog, type CatalogType } from '@my-home/shared';
+import { catalog, MODEL_IDS, MODEL_NAMES, type CatalogType } from '@my-home/shared';
 import { useMemo, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { SkCard } from '../hud/SkCard';
@@ -78,6 +78,11 @@ export default function CatalogPage() {
   const usage = useUsage();
   const sections = useMemo(() => catalogSections(catalog.types, query), [query]);
   const home = keptQuery();
+  const pets = MODEL_IDS.filter((id) =>
+    [MODEL_NAMES[id], id, 'Pets', 'Cat', 'Animations'].some((value) =>
+      value.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
+  );
 
   return (
     <div className={`page catalog-page ${layout === 'desktop' ? 'desktop' : `mobile ${layout}`}`}>
@@ -116,8 +121,34 @@ export default function CatalogPage() {
             )}
           </section>
         ))}
+        {pets.length > 0 && (
+          <section aria-labelledby="kind-pets">
+            <h2 id="kind-pets">Pets</h2>
+            <ul className="catalog-cards">
+              {pets.map((model) => (
+                <li className="catalog-card" key={model}>
+                  <SkCard
+                    label={MODEL_NAMES[model]}
+                    href={href({ page: 'pet', model }, home)}
+                    data-model-id={model}
+                  >
+                    <span className="catalog-thumb" aria-hidden="true">
+                      <img src="/icons/chili.webp" alt="" width={256} height={256} loading="lazy" />
+                    </span>
+                    <span className="catalog-text">
+                      <span className="catalog-name">{MODEL_NAMES[model]}</span>
+                      <span className="catalog-description">
+                        Cat · Animations, photos and notes
+                      </span>
+                    </span>
+                  </SkCard>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <FinishesSection query={query} device={layout === 'desktop' ? 'desktop' : 'phone'} />
-        {sections.length === 0 && listedFinishes(query).length === 0 && (
+        {sections.length === 0 && pets.length === 0 && listedFinishes(query).length === 0 && (
           <p role="status">Nothing matches “{query.trim()}”.</p>
         )}
       </main>

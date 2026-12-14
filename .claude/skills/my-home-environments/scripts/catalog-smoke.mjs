@@ -404,7 +404,7 @@ async function smoke(out, homeId) {
           /^Bed, \d+ uses?$/.test(bedName ?? ''),
           bedName,
         );
-        const firstThumb = page.locator('.catalog-thumb img').first();
+        const firstThumb = cards.locator('.catalog-thumb img').first();
         const drawn = await firstThumb
           .waitFor({ timeout: TIMEOUT.APPEARS })
           .then(() => true)
@@ -570,10 +570,7 @@ async function smoke(out, homeId) {
           `${response?.status()}`,
         );
         const pieceHeading = deep.page.getByRole('heading', { level: 1, name: /Bed/ });
-        const loaded = await pieceHeading.waitFor({ timeout: TIMEOUT.APPEARS }).then(
-          () => true,
-          () => false,
-        );
+        const loaded = await shows(pieceHeading);
         check(
           `${label}: a deep link to a piece page loads directly`,
           loaded && path(deep.page) === PIECE,
@@ -581,16 +578,10 @@ async function smoke(out, homeId) {
         check(`${label}: its title is the piece`, (await deep.page.title()) === 'Bed · my-home');
         check(
           `${label}: the loading screen goes once the page is in`,
-          await loadingScreenGone(deep.page).then(
-            () => true,
-            () => false,
-          ),
+          await comes(loadingScreenGone(deep.page)),
         );
         await deep.page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
-        const reloaded = await pieceHeading.waitFor({ timeout: TIMEOUT.APPEARS }).then(
-          () => true,
-          () => false,
-        );
+        const reloaded = await shows(pieceHeading);
         check(`${label}: a reload keeps the piece page`, reloaded && path(deep.page) === PIECE);
         await press(deep.page.getByRole('link', { name: '← Catalogue' }));
         const backHome = await shows(
@@ -602,14 +593,19 @@ async function smoke(out, homeId) {
           deep.page.url(),
         );
         await deep.page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
-        const again = await deep.page
-          .getByRole('heading', { level: 1, name: 'Catalogue' })
-          .waitFor({ timeout: TIMEOUT.APPEARS })
-          .then(
-            () => true,
-            () => false,
-          );
+        const again = await shows(deep.page.getByRole('heading', { level: 1, name: 'Catalogue' }));
         check(`${label}: a reload keeps /catalog`, again);
+        await press(deep.page.locator('[data-model-id="cat.chili"]'));
+        const preview = deep.page.locator('.pet-page .piece-viewport canvas');
+        await preview.waitFor({ timeout: TIMEOUT.APPEARS });
+        await press(deep.page.getByRole('button', { name: 'Sit down', exact: true }));
+        const replay = await shows(deep.page.getByRole('button', { name: 'Replay', exact: true }));
+        check(`${label}: Chili’s playground finishes a seated animation`, replay);
+        check(
+          `${label}: the link keeps the selected animation`,
+          new URL(deep.page.url()).searchParams.get('animation') === 'sit',
+          deep.page.url(),
+        );
         check(
           `${label}: no console or page errors on the deep link`,
           deep.errors.length === 0,

@@ -29,6 +29,7 @@ async function shownOnTheLoadingScreen(chunk: Promise<unknown>) {
 }
 
 const CatalogPage = lazy(loadPage(() => import('./catalog-page/CatalogPage')));
+const PetPage = lazy(loadPage(() => import('./piece-page/pet-page')));
 const PiecePage = lazy(loadPage(() => import('./piece-page/PiecePage')));
 const ConnectPage = lazy(loadPage(() => import('./connect-page/ConnectPage')));
 const AndroidMeasurePage = lazy(loadPage(() => import('./android-measure/android-measure')));
@@ -154,6 +155,8 @@ function Page() {
     <Suspense fallback={<PageLoading />}>
       {route.page === 'catalog' ? (
         <CatalogPage />
+      ) : route.page === 'pet' ? (
+        <PetPage key={route.model} model={route.model} />
       ) : route.page === 'piece' ? (
         <PiecePage key={route.typeId} typeId={route.typeId} />
       ) : route.page === 'connect' || route.page === 'connect-allow' ? (

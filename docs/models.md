@@ -6,8 +6,13 @@ objects and people later. The plan, its measurements and what is still to come a
 
 ## An actor
 
-An actor is something that moves in the home: the owner's cat Chili. It is not a placement and not a catalogue
-type. The home file lists them:
+Chili moves through the home as an actor. Select her to open her page from the inspector, or search for Chili
+under Pets in the catalogue. The playground at `/catalog/pets/cat.chili` loads a separate copy of the skeleton
+and plays movement in place. Choose a clip to play it, pause, slow down or scrub to a frame. The URL keeps
+the choice, for example `?animation=groom`. Petting layers the viewer’s reaction onto the seated pose.
+
+The page uses `type:cat.chili` for notes shared across the environment and for links to each home's photos.
+Chili stays out of the furniture placement list. The home file gives the actor a starting position and pose.
 
 ```json
 "actors": [

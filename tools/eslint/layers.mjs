@@ -42,6 +42,7 @@ export const packages = [
       'catalog-page/CatalogPage',
       'hud-measure/hud-measure',
       'piece-page/PiecePage',
+      'piece-page/pet-page',
       'connect-page/ConnectPage',
       'mcp-app/main',
       'android-measure/android-measure',
