@@ -341,7 +341,7 @@ describe('the list of pets', () => {
     expect(box).toHaveProperty('checked', false);
     act(() => box.click());
     expect(actorStore.wander()).toBe(true);
-    expect(localStorage.getItem(PETS_KEY)).toBe('wander');
+    expect(JSON.parse(localStorage.getItem(PETS_KEY) ?? 'null')).toEqual({ v: 1, value: 'wander' });
   });
 
   it('is not there without a pet', () => {

@@ -10,7 +10,7 @@ describe('whether the pets wander', () => {
 
   it('is what the device remembered', () => {
     storeWander(false);
-    expect(localStorage.getItem(PETS_KEY)).toBe('rest');
+    expect(JSON.parse(localStorage.getItem(PETS_KEY) ?? 'null')).toEqual({ v: 1, value: 'rest' });
     expect(wanderWanted('')).toBe(false);
     storeWander(true);
     expect(wanderWanted('')).toBe(true);
@@ -24,8 +24,12 @@ describe('whether the pets wander', () => {
     expect(wanderWanted('?pets=dance')).toBe(false);
   });
 
-  it('ignores a value it does not know in the storage', () => {
-    localStorage.setItem(PETS_KEY, 'dance');
-    expect(wanderWanted('')).toBe(true);
+  it('ignores what is not the versioned value: a bare word, another version, a word it does not know', () => {
+    for (const raw of ['rest', '"rest"', '{"v":2,"value":"rest"}', '{"v":1,"value":"dance"}']) {
+      localStorage.setItem(PETS_KEY, raw);
+      expect(wanderWanted(''), raw).toBe(true);
+    }
+    localStorage.setItem(PETS_KEY, '{"v":1,"value":"rest"}');
+    expect(wanderWanted('')).toBe(false);
   });
 });

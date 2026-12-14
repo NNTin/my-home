@@ -12,6 +12,8 @@ export const limitsFor = (id) => (id === 'cat.chili' ? CHILI : LIMITS);
 
 export const ALL_ASSETS_BYTES = 3_000_000;
 
+export const PET_REST_CLIPS = ['sit', 'lie', 'lounge', 'groom', 'fold'];
+
 export function limitIssues(row, limits = LIMITS) {
   const issues = [];
   if (row.bytes > limits.bytes) issues.push(`${row.bytes} bytes, over ${limits.bytes}`);
@@ -34,5 +36,9 @@ export function limitIssues(row, limits = LIMITS) {
   if (row.kind === 'pet')
     for (const state of ['idle', 'walk'])
       if (!row.states[state]?.clip) issues.push(`a pet without a clip for ${state}`);
+  if (row.kind === 'pet')
+    for (const clip of PET_REST_CLIPS)
+      if (!row.clips[clip])
+        issues.push(`a pet without the clip ${clip}, which its resting behaviour plays`);
   return issues;
 }

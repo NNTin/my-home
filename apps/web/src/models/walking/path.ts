@@ -48,7 +48,7 @@ export function findPath(
   if (!goal || !nav.nodes[from] || blocked(to)) return undefined;
   const ahead = (index: number) => {
     const node = nav.nodes[index];
-    return node ? Math.hypot(node.x - goal.x, node.z - goal.z, node.y - goal.y) : Infinity;
+    return node ? Math.hypot(node.x - goal.x, node.z - goal.z) : Infinity;
   };
   const cost = new Map<number, number>([[from, 0]]);
   const came = new Map<number, Hop>();

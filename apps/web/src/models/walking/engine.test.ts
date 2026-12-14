@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../../actors/actor';
-import { DOORWAY, twoRooms } from '../../test/navWorld';
+import { box, DOORWAY, twoRooms } from '../../test/navWorld';
 import {
   createEngine,
   IDLE_MS,
@@ -214,6 +214,22 @@ describe('a cat that is ordered somewhere', () => {
     const [pose] = run(engine, 2050, 30_000);
     expect(pose?.x).toBeCloseTo(nav.nodes[back]?.x ?? 0, 5);
     expect(pose?.moving).toBe(false);
+  });
+
+  it('still goes to the same place when the home changes on its way and every node is numbered anew', () => {
+    const engine = start([cat('chili', 1, 0.5)]);
+    const goal = at(nav, 7, 2.5);
+    const place = nav.nodes[goal];
+    engine.order('chili', { kind: 'goto', node: goal });
+    run(engine, 50, 1500);
+    const moved = buildNav(twoRooms([{ polygon: box(4.6, 0.2, 5, 0.6), bottom: 0, top: 2 }]));
+    expect(moved.nodes[goal]).not.toMatchObject({ x: place?.x, z: place?.z });
+    engine.setNav(moved);
+    const [pose] = run(engine, 1550, 40_000);
+    expect(pose?.moving).toBe(false);
+    expect(pose?.x).toBeCloseTo(place?.x ?? 0, 5);
+    expect(pose?.z).toBeCloseTo(place?.z ?? 0, 5);
+    expect(pose?.y).toBe(0);
   });
 
   it('stops where it is when the home changes and its way is gone', () => {

@@ -236,10 +236,10 @@ await check('every page of every context is watched and holds the pets at rest, 
   const stored = new Map();
   globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
   petsAtRest();
-  assert.equal(stored.get('my-home.pets'), 'rest');
-  stored.set('my-home.pets', 'wander');
+  assert.deepEqual(JSON.parse(stored.get('my-home.pets')), { v: 1, value: 'rest' });
+  stored.set('my-home.pets', '{"v":1,"value":"wander"}');
   petsAtRest();
-  assert.equal(stored.get('my-home.pets'), 'wander');
+  assert.deepEqual(JSON.parse(stored.get('my-home.pets')), { v: 1, value: 'wander' });
   delete globalThis.localStorage;
   petsAtRest();
 });

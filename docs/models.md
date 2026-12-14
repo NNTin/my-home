@@ -43,7 +43,7 @@ Chili stays out of the furniture placement list. The home file gives the actor a
 - **It wanders.** After a pause of 20 to 80 s it picks a place it can reach, walks there, stands idle for 2 s and
   sits or lies down. While it walks the view is moving: fast frames are drawn, and the beautiful frame waits.
   **Pets wander by themselves** in the list of pets switches this off and on; the device remembers
-  (`my-home.pets` in the storage), and `?pets=rest` or `?pets=wander` decides for one visit.
+  (`my-home.pets` in the storage, a versioned value like every other the app keeps there: `StoredPets`), and `?pets=rest` or `?pets=wander` decides for one visit.
 - **It can be sent.** A click on the cat picks it (a ring shows it, and the list says that it listens); the next
   click says where: a spot on the floor, or a piece of furniture, whose top it jumps onto. Escape lets it go.
   From the keyboard: **Chili: send somewhere** in the list picks it, and **Chili: go for a walk** sends it on
@@ -204,7 +204,7 @@ not built.
   the layer's states, the list, the click, the paw on the map.
 - The `perf` check pets the cat and sends her for a walk on a phone and a desktop. Each action must link
   zero new programs and make zero requests ([deployment.md](deployment.md#checks-on-staging)).
-- **Every check holds the pets at rest:** the checks' browser (`browser.mjs`) sets `my-home.pets` to `rest` in
+- **Every check holds the pets at rest:** the checks' browser (`browser.mjs`) sets `my-home.pets` to the stored form of `rest` in
   each context before a page loads. A cat that set off by itself would move the view under a check that waits
   for it to settle.
 

@@ -110,7 +110,10 @@ describe('the actor store', () => {
     store.setWander(true);
     expect(store.wander()).toBe(true);
     expect(told).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem('my-home.pets')).toBe('wander');
+    expect(JSON.parse(localStorage.getItem('my-home.pets') ?? 'null')).toEqual({
+      v: 1,
+      value: 'wander',
+    });
     localStorage.removeItem('my-home.pets');
   });
 

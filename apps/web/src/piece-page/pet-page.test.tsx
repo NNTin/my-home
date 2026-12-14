@@ -65,6 +65,24 @@ it('opens an animation directly, switches clips in place and pauses on a scrub',
   expect(screen.getByText('1.20 / 2.40 s')).toBeVisible();
 });
 
+it('offers Replay at the end of a clip that plays once, and Play at the end of one that loops', async () => {
+  openPiece(path + '&animation=groom', {}, { editing: false });
+  await screen.findByTestId('preview');
+  const scrubToEnd = () => {
+    const slider = document.querySelector('sakuga-slider');
+    if (!slider) throw new Error('Missing timeline');
+    Object.defineProperty(slider, 'valueAsNumber', { value: 100, configurable: true });
+    fireEvent.input(slider);
+  };
+  scrubToEnd();
+  expect(screen.getByRole('button', { name: 'Replay' })).toBeVisible();
+  const choices = within(screen.getByRole('group', { name: 'Animations' }));
+  fireEvent.click(choices.getByRole('button', { name: 'Walk' }));
+  scrubToEnd();
+  expect(screen.getByRole('button', { name: 'Play' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull();
+});
+
 it('links and unlinks a gallery photo without dropping other subjects, and saves a note for Chili', async () => {
   const existing = { kind: 'type', id: 'window.casement' } as const;
   const photos = [

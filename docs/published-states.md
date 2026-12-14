@@ -45,7 +45,7 @@ What each one means:
   a frame drawn with it. While it is `loading` the view is not settled; `failed` lets it settle without the actor.
 - **`actors` still:** all actors have settled into a pose, including a steady lean. The list `[data-testid=actor-roster]`
   shows each one where it is (`data-x`, `data-z`, `data-yaw`, `data-state`, `data-level`). A cat wanders by
-  itself unless `my-home.pets` is `rest`, which every check's browser sets: a check waits for a cat when it
+  itself unless `my-home.pets` holds `rest`, which every check's browser sets: a check waits for a cat when it
   asks her to move or pets her.
 - **`sheet` at a snap:** the Sakuga sheet springs its size to a new snap and holds an inline size while it does;
   the state is the snap once the spring let go and no finger drags it, and `moving` before.

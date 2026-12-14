@@ -275,6 +275,8 @@ test('the limits name what is over them', () => {
     'pose gone',
     'clip walk',
     'clip for idle',
+    'the clip groom',
+    'the clip fold',
   ])
     assert.ok(
       issues.some((issue) => issue.includes(part)),

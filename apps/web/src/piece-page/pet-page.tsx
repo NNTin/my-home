@@ -97,6 +97,7 @@ function Playground({
   const [speed, setSpeed] = useState('1');
   const [choice, setChoice] = useState(initial);
   const { loaded, failed } = usePetModel(model);
+  const ended = phase === 1 && !choice.loop;
   const report = (value: number) => {
     setPhase(value);
     if (value === 1) setPlaying(false);
@@ -151,11 +152,11 @@ function Playground({
             size="compact"
             disabled={!loaded}
             onClick={() => {
-              if (phase === 1) seek(0);
+              if (ended) seek(0);
               setPlaying(!playing);
             }}
           >
-            {playing ? 'Pause' : phase === 1 ? 'Replay' : 'Play'}
+            {playing ? 'Pause' : ended ? 'Replay' : 'Play'}
           </SkButton>
           <SkSegmented
             size="compact"

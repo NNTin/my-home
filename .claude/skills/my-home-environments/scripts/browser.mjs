@@ -200,7 +200,8 @@ export function browserErrors(now = () => Date.now(), probe = probeOrigin) {
 
 export function petsAtRest() {
   try {
-    if (localStorage.getItem('my-home.pets') === null) localStorage.setItem('my-home.pets', 'rest');
+    if (localStorage.getItem('my-home.pets') === null)
+      localStorage.setItem('my-home.pets', '{"v":1,"value":"rest"}');
   } catch {
     return;
   }

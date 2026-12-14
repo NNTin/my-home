@@ -157,6 +157,10 @@ steps; three steps are our own because no tool has them.
 - **Limits per asset,** checked by the pipeline and again by a test on the committed file (§9): 400 kB, 5,000
   triangles in a pose, one texture of at most 1024², at most 24 joints, and no extension the loader does not
   have.
+  **As built:** Chili alone may use up to 1 MB, 20,000 triangles a pose and a 2048² atlas, approved by the owner
+  for her coat ([models.md](../models.md) § The files). As WebP that atlas takes about 21 MB on the GPU with its
+  mip levels, so the rule below that a 2048² texture brings KTX2 is not followed for her; it stands for every
+  other model.
 - **Dependencies,** for the pipeline only and in no bundle: `@gltf-transform/core`, `@gltf-transform/extensions`,
   `@gltf-transform/functions`, `meshoptimizer`, `watlas`, `sharp`.
 
@@ -302,6 +306,7 @@ nothing of how they were made.
 | Requests           | 2 after the first view (the chunk, the file); none by a moving actor                    | 2                               |
 | Frames             | none while every actor is still                                                         |                                 |
 
+- **As built:** the file, triangle and texture rows hold for every model but Chili, whose limits are in § 3.
 - **A cat at rest draws no frame.** The viewer draws on demand, and on "Automatic" the beautiful frame comes
   once nothing moves. An idle clip that loops for ever would keep the fast frames coming, drain a phone and keep
   the beautiful frame away. So `idle` plays for a few seconds after a walk, then the cat holds a still pose and
