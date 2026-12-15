@@ -21,7 +21,7 @@ import { siteBase } from './site-base.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, settled, WALK_HUD } from './waits.mjs';
-import { addSiteScript, launch } from './browser.mjs';
+import { addSiteScript, explainLoads, launch } from './browser.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -172,7 +172,7 @@ async function walkRoute(browser, { device, base, host, homeId, route }) {
         },
       ],
     );
-    const page = await context.newPage();
+    const page = explainLoads(await context.newPage());
     await page.clock.setFixedTime(new Date('2026-06-15T11:00:00Z'));
     const errors = [];
     page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
