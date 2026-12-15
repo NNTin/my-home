@@ -58,13 +58,14 @@ describe('the preview workflow', () => {
     );
   });
 
-  it('checks the live PR ref and distinguishes a superseded revision from a failed lookup', () => {
+  it("asks the pull request's head commit, not its lagging ref, and distinguishes a superseded revision from a failed lookup", () => {
     const script = environmentJob('preview-head')
       .split('        run: |\n')[1]
       .replace(/^ {10}/gm, '');
     const bin = stubbed(
       'gh',
-      `[[ $* == 'api repos/o/r/git/ref/pull/42/head --jq .object.sha' ]] || exit 2
+      `if [[ $* == 'api repos/o/r/git/ref/pull/42/head --jq .object.sha' ]]; then printf '%s\\n' "$STUB_LAGGING_REF"; exit 0; fi
+[[ $* == 'api repos/o/r/pulls/42 --jq .head.sha' ]] || exit 2
 [[ $STUB_HEAD != unavailable ]] || exit 23
 printf '%s\\n' "$STUB_HEAD"`,
     );
@@ -85,6 +86,7 @@ printf '%s\\n' "$STUB_HEAD"`,
           GITHUB_OUTPUT: output,
           GITHUB_STEP_SUMMARY: summary,
           STUB_HEAD: head,
+          STUB_LAGGING_REF: 'c'.repeat(40),
         },
       });
       return {
@@ -94,9 +96,13 @@ printf '%s\\n' "$STUB_HEAD"`,
       };
     };
 
-    assert.deepEqual(compareHead(revision), { code: 0, output: 'current=true', summary: '' });
+    assert.deepEqual(
+      compareHead(revision),
+      { code: 0, output: 'current=true', summary: '' },
+      'a pull request ref that still names the commit before must not skip the preview',
+    );
     const outdated = compareHead('b'.repeat(40));
-    assert.equal(outdated.code, 0);
+    assert.equal(outdated.code, 1, 'a superseded run fails, so its commit never shows green');
     assert.equal(outdated.output, 'current=false');
     assert.match(outdated.summary, /Preview skipped/);
     assert.deepEqual(compareHead('null'), { code: 1, output: '', summary: '' });
