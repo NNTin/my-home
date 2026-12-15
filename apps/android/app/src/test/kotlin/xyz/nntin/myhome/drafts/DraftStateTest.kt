@@ -66,7 +66,10 @@ class DraftStateTest {
         message: JSONObject,
     ) {
         val expected = fixture.getJSONObject(group).getJSONObject(name)
-        assertEquals("$group \"$name\"", expected.toMap(), JSONObject(message.toString()).toMap())
+        val actual = JSONObject(message.toString())
+        val keys = expected.keys().asSequence().toSet()
+        assertEquals("$group \"$name\"", keys, actual.keys().asSequence().toSet())
+        for (key in keys) assertEquals("$group \"$name\" $key", expected.get(key), actual.get(key))
     }
 
     private fun draft(
