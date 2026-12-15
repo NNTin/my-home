@@ -1,4 +1,4 @@
-import { redact, siteScript } from './browser.mjs';
+import { addSiteScript, redact } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 
 const DEPTH = 5;
@@ -89,7 +89,7 @@ const logging = new WeakSet();
 export async function profiled(page, where, load) {
   if (!logging.has(page)) {
     logging.add(page);
-    await page.addInitScript({ content: siteScript(longTaskLog) });
+    await addSiteScript(page, longTaskLog);
   }
   const stop = await cpuProfile(page, { intervalUs: 5000 });
   try {
