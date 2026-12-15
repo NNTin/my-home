@@ -51,7 +51,6 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
   let loading = 2;
   let workerSettled = false;
   let busy: { at: number } | null = null;
-  let frames = 0;
   let nextId = 0;
   let lastFound: Found[] = [];
   let lastHeavyAt = -Infinity;
@@ -198,8 +197,7 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       if (!shown) return 'Objects: loading the models…';
       return `Objects: ${PHASE_LABEL[shown.phase]}, ${shown.leftS} s left`;
     },
-    frame(xrView: XRView, time: number) {
-      frames++;
+    frame(xrView: XRView, time: number, frame: number) {
       const camera = xrView.camera ?? null;
       const step = measure.frame(time, camera);
       advance(step);
@@ -209,7 +207,7 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
         busy = null;
       }
       const where = detectorOf(step.phase);
-      if (!where || !detectsNow(frames)) return;
+      if (!where || !detectsNow(frame)) return;
       if (where === 'worker' && busy) return measure.skipped();
       const from = performance.now();
       const image = read(camera);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { centralBox, cropPixels, normalised, shareAbove } from './pixels';
+import { handsTurn } from '../frame-turns';
 import { detectorOf, detectsNow, phaseAt, PHASES, TOTAL_S } from './plan';
 
 describe('the plan of the objects measurement', () => {
@@ -12,10 +13,12 @@ describe('the plan of the objects measurement', () => {
     expect(phaseAt(TOTAL_S * 1000)).toBeNull();
   });
 
-  it('gives the detector every sixth frame, never a frame the hands analyse', () => {
-    const frames = Array.from({ length: 60 }, (_, i) => i + 1).filter(detectsNow);
-    expect(frames).toHaveLength(10);
-    expect(frames.every((frame) => frame % 2 === 1)).toBe(true);
+  it('gives the detector every sixth frame of the session, never a frame the hands analyse', () => {
+    const session = Array.from({ length: 600 }, (_, i) => i + 1);
+    const detector = session.filter(detectsNow);
+    expect(detector).toHaveLength(100);
+    expect(detector.filter(handsTurn)).toEqual([]);
+    expect(session.filter(handsTurn)).toHaveLength(300);
   });
 
   it('knows where the detector runs in each phase', () => {

@@ -17,6 +17,7 @@ import { carryFrame, CubeCarry, type CubeLine, type Look, type XrRay } from './c
 import { blockersOf } from './cube-motion';
 import type { PlanTransform } from './frame';
 import { handJoints, type Point3 } from './hand-joints';
+import { handsTurn } from './frame-turns';
 import { cubeMesh, homeSolids, homeToXr, sceneMesh } from './home-scene';
 import { objectsWanted } from './objects/setting';
 import type { ObjectsLine } from './objects/types';
@@ -150,7 +151,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   const analyse = (xrView: XRView, time: number): Look => {
     const image = xrView.camera;
     if (!hands || !read || !image) return blind();
-    if (frames % 2 !== 0) return 'skipped';
+    if (!handsTurn(frames)) return 'skipped';
     try {
       const from = performance.now();
       const pixels = read(image);
@@ -274,7 +275,7 @@ export function startCubeScene(options: CubeSceneOptions) {
     ) {
       frames++;
       const look = analyse(xrView, time);
-      objects?.frame(xrView, time);
+      objects?.frame(xrView, time, frames);
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
       const at = { plan, floorY, now: performance.now() };
