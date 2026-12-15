@@ -44,6 +44,16 @@ A pull request always runs the same inputs, so its result never depends on luck.
 [`nightly.yml`](../.github/workflows/nightly.yml) runs every vitest suite with `PROPERTY_SEED=random`. A failed property
 prints `seed: …, path: "…"` and its counterexample, and the job copies those lines into the run summary.
 
+## When the nightly runs
+
+`nightly.yml` has no schedule on GitHub: its cron fired 14 to 15 hours late, in the afternoon, while agents load
+the NUC that hosts staging, and the night's checks on staging timed out against it. The NUC starts the night
+instead: an Orchestrator automation of the project runs [`tools/ci/nightly-on-nuc.sh`](../tools/ci/nightly-on-nuc.sh)
+at 02:30 Europe/Berlin. The script takes the shared heavy-job slot (`ao-heavy`), dispatches `nightly.yml` on `main`,
+and holds the slot until the run ends, so no other heavy job on the NUC runs during the night. Its last line is the
+result and the run's address (`nightly success https://github.com/…/actions/runs/<id>`); it exits 0 only on a green
+night. A night started by hand (`gh workflow run nightly.yml`) does not take the slot.
+
 ## Turning a nightly counterexample into a fixed example
 
 1. Replay it: `PROPERTY_SEED=<seed> pnpm --filter <package> exec vitest run <file>`.

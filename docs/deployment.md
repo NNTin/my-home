@@ -311,9 +311,10 @@ job `staging-after-merge`: `mcp`, which asks the real edge what the preview's st
 
 ### The nightly checks
 
-The workflow `nightly.yml` runs on `main` at 02:23 UTC, and on a dispatch, against staging as it is that night
+The workflow `nightly.yml` runs on `main` when the NUC dispatches it at night inside the heavy-job slot
+([`testing.md`](testing.md#when-the-nightly-runs)), and on a dispatch by hand, against staging as it is that night
 (the job `staging` reads its commit and release, and every check counts only if staging ran them before and
-after). GitHub starts a scheduled night late, often in the afternoon, while merges deploy. So the checks on staging
+after). A night can still meet a merge that deploys. So the checks on staging
 (`nightly-staging.yml`) and the deploy to staging take one concurrency group, `staging`, and queue in it: a deploy
 waits for the night's checks on staging, and the night waits for a deploy that runs (`tools/ci/check-staging-lock.mjs`
 holds the two groups equal). `properties` and `mutation` stay outside it, and the night blocks no pull request; a
