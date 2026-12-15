@@ -13,12 +13,8 @@ import {
   detectsNow,
   EDGETAM_EVERY_MS,
   MASK_EVERY_MS,
-  EARLIEST_MS,
   PHASE_LABEL,
-  PHASES,
   READBACK_SHORT_PX,
-  SETTLE_MS,
-  STEADY_MS,
   type Step,
 } from './plan';
 import type { ObjectsReport } from './report';
@@ -31,13 +27,10 @@ import {
   type ToWorker,
 } from './types';
 
-export { selfCheck } from './self-check';
-
 export interface ObjectsOptions {
   session: XRSession;
   gl: WebGL2RenderingContext;
   record: (line: ObjectsLine) => void;
-  context: () => string;
 }
 
 const NO_ANSWER_MS = 30_000;
@@ -47,7 +40,7 @@ const deviceGb = () => (navigator as { deviceMemory?: number }).deviceMemory ?? 
 const best = (found: readonly Found[]) =>
   [...found].sort((a, b) => b.score - a.score)[0]?.box ?? centralBox();
 
-export function startObjects({ session, gl, record, context }: ObjectsOptions) {
+export function startObjects({ session, gl, record }: ObjectsOptions) {
   const granted = (session.enabledFeatures ?? []).includes('camera-access');
   const life = createScope();
   const app = nativeClient(nativePort, life);
@@ -64,21 +57,9 @@ export function startObjects({ session, gl, record, context }: ObjectsOptions) {
   let shown: Step | null = null;
   let closed = false;
 
-  let firstAt: number | null = null;
-  let steadySince: number | null = null;
-
   const settled = () => {
     loading--;
-    if (loading === 0) measure.waiting = 'while the session was settling';
-  };
-
-  const calm = (time: number, steady: boolean): boolean => {
-    firstAt ??= time;
-    if (!steady) steadySince = null;
-    else steadySince ??= time;
-    const waited = time - firstAt;
-    if (waited >= SETTLE_MS) return true;
-    return steadySince !== null && time - steadySince >= STEADY_MS && waited >= EARLIEST_MS;
+    if (loading === 0) measure.ready = true;
   };
 
   const thermal = async (index: number) => {
@@ -213,16 +194,11 @@ export function startObjects({ session, gl, record, context }: ObjectsOptions) {
     get text(): string {
       if (!granted) return 'Objects: no camera access';
       if (measure.done) return 'Objects: measured · end AR for the report';
-      if (loading > 0) return 'Objects: loading the models…';
-      if (!shown) return 'Objects: waiting for the session to settle…';
-      return `Objects ${shown.index + 1}/${PHASES.length}: ${PHASE_LABEL[shown.phase]} · ${shown.totalLeftS} s left in all`;
+      if (!shown) return 'Objects: loading the models…';
+      return `Objects: ${PHASE_LABEL[shown.phase]}, ${shown.leftS} s left`;
     },
-    frame(xrView: XRView, time: number, frame: number, steady: boolean) {
+    frame(xrView: XRView, time: number, frame: number) {
       const camera = xrView.camera ?? null;
-      if (!measure.ready && calm(time, steady) && loading === 0) {
-        measure.ready = true;
-        measure.during = context();
-      }
       const step = measure.frame(time, camera);
       advance(step);
       if (!step || !camera || !read) return;
@@ -239,9 +215,6 @@ export function startObjects({ session, gl, record, context }: ObjectsOptions) {
       measure.readback(performance.now() - from, image.width, image.height);
       if (where === 'main') onMain(image);
       else toWorker(step, image);
-    },
-    worked(ms: number) {
-      measure.worked(ms);
     },
     finish(): ObjectsReport {
       life.end();

@@ -189,9 +189,9 @@ const saved = async (page) => {
     );
 };
 
-const SELF_CHECK_MS = 300_000;
+const VIEW_CHECK_MS = 90_000;
 
-async function measurementSelfCheck(browser) {
+async function viewCheckWithoutAr(browser) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -213,35 +213,16 @@ async function measurementSelfCheck(browser) {
   if (new URL(page.url()).host !== host) throw new Error('ended on another host (login redirect?)');
   await page.getByRole('button', { name: /without AR/ }).tap({ timeout: TIMEOUT.PAGE });
   const result = page.locator(
-    '[data-testid=objects-check][data-state=passed], [data-testid=objects-check][data-state=failed]',
+    '[data-testid=view-check][data-state=passed], [data-testid=view-check][data-state=failed]',
   );
-  const text = await result.textContent({ timeout: SELF_CHECK_MS }).then(
+  const text = await result.textContent({ timeout: VIEW_CHECK_MS }).then(
     (shown) => shown ?? '',
     () => 'the check did not finish',
   );
-  const lines = text.split('\n');
-  const about = (start) => lines.filter((line) => line.includes(start));
-  const passed = (start) => about(start).length > 0 && about(start).every((l) => !/FAILED/.test(l));
   check(
     'the measurement page draws the home as Walk does, outside AR',
-    passed('the home as Walk draws it'),
-    about('the home as Walk draws it').join(' | ') || text,
-  );
-  check(
-    'the detector, MagicTouch and the embedder load and run in the worker',
-    [
-      'detector in the worker',
-      'MagicTouch in the worker',
-      'embedder in the worker',
-      'detector on a test picture',
-      'MagicTouch on a test picture',
-    ].every(passed),
-    lines.filter((line) => /detector|MagicTouch|embedder/.test(line)).join(' | ') || text,
-  );
-  check(
-    'EdgeTAM loads and makes a mask in the worker',
-    passed('EdgeTAM in the worker') && passed('EdgeTAM on a test picture'),
-    about('EdgeTAM').join(' | ') || text,
+    /Check without AR: passed/.test(text) && !/FAILED/.test(text),
+    text.replaceAll('\n', ' | '),
   );
   await context.close();
 }
@@ -348,7 +329,7 @@ async function smoke() {
       await page.screenshot({ path: out, timeout: TIMEOUT.SHOT }).catch(() => undefined);
       await context.close();
     }
-    await measurementSelfCheck(browser);
+    await viewCheckWithoutAr(browser);
     check('no page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
     console.log(`screenshot ${out}`);
   } finally {

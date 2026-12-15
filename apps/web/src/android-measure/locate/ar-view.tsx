@@ -1,8 +1,9 @@
-import { createRoot, type RootState } from '@react-three/fiber';
+import type { RootState } from '@react-three/fiber';
 import { WebGLRenderer, WebGLRenderTarget } from 'three';
 import { NEAR } from '../../scene/Frame';
 import { createScope } from '../../scope/scope';
 import type { ArHomeScene } from './ar-home';
+import { arRoot } from './ar-root';
 import { ArHome, blankFrame } from './ar-scene';
 
 export interface Screen {
@@ -43,7 +44,7 @@ export function startArView(
     broken = 'a shader did not compile';
   };
   const frame = blankFrame();
-  const root = createRoot(canvas);
+  const root = arRoot(canvas);
   let state: (() => RootState) | null = null;
   let target: WebGLRenderTarget | null = null;
   const life = createScope();

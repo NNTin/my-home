@@ -3,7 +3,7 @@ import { SkButton } from '../hud/SkButton';
 import { createScope } from '../scope/scope';
 import { objectsWanted, wantObjects } from './locate/objects/setting';
 
-type Check = { state: 'idle' | 'running' } | { state: 'passed' | 'failed'; lines: string[] };
+type Check = { state: 'idle' | 'running' } | { state: 'passed' | 'failed'; line: string };
 
 export function LocateOptions({
   record,
@@ -21,12 +21,12 @@ export function LocateOptions({
   const runCheck = async () => {
     setCheck({ state: 'running' });
     try {
-      const { selfCheck } = await import('./locate/objects/xr-objects');
-      const { ok, lines } = await selfCheck(life);
-      if (!life.ended) setCheck({ state: ok ? 'passed' : 'failed', lines });
+      const { viewCheck } = await import('./locate/android-locate');
+      const { ok, line } = await viewCheck(life);
+      if (!life.ended) setCheck({ state: ok ? 'passed' : 'failed', line });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
-      if (!life.ended) setCheck({ state: 'failed', lines: [`- the check did not run: ${reason}`] });
+      if (!life.ended) setCheck({ state: 'failed', line: `the check did not run: ${reason}` });
     }
   };
   return (
@@ -52,19 +52,19 @@ export function LocateOptions({
           }}
         />{' '}
         Measure objects in this session (the detector, MagicTouch and EdgeTAM run in turn on the
-        camera picture; stay in AR until the status line says “measured”, about 2 minutes; the first
-        time it fetches about 100 MB, so use Wi-Fi; no picture leaves the phone)
+        camera picture for about 2 minutes once their files are loaded; the first time that is about
+        100 MB, so use Wi-Fi; no picture leaves the phone)
       </label>
       <div className="actions">
         <SkButton disabled={busy || check.state === 'running'} onClick={() => void runCheck()}>
-          Check the home’s view and the object models here, without AR
+          Check the home’s view here, without AR
         </SkButton>
       </div>
-      <pre data-testid="objects-check" data-state={check.state}>
-        {'lines' in check
-          ? [`Check without AR: ${check.state}`, ...check.lines].join('\n')
+      <pre data-testid="view-check" data-state={check.state}>
+        {'line' in check
+          ? `Check without AR: ${check.state}\n${check.line}`
           : check.state === 'running'
-            ? 'Checking… this can take a few minutes the first time.'
+            ? 'Checking…'
             : ''}
       </pre>
     </>
