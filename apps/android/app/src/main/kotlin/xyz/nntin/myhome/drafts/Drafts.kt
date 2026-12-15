@@ -19,7 +19,7 @@ class Drafts(
     init {
         directory.mkdirs()
         store.all().forEach(::reconciled)
-        val holding = store.all().filter { it.state in DraftStates.holdingFiles }
+        val holding = store.all().filter { it.kind in DraftState.holdingFiles }
         val held = holding.map { it.captureId }.toSet()
         directory.listFiles()?.filter { it.name.substringBefore('.') !in held }?.forEach { it.delete() }
     }
@@ -41,12 +41,12 @@ class Drafts(
             transfers.release(principal, handle)
             return summary(known)
         }
-        val pending = store.all().filter { it.state in DraftStates.holdingFiles }.sumOf { it.bytes }
+        val pending = store.all().filter { it.kind in DraftState.holdingFiles }.sumOf { it.bytes }
         val size = transfers.size(principal, handle)
         if (pending + size > MAX_PENDING_BYTES) refuse("storage-full", "there is no room for another capture")
         val sha256 = transfers.digest(principal, handle)
         transfers.take(principal, handle, original(captureId))
-        val draft = Draft(captureId, principal, DraftStates.READY, text, size, sha256, createdAtMs = nowMs())
+        val draft = Draft.Local(captureId, principal, DraftState.READY, text, size, sha256, createdAtMs = nowMs())
         store.save(draft)
         return summary(draft)
     }
@@ -59,14 +59,14 @@ class Drafts(
     ): File {
         val text = metaText(meta)
         val known = store.find(captureId)
-        if (known != null && (known.principal != principal || known.state != DraftStates.FAILED)) {
+        if (known != null && (known.principal != principal || known.kind != DraftState.FAILED)) {
             refuse("invalid-request", "this capture was already begun")
         }
-        val pending = store.all().filter { it.state in DraftStates.holdingFiles }.sumOf { it.bytes }
+        val pending = store.all().filter { it.kind in DraftState.holdingFiles }.sumOf { it.bytes }
         if (pending + CAPTURE_RESERVE_BYTES > MAX_PENDING_BYTES || directory.usableSpace < CAPTURE_RESERVE_BYTES) {
             refuse("storage-full", "there is no room for another capture")
         }
-        store.save(Draft(captureId, principal, DraftStates.CAPTURING, text, 0, "", createdAtMs = nowMs()))
+        store.save(Draft.Local(captureId, principal, DraftState.CAPTURING, text, 0, "", createdAtMs = nowMs()))
         return capturing(captureId)
     }
 
@@ -77,20 +77,20 @@ class Drafts(
         sha256: String,
     ) {
         val draft = store.find(captureId)
-        if (draft == null || draft.state != DraftStates.CAPTURING) {
+        if (draft == null || draft.kind != DraftState.CAPTURING) {
             refuse("invalid-request", "no capture is being taken")
         }
-        store.save(draft.copy(state = DraftStates.PERSISTING, bytes = bytes, sha256 = sha256))
+        store.save(draft.moved(DraftState.PERSISTING, bytes = bytes, sha256 = sha256))
     }
 
     @Synchronized
     fun published(captureId: String): JSONObject {
         val draft = store.find(captureId)
-        if (draft == null || draft.state != DraftStates.PERSISTING) {
+        if (draft == null || draft.kind != DraftState.PERSISTING) {
             refuse("invalid-request", "no capture is being kept")
         }
         if (!capturing(captureId).renameTo(original(captureId))) refuse("storage-full", "the photo could not be kept")
-        val ready = draft.copy(state = DraftStates.READY)
+        val ready = draft.moved(DraftState.READY)
         store.save(ready)
         return summary(ready)
     }
@@ -101,8 +101,8 @@ class Drafts(
         code: String,
     ) {
         val draft = store.find(captureId) ?: return
-        if (draft.state != DraftStates.CAPTURING && draft.state != DraftStates.PERSISTING) return
-        store.save(draft.copy(state = DraftStates.FAILED, lastFailure = code))
+        if (draft.kind != DraftState.CAPTURING && draft.kind != DraftState.PERSISTING) return
+        store.save(draft.moved(DraftState.FAILED, lastFailure = code))
         capturing(captureId).delete()
         deleteFiles(captureId)
     }
@@ -127,17 +127,9 @@ class Drafts(
         meta: JSONObject,
     ): JSONObject {
         val draft = owned(principal, captureId)
-        if (draft.state !in DraftStates.editable) refuse("invalid-request", "a ${draft.state} capture is not edited")
+        if (draft.kind !in DraftState.editable) refuse("invalid-request", "a ${draft.state} capture is not edited")
         prepared(captureId).delete()
-        val edited =
-            draft.copy(
-                state = DraftStates.READY,
-                meta = metaText(meta),
-                frozenMeta = null,
-                inputSha256 = null,
-                metadataSha256 = null,
-                lastFailure = null,
-            )
+        val edited = draft.moved(DraftState.READY, lastFailure = null, meta = metaText(meta))
         store.save(edited)
         return summary(edited)
     }
@@ -152,7 +144,7 @@ class Drafts(
     ): ByteArray {
         val draft = owned(principal, captureId)
         val file = if (prepared) prepared(captureId) else original(captureId)
-        if (draft.state !in DraftStates.holdingFiles || !file.isFile) {
+        if (draft.kind !in DraftState.holdingFiles || !file.isFile) {
             refuse("invalid-request", "the capture holds no such file")
         }
         if (length !in 1..FileTransfers.MAX_CHUNK_BYTES || offset < 0 || offset >= file.length()) {
@@ -179,23 +171,16 @@ class Drafts(
         }
         val input = transfers.digest(principal, handle)
         val metadata = sha256(frozenMeta)
-        if (draft.state in DraftStates.frozen) {
-            if (draft.inputSha256 != input || draft.metadataSha256 != metadata) {
+        if (draft is Draft.Outgoing) {
+            if (draft.frozen.inputSha256 != input || draft.frozen.metadataSha256 != metadata) {
                 refuse("invalid-request", "the capture is frozen with another upload")
             }
             transfers.release(principal, handle)
             return frozen(draft)
         }
-        if (draft.state != DraftStates.READY) refuse("invalid-request", "a ${draft.state} capture is not frozen")
+        if (draft.kind != DraftState.READY) refuse("invalid-request", "a ${draft.state} capture is not frozen")
         transfers.take(principal, handle, prepared(captureId))
-        val now =
-            draft.copy(
-                state = DraftStates.UPLOADING,
-                frozenMeta = frozenMeta,
-                inputSha256 = input,
-                metadataSha256 = metadata,
-                lastFailure = null,
-            )
+        val now = draft.sending(Frozen(frozenMeta, input, metadata), lastFailure = null)
         store.save(now)
         return frozen(now)
     }
@@ -207,11 +192,10 @@ class Drafts(
         outcome: String,
     ): JSONObject {
         val draft = owned(principal, captureId)
-        if (outcome !in DraftStates.outcomes) refuse("invalid-request", "no such outcome of an upload")
-        if (draft.state !in DraftStates.frozen) {
-            refuse("invalid-request", "a ${draft.state} capture is not being uploaded")
-        }
-        val now = draft.copy(state = outcome, lastFailure = outcome)
+        val next = DraftState.of(outcome)
+        if (next == null || next !in DraftState.outcomes) refuse("invalid-request", "no such outcome of an upload")
+        if (draft !is Draft.Outgoing) refuse("invalid-request", "a ${draft.state} capture is not being uploaded")
+        val now = draft.moved(next, lastFailure = outcome)
         store.save(now)
         return summary(now)
     }
@@ -222,8 +206,10 @@ class Drafts(
         captureId: String,
     ): JSONObject {
         val draft = owned(principal, captureId)
-        if (draft.state !in DraftStates.retried) refuse("invalid-request", "a ${draft.state} capture is not retried")
-        val now = draft.copy(state = DraftStates.UPLOADING)
+        if (draft !is Draft.Outgoing || draft.kind !in DraftState.retried) {
+            refuse("invalid-request", "a ${draft.state} capture is not retried")
+        }
+        val now = draft.sending(draft.frozen)
         store.save(now)
         return frozen(now)
     }
@@ -235,18 +221,16 @@ class Drafts(
         receipt: JSONObject,
     ): JSONObject {
         val draft = owned(principal, captureId)
-        if (draft.state == DraftStates.UPLOADED) return summary(draft)
-        if (draft.state !in DraftStates.frozen) {
-            refuse("invalid-request", "a ${draft.state} capture has no upload to confirm")
-        }
+        if (draft.kind == DraftState.UPLOADED) return summary(draft)
+        if (draft !is Draft.Outgoing) refuse("invalid-request", "a ${draft.state} capture has no upload to confirm")
         val matches =
             receipt.opt("captureId") == captureId &&
                 receipt.opt("principalId") == principal &&
                 receipt.opt("environment") == environment &&
-                receipt.opt("inputSha256") == draft.inputSha256 &&
-                receipt.opt("metadataSha256") == draft.metadataSha256
+                receipt.opt("inputSha256") == draft.frozen.inputSha256 &&
+                receipt.opt("metadataSha256") == draft.frozen.metadataSha256
         if (!matches) refuse("integrity-failed", "the receipt is not this capture's upload")
-        val now = draft.copy(state = DraftStates.UPLOADED, lastFailure = null)
+        val now = draft.moved(DraftState.UPLOADED, lastFailure = null)
         store.save(now)
         deleteFiles(captureId)
         return summary(now)
@@ -258,11 +242,11 @@ class Drafts(
         captureId: String,
     ): JSONObject {
         val draft = owned(principal, captureId)
-        if (draft.state == DraftStates.DISCARDED) return summary(draft)
-        if (draft.state !in DraftStates.discardable) {
+        if (draft.kind == DraftState.DISCARDED) return summary(draft)
+        if (draft.kind !in DraftState.discardable) {
             refuse("invalid-request", "a ${draft.state} capture is not discarded")
         }
-        val now = draft.copy(state = DraftStates.DISCARDED)
+        val now = draft.moved(DraftState.DISCARDED)
         store.save(now)
         deleteFiles(captureId)
         return summary(now)
@@ -274,7 +258,7 @@ class Drafts(
         captureId: String,
     ): Analysable {
         val draft = owned(principal, captureId)
-        if (draft.state !in DraftStates.analysable) refuse("invalid-request", "a ${draft.state} capture has no image")
+        if (draft.kind !in DraftState.analysable) refuse("invalid-request", "a ${draft.state} capture has no image")
         return Analysable(original(captureId), draft.sha256, analysis(captureId))
     }
 
@@ -296,11 +280,11 @@ class Drafts(
             .put("ageMs", (nowMs() - draft.createdAtMs).coerceAtLeast(0))
             .put("lastFailure", draft.lastFailure ?: JSONObject.NULL)
 
-    private fun frozen(draft: Draft): JSONObject =
+    private fun frozen(draft: Draft.Outgoing): JSONObject =
         summary(draft)
-            .put("meta", draft.frozenMeta)
-            .put("inputSha256", draft.inputSha256)
-            .put("metadataSha256", draft.metadataSha256)
+            .put("meta", draft.frozen.meta)
+            .put("inputSha256", draft.frozen.inputSha256)
+            .put("metadataSha256", draft.frozen.metadataSha256)
             .put("preparedBytes", prepared(draft.captureId).length())
 
     private fun metaText(meta: JSONObject): String {
@@ -313,9 +297,9 @@ class Drafts(
 
     private fun reconciled(draft: Draft) {
         val id = draft.captureId
-        when (draft.state) {
-            DraftStates.CAPTURING -> failed(id, "cancelled")
-            DraftStates.PERSISTING -> recovered(draft)
+        when (draft.kind) {
+            DraftState.CAPTURING -> failed(id, "cancelled")
+            DraftState.PERSISTING -> recovered(draft)
             else -> Unit
         }
     }
@@ -327,7 +311,7 @@ class Drafts(
         if (!kept.isFile && taken.isFile && digestOf(taken) == draft.sha256) taken.renameTo(kept)
         if (kept.isFile && kept.length() == draft.bytes && digestOf(kept) == draft.sha256) {
             taken.delete()
-            store.save(draft.copy(state = DraftStates.READY))
+            store.save(draft.moved(DraftState.READY))
         } else {
             failed(id, "integrity-failed")
         }

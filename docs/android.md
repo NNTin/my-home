@@ -223,6 +223,14 @@ stateDiagram-v2
   discarded --> [*]
 ```
 
+The states are a `DraftState` with the wire string of each, and a draft is a sealed `Draft`: a
+`Draft.Outgoing` (`uploading`, `auth-required`, `retryable`) carries its `Frozen` upload (metadata
+text and both hashes), and no other draft can, so a draft that is being uploaded without its
+snapshot cannot be built. `Drafts` moves a draft only with `moved` and `sending`. The page reads the
+list with the union `DraftSummary` of `@my-home/shared/android`: a hash once the image is kept, and
+a last failure only where one happened. The shared fixture `states.json` holds what the app answers
+in every state, and `DraftStateTest` checks that the app still answers it.
+
 - **The frozen snapshot is what is retried.** After a freeze, the same capture can be frozen
   again only with the same image and the same metadata text; a retry uploads those exact bytes,
   whatever the page has become since.
@@ -355,7 +363,8 @@ tracks has an outline with its coarse class (home good, fashion good, food, plac
   The stream pauses from the shutter until the photo is kept.
 - **Events:** the app sends `vision.frame` (the objects of the newest frame, boxes as fractions of
   the preview as shown: `PreviewMapping` undoes the crop of the full-screen preview) and
-  `vision.state` (`running`, `paused`, `off`) as messages without an `id`. An event older than
+  `vision.state` (`running`, `paused`, `off`; only `off` gives a reason, `thermal`) as messages
+  without an `id`. An event older than
   500 ms is not sent, and the surface clears its outlines 500 ms after the frame it drew
   (`VisionFrames`, with its tests and the shared fixture `vision.json`).
 - **Nothing leaves the camera:** no frame, crop or label goes to the page, the ledger or a log; the
