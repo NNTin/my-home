@@ -1,4 +1,9 @@
-import type { LivePose, LiveQuality } from '@my-home/shared/live';
+import {
+  LIVE_DEVICE_MAX_HEIGHT,
+  type LiveDevice,
+  type LivePose,
+  type LiveQuality,
+} from '@my-home/shared/live';
 import type { TrackedPose } from './trajectory-types';
 
 export const LOST_AFTER_MS = 2_000;
@@ -6,12 +11,16 @@ export const LIMITED_AFTER_MS = 10_000;
 const MOVE_M = 0.03;
 const TURN_RAD = (2 * Math.PI) / 180;
 const CONFIDENCE_STEP = 0.05;
+const HEIGHT_M = 0.03;
+const CM = 100;
+const MILLIRAD = 1000;
 
 export interface Tracked {
   position: TrackedPose | null;
   checked: boolean;
   steady: boolean;
   score: number | null;
+  device?: LiveDevice | null;
 }
 
 export interface Floor {
@@ -35,8 +44,23 @@ function confidenceOf(score: number | null): Pick<LiveQuality, 'confidence'> {
   return { confidence: Math.round(steps * CONFIDENCE_STEP * 100) / 100 };
 }
 
+const rounded = (value: number, steps: number) => Math.round(value * steps) / steps + 0;
+const within = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+export function deviceOf(matrix: ArrayLike<number>, floorY: number): LiveDevice | null {
+  const { 1: rightY, 5: upY, 9: backY, 13: y } = matrix;
+  if (rightY === undefined || upY === undefined || backY === undefined || y === undefined)
+    return null;
+  if (![rightY, upY, backY, y, floorY].every(Number.isFinite)) return null;
+  return {
+    height: rounded(within(y - floorY, 0, LIVE_DEVICE_MAX_HEIGHT), CM),
+    pitch: rounded(Math.asin(within(-backY, -1, 1)), MILLIRAD),
+    roll: rounded(Math.atan2(rightY, upY), MILLIRAD),
+  };
+}
+
 export function readingOfTracked(
-  { position, checked, steady, score }: Tracked,
+  { position, checked, steady, score, device }: Tracked,
   floor: Floor,
 ): TrackedReading | null {
   if (!position || position.status === 'start') return null;
@@ -46,6 +70,7 @@ export function readingOfTracked(
       position: { x: position.x, y: floor.y, z: position.z },
       ...(position.yaw !== null && { yaw: position.yaw }),
       ...(floor.levelId !== undefined && { levelId: floor.levelId }),
+      ...(device && { device }),
     },
     quality: { state: good ? 'tracking' : 'limited', ...confidenceOf(score) },
   };
@@ -57,7 +82,10 @@ const settled = (a: TrackedReading, b: TrackedReading) =>
   a.pose.levelId === b.pose.levelId &&
   Math.hypot(a.pose.position.x - b.pose.position.x, a.pose.position.z - b.pose.position.z) <
     MOVE_M &&
-  turn(a.pose.yaw, b.pose.yaw) < TURN_RAD;
+  turn(a.pose.yaw, b.pose.yaw) < TURN_RAD &&
+  Math.abs((a.pose.device?.height ?? 0) - (b.pose.device?.height ?? 0)) < HEIGHT_M &&
+  turn(a.pose.device?.pitch, b.pose.device?.pitch) < TURN_RAD &&
+  turn(a.pose.device?.roll, b.pose.device?.roll) < TURN_RAD;
 
 export class LivePoseSource {
   private sent: TrackedReading | null = null;

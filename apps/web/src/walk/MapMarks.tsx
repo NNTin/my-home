@@ -31,6 +31,33 @@ export function MapPhotos({
   ));
 }
 
+export function MapRequests({
+  requests,
+  metre,
+}: {
+  requests: readonly {
+    id: string;
+    x: number;
+    z: number;
+    yaw?: number | undefined;
+    active?: boolean;
+  }[];
+  metre: number;
+}) {
+  return requests.map((r) => (
+    <g
+      key={r.id}
+      className={r.active ? 'map-request active' : 'map-request'}
+      data-request={r.id}
+      transform={`translate(${r.x.toFixed(2)} ${r.z.toFixed(2)}) rotate(${(((r.yaw ?? 0) * -180) / Math.PI).toFixed(1)}) scale(${metre.toFixed(4)})`}
+    >
+      {r.yaw !== undefined && <path className="map-request-view" d="M0 -2L-6 -11L6 -11Z" />}
+      <rect x={-3.6} y={-2.4} width={7.2} height={4.8} rx={0.8} />
+      <circle r={1.5} />
+    </g>
+  ));
+}
+
 const PAW = 'M0 3.2C-2.6 3.2-3.6 1.6-2.6 0.2C-1.7-1.1 1.7-1.1 2.6 0.2C3.6 1.6 2.6 3.2 0 3.2Z';
 const TOES: readonly (readonly [number, number])[] = [
   [-3.1, -1.6],

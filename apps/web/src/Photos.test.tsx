@@ -585,6 +585,7 @@ describe('photo gallery', () => {
         id: 'request-1',
         position: [3, -1.2, -2],
         yaw: 1.5,
+        pitch: 0,
         active: false,
       });
 

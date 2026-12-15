@@ -40,10 +40,23 @@ export type LiveLeaseId = z.infer<typeof LiveLeaseId>;
 
 const metres = z.number().finite().min(-10_000).max(10_000);
 
+export const LIVE_DEVICE_MAX_HEIGHT = 3;
+
+export const LiveDevice = z.strictObject({
+  height: z.number().min(0).max(LIVE_DEVICE_MAX_HEIGHT),
+  pitch: z
+    .number()
+    .min(-Math.PI / 2)
+    .max(Math.PI / 2),
+  roll: z.number().min(-Math.PI).max(Math.PI),
+});
+export type LiveDevice = z.infer<typeof LiveDevice>;
+
 export const LivePose = z.strictObject({
   position: z.strictObject({ x: metres, y: metres, z: metres }),
   yaw: z.number().finite().optional(),
   levelId: Id.optional(),
+  device: LiveDevice.optional(),
 });
 export type LivePose = z.infer<typeof LivePose>;
 

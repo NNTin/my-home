@@ -145,7 +145,7 @@ Below the playground and the design parameters, the page acts on **this environm
   - use level, in the open row: the photos linked to the use (with **Unlink**), **Link a photo…** (the home's
     photos, newest first, only the use's rooms unless unticked) → `PATCH /api/photos/:id { subjects }`; the open
     photo requests about the use ("Requested by agent: …", **Open in walk mode** → `/?home=<id>&walk=first`, where
-    the request ghosts are); the use's notes (add, edit, delete).
+    the request cameras are); the use's notes (add, edit, delete).
   - There is **no** delete control for photos or requests: deleting stays the owner's, in the gallery.
 
 The viewer picks up edits made here when it is opened again (it remounts) or when its tab becomes visible.

@@ -35,6 +35,23 @@ describe('what a publisher writes next', () => {
     });
   });
 
+  it('writes again when only the phone’s height, pitch or roll changed', () => {
+    const held = (device: { height: number; pitch: number; roll: number }): LiveReading => ({
+      pose: { ...reading(1).pose, device },
+    });
+    const level = { height: 1.3, pitch: 0, roll: 0 };
+    const first = nextWrite('me', NOTHING_SENT, held(level), 0, 1000);
+    if (!first) throw new Error('the first reading is written');
+    expect(first.body).toEqual({ poses: [{ entityId: 'me', pose: held(level).pose }] });
+    expect(nextWrite('me', first.sent, held({ ...level }), 100, 1000)).toBeNull();
+    for (const changed of [{ height: 1.4 }, { pitch: 0.2 }, { roll: -0.2 }])
+      expect(nextWrite('me', first.sent, held({ ...level, ...changed }), 100, 1000)?.kind).toBe(
+        'pose',
+      );
+    expect(nextWrite('me', first.sent, reading(1), 100, 1000)?.kind).toBe('pose');
+    expect(nextWrite('me', shown(1), held(level), 100, 1000)?.kind).toBe('pose');
+  });
+
   it('hides a shown entity when there is no pose, once, and keeps the lease alive', () => {
     const hide = nextWrite('me', shown(1), null, 100, 1000);
     expect(hide).toEqual({ kind: 'hide', body: { poses: [], hide: ['me'] }, sent: NOTHING_SENT });

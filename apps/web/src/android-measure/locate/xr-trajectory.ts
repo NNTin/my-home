@@ -10,7 +10,8 @@ import { observeDepth, separation, walkingPose, type WalkingPose } from './traje
 import type { TrajectoryRequest, TrajectoryResponse } from './trajectory-worker';
 import { evidencePoints, PassCollector } from './walk-evidence';
 import { depthOf, depthSampler } from './xr-scan';
-import type { Floor } from './live-pose';
+import type { LiveDevice } from '@my-home/shared/live';
+import { deviceOf, type Floor } from './live-pose';
 import { shareTracking } from './xr-live';
 import { recordWalk } from './xr-walk-recording';
 
@@ -73,6 +74,7 @@ export function startTrajectory(
   let busy = false;
   let failed = false;
   let score: number | null = null;
+  let device: LiveDevice | null = null;
   const sharing = shareTracking(
     row,
     start.homeId,
@@ -82,6 +84,7 @@ export function startTrajectory(
       checked: tracker.plan !== null,
       steady: tracker.steady,
       score,
+      device,
     }),
     shared,
   );
@@ -219,6 +222,7 @@ export function startTrajectory(
         if (distance < 1) result.walkedM += distance;
       }
       latest = pose;
+      device = deviceOf(view.transform.matrix, tracker.floor ?? floor);
       collect(frame, view, pose, floor, recordDue, record);
       schedule();
       const position = tracker.position(pose);

@@ -1,7 +1,15 @@
 import type { LiveEntity } from '@my-home/shared/live';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { render, screen } from '@testing-library/react';
-import { ConeGeometry, Mesh, RingGeometry, type Material } from 'three';
+import {
+  BoxGeometry,
+  CircleGeometry,
+  ConeGeometry,
+  Group,
+  Mesh,
+  RingGeometry,
+  type Material,
+} from 'three';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyLiveMessage } from '../live-feed/feed';
@@ -9,10 +17,11 @@ import {
   levelShown,
   LiveMarkers,
   LiveRoster,
-  markerBody,
+  MapLive,
   markerStyle,
   rosterText,
 } from './live-layer';
+import { markerBody, placePhone } from './figures';
 
 const view = {
   levels: [
@@ -119,7 +128,7 @@ describe('the live markers', () => {
     expect(new Set(disposed)).toEqual(shared);
   });
 
-  it('draws a physical source with a second ring and a limited one pale, with the same three materials', async () => {
+  it('draws a physical source with a second ring and a limited one pale, with the same four materials', async () => {
     const walker = entity('walker-0001', { yaw: 0 });
     const phone = (state: 'tracking' | 'limited'): LiveEntity => ({
       ...entity('phone-00001', { yaw: 0 }),
@@ -143,7 +152,7 @@ describe('the live markers', () => {
     expect(rings(0)).toHaveLength(1);
     expect(rings(1)).toHaveLength(2);
     const shared = new Set(meshes(markers()).map(({ material }) => material));
-    expect(shared.size).toBe(3);
+    expect(shared.size).toBe(4);
     const tintOf = (mesh: Mesh | undefined) => {
       const colour = mesh?.geometry.getAttribute('color');
       return colour ? [colour.getX(0), colour.getY(0), colour.getZ(0)] : [];
@@ -161,9 +170,101 @@ describe('the live markers', () => {
     await renderer.unmount();
   });
 
-  it('falls back to a generic body for a category without its own', () => {
-    expect(markerBody('person')).not.toBe(markerBody('pet'));
-    expect(markerBody('pet')).toBe(markerBody('robot'));
+  it('gives the phone holder, the walker, another person and a thing each their own body', () => {
+    const bodies = [
+      markerBody({ category: 'person', source: 'android-tracking' }),
+      markerBody({ category: 'person', source: 'walk' }),
+      markerBody({ category: 'person', source: 'synthetic' }),
+      markerBody({ category: 'pet', source: 'walk' }),
+    ];
+    expect(new Set(bodies).size).toBe(4);
+    expect(markerBody({ category: 'robot', source: 'android-tracking' })).toBe(bodies[3]);
+  });
+
+  it('draws a phone with a view beam for the phone holder and footprints for the walker', async () => {
+    const phone: LiveEntity = { ...entity('phone-00001', { yaw: 0 }), source: 'android-tracking' };
+    const blind: LiveEntity = { ...entity('blind-00001'), source: 'android-tracking' };
+    act(() =>
+      applyLiveMessage({
+        type: 'snapshot',
+        entities: [phone, entity('walker-0001', { yaw: 0 }), blind],
+      }),
+    );
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={view} />,
+    );
+    const count = (index: number, kind: typeof BoxGeometry | typeof CircleGeometry) =>
+      all(renderer.scene.children[0]?.children[index] as Node).filter(
+        ({ instance }) => instance instanceof Mesh && instance.geometry instanceof kind,
+      ).length;
+    expect([count(0, BoxGeometry), count(0, CircleGeometry)]).toEqual([1, 0]);
+    expect([count(1, BoxGeometry), count(1, CircleGeometry)]).toEqual([0, 2]);
+    expect(cones(renderer.scene.children[0]?.children[0] as Node)).toHaveLength(1);
+    expect(cones(renderer.scene.children[0]?.children[2] as Node)).toHaveLength(0);
+    await renderer.unmount();
+  });
+
+  it('holds the phone at the published height, pitch and roll, and at chest height without them', async () => {
+    const node = new Group();
+    placePhone(node, { height: 0.9, pitch: -0.5, roll: 0.3 });
+    expect(node.position.toArray()).toEqual([0, 0.9, 0]);
+    expect([node.rotation.x, node.rotation.y, node.rotation.z, node.rotation.order]).toEqual([
+      -0.5,
+      0,
+      0.3,
+      'YXZ',
+    ]);
+    const held = (device?: LiveEntity['pose']['device']): LiveEntity => ({
+      ...entity('phone-00001', { yaw: 0, ...(device && { device }) }),
+      source: 'android-tracking',
+    });
+    act(() => applyLiveMessage({ type: 'snapshot', entities: [held()] }));
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId="home" levels={view.levels} visibility={view} />,
+    );
+    const phone = () =>
+      all(renderer.scene.children[0]?.children[0] as Node).find(
+        ({ instance }) => instance instanceof Mesh && instance.geometry instanceof BoxGeometry,
+      )?.instance.parent;
+    await renderer.advanceFrames(1, 16);
+    expect(phone()?.position.y).toBe(1.35);
+    act(() =>
+      applyLiveMessage({ type: 'pose', entity: held({ height: 0.6, pitch: -1, roll: 0.2 }) }),
+    );
+    await renderer.advanceFrames(40, 16);
+    expect(phone()?.position.y).toBeCloseTo(0.6);
+    expect(phone()?.rotation.x).toBeCloseTo(-1);
+    expect(phone()?.rotation.z).toBeCloseTo(0.2);
+    await renderer.unmount();
+  });
+
+  it('marks each kind on the map with its own icon, the tracked one ringed and the limited one pale', () => {
+    act(() =>
+      applyLiveMessage({
+        type: 'snapshot',
+        entities: [
+          {
+            ...entity('phone-00001', { yaw: 0 }),
+            source: 'android-tracking',
+            quality: { state: 'limited' },
+          },
+          entity('walker-0001', { yaw: 0 }),
+          { ...entity('robot-00001'), category: 'robot' },
+          entity('upstairs-01', { levelId: 'souterrain' }),
+        ],
+      }),
+    );
+    const { container } = render(
+      <svg>
+        <MapLive levelId="ground" groundLevelId="ground" metre={0.1} />
+      </svg>,
+    );
+    const marks = [...container.querySelectorAll<SVGGElement>('.map-live')];
+    expect(marks.map((mark) => mark.dataset.figure)).toEqual(['phone-holder', 'walker', 'thing']);
+    expect(marks.map((mark) => mark.querySelectorAll('rect, ellipse').length)).toEqual([1, 2, 0]);
+    expect(marks.map((mark) => mark.querySelectorAll('circle').length)).toEqual([1, 0, 1]);
+    expect(marks.map((mark) => mark.querySelectorAll('path').length)).toEqual([1, 1, 0]);
+    expect(marks.map((mark) => mark.getAttribute('opacity'))).toEqual(['0.4', '1', '1']);
   });
 
   it('hides a marker on a level the observer cut away or hid', () => {

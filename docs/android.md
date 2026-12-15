@@ -557,7 +557,8 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     image arrives), a held cube is put down.
 - **Share position** in the session's bar publishes the tracked position to the home's live feed
   ([live.md](live.md#sharing-from-the-phones-tracking)), so other signed-in viewers see the owner
-  move through the model. It sends only depth-checked positions, marks an unsure one as limited,
+  move through the model, as a figure holding a phone at the phone's real height, pitch and roll.
+  It sends only depth-checked positions, marks an unsure one as limited,
   takes the marker off the feed 2 s after the position is lost and brings it back under the same
   identity with the next checked position. The status line says when it shares or cannot; the
   report counts the poses, the keepalives and how often the marker was taken off.

@@ -1,4 +1,4 @@
-import type { LiveCategory, LiveEntity } from '@my-home/shared/live';
+import type { LiveEntity } from '@my-home/shared/live';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   createElement,
@@ -9,14 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import {
-  Color,
-  Float32BufferAttribute,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  type BufferGeometry,
-  type Group,
-} from 'three';
+import type { Group } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
@@ -30,6 +23,8 @@ import {
   type Glide,
   type Shown,
 } from '../live-feed/glide';
+import { figureKind, type FigureKind } from '../live-feed/figures';
+import { markerBody, markerMaterials, placePhone, tint, type MarkerMaterials } from './figures';
 import './live.css';
 
 chunkLoaded('live-layer');
@@ -44,8 +39,6 @@ export interface FrameSource {
   setMoving(source: string, moving: boolean): void;
 }
 
-const BODY_HEIGHT = 1.7;
-const BODY_RADIUS = 0.22;
 const ROSTER_MS = 100;
 
 export function levelShown(levelId: string | undefined, view: LevelView): boolean {
@@ -72,77 +65,6 @@ const roster = {
   },
 };
 
-export interface MarkerMaterials {
-  readonly ring: MeshBasicMaterial;
-  readonly body: MeshStandardMaterial;
-  readonly cone: MeshStandardMaterial;
-}
-
-export const markerMaterials = (): MarkerMaterials => ({
-  ring: new MeshBasicMaterial({ vertexColors: true }),
-  body: new MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }),
-  cone: new MeshStandardMaterial({ vertexColors: true }),
-});
-
-const PALE = new Color('#c9ccd1');
-const PALE_SHARE = 0.65;
-
-const tint = (colour: string, pale: boolean) => (geometry: BufferGeometry) => {
-  const { r, g, b } = pale ? new Color(colour).lerp(PALE, PALE_SHARE) : new Color(colour);
-  const count = geometry.getAttribute('position').count;
-  const rgb = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) rgb.set([r, g, b], i * 3);
-  geometry.setAttribute('color', new Float32BufferAttribute(rgb, 3));
-};
-
-interface BodyProps {
-  colour: string;
-  facing: boolean;
-  pale: boolean;
-  materials: MarkerMaterials;
-}
-
-function Person({ colour, facing, pale, materials }: BodyProps) {
-  const body = BODY_HEIGHT - 2 * BODY_RADIUS;
-  return (
-    <>
-      <mesh position={[0, BODY_RADIUS + body / 2, 0]} material={materials.body}>
-        <capsuleGeometry args={[BODY_RADIUS, body, 6, 16]} onUpdate={tint(colour, pale)} />
-      </mesh>
-      {facing && (
-        <mesh
-          position={[0, 1.45, -BODY_RADIUS - 0.12]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          material={materials.cone}
-        >
-          <coneGeometry args={[0.1, 0.3, 12]} onUpdate={tint(colour, pale)} />
-        </mesh>
-      )}
-    </>
-  );
-}
-
-function Generic({ colour, facing, pale, materials }: BodyProps) {
-  return (
-    <>
-      <mesh position={[0, 0.2, 0]} material={materials.body}>
-        <cylinderGeometry args={[0.25, 0.25, 0.4, 20]} onUpdate={tint(colour, pale)} />
-      </mesh>
-      {facing && (
-        <mesh position={[0, 0.25, -0.4]} rotation={[-Math.PI / 2, 0, 0]} material={materials.cone}>
-          <coneGeometry args={[0.1, 0.25, 12]} onUpdate={tint(colour, pale)} />
-        </mesh>
-      )}
-    </>
-  );
-}
-
-const RENDERERS: Partial<Record<LiveCategory, typeof Person>> = { person: Person };
-
-export function markerBody(category: LiveCategory) {
-  return RENDERERS[category] ?? Generic;
-}
-
 export function markerStyle(quality: LiveEntity['quality']) {
   return { tracked: quality !== undefined, limited: quality?.state === 'limited' };
 }
@@ -151,10 +73,12 @@ function Marker({
   entity,
   materials,
   group,
+  phone,
 }: {
   entity: LiveEntity;
   materials: MarkerMaterials;
   group(node: Group | null): void;
+  phone(node: Group | null): void;
 }) {
   const colour = colourOf(entity.entityId);
   const { tracked, limited } = markerStyle(entity.quality);
@@ -169,11 +93,12 @@ function Marker({
             <ringGeometry args={[0.5, 0.55, 32]} onUpdate={tint(colour, limited)} />
           </mesh>
         )}
-        {createElement(markerBody(entity.category), {
+        {createElement(markerBody(entity), {
           colour,
           facing: entity.pose.yaw !== undefined,
           pale: limited,
           materials,
+          phone,
         })}
       </Fragment>
     </group>
@@ -217,12 +142,13 @@ export function LiveMarkers({
   const materials = useMemo(() => markerMaterials(), []);
   useEffect(
     () => () => {
-      for (const material of [materials.ring, materials.body, materials.cone]) material.dispose();
+      for (const material of Object.values(materials)) material.dispose();
     },
     [materials],
   );
   const glides = useRef(new Map<string, Glide>());
   const groups = useRef(new Map<string, Group>());
+  const phones = useRef(new Map<string, Group>());
   const moving = useRef(false);
   const told = useRef(0);
   const state = useRef(publisher('live'));
@@ -281,6 +207,8 @@ export function LiveMarkers({
         node.position.set(at.x, at.y, at.z);
         node.rotation.y = at.yaw ?? 0;
       }
+      const phone = phones.current.get(id);
+      if (phone) placePhone(phone, at.device);
       drawn.set(id, { ...at, shown });
       if (gliding(glide, now)) still = false;
     }
@@ -307,6 +235,10 @@ export function LiveMarkers({
           group={(node) => {
             if (node) groups.current.set(entity.entityId, node);
             else groups.current.delete(entity.entityId);
+          }}
+          phone={(node) => {
+            if (node) phones.current.set(entity.entityId, node);
+            else phones.current.delete(entity.entityId);
           }}
         />
       ))}
@@ -358,6 +290,20 @@ function headingCone(x: number, z: number, yaw: number, length: number): string 
   return `M${x.toFixed(2)} ${z.toFixed(2)}L${side(0.5)}L${side(-0.5)}Z`;
 }
 
+const MAP_ICON: Record<FigureKind, (x: number, z: number, metre: number) => ReactNode> = {
+  'phone-holder': (x, z, metre) => (
+    <rect x={x - 2 * metre} y={z - 3.4 * metre} width={4 * metre} height={6.8 * metre} rx={metre} />
+  ),
+  walker: (x, z, metre) => (
+    <>
+      <ellipse cx={x - 1.7 * metre} cy={z - 0.9 * metre} rx={1.3 * metre} ry={2.6 * metre} />
+      <ellipse cx={x + 1.7 * metre} cy={z + 0.9 * metre} rx={1.3 * metre} ry={2.6 * metre} />
+    </>
+  ),
+  person: (x, z, metre) => <circle cx={x} cy={z} r={3 * metre} />,
+  thing: (x, z, metre) => <circle cx={x} cy={z} r={3 * metre} />,
+};
+
 export function MapLive({
   levelId,
   groundLevelId,
@@ -370,20 +316,26 @@ export function MapLive({
   const entities = useLiveEntities();
   return entities
     .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
-    .map(({ entityId, pose, quality }) => {
+    .map((entity) => {
+      const { entityId, pose, quality } = entity;
       const { x, z } = pose.position;
       const colour = colourOf(entityId);
       const { tracked, limited } = markerStyle(quality);
+      const kind = figureKind(entity);
+      const turn = pose.yaw === undefined ? 0 : (-pose.yaw * 180) / Math.PI;
       return (
         <g
           key={entityId}
           className="map-live"
           data-entity={entityId}
+          data-figure={kind}
           style={{ fill: colour }}
           opacity={limited ? 0.4 : 1}
         >
           {pose.yaw !== undefined && <path d={headingCone(x, z, pose.yaw, 1.2)} opacity={0.5} />}
-          <circle cx={x} cy={z} r={3 * metre} />
+          <g transform={`rotate(${turn.toFixed(1)} ${x.toFixed(2)} ${z.toFixed(2)})`}>
+            {MAP_ICON[kind](x, z, metre)}
+          </g>
           {tracked && (
             <circle cx={x} cy={z} r={5 * metre} fill="none" stroke={colour} strokeWidth={metre} />
           )}

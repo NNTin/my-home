@@ -1,4 +1,4 @@
-import type { LiveEntity } from '@my-home/shared/live';
+import type { LiveDevice, LiveEntity } from '@my-home/shared/live';
 
 export interface Shown {
   x: number;
@@ -6,6 +6,7 @@ export interface Shown {
   z: number;
   yaw: number | undefined;
   levelId: string | undefined;
+  device?: LiveDevice | undefined;
 }
 
 export interface Glide {
@@ -23,6 +24,7 @@ export const shownOf = ({ pose }: LiveEntity): Shown => ({
   ...pose.position,
   yaw: pose.yaw,
   levelId: pose.levelId,
+  device: pose.device,
 });
 
 export function turnBetween(from: number, to: number): number {
@@ -46,6 +48,14 @@ export function sample(glide: Glide, now: number): Shown {
         ? to.yaw
         : from.yaw + turnBetween(from.yaw, to.yaw) * t,
     levelId: t < 0.5 ? from.levelId : to.levelId,
+    device:
+      from.device && to.device
+        ? {
+            height: mix(from.device.height, to.device.height),
+            pitch: mix(from.device.pitch, to.device.pitch),
+            roll: from.device.roll + turnBetween(from.device.roll, to.device.roll) * t,
+          }
+        : to.device,
   };
 }
 

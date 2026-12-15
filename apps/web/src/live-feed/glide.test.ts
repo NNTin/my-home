@@ -52,6 +52,26 @@ describe('gliding a remote marker', () => {
     expect(sample(found, GLIDE_MS).yaw).toBe(1);
   });
 
+  it('glides the phone’s height, pitch and roll, the roll the short way round', () => {
+    const held = (height: number, pitch: number, roll: number): Shown => ({
+      ...at(0),
+      device: { height, pitch, roll },
+    });
+    const turned = retarget(retarget(undefined, held(1, 0, 3), 0), held(1.4, 0.4, -3), 0);
+    const half = sample(turned, GLIDE_MS / 2).device;
+    expect(half?.height).toBeCloseTo(1.2);
+    expect(half?.pitch).toBeCloseTo(0.2);
+    expect(Math.abs(half?.roll ?? 0)).toBeCloseTo(Math.PI);
+    expect(sample(turned, GLIDE_MS).device).toEqual({ height: 1.4, pitch: 0.4, roll: -3 });
+  });
+
+  it('takes a device pose as it comes and drops it when it stops', () => {
+    const bare = retarget(undefined, at(0), 0);
+    const held = retarget(bare, { ...at(0), device: { height: 1, pitch: 0, roll: 0 } }, 0);
+    expect(sample(held, 1).device).toEqual({ height: 1, pitch: 0, roll: 0 });
+    expect(sample(retarget(held, at(0), GLIDE_MS), GLIDE_MS + 1).device).toBeUndefined();
+  });
+
   it('gives each entity its own steady colour', () => {
     expect(colourOf('entity-one')).toBe(colourOf('entity-one'));
     expect(colourOf('entity-one')).not.toBe(colourOf('entity-two'));

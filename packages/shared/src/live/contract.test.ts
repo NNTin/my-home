@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
+  LIVE_DEVICE_MAX_HEIGHT,
   LIVE_LIMITS,
+  LiveDevice,
   LiveEntity,
   LiveEntityId,
   liveFrame,
@@ -119,6 +121,20 @@ describe('the strict objects of the live contract', () => {
     },
   );
 
+  it('takes a pose with or without a device, and a device only whole', () => {
+    const device = { height: 1.3, pitch: -0.2, roll: 0.1 };
+    expect(LivePose.parse(pose)).not.toHaveProperty('device');
+    expect(LivePose.parse({ ...pose, device })).toEqual({ ...pose, device });
+    expect(LiveDevice.parse(device)).toEqual(device);
+    expect(ok(LivePublish, { seq: 1, poses: [{ ...posed, pose: { ...pose, device } }] })).toBe(
+      true,
+    );
+    expect(ok(LiveEntity, { ...entity, pose: { ...pose, device } })).toBe(true);
+    expect(ok(LivePose, { ...pose, device: { height: 1.3, pitch: 0 } })).toBe(false);
+    expect(ok(LivePose, { ...pose, device: { ...device, yaw: 0 } })).toBe(false);
+    expect(ok(LivePose, { ...pose, device: null })).toBe(false);
+  });
+
   it('refuses an extra or a missing key in the nested objects', () => {
     expect(ok(LivePose, { ...pose, position: { ...position, w: 0 } })).toBe(false);
     expect(ok(LivePose, { ...pose, position: { x: 0, y: 0 } })).toBe(false);
@@ -145,6 +161,20 @@ describe('the bounds of the live contract, each from both sides', () => {
       false,
       false,
     ]);
+  });
+
+  it('holds a device between the floor and 3 m, its pitch within a quarter turn and its roll within half a turn', () => {
+    const device = { height: 1.3, pitch: 0, roll: 0 };
+    const held = (changed: object) => ok(LivePose, { ...pose, device: { ...device, ...changed } });
+    expect([0, LIVE_DEVICE_MAX_HEIGHT].map((height) => held({ height }))).toEqual([true, true]);
+    expect([-0.01, LIVE_DEVICE_MAX_HEIGHT + 0.01].map((height) => held({ height }))).toEqual([
+      false,
+      false,
+    ]);
+    expect([Math.PI / 2, -Math.PI / 2].map((pitch) => held({ pitch }))).toEqual([true, true]);
+    expect([1.58, -1.58].map((pitch) => held({ pitch }))).toEqual([false, false]);
+    expect([Math.PI, -Math.PI].map((roll) => held({ roll }))).toEqual([true, true]);
+    expect([3.15, -3.15].map((roll) => held({ roll }))).toEqual([false, false]);
   });
 
   it('names a level by an id', () => {
