@@ -28,7 +28,8 @@ message, a client what it reads.
   radians about the viewing direction (±π); the heading stays the pose's `yaw`. All three or none. A walk pose
   has none, and a viewer draws a pose without it as before.
 - **Quality** (optional, for physical sources): `{ state: 'tracking' | 'limited', confidence?: 0..1 }`. A walk
-  pose has none.
+  pose has none. A viewer can also receive the state `last-known`, which only the api sets
+  ([§ A pet's last known place](#a-pets-last-known-place)); a publisher that sends it is refused.
 
 Identity, credential and source are three things. An **entity** is what viewers see. A **lease** is a
 publisher's credential: it owns a set of entities, from one (a walker) to several (a camera with many cat
@@ -47,6 +48,7 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 | `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ outcome, accepted, seq }`; an empty `poses` is a keepalive             |
 | `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
 | `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                             |
+| `DELETE /api/homes/:id/live/last-known/:entityId`               | forgets a pet's last known place (`204`); `404` when the home has no such place                                                                                                          |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
   **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
@@ -103,6 +105,29 @@ The values are trials, in one place (`LIVE_LIFECYCLE` and `LIVE_LIMITS` of `@my-
 | `entitiesPerHome`  | 32    | entities in a home's feed; a lease beyond it gets `429`                                             |
 
 Removal reaches viewers at once on a delete and within the expiry on a closed tab or a lost connection.
+
+### A pet's last known place
+
+A person's marker goes when its lease does. A `pet` does not: the home keeps showing where it was last seen,
+with the time, until it is seen again.
+
+- **When a pet stops being seen** (its lease hides it, ends or expires) the entity stays on the feed with the
+  same `entityId`, its last `pose` and its `updatedAt`, and the quality state `last-known` (the confidence it
+  had is kept). Viewers get that as a `pose` message, not a `gone`. A pet that was never shown leaves nothing.
+- **Seen again by the same lease**, it is live again under the same id.
+- **Seen by another lease**, or by another entity of the same one, a pet that is shown for the first time
+  replaces the last known pet nearest to it, if a cat can have walked that far since: 1.5 m plus 1.5 m for every
+  second since it was last seen, measured in all three directions. That one is `gone` with the reason
+  `replaced`. Otherwise the new pet is one more marker. **This rule is provisional:** the feed does not know
+  which cat is which, so two cats can take each other's place. The identity of an enrolled cat replaces it
+  ([design](design/object-tracking.md), phase 2).
+- **At most 8** last known places a home (`LIVE_LAST_KNOWN`); a ninth drops the one seen longest ago
+  (`gone`, `expired`).
+- **Forgetting.** Anyone signed in can forget one (`DELETE …/live/last-known/:entityId`): a false detection
+  would otherwise stay on the map until a pet is seen near it. Only a last known place can be forgotten that
+  way, never a live entity.
+- **Kept in the api's memory**, like the rest of the feed: a restart of the api forgets every last known place.
+  The home is kept in memory for them also when nobody watches and no phone shares.
 
 ## Adding a source
 
@@ -184,10 +209,14 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
 
 The walk map shows each remote entity on its level in its colour, with its heading when it has one and an
 icon per kind: a phone for the phone holder, two footprints for the walker, a dot for the rest; a tracked one is
-ringed and a `limited` one pale. A photo request is no live entity: it stands as a camera on a tripod
+ringed and a `limited` one pale. A pet at its last known place is pale, without the rings of a tracked
+entity, and carries its age: "Seen 5 min ago" on a label over the marker in the 3D scene, with a **Forget**
+button, and "5 min ago" beside its dot on the map (`live/last-known.tsx`). The age counts on by itself, in
+whole minutes, hours and days. A photo request is no live entity: it stands as a camera on a tripod
 ([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
-"Someone is here" for a tracked person and "Someone is here, position uncertain" while its quality is `limited`.
+"Someone is here" for a tracked person, "Someone is here, position uncertain" while its quality is `limited`,
+and "Last seen here 5 min ago" for a pet at its last known place.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.

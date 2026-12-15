@@ -11,19 +11,21 @@ const WALKED_M = 0.25;
 const LIVE_WRITE = /\/live\/leases/;
 
 const readRoster = () =>
-  [...document.querySelectorAll('[data-testid=live-roster] li')].map((li) => {
-    const [tx, tz, tyaw] = (li.dataset.to ?? '').split(' ');
-    return {
-      id: li.dataset.entity,
-      x: Number(li.dataset.x),
-      y: Number(li.dataset.y),
-      z: Number(li.dataset.z),
-      yaw: li.dataset.yaw === '' ? null : Number(li.dataset.yaw),
-      level: li.dataset.level,
-      shown: li.dataset.shown,
-      to: { x: Number(tx), z: Number(tz), yaw: tyaw === '' ? null : Number(tyaw) },
-    };
-  });
+  [...document.querySelectorAll('[data-testid=live-roster] li:not([data-quality=last-known])')].map(
+    (li) => {
+      const [tx, tz, tyaw] = (li.dataset.to ?? '').split(' ');
+      return {
+        id: li.dataset.entity,
+        x: Number(li.dataset.x),
+        y: Number(li.dataset.y),
+        z: Number(li.dataset.z),
+        yaw: li.dataset.yaw === '' ? null : Number(li.dataset.yaw),
+        level: li.dataset.level,
+        shown: li.dataset.shown,
+        to: { x: Number(tx), z: Number(tz), yaw: tyaw === '' ? null : Number(tyaw) },
+      };
+    },
+  );
 
 const rosterIs = (predicate) => `(() => {
   const roster = (${readRoster})();

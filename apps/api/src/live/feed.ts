@@ -1,5 +1,6 @@
 import type { HomeId } from '@my-home/shared';
 import {
+  LIVE_LAST_KNOWN,
   LIVE_LIFECYCLE,
   LIVE_LIMITS,
   type LiveCategory,
@@ -10,7 +11,7 @@ import {
   type LivePose,
   type LivePublish,
   type LivePublished,
-  type LiveQuality,
+  type LiveShownQuality,
   type LiveSource,
 } from '@my-home/shared/live';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -36,8 +37,9 @@ interface Entity {
   readonly entityId: string;
   readonly category: LiveCategory;
   readonly source: LiveSource;
-  readonly leaseId: string;
-  shown?: { pose: LivePose; quality?: LiveQuality; updatedAt: string };
+  leaseId: string | null;
+  shown?: { pose: LivePose; quality?: LiveShownQuality; updatedAt: string };
+  resting?: true;
   sentAt: number;
   pending?: () => void;
 }
@@ -91,7 +93,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
   };
 
   const tidy = (homeId: HomeId, home: HomeLive) => {
-    if (!home.leases.size && !home.viewers.size) homes.delete(homeId);
+    if (!home.leases.size && !home.viewers.size && !home.entities.size) homes.delete(homeId);
   };
 
   const tell = (home: HomeLive, message: LiveMessage) => {
@@ -112,22 +114,64 @@ export function liveFeed(clock: LiveClock = systemClock) {
     else entity.pending = clock.after(wait, () => send(home, entity));
   };
 
+  const forget = (home: HomeLive, entity: Entity, reason: 'removed' | 'expired' | 'replaced') => {
+    entity.pending?.();
+    delete entity.pending;
+    const shown = entity.shown !== undefined;
+    delete entity.shown;
+    delete entity.resting;
+    if (entity.leaseId === null) home.entities.delete(entity.entityId);
+    if (shown) tell(home, { type: 'gone', entityId: entity.entityId, reason });
+  };
+
+  const resting = (home: HomeLive) =>
+    [...home.entities.values()].filter((entity) => entity.resting);
+  const seenAt = (entity: Entity) => Date.parse(entity.shown?.updatedAt ?? '');
+
+  const rest = (home: HomeLive, entity: Entity) => {
+    if (!entity.shown || entity.resting) return;
+    entity.pending?.();
+    const { confidence } = entity.shown.quality ?? {};
+    const quality = {
+      state: 'last-known' as const,
+      ...(confidence !== undefined && { confidence }),
+    };
+    entity.shown = { ...entity.shown, quality };
+    entity.resting = true;
+    send(home, entity);
+    const kept = resting(home).sort((a, b) => seenAt(a) - seenAt(b));
+    for (const oldest of kept.slice(0, Math.max(0, kept.length - LIVE_LAST_KNOWN.perHome)))
+      forget(home, oldest, 'expired');
+  };
+
+  const replaced = (home: HomeLive, entity: Entity, { position }: LivePose) => {
+    let nearest: { entity: Entity; distance: number } | undefined;
+    for (const other of resting(home)) {
+      if (other === entity || !other.shown) continue;
+      const at = other.shown.pose.position;
+      const distance = Math.hypot(at.x - position.x, at.y - position.y, at.z - position.z);
+      const seconds = (clock.now() - seenAt(other)) / 1000;
+      const reach = LIVE_LAST_KNOWN.reachM + LIVE_LAST_KNOWN.reachMPerS * seconds;
+      if (distance <= reach && (!nearest || distance < nearest.distance))
+        nearest = { entity: other, distance };
+    }
+    if (nearest) forget(home, nearest.entity, 'replaced');
+  };
+
   const drop = (home: HomeLive, entityId: string, reason: 'removed' | 'expired') => {
     const entity = home.entities.get(entityId);
     if (!entity) return;
-    entity.pending?.();
-    home.entities.delete(entityId);
-    home.leases.get(entity.leaseId)?.entityIds.delete(entityId);
-    if (entity.shown) tell(home, { type: 'gone', entityId, reason });
+    if (entity.leaseId !== null) home.leases.get(entity.leaseId)?.entityIds.delete(entityId);
+    entity.leaseId = null;
+    if (entity.category === 'pet' && entity.shown) rest(home, entity);
+    else forget(home, entity, reason);
   };
 
   const conceal = (home: HomeLive, entityId: string) => {
     const entity = home.entities.get(entityId);
     if (!entity?.shown) return;
-    entity.pending?.();
-    delete entity.pending;
-    delete entity.shown;
-    tell(home, { type: 'gone', entityId, reason: 'removed' });
+    if (entity.category === 'pet') rest(home, entity);
+    else forget(home, entity, 'removed');
   };
 
   const release = (homeId: HomeId, home: HomeLive, lease: Lease, reason: 'removed' | 'expired') => {
@@ -212,6 +256,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
           sentAt: Number.NEGATIVE_INFINITY,
           ...(pose && { shown: { pose, ...(quality && { quality }), updatedAt } }),
         };
+        if (pose && category === 'pet') replaced(home, entity, pose);
         home.entities.set(entityId, entity);
         if (pose) shown.push(entity);
       }
@@ -248,6 +293,8 @@ export function liveFeed(clock: LiveClock = systemClock) {
       for (const { entityId, pose, quality } of input.poses) {
         const entity = home.entities.get(entityId);
         if (!entity) continue;
+        if (entity.category === 'pet' && !entity.shown) replaced(home, entity, pose);
+        delete entity.resting;
         entity.shown = { pose, ...(quality && { quality }), updatedAt };
         show(home, entity);
       }
@@ -264,6 +311,15 @@ export function liveFeed(clock: LiveClock = systemClock) {
         throw refused('forbidden', `Entity "${entityId}" is not this lease's`);
       drop(home, entityId, 'removed');
       if (!lease.entityIds.size) release(homeId, home, lease, 'removed');
+    },
+
+    forget(homeId: HomeId, entityId: string): boolean {
+      const home = homes.get(homeId);
+      const entity = home?.entities.get(entityId);
+      if (!home || !entity?.resting) return false;
+      forget(home, entity, 'removed');
+      tidy(homeId, home);
+      return true;
     },
 
     watch(homeId: HomeId, viewer: LiveViewer) {

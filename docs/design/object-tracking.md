@@ -189,7 +189,7 @@ runs unchanged in the replay.
 
 **States of a track:** `tentative` (seen in fewer than 3 detections: not published) → `visible` (when not
 detected for 0.7 s, the last position is held with the quality `limited`) → `lost` after 2.5 s without a
-detection (hidden on the feed) → closed after 10 minutes. The first build does not ask why a track is not
+detection (the phone hides it; the feed keeps a pet at its last known place, below) → closed after 10 minutes. The first build does not ask why a track is not
 detected: whether something nearer hides it or it left the picture, it is held and then lost the same way.
 
 ### 4. Persistent identity
@@ -221,8 +221,9 @@ Three different ids, kept apart:
 - **People get no identity.** A person is a track and a marker while seen, and nothing after. No vector of a
   person is computed. The phone's holder is already on the feed as their own entity (`android-tracking`) and is
   never detected: the camera does not see them.
-- **Across sessions** nothing persists but the enrolled cats' vectors and labels. An entity id never outlives its
-  lease, so a viewer cannot follow anyone from one day to the next.
+- **Across sessions** the phone keeps the enrolled cats' vectors and labels, and the feed keeps a pet's last known
+  place in the api's memory until a pet is seen again. A person's entity id never outlives its lease, so a viewer
+  cannot follow a person from one day to the next.
 
 ### 5. Static association
 
@@ -476,15 +477,15 @@ One registry in the page's memory, for the length of the Locate session. It is t
 
 Where things live and for how long:
 
-| What                                         | Where                                      | How long                                                  |
-| -------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
-| tracks, positions, states                    | the page's memory                          | the session; a lost track 10 minutes                      |
-| the latest pose of a shared entity           | the api's memory (the live feed, as today) | 5 s after the last write                                  |
-| an enrolled cat: label and up to 20 vectors  | the page's storage on the phone            | until the owner removes the cat                           |
-| observations of placements, and candidates   | the session's report, as Markdown          | until the owner discards it; nothing is stored by the api |
-| pictures, crops, masks                       | the page's memory                          | the frame they are used in                                |
-| a cat's crop sent for its mask and vector    | the model service's memory                 | the request; nothing is stored or logged                  |
-| anything about a person beyond the live pose | nowhere                                    | never                                                     |
+| What                                         | Where                                      | How long                                                                                            |
+| -------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| tracks, positions, states                    | the page's memory                          | the session; a lost track 10 minutes                                                                |
+| the latest pose of a shared entity           | the api's memory (the live feed, as today) | a person: 5 s after the last write; a pet: until it is seen again or forgotten, or the api restarts |
+| an enrolled cat: label and up to 20 vectors  | the page's storage on the phone            | until the owner removes the cat                                                                     |
+| observations of placements, and candidates   | the session's report, as Markdown          | until the owner discards it; nothing is stored by the api                                           |
+| pictures, crops, masks                       | the page's memory                          | the frame they are used in                                                                          |
+| a cat's crop sent for its mask and vector    | the model service's memory                 | the request; nothing is stored or logged                                                            |
+| anything about a person beyond the live pose | nowhere                                    | never                                                                                               |
 
 No table is added to the database. If the owner later wants a history ("where was the cat today"), that is a
 decision of its own, with its own retention; the registry's interface does not prevent it.
@@ -496,8 +497,9 @@ decision of its own, with its own retention; the registry's interface does not p
   second, for its mask and its appearance vector. The service stores and logs nothing of it. **No crop of a
   person is sent**, and the api refuses one it can recognise as such.
 - **What leaves the phone** is what the live feed takes today: an entity id, a category, a pose, a quality, and
-  only while **Share position** is on. A viewer cannot tell which cat a marker is, nor that two markers on two days
-  are the same animal.
+  only while **Share position** is on. A viewer cannot tell which cat a marker is. A pet's marker stays at its
+  last known place, with its age, until a pet is seen again (the owner's requirement of 2026-12-15); a person's
+  marker goes with its lease, as before.
 - **People:** detected only when the "people" category is on (it starts off, as for suggestions). No appearance
   vector, no identity, no record.
 - **Cats:** the enrolled cats are vectors, not pictures, on the phone only, and the phone does the matching. The
@@ -585,7 +587,7 @@ recording as lines. No tracking, nothing published.
 
 **Phase 1: the cat on the map** (pipeline B, first milestone). Position, tracker, registry and the publisher for
 several entities. A cat the phone sees appears as a `pet` marker in the viewer and on the minimap, moves with it,
-is hidden when lost and comes back under the same marker when seen again soon and near. No identity beyond the
+stays at its last known place with its age when lost, and moves on when seen again. No identity beyond the
 track. The replay prints the tracks of a recording. Built as [android.md](../android.md#objects-in-ar) describes;
 its targets are checked on the owner's clips.
 

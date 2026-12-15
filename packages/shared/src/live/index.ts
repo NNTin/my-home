@@ -24,6 +24,12 @@ export const LIVE_LIMITS = {
   entitiesPerHome: 32,
 } as const;
 
+export const LIVE_LAST_KNOWN = {
+  perHome: 8,
+  reachM: 1.5,
+  reachMPerS: 1.5,
+} as const;
+
 export const LIVE_LEASE_HEADER = 'x-live-lease';
 
 export const LiveCategory = z.enum(LIVE_CATEGORIES);
@@ -60,18 +66,23 @@ export const LivePose = z.strictObject({
 });
 export type LivePose = z.infer<typeof LivePose>;
 
-export const LiveQuality = z.strictObject({
-  state: z.enum(['tracking', 'limited']),
-  confidence: z.number().min(0).max(1).optional(),
-});
+const confidence = z.number().min(0).max(1).optional();
+
+export const LiveQuality = z.strictObject({ state: z.enum(['tracking', 'limited']), confidence });
 export type LiveQuality = z.infer<typeof LiveQuality>;
+
+export const LiveShownQuality = z.strictObject({
+  state: z.enum(['tracking', 'limited', 'last-known']),
+  confidence,
+});
+export type LiveShownQuality = z.infer<typeof LiveShownQuality>;
 
 export const LiveEntity = z.strictObject({
   entityId: LiveEntityId,
   category: LiveCategory,
   source: LiveSource,
   pose: LivePose,
-  quality: LiveQuality.optional(),
+  quality: LiveShownQuality.optional(),
   updatedAt: z.iso.datetime(),
 });
 export type LiveEntity = z.infer<typeof LiveEntity>;
@@ -85,7 +96,7 @@ export const LiveMessage = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('gone'),
     entityId: LiveEntityId,
-    reason: z.enum(['removed', 'expired']),
+    reason: z.enum(['removed', 'expired', 'replaced']),
   }),
 ]);
 export type LiveMessage = z.infer<typeof LiveMessage>;
@@ -154,6 +165,7 @@ export type LivePublished = z.infer<typeof LivePublished>;
 
 export const LiveLeaseParams = z.object({ id: HomeId, leaseId: LiveLeaseId });
 export const LiveEntityParams = LiveLeaseParams.extend({ entityId: LiveEntityId });
+export const LiveLastKnownParams = z.object({ id: HomeId, entityId: LiveEntityId });
 export const LiveLeaseHeaders = z.object({ [LIVE_LEASE_HEADER]: z.string().min(16).max(200) });
 
 export function liveFrame(message: LiveMessage): string {

@@ -275,23 +275,35 @@ describe('the live markers', () => {
     expect(levelShown('garden', view)).toBe(true);
   });
 
-  it('knows a tracked entity and a limited one by quality alone', () => {
-    expect(markerStyle(undefined)).toEqual({ tracked: false, limited: false });
+  it('knows a tracked entity, a limited one and a last known place by quality alone', () => {
+    expect(markerStyle(undefined)).toEqual({ tracked: false, limited: false, resting: false });
     expect(markerStyle({ state: 'tracking', confidence: 0.6 })).toEqual({
       tracked: true,
       limited: false,
+      resting: false,
     });
-    expect(markerStyle({ state: 'limited' })).toEqual({ tracked: true, limited: true });
-    expect(rosterText({ category: 'person', quality: undefined })).toBe('Someone is walking here');
-    expect(rosterText({ category: 'person', quality: { state: 'tracking' } })).toBe(
-      'Someone is here',
-    );
-    expect(rosterText({ category: 'person', quality: { state: 'limited' } })).toBe(
-      'Someone is here, position uncertain',
-    );
-    expect(rosterText({ category: 'robot', quality: { state: 'tracking' } })).toBe(
-      'Something is moving here',
-    );
+    expect(markerStyle({ state: 'limited' })).toEqual({
+      tracked: true,
+      limited: true,
+      resting: false,
+    });
+    expect(markerStyle({ state: 'last-known', confidence: 0.6 })).toEqual({
+      tracked: false,
+      limited: true,
+      resting: true,
+    });
+    const seen = '2026-12-09T10:00:00.000Z';
+    const now = Date.parse(seen) + 5 * 60_000;
+    const text = (
+      category: 'person' | 'robot' | 'pet',
+      quality?: { state: 'tracking' | 'limited' | 'last-known' },
+    ) => rosterText({ category, quality, updatedAt: seen }, now);
+    expect(text('person')).toBe('Someone is walking here');
+    expect(text('person', { state: 'tracking' })).toBe('Someone is here');
+    expect(text('person', { state: 'limited' })).toBe('Someone is here, position uncertain');
+    expect(text('robot', { state: 'tracking' })).toBe('Something is moving here');
+    expect(text('pet', { state: 'tracking' })).toBe('Something is moving here');
+    expect(text('pet', { state: 'last-known' })).toBe('Last seen here 5 min ago');
   });
 
   it('says in the list how well a tracked entity is known', () => {
@@ -306,6 +318,32 @@ describe('the live markers', () => {
     const items = screen.getAllByRole('listitem');
     expect(items.map((item) => item.dataset.quality)).toEqual(['', 'limited']);
     expect(items[1]).toHaveTextContent('Someone is here, position uncertain');
+  });
+
+  it('lists a pet at its last known place with its age, and marks it on the map with that age', () => {
+    const resting = {
+      ...entity('pet-00000001'),
+      category: 'pet' as const,
+      source: 'camera-track' as const,
+      quality: { state: 'last-known' as const },
+    };
+    applyLiveMessage({ type: 'snapshot', entities: [entity('walker-0001'), resting] });
+    render(<LiveRoster />);
+    const items = screen.getAllByRole('listitem');
+    expect(items.map((item) => item.dataset.quality)).toEqual(['', 'last-known']);
+    expect(items[1]?.textContent).toMatch(/^Last seen here \d+ (min|h|days?) ago$/);
+    const { container } = render(
+      <svg>
+        <MapLive levelId="ground" groundLevelId="ground" metre={0.05} />
+      </svg>,
+    );
+    const marks = [...container.querySelectorAll('.map-live')];
+    expect(marks.map((mark) => mark.querySelector('[data-age]')?.textContent ?? null)).toEqual([
+      null,
+      expect.stringMatching(/ ago$/),
+    ]);
+    expect(marks[1]?.getAttribute('opacity')).toBe('0.4');
+    expect(marks[1]?.querySelector('circle[fill="none"]')).toBeNull();
   });
 
   it('draws and lists nothing while nobody shares', async () => {
