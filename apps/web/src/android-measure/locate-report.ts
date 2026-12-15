@@ -92,6 +92,11 @@ export interface LocateResult {
     firstMs: number | null;
     evaluations: number;
     rooms: number;
+    views: number;
+    noDepth: number;
+    searches: number;
+    wide: number;
+    searchMs: Timing;
     shared?: { pose: number; hide: number; keepalive: number };
   };
   cube?: CubeReport | null;
@@ -161,6 +166,42 @@ function cubeLines(cube: CubeReport | null | undefined): string[] {
   ];
 }
 
+type Walking = NonNullable<LocateResult['walking']>;
+
+function fixLines({ fix }: LocateResult): string[] {
+  return [
+    `- first fix: ${fix.share === null ? 'none' : `after ${num(fix.ms, 'ms', 0)}, attempt ${fix.attempts}`}; ${fix.points} wall points; matching ${share(fix.share)}, margin to the next pose ${share(fix.margin)}; moved the start by ${num(fix.moveCm, 'cm')} and ${num(fix.turnDeg, '°')}`,
+    ...(fix.positionArea ? [`- position near ${fix.positionArea}, heading uncertain`] : []),
+    ...attemptLines(fix.tries),
+  ];
+}
+
+function walkingLines(walking: Walking): string[] {
+  const first =
+    walking.firstMs === null ? 'none' : `after ${(walking.firstMs / 1000).toFixed(1)} s`;
+  return [
+    `- walking localization: ${walking.status} at the end; first checked position ${first}; ${walking.rooms} rooms`,
+    `- what it used: ${walking.views} depth views, ARCore gave no depth ${walking.noDepth} times; ${walking.searches} searches, ${walking.wide} of them over the whole level, ${walking.evaluations} gave a pose; search time ${timing(walking.searchMs, 'ms', 0)}`,
+    ...sharedLines(walking.shared),
+  ];
+}
+
+function checkLines({ checks }: LocateResult): string[] {
+  const rejected = Object.entries(checks.rejected)
+    .map(([reason, count]) => `${reason} ${count}`)
+    .join(', ');
+  return [
+    `- checks: ${checks.count}, accepted ${checks.accepted}${rejected ? `, rejected: ${rejected}` : ''}; correction ${timing(checks.correctionCm, 'cm')}, ${timing(checks.correctionDeg, '°', 2)}; matching ${timing(checks.sharePct, '%', 0)}; check time ${timing(checks.ms, 'ms', 0)}`,
+  ];
+}
+
+function tapLine({ taps, walking }: LocateResult): string {
+  const [first, now] = walking
+    ? ['at the first checked position', 'at the current position']
+    : ['after the first fix', 'with the checks'];
+  return `- "I am here": ${taps.count} taps, ${taps.matched} within 1 m of a known point; error from the start ${timing(taps.priorCm, 'cm')}, ${first} ${timing(taps.fixCm, 'cm')}, ${now} ${timing(taps.currentCm, 'cm')}`;
+}
+
 function sessionLines(result: LocateOutcome, index: number): string[] {
   const head = `#### Locate session ${index + 1}`;
   if ('failed' in result) return [head, '', `- failed before AR: ${result.failed}`];
@@ -171,28 +212,16 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
       '- AR with CPU-optimised depth is not available here',
       `- error: ${result.error ?? 'none'}`,
     ];
-  const { fix, checks, taps } = result;
-  const rejected = Object.entries(checks.rejected)
-    .map(([reason, count]) => `${reason} ${count}`)
-    .join(', ');
   return [
     head,
     '',
     `- requested: ${result.requested.join(', ')}; granted: ${result.granted.join(', ') || 'none reported'}; channel: ${result.channel}`,
     `- ARCore depth (asked: ${result.depth.asked}): ${result.depth.type ?? 'type not reported'}, ${result.depth.usage ?? 'none'}, ${result.depth.format ?? '?'}; pause and resume: ${result.depth.pauseResume ? 'yes' : 'no'}; plane detection: ${result.planeDetection ? 'granted' : 'not granted'}`,
     `- start from walk mode: ${result.start.inside ? 'inside, on a level' : 'outside'}, ${Math.round(result.start.ageS / 60)} min old; map: ${result.map.segments} surfaces, ${result.map.scored} of them scored (1 m or longer), ${result.map.known} known points, built in ${num(result.map.buildMs, 'ms')}`,
-    `- first fix: ${fix.share === null ? 'none' : `after ${num(fix.ms, 'ms', 0)}, attempt ${fix.attempts}`}; ${fix.points} wall points; matching ${share(fix.share)}, margin to the next pose ${share(fix.margin)}; moved the start by ${num(fix.moveCm, 'cm')} and ${num(fix.turnDeg, '°')}`,
-    ...(fix.positionArea ? [`- position near ${fix.positionArea}, heading uncertain`] : []),
-    ...attemptLines(fix.tries),
-    ...(result.walking
-      ? [
-          `- walking localization: ${result.walking.status}, first position ${num(result.walking.firstMs, 'ms', 0)}, ${result.walking.evaluations} evaluations, ${result.walking.rooms} rooms`,
-          ...sharedLines(result.walking.shared),
-        ]
-      : []),
+    ...(result.walking ? walkingLines(result.walking) : fixLines(result)),
     ...cubeLines(result.cube),
-    `- checks: ${checks.count}, accepted ${checks.accepted}${rejected ? `, rejected: ${rejected}` : ''}; correction ${timing(checks.correctionCm, 'cm')}, ${timing(checks.correctionDeg, '°', 2)}; matching ${timing(checks.sharePct, '%', 0)}; check time ${timing(checks.ms, 'ms', 0)}`,
-    `- "I am here": ${taps.count} taps, ${taps.matched} within 1 m of a known point; error from the start ${timing(taps.priorCm, 'cm')}, after the first fix ${timing(taps.fixCm, 'cm')}, with the checks ${timing(taps.currentCm, 'cm')}`,
+    ...(result.walking ? [] : checkLines(result)),
+    tapLine(result),
     `- walked ${result.walkedM.toFixed(1)} m through ${result.areas} rooms or areas; tracking resets: ${result.resets} (${result.resetsWithTransform} with a transform, applied)`,
     `- AR frames: ${result.frames}, frame ${timing(result.frame, 'ms')}; ${result.seconds.toFixed(0)} s, ended by: ${result.endedBy}; error: ${result.error ?? 'none'}`,
     ...(result.recording

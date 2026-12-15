@@ -1,5 +1,6 @@
 import type { ParamValues } from '@my-home/shared';
 import { fetchHome, openingOverridesApi, placementsApi } from '../../api';
+import { timing } from '../hands/stats';
 import type { LocateResult } from '../locate-report';
 import type { PlanTransform } from './frame';
 import type { LocateMap } from './map';
@@ -62,8 +63,14 @@ export function startTrajectory(
     firstMs: null,
     evaluations: 0,
     rooms: 0,
+    views: 0,
+    noDepth: 0,
+    searches: 0,
+    wide: 0,
+    searchMs: timing([]),
     shared,
   };
+  const searchTimes: number[] = [];
   result.walking = report;
   const rooms = new Set<string>();
   const evidence = new PassCollector(new Date().toISOString());
@@ -118,6 +125,10 @@ export function startTrajectory(
         if (worker !== search) return;
         const decision = tracker.complete(work, data.fits, performance.now());
         if (decision.best) report.evaluations++;
+        report.searches++;
+        if (work.input.global) report.wide++;
+        searchTimes.push(data.computeMs);
+        report.searchMs = timing(searchTimes);
         score = decision.best?.score ?? score;
         busy = false;
         diagnostics?.search(from, data.computeMs, work.input, decision);
@@ -182,13 +193,19 @@ export function startTrajectory(
     if (!wanted && !recordDue && !gathering) return;
     const missing = (reason: string) => recorder?.line({ kind: 'depth-missing', reason });
     const info = depthOf(frame, view, recordDue ? missing : undefined);
-    if (!info) return;
+    if (!info) {
+      if (wanted) report.noDepth++;
+      return;
+    }
     const floor = tracker.floor ?? floorY;
     const observation = wanted
       ? observeDepth(pose, depthSampler(info), view.projectionMatrix, view.transform.matrix, floor)
       : null;
     if (observation || recordDue) record(info);
-    if (observation) tracker.observe(observation);
+    if (observation) {
+      tracker.observe(observation);
+      report.views++;
+    }
     if (gathering) gather(info, view, pose, floor);
   }
 

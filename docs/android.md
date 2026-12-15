@@ -608,11 +608,18 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   there (a reload, or the browser stopping the page) reports that session as one that did not
   end, with the depth it asked for.
 - **The report** keeps every session of the page, also across a reload of the page, not only the
-  last one: per session the capabilities, the map's size, the first fix (time, how far it moved the
-  start) and **every attempt** (wall points, matching share, margin, how far its best pose would
-  move the start, time, outcome), the checks (accepted, rejected with their reasons, correction,
-  matching share, time), the taps' errors, the distance walked and the rooms or areas visited,
-  resets and frame times. It holds no position, image or point.
+  last one: per session the capabilities, the map's size, how the position was found, the taps'
+  errors, the distance walked and the rooms or areas visited, resets and frame times. It holds no
+  position, image or point. How the position was found depends on the path the session took:
+  - **a walking session** (the start in a modelled room): the state at the end, the time to the
+    first checked position and the rooms, and what the walking localization used: the depth views
+    it took, how often ARCore gave no depth when one was wanted, its searches (how many over the
+    whole level, how many gave a pose) and their time. The first fix and the checks do not run in
+    such a session and are not listed;
+  - **a session on the older first fix:** the first fix (time, how far it moved the start) and
+    **every attempt** (wall points, matching share, margin, how far its best pose would move the
+    start, time, outcome), and the checks (accepted, rejected with their reasons, correction,
+    matching share, time).
 
 ### Recording a session and replaying it
 
