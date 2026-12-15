@@ -4,7 +4,10 @@ export interface Found {
   name: string;
   score: number;
   box: Box;
+  cut?: true;
 }
+
+export type View = 'middle' | 'whole';
 
 export interface Pixels {
   width: number;
@@ -22,6 +25,7 @@ export interface PlacedAt {
 export interface ObjectsLine {
   kind: 'objects';
   ageMs: number;
+  view?: View;
   found: (Found & { at?: PlacedAt })[];
 }
 
@@ -32,7 +36,7 @@ export type ToWorker =
 export type FromWorker =
   | { type: 'loaded'; ms: number }
   | { type: 'unavailable'; error: string }
-  | { type: 'detected'; id: number; ms: number; found: Found[] }
+  | { type: 'detected'; id: number; ms: number; view: View; found: Found[] }
   | { type: 'failed'; id: number; error: string };
 
 export const message = (error: unknown): string =>
