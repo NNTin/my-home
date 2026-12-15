@@ -102,6 +102,7 @@ export function startSharing(
     busy = true;
     onState('starting');
     const reading = readingOf(read());
+    const asked = now();
     const made = await attempt(() =>
       api.lease(homeId, { entities: [{ category: 'person', source, ...reading }] }),
     );
@@ -119,7 +120,7 @@ export function startSharing(
     seq = 0;
     sent = reading ? { reading, visible: true } : NOTHING_SENT;
     fresh = !reading;
-    sentAt = now();
+    sentAt = asked;
     for (const entityId of lease.entityIds) liveFeed.markOwn(entityId);
     if (reading) onWrite?.('pose');
     onState('sharing');
@@ -128,6 +129,7 @@ export function startSharing(
   const write = async (held: LiveLease & HeldLease) => {
     if (now() - sentAt >= held.expiryMs) {
       lease = undefined;
+      void attempt(() => api.release(homeId, held));
       return void take();
     }
     const [entityId = ''] = held.entityIds;
@@ -135,6 +137,7 @@ export function startSharing(
     const next = nextWrite(entityId, sent, readingOf(read()), since, held.keepaliveMs);
     if (!next) return;
     busy = true;
+    const asked = now();
     const result = await attempt(() => api.publish(homeId, held, { seq: ++seq, ...next.body }));
     busy = false;
     if (scope.ended) return;
@@ -143,7 +146,7 @@ export function startSharing(
       return void take();
     }
     if (!result.failure) {
-      sentAt = now();
+      sentAt = asked;
       fresh = false;
       sent = next.sent;
       onWrite?.(next.kind);
