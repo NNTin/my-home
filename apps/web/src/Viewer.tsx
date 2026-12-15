@@ -413,9 +413,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         return spot
           ? [
               {
-                id: request.id,
+                ...request,
                 position: [spot.x, spot.y, spot.z],
-                yaw: request.yaw,
                 active: request.id === photoFocus.requestId,
               },
             ]

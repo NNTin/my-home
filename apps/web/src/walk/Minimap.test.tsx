@@ -92,7 +92,8 @@ describe('Minimap', () => {
   it('shows the request targets of this level, the chosen one marked, and photos on request', () => {
     setup({
       requests: [
-        { id: 'r-here', x: 3, z: -2, levelId: 'souterrain', active: true },
+        { id: 'r-here', x: 3, z: -2, yaw: Math.PI / 2, levelId: 'souterrain', active: true },
+        { id: 'r-blind', x: 1, z: 1, levelId: 'souterrain' },
         { id: 'r-up', x: 3, z: -2, levelId: 'ground-floor' },
       ],
       photos: [{ id: 'p-1', x: 2, z: 2, yaw: 0, levelId: 'souterrain' }],
@@ -100,8 +101,11 @@ describe('Minimap', () => {
     expect(svg().querySelector('.map-request')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Tap to enlarge/ }));
     const requests = [...svg().querySelectorAll('.map-request')];
-    expect(requests.map((r) => r.getAttribute('data-request'))).toEqual(['r-here']);
+    expect(requests.map((r) => r.getAttribute('data-request'))).toEqual(['r-here', 'r-blind']);
     expect(requests[0]).toHaveClass('active');
+    expect(requests[0]?.getAttribute('transform')).toContain('translate(3.00 -2.00) rotate(-90.0)');
+    expect(requests.map((r) => r.querySelectorAll('rect, circle').length)).toEqual([2, 2]);
+    expect(requests.map((r) => r.querySelectorAll('.map-request-view').length)).toEqual([1, 0]);
     expect(svg().querySelector('.map-photo')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Photos on the map' }));
     expect(svg().querySelector('[data-photo="p-1"]')).not.toBeNull();

@@ -23,6 +23,10 @@ message, a client what it reads.
   feet of a person, the centre of a vacuum or a cat on the ground ([home-model.md](home-model.md#conventions)).
   `yaw` in radians, zero facing `-z`, and `levelId` (an id of the home model) are optional: a cat track may have
   neither.
+- **Device** (optional, in the pose): `device` `{ height, pitch, roll }` for a source that knows how a device
+  is held. `height` is metres above `position.y` (0 to 3), `pitch` radians up from level (±π/2) and `roll`
+  radians about the viewing direction (±π); the heading stays the pose's `yaw`. All three or none. A walk pose
+  has none, and a viewer draws a pose without it as before.
 - **Quality** (optional, for physical sources): `{ state: 'tracking' | 'limited', confidence?: 0..1 }`. A walk
   pose has none.
 
@@ -132,8 +136,11 @@ same publisher as Walk's (`live-feed/publish.ts`); only the function that reads 
   knows it, and a `quality`: `tracking` while the position is depth-checked and steady, `limited` otherwise,
   with the matcher's score of the last search as `confidence` (0 to 1, in steps of 0.05).
 - **When:** only after a depth-checked position. The position from the walk-mode start alone is never sent.
-- **How often:** a new pose when the holder moved 3 cm or turned 2°, at most 10 a second; a keepalive once a
-  second otherwise.
+- **The phone:** the pose's `device`, read from the same camera view as the position (`deviceOf`): the phone's
+  height above the located floor in centimetres, its pitch and its roll in milliradians. Pitch and roll are
+  taken against gravity, so they do not depend on the alignment with the plan.
+- **How often:** a new pose when the holder moved 3 cm or turned 2°, or the phone rose 3 cm or tilted 2°, at
+  most 10 a second; a keepalive once a second otherwise.
 - **Loss:** when Locate has no position, the last pose stays for up to 2 s as `limited`; then the entity is
   hidden. A position that stays `limited` for 10 s is hidden too. It returns under the same `entityId` with the
   next depth-checked position.
@@ -147,7 +154,7 @@ localization service would later change where the pose comes from, not the feed 
 
 ## What a viewer sees
 
-The viewer shows the live layer, `live/live-layer.tsx`, a lazy chunk of about 3 kB loaded after the home, which
+The viewer shows the live layer, `live/live-layer.tsx`, a lazy chunk of a few kB loaded after the home, which
 keeps the main chunk free of all of it. It follows the stream of the home (`live/follow.ts`; `EventSource`
 reconnects by itself) into the store `live-feed/feed.ts`. On a lost stream it clears every marker and builds them again from the next snapshot; a stream the
 browser gave up on is opened again after 5 s, then 10, up to a minute. The entities a page publishes itself are
@@ -155,18 +162,28 @@ never drawn on that page.
 
 The layer draws one marker per remote entity in the 3D scene, the same in Orbit and Walk:
 
-- a body per category (`person`: a capsule like the walk figure; any other category: a short cylinder, the
-  fallback), a ring on the floor and, only when the pose has a `yaw`, a cone that shows the heading;
+- a figure per kind (`figureKind` of `live-feed/figures.ts`, from the category and the source), each on a ring
+  on the floor:
+  - **the phone holder** (a `person` from `android-tracking`): a capsule an arm's length behind a phone. The
+    phone hangs at the published `device` height and is turned by its pitch and roll
+    (`phoneTransforms`, unit-tested); a translucent view beam leaves it when the pose has a `yaw`. Without a
+    `device` the phone is level at 1.35 m. A low phone makes the holder shorter, down to 0.9 m;
+  - **the walker** (a `person` from `walk`): the capsule of the walk figure with a heading cone and two
+    footprints ahead of it, and no phone. The page's own walk figure carries the same footprints;
+  - **another person:** the capsule and the cone alone; **anything else:** a short cylinder, the fallback;
 - a second, wider ring when the entity carries a `quality` (a physical source), and the whole marker pale
-  while that quality is `limited`. Category and quality decide the drawing; no source has code of its own;
+  while that quality is `limited`;
 - a colour from the entity id, never from an account, carried by the marker's geometry: every marker shares the
-  layer's three materials, so a marker that comes or goes, or turns pale, never compiles or releases a shader
-  program;
+  layer's four materials (ring, body, solid, beam), so a marker that comes or goes, turns pale or changes its
+  kind never compiles or releases a shader program;
 - hidden on a level the observer cut away or hid; walls hide it like everything else;
-- between two poses it glides for 150 ms, the heading the short way round; a jump of more than 1.5 m (a Move on
+- between two poses it glides for 150 ms, the heading and the phone's roll the short way round; a jump of more than 1.5 m (a Move on
   the map) snaps instead. The demand-rendered scene draws while a marker glides and says so to the frame governor.
 
-The walk map shows each remote entity on its level as a dot in its colour, with its heading when it has one.
+The walk map shows each remote entity on its level in its colour, with its heading when it has one and an
+icon per kind: a phone for the phone holder, two footprints for the walker, a dot for the rest; a tracked one is
+ringed and a `limited` one pale. A photo request is no live entity: it stands as a camera on a tripod
+([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
 "Someone is here" for a tracked person and "Someone is here, position uncertain" while its quality is `limited`.
 

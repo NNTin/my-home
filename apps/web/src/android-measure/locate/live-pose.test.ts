@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { Euler, Matrix4 } from 'three';
 import {
+  deviceOf,
   LIMITED_AFTER_MS,
   LivePoseSource,
   LOST_AFTER_MS,
@@ -31,6 +33,57 @@ describe('the Android tracking as a live pose', () => {
       quality: { state: 'tracking' },
     });
     expect(readingOfTracked(tracked(at(1), { score: 1.3 }), floor)?.quality.confidence).toBe(1);
+  });
+
+  it('reads the phone’s height above the floor, its pitch and its roll from the view, whatever its heading', () => {
+    const view = (pitch: number, yaw: number, roll: number, y: number) =>
+      new Matrix4().makeRotationFromEuler(new Euler(pitch, yaw, roll, 'YXZ')).setPosition(3, y, -2)
+        .elements;
+    expect(deviceOf(view(0.4, 0, -0.25, 1.32), 0)).toEqual({
+      height: 1.32,
+      pitch: 0.4,
+      roll: -0.25,
+    });
+    expect(deviceOf(view(0.4, 2.1, -0.25, -1.28), -2.6)).toEqual({
+      height: 1.32,
+      pitch: 0.4,
+      roll: -0.25,
+    });
+    expect(deviceOf(view(-1.2, -3, 3, 1), 0)).toEqual({ height: 1, pitch: -1.2, roll: 3 });
+  });
+
+  it('keeps the height within the contract and refuses a view it cannot read', () => {
+    const level = new Matrix4().elements;
+    expect(deviceOf(level, 0)).toEqual({ height: 0, pitch: 0, roll: 0 });
+    expect(deviceOf(new Matrix4().setPosition(0, -1, 0).elements, 0)?.height).toBe(0);
+    expect(deviceOf(new Matrix4().setPosition(0, 9, 0).elements, 0)?.height).toBe(3);
+    expect(deviceOf(level.slice(0, 12), 0)).toBeNull();
+    expect(deviceOf(level, Number.NaN)).toBeNull();
+  });
+
+  it('publishes the device pose with the position, and leaves it out when there is none', () => {
+    const device = { height: 1.3, pitch: -0.2, roll: 0.05 };
+    expect(readingOfTracked(tracked(at(4.2), { device }), floor)?.pose).toEqual({
+      position: { x: 4.2, y: -2.6, z: -3 },
+      yaw: 0.5,
+      levelId: 'souterrain',
+      device,
+    });
+    expect(readingOfTracked(tracked(at(4.2), { device: null }), floor)?.pose).not.toHaveProperty(
+      'device',
+    );
+  });
+
+  it('sends a new pose when the phone is raised 3 cm or tilted 2°, not for less', () => {
+    const source = new LivePoseSource(floor);
+    const device = { height: 1.3, pitch: 0, roll: 0 };
+    const held = (changed: Partial<typeof device>) =>
+      source.read(0, tracked(at(1), { device: { ...device, ...changed } }));
+    const first = held({});
+    expect(held({ height: 1.32, pitch: 0.02, roll: -0.02 })).toBe(first);
+    expect(held({ height: 1.34 })?.pose.device?.height).toBe(1.34);
+    expect(held({ height: 1.34, pitch: 0.05 })?.pose.device?.pitch).toBe(0.05);
+    expect(held({ height: 1.34, pitch: 0.05, roll: 0.05 })?.pose.device?.roll).toBe(0.05);
   });
 
   it('calls a position limited when it is unchecked, unsteady or without a heading', () => {

@@ -35,7 +35,10 @@ const samePose = (a: LivePose, b: LivePose) =>
   a.position.y === b.position.y &&
   a.position.z === b.position.z &&
   a.yaw === b.yaw &&
-  a.levelId === b.levelId;
+  a.levelId === b.levelId &&
+  a.device?.height === b.device?.height &&
+  a.device?.pitch === b.device?.pitch &&
+  a.device?.roll === b.device?.roll;
 
 const same = (a: LiveReading | undefined, b: LiveReading) =>
   a !== undefined &&

@@ -166,8 +166,8 @@ the 3D view is built from), so it costs no second 3D render and draws nothing wh
 
 - **What it shows:** the room outlines with their names, the room the figure is in highlighted, walls, doors
   (brown), windows (blue), the stairs that start or end on this level, fences and gates on the ground level,
-  the figure as a dot with a cone for where it looks, and the open photo requests as dashed yellow targets (the
-  one being answered filled).
+  the figure as a dot with a cone for where it looks, and the open photo requests as camera icons turned the way the
+  photo should look (the one being answered filled).
 - **Which level:** the figure's level; it changes half-way up the stair, together with the cutaway. Outdoors it
   shows the level nearest to the ground.
 - **Tap it** to enlarge it to the whole level. There: **⬆ Heading** (the map turns so the figure always looks
@@ -235,8 +235,8 @@ is gone, and so was the walk (seen with Samsung Internet on a Galaxy S23). So:
 If an upload fails, the sheet keeps the photo, says why (no connection or an expired sign-in included) and
 offers **Save a copy on the phone** before trying again.
 
-When an agent or the owner has [asked for a photo](photos.md#photo-requests), the spot shows as a translucent
-ghost figure and the request's question appears when the figure reaches it. The sheet then offers "Answers the
+When an agent or the owner has [asked for a photo](photos.md#photo-requests), the spot shows as a camera on a
+tripod with its view frustum and the request's question appears when the figure reaches it. The sheet then offers "Answers the
 request"; saving with it ticked fulfils the request. See [Browsing photos](photos.md#browsing-photos).
 
 Before the upload the browser scales the photo to at most 2560 px and re-encodes it, which keeps uploads around

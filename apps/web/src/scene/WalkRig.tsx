@@ -3,6 +3,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { inScope } from '../scope/scope';
 import type { Group, PerspectiveCamera, Vector3 } from 'three';
 import { turnRose, type RoseTarget } from '../compass/Compass';
+import { FOOTPRINT, footprints } from '../live-feed/figures';
 import type { Figure } from '../walk/figure';
 import { EYE_HEIGHT, FIGURE_HEIGHT, FIGURE_RADIUS } from '../walk/world';
 import { useFrameControl } from './Frame';
@@ -120,6 +121,17 @@ export function WalkRig({ figure, view, rose }: Props) {
           <ringGeometry args={[FIGURE_RADIUS + 0.05, FIGURE_RADIUS + 0.12, 24]} />
           <meshBasicMaterial color="#e4572e" />
         </mesh>
+        {footprints().map(({ x, z }) => (
+          <mesh
+            key={x}
+            position={[x, 0.035, z - FIGURE_RADIUS - 0.25]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            scale={[FOOTPRINT.width, FOOTPRINT.length, 1]}
+          >
+            <circleGeometry args={[0.5, 16]} />
+            <meshBasicMaterial color="#e4572e" />
+          </mesh>
+        ))}
       </group>
     </group>
   );

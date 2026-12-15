@@ -521,9 +521,9 @@ export function WalkHud({
               r.position
                 ? [
                     {
+                      ...r.position,
                       id: r.id,
-                      x: r.position.x,
-                      z: r.position.z,
+                      ...(r.yaw !== null && { yaw: r.yaw }),
                       levelId: r.levelId ?? undefined,
                       active: r.id === request?.id,
                     },

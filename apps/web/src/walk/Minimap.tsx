@@ -3,7 +3,7 @@ import { mapPlaced, SkMap } from '../hud/SkMap';
 import { useHost } from '../hud/useElement';
 import type { Vec2 } from '../geom/types';
 import type { Figure } from './figure';
-import { MapMoving, MapPhotos } from './MapMarks';
+import { MapMoving, MapPhotos, MapRequests } from './MapMarks';
 import {
   fromMap,
   MAP_SIZE,
@@ -189,16 +189,7 @@ export function Minimap({
             </text>
           ))}
         <MapPhotos photos={shownPhotos} />
-        {shownRequests.map((r) => (
-          <circle
-            key={r.id}
-            className={r.active ? 'map-request active' : 'map-request'}
-            data-request={r.id}
-            cx={r.x}
-            cy={r.z}
-            r={(large ? 1.6 : 3) * metre}
-          />
-        ))}
+        <MapRequests requests={shownRequests} metre={0.55 * metre} />
         <MapMoving level={level.levelId} ground={groundLevelId} metre={metre} turn={rotation} />
         {figure && (
           <g className="map-figure" data-x={figure.x.toFixed(2)} data-z={figure.z.toFixed(2)}>

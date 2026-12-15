@@ -468,10 +468,10 @@
       "count": 197
     },
     "size/max-component-lines": {
-      "count": 1211
+      "count": 1210
     },
     "size/max-lines": {
-      "count": 1147
+      "count": 1146
     },
     "size/max-state": {
       "count": 16
@@ -1684,7 +1684,7 @@
       "count": 11
     },
     "size/max-component-lines": {
-      "count": 124
+      "count": 115
     }
   },
   "apps/web/src/walk/WalkHud.test.tsx": {

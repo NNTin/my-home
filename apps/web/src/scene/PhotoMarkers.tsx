@@ -7,7 +7,8 @@ import type { Vec3 } from '../geom/types';
 import { turnRose, type RoseTarget } from '../compass/Compass';
 import { onCanvas } from './canvasEvent';
 import { matchingVerticalFov } from '../photos/frustum';
-import { EYE_HEIGHT, FIGURE_HEIGHT, FIGURE_RADIUS } from '../walk/world';
+import { CAMERA, TRIPOD, VIEW_HALF_ANGLE, VIEW_LENGTH } from '../live-feed/figures';
+import { EYE_HEIGHT } from '../walk/world';
 
 export interface PhotoMarkerView {
   id: string;
@@ -120,32 +121,50 @@ export interface RequestGhostView {
   id: string;
   position: Vec3;
   yaw: number | null;
+  pitch: number | null;
   active: boolean;
 }
 
-export function RequestGhosts({ ghosts }: { ghosts: RequestGhostView[] }) {
-  const body = FIGURE_HEIGHT - 2 * FIGURE_RADIUS;
-  return ghosts.map((ghost) => {
-    const color = ghost.active ? '#ffd23f' : '#7ee0ff';
-    return (
-      <group key={ghost.id} position={ghost.position} rotation={[0, ghost.yaw ?? 0, 0]}>
-        <mesh position={[0, FIGURE_RADIUS + body / 2, 0]}>
-          <capsuleGeometry args={[FIGURE_RADIUS, body, 6, 16]} />
-          <meshStandardMaterial color={color} transparent opacity={0.35} depthWrite={false} />
+const LEGS = [0, 1, 2].map((leg) => (leg * 2 * Math.PI) / 3 + Math.PI / 6);
+const HEAD_AT = EYE_HEIGHT - CAMERA.height / 2;
+const LEG_LENGTH = Math.hypot(HEAD_AT, TRIPOD.spread);
+const LEG_LEAN = Math.atan2(TRIPOD.spread, HEAD_AT);
+const FRUSTUM_RADIUS = VIEW_LENGTH * Math.tan(VIEW_HALF_ANGLE);
+
+function RequestCamera({ ghost }: { ghost: RequestGhostView }) {
+  const color = ghost.active ? '#ffd23f' : '#7ee0ff';
+  return (
+    <group position={ghost.position} rotation={[0, ghost.yaw ?? 0, 0]}>
+      {LEGS.map((turn) => (
+        <group key={turn} rotation={[0, turn, 0]}>
+          <mesh position={[TRIPOD.spread / 2, HEAD_AT / 2, 0]} rotation={[0, 0, LEG_LEAN]}>
+            <cylinderGeometry args={[TRIPOD.leg, TRIPOD.leg, LEG_LENGTH, 6]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+        </group>
+      ))}
+      <group position={[0, EYE_HEIGHT, 0]} rotation={[ghost.pitch ?? 0, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[CAMERA.width, CAMERA.height, CAMERA.depth]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+        <mesh position={[0, 0, -CAMERA.depth / 2 - 0.03]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[CAMERA.lens, CAMERA.lens, 0.06, 12]} />
+          <meshStandardMaterial color={color} />
         </mesh>
         {ghost.yaw !== null && (
-          <mesh position={[0, EYE_HEIGHT, -FIGURE_RADIUS - 0.25]} rotation={[-Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.12, 0.5, 12]} />
-            <meshStandardMaterial color={color} transparent opacity={0.7} />
+          <mesh position={[0, 0, -VIEW_LENGTH / 2]} rotation={[Math.PI / 2, 0, 0]}>
+            <coneGeometry args={[FRUSTUM_RADIUS, VIEW_LENGTH, 4, 1, true, Math.PI / 4]} />
+            <meshBasicMaterial color={color} transparent opacity={0.25} depthWrite={false} />
           </mesh>
         )}
-        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[FIGURE_RADIUS + 0.1, FIGURE_RADIUS + 0.22, 24]} />
-          <meshBasicMaterial color={color} />
-        </mesh>
       </group>
-    );
-  });
+    </group>
+  );
+}
+
+export function RequestGhosts({ ghosts }: { ghosts: RequestGhostView[] }) {
+  return ghosts.map((ghost) => <RequestCamera key={ghost.id} ghost={ghost} />);
 }
 
 export interface Viewpoint {

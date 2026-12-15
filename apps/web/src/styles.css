@@ -1143,14 +1143,19 @@ body {
 .map-request {
   fill: color-mix(in srgb, var(--sk-acc) 15%, transparent);
   stroke: var(--sk-acc);
-  stroke-dasharray: 2 2;
   stroke-width: 1.5px;
+}
+
+.map-request > * {
   vector-effect: non-scaling-stroke;
+}
+
+.map-request-view {
+  stroke: none;
 }
 
 .map-request.active {
   fill: color-mix(in srgb, var(--sk-acc) 40%, transparent);
-  stroke-dasharray: none;
 }
 
 .map-photo path {

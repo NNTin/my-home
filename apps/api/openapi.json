@@ -31648,6 +31648,28 @@
                               },
                               "levelId": {
                                 "$ref": "#/components/schemas/Id"
+                              },
+                              "device": {
+                                "type": "object",
+                                "properties": {
+                                  "height": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 3
+                                  },
+                                  "pitch": {
+                                    "type": "number",
+                                    "minimum": -1.5707963267948966,
+                                    "maximum": 1.5707963267948966
+                                  },
+                                  "roll": {
+                                    "type": "number",
+                                    "minimum": -3.141592653589793,
+                                    "maximum": 3.141592653589793
+                                  }
+                                },
+                                "required": ["height", "pitch", "roll"],
+                                "additionalProperties": false
                               }
                             },
                             "required": ["position"],
@@ -31967,6 +31989,28 @@
                             },
                             "levelId": {
                               "$ref": "#/components/schemas/IdInput"
+                            },
+                            "device": {
+                              "type": "object",
+                              "properties": {
+                                "height": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 3
+                                },
+                                "pitch": {
+                                  "type": "number",
+                                  "minimum": -1.5707963267948966,
+                                  "maximum": 1.5707963267948966
+                                },
+                                "roll": {
+                                  "type": "number",
+                                  "minimum": -3.141592653589793,
+                                  "maximum": 3.141592653589793
+                                }
+                              },
+                              "required": ["height", "pitch", "roll"],
+                              "additionalProperties": false
                             }
                           },
                           "required": ["position"],
@@ -32333,6 +32377,28 @@
                             },
                             "levelId": {
                               "$ref": "#/components/schemas/IdInput"
+                            },
+                            "device": {
+                              "type": "object",
+                              "properties": {
+                                "height": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 3
+                                },
+                                "pitch": {
+                                  "type": "number",
+                                  "minimum": -1.5707963267948966,
+                                  "maximum": 1.5707963267948966
+                                },
+                                "roll": {
+                                  "type": "number",
+                                  "minimum": -3.141592653589793,
+                                  "maximum": 3.141592653589793
+                                }
+                              },
+                              "required": ["height", "pitch", "roll"],
+                              "additionalProperties": false
                             }
                           },
                           "required": ["position"],
