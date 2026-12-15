@@ -1,4 +1,4 @@
-import { defineType, type Allowance, type CatalogType } from '@my-home/shared';
+import { brandTypeId, defineType, type Allowance, type CatalogType } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import {
   box,
@@ -10,7 +10,9 @@ import {
   roundedBox,
   tilted,
 } from '../../catalog/parts';
-import { definePiece, type PieceContext, type PieceModule } from '../../catalog/types';
+import type { PieceContext, PieceModule } from '../../catalog/types';
+
+const testPiece = (module: PieceModule): PieceModule => module;
 import type { PieceCase } from './cases';
 import { boundsOf } from './extent';
 import { shrinkingOf } from './monotone';
@@ -141,13 +143,12 @@ const sized = [
   dimension([0.5, 0, 0.5], [0.5, 1, 0.5], 1, 'Height'),
 ];
 
-const piece = (overrides: Partial<PieceModule>): PieceModule =>
-  definePiece({
-    id: 'furniture.cube',
-    parts: () => [solid],
-    dimensions: () => sized,
-    ...overrides,
-  });
+const piece = (overrides: Partial<PieceModule>): PieceModule => ({
+  id: brandTypeId('furniture.cube'),
+  parts: () => [solid],
+  dimensions: () => sized,
+  ...overrides,
+});
 
 const placed: PieceCase = {
   name: 'default',
@@ -371,8 +372,8 @@ describe('a size that grows', () => {
     },
   };
   const wide = (width: (asked: number) => number) =>
-    definePiece({
-      id: 'furniture.cube',
+    testPiece({
+      id: brandTypeId('furniture.cube'),
       parts: (values) => [box([0, 0.5, 0], [width(Number(values.width)), 1, 1], '#000000', 'body')],
       dimensions: () => [],
     });
@@ -406,7 +407,7 @@ describe('a piece in a wall opening', () => {
   const curtain = (bottom: number, top: number) =>
     box([0, (bottom + top) / 2, -0.25], [1, top - bottom, 0.04], '#000000', 'curtain');
   const window = (parts: ReturnType<typeof box>[]) =>
-    definePiece({ id: 'window.plain', parts: () => parts, dimensions: () => [] });
+    testPiece({ id: brandTypeId('window.plain'), parts: () => parts, dimensions: () => [] });
   const inWall = (ctx: Partial<PieceContext>): PieceCase => ({
     name: 'default',
     values: {},
@@ -448,8 +449,8 @@ describe('a piece in a wall opening', () => {
   });
 
   it('accepts the floor as the start of a sill line', () => {
-    const lined = definePiece({
-      id: 'window.plain',
+    const lined = testPiece({
+      id: brandTypeId('window.plain'),
       parts: () => [pane],
       dimensions: () => [dimension([-0.5, -1.4, 0], [-0.5, -0.5, 0], 0.9, 'Sill height')],
     });

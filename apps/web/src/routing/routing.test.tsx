@@ -1,3 +1,4 @@
+import { typeId } from '@my-home/shared';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScope, type Scope } from '../scope/scope';
@@ -24,24 +25,27 @@ describe('parseRoute', () => {
     ['/catalog/', { page: 'catalog' }],
     [
       '/catalog/furniture/furniture.bed',
-      { page: 'piece', kind: 'furniture', typeId: 'furniture.bed' },
+      { page: 'piece', kind: 'furniture', typeId: typeId('furniture.bed') },
     ],
     [
       '/catalog/furniture/furniture.bed/',
-      { page: 'piece', kind: 'furniture', typeId: 'furniture.bed' },
+      { page: 'piece', kind: 'furniture', typeId: typeId('furniture.bed') },
     ],
     [
       '/catalog/openings/window.tilt-turn',
-      { page: 'piece', kind: 'openings', typeId: 'window.tilt-turn' },
+      { page: 'piece', kind: 'openings', typeId: typeId('window.tilt-turn') },
     ],
-    ['/catalog/openings/gate.swing', { page: 'piece', kind: 'openings', typeId: 'gate.swing' }],
+    [
+      '/catalog/openings/gate.swing',
+      { page: 'piece', kind: 'openings', typeId: typeId('gate.swing') },
+    ],
     [
       '/catalog/furniture/furniture%2Ebed',
-      { page: 'piece', kind: 'furniture', typeId: 'furniture.bed' },
+      { page: 'piece', kind: 'furniture', typeId: typeId('furniture.bed') },
     ],
     [
       '/catalog/%66urniture/furniture.bed',
-      { page: 'piece', kind: 'furniture', typeId: 'furniture.bed' },
+      { page: 'piece', kind: 'furniture', typeId: typeId('furniture.bed') },
     ],
   ])('%s', (path, route) => expect(parseRoute(path)).toEqual(route));
 
@@ -71,9 +75,9 @@ describe('href', () => {
   it('builds the paths, with the query', () => {
     expect(href({ page: 'viewer' })).toBe('/');
     expect(href({ page: 'catalog' }, { home: 'mock-home' })).toBe('/catalog?home=mock-home');
-    expect(href({ page: 'piece', kind: 'openings', typeId: 'window.casement' }, { home: '' })).toBe(
-      '/catalog/openings/window.casement',
-    );
+    expect(
+      href({ page: 'piece', kind: 'openings', typeId: typeId('window.casement') }, { home: '' }),
+    ).toBe('/catalog/openings/window.casement');
     expect(href({ page: 'not-found' })).toBe('/');
   });
 
@@ -86,7 +90,7 @@ describe('href', () => {
   });
 
   it('round-trips through parseRoute', () => {
-    const route: Route = { page: 'piece', kind: 'furniture', typeId: 'furniture.wardrobe' };
+    const route: Route = { page: 'piece', kind: 'furniture', typeId: typeId('furniture.wardrobe') };
     expect(parseRoute(new URL(href(route, { home: 'x' }), 'http://h').pathname)).toEqual(route);
   });
 });
@@ -107,7 +111,7 @@ describe('navigation', () => {
     expect(window.history.length).toBe(length + 1);
 
     act(() => navigate('/catalog/furniture/furniture.bed', { replace: true }));
-    expect(where()).toMatchObject({ page: 'piece', typeId: 'furniture.bed' });
+    expect(where()).toMatchObject({ page: 'piece', typeId: typeId('furniture.bed') });
     expect(window.history.length).toBe(length + 1);
 
     act(() => navigate('/catalog/furniture/furniture.bed'));

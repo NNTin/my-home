@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { CatalogKind, ParamValues, TypeId } from '../catalog';
 import { MAX_ELEVATION } from './mounting';
-import { Bearing, HomeId, Id } from './home-model';
+import { Bearing, HomeId, Id, LevelId, PlacementId, RoomId, UseId } from './home-model';
 import { ApiError } from './homes';
-import { Subject, SubjectQuery } from './subjects';
+import { SubjectQuery, TypeSubject, UseSubject } from './subjects';
 
 const Timestamp = z.iso.datetime({ offset: true });
 const Name = z.string().trim().min(1).max(200);
@@ -41,12 +41,12 @@ export type PlacementTrash = z.infer<typeof PlacementTrash>;
 
 export const Placement = z
   .object({
-    id: Id,
+    id: PlacementId,
     homeId: HomeId,
     typeId: TypeId,
     name: z.string(),
-    levelId: Id,
-    roomId: Id.nullable(),
+    levelId: LevelId,
+    roomId: RoomId.nullable(),
     position: PlanPosition,
     rotationY: z.number(),
     mounting: PlacementMounting.default('floor'),
@@ -74,14 +74,14 @@ export const UseStatus = z.enum(['ok', 'needs-attention']);
 export type UseStatus = z.infer<typeof UseStatus>;
 
 export const Use = z.object({
-  id: Id,
+  id: UseId,
   homeId: HomeId,
   typeId: TypeId,
   kind: CatalogKind,
   source: z.enum(['git', 'db']),
   name: z.string(),
-  levelId: Id.nullable(),
-  roomIds: z.array(Id),
+  levelId: LevelId.nullable(),
+  roomIds: z.array(RoomId),
   where: z.string(),
   overrides: ParamValues,
   effective: ParamValues,
@@ -109,7 +109,7 @@ export type PutHomeSettingsBody = z.infer<typeof PutHomeSettingsBody>;
 
 export const UseHomeParams = z.object({ homeId: HomeId });
 export const HomeSettingsParams = UseHomeParams;
-export const PlacementParams = z.object({ homeId: HomeId, id: Id });
+export const PlacementParams = z.object({ homeId: HomeId, id: PlacementId });
 export const UseParams = z.object({ homeId: HomeId, useId: Id });
 export const HistoryEntryParams = z.object({ homeId: HomeId, useId: Id, entryId: z.uuid() });
 
@@ -197,7 +197,7 @@ export type PlacementMount = z.infer<typeof PlacementMount>;
 
 const createFields = {
   typeId: TypeId,
-  levelId: Id,
+  levelId: LevelId,
   position: PlanPosition,
   rotationY: z.number().default(0),
   params: z.record(z.string(), z.unknown()).default({}),
@@ -213,7 +213,7 @@ export type CreatePlacementBody = z.input<typeof CreatePlacementBody>;
 const updateFields = {
   version: PlacementVersion,
   name: Name.optional(),
-  levelId: Id.optional(),
+  levelId: LevelId.optional(),
   position: PlanPosition.optional(),
   rotationY: z.number().optional(),
   params: z.record(z.string(), z.unknown()).optional(),
@@ -246,31 +246,38 @@ export type UseConflict = z.infer<typeof UseConflict>;
 export const MAX_NOTE_LENGTH = 4000;
 const NoteBody = z.string().trim().min(1).max(MAX_NOTE_LENGTH);
 
-export const Note = z.object({
+const noteFields = {
   id: z.uuid(),
-  homeId: HomeId.nullable(),
-  subject: Subject,
   body: NoteBody,
   createdBy: Actor,
   updatedBy: Actor,
   createdAt: Timestamp,
   updatedAt: Timestamp,
-});
+};
+
+export const Note = z.union([
+  z.object({ ...noteFields, homeId: z.null(), subject: TypeSubject }),
+  z.object({ ...noteFields, homeId: HomeId, subject: UseSubject }),
+]);
 export type Note = z.infer<typeof Note>;
 
 export const NoteParams = z.object({ id: z.uuid() });
 
-export const ListNotesQuery = z.object({ subject: SubjectQuery, homeId: HomeId.optional() });
+export const ListNotesQuery = z
+  .object({ subject: SubjectQuery, homeId: HomeId.optional() })
+  .refine((query) => query.subject.kind === 'type' || query.homeId !== undefined, {
+    path: ['homeId'],
+    message: 'A use note is listed in its home: homeId is required for a use subject',
+  });
 export type ListNotesQuery = z.input<typeof ListNotesQuery>;
 
 export const ListNotesResponse = z.object({ items: z.array(Note) });
 export type ListNotesResponse = z.infer<typeof ListNotesResponse>;
 
-export const CreateNoteBody = z.strictObject({
-  subject: Subject,
-  homeId: HomeId.nullish(),
-  body: NoteBody,
-});
+export const CreateNoteBody = z.union([
+  z.strictObject({ subject: TypeSubject, homeId: z.null().optional(), body: NoteBody }),
+  z.strictObject({ subject: UseSubject, homeId: HomeId, body: NoteBody }),
+]);
 export type CreateNoteBody = z.input<typeof CreateNoteBody>;
 
 export const UpdateNoteBody = z.strictObject({ body: NoteBody });

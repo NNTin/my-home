@@ -1,6 +1,8 @@
+import { typeId } from '../catalog/catalog';
+import { brandTypeId } from '../catalog/ids';
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HomeModel } from './home-model';
+import { HomeModel, LevelId, PlacementId } from './home-model';
 import { describeGeometryIssue, geometryErrors } from './placement-check';
 import {
   canonicalSeed,
@@ -13,7 +15,7 @@ import {
   seedIssues,
   type SeedPlacement,
 } from './home-seed';
-import { HomeId } from './home-model';
+import { HomeId, UseId } from './home-model';
 import { modelUses } from './uses';
 
 const homesFolder = new URL('../../../../data/homes/', import.meta.url);
@@ -22,10 +24,10 @@ const seedFiles = readdirSync(homesFolder).filter((name) => name.endsWith('.seed
 const realHome = () => HomeModel.parse(JSON.parse(read('home.json')));
 
 const bed: SeedPlacement = {
-  id: 'souterrain-bed-1',
-  typeId: 'furniture.bed',
+  id: PlacementId.parse('souterrain-bed-1'),
+  typeId: typeId('furniture.bed'),
   name: 'Bedroom · Bed',
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   position: { x: 10.8, z: -3.5 },
   rotationY: 0,
   params: { width: 1.8 },
@@ -56,7 +58,7 @@ describe('the seeds in data/homes', () => {
       });
 
       it('places nothing under an id of a use of its home', () => {
-        const uses = new Set(modelUses(model).map((u) => u.id));
+        const uses = new Set<string>(modelUses(model).map((u) => u.id));
         expect(seed.placements.map((p) => p.id).filter((id) => uses.has(id))).toEqual([]);
       });
     });
@@ -73,7 +75,11 @@ describe('HomeSeed', () => {
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
-  const override = { useId: 'souterrain-living-window', typeId: 'window.casement', params: {} };
+  const override = {
+    useId: 'souterrain-living-window',
+    typeId: typeId('window.casement'),
+    params: {},
+  };
 
   it('refuses an id twice in a list, naming it and both places', () => {
     const empty = emptySeed(HomeId.parse('home'));
@@ -106,7 +112,12 @@ describe('HomeSeed', () => {
     );
     const opening = modelUses(home)[0]?.id ?? '';
     const issues = seedIssues(
-      { ...emptySeed(home.id), placements: [{ ...bed, id: opening, levelId: 'souterrain' }] },
+      {
+        ...emptySeed(home.id),
+        placements: [
+          { ...bed, id: PlacementId.parse(opening), levelId: LevelId.parse('souterrain') },
+        ],
+      },
       home,
     );
     expect(issues).toContainEqual({
@@ -126,23 +137,28 @@ describe('seedIssues', () => {
   });
 
   it('checks placements: type, kind, params, level, ids', () => {
-    expect(paths({ placements: [{ ...bed, typeId: 'furniture.nope' }] })).toEqual([
+    expect(paths({ placements: [{ ...bed, typeId: brandTypeId('furniture.nope') }] })).toEqual([
       'placements[0].typeId',
     ]);
-    expect(paths({ placements: [{ ...bed, typeId: 'window.casement' }] })).toEqual([
+    expect(paths({ placements: [{ ...bed, typeId: typeId('window.casement') }] })).toEqual([
       'placements[0].typeId',
     ]);
     expect(paths({ placements: [{ ...bed, params: { width: 99 } }] })).toEqual([
       'placements[0].params.width',
     ]);
-    expect(paths({ placements: [{ ...bed, levelId: 'cellar' }] })).toEqual([
+    expect(paths({ placements: [{ ...bed, levelId: LevelId.parse('cellar') }] })).toEqual([
       'placements[0].levelId',
     ]);
     expect(paths({ placements: [bed, bed] })).toEqual(['placements[1].id']);
-    expect(paths({ placements: [{ ...bed, id: home.rooms[0]!.id }] })).toEqual([
+    expect(paths({ placements: [{ ...bed, id: PlacementId.parse(home.rooms[0]!.id) }] })).toEqual([
       'placements[0].id',
     ]);
-    const pergola = { ...bed, id: 'souterrain-pergola-1', typeId: 'garden.pergola', params: {} };
+    const pergola = {
+      ...bed,
+      id: PlacementId.parse('souterrain-pergola-1'),
+      typeId: typeId('garden.pergola'),
+      params: {},
+    };
     expect(paths({ placements: [{ ...pergola, position: { x: 16, z: -4 } }] })).toEqual([]);
     expect(seedIssues(seed({ placements: [pergola] }), home)).toEqual([
       {
@@ -160,7 +176,7 @@ describe('seedIssues', () => {
     expect(paths({ openingOverrides: [{ ...ok, useId: 'nope' }] })).toEqual([
       'openingOverrides[0].useId',
     ]);
-    expect(paths({ openingOverrides: [{ ...ok, typeId: 'window.casement' }] })).toEqual([
+    expect(paths({ openingOverrides: [{ ...ok, typeId: typeId('window.casement') }] })).toEqual([
       'openingOverrides[0].typeId',
     ]);
     expect(paths({ openingOverrides: [{ ...ok, params: { handleSide: 'up' } }] })).toEqual([
@@ -171,7 +187,7 @@ describe('seedIssues', () => {
   it('checks notes: type in the catalogue, use in the model or placed', () => {
     const note = {
       id: '00000000-0000-4000-8000-000000000001',
-      subject: { kind: 'use' as const, id: bed.id },
+      subject: { kind: 'use' as const, id: UseId.parse(bed.id) },
       body: 'Guest bed',
       createdBy: 'owner' as const,
       updatedBy: 'owner' as const,
@@ -239,10 +255,10 @@ describe('isSeedChange', () => {
 describe('mounting and elevation in the seed', () => {
   const home = realHome();
   const cabinet: SeedPlacement = {
-    id: 'souterrain-wall-cabinet-1',
-    typeId: 'kitchen.wall-cabinet',
+    id: PlacementId.parse('souterrain-wall-cabinet-1'),
+    typeId: typeId('kitchen.wall-cabinet'),
     name: 'Stair hall · Wall cabinet',
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     position: { x: 10.76, z: -10.3 },
     rotationY: 0,
     mounting: 'wall',
@@ -277,8 +293,8 @@ describe('mounting and elevation in the seed', () => {
     ]);
     const light: SeedPlacement = {
       ...cabinet,
-      id: 'souterrain-downlight-1',
-      typeId: 'fixture.downlight',
+      id: PlacementId.parse('souterrain-downlight-1'),
+      typeId: typeId('fixture.downlight'),
       mounting: 'ceiling',
       elevation: 0.5,
     };

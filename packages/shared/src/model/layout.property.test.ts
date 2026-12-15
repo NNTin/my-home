@@ -8,7 +8,7 @@ import {
   splitOf,
 } from '../../test-fixtures/layout-arbitraries';
 import { propertyConfig } from '../../test-fixtures/property';
-import { HomeModel, type Polygon } from './home-model';
+import { HomeModel, OpeningId, type Polygon, RoomId, WallId } from './home-model';
 import { validRoomOutline } from './layout-geometry';
 import { LayoutOperations, type LayoutOperation } from './layout-operations';
 import { resolveLayout } from './layout-resolve';
@@ -275,8 +275,12 @@ describe('the counterexamples the properties found', () => {
 
   it('blames the removal of an apartment entrance on the operation that removed it', () => {
     const issues = issuesOf(house, [
-      { kind: 'setOpening', openingId: 'window-souterrain-living-room-south', width: 0.3 },
-      { kind: 'removeOpening', openingId: 'door-souterrain-corridor-patio' },
+      {
+        kind: 'setOpening',
+        openingId: OpeningId.parse('window-souterrain-living-room-south'),
+        width: 0.3,
+      },
+      { kind: 'removeOpening', openingId: OpeningId.parse('door-souterrain-corridor-patio') },
     ]);
     expect(issues).toContainEqual(
       expect.objectContaining({ operation: 1, id: 'door-souterrain-corridor-patio' }),
@@ -287,18 +291,21 @@ describe('the counterexamples the properties found', () => {
     const split = resolveLayout(house, [
       {
         kind: 'splitRoom',
-        roomId: 'souterrain-corridor',
+        roomId: RoomId.parse('souterrain-corridor'),
         from: { x: 5.067, z: -7.265 },
         to: { x: 5.067, z: -5.91 },
-        newRoomId: 'split-room-1',
+        newRoomId: RoomId.parse('split-room-1'),
         newRoomName: 'Split 1',
-        wallId: 'split-wall-1',
+        wallId: WallId.parse('split-wall-1'),
         thickness: 0.05,
       },
     ]);
     if (!split.ok) throw new Error(JSON.stringify(split.issues));
     const merged = resolved(split.after, [
-      { kind: 'mergeRooms', roomIds: ['souterrain-corridor', 'split-room-1'] },
+      {
+        kind: 'mergeRooms',
+        roomIds: [RoomId.parse('souterrain-corridor'), RoomId.parse('split-room-1')],
+      },
     ]);
     expect(merged).toBeDefined();
     if (merged) expectSameGeometry(merged, house);
@@ -306,10 +313,14 @@ describe('the counterexamples the properties found', () => {
 
   it('blames a wall that comes loose on the operation that thinned its neighbour', () => {
     const issues = issuesOf(house, [
-      { kind: 'setOpening', openingId: 'window-souterrain-living-room-south', width: 0.3 },
+      {
+        kind: 'setOpening',
+        openingId: OpeningId.parse('window-souterrain-living-room-south'),
+        width: 0.3,
+      },
       {
         kind: 'setWallThickness',
-        wallId: 'souterrain-wall-living-room-boiler-room',
+        wallId: WallId.parse('souterrain-wall-living-room-boiler-room'),
         thickness: 0.05,
       },
     ]);
@@ -321,7 +332,7 @@ describe('the counterexamples the properties found', () => {
   it('moves an interior wall back off the line of an exterior wall it was moved onto', () => {
     const op = (by: number): LayoutOperation => ({
       kind: 'moveWall',
-      wallId: 'souterrain-wall-living-room-boiler-room',
+      wallId: WallId.parse('souterrain-wall-living-room-boiler-room'),
       by,
     });
     const moved = resolved(house, [op(-0.11)]);

@@ -3,8 +3,8 @@ import { basicOverridesSchema, catalog, isPlacedKind, ParamValues, TypeId } from
 import { mountingIssue, outdoorRoomIssue } from './mounting';
 import { openingFitIssues } from './fit';
 import { effectiveParams } from '../catalog/effective';
-import { modelUses } from './uses';
-import { HomeId, Id, type HomeModel } from './home-model';
+import { modelUses, type ModelUse } from './uses';
+import { HomeId, type HomeModel, Id, LevelId, PlacementId } from './home-model';
 import { createGeometryCheck, type GeometryIssue } from './placement-check';
 import { Subject, subjectTypeName } from './subjects';
 import { Actor, Elevation, MAX_NOTE_LENGTH, PlacementMounting, PlanPosition } from './userdata';
@@ -21,10 +21,10 @@ export const isSeedChange = (entry: { actor: string; actorName: string | null })
 const Timestamp = z.iso.datetime({ offset: true });
 
 export const SeedPlacement = z.strictObject({
-  id: Id,
+  id: PlacementId,
   typeId: TypeId,
   name: z.string().trim().min(1).max(200),
-  levelId: Id,
+  levelId: LevelId,
   position: PlanPosition,
   rotationY: z.number(),
   mounting: PlacementMounting.optional(),
@@ -116,7 +116,7 @@ export function canonicalSeed(seed: HomeSeed): HomeSeed {
     notes: seed.notes
       .map((n) => ({
         id: n.id,
-        subject: { kind: n.subject.kind, id: n.subject.id },
+        subject: { ...n.subject },
         body: n.body,
         createdBy: n.createdBy,
         updatedBy: n.updatedBy,
@@ -200,7 +200,7 @@ export function seedIssues(seed: HomeSeed, model: HomeModel): SeedIssue[] {
     }
   });
 
-  const uses = new Map(modelUses(model).map((u) => [u.id, u]));
+  const uses = new Map<string, ModelUse>(modelUses(model).map((u) => [u.id, u]));
   const overridden = new Set<string>();
   seed.openingOverrides.forEach((o, i) => {
     const at = `openingOverrides[${i}]`;

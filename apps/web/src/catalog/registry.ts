@@ -37,7 +37,7 @@ export function createPieces(
     if (byId.has(piece.id)) throw new Error(`Duplicate piece module "${piece.id}" in ${path}`);
     byId.set(piece.id, piece);
   }
-  const known = new Set(types.map((t) => t.id));
+  const known = new Set<string>(types.map((t) => t.id));
   const extra = [...byId.keys()].filter((id) => !known.has(id));
   if (extra.length) throw new Error(`Piece modules without a catalogue type: ${extra.join(', ')}`);
   const missing = types.filter((t) => !byId.has(t.id)).map((t) => t.id);

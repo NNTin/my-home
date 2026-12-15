@@ -1,4 +1,4 @@
-import type { Photo } from '@my-home/shared';
+import { RoomId, subjectOf, type Photo, type SubjectRef } from '@my-home/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testPhoto, testRequest } from '../test/fixtures';
@@ -11,18 +11,21 @@ vi.mock('../catalog-page/renderThumbnail', () => ({
 }));
 
 const kitchen = 'souterrain-kitchen-window';
-const subject = (kind: 'type' | 'use', id: string) => ({
-  kind,
-  id,
+const subject = (kind: 'type' | 'use', id: string): SubjectRef => ({
+  ...subjectOf(kind, id),
   name: id,
-  status: 'current' as const,
+  status: 'current',
 });
-const kitchenRoom = { id: 'souterrain-kitchen', name: 'Kitchen' };
+const kitchenRoom = { id: RoomId.parse('souterrain-kitchen'), name: 'Kitchen' };
 
 const photos: Photo[] = [
   testPhoto({ id: 'type-photo', subjects: [subject('type', 'window.casement')] }),
   testPhoto({ id: 'use-photo', room: kitchenRoom, subjects: [subject('use', kitchen)] }),
-  testPhoto({ id: 'kitchen-photo', room: kitchenRoom, capturedRoomId: 'souterrain-kitchen' }),
+  testPhoto({
+    id: 'kitchen-photo',
+    room: kitchenRoom,
+    capturedRoomId: RoomId.parse('souterrain-kitchen'),
+  }),
   testPhoto({ id: 'hallway-photo' }),
   testPhoto({ id: 'door-photo', subjects: [subject('type', 'door.interior')] }),
 ];

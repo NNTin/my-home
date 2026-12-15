@@ -20,6 +20,7 @@ import {
   ListPhotoRequestsResponse,
   ListPhotosResponse,
   Photo,
+  type PhotoId,
   PhotoPoseHistoryResponse,
   PhotoRequest,
   Placement,
@@ -222,7 +223,7 @@ export const photosApi = {
         return { items, total: items.length };
     }
   },
-  update: (id: string, body: UpdatePhotoBody) =>
+  update: (id: PhotoId, body: UpdatePhotoBody) =>
     request('PATCH', photoUrl(id), Photo, { body: sent(UpdatePhotoBody, body) }),
   poseHistory: (id: string, signal?: AbortSignal) =>
     request('GET', `${photoUrl(id)}/pose-history`, PhotoPoseHistoryResponse, { signal }),

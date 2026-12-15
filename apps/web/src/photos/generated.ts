@@ -32,7 +32,9 @@ export function filterGenerated(
   if (f.ai === 'none') return [];
   const byKind = f.kind ? images.filter((image) => image.kind === f.kind) : images;
   if (!(f.level || f.room || f.tag || f.request || f.from || f.to)) return byKind;
-  const matching = new Set(filterPhotos(photos, { ...f, ai: '', kind: '' }).map((p) => p.id));
+  const matching = new Set<string>(
+    filterPhotos(photos, { ...f, ai: '', kind: '' }).map((p) => p.id),
+  );
   return byKind.filter((image) =>
     image.sources.some((s) => s.kind === 'photo' && matching.has(s.id)),
   );

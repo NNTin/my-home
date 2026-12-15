@@ -1,4 +1,4 @@
-import { HomeModel, HomeSeed } from '@my-home/shared';
+import { brandTypeId, HomeModel, HomeSeed } from '@my-home/shared';
 import { viewerScene, type ViewerScene } from '@my-home/shared/viewer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
@@ -159,9 +159,9 @@ describe('the scene the view draws (loadScene) from the real home', () => {
     newer.placements.push({
       ...newer.placements[0]!,
       id: 'a-new-piece',
-      typeId: 'furniture.hammock',
+      typeId: brandTypeId('furniture.hammock'),
     });
-    newer.home.openings[0] = { ...newer.home.openings[0]!, typeId: 'window.porthole' };
+    newer.home.openings[0] = { ...newer.home.openings[0]!, typeId: brandTypeId('window.porthole') };
     const old = loadScene(newer);
     if (old.kind !== 'ready') throw new Error(`not loaded: ${old.kind}`);
     expect(old.scene.notShown).toBe(2);
@@ -388,7 +388,7 @@ describe("the view's state (createViewer)", () => {
 
   it('says how many items an older viewer does not show', async () => {
     const newer = realScene();
-    newer.placements[0] = { ...newer.placements[0]!, typeId: 'furniture.hammock' };
+    newer.placements[0] = { ...newer.placements[0]!, typeId: brandTypeId('furniture.hammock') };
     const { viewer } = harness(() => answer(newer));
     await viewer.start();
     expect(viewer.getState()).toMatchObject({

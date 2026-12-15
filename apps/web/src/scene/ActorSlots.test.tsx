@@ -1,4 +1,4 @@
-import type { HomeActor } from '@my-home/shared';
+import { type HomeActor, LevelId } from '@my-home/shared';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { actorStore } from '../actors/store';
@@ -25,7 +25,7 @@ const chili: HomeActor = {
   name: 'Chili',
   model: 'cat.chili',
   rest: {
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     at: point(2, -3),
     yaw: { value: 90, source: 'mock' },
     state: 'sit',

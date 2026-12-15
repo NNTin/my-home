@@ -1,4 +1,4 @@
-import type { Photo, PhotoRequest, Subject } from '@my-home/shared';
+import { subjectOf, type Photo, type PhotoRequest, type Subject } from '@my-home/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { photosApi } from '../api';
@@ -94,7 +94,7 @@ export function PhotoList({ photos, label }: { photos: Photo[]; label: string })
   );
 }
 
-const asSubjects = (photo: Photo) => photo.subjects.map(({ kind, id }) => ({ kind, id }));
+const asSubjects = (photo: Photo) => photo.subjects.map(({ kind, id }) => subjectOf(kind, id));
 
 export function SubjectPhotos({
   homeId,

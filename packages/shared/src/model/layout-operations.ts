@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { TypeId } from '../catalog/ids';
 import { OpeningType } from '../catalog/opening-type';
-import { DimensionSource, Id, Name } from './home-model';
+import { DimensionSource, Id, Name, OpeningId, RoomId, WallId } from './home-model';
 
 export const LAYOUT_LIMITS = Object.freeze({
   wallThickness: { min: 0.05, max: 0.6 },
@@ -29,22 +29,22 @@ const provenance = {
 
 export const MoveWall = z.strictObject({
   kind: z.literal('moveWall'),
-  wallId: Id,
+  wallId: WallId,
   by: Shift,
   ...provenance,
 });
 
 export const SetWallThickness = z.strictObject({
   kind: z.literal('setWallThickness'),
-  wallId: Id,
+  wallId: WallId,
   thickness: Metres(LAYOUT_LIMITS.wallThickness.min, LAYOUT_LIMITS.wallThickness.max),
   ...provenance,
 });
 
 export const MoveRoomEdge = z.strictObject({
   kind: z.literal('moveRoomEdge'),
-  roomId: Id,
-  wallId: Id,
+  roomId: RoomId,
+  wallId: WallId,
   by: Shift,
   ...provenance,
 });
@@ -55,7 +55,7 @@ export type OpeningAnchor = z.infer<typeof OpeningAnchor>;
 export const SetOpening = z
   .strictObject({
     kind: z.literal('setOpening'),
-    openingId: Id,
+    openingId: OpeningId,
     offset: Offset.optional(),
     width: Width.optional(),
     height: Height.optional(),
@@ -69,17 +69,17 @@ export const SetOpening = z
 
 export const MoveOpening = z.strictObject({
   kind: z.literal('moveOpening'),
-  openingId: Id,
-  toWallId: Id,
+  openingId: OpeningId,
+  toWallId: WallId,
   offset: Offset,
   ...provenance,
 });
 
 export const AddOpening = z.strictObject({
   kind: z.literal('addOpening'),
-  id: Id,
+  id: OpeningId,
   name: Name,
-  wallId: Id,
+  wallId: WallId,
   type: OpeningType,
   typeId: TypeId,
   offset: Offset,
@@ -91,7 +91,7 @@ export const AddOpening = z.strictObject({
 
 export const RemoveOpening = z.strictObject({
   kind: z.literal('removeOpening'),
-  openingId: Id,
+  openingId: OpeningId,
 });
 
 const PlanPoint = z.strictObject({
@@ -101,12 +101,12 @@ const PlanPoint = z.strictObject({
 
 export const SplitRoom = z.strictObject({
   kind: z.literal('splitRoom'),
-  roomId: Id,
+  roomId: RoomId,
   from: PlanPoint,
   to: PlanPoint,
-  newRoomId: Id,
+  newRoomId: RoomId,
   newRoomName: Name,
-  wallId: Id,
+  wallId: WallId,
   thickness: Metres(LAYOUT_LIMITS.wallThickness.min, LAYOUT_LIMITS.wallThickness.max),
   height: Metres(1, 6).optional(),
   ...provenance,
@@ -114,7 +114,7 @@ export const SplitRoom = z.strictObject({
 
 export const MergeRooms = z.strictObject({
   kind: z.literal('mergeRooms'),
-  roomIds: z.tuple([Id, Id]),
+  roomIds: z.tuple([RoomId, RoomId]),
 });
 
 export const LayoutOperation = z.discriminatedUnion('kind', [

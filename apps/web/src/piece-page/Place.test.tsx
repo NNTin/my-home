@@ -1,4 +1,4 @@
-import { roomAt } from '@my-home/shared';
+import { roomAt, typeId } from '@my-home/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { homeSummary } from '../test/fakeApi';
@@ -60,7 +60,11 @@ describe('Place', () => {
   it('places with the playground values on a free spot, then opens the viewer on it', async () => {
     const api = openPiece(
       `/catalog/furniture/furniture.bed?home=mock-home&p=${encodeOverrides({ width: 1.8 })}`,
-      { placements: [testPlacement({ typeId: 'furniture.chair', id: 'souterrain-chair-1' })] },
+      {
+        placements: [
+          testPlacement({ typeId: typeId('furniture.chair'), id: 'souterrain-chair-1' }),
+        ],
+      },
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Place…' }));
     fireEvent.change(place().getByRole('combobox', { name: 'Room' }), {
@@ -76,7 +80,7 @@ describe('Place', () => {
       params: object;
     };
     expect(body).toMatchObject({
-      typeId: 'furniture.bed',
+      typeId: typeId('furniture.bed'),
       levelId: 'souterrain',
       params: { width: 1.8 },
     });

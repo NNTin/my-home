@@ -15,30 +15,28 @@ import { minimapLevels } from './minimap';
 import { loadWalkSession, WALK_SESSION_KEY } from './walkSession';
 import { restoreAll, setSlot } from '../keys/bindings';
 import { buildWalkWorld, EYE_HEIGHT } from './world';
-import { HomeId } from '@my-home/shared';
+import { HomeId, LevelId, PhotoId, RoomId } from '@my-home/shared';
 
 fakeTime();
 
 const world = buildWalkWorld(mockHome, buildHome(mockHome));
-const mapLevels = minimapLevels(
-  buildHome(mockHome),
-  createContext(mockHome, furniture).plans,
-  'souterrain',
-);
-const start: Figure = { x: 0.5, z: 0, y: -1.2, levelId: 'souterrain', yaw: 0, pitch: 0 };
+const souterrain = LevelId.parse('souterrain');
+const { plans } = createContext(mockHome, furniture);
+const mapLevels = minimapLevels(buildHome(mockHome), plans, souterrain);
+const start: Figure = { x: 0.5, z: 0, y: -1.2, levelId: souterrain, yaw: 0, pitch: 0 };
 
 const photo = (overrides: Partial<Photo> = {}): Photo => ({
-  id: 'photo-1',
+  id: PhotoId.parse('photo-1'),
   homeId: HomeId.parse('mock-home'),
   poseRoll: 0,
   poseProjectionMode: 'symmetric',
   capture: null,
-  levelId: 'souterrain',
+  levelId: souterrain,
   pose: { position: { x: 0.5, y: 0.4, z: 0 }, yaw: 0, pitch: 0, fovH: 0.87 },
-  capturedRoomId: 'souterrain-hallway',
+  capturedRoomId: RoomId.parse('souterrain-hallway'),
   capturedRoomName: 'Hallway',
   capturedRoomStatus: 'current',
-  room: { id: 'souterrain-hallway', name: 'Hallway' },
+  room: { id: RoomId.parse('souterrain-hallway'), name: 'Hallway' },
   levelInModel: true,
   takenAt: '2026-01-01T00:00:00.000Z',
   note: '',

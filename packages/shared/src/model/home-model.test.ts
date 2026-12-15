@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 import {
   ceilingHeightAt,
   HomeModel,
@@ -16,8 +17,9 @@ import { ListHomesQuery } from './homes';
 const readJson = (path: string): unknown =>
   JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 
-const mockHome = () => structuredClone(readJson('../../test-fixtures/mock-home.json')) as HomeModel;
-const realHome = () => structuredClone(readJson('../../../../data/homes/home.json')) as HomeModel;
+type HomeInput = z.input<typeof HomeModel>;
+const mockHome = () => structuredClone(readJson('../../test-fixtures/mock-home.json')) as HomeInput;
+const realHome = () => structuredClone(readJson('../../../../data/homes/home.json')) as HomeInput;
 
 const d = (value: number) => ({ value, source: 'mock' as const });
 
@@ -227,11 +229,8 @@ describe('the real home', () => {
       expect(sill).toBeGreaterThan(lawn);
       expect(sill - lawn).toBeLessThan(0.3);
     }
-    for (const id of [
-      'window-souterrain-living-room-south',
-      'window-souterrain-living-room-south-east',
-    ]) {
-      const south = opening(id);
+    for (const side of ['south', 'south-east']) {
+      const south = opening(`window-souterrain-living-room-${side}`);
       expect(south.head).toBeLessThan(patch('terrain-south').elevation.value);
       expect(south.sill).toBeGreaterThan(patch('terrain-light-well').elevation.value);
     }
@@ -837,8 +836,8 @@ describe('piece types and names', () => {
     const i = list.findIndex((x) => x.id === id);
     return [i, list[i]!] as const;
   };
-  const gableOf = (home: HomeModel) =>
-    home.building.roof as Extract<HomeModel['building']['roof'], { type: 'gable' }>;
+  const gableOf = (home: HomeInput) =>
+    home.building.roof as Extract<HomeInput['building']['roof'], { type: 'gable' }>;
 
   it('rejects unknown and malformed type ids', () => {
     const home = mockHome();
@@ -1004,7 +1003,7 @@ describe('finishes', () => {
     source: 'estimated-from-photo' as const,
     ...rest,
   });
-  const souterrainRoom = (home: HomeModel) => home.rooms.find((r) => r.levelId === 'souterrain')!;
+  const souterrainRoom = (home: HomeInput) => home.rooms.find((r) => r.levelId === 'souterrain')!;
 
   it('accepts the mock home, which names no finish', () => {
     expect(HomeModel.safeParse(mockHome()).success).toBe(true);

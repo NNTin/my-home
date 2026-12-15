@@ -1,4 +1,4 @@
-import { HomeId } from '@my-home/shared';
+import { HomeId, type LevelId, PlacementId, type TypeId } from '@my-home/shared';
 import {
   basicOverridesSchema,
   catalog,
@@ -50,8 +50,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ID = 64;
 
 export interface CreateInput {
-  typeId: string;
-  levelId: string;
+  typeId: TypeId;
+  levelId: LevelId;
   position: { x: number; z: number };
   rotationY: number;
   mounting?: PlacementMounting | undefined;
@@ -63,7 +63,7 @@ export interface CreateInput {
 export interface UpdateInput {
   version: number;
   name?: string | undefined;
-  levelId?: string | undefined;
+  levelId?: LevelId | undefined;
   position?: { x: number; z: number } | undefined;
   rotationY?: number | undefined;
   mounting?: PlacementMounting | undefined;
@@ -154,13 +154,13 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
     return found;
   };
 
-  const rowOf = (homeId: HomeId, id: string) =>
+  const rowOf = (homeId: HomeId, id: PlacementId) =>
     and(eq(placements.homeId, homeId), eq(placements.id, id))!;
 
   const record =
     (
       homeId: HomeId,
-      id: string,
+      id: PlacementId,
       action: 'create' | 'import' | 'update' | 'remove' | 'restore',
       actor: HistoryActor,
     ) =>
@@ -206,7 +206,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       const id = `${prefixFor(n)}-${n}`;
       if (!taken.has(id)) {
         const inserted = await insertIfAbsent(tx, issuedIds, { homeId, id });
-        if (inserted.length > 0) return id;
+        if (inserted.length > 0) return PlacementId.parse(id);
       }
       n++;
     }
@@ -331,7 +331,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       const [row] = await db
         .select({ removedAt: placements.removedAt })
         .from(placements)
-        .where(rowOf(home.data, receipt.placementId));
+        .where(rowOf(home.data, PlacementId.parse(receipt.placementId)));
       return { receipt, present: row !== undefined && row.removedAt === null };
     },
 
@@ -386,7 +386,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
 
     async update(
       homeId: HomeId,
-      id: string,
+      id: PlacementId,
       input: UpdateInput,
       actor: HistoryActor,
       command?: PlacementCommand,
@@ -500,7 +500,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
 
     async setRemoved(
       homeId: HomeId,
-      id: string,
+      id: PlacementId,
       removed: boolean,
       actor: HistoryActor,
       version?: number,
@@ -529,7 +529,7 @@ export function placementStore(db: Db, options: { retentionDays: number }) {
       return toPlacement(row!);
     },
 
-    async lockState(tx: Tx, homeId: HomeId, id: string) {
+    async lockState(tx: Tx, homeId: HomeId, id: PlacementId) {
       const [row] = await lockRows(tx, placements, rowOf(homeId, id));
       return row && { row, state: placementState(row) };
     },

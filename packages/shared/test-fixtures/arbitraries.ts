@@ -7,7 +7,9 @@ import {
   isPlacedKind,
   modelUses,
   mountingsFor,
+  PlacementId,
   SEED_SCHEMA_VERSION,
+  UseId,
   type CatalogKind,
   type CatalogType,
   type HomeModel,
@@ -15,6 +17,7 @@ import {
   type ParamValues,
   type PlacementMounting,
   type SeedPlacement,
+  type Subject,
   type TypeId,
 } from '../src/index';
 
@@ -120,7 +123,7 @@ const seedPlacement = (model: HomeModel, n: number): fc.Arbitrary<SeedPlacement>
           name: fc.constantFrom('Seeded', `${type.name} ${n}`),
         })
         .map(({ position, mount, params, name }) => ({
-          id: `seed-${n}`,
+          id: PlacementId.parse(`seed-${n}`),
           typeId: type.id,
           name,
           levelId: room.levelId,
@@ -164,9 +167,9 @@ export function seedArb(model: HomeModel): fc.Arbitrary<HomeSeed> {
           ),
         })
         .chain(({ placements, openingOverrides }) => {
-          const subjects = [
-            ...openings.map((u) => ({ kind: 'use' as const, id: u.id })),
-            ...placements.map((p) => ({ kind: 'use' as const, id: p.id })),
+          const subjects: Subject[] = [
+            ...openings.map((u) => ({ kind: 'use' as const, id: UseId.parse(u.id) })),
+            ...placements.map((p) => ({ kind: 'use' as const, id: UseId.parse(p.id) })),
             { kind: 'type' as const, id: 'furniture.bed' },
           ];
           return fc

@@ -6,14 +6,18 @@ import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-tex
 import { FinishId } from '../finishes/types';
 import { interiorLevelId } from '../model/finish-defaults';
 import {
-  HOME_SCHEMA_VERSION,
-  HomeId,
-  Id,
-  WallKind,
   type Dimension,
   type FinishUse,
+  HOME_SCHEMA_VERSION,
+  HomeId,
   type HomeModel,
+  Id,
+  LevelId,
+  OpeningId,
   type Point,
+  RoomId,
+  WallId,
+  WallKind,
 } from '../model/home-model';
 import { pointInPolygon } from '../model/plan-maths';
 import { PlacementMounting, type Placement } from '../model/userdata';
@@ -47,17 +51,17 @@ export const ViewerHome = z.strictObject({
     facade: ViewerFinish.optional(),
   }),
   level: z.strictObject({
-    id: Id,
+    id: LevelId,
     name: Name,
     elevation: Metres,
     height: Metres.positive(),
     slabThickness: Metres.positive(),
   }),
-  stairLevels: z.array(z.strictObject({ id: Id, elevation: Metres })),
+  stairLevels: z.array(z.strictObject({ id: LevelId, elevation: Metres })),
   apartments: z.array(z.strictObject({ id: Id, name: Name })),
   rooms: z.array(
     z.strictObject({
-      id: Id,
+      id: RoomId,
       name: Name,
       apartmentId: Id.optional(),
       outline: Outline,
@@ -72,7 +76,7 @@ export const ViewerHome = z.strictObject({
   ),
   walls: z.array(
     z.strictObject({
-      id: Id,
+      id: WallId,
       apartmentId: Id.optional(),
       kind: WallKind,
       start: ViewerPoint,
@@ -83,10 +87,10 @@ export const ViewerHome = z.strictObject({
   ),
   openings: z.array(
     z.strictObject({
-      id: Id,
+      id: OpeningId,
       name: Name,
       typeId: TypeId,
-      wallId: Id,
+      wallId: WallId,
       type: OpeningType,
       offset: Metres.nonnegative(),
       width: Metres.positive(),
@@ -107,7 +111,7 @@ export const ViewerHome = z.strictObject({
     z.strictObject({
       id: Id,
       name: Name,
-      toLevelId: Id,
+      toLevelId: LevelId,
       apartmentId: Id.optional(),
       path: z.array(ViewerPoint).min(2),
       width: Metres.positive(),
@@ -123,7 +127,7 @@ export const ViewerPlacement = z.strictObject({
   id: Id,
   typeId: TypeId,
   name: z.string(),
-  roomId: Id.nullable(),
+  roomId: RoomId.nullable(),
   position: ViewerPoint,
   rotationY: z.number(),
   mounting: PlacementMounting,

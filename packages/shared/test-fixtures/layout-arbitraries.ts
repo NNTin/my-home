@@ -1,18 +1,23 @@
 import fc from 'fast-check';
-import type { HomeModel, Room } from '../src/model/home-model';
+import { typeId } from '../src/catalog/catalog';
+import { OpeningId, RoomId, WallId, type HomeModel, type Room } from '../src/model/home-model';
 import { SAME_M, SLACK_M } from '../src/model/layout-geometry';
 import { LAYOUT_LIMITS, type LayoutOperation } from '../src/model/layout-operations';
 
 type Of<K extends LayoutOperation['kind']> = Extract<LayoutOperation, { kind: K }>;
 
-const UNKNOWN = 'no-such-id';
+const UNKNOWN = {
+  wall: WallId.parse('no-such-id'),
+  room: RoomId.parse('no-such-id'),
+  opening: OpeningId.parse('no-such-id'),
+};
 
-const idFrom = (ids: readonly string[]) =>
+const idFrom = <T extends string>(ids: readonly T[], unknown: T) =>
   ids.length === 0
-    ? fc.constant(UNKNOWN)
+    ? fc.constant(unknown)
     : fc.oneof(
         { weight: 9, arbitrary: fc.constantFrom(...ids) },
-        { weight: 1, arbitrary: fc.constant(UNKNOWN) },
+        { weight: 1, arbitrary: fc.constant(unknown) },
       );
 
 const mm = (metres: number) => Math.round(metres * 1000) / 1000;
@@ -73,9 +78,9 @@ export const splitOf = (room: Room, n: number): fc.Arbitrary<Of<'splitRoom'>> =>
         roomId: room.id,
         from: across ? { x, z: z0 } : { x: x0, z },
         to: across ? { x, z: z1 } : { x: x1, z },
-        newRoomId: `split-room-${n}`,
+        newRoomId: RoomId.parse(`split-room-${n}`),
         newRoomName: `Split ${n}`,
-        wallId: `split-wall-${n}`,
+        wallId: WallId.parse(`split-wall-${n}`),
         thickness,
       };
     });
@@ -83,13 +88,13 @@ export const splitOf = (room: Room, n: number): fc.Arbitrary<Of<'splitRoom'>> =>
 
 export function operationArb(model: HomeModel, n: number): fc.Arbitrary<LayoutOperation> {
   const { walls, interior, rooms, openings } = ids(model);
-  const wallId = fc.oneof(idFrom(interior), idFrom(walls));
-  const roomId = idFrom(rooms);
-  const openingId = idFrom(openings);
+  const wallId = fc.oneof(idFrom(interior, UNKNOWN.wall), idFrom(walls, UNKNOWN.wall));
+  const roomId = idFrom(rooms, UNKNOWN.room);
+  const openingId = idFrom(openings, UNKNOWN.opening);
   const split = model.rooms.length
     ? fc.constantFrom(...model.rooms).chain((room) => splitOf(room, n))
-    : fc.constant<LayoutOperation>({ kind: 'removeOpening', openingId: UNKNOWN });
-  const earlier = Array.from({ length: n - 1 }, (_, k) => `split-room-${k + 1}`);
+    : fc.constant<LayoutOperation>({ kind: 'removeOpening', openingId: UNKNOWN.opening });
+  const earlier = Array.from({ length: n - 1 }, (_, k) => RoomId.parse(`split-room-${k + 1}`));
   return fc.oneof(
     fc
       .record({ wallId, by: distance, provenance })
@@ -120,10 +125,10 @@ export function operationArb(model: HomeModel, n: number): fc.Arbitrary<LayoutOp
       .record({ wallId, door: fc.boolean(), offset, width, height, sill })
       .map(({ door, ...rest }): Of<'addOpening'> => ({
         kind: 'addOpening',
-        id: `added-opening-${n}`,
+        id: OpeningId.parse(`added-opening-${n}`),
         name: `Added ${n}`,
         type: door ? 'door' : 'window',
-        typeId: door ? 'door.interior' : 'window.casement',
+        typeId: door ? typeId('door.interior') : typeId('window.casement'),
         ...rest,
       })),
     openingId.map((id): Of<'removeOpening'> => ({ kind: 'removeOpening', openingId: id })),

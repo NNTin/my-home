@@ -1,12 +1,19 @@
 import {
-  HomeId,
   GeneratedImage,
   HistoryEntry,
+  HomeId,
+  LevelId,
   type Note,
   type Photo,
+  PhotoId,
   type PhotoRequest,
+  PhotoRequestId,
   type Placement,
+  PlacementId,
+  RoomId,
+  typeId,
   type Use,
+  UseId,
 } from '@my-home/shared';
 import { Api } from './client/api';
 import { SiteClient } from './client/site';
@@ -24,14 +31,14 @@ export function gid(n: number): string {
 
 export function photo(id: string, overrides: Partial<Photo> = {}): Photo {
   return {
-    id,
+    id: PhotoId.parse(id),
     homeId: HOME,
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     pose: { position: { x: 1, y: -1, z: 2 }, yaw: 0.5, pitch: 0 },
     poseRoll: 0,
     poseProjectionMode: 'symmetric',
     capture: null,
-    capturedRoomId: 'souterrain-kitchen',
+    capturedRoomId: RoomId.parse('souterrain-kitchen'),
     capturedRoomName: 'Kitchen',
     capturedRoomStatus: 'current',
     room: null,
@@ -94,13 +101,13 @@ export function generated(
 
 export function use(id: string, overrides: Partial<Use> = {}): Use {
   return {
-    id,
+    id: UseId.parse(id),
     homeId: HOME,
-    typeId: 'furniture.bed',
+    typeId: typeId('furniture.bed'),
     kind: 'furniture',
     source: 'db',
     name: 'Bedroom · Bed',
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     roomIds: [],
     where: 'Bedroom',
     overrides: {},
@@ -116,11 +123,11 @@ export function use(id: string, overrides: Partial<Use> = {}): Use {
 
 export function placement(id: string, overrides: Partial<Placement> = {}): Placement {
   return {
-    id,
+    id: PlacementId.parse(id),
     homeId: HOME,
-    typeId: 'furniture.bed',
+    typeId: typeId('furniture.bed'),
     name: 'Bedroom · Bed',
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     roomId: null,
     position: { x: 0, z: 0 },
     rotationY: 0,
@@ -160,7 +167,7 @@ export function historyEntry(overrides: Partial<HistoryEntry> = {}): HistoryEntr
 
 export function photoRequest(id: string): PhotoRequest {
   return {
-    id,
+    id: PhotoRequestId.parse(id),
     homeId: HOME,
     levelId: null,
     roomId: null,

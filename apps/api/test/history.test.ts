@@ -2,8 +2,10 @@ import {
   catalog,
   describeChanges,
   HistoryEntry,
+  LevelId,
   ListHistoryResponse,
   Placement,
+  RoomId,
   UndoResponse,
   UseConflict,
 } from '@my-home/shared';
@@ -24,8 +26,8 @@ describe('describeChanges', () => {
   const state = {
     name: 'Bed',
     params: {},
-    levelId: 'souterrain',
-    roomId: 'souterrain-bedroom',
+    levelId: LevelId.parse('souterrain'),
+    roomId: RoomId.parse('souterrain-bedroom'),
     position: { x: 0, z: 0 },
     rotationY: 0,
     removed: false,
@@ -40,7 +42,7 @@ describe('describeChanges', () => {
           ...state,
           name: 'Guest bed',
           params: { width: 1.8, color: '#AABBCC' },
-          roomId: 'souterrain-kitchen',
+          roomId: RoomId.parse('souterrain-kitchen'),
           position: { x: 0.6, z: 0.8 },
           rotationY: Math.PI / 2,
         },
@@ -111,7 +113,11 @@ describe('history and undo', () => {
         await inject(
           'POST',
           `${home}/placements`,
-          { typeId: 'furniture.bed', levelId: 'souterrain', position: { x: -3, z: 2.5 } },
+          {
+            typeId: 'furniture.bed',
+            levelId: LevelId.parse('souterrain'),
+            position: { x: -3, z: 2.5 },
+          },
           agent,
         )
       ).json(),

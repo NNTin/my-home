@@ -1,4 +1,11 @@
-import { wallLength, type HomeModel, type Point } from './home-model';
+import {
+  wallLength,
+  type HomeModel,
+  type LevelId,
+  type Point,
+  type RoomId,
+  type WallId,
+} from './home-model';
 import { add, scale, segmentRectangle, sub, type Vec2 } from './plan-maths';
 
 const EPS = 1e-6;
@@ -38,14 +45,14 @@ export function splitWall(
 }
 
 export interface PlanRoom {
-  id: string;
+  id: RoomId;
   name: string;
   apartmentId?: string;
   outline: Vec2[];
 }
 
 export interface PlanWall {
-  id: string;
+  id: WallId;
   kind: 'exterior' | 'interior';
   apartmentId?: string;
   start: Vec2;
@@ -62,7 +69,7 @@ export interface WallSpan {
 }
 
 export interface FloorPlan {
-  levelId: string;
+  levelId: LevelId;
   levelName: string;
   elevation: number;
   rooms: PlanRoom[];
@@ -122,7 +129,7 @@ export function floorPlan(model: HomeModel, levelId: string): FloorPlan | undefi
     });
 
   return {
-    levelId,
+    levelId: level.id,
     levelName: level.name,
     elevation: level.elevation.value,
     rooms: model.rooms

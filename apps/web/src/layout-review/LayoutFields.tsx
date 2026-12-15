@@ -5,6 +5,7 @@ import {
   type Opening,
   type Room,
   type Wall,
+  type WallId,
 } from '@my-home/shared';
 import { alongWalls, type LayoutOperation } from '@my-home/shared/layout';
 import { useState } from 'react';
@@ -108,7 +109,7 @@ function roomSides(model: HomeModel, room: Room) {
 
 function RoomFields({ model, room, apply }: { model: HomeModel; room: Room; apply: Apply }) {
   const [refusal, setRefusal] = useState<string>();
-  const move = (wallId: string, by: number) =>
+  const move = (wallId: WallId, by: number) =>
     setRefusal(apply({ kind: 'moveRoomEdge', roomId: room.id, wallId, by }));
   return (
     <div className="layout-field-list">
@@ -176,16 +177,18 @@ function OpeningFields({
         <select
           aria-label="Host wall"
           value={opening.wallId}
-          onChange={(event) =>
-            setRefusal(
-              apply({
-                kind: 'moveOpening',
-                openingId: opening.id,
-                toWallId: event.target.value,
-                offset: opening.offset.value,
-              }),
-            )
-          }
+          onChange={(event) => {
+            const to = walls.find(({ id }) => id === event.target.value);
+            if (to)
+              setRefusal(
+                apply({
+                  kind: 'moveOpening',
+                  openingId: opening.id,
+                  toWallId: to.id,
+                  offset: opening.offset.value,
+                }),
+              );
+          }}
         >
           {walls.map(({ id }) => (
             <option key={id} value={id}>

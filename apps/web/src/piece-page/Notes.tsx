@@ -1,4 +1,4 @@
-import { MAX_NOTE_LENGTH, type Note, type Subject } from '@my-home/shared';
+import { MAX_NOTE_LENGTH, type Note, type Subject, subjectOf } from '@my-home/shared';
 import { useEffect, useId, useState } from 'react';
 import { inScope } from '../scope/scope';
 import { notesApi } from '../api';
@@ -89,7 +89,7 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
     () =>
       inScope(async (scope) => {
         try {
-          const { items } = await notesApi.list({ kind, id: subjectId }, homeId, scope.signal);
+          const { items } = await notesApi.list(subjectOf(kind, subjectId), homeId, scope.signal);
           if (!scope.ended) setNotes(items);
         } catch (err) {
           if (!scope.ended) setError((err as Error).message);
@@ -100,13 +100,15 @@ export function Notes({ subject, homeId }: { subject: Subject; homeId?: string }
 
   const reload = () => setTurn((t) => t + 1);
   const add = async () => {
-    const { failure } = await attempt(() =>
-      notesApi.create({
-        subject,
-        ...(homeId !== undefined && { homeId }),
-        body: text.trim(),
-      }),
-    );
+    const body = text.trim();
+    const created =
+      subject.kind === 'type'
+        ? { subject, body }
+        : homeId === undefined
+          ? undefined
+          : { subject, homeId, body };
+    if (!created) return setError('A note on a use is kept in its home, and this page names none');
+    const { failure } = await attempt(() => notesApi.create(created));
     if (failure) return setError(failure.message);
     setText('');
     setError(undefined);

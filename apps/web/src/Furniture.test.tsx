@@ -1,3 +1,4 @@
+import { brandTypeId, LevelId, RoomId, typeId } from '@my-home/shared';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -134,9 +135,9 @@ describe('furniture editor', () => {
     expect([...api.placements.values()]).toEqual([
       expect.objectContaining({
         id: 'souterrain-bed-1',
-        typeId: 'furniture.bed',
-        levelId: 'souterrain',
-        roomId: 'souterrain-bedroom',
+        typeId: typeId('furniture.bed'),
+        levelId: LevelId.parse('souterrain'),
+        roomId: RoomId.parse('souterrain-bedroom'),
         version: 1,
       }),
     ]);
@@ -160,7 +161,7 @@ describe('furniture editor', () => {
     await save();
     const [cabinet] = [...api.placements.values()];
     expect(cabinet).toMatchObject({
-      typeId: 'kitchen.wall-cabinet',
+      typeId: typeId('kitchen.wall-cabinet'),
       mounting: 'wall',
       elevation: 1.33,
     });
@@ -294,9 +295,9 @@ describe('furniture editor', () => {
             baseVersion: 1,
             item: {
               id: 'souterrain-bed-1',
-              typeId: 'furniture.bed',
+              typeId: typeId('furniture.bed'),
               name: 'Bedroom · Bed',
-              levelId: 'souterrain',
+              levelId: LevelId.parse('souterrain'),
               position: { x: -3.2, z: 2.5 },
               rotationY: 0,
               params: {},
@@ -331,7 +332,7 @@ describe('furniture editor', () => {
             baseVersion: 1,
             item: {
               id: 'souterrain-bed-1',
-              typeId: 'furniture.bed',
+              typeId: typeId('furniture.bed'),
               name: 'Bedroom · Bed',
               position: { x: -3.2, z: 2.5 },
               rotationY: 0,
@@ -397,9 +398,17 @@ describe('furniture editor', () => {
   it('keeps and flags items whose type, level or room is gone, or whose params are ignored', async () => {
     const api = fakeApi({
       placements: [
-        testPlacement({ id: 'gone-level', levelId: 'second-floor', position: { x: 0, z: 0 } }),
-        testPlacement({ id: 'gone-room', roomId: 'old-bedroom' }),
-        testPlacement({ id: 'gone-type', typeId: 'furniture.piano', position: { x: 3, z: -2 } }),
+        testPlacement({
+          id: 'gone-level',
+          levelId: LevelId.parse('second-floor'),
+          position: { x: 0, z: 0 },
+        }),
+        testPlacement({ id: 'gone-room', roomId: RoomId.parse('old-bedroom') }),
+        testPlacement({
+          id: 'gone-type',
+          typeId: brandTypeId('furniture.piano'),
+          position: { x: 3, z: -2 },
+        }),
         testPlacement({ id: 'odd-params', params: { width: 9 }, position: { x: -1.5, z: 1.5 } }),
       ],
     });
@@ -417,6 +426,9 @@ describe('furniture editor', () => {
     fireEvent.click(flagged.getByRole('button', { name: 'Move to Souterrain' }));
     expect(furniture().map((f) => f.id)).toContain('gone-level');
     await save();
-    expect(api.placements.get('gone-level')).toMatchObject({ levelId: 'souterrain', version: 2 });
+    expect(api.placements.get('gone-level')).toMatchObject({
+      levelId: LevelId.parse('souterrain'),
+      version: 2,
+    });
   });
 });

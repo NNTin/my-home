@@ -12,6 +12,7 @@ import {
   Photo,
   PhotoHomeParams,
   PhotoParams,
+  PhotoRequestParams,
   PhotoPoseChangeParams,
   PhotoPoseHistoryResponse,
   PhotoRequest,
@@ -318,7 +319,7 @@ export const photoRoutes =
 
     app.get(
       '/photo-requests/:id',
-      { schema: { params: PhotoParams, response: { 200: PhotoRequest, ...fails.gone } } },
+      { schema: { params: PhotoRequestParams, response: { 200: PhotoRequest, ...fails.gone } } },
       async (request) =>
         found(await store.getRequest(request.params.id), 'Photo request', request.params.id),
     );
@@ -327,7 +328,7 @@ export const photoRoutes =
       '/photo-requests/:id/fulfil',
       {
         schema: {
-          params: PhotoParams,
+          params: PhotoRequestParams,
           body: FulfilPhotoRequestBody,
           response: { 200: PhotoRequest, ...fails.invalid, ...fails.conflict, ...fails.gone },
         },
@@ -349,7 +350,7 @@ export const photoRoutes =
         `/photo-requests/:id/${action}`,
         {
           schema: {
-            params: PhotoParams,
+            params: PhotoRequestParams,
             response: { 200: PhotoRequest, ...fails.conflict, ...fails.gone },
           },
         },
@@ -362,7 +363,7 @@ export const photoRoutes =
       {
         preHandler: ownerOnly,
         schema: {
-          params: PhotoParams,
+          params: PhotoRequestParams,
           response: { 200: PhotoRequest, ...fails.forbidden, ...fails.gone },
         },
       },
@@ -372,7 +373,7 @@ export const photoRoutes =
 
     app.post(
       '/photo-requests/:id/purge',
-      { preHandler: ownerOnly, schema: { params: PhotoParams } },
+      { preHandler: ownerOnly, schema: { params: PhotoRequestParams } },
       async (request, reply) =>
         purged(
           await store.purgeRequest(request.params.id),

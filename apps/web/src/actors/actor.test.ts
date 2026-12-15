@@ -1,3 +1,4 @@
+import { LevelId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { actorOf, atRest } from './actor';
 
@@ -12,7 +13,7 @@ describe('an actor of the home', () => {
     name: 'Chili',
     model: 'cat.chili' as const,
     rest: {
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
       at: point(1, 2),
       yaw: { value: 90, source: 'mock' as const },
       state: 'lie' as const,
@@ -24,7 +25,7 @@ describe('an actor of the home', () => {
       id: 'chili',
       name: 'Chili',
       model: 'cat.chili',
-      rest: { levelId: 'souterrain', x: 1, z: 2, yaw: Math.PI / 2, state: 'lie' },
+      rest: { levelId: LevelId.parse('souterrain'), x: 1, z: 2, yaw: Math.PI / 2, state: 'lie' },
     });
   });
 
@@ -33,7 +34,7 @@ describe('an actor of the home', () => {
       id: 'chili',
       name: 'Chili',
       model: 'cat.chili',
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
       x: 1,
       z: 2,
       yaw: Math.PI / 2,

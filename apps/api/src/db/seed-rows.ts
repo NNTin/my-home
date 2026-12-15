@@ -1,10 +1,11 @@
 import {
-  roomAt,
   type HomeId,
   type HomeModel,
   type ParamValues,
+  roomAt,
   type SeedPlacement,
   type StoredUseState,
+  type TypeId,
 } from '@my-home/shared';
 import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { lockTolerant } from '../write';
@@ -64,18 +65,17 @@ export async function lockSeedPlacements(l: LostRows, wanted: Map<string, Placem
   const fixed = { updated: [] as string[], removed: [] as string[] };
   for (const raw of unreadable) {
     const id = String(raw.id);
+    const rawId = sql`${placements.id} = ${id}`;
     const values = wanted.get(id);
     if (!values && raw.removedAt !== null) continue;
     const set = values ? { ...values, removedAt: null } : { removedAt: now };
     const [after] = await tx
       .update(placements)
       .set({ ...set, version: sql`${placements.version} + 1`, updatedAt: now })
-      .where(and(where, eq(placements.id, id)))
+      .where(and(where, rawId))
       .returning({ id: placements.id });
     if (!after) gone(`placement "${id}"`);
-    const [row] = values
-      ? (await lockTolerant(tx, placements, and(where, eq(placements.id, id)))).readable
-      : [];
+    const [row] = values ? (await lockTolerant(tx, placements, and(where, rawId))).readable : [];
     await recordHistory(tx, {
       ...lostHistory(l, id, 'placement'),
       action: values ? 'update' : 'remove',
@@ -88,7 +88,7 @@ export async function lockSeedPlacements(l: LostRows, wanted: Map<string, Placem
 
 export async function lockSeedOverrides(
   l: LostRows,
-  wanted: Map<string, { typeId: string; params: ParamValues }>,
+  wanted: Map<string, { typeId: TypeId; params: ParamValues }>,
 ) {
   const { tx, homeId, now } = l;
   const where = eq(openingOverrides.homeId, homeId);

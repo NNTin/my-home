@@ -1,4 +1,4 @@
-import type { TypeId } from '@my-home/shared';
+import type { CatalogTypeName } from '@my-home/shared';
 import type { VisionLabel } from '@my-home/shared/android';
 import type { CategoryChoice, SuggestionCategory } from './categories';
 import { LABEL_TYPES, LABELS } from './labels';
@@ -18,7 +18,7 @@ export interface Suggestion {
   text: string;
   category: SuggestionCategory;
   confidence: number;
-  types: readonly TypeId[];
+  types: readonly CatalogTypeName[];
 }
 
 export function suggestionsOf(

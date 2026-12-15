@@ -1,3 +1,4 @@
+import { LevelId, PhotoRequestId, RoomId } from '@my-home/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { openLevelPicker } from './test/screen';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,18 +19,18 @@ const hallway = testPhoto({ id: 'hallway', note: 'Coat rack', tags: ['wall'] });
 const kitchen = testPhoto({
   id: 'kitchen',
   pose: { position: { x: 3, y: 0.4, z: -2 }, yaw: Math.PI / 2, pitch: -0.1 },
-  capturedRoomId: 'souterrain-kitchen',
+  capturedRoomId: RoomId.parse('souterrain-kitchen'),
   capturedRoomName: 'Kitchen',
-  room: { id: 'souterrain-kitchen', name: 'Kitchen' },
+  room: { id: RoomId.parse('souterrain-kitchen'), name: 'Kitchen' },
   image: { contentType: 'image/webp', width: 1200, height: 1600, byteSize: 1000 },
   requestId: 'request-done',
   takenAt: '2026-03-02T10:00:00.000Z',
 });
 const upstairs = testPhoto({
   id: 'upstairs',
-  levelId: 'ground-floor',
+  levelId: LevelId.parse('ground-floor'),
   pose: { position: { x: 0, y: 2.9, z: 0 }, yaw: 0, pitch: 0 },
-  capturedRoomId: 'old-room',
+  capturedRoomId: RoomId.parse('old-room'),
   capturedRoomName: 'Old room',
   capturedRoomStatus: 'missing',
   room: null,
@@ -126,7 +127,11 @@ describe('photo gallery', () => {
   }, 20_000);
 
   it('does not count a deleted request as open', async () => {
-    const deleted = { ...open, id: 'request-deleted', deletedAt: '2026-03-05T00:00:00.000Z' };
+    const deleted = {
+      ...open,
+      id: PhotoRequestId.parse('request-deleted'),
+      deletedAt: '2026-03-05T00:00:00.000Z',
+    };
     const api = fakeApi({ photos: [hallway], requests: [open] });
     api.requests.set(deleted.id, deleted);
     const original = api.fetch.getMockImplementation()!;
@@ -240,7 +245,7 @@ describe('photo gallery', () => {
       sensors: { source: 'manual', yaw: 0, pitch: 0 },
       takenAt: '2026-03-02T10:00:00.000Z',
       capturedRoomName: 'Kitchen',
-      room: { id: 'souterrain-kitchen', name: 'Kitchen' },
+      room: { id: RoomId.parse('souterrain-kitchen'), name: 'Kitchen' },
     });
     const { panel } = await openGallery({
       photos: [upstairs, garden, byHand, measured],

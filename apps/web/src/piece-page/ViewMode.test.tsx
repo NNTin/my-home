@@ -1,11 +1,11 @@
-import type { OpeningOverride } from '@my-home/shared';
+import { type OpeningOverride, typeId } from '@my-home/shared';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isEditMode } from '../editMode/editMode';
 import { navigate } from '../routing';
 import { testPlacement } from '../test/fixtures';
 import { openPiece, rowOf, writes } from '../test/piecePage';
-import { HomeId } from '@my-home/shared';
+import { HomeId, LevelId } from '@my-home/shared';
 
 vi.mock('./Inspector', () => ({ Inspector: () => <div data-testid="inspector" /> }));
 vi.mock('../scene/Scene', () => ({ Scene: () => <div data-testid="scene" /> }));
@@ -18,7 +18,7 @@ const kitchen = 'souterrain-kitchen-window';
 const override: OpeningOverride = {
   homeId: HomeId.parse('mock-home'),
   useId: kitchen,
-  typeId: 'window.casement',
+  typeId: typeId('window.casement'),
   params: { sashes: 2 },
   version: 1,
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -87,11 +87,15 @@ describe('the piece page in view mode', () => {
   });
 
   it('offers Remove (for a use that needs attention) and Restore only in edit mode', async () => {
-    const orphan = testPlacement({ id: 'gone-1', typeId: 'furniture.bed', levelId: 'nowhere' });
+    const orphan = testPlacement({
+      id: 'gone-1',
+      typeId: typeId('furniture.bed'),
+      levelId: LevelId.parse('nowhere'),
+    });
     const trashed = testPlacement({
       id: 'trashed-1',
       name: 'Trashed bed',
-      typeId: 'furniture.bed',
+      typeId: typeId('furniture.bed'),
       trash: { removedAt: '2026-01-02T00:00:00.000Z', purgeAt: '2026-02-01T00:00:00.000Z' },
     });
     openPiece(

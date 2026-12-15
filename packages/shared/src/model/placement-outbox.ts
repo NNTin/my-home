@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ParamValues } from '../catalog';
-import { Id } from './home-model';
+import { LevelId, RoomId } from './home-model';
 import { TypeId } from '../catalog';
 import {
   ceilingRule,
@@ -20,8 +20,8 @@ export const OutboxItem = z
     id: ItemId,
     typeId: TypeId,
     name: z.string(),
-    levelId: Id,
-    roomId: Id.optional(),
+    levelId: LevelId,
+    roomId: RoomId.optional(),
     position: PlanPosition,
     rotationY: z.number(),
     mounting: PlacementMounting.optional(),

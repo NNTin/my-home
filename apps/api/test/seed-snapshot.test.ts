@@ -2,9 +2,13 @@ import {
   formatSeed,
   HomeModel,
   HomeSeed,
+  LevelId,
   normalizeSeed,
+  PlacementId,
   seedIssues,
   type SeedNote,
+  typeId,
+  UseId,
 } from '@my-home/shared';
 import { PgSelectBuilder, type PgTable } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,10 +38,10 @@ const seed = (version: 'a' | 'b', useId = openingId): HomeSeed =>
     homeId: modelA.id,
     placements: [
       {
-        id: `snapshot-bed-${version}`,
-        typeId: 'furniture.bed',
+        id: PlacementId.parse(`snapshot-bed-${version}`),
+        typeId: typeId('furniture.bed'),
         name: `Bed ${version}`,
-        levelId: 'souterrain',
+        levelId: LevelId.parse('souterrain'),
         position: { x: -3, z: 2.5 },
         rotationY: 0,
         params: { width: version === 'a' ? 1.6 : 1.8 },
@@ -46,7 +50,7 @@ const seed = (version: 'a' | 'b', useId = openingId): HomeSeed =>
     openingOverrides: [
       {
         useId,
-        typeId: 'window.casement',
+        typeId: typeId('window.casement'),
         params: { frameColor: version === 'a' ? '#ffffff' : '#383e42' },
       },
     ],
@@ -56,12 +60,12 @@ const seed = (version: 'a' | 'b', useId = openingId): HomeSeed =>
         version === 'a'
           ? '10000000-0000-4000-8000-000000000002'
           : '10000000-0000-4000-8000-000000000003',
-        { kind: 'use', id: `snapshot-bed-${version}` },
+        { kind: 'use', id: UseId.parse(`snapshot-bed-${version}`) },
         `Use note ${version}`,
       ),
       note(
         '10000000-0000-4000-8000-000000000004',
-        { kind: 'use', id: useId },
+        { kind: 'use', id: UseId.parse(useId) },
         `Opening ${version}`,
       ),
     ],

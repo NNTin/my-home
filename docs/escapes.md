@@ -91,11 +91,20 @@ A web API that the DOM types already describe needs no wrapper: `CompressionStre
 
 ## Branded ids
 
-A home's id is a `HomeId` (`packages/shared/src/model/home-model.ts`): an `Id` with a zod brand, so a string or
-the id of another thing does not fit where a home is meant. The brand is a type only: the wire format and the
-JSON Schema are those of `Id`. A value gets the brand by a parse: the route and request schemas of
-`@my-home/shared`, the `home_id` columns (`.$type<HomeId>()`), or `HomeId.parse()` / `HomeId.safeParse()` where a
-string comes from elsewhere (a test literal, a setting, a stored receipt). Never cast to it.
+An id that names one kind of thing carries a zod brand (`packages/shared/src/model/dimensions.ts`,
+`catalog/ids.ts`), so a string or the id of another kind does not fit where it is meant: `HomeId`, `LevelId`,
+`RoomId`, `WallId`, `OpeningId`, `PlacementId`, `UseId`, `PhotoId`, `PhotoRequestId`, `GeneratedImageId` and
+`TypeId`. An opening and a placement are uses: `OpeningId` and `PlacementId` carry the `UseId` brand too, so
+they fit where a `UseId` is meant and not the other way round. A note's `Subject` is a union on its `kind`, and a
+note on a use needs its `homeId`.
+
+The brand is a type only: the wire format and the JSON Schema are those of `Id`. A value gets the brand by a parse:
+the route and request schemas of `@my-home/shared`, the parsed columns (`textOf('room_id', RoomId)`), or
+`RoomId.parse()` / `RoomId.safeParse()` where a string comes from elsewhere (a test literal, a setting, a stored
+receipt). A catalogue type id in code is written `typeId('door.interior')`, which the compiler checks against the
+catalogue; `brandTypeId()` brands a string that is checked at runtime. A module that may import `@my-home/shared`
+only as types (a Vite plugin loads it, or a small bundle) names them with `CatalogTypeName`, the same ids without
+the brand. A lookup keyed by a string from outside is a `Map<string, …>`. Never cast to a brand.
 
 ## What to do with a report
 

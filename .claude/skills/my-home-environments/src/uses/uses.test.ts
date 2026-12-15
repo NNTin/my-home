@@ -1,3 +1,4 @@
+import { typeId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { uses } from '../commands/uses';
 import { EXIT, execute } from '../exit';
@@ -29,7 +30,7 @@ const HOMES = {
 
 const bed = use('souterrain-bed-1', { overrides: { color: '#112233', width: 1.8 } });
 const windowUse = use('souterrain-kitchen-window', {
-  typeId: 'window.casement',
+  typeId: typeId('window.casement'),
   kind: 'openings',
   source: 'git',
   version: 0,
@@ -62,7 +63,7 @@ function site() {
       return {
         homeId: 'home',
         useId: 'souterrain-kitchen-window',
-        typeId: 'window.casement',
+        typeId: typeId('window.casement'),
         params: {},
         version: 1,
         updatedAt: '2026-01-01T00:00:00Z',

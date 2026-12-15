@@ -1,4 +1,4 @@
-import { HomeId, ListPhotosResponse } from '@my-home/shared';
+import { HomeId, LevelId, ListPhotosResponse, PlacementId, typeId } from '@my-home/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ColumnValueError } from '../src/db/columns';
@@ -63,10 +63,10 @@ describe('enum and jsonb columns are parsed when they are read', () => {
     const written = await failure(
       ctx.database.db.insert(placements).values({
         homeId: home,
-        id: 'souterrain-bed-9',
-        typeId: 'furniture.bed',
+        id: PlacementId.parse('souterrain-bed-9'),
+        typeId: typeId('furniture.bed'),
         name: 'Bed',
-        levelId: 'souterrain',
+        levelId: LevelId.parse('souterrain'),
         x: 0,
         z: 0,
         rotationY: 0,
@@ -77,7 +77,10 @@ describe('enum and jsonb columns are parsed when they are read', () => {
       /userdata\.placements\.params holds "wide": this api cannot write it/,
     );
     expect(
-      await ctx.database.db.select().from(placements).where(eq(placements.id, 'souterrain-bed-9')),
+      await ctx.database.db
+        .select()
+        .from(placements)
+        .where(eq(placements.id, PlacementId.parse('souterrain-bed-9'))),
     ).toEqual([]);
   });
 
@@ -115,7 +118,7 @@ describe('enum and jsonb columns are parsed when they are read', () => {
       url: '/api/homes/mock-home/photos',
       ...(await uploadPayload(
         {
-          levelId: 'souterrain',
+          levelId: LevelId.parse('souterrain'),
           pose: { position: { x: -3, y: -1, z: 2.5 }, yaw: 0.5, pitch: -0.1, fovH: 1.2 },
           subjects: [{ kind: 'use', id: 'souterrain-bedroom-window' }],
         },

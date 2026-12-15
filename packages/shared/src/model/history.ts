@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { formatCm, formatDegrees, formatPercent, ParamValues, type CatalogType } from '../catalog';
-import { Bearing, HomeId, Id } from './home-model';
+import { Bearing, HomeId, Id, LevelId, RoomId } from './home-model';
 import {
   Actor,
   ActorSource,
@@ -16,8 +16,8 @@ const Timestamp = z.iso.datetime({ offset: true });
 export const StoredUseState = z.object({
   name: z.string().optional(),
   params: ParamValues,
-  levelId: Id.optional(),
-  roomId: Id.nullable().optional(),
+  levelId: LevelId.optional(),
+  roomId: RoomId.nullable().optional(),
   position: PlanPosition.optional(),
   rotationY: z.number().optional(),
   mounting: PlacementMounting.optional(),

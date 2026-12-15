@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HomeModel } from './home-model';
+import { HomeModel, LevelId, PhotoId, RoomId } from './home-model';
 import {
   aimOf,
   CreatePhotoMeta,
@@ -60,9 +60,9 @@ describe('pose', () => {
 });
 
 describe('room resolution with soft references', () => {
-  const bedroom = { id: 'souterrain-bedroom', name: 'Bedroom' };
+  const bedroom = { id: RoomId.parse('souterrain-bedroom'), name: 'Bedroom' };
   const photo = {
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     position: { x: -3, z: 2.5 },
     capturedRoomId: bedroom.id,
     capturedRoomName: bedroom.name,
@@ -108,7 +108,9 @@ describe('room resolution with soft references', () => {
       capturedRoomStatus: 'none',
       levelInModel: false,
     });
-    expect(resolvePhotoRoom(mockHome, { ...photo, levelId: 'cellar' })).toMatchObject({
+    expect(
+      resolvePhotoRoom(mockHome, { ...photo, levelId: LevelId.parse('cellar') }),
+    ).toMatchObject({
       room: null,
       capturedRoomStatus: 'current',
       levelInModel: false,
@@ -147,14 +149,16 @@ describe('photo request and query schemas', () => {
   it('needs a room or a position for a request', () => {
     const base = { reason: 'Which side is the door on?', requester: 'agent' };
     expect(CreatePhotoRequestBody.safeParse(base).success).toBe(false);
-    expect(CreatePhotoRequestBody.safeParse({ ...base, roomId: 'kitchen' }).success).toBe(true);
+    expect(
+      CreatePhotoRequestBody.safeParse({ ...base, roomId: RoomId.parse('kitchen') }).success,
+    ).toBe(true);
     expect(CreatePhotoRequestBody.safeParse({ ...base, position: { x: 1, z: 2 } }).success).toBe(
       true,
     );
   });
 
   it('takes a yaw or a pitch only from a position', () => {
-    const base = { reason: 'Which side is the door on?', roomId: 'kitchen' };
+    const base = { reason: 'Which side is the door on?', roomId: RoomId.parse('kitchen') };
     expect(CreatePhotoRequestBody.safeParse({ ...base, yaw: 1 }).success).toBe(false);
     expect(CreatePhotoRequestBody.safeParse({ ...base, pitch: 0 }).success).toBe(false);
     expect(
@@ -166,7 +170,7 @@ describe('photo request and query schemas', () => {
 describe('the states of a photo request', () => {
   const request = (status: 'open' | 'fulfilled' | 'cancelled', photoIds: string[] = []) => ({
     status,
-    photoIds,
+    photoIds: photoIds.map((id) => PhotoId.parse(id)),
     deletedAt: null,
   });
 

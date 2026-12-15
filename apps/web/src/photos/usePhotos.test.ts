@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { PhotoId } from '@my-home/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { PhotosApi } from '../api';
 import { fakePhotosApi } from '../test/fakePhotosApi';
@@ -53,9 +54,9 @@ describe('usePhotos', () => {
     let writes: Promise<void>[];
     act(() => {
       writes = [
-        result.current.update('a', { tags: ['wall', 'window'] }),
-        result.current.update('a', { tags: ['wall', 'door'] }),
-        result.current.update('b', { tags: ['door'] }),
+        result.current.update(PhotoId.parse('a'), { tags: ['wall', 'window'] }),
+        result.current.update(PhotoId.parse('a'), { tags: ['wall', 'door'] }),
+        result.current.update(PhotoId.parse('b'), { tags: ['door'] }),
       ];
     });
     expect(api.update).toHaveBeenCalledTimes(2);

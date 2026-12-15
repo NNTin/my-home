@@ -1,4 +1,4 @@
-import type { HomeId } from '@my-home/shared';
+import { type HomeId, PlacementId, UseId } from '@my-home/shared';
 import {
   catalog,
   effectiveParams,
@@ -101,7 +101,7 @@ function gitUse(homeId: HomeId, model: HomeModel, use: ModelUse, o?: OpeningOver
 function orphanOverride(homeId: HomeId, o: OpeningOverrideRow): Use {
   const type = catalog.get(o.typeId);
   return withStatus({
-    id: o.useId,
+    id: UseId.parse(o.useId),
     homeId,
     typeId: o.typeId,
     kind: type?.kind ?? 'openings',
@@ -150,7 +150,7 @@ function placementUse(model: HomeModel, p: PlacementRow): Use {
     if (inRoom) problems.push(inRoom);
   }
   return withStatus({
-    id: p.id,
+    id: UseId.parse(p.id),
     homeId: p.homeId,
     typeId: p.typeId,
     kind: type?.kind ?? 'furniture',
@@ -196,7 +196,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
       .where(and(eq(placements.homeId, homeId), isNull(placements.removedAt)));
     const byUse = new Map(overrides.map((o) => [o.useId, o]));
     const git = modelUses(m);
-    const inModel = new Set(git.map((u) => u.id));
+    const inModel = new Set<string>(git.map((u) => u.id));
     active.sort(
       (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
     );
@@ -208,10 +208,13 @@ export function useStore(db: Db, options: { retentionDays: number }) {
   };
 
   const useOf = async (homeId: HomeId, m: HomeModel, useId: string): Promise<Use | undefined> => {
-    const [p] = await db
-      .select()
-      .from(placements)
-      .where(and(eq(placements.homeId, homeId), eq(placements.id, useId)));
+    const placementId = PlacementId.safeParse(useId);
+    const [p] = placementId.success
+      ? await db
+          .select()
+          .from(placements)
+          .where(and(eq(placements.homeId, homeId), eq(placements.id, placementId.data)))
+      : [];
     if (p) return placementUse(m, p);
     return (await uses(homeId, m)).find((u) => u.id === useId);
   };
@@ -220,11 +223,15 @@ export function useStore(db: Db, options: { retentionDays: number }) {
     if (useId === homeId) {
       return { kind: 'home' as const, typeId: undefined, state: await settingsRows.state(homeId) };
     }
-    const [p] = await db
-      .select()
-      .from(placements)
-      .where(and(eq(placements.homeId, homeId), eq(placements.id, useId)));
-    if (p) return { kind: 'placement' as const, typeId: p.typeId, state: placementState(p) };
+    const placementId = PlacementId.safeParse(useId);
+    const [p] = placementId.success
+      ? await db
+          .select()
+          .from(placements)
+          .where(and(eq(placements.homeId, homeId), eq(placements.id, placementId.data)))
+      : [];
+    if (p)
+      return { kind: 'placement' as const, id: p.id, typeId: p.typeId, state: placementState(p) };
     const [o] = await db
       .select()
       .from(openingOverrides)
@@ -276,7 +283,7 @@ export function useStore(db: Db, options: { retentionDays: number }) {
           ? await db
               .select({ version: placements.version })
               .from(placements)
-              .where(and(eq(placements.homeId, homeId), eq(placements.id, useId)))
+              .where(and(eq(placements.homeId, homeId), eq(placements.id, now.id)))
           : await db
               .select({ version: openingOverrides.version })
               .from(openingOverrides)

@@ -1,7 +1,16 @@
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { formatSeed, HomeSeed, SeedSyncReport, seedIssues, type HomeModel } from '@my-home/shared';
+import {
+  brandTypeId,
+  formatSeed,
+  type HomeModel,
+  HomeSeed,
+  LevelId,
+  seedIssues,
+  SeedSyncReport,
+  typeId,
+} from '@my-home/shared';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runRelease, type ReleaseLog } from '../src/db/release';
@@ -139,7 +148,11 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     const extra = await inject(
       'POST',
       '/api/homes/home/placements',
-      { typeId: 'furniture.bed', levelId: 'souterrain', position: { x: 10.8, z: -3.5 } },
+      {
+        typeId: typeId('furniture.bed'),
+        levelId: LevelId.parse('souterrain'),
+        position: { x: 10.8, z: -3.5 },
+      },
       agent,
     );
     expect(extra.statusCode, extra.body).toBe(201);
@@ -204,7 +217,11 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     const placed = await inject(
       'POST',
       '/api/homes/mock-home/placements',
-      { typeId: 'furniture.bed', levelId: 'souterrain', position: { x: -3, z: 2.5 } },
+      {
+        typeId: typeId('furniture.bed'),
+        levelId: LevelId.parse('souterrain'),
+        position: { x: -3, z: 2.5 },
+      },
       agent,
     );
     expect(placed.statusCode).toBe(201);
@@ -227,9 +244,9 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
         placements: [
           {
             id: 'souterrain-chair-1',
-            typeId: 'furniture.chair',
+            typeId: typeId('furniture.chair'),
             name: 'Living room · Chair',
-            levelId: 'souterrain',
+            levelId: LevelId.parse('souterrain'),
             position: { x: -2.8, z: 0.9 },
             rotationY: 0,
             params: {},
@@ -251,13 +268,15 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
     const cases: [string, unknown, string][] = [
       [
         'unknown type',
-        bad({ placements: [{ ...gitSeed.placements[0]!, typeId: 'furniture.nope' }] }),
+        bad({ placements: [{ ...gitSeed.placements[0]!, typeId: brandTypeId('furniture.nope') }] }),
         'not in the catalogue',
       ],
       [
         'unknown opening',
         bad({
-          openingOverrides: [{ useId: 'window-nope', typeId: 'window.tilt-turn', params: {} }],
+          openingOverrides: [
+            { useId: 'window-nope', typeId: typeId('window.tilt-turn'), params: {} },
+          ],
         }),
         'not in the home model',
       ],
@@ -270,12 +289,12 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       ],
       [
         'wrong type',
-        bad({ openingOverrides: [{ ...windowOverride, typeId: 'window.casement' }] }),
+        bad({ openingOverrides: [{ ...windowOverride, typeId: typeId('window.casement') }] }),
         'window.tilt-turn',
       ],
       [
         'unknown level',
-        bad({ placements: [{ ...gitSeed.placements[0]!, levelId: 'cellar' }] }),
+        bad({ placements: [{ ...gitSeed.placements[0]!, levelId: LevelId.parse('cellar') }] }),
         'Level "cellar"',
       ],
       ['not JSON', 'nope', 'Cannot read seed file'],
@@ -301,8 +320,8 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
         'POST',
         '/api/homes/mock-home/placements',
         {
-          typeId: 'furniture.bed',
-          levelId: 'souterrain',
+          typeId: typeId('furniture.bed'),
+          levelId: LevelId.parse('souterrain'),
           position: { x: -3, z: 2.5 },
           rotationY: 0.3,
           params: { width: 1.8, color: '#AABBCC' },
@@ -312,16 +331,16 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(bed.statusCode, bed.body).toBe(201);
       for (const body of [
         {
-          typeId: 'kitchen.wall-cabinet',
+          typeId: typeId('kitchen.wall-cabinet'),
           position: { x: 3, z: -3.675 },
           elevation: 1.4,
         },
-        { typeId: 'fixture.downlight', position: { x: 3, z: -2 } },
+        { typeId: typeId('fixture.downlight'), position: { x: 3, z: -2 } },
       ]) {
         const res = await inject(
           'POST',
           '/api/homes/mock-home/placements',
-          { levelId: 'souterrain', rotationY: 0, ...body },
+          { levelId: LevelId.parse('souterrain'), rotationY: 0, ...body },
           agent,
         );
         expect(res.statusCode, res.body).toBe(201);
@@ -354,7 +373,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(seed.openingOverrides).toEqual([
         {
           useId: 'souterrain-kitchen-window',
-          typeId: 'window.casement',
+          typeId: typeId('window.casement'),
           params: { frameColor: '#383e42', sashes: 2 },
         },
       ]);
@@ -404,8 +423,8 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
 
     it('a finish chosen for a placement goes through the seed unchanged', async () => {
       const shelf = {
-        typeId: 'kitchen.wall-shelf',
-        levelId: 'souterrain',
+        typeId: typeId('kitchen.wall-shelf'),
+        levelId: LevelId.parse('souterrain'),
         position: { x: 3, z: -3.675 },
         rotationY: 0,
         elevation: 1.4,
@@ -465,7 +484,11 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       const bed = await inject(
         'POST',
         '/api/homes/mock-home/placements',
-        { typeId: 'furniture.bed', levelId: 'souterrain', position: { x: -3, z: 2.5 } },
+        {
+          typeId: typeId('furniture.bed'),
+          levelId: LevelId.parse('souterrain'),
+          position: { x: -3, z: 2.5 },
+        },
         agent,
       );
       expect(bed.statusCode, bed.body).toBe(201);
@@ -514,7 +537,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
         openingOverrides: [
           {
             useId: 'souterrain-kitchen-window',
-            typeId: 'window.casement',
+            typeId: typeId('window.casement'),
             params: { frameColor: '#383E42' },
           },
         ],
@@ -535,9 +558,9 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
         placements: [
           {
             id: 'souterrain-chair-1',
-            typeId: 'furniture.chair',
+            typeId: typeId('furniture.chair'),
             name: 'Living room · Chair',
-            levelId: 'souterrain',
+            levelId: LevelId.parse('souterrain'),
             position: { x: -2.8, z },
             rotationY: 0,
             params: {},
@@ -551,7 +574,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
       expect(SeedSyncReport.parse(inWall.json()).homes[0]!.geometry).toEqual([
         {
           pieceId: 'souterrain-chair-1',
-          typeId: 'furniture.chair',
+          typeId: typeId('furniture.chair'),
           rule: 'wall',
           severity: 'error',
           hits: ['souterrain-wall-living-bedroom'],
@@ -571,7 +594,7 @@ describe('the seed (data/homes/<home>.seed.json)', () => {
           schemaVersion: 1,
           homeId: 'mock-home',
           placements: [],
-          openingOverrides: [{ useId: 'nope', typeId: 'window.casement', params: {} }],
+          openingOverrides: [{ useId: 'nope', typeId: typeId('window.casement'), params: {} }],
           notes: [],
         },
         agent,

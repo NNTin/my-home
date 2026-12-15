@@ -1695,7 +1695,7 @@
       "count": 30
     },
     "size/max-lines": {
-      "count": 256
+      "count": 254
     }
   },
   "apps/web/src/walk/WalkHud.tsx": {
@@ -1874,7 +1874,7 @@
       "count": 154
     },
     "size/max-lines": {
-      "count": 382
+      "count": 381
     }
   },
   "packages/shared/src/model/home-model.ts": {
@@ -1882,7 +1882,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 473
+      "count": 470
     }
   },
   "packages/shared/src/model/home-seed.test.ts": {

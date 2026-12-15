@@ -1,3 +1,4 @@
+import { brandTypeId, typeId } from '@my-home/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError, placementsApi, type PlacementsApi } from '../api';
 import type { EditorItem } from '../editor/item';
@@ -31,7 +32,7 @@ const memoryOps = (): OpStore & { saved: PendingOp[] } => {
 const bed = testPlacement();
 const chair = testPlacement({
   id: 'souterrain-chair-1',
-  typeId: 'furniture.chair',
+  typeId: typeId('furniture.chair'),
   name: 'Bedroom · Chair',
   position: { x: -2, z: 1.5 },
 });
@@ -73,7 +74,7 @@ describe('PlacementSync', () => {
     expect(items).toEqual([toEditorItem(bed), toEditorItem(chair)]);
 
     const moved = { ...items[0]!, position: { x: -3.5, z: 2.5 }, params: { width: 1.8 } };
-    const fresh = editorItem({ id: 'new-1', name: '', typeId: 'furniture.desk' });
+    const fresh = editorItem({ id: 'new-1', name: '', typeId: typeId('furniture.desk') });
     sync.edit([moved, fresh]);
     await sync.flush();
 
@@ -185,7 +186,7 @@ describe('PlacementSync', () => {
     const first = setup({ ops });
     first.server.fetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
     const [b] = first.sync.open([bed, chair]);
-    const fresh = editorItem({ id: 'new-1', name: '', typeId: 'furniture.desk' });
+    const fresh = editorItem({ id: 'new-1', name: '', typeId: typeId('furniture.desk') });
     first.sync.edit([{ ...b!, rotationY: 1 }, fresh]);
     await first.sync.flush();
     first.sync.close();
@@ -337,7 +338,7 @@ describe('PlacementSync', () => {
           status: 404,
         }),
     );
-    sync.edit([...items, editorItem({ id: 'new-1', name: '', typeId: 'furniture.desk' })]);
+    sync.edit([...items, editorItem({ id: 'new-1', name: '', typeId: typeId('furniture.desk') })]);
     await sync.flush();
     expect(sync.current).toMatchObject({ status: 'conflict', changedElsewhere: ['Desk'] });
     expect(sync.idle).toBe(true);
@@ -352,7 +353,10 @@ describe('PlacementSync', () => {
           status: 400,
         }),
     );
-    sync.edit([...items, editorItem({ id: 'new-1', name: '', typeId: 'furniture.piano' })]);
+    sync.edit([
+      ...items,
+      editorItem({ id: 'new-1', name: '', typeId: brandTypeId('furniture.piano') }),
+    ]);
     await sync.flush();
     expect(synced).toEqual([['new-1', undefined]]);
     expect(sync).toMatchObject({ idle: true, current: { status: 'rejected' } });
@@ -390,10 +394,12 @@ describe('mounting and elevation', () => {
   it('leaves the defaults out of the editor item and sends only what changed', () => {
     expect(toEditorItem(testPlacement())).not.toHaveProperty('mounting');
     const cabinet = toEditorItem(
-      testPlacement({ typeId: 'kitchen.wall-cabinet', mounting: 'wall', elevation: 1.33 }),
+      testPlacement({ typeId: typeId('kitchen.wall-cabinet'), mounting: 'wall', elevation: 1.33 }),
     );
     expect(cabinet).toMatchObject({ mounting: 'wall', elevation: 1.33 });
-    const light = toEditorItem(testPlacement({ typeId: 'fixture.downlight', mounting: 'ceiling' }));
+    const light = toEditorItem(
+      testPlacement({ typeId: typeId('fixture.downlight'), mounting: 'ceiling' }),
+    );
     expect(light).not.toHaveProperty('elevation');
     expect(changedFields(cabinet, { ...cabinet, elevation: 1.5 })).toEqual({ elevation: 1.5 });
     const floor: EditorItem = { ...cabinet };

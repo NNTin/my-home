@@ -1,27 +1,31 @@
 import {
   catalog,
-  HomeId,
   defaultElevation,
-  mountingsFor,
   describeChanges,
   effectiveParams,
-  modelUses,
-  openingFitIssues,
-  requestMove,
-  roomAt,
-  type HistoryEntry,
   type GeneratedImage,
+  type HistoryEntry,
+  HomeId,
   type HomeModel,
-  type ImageGenerationLimit,
-  type Note,
-  type Use,
-  type StoredUseState,
   type HomeSettings,
+  type ImageGenerationLimit,
+  LevelId,
+  modelUses,
+  mountingsFor,
+  type Note,
+  openingFitIssues,
   type OpeningOverride,
   type Photo,
+  PhotoId,
   type PhotoPoseChange,
   type PhotoRequest,
   type Placement,
+  PlacementId,
+  requestMove,
+  roomAt,
+  type StoredUseState,
+  type Use,
+  UseId,
 } from '@my-home/shared';
 import type { AccessStatus } from '@my-home/shared/access-status';
 import { vi } from 'vitest';
@@ -87,8 +91,8 @@ export function fakeApi({
   const notes = new Map(initialNotes.map((n) => [n.id, n]));
   let serial = 0;
   const uuid = () => `00000000-0000-4000-8000-${String(++serial).padStart(12, '0')}`;
-  const photos = new Map(initialPhotos.map((p) => [p.id, p]));
-  const generated = new Map(initialGenerated.map((g) => [g.id, g]));
+  const photos = new Map<string, Photo>(initialPhotos.map((p) => [p.id, p]));
+  const generated = new Map<string, GeneratedImage>(initialGenerated.map((g) => [g.id, g]));
   const noLimit: ImageGenerationLimit = {
     provider: 'codex',
     blocked: false,
@@ -100,11 +104,11 @@ export function fakeApi({
   };
   let generationLimit: ImageGenerationLimit = { ...noLimit, ...initialLimit };
   const poseChanges: PhotoPoseChange[] = [];
-  const requests = new Map(initialRequests.map((r) => [r.id, r]));
+  const requests = new Map<string, PhotoRequest>(initialRequests.map((r) => [r.id, r]));
   const RETENTION_MS = 30 * 86_400_000;
   let clock = Date.parse('2026-01-01T00:00:00.000Z');
   const now = () => new Date((clock += 1000)).toISOString();
-  const placements = new Map(initialPlacements.map((p) => [p.id, p]));
+  const placements = new Map<string, Placement>(initialPlacements.map((p) => [p.id, p]));
   const settings = new Map<string, HomeSettings>();
   const conflict = (currentVersion: number) =>
     json(
@@ -122,7 +126,7 @@ export function fakeApi({
   const modelOf = (id: string): HomeModel | undefined => layout.findModel(id);
   const createPlacement = (homeId: HomeId, body: Record<string, unknown>): Placement => {
     const type = catalog.get(body.typeId as string)!;
-    const levelId = body.levelId as string;
+    const levelId = LevelId.parse(body.levelId);
     const position = body.position as { x: number; z: number };
     const model = modelOf(homeId)!;
     const room = roomAt(model, levelId, position);
@@ -133,7 +137,7 @@ export function fakeApi({
     const mounting = (body.mounting as Placement['mounting'] | undefined) ?? mountingsFor(type)[0]!;
     const at = now();
     return {
-      id: `${levelId}-${variant}-${k}`,
+      id: PlacementId.parse(`${levelId}-${variant}-${k}`),
       homeId,
       typeId: type.id,
       name: (body.name as string | undefined) ?? `${roomName ?? levelId} · ${type.name}`,
@@ -277,7 +281,7 @@ export function fakeApi({
       ...(p.roomId !== null && !room ? [`room "${p.roomId}" is not in the home model`] : []),
     ];
     return {
-      id: p.id,
+      id: UseId.parse(p.id),
       homeId: p.homeId,
       typeId: p.typeId,
       kind: 'furniture',
@@ -301,7 +305,7 @@ export function fakeApi({
       .map((p) => placementUse(modelOf(homeId)!, p));
   const usesOf = (homeId: HomeId, model: HomeModel): Use[] => {
     const git = modelUses(model);
-    const ids = new Set(git.map((u) => u.id));
+    const ids = new Set<string>(git.map((u) => u.id));
     const rows = [...overrideRows.values()].filter((o) => o.homeId === homeId);
     const levelName = (id: string | null) => model.levels.find((l) => l.id === id)?.name;
     const gitUses = git.map((u): Use => {
@@ -341,7 +345,7 @@ export function fakeApi({
       .map((o): Use => {
         const type = catalog.get(o.typeId);
         return {
-          id: o.useId,
+          id: UseId.parse(o.useId),
           homeId,
           typeId: o.typeId,
           kind: 'openings',
@@ -691,7 +695,7 @@ export function fakeApi({
       if (action === 'PATCH' && m[1] === 'photos' && body?.pose) {
         poseChanges.push({
           id: uuid(),
-          photoId: id,
+          photoId: PhotoId.parse(id),
           actor,
           actorSource: 'default',
           actorName: null,

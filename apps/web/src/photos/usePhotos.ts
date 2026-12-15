@@ -1,4 +1,4 @@
-import type { Photo, PhotoRequest, TrashResponse, UpdatePhotoBody } from '@my-home/shared';
+import type { Photo, PhotoId, PhotoRequest, TrashResponse, UpdatePhotoBody } from '@my-home/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRuns } from '../scope/useRuns';
 import { photosApi, type PhotosApi } from '../api';
@@ -14,7 +14,7 @@ export interface PhotosState {
 export interface Photos extends PhotosState {
   savingTags: ReadonlySet<string>;
   reload(): Promise<void>;
-  update(id: string, body: UpdatePhotoBody): Promise<void>;
+  update(id: PhotoId, body: UpdatePhotoBody): Promise<void>;
   undoPose(id: string, changeId: string): Promise<void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<void>;

@@ -1,4 +1,4 @@
-import type { HomeId } from '@my-home/shared';
+import { GeneratedImageId, type HomeId, PhotoId, subjectOf } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
   GeneratedImage,
@@ -59,7 +59,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
     const idsOf = (kind: GeneratedImageSource['kind']) => [
       ...new Set(sources.filter((s) => s.kind === kind).map((s) => s.id)),
     ];
-    const photoIds = idsOf('photo');
+    const photoIds = idsOf('photo').flatMap((id) => PhotoId.safeParse(id).data ?? []);
     if (photoIds.length > 0) {
       const rows = await source
         .select({ id: photos.id, deletedAt: photos.deletedAt })
@@ -67,12 +67,12 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         .where(and(inArray(photos.id, photoIds), eq(photos.homeId, homeId)));
       for (const row of rows) states.set(`photo:${row.id}`, row.deletedAt ? 'deleted' : 'current');
     }
-    const generatedIds = idsOf('generated');
-    if (generatedIds.length > 0) {
+    const aiIds = idsOf('generated').flatMap((id) => GeneratedImageId.safeParse(id).data ?? []);
+    if (aiIds.length > 0) {
       const rows = await source
         .select({ id: generatedImages.id, deletedAt: generatedImages.deletedAt })
         .from(generatedImages)
-        .where(and(inArray(generatedImages.id, generatedIds), eq(generatedImages.homeId, homeId)));
+        .where(and(inArray(generatedImages.id, aiIds), eq(generatedImages.homeId, homeId)));
       for (const row of rows) {
         states.set(`generated:${row.id}`, row.deletedAt ? 'deleted' : 'current');
       }
@@ -98,7 +98,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         asc(generatedImageSubjects.subjectId),
       );
     const resolver = subjectResolver(db);
-    const sourcesOf = (id: string) =>
+    const sourcesOf = (id: GeneratedImageId) =>
       sourceRows
         .filter((s) => s.generatedImageId === id)
         .map((s): GeneratedImageSource => ({ kind: s.sourceKind, id: s.sourceId, role: s.role }));
@@ -113,7 +113,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
         const states = statesByHome.get(row.homeId)!;
         const subjects = subjectRows
           .filter((s) => s.generatedImageId === row.id)
-          .map((s): Subject => ({ kind: s.subjectKind, id: s.subjectId }));
+          .map((s) => subjectOf(s.subjectKind, s.subjectId));
         return GeneratedImage.parse({
           id: row.id,
           homeId: row.homeId,
@@ -159,7 +159,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
   };
   const one = async (row: GeneratedImageRow | undefined) => row && (await toImages([row]))[0];
 
-  const link = async (tx: Db | Tx, id: string, subjects: Subject[]) => {
+  const link = async (tx: Db | Tx, id: GeneratedImageId, subjects: Subject[]) => {
     if (subjects.length === 0) return;
     await insertIfAbsent(
       tx,
@@ -175,7 +175,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       processed: ProcessedImage,
       who: Who,
     ): Promise<CreateGeneratedResult> {
-      const id = meta.id ?? `ai-${randomUUID()}`;
+      const id = meta.id ?? GeneratedImageId.parse(`ai-${randomUUID()}`);
       const result = await atomically(db, async (tx) => {
         const states = await sourceStates(tx, meta.sources, homeId);
         const unknown = meta.sources.find((s) => !states.has(sourceKey(s)));
@@ -291,12 +291,12 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return { items: await toImages(rows), total: total?.value ?? 0 };
     },
 
-    async get(id: string): Promise<GeneratedImage | undefined> {
+    async get(id: GeneratedImageId): Promise<GeneratedImage | undefined> {
       const [row] = await db.select().from(generatedImages).where(eq(generatedImages.id, id));
       return one(row);
     },
 
-    async image(id: string, kind: 'image' | 'thumbnail') {
+    async image(id: GeneratedImageId, kind: 'image' | 'thumbnail') {
       const table = kind === 'image' ? generatedImageBlobs : generatedImageThumbnails;
       const [row] = await db
         .select({
@@ -311,7 +311,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return row;
     },
 
-    async texture(id: string) {
+    async texture(id: GeneratedImageId) {
       const [row] = await db
         .select({
           data: generatedImageBlobs.data,
@@ -331,7 +331,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return row;
     },
 
-    async update(id: string, body: UpdateBody): Promise<GeneratedImage | undefined> {
+    async update(id: GeneratedImageId, body: UpdateBody): Promise<GeneratedImage | undefined> {
       const { version, subjects, ...fields } = body;
       const row = await versionedWrite(db, {
         table: generatedImages,
@@ -372,7 +372,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return one(row);
     },
 
-    async softDelete(id: string): Promise<GeneratedImage | undefined> {
+    async softDelete(id: GeneratedImageId): Promise<GeneratedImage | undefined> {
       const [row] = await db
         .update(generatedImages)
         .set({
@@ -384,7 +384,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return one(row);
     },
 
-    async restore(id: string): Promise<GeneratedImage | undefined> {
+    async restore(id: GeneratedImageId): Promise<GeneratedImage | undefined> {
       const [row] = await db
         .update(generatedImages)
         .set({ deletedAt: null, version: sql`${generatedImages.version} + 1` })
@@ -393,7 +393,7 @@ export function generatedImageStore(db: Db, options: { retentionDays: number }) 
       return one(row);
     },
 
-    async purge(id: string): Promise<GeneratedPurgeResult> {
+    async purge(id: GeneratedImageId): Promise<GeneratedPurgeResult> {
       const rows = await db
         .delete(generatedImages)
         .where(and(eq(generatedImages.id, id), isNotNull(generatedImages.deletedAt)))

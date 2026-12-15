@@ -1,6 +1,8 @@
+import { typeId } from '../catalog/catalog';
+import { brandTypeId } from '../catalog/ids';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HomeModel, type Point } from './home-model';
+import { HomeModel, LevelId, OpeningId, type Point, RoomId, WallId } from './home-model';
 import {
   LayoutOperation,
   type LayoutConsequence,
@@ -76,7 +78,7 @@ describe('moveWall', () => {
   it('carries the T-junction, the rooms on both faces and the doors on the wall', () => {
     const before = home();
     const { after, consequences, affected } = resolved(before, [
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -0.2 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: -0.2 },
     ]);
     const moved = wall(after, 'souterrain-wall-hall-west');
     expect([xz(moved.start), xz(moved.end)]).toEqual([
@@ -114,17 +116,17 @@ describe('moveWall', () => {
     const { after } = resolved(home(), [
       {
         kind: 'addOpening',
-        id: 'kitchen-bath-hatch',
+        id: OpeningId.parse('kitchen-bath-hatch'),
         name: 'Hatch',
-        wallId: 'souterrain-wall-kitchen-bathroom',
+        wallId: WallId.parse('souterrain-wall-kitchen-bathroom'),
         type: 'window',
-        typeId: 'window.casement',
+        typeId: typeId('window.casement'),
         offset: 1,
         width: 0.8,
         height: 0.6,
         sill: 1.2,
       },
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-east', by: 0.2 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-east'), by: 0.2 },
     ]);
     expect(xz(wall(after, 'souterrain-wall-kitchen-bathroom').start)).toEqual([1.3, 0.5]);
     expect(opening(after, 'kitchen-bath-hatch').offset.value).toBe(1.2);
@@ -132,16 +134,16 @@ describe('moveWall', () => {
 
   it('refuses exterior walls, a squeezed room and a wall pushed through its neighbour', () => {
     const exterior = refused(home(), [
-      { kind: 'moveWall', wallId: 'souterrain-wall-back', by: 0.1 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-back'), by: 0.1 },
     ]);
     expect(found(exterior, { operation: 0, text: 'exterior' })).toBe(true);
     const squeezed = refused(home(), [
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -1.85 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: -1.85 },
     ]);
     expect(found(squeezed, { operation: 0, text: 'shorter than 0.3' })).toBe(true);
     const through = refused(home(), [
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -0.1 },
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -2.2 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: -0.1 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: -2.2 },
     ]);
     expect(through.length).toBeGreaterThan(0);
     expect(through.every(({ operation }) => operation === 1)).toBe(true);
@@ -149,8 +151,8 @@ describe('moveWall', () => {
 
   it('refuses a door that the moved junction would run into', () => {
     const issues = refused(home(), [
-      { kind: 'setOpening', openingId: 'souterrain-bedroom-door', offset: 5.05 },
-      { kind: 'moveWall', wallId: 'souterrain-wall-living-bedroom', by: 0.2 },
+      { kind: 'setOpening', openingId: OpeningId.parse('souterrain-bedroom-door'), offset: 5.05 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-living-bedroom'), by: 0.2 },
     ]);
     expect(found(issues, { id: 'souterrain-bedroom-door', text: 'run into' })).toBe(true);
   });
@@ -165,7 +167,7 @@ describe('room and wall limits', () => {
       { ...hallEast, end: { x: hallEast.end.x, z: { value: 0, source: 'mock' } } },
       {
         ...hallEast,
-        id: 'souterrain-wall-hall-east-south',
+        id: WallId.parse('souterrain-wall-hall-east-south'),
         start: { x: hallEast.start.x, z: { value: 0.2, source: 'mock' } },
       },
     ];
@@ -176,7 +178,7 @@ describe('room and wall limits', () => {
 
   it('refuses a move that would shrink a connected wall to nothing', () => {
     const issues = refused(home(), [
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: 4.3 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: 4.3 },
     ]);
     expect(found(issues, { id: 'souterrain-wall-living-bedroom', text: 'shorter than 0.1' })).toBe(
       true,
@@ -189,8 +191,8 @@ describe('moveRoomEdge', () => {
     const { after } = resolved(home(), [
       {
         kind: 'moveRoomEdge',
-        roomId: 'souterrain-kitchen',
-        wallId: 'souterrain-wall-kitchen-bathroom',
+        roomId: RoomId.parse('souterrain-kitchen'),
+        wallId: WallId.parse('souterrain-wall-kitchen-bathroom'),
         by: 0.3,
       },
     ]);
@@ -212,21 +214,26 @@ describe('moveRoomEdge', () => {
       ...before.rooms,
       {
         ...living,
-        id: 'souterrain-l-room',
+        id: RoomId.parse('souterrain-l-room'),
         name: 'L room',
         outline: [at(-5, -4), at(-1, -4), at(-1, -3), at(-4, -3), at(-4, 0), at(-5, 0)],
       },
     ];
     before.walls = [
       ...before.walls,
-      { ...hallWest, id: 'souterrain-wall-l-inner', start: at(-4, -3), end: at(-1, -3) },
-      { ...hallWest, id: 'souterrain-wall-l-arm', start: at(-4, -3), end: at(-4, 0) },
+      {
+        ...hallWest,
+        id: WallId.parse('souterrain-wall-l-inner'),
+        start: at(-4, -3),
+        end: at(-1, -3),
+      },
+      { ...hallWest, id: WallId.parse('souterrain-wall-l-arm'), start: at(-4, -3), end: at(-4, 0) },
     ];
     const { after } = resolved(before, [
       {
         kind: 'moveRoomEdge',
-        roomId: 'souterrain-l-room',
-        wallId: 'souterrain-wall-l-inner',
+        roomId: RoomId.parse('souterrain-l-room'),
+        wallId: WallId.parse('souterrain-wall-l-inner'),
         by: 0.1,
       },
     ]);
@@ -245,8 +252,8 @@ describe('moveRoomEdge', () => {
     const elsewhere = refused(home(), [
       {
         kind: 'moveRoomEdge',
-        roomId: 'souterrain-kitchen',
-        wallId: 'souterrain-wall-hall-west',
+        roomId: RoomId.parse('souterrain-kitchen'),
+        wallId: WallId.parse('souterrain-wall-hall-west'),
         by: 0.1,
       },
     ]);
@@ -254,8 +261,8 @@ describe('moveRoomEdge', () => {
     const exterior = refused(home(), [
       {
         kind: 'moveRoomEdge',
-        roomId: 'souterrain-living-room',
-        wallId: 'souterrain-wall-west',
+        roomId: RoomId.parse('souterrain-living-room'),
+        wallId: WallId.parse('souterrain-wall-west'),
         by: 0.1,
       },
     ]);
@@ -266,7 +273,12 @@ describe('moveRoomEdge', () => {
 describe('openings', () => {
   it('resizes around an anchor, also on exterior walls', () => {
     const { after } = resolved(home(), [
-      { kind: 'setOpening', openingId: 'souterrain-living-window', width: 1.4, anchor: 'centre' },
+      {
+        kind: 'setOpening',
+        openingId: OpeningId.parse('souterrain-living-window'),
+        width: 1.4,
+        anchor: 'centre',
+      },
     ]);
     const window = opening(after, 'souterrain-living-window');
     expect([window.offset.value, window.width.value]).toEqual([1.25, 1.4]);
@@ -276,27 +288,32 @@ describe('openings', () => {
 
   it('refuses an opening past its wall end, over another opening or into a junction', () => {
     const past = refused(home(), [
-      { kind: 'setOpening', openingId: 'souterrain-living-door', offset: 7.2 },
+      { kind: 'setOpening', openingId: OpeningId.parse('souterrain-living-door'), offset: 7.2 },
     ]);
     expect(found(past, { operation: 0, text: 'past the end' })).toBe(true);
     const over = refused(home(), [
       {
         kind: 'moveOpening',
-        openingId: 'souterrain-bedroom-door',
-        toWallId: 'souterrain-wall-hall-west',
+        openingId: OpeningId.parse('souterrain-bedroom-door'),
+        toWallId: WallId.parse('souterrain-wall-hall-west'),
         offset: 2.5,
       },
     ]);
     expect(found(over, { text: 'overlap' })).toBe(true);
     const junction = refused(home(), [
-      { kind: 'setOpening', openingId: 'souterrain-living-door', offset: 4.4 },
+      { kind: 'setOpening', openingId: OpeningId.parse('souterrain-living-door'), offset: 4.4 },
     ]);
     expect(found(junction, { text: 'run into' })).toBe(true);
   });
 
   it('refuses an anchored resize that would start before the wall instead of clamping it', () => {
     const issues = refused(home(), [
-      { kind: 'setOpening', openingId: 'souterrain-living-window', width: 4, anchor: 'centre' },
+      {
+        kind: 'setOpening',
+        openingId: OpeningId.parse('souterrain-living-window'),
+        width: 4,
+        anchor: 'centre',
+      },
     ]);
     expect(
       found(issues, { operation: 0, id: 'souterrain-living-window', text: 'past the end' }),
@@ -305,11 +322,11 @@ describe('openings', () => {
 
   it('adds, moves and removes openings, and refuses unknown or duplicate ids', () => {
     const { after, affected } = resolved(home(), [
-      { kind: 'removeOpening', openingId: 'souterrain-bathroom-door' },
+      { kind: 'removeOpening', openingId: OpeningId.parse('souterrain-bathroom-door') },
       {
         kind: 'moveOpening',
-        openingId: 'souterrain-kitchen-door',
-        toWallId: 'souterrain-wall-kitchen-bathroom',
+        openingId: OpeningId.parse('souterrain-kitchen-door'),
+        toWallId: WallId.parse('souterrain-wall-kitchen-bathroom'),
         offset: 1,
       },
     ]);
@@ -318,16 +335,18 @@ describe('openings', () => {
       'souterrain-wall-kitchen-bathroom',
     );
     expect(affected).toEqual(['souterrain-kitchen-door', 'souterrain-bathroom-door']);
-    const unknown = refused(home(), [{ kind: 'removeOpening', openingId: 'nope' }]);
+    const unknown = refused(home(), [
+      { kind: 'removeOpening', openingId: OpeningId.parse('nope') },
+    ]);
     expect(found(unknown, { text: 'Unknown' })).toBe(true);
     const duplicate = refused(home(), [
       {
         kind: 'addOpening',
-        id: 'souterrain-living-door',
+        id: OpeningId.parse('souterrain-living-door'),
         name: 'Again',
-        wallId: 'souterrain-wall-hall-west',
+        wallId: WallId.parse('souterrain-wall-hall-west'),
         type: 'door',
-        typeId: 'door.interior',
+        typeId: typeId('door.interior'),
         offset: 0.3,
         width: 0.8,
         height: 2,
@@ -339,14 +358,14 @@ describe('openings', () => {
 
   it('passes the home model rules through, naming the operation', () => {
     const issues = refused(home(), [
-      { kind: 'setOpening', openingId: 'souterrain-living-door', height: 0.5 },
+      { kind: 'setOpening', openingId: OpeningId.parse('souterrain-living-door'), height: 0.5 },
       {
         kind: 'addOpening',
-        id: 'souterrain-new-window',
+        id: OpeningId.parse('souterrain-new-window'),
         name: 'New window',
-        wallId: 'souterrain-wall-hall-east',
+        wallId: WallId.parse('souterrain-wall-hall-east'),
         type: 'window',
-        typeId: 'window.no-such-type',
+        typeId: brandTypeId('window.no-such-type'),
         offset: 2.8,
         width: 0.8,
         height: 1,
@@ -362,15 +381,23 @@ describe('openings', () => {
 describe('walls and dependents', () => {
   it('sets an interior thickness and refuses an exterior one', () => {
     const { after } = resolved(home(), [
-      { kind: 'setWallThickness', wallId: 'souterrain-wall-hall-west', thickness: 0.2 },
+      {
+        kind: 'setWallThickness',
+        wallId: WallId.parse('souterrain-wall-hall-west'),
+        thickness: 0.2,
+      },
     ]);
     expect(wall(after, 'souterrain-wall-hall-west').thickness.value).toBe(0.2);
     const exterior = refused(home(), [
-      { kind: 'setWallThickness', wallId: 'souterrain-wall-front', thickness: 0.2 },
+      { kind: 'setWallThickness', wallId: WallId.parse('souterrain-wall-front'), thickness: 0.2 },
     ]);
     expect(found(exterior, { text: 'exterior' })).toBe(true);
     expect(
-      LayoutOperation.safeParse({ kind: 'setWallThickness', wallId: 'w', thickness: 0.7 }).success,
+      LayoutOperation.safeParse({
+        kind: 'setWallThickness',
+        wallId: WallId.parse('w'),
+        thickness: 0.7,
+      }).success,
     ).toBe(false);
   });
 
@@ -382,13 +409,13 @@ describe('walls and dependents', () => {
       {
         id: 'hall-ceiling',
         name: 'Hall ceiling',
-        levelId: 'souterrain',
+        levelId: LevelId.parse('souterrain'),
         outline: hallway.outline,
         height: { value: 2.4, source: 'mock' },
       },
     ];
     const { consequences } = resolved(before, [
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -0.1 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: -0.1 },
     ]);
     expect(follows(consequences, { feature: 'ceiling', id: 'hall-ceiling', effect: 'check' })).toBe(
       true,
@@ -399,7 +426,7 @@ describe('walls and dependents', () => {
     const before = home();
     const copy = structuredClone(before);
     const operations: Operation[] = [
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-east', by: -0.15 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-east'), by: -0.15 },
     ];
     expect(resolveLayout(before, operations)).toEqual(resolveLayout(before, operations));
     expect(before).toEqual(copy);

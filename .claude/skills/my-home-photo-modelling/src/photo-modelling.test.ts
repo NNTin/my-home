@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { Photo, PhotoPoseChange } from '@my-home/shared';
+import { type Photo, PhotoId, type PhotoPoseChange } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import type { Tool } from '../../my-home-environments/src/client/tool';
 import { REPO } from '../../my-home-environments/src/commands/smoke';
@@ -23,7 +23,7 @@ const AT = '2026-11-18T17:00:00.000Z';
 function change(overrides: Partial<PhotoPoseChange> = {}): PhotoPoseChange {
   return {
     id: CHANGE,
-    photoId: ID,
+    photoId: PhotoId.parse(ID),
     actor: 'agent',
     actorSource: 'identity',
     actorName: null,

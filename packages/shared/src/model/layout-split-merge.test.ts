@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { HomeModel, type Point } from './home-model';
+import { HomeModel, LevelId, type Point, RoomId, WallId } from './home-model';
 import { LayoutOperation, type LayoutOperation as Operation } from './layout-operations';
 import { resolveLayout } from './layout-resolve';
 
@@ -18,12 +18,12 @@ const outline = (model: HomeModel, id: string) => {
 };
 const split = (x: number): Operation => ({
   kind: 'splitRoom',
-  roomId: 'souterrain-living-room',
+  roomId: RoomId.parse('souterrain-living-room'),
   from: { x, z: -4 },
   to: { x, z: 1 },
-  newRoomId: 'souterrain-reading-nook',
+  newRoomId: RoomId.parse('souterrain-reading-nook'),
   newRoomName: 'Reading nook',
-  wallId: 'souterrain-wall-nook',
+  wallId: WallId.parse('souterrain-wall-nook'),
   thickness: 0.1,
 });
 
@@ -46,7 +46,7 @@ it('splits a room with a new interior wall, the larger part keeping its id', () 
   const wall = after.walls.find(({ id }) => id === 'souterrain-wall-nook');
   expect(wall).toMatchObject({
     kind: 'interior',
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     thickness: { value: 0.1 },
   });
   expect(wall?.height.value).toBe(2.75);
@@ -70,12 +70,12 @@ it('refuses a split whose wall would meet a door, or that does not cross the roo
     expect(door.issues.some(({ message }) => message.includes('souterrain-patio-door'))).toBe(true);
   const sideways: Operation = {
     kind: 'splitRoom',
-    roomId: 'souterrain-living-room',
+    roomId: RoomId.parse('souterrain-living-room'),
     from: { x: -4, z: -4 },
     to: { x: -2, z: -4 },
-    newRoomId: 'souterrain-reading-nook',
+    newRoomId: RoomId.parse('souterrain-reading-nook'),
     newRoomName: 'Reading nook',
-    wallId: 'souterrain-wall-nook',
+    wallId: WallId.parse('souterrain-wall-nook'),
     thickness: 0.1,
   };
   const along = resolveLayout(home(), [sideways]);
@@ -84,7 +84,10 @@ it('refuses a split whose wall would meet a door, or that does not cross the roo
 
 it('merges two rooms that share a side, removing the wall between them', () => {
   const result = resolveLayout(home(), [
-    { kind: 'mergeRooms', roomIds: ['souterrain-living-room', 'souterrain-bedroom'] },
+    {
+      kind: 'mergeRooms',
+      roomIds: [RoomId.parse('souterrain-living-room'), RoomId.parse('souterrain-bedroom')],
+    },
   ]);
   if (!result.ok) throw new Error(JSON.stringify(result.issues));
   const { after, consequences } = result;
@@ -107,7 +110,10 @@ it('merges two rooms that share a side, removing the wall between them', () => {
 
 it('refuses to merge rooms without a whole shared side', () => {
   const result = resolveLayout(home(), [
-    { kind: 'mergeRooms', roomIds: ['souterrain-living-room', 'souterrain-kitchen'] },
+    {
+      kind: 'mergeRooms',
+      roomIds: [RoomId.parse('souterrain-living-room'), RoomId.parse('souterrain-kitchen')],
+    },
   ]);
   expect(result.ok).toBe(false);
   if (!result.ok) expect(result.issues[0]?.message).toContain('must share a whole side');
@@ -122,7 +128,10 @@ it('refuses a merge when the wall between the rooms continues past their shared 
       : wall,
   );
   const result = resolveLayout(before, [
-    { kind: 'mergeRooms', roomIds: ['souterrain-living-room', 'souterrain-bedroom'] },
+    {
+      kind: 'mergeRooms',
+      roomIds: [RoomId.parse('souterrain-living-room'), RoomId.parse('souterrain-bedroom')],
+    },
   ]);
   expect(result.ok).toBe(false);
   if (!result.ok)

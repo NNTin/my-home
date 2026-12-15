@@ -1,3 +1,4 @@
+import { RoomId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { testGeneratedImage, testPhoto } from '../test/fixtures';
 import { filterPhotos, NO_FILTERS } from './filters';
@@ -6,8 +7,8 @@ import { filterGenerated, generatedFrom, generatedLabel } from './generated';
 const hallway = testPhoto({ id: 'hallway', tags: ['wall'] });
 const kitchen = testPhoto({
   id: 'kitchen',
-  capturedRoomId: 'souterrain-kitchen',
-  room: { id: 'souterrain-kitchen', name: 'Kitchen' },
+  capturedRoomId: RoomId.parse('souterrain-kitchen'),
+  room: { id: RoomId.parse('souterrain-kitchen'), name: 'Kitchen' },
 });
 const photos = [hallway, kitchen];
 const cleanup = testGeneratedImage({

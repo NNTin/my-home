@@ -118,7 +118,7 @@ describe('wall faces', () => {
 
   it('a face that borders no room outside the footprint is an outer face: the facade', () => {
     const footprint = toOutline(realModel().building.footprint);
-    const exterior = new Set(
+    const exterior = new Set<string>(
       realModel()
         .walls.filter((w) => w.kind === 'exterior')
         .map((w) => w.id),
