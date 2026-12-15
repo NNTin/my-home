@@ -8,6 +8,7 @@ import {
   type Fileset,
   type Segmenter,
 } from './models';
+import { keepModuleFactory } from './module-factory';
 import { cropPixels } from './pixels';
 import {
   heapMb,
@@ -19,6 +20,8 @@ import {
   type Pixels,
   type ToWorker,
 } from './types';
+
+keepModuleFactory(self);
 
 const tell = (answer: FromWorker) => self.postMessage(answer);
 const imageOf = ({ width, height, data }: Pixels) =>

@@ -47,7 +47,7 @@ describe('the objects measurement', () => {
   it('counts no phase before the models are ready, then times each phase’s frames', () => {
     const waiting = new ObjectsMeasure(true, null, null);
     expect(waiting.frame(0, camera)).toBeNull();
-    expect(waiting.report().state).toBe('ended while the models were loading');
+    expect(waiting.report().state).toBe('ended while the models were loading: no phase was run');
     expect(waiting.report().camera).toMatchObject({ frames: 1, withImage: 1, width: 1920 });
 
     const measure = ready();
@@ -56,18 +56,36 @@ describe('the objects measurement', () => {
       if (frame === 0) expect(step).toMatchObject({ index: 0, phase: 'baseline' });
     }
     measure.frame(1000 + 30 * 25 * 33.3 + 80, camera);
+    measure.worked(12);
     const report = measure.report();
-    expect(report.state).toBe('ended in the phase "detector-worker"');
-    expect(report.phases.map(({ phase }) => phase)).toEqual(['baseline', 'detector-worker']);
+    expect(report.state).toBe(
+      'NOT COMPLETE: the session ended in phase 3 of 6 ("detector on the main thread"), 3 later ones did not run',
+    );
+    expect(report.phases.map(({ phase }) => phase)).toEqual([
+      'baseline',
+      'detector-worker',
+      'detector-main',
+    ]);
+    expect(report.phases[0]).toMatchObject({ planned: 10, slowShare: 0 });
     expect(report.phases[0]?.frame.median).toBeCloseTo(33.3, 1);
-    expect(report.phases[0]?.seconds).toBeCloseTo(20, 0);
-    expect(report.phases[0]?.slowShare).toBe(0);
-    expect(report.phases[1]?.slowShare).toBeGreaterThan(0);
+    expect(report.phases[0]?.seconds).toBeCloseTo(10, 0);
+    expect(report.phases[2]?.slowShare).toBeGreaterThan(0);
+    expect(report.phases[2]?.work).toMatchObject({ count: 1, median: 12 });
     expect(report.camera.withImage).toBeLessThan(report.camera.frames);
+    const text = objectLines(report).join('\n');
+    expect(text).toContain('| detector in a worker | 12 of 12 s |');
+    expect(text).toContain('| detector in a worker, masks from EdgeTAM | not run (20 s planned) |');
+    expect(text).toContain(
+      'MagicTouch, a mask from a point: not measured: the session ended before its phase',
+    );
+    expect(text).toContain(
+      'EdgeTAM, a mask from a box: not measured: the session ended before its phase',
+    );
   });
 
   it('reports the models’ times, the objects by category and each failure once', () => {
     const measure = ready();
+    measure.during = 'hands on; the home as Walk draws it';
     measure.frame(0, camera);
     measure.thermal(0, 'none');
     measure.thermal(0, 'light');
@@ -106,7 +124,11 @@ describe('the objects measurement', () => {
     });
 
     const text = objectLines(report).join('\n');
+    expect(text).toContain('the session while it measured: hands on; the home as Walk draws it');
     expect(text).toContain('camera picture in the session: granted, 1920 × 1080');
+    expect(text).toContain(
+      'EdgeTAM, a mask from a box: resize 14.0 ms median, 14.0 ms p95 (1 runs); encoder 480.0 ms',
+    );
     expect(text).toContain('read back at 569 × 320: 9.0 ms median, 11.0 ms p95 (2 runs)');
     expect(text).toContain('detector on GPU, ready in 800 ms');
     expect(text).toContain('EdgeTAM failed (no WebGPU adapter)');

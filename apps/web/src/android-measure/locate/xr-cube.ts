@@ -25,6 +25,7 @@ import { sceneRenderer } from './scene-renderer';
 import { button } from './xr-overlay';
 
 const NOTHING = { triangles: [], lines: [] };
+const LOADING = 'loading the home';
 const WARM_FRAMES = 3;
 
 export const AR_LAYER: XRWebGLLayerInit = {
@@ -96,13 +97,14 @@ export function startCubeScene(options: CubeSceneOptions) {
   const inference: number[] = [];
   let hands: Hands | null = null;
   let handsState = camera ? 'loading' : 'no camera access';
-  let viewState = start.levelId ? 'loading the home' : 'off (the start is outdoors)';
+  let viewState = start.levelId ? LOADING : 'off (the start is outdoors)';
   let ar: ArView | null = null;
   const life = createScope();
   let frames = 0;
   let handFrames = 0;
   let seen: Seen = UNSEEN;
   let warmed = 0;
+  let beganAt = 0;
   let objects: Objects | null = null;
   let objectsFailure: string | null = null;
   let walked = false;
@@ -134,7 +136,10 @@ export function startCubeScene(options: CubeSceneOptions) {
   const loadObjects = async () => {
     try {
       const { startObjects } = await import('./objects/xr-objects');
-      if (!life.ended) objects = startObjects({ session, gl, record: options.record });
+      if (life.ended) return;
+      const context = () =>
+        `hands ${handsState}; the home ${viewState === 'on' ? 'as Walk draws it' : viewState}`;
+      objects = startObjects({ session, gl, record: options.record, context });
     } catch (error) {
       objectsFailure = `not loaded (${message(error)})`;
     }
@@ -263,6 +268,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       return `${measuring}${note}${view}`;
     },
     begin() {
+      beganAt = performance.now();
       opened?.settle();
     },
     draw(
@@ -275,7 +281,7 @@ export function startCubeScene(options: CubeSceneOptions) {
     ) {
       frames++;
       const look = analyse(xrView, time);
-      objects?.frame(xrView, time, frames);
+      objects?.frame(xrView, time, frames, viewState !== LOADING);
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
       const at = { plan, floorY, now: performance.now() };
@@ -287,6 +293,7 @@ export function startCubeScene(options: CubeSceneOptions) {
         paintSimple(layer, xrView, plan, floorY, lines);
       }
       opened?.settle();
+      objects?.worked(performance.now() - beganAt);
     },
     finish(): CubeReport {
       life.end();

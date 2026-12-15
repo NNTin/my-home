@@ -5,10 +5,12 @@ import { detectorOf, detectsNow, phaseAt, PHASES, TOTAL_S } from './plan';
 
 describe('the plan of the objects measurement', () => {
   it('runs its phases one after another and then ends', () => {
-    expect(phaseAt(0)).toEqual({ index: 0, phase: 'baseline', leftS: 20 });
-    expect(phaseAt(19_999)?.phase).toBe('baseline');
-    expect(phaseAt(20_000)).toMatchObject({ index: 1, phase: 'detector-worker', leftS: 20 });
-    expect(phaseAt(45_500)).toMatchObject({ index: 2, phase: 'detector-main', leftS: 15 });
+    expect(phaseAt(0)).toEqual({ index: 0, phase: 'baseline', leftS: 10, totalLeftS: 80 });
+    expect(phaseAt(9_999)?.phase).toBe('baseline');
+    expect(phaseAt(10_000)).toMatchObject({ index: 1, phase: 'detector-worker', leftS: 12 });
+    expect(phaseAt(27_500)).toMatchObject({ index: 2, phase: 'detector-main', leftS: 7 });
+    expect(phaseAt(27_500)?.totalLeftS).toBe(53);
+    expect(TOTAL_S).toBeLessThanOrEqual(80);
     expect(phaseAt((TOTAL_S - 1) * 1000)?.phase).toBe(PHASES.at(-1)?.phase);
     expect(phaseAt(TOTAL_S * 1000)).toBeNull();
   });
@@ -28,6 +30,7 @@ describe('the plan of the objects measurement', () => {
       'main',
       'worker',
       'worker',
+      null,
     ]);
   });
 });

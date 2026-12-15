@@ -189,6 +189,63 @@ const saved = async (page) => {
     );
 };
 
+const SELF_CHECK_MS = 300_000;
+
+async function measurementSelfCheck(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await context.route('**/*', (route) => {
+    const request = route.request();
+    if (new URL(request.url()).host !== host) return route.continue();
+    if (answeredInfrastructure(route, host)) return;
+    if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
+    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(`measurement page: pageerror: ${error.message}`));
+  await page.goto(new URL('/?android=measure', base).href, {
+    waitUntil: 'domcontentloaded',
+    timeout: TIMEOUT.PAGE,
+  });
+  if (new URL(page.url()).host !== host) throw new Error('ended on another host (login redirect?)');
+  await page.getByRole('button', { name: /without AR/ }).tap({ timeout: TIMEOUT.PAGE });
+  const result = page.locator(
+    '[data-testid=objects-check][data-state=passed], [data-testid=objects-check][data-state=failed]',
+  );
+  const text = await result.textContent({ timeout: SELF_CHECK_MS }).then(
+    (shown) => shown ?? '',
+    () => 'the check did not finish',
+  );
+  const lines = text.split('\n');
+  const about = (start) => lines.filter((line) => line.includes(start));
+  const passed = (start) => about(start).length > 0 && about(start).every((l) => !/FAILED/.test(l));
+  check(
+    'the measurement page draws the home as Walk does, outside AR',
+    passed('the home as Walk draws it'),
+    about('the home as Walk draws it').join(' | ') || text,
+  );
+  check(
+    'the detector, MagicTouch and the embedder load and run in the worker',
+    [
+      'detector in the worker',
+      'MagicTouch in the worker',
+      'embedder in the worker',
+      'detector on a test picture',
+      'MagicTouch on a test picture',
+    ].every(passed),
+    lines.filter((line) => /detector|MagicTouch|embedder/.test(line)).join(' | ') || text,
+  );
+  check(
+    'EdgeTAM loads and makes a mask in the worker',
+    passed('EdgeTAM in the worker') && passed('EdgeTAM on a test picture'),
+    about('EdgeTAM').join(' | ') || text,
+  );
+  await context.close();
+}
+
 async function smoke() {
   const browser = await launch({
     args: [
@@ -291,6 +348,7 @@ async function smoke() {
       await page.screenshot({ path: out, timeout: TIMEOUT.SHOT }).catch(() => undefined);
       await context.close();
     }
+    await measurementSelfCheck(browser);
     check('no page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
     console.log(`screenshot ${out}`);
   } finally {

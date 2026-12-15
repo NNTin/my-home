@@ -15,6 +15,8 @@ interface OnFramebuffer {
   setRenderTargetFramebuffer(target: WebGLRenderTarget, framebuffer: WebGLFramebuffer | null): void;
 }
 
+const NOTHING_DRAWN_MS = 30_000;
+
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function startArView(
@@ -45,6 +47,9 @@ export function startArView(
   let state: (() => RootState) | null = null;
   let target: WebGLRenderTarget | null = null;
   const life = createScope();
+  const reported: string[] = [];
+  const unlisten = life.listen(window, 'error', (event) => reported.push(event.message));
+  let waitingSince: number | null = null;
 
   const mount = async () => {
     try {
@@ -71,6 +76,7 @@ export function startArView(
       target.texture.colorSpace = renderer.outputColorSpace;
       sized.setSize(width, height);
     }
+    if (!framebuffer) return null;
     onto(target, framebuffer);
     return target;
   };
@@ -91,7 +97,18 @@ export function startArView(
         screen = null;
         renderer.resetState();
       }
-      return renderer.info.render.calls > 0;
+      if (renderer.info.render.calls > 0) {
+        unlisten();
+        waitingSince = null;
+        return true;
+      }
+      if (reported.length) throw new Error(reported.join('; '));
+      waitingSince ??= performance.now();
+      if (performance.now() - waitingSince > NOTHING_DRAWN_MS)
+        throw new Error(
+          `nothing drawn in ${NOTHING_DRAWN_MS / 1000} s: ${mounted.scene.children.length} objects in the scene, ${renderer.info.programs?.length ?? 0} shaders, ${renderer.info.memory.textures} textures, frame loop ${JSON.stringify({ ...canvas.dataset })}`,
+        );
+      return false;
     },
     dispose() {
       life.end();

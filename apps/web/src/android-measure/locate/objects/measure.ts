@@ -1,6 +1,6 @@
 import { median } from '../../hands/stats';
 import { categoryOf, type ObjectCategory } from './categories';
-import { phaseAt, type PhaseName, type Step } from './plan';
+import { PHASE_LABEL, PHASES, phaseAt, type PhaseName, type Step } from './plan';
 import { runs, type ObjectsReport, type PhaseReport } from './report';
 import type { Found, Loaded, Masked, Segmented } from './types';
 
@@ -9,6 +9,7 @@ const SLOW_FRAME_MS = 50;
 interface PhaseRun {
   phase: PhaseName;
   intervals: number[];
+  work: number[];
   thermal: string[];
 }
 
@@ -47,6 +48,8 @@ export class ObjectsMeasure {
   };
   ready = false;
   done = false;
+  waiting = 'while the models were loading';
+  during = 'not started';
 
   constructor(granted: boolean, deviceGb: number | null, pageMb: number | null) {
     this.camera.granted = granted;
@@ -83,7 +86,7 @@ export class ObjectsMeasure {
     }
     let run = this.phases[step.index];
     if (!run) {
-      run = { phase: step.phase, intervals: [], thermal: [] };
+      run = { phase: step.phase, intervals: [], work: [], thermal: [] };
       this.phases[step.index] = run;
     } else if (last !== null) run.intervals.push(time - last);
     return step;
@@ -91,6 +94,10 @@ export class ObjectsMeasure {
 
   get phase(): number {
     return this.phases.length - 1;
+  }
+
+  worked(ms: number) {
+    if (!this.done) this.phases.at(-1)?.work.push(ms);
   }
 
   thermal(index: number, status: string | undefined) {
@@ -142,12 +149,14 @@ export class ObjectsMeasure {
   }
 
   private phaseReports(): PhaseReport[] {
-    return this.phases.map(({ phase, intervals, thermal }) => {
+    return this.phases.map(({ phase, intervals, work, thermal }, index) => {
       const slow = intervals.filter((interval) => interval > SLOW_FRAME_MS).length;
       return {
         phase,
         seconds: intervals.reduce((sum, interval) => sum + interval, 0) / 1000,
+        planned: PHASES[index]?.seconds ?? 0,
         frame: runs(intervals),
+        work: runs(work),
         slowShare: intervals.length ? slow / intervals.length : null,
         thermal: thermal.length ? thermal.join(' → ') : 'unknown',
       };
@@ -156,9 +165,11 @@ export class ObjectsMeasure {
 
   private state(): string {
     if (this.done) return 'measured, every phase';
-    if (!this.ready) return 'ended while the models were loading';
+    if (!this.ready) return `ended ${this.waiting}: no phase was run`;
+    const missing = PHASES.length - this.phases.length;
     const last = this.phases.at(-1);
-    return last ? `ended in the phase "${last.phase}"` : 'ended before the first phase';
+    if (!last) return 'ended before the first phase';
+    return `NOT COMPLETE: the session ended in phase ${this.phases.length} of ${PHASES.length} ("${PHASE_LABEL[last.phase]}")${missing ? `, ${missing} later ones did not run` : ''}`;
   }
 
   report(): ObjectsReport {
@@ -168,6 +179,7 @@ export class ObjectsMeasure {
       perFrame[category] = frames ? this.counts[category] / frames : 0;
     return {
       state: this.state(),
+      during: this.during,
       camera: { ...this.camera },
       readback: { width: this.read.width, height: this.read.height, ms: runs(this.read.ms) },
       models: this.models,

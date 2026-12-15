@@ -96,6 +96,24 @@
     "note": "the real camera, permissions, reloads and uploads through the edge"
   },
   {
+    "file": "camera-smoke.mjs",
+    "name": "the measurement page draws the home as Walk does, outside AR",
+    "home": ["browser"],
+    "note": "the measurement page in a real browser: the WebGL scene, a module worker and its models"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "the detector, MagicTouch and the embedder load and run in the worker",
+    "home": ["browser"],
+    "note": "the measurement page in a real browser: the WebGL scene, a module worker and its models"
+  },
+  {
+    "file": "camera-smoke.mjs",
+    "name": "EdgeTAM loads and makes a mask in the worker",
+    "home": ["browser"],
+    "note": "the measurement page in a real browser: the WebGL scene, a module worker and its models"
+  },
+  {
     "file": "catalog-smoke.mjs",
     "name": "${label}: ?focus= selects ${shown.id} and its chip shows its name",
     "home": ["browser"],

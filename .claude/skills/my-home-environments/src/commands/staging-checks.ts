@@ -44,7 +44,8 @@ means that release (the chart version and its digest), in the api's /api/health/
 already ran is a rollout of its own. Before the check the script waits for all of it, at most
 STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   walk         walk-smoke.sh
-  camera       camera-smoke.sh (taking a photo in walk mode on a phone, with a fake camera; nothing is stored)
+  camera       camera-smoke.sh (taking a photo in walk mode on a phone, with a fake camera, and the
+               measurement page's check without AR; nothing is stored)
   compass      compass-smoke.sh (Sensors and Manual with mocked sensor events; nothing is stored)
   light        light-smoke.sh (walking through an inner door and out of the apartment, on a phone and a desktop
                screen: the picture's brightness and the light state at every stop)

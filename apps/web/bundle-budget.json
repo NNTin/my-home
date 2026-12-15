@@ -20,7 +20,7 @@
     "live-share": { "maxGzipBytes": 4000, "required": true },
     "model-layer": { "maxGzipBytes": 34000, "required": true },
     "chili": { "maxGzipBytes": 1000000, "required": true, "ext": ".glb" },
-    "android-measure": { "maxGzipBytes": 20000, "required": true },
+    "android-measure": { "maxGzipBytes": 22000, "required": true },
     "android-locate": { "maxGzipBytes": 34000, "required": true },
     "xr-objects": { "maxGzipBytes": 12000, "required": true },
     "objects-worker": {
