@@ -472,7 +472,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
         plan: current ? { ...current } : null,
       });
 
-      shown.begin();
+      shown.begin(frame);
       recordCamera?.(view, frame, space);
 
       if (phase === 'floor' || (walking && !fixed))

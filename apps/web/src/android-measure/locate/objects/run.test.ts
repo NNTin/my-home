@@ -129,17 +129,42 @@ describe('the detector in a Locate session', () => {
     expect(text(died)).toContain('it ran for 5 s, then stopped (the worker stopped)');
   });
 
+  it('adds the tracked animals and their markers to the report', () => {
+    const run = new ObjectsRun(true);
+    const tracking = {
+      pictures: 383,
+      animals: 190,
+      byDepth: 150,
+      byFloor: 22,
+      raised: 40,
+      unplaced: 6,
+      noPosition: 12,
+      shown: 2,
+      lost: 3,
+      returned: 1,
+      mostAtOnce: 2,
+    };
+    const shared = { pose: 310, hide: 3, keepalive: 12 };
+    const lines = objectLines({ ...run.report(), tracking, shared }).join('\n');
+    expect(lines).toContain(
+      '- animals tracked: 2 shown, 2 at once at most; lost 3 times, back under the same marker once',
+    );
+    expect(lines).toContain(
+      '- their places: 190 boxes of animals in 383 pictures; 150 placed by depth (40 of them off the floor), 22 by the floor under the box, 6 not placed, 12 while Locate had no checked position',
+    );
+    expect(lines).toContain(
+      '- markers shared: 310 writes with a place, 3 that only hid a marker, 12 keepalives',
+    );
+    expect(objectLines({ ...run.report(), tracking, shared: null }).join('\n')).toContain(
+      '- markers shared: none, Share position was off',
+    );
+    expect(objectLines(run.report()).join('\n')).not.toContain('animals tracked');
+  });
+
   it('never loads in a session without the camera picture', () => {
     const run = new ObjectsRun(false);
     expect(walk(run, 0, 40).state).toBe('stopped');
     expect(text(run)).toContain('off (the session has no camera access)');
     expect(text(run)).toContain('camera picture in the session: not granted');
-  });
-
-  it('prints a failure to load its own code as one line', () => {
-    expect(objectLines('not loaded (chunk missing)')).toEqual([
-      '- objects in AR: not loaded (chunk missing)',
-    ]);
-    expect(objectLines(null)).toEqual([]);
   });
 });

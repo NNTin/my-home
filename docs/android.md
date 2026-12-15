@@ -512,6 +512,13 @@ Step 8 of the measurement page measures locating in the home before the AR view 
     move it, while a nearby correction is confirmed by two consistent searches and accepted when later
     views fit it better. Accepted updates blend into the displayed pose. The verified position is kept
     while the whole walk still supports it within 0.09, even when the latest views see little wall.
+  - _A phone that stands still_ keeps its verified position when its new depth views fit nowhere in the
+    home: within 0.5 m of where the position was last verified, a check that finds no plausible pose
+    anywhere is put down to the views, and they are discarded. ARCore's depth comes from the phone's
+    movement, and with the phone at rest close to a cat or a hand it reports walls metres behind
+    the real ones. The 10 s a position may go unverified count from when the phone last stood there.
+    A view that fits another place still counts against the position, as does any check once the phone
+    has moved on.
   - _A tracking reset_ (a reset event, lost frames or a jump) re-anchors the new camera frame onto the
     last pose and keeps the views, unless tracking was unsteady before it or the gap is over 2.5 s; then
     the search starts over. A jump is a camera pose
@@ -614,7 +621,8 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   reload, never shown half (`locate-kept.ts`, a version in `@my-home/shared/locate-kept`). How
   the position was found depends on the path the session took:
   - **a walking session** (the start in a modelled room): the state at the end, the time to the
-    first checked position and the rooms, and what the walking localization used: the depth views
+    first checked position, how often it was lost afterwards and for how long in all (the screen
+    shows the camera picture meanwhile), the rooms, and what the walking localization used: the depth views
     it took, how often ARCore gave no depth when one was wanted, its searches (how many over the
     whole level, how many gave a pose) and their time. The first fix and the checks do not run in
     such a session and are not listed;
@@ -806,13 +814,13 @@ revision (up to 10 walks; **Forget these walks** clears them). It then runs the 
 
 Only numbers leave the phone; depth stays in the page and is gone with it.
 
-### Objects in AR: the detector
+### Objects in AR
 
 Under Locate the measurement page has the option **Detect objects in this session**
 ([design](design/object-tracking.md), phase 1). It is off until switched on and is remembered on the
-phone. With it on, a Locate session runs one object detector on the camera picture, and its report
-gains the lines "objects in AR". Nothing is tracked or published yet, and no picture leaves the
-phone.
+phone. With it on, a Locate session runs one object detector on the camera picture, tracks the cats
+and dogs it sees on the floor plan, and its report gains the lines "objects in AR". No picture leaves
+the phone.
 
 - **The detector** is MediaPipe's EfficientDet-Lite0, its 8-bit file, on the CPU, in a worker of
   the page (`locate/objects/objects-worker.ts`). The comparison on the S23 chose it
@@ -826,16 +834,45 @@ phone.
   picture that comes while the detector is busy is not sent and is counted.
 - **The files** are fetched by the build at pinned checksums (`apps/web/object-models-plugin.ts`):
   4.6 MB of model and MediaPipe's runtime for a worker, 15 MB. Only this option fetches them.
+- **Where an animal is** (`locate/objects/position.ts`). With the picture the session keeps its
+  frame's pose, the alignment to the home and a copy of the depth picture, because the answer comes
+  about 0.2 s later. The place is read from the depth inside the box: the nearest group of points
+  that is not floor. The floor under the box's lower edge is the check, and the place when the frame
+  has no depth or its depth lies behind that floor point. A box cut by the picture's lower edge has
+  no floor point. An animal whose depth is nearer than its floor point lies on something, and is
+  placed by the depth. While Locate has no checked position nothing is placed.
+- **The tracker** (`locate/objects/tracks.ts`) works on the floor plan in home coordinates, where
+  the phone's own movement is already taken out.
+  - A track opens on a detection with a score of 0.5 or more and is shown after three pictures; a
+    track not continued for 1.5 s before that is dropped, so one false alarm shows nothing.
+  - A weaker detection (the detector's 0.3 and up) continues a track and never opens one.
+  - A detection continues the nearest track of its kind within 0.6 m of where the track should be
+    by now, at most 2.5 m more for a second of movement.
+  - A track not seen for 0.7 s keeps its last place, and its marker says `limited`. A track not
+    seen for 2.5 s is lost and its marker hidden. It comes back under the same marker
+    when an animal is seen within 1.5 m of where it was lost, plus 1 m for every second since, at
+    most 6 m. A lost track is forgotten after 10 minutes.
+  - People and furniture are detected and counted, not tracked.
+- **The markers** (`locate/objects/pet-feed.ts`, `slots.ts`). While **Share position** is on, the
+  session holds a second lease of the live feed with four entities of the category `pet` and the
+  source `camera-track` ([live.md](live.md)). A shown track takes one and keeps it while it is
+  lost; when none is free, the animal lost longest gives its up. One write carries every animal
+  that moved and hides every one that was lost; a place is sent in centimetres, on the level's
+  floor, with the detector's score as its confidence. The entity ids end with the lease. Nothing
+  about an animal is stored anywhere.
 - **The report**, numbers only: how the detector became ready and for how long it ran; whether the
   session got the camera picture, its size and the readback's time; the detector's own time, its
   answers a second, the time from reading the picture to the answer, the first answer and the
   pictures not sent; the objects per picture by category, never a class's name; the session's frame
   time while the detector loaded and while it ran, the share of frames over 50 ms, and the thermal
-  status as it changed (asked from the app every 30 s).
+  status as it changed (asked from the app every 30 s); the animals shown, lost and come back; how
+  their boxes were placed; and the writes of their markers.
 - **Failures** are listed with their message, and the session goes on. Locate itself does not
   depend on any of it.
-- **With a recording**, each detector answer is a line `objects` (class, score, box, and its age
-  when it arrived; no pixels).
+- **With a recording**, each detector answer is a line `objects` (class, score, box, its age when
+  it arrived and, for an animal, its place; no pixels). `pnpm locate:replay --objects <recording>`
+  runs the tracker over those lines and prints the tracks: when each was seen, shown, lost and
+  back, and how far it went.
 
 ## The build
 

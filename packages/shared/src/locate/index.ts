@@ -168,6 +168,7 @@ const verification = z.enum([
   'needs later views',
   'retained on later views',
   'retained on the walk',
+  'held while standing still',
 ]);
 
 const numbers = z.array(z.number());
@@ -187,6 +188,26 @@ const cubeLine = z.object({
   z: z.number(),
   toX: z.number().exactOptional(),
   toZ: z.number().exactOptional(),
+});
+
+const objectsLine = z.object({
+  kind: z.literal('objects'),
+  ageMs: z.number(),
+  found: z.array(
+    z.object({
+      name: z.string(),
+      score: z.number(),
+      box: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+      at: z
+        .object({
+          x: z.number(),
+          z: z.number(),
+          how: z.enum(['depth', 'floor']),
+          raised: z.boolean(),
+        })
+        .exactOptional(),
+    }),
+  ),
 });
 
 const search = {
@@ -273,6 +294,7 @@ const body = z.discriminatedUnion('kind', [
   planeLine,
   z.object({ kind: z.literal('plane-gone'), id: z.number() }),
   cubeLine,
+  objectsLine,
 ]);
 
 export const RecordingLine = z.intersection(z.object({ t: z.number() }), body);

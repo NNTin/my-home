@@ -36,5 +36,6 @@ export interface TrackingDecision {
     | 'independent views'
     | 'needs later views'
     | 'retained on later views'
-    | 'retained on the walk';
+    | 'retained on the walk'
+    | 'held while standing still';
 }

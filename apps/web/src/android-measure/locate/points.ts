@@ -19,6 +19,34 @@ export interface DepthSampler {
   depthAt(u: number, v: number): number | null;
 }
 
+export interface DepthPicture {
+  width: number;
+  height: number;
+  rawValueToMeters: number;
+  normDepthBufferFromNormView: ArrayLike<number>;
+  values: ArrayLike<number>;
+}
+
+export function depthPicture(picture: DepthPicture): DepthSampler {
+  const { width, height, values, rawValueToMeters } = picture;
+  const m = Array.from(picture.normDepthBufferFromNormView);
+  const at = (index: number) => m[index] ?? 0;
+  return {
+    width,
+    height,
+    depthAt(u, v) {
+      const w = at(3) * u + at(7) * v + at(15);
+      const x = (at(0) * u + at(4) * v + at(12)) / w;
+      const y = (at(1) * u + at(5) * v + at(13)) / w;
+      const col = Math.floor(x * width);
+      const row = Math.floor(y * height);
+      if (col < 0 || row < 0 || col >= width || row >= height) return null;
+      const metres = (values[row * width + col] ?? 0) * rawValueToMeters;
+      return metres > 0 ? metres : null;
+    },
+  };
+}
+
 export interface PointLimits {
   bandLowM: number;
   bandHighM: number;

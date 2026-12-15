@@ -4,7 +4,7 @@ import { IDENTITY, toHome } from './frame';
 import type { LocateMap, Segment } from './map';
 import type { PlanPoint } from './match';
 import { TrajectoryTracker } from './trajectory';
-import { fitTrajectory } from './trajectory-fit';
+import { fitTrajectory, type TrajectoryFit } from './trajectory-fit';
 import { firstIntersection, resolvedRoom, trajectoryMap } from './trajectory-map';
 import { trackingBreak, type WalkingPose, type WalkingView } from './trajectory-views';
 import { applyPlan, composePlan, invertPlan } from './walk-anchor';
@@ -99,6 +99,45 @@ function view(at: PlanPoint, t: number, facing = 0): WalkingView {
   return { pose, points };
 }
 
+const NEAR_START = { yaw: 0.12, tx: 0.35, tz: -0.4, ty: 0 };
+const NOWHERE: [TrajectoryFit] = [
+  { plan: IDENTITY, score: -0.7, depth: 0.37, outside: 0, conflicts: 0.6, crossings: 3 },
+];
+
+const WALKED_MS = 18 * 800;
+const SETTLED_MS = WALKED_MS + 4 * 2_000;
+
+function walkedAndSettled(tracker: TrajectoryTracker) {
+  steps().forEach((at, i) => submit(tracker, view(at, i * 800)));
+  for (let n = 1; n <= 4; n++) submit(tracker, view(stepAt(18), WALKED_MS + n * 2_000));
+}
+
+function throughWalls(at: PlanPoint, t: number): WalkingView {
+  const pose = { ...toSession(at), t, yaw: 0.73 };
+  const points = Array.from({ length: 28 }, (_, index) => {
+    const a = (2 * Math.PI * index) / 28;
+    return toSession({ x: at.x + 5.5 * Math.cos(a), z: at.z + 5.5 * Math.sin(a) });
+  });
+  return { pose, points };
+}
+
+function searched(
+  tracker: TrajectoryTracker,
+  from: number,
+  count: number,
+  at: (n: number) => PlanPoint,
+  fits: readonly TrajectoryFit[],
+  seen: (at: PlanPoint, t: number) => WalkingView = view,
+) {
+  return Array.from({ length: count }, (_, n) => {
+    const observation = seen(at(n), from + (n + 1) * 2_500);
+    tracker.step(observation.pose);
+    tracker.observe(observation);
+    const work = tracker.takeWork();
+    return work ? tracker.complete(work, fits) : null;
+  }).flatMap((decision) => decision ?? []);
+}
+
 function steps() {
   return [
     ...Array.from({ length: 12 }, (_, i) => ({ x: 0.85 + i * 0.54, z: 1.8 })),
@@ -107,6 +146,7 @@ function steps() {
 }
 
 const SESSION = { yaw: 0.73, tx: 23, tz: -9, ty: 0 };
+const ELSEWHERE = composePlan({ yaw: 2.4, tx: 6.2, tz: 4.6, ty: 0 }, invertPlan(SESSION));
 
 function moved(plan: typeof SESSION, observation: WalkingView): WalkingView {
   return {
@@ -231,6 +271,57 @@ describe('continuous Android localization', () => {
     if (!tracked) throw new Error('the floor-wide search takes over');
     expect(tracked.status).toBe('tracking');
     expect(Math.hypot(tracked.x - end.x, tracked.z - end.z)).toBeLessThan(0.3);
+  }, 30_000);
+
+  it('keeps a refined start while the phone stands still and its depth fits nowhere in the home', () => {
+    const tracker = new TrajectoryTracker(model());
+    tracker.setHint(composePlan(NEAR_START, invertPlan(SESSION)), view(stepAt(0), 0).pose);
+    walkedAndSettled(tracker);
+    expect(tracker.status).toBe('tracking');
+    const here = stepAt(18);
+    const decisions = searched(tracker, SETTLED_MS, 16, () => here, NOWHERE);
+    expect(decisions.length).toBeGreaterThan(8);
+    expect(new Set(decisions.map(({ verification }) => verification))).toEqual(
+      new Set(['held while standing still']),
+    );
+    expect(new Set(decisions.map(({ status }) => status))).toEqual(new Set(['tracking']));
+    const tracked = decisions.at(-1)?.position;
+    if (!tracked) throw new Error('a still phone keeps its position');
+    expect(Math.hypot(tracked.x - here.x, tracked.z - here.z)).toBeLessThan(0.3);
+  }, 30_000);
+
+  it('still drops a start that depth contradicts once the phone has moved, or when it fits elsewhere', () => {
+    const begin = () => {
+      const tracker = new TrajectoryTracker(model());
+      tracker.setHint(composePlan(NEAR_START, invertPlan(SESSION)), view(stepAt(0), 0).pose);
+      walkedAndSettled(tracker);
+      return tracker;
+    };
+    const walking = searched(
+      begin(),
+      SETTLED_MS,
+      8,
+      (n) => stepAt(Math.max(0, 16 - 2 * n)),
+      NOWHERE,
+    );
+    expect(walking.at(-1)?.status).toBe('pending');
+    const elsewhere = [{ ...NOWHERE[0], plan: ELSEWHERE, score: 0.6, depth: 0.7, conflicts: 0.05 }];
+    const still = searched(begin(), SETTLED_MS, 8, () => stepAt(18), elsewhere);
+    expect(still.at(-1)?.status).toBe('pending');
+  }, 30_000);
+
+  it('keeps a verified position without a start through a still spell of unusable depth', () => {
+    const tracker = new TrajectoryTracker(model());
+    walkedAndSettled(tracker);
+    expect(tracker.status).toBe('tracking');
+    const here = stepAt(18);
+    const decisions = searched(tracker, SETTLED_MS, 16, () => here, NOWHERE, throughWalls);
+    expect(decisions.length).toBeGreaterThan(8);
+    expect(new Set(decisions.map(({ status }) => status))).toEqual(new Set(['tracking']));
+    expect(decisions.at(-1)?.verification).toBe('held while standing still');
+    const onward = (n: number) => stepAt(16 - 2 * n);
+    const away = searched(tracker, SETTLED_MS + 17 * 2_500, 6, onward, NOWHERE, throughWalls);
+    expect(away.at(-1)?.status).toBe('lost');
   }, 30_000);
 
   it('keeps its views across a re-anchored tracking reset and starts over after a long gap', () => {

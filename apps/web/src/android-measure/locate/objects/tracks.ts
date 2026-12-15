@@ -1,0 +1,141 @@
+export type TrackKind = 'pet' | 'person';
+export type TrackState = 'tentative' | 'visible' | 'lost';
+
+export interface Sighting {
+  kind: TrackKind;
+  x: number;
+  z: number;
+  score: number;
+}
+
+export interface Track {
+  id: number;
+  kind: TrackKind;
+  state: TrackState;
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  score: number;
+  hits: number;
+  firstAt: number;
+  seenAt: number;
+}
+
+export const OPEN_SCORE = 0.5;
+const CONFIRM_HITS = 3;
+const TENTATIVE_MS = 1_500;
+const LOSE_MS = 2_500;
+const FORGET_MS = 10 * 60_000;
+const GATE_M = 0.6;
+const SPEED_M_PER_S = 2.5;
+const RETURN_M = 1.5;
+const RETURN_M_PER_S = 1;
+const RETURN_MOST_M = 6;
+const SMOOTH = 0.5;
+
+const apart = (a: { x: number; z: number }, b: { x: number; z: number }) =>
+  Math.hypot(a.x - b.x, a.z - b.z);
+
+export class Tracks {
+  private readonly tracks: Track[] = [];
+  private nextId = 1;
+
+  get all(): readonly Track[] {
+    return this.tracks;
+  }
+
+  get visible(): readonly Track[] {
+    return this.tracks.filter(({ state }) => state === 'visible');
+  }
+
+  private predicted(track: Track, t: number) {
+    const seconds = Math.min((t - track.seenAt) / 1000, 1);
+    return { x: track.x + track.vx * seconds, z: track.z + track.vz * seconds };
+  }
+
+  private reach(track: Track, t: number): number {
+    const seconds = (t - track.seenAt) / 1000;
+    if (track.state !== 'lost') return GATE_M + Math.min(seconds, 1) * SPEED_M_PER_S;
+    return Math.min(RETURN_M + seconds * RETURN_M_PER_S, RETURN_MOST_M);
+  }
+
+  private nearest(sighting: Sighting, t: number, taken: ReadonlySet<Track>, lost: boolean) {
+    let best: { track: Track; distance: number } | null = null;
+    for (const track of this.tracks) {
+      if (taken.has(track) || track.kind !== sighting.kind) continue;
+      if ((track.state === 'lost') !== lost) continue;
+      const distance = apart(lost ? track : this.predicted(track, t), sighting);
+      if (distance <= this.reach(track, t) && (!best || distance < best.distance))
+        best = { track, distance };
+    }
+    return best?.track ?? null;
+  }
+
+  private continue(track: Track, sighting: Sighting, t: number) {
+    const seconds = (t - track.seenAt) / 1000;
+    const x = track.x + SMOOTH * (sighting.x - track.x);
+    const z = track.z + SMOOTH * (sighting.z - track.z);
+    const returned = track.state === 'lost';
+    if (returned || seconds <= 0) Object.assign(track, { vx: 0, vz: 0 });
+    else Object.assign(track, { vx: (x - track.x) / seconds, vz: (z - track.z) / seconds });
+    Object.assign(track, returned ? { x: sighting.x, z: sighting.z } : { x, z });
+    track.score += SMOOTH * (sighting.score - track.score);
+    track.hits++;
+    track.seenAt = t;
+    if (returned) track.state = 'visible';
+    else if (track.state === 'tentative' && track.hits >= CONFIRM_HITS) track.state = 'visible';
+  }
+
+  age(t: number) {
+    for (let index = this.tracks.length - 1; index >= 0; index--) {
+      const track = this.tracks[index];
+      if (!track) continue;
+      const unseen = t - track.seenAt;
+      if (track.state === 'tentative' && unseen > TENTATIVE_MS) this.tracks.splice(index, 1);
+      else if (track.state === 'visible' && unseen > LOSE_MS) track.state = 'lost';
+      else if (track.state === 'lost' && unseen > FORGET_MS) this.tracks.splice(index, 1);
+    }
+  }
+
+  update(t: number, sightings: readonly Sighting[]): readonly Track[] {
+    this.age(t);
+    const taken = new Set<Track>();
+    const open: Sighting[] = [];
+    for (const sighting of [...sightings].sort((a, b) => b.score - a.score)) {
+      const track = this.nearest(sighting, t, taken, false);
+      if (!track) {
+        open.push(sighting);
+        continue;
+      }
+      taken.add(track);
+      this.continue(track, sighting, t);
+    }
+    for (const sighting of open) {
+      if (sighting.score < OPEN_SCORE) continue;
+      const back = this.nearest(sighting, t, taken, true);
+      if (back) {
+        taken.add(back);
+        this.continue(back, sighting, t);
+        continue;
+      }
+      const { kind, x, z, score } = sighting;
+      const made: Track = {
+        id: this.nextId++,
+        kind,
+        state: 'tentative',
+        x,
+        z,
+        vx: 0,
+        vz: 0,
+        score,
+        hits: 1,
+        firstAt: t,
+        seenAt: t,
+      };
+      this.tracks.push(made);
+      taken.add(made);
+    }
+    return this.tracks;
+  }
+}

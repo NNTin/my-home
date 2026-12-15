@@ -113,7 +113,7 @@ export class ObjectsRun {
     this.failures.set(error, (this.failures.get(error) ?? 0) + 1);
   }
 
-  report(): ObjectsReport {
+  report(): Omit<ObjectsReport, 'tracking' | 'shared'> {
     const pictures = this.detector.length;
     const perPicture = blankCounts();
     for (const category of Object.keys(perPicture) as ObjectCategory[])

@@ -68,6 +68,8 @@ export function startTrajectory(
     searches: 0,
     wide: 0,
     searchMs: timing([]),
+    losses: 0,
+    lostMs: 0,
     shared,
   };
   const searchTimes: number[] = [];
@@ -75,6 +77,8 @@ export function startTrajectory(
   const rooms = new Set<string>();
   const evidence = new PassCollector(new Date().toISOString());
   let latest: WalkingPose | null = null;
+  let checked = false;
+  let lastFrame: number | null = null;
   let published: ReturnType<TrajectoryTracker['position']> = null;
   let started: number | undefined;
   let search: Worker | null = null;
@@ -252,6 +256,12 @@ export function startTrajectory(
         report.rooms = rooms.size;
       }
       const plan = position?.status === 'tracking' ? tracker.plan : null;
+      if (report.firstMs !== null && !plan) {
+        if (checked) report.losses++;
+        report.lostMs += now - (lastFrame ?? now);
+      }
+      checked = plan !== null;
+      lastFrame = now;
       return plan ? { ...plan, ty: base.ty } : null;
     },
     shown(base: PlanTransform): PlanTransform | null {

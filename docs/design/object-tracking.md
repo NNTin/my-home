@@ -187,9 +187,10 @@ ByteTrack and BoT-SORT are MIT-licensed, but they are Python, and the implementa
 Ultralytics (AGPL-3.0). The tracker described here is a few hundred lines of TypeScript with unit tests, and it
 runs unchanged in the replay.
 
-**States of a track:** `tentative` (seen in fewer than 3 detections: not published) → `visible` → `occluded` (not
-detected, but its place is in view and something nearer hides it, or it left the picture less than 2 s ago: the
-last position is held, quality `limited`) → `lost` (hidden on the feed) → closed after 10 minutes.
+**States of a track:** `tentative` (seen in fewer than 3 detections: not published) → `visible` (when not
+detected for 0.7 s, the last position is held with the quality `limited`) → `lost` after 2.5 s without a
+detection (hidden on the feed) → closed after 10 minutes. The first build does not ask why a track is not
+detected: whether something nearer hides it or it left the picture, it is held and then lost the same way.
 
 ### 4. Persistent identity
 
@@ -558,13 +559,14 @@ drawn, in a worker of the page (the CPU with the 8-bit file, the CPU, the GPU) a
 the page handed it). The comparison chose the 8-bit file on the CPU in a worker; its numbers are in questions 1,
 8 and 9. The comparison's code, and the app's detection of a picture of the page, left the repository with that
 choice. What stays is the chosen detector in the Locate session, behind an option of the measurement page
-([android.md](../android.md#objects-in-ar-the-detector)): its answers go into the report as numbers and into the
+([android.md](../android.md#objects-in-ar)): its answers go into the report as numbers and into the
 recording as lines. No tracking, nothing published.
 
 **Phase 1: the cat on the map** (pipeline B, first milestone). Position, tracker, registry and the publisher for
 several entities. A cat the phone sees appears as a `pet` marker in the viewer and on the minimap, moves with it,
 is hidden when lost and comes back under the same marker when seen again soon and near. No identity beyond the
-track. The replay prints the tracks of a recording.
+track. The replay prints the tracks of a recording. Built as [android.md](../android.md#objects-in-ar) describes;
+its targets are checked on the owner's clips.
 
 **Phase 2: which cat, and people.** Masks on demand and the appearance vector from the model service, the enrolment of a cat, the rule to
 abstain; people as anonymous markers behind the "people" toggle. The offline evaluation with reference masks and

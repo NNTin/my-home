@@ -615,7 +615,7 @@
   },
   "apps/web/src/android-measure/locate/recording.ts": {
     "escapes/no-non-null": {
-      "count": 10
+      "count": 1
     }
   },
   "apps/web/src/android-measure/report.ts": {

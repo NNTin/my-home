@@ -12,10 +12,17 @@ export interface Pixels {
   data: ArrayBuffer;
 }
 
+export interface PlacedAt {
+  x: number;
+  z: number;
+  how: 'depth' | 'floor';
+  raised: boolean;
+}
+
 export interface ObjectsLine {
   kind: 'objects';
   ageMs: number;
-  found: Found[];
+  found: (Found & { at?: PlacedAt })[];
 }
 
 export type ToWorker =

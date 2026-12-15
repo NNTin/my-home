@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { Tracks, type Sighting } from './tracks';
+
+const STEP_MS = 200;
+const cat = (x: number, z: number, score = 0.7): Sighting => ({ kind: 'pet', x, z, score });
+
+function run(tracks: Tracks, from: number, steps: number, at: (step: number) => Sighting[]) {
+  let t = from;
+  for (let step = 0; step < steps; step++) {
+    tracks.update(t, at(step));
+    t += STEP_MS;
+  }
+  return t;
+}
+
+const shown = (tracks: Tracks) => tracks.visible.map(({ id }) => id).sort();
+
+describe('tracks of animals on the floor plan', () => {
+  it('shows an animal only after it was seen three times', () => {
+    const tracks = new Tracks();
+    tracks.update(0, [cat(1, 1)]);
+    tracks.update(200, [cat(1.02, 1)]);
+    expect(tracks.visible).toEqual([]);
+    tracks.update(400, [cat(1.04, 1)]);
+    expect(shown(tracks)).toEqual([1]);
+  });
+
+  it('drops a single false alarm without ever showing it', () => {
+    const tracks = new Tracks();
+    tracks.update(0, [cat(3, 3)]);
+    run(tracks, 200, 12, () => []);
+    expect(tracks.all).toEqual([]);
+  });
+
+  it('never opens a track on a weak detection, but lets one continue a track', () => {
+    const tracks = new Tracks();
+    run(tracks, 0, 5, (step) => [cat(1 + step * 0.05, 1, 0.35)]);
+    expect(tracks.all).toEqual([]);
+    const t = run(tracks, 2000, 3, (step) => [cat(1 + step * 0.05, 1, 0.7)]);
+    expect(shown(tracks)).toEqual([1]);
+    tracks.update(t, [cat(1.2, 1, 0.32)]);
+    expect(tracks.all).toHaveLength(1);
+    expect(tracks.all[0]?.seenAt).toBe(t);
+  });
+
+  it('follows a walking animal and keeps one track for it', () => {
+    const tracks = new Tracks();
+    run(tracks, 0, 30, (step) => [cat(step * 0.2, 2)]);
+    expect(tracks.all).toHaveLength(1);
+    const [track] = tracks.all;
+    expect(track?.x).toBeGreaterThan(5.4);
+    expect(track?.vx).toBeGreaterThan(0.7);
+    expect(track?.vx).toBeLessThan(1.3);
+  });
+
+  it('keeps two animals apart when their paths cross', () => {
+    const tracks = new Tracks();
+    run(tracks, 0, 25, (step) => [cat(step * 0.2, 0), cat(step * 0.2, 4.8 - step * 0.4)]);
+    expect(tracks.all).toHaveLength(2);
+    const [first, second] = [...tracks.all].sort((a, b) => a.id - b.id);
+    expect(first?.z).toBeCloseTo(0, 1);
+    expect(second?.z).toBeLessThan(-4);
+    expect(shown(tracks)).toEqual([1, 2]);
+  });
+
+  it('holds a track through a short gap', () => {
+    const tracks = new Tracks();
+    const t = run(tracks, 0, 5, (step) => [cat(1 + step * 0.1, 1)]);
+    const after = run(tracks, t, 8, () => []);
+    expect(shown(tracks)).toEqual([1]);
+    tracks.update(after, [cat(2.2, 1)]);
+    expect(tracks.all).toHaveLength(1);
+  });
+
+  it('hides a track that is not seen for 2.5 s and brings it back under its number', () => {
+    const tracks = new Tracks();
+    const t = run(tracks, 0, 5, () => [cat(1, 1)]);
+    const lost = run(tracks, t, 14, () => []);
+    expect(tracks.visible).toEqual([]);
+    expect(tracks.all[0]?.state).toBe('lost');
+    tracks.update(lost + 5_000, [cat(2.5, 1.5)]);
+    expect(shown(tracks)).toEqual([1]);
+    expect(tracks.all[0]).toMatchObject({ x: 2.5, z: 1.5, vx: 0, vz: 0 });
+  });
+
+  it('opens a new track for an animal that appears far from a lost one', () => {
+    const tracks = new Tracks();
+    const t = run(tracks, 0, 5, () => [cat(1, 1)]);
+    const lost = run(tracks, t, 14, () => []);
+    run(tracks, lost + 1_000, 3, () => [cat(7, 6)]);
+    expect(shown(tracks)).toEqual([2]);
+    expect(tracks.all.map(({ state }) => state)).toEqual(['lost', 'visible']);
+  });
+
+  it('forgets a lost track after ten minutes', () => {
+    const tracks = new Tracks();
+    const t = run(tracks, 0, 5, () => [cat(1, 1)]);
+    tracks.update(t + 10 * 60_000 + 3_000, []);
+    tracks.update(t + 10 * 60_000 + 6_000, []);
+    expect(tracks.all).toEqual([]);
+  });
+
+  it('never joins a person and an animal in one track', () => {
+    const tracks = new Tracks();
+    run(tracks, 0, 4, () => [cat(1, 1), { kind: 'person', x: 1.1, z: 1, score: 0.8 }]);
+    expect(tracks.all.map(({ kind }) => kind).sort()).toEqual(['person', 'pet']);
+  });
+});
