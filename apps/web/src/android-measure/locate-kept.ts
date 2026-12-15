@@ -18,7 +18,16 @@ export interface Pending {
 
 type Where = Store | 'session';
 
-const WALKING_COUNTS = ['evaluations', 'rooms', 'views', 'noDepth', 'searches', 'wide'];
+const WALKING_COUNTS = [
+  'evaluations',
+  'rooms',
+  'views',
+  'noDepth',
+  'searches',
+  'wide',
+  'losses',
+  'lostMs',
+];
 
 const isWalking = (value: unknown): boolean => {
   if (value === undefined) return true;

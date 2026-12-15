@@ -2,7 +2,7 @@ import type { PlanTransform } from './frame';
 import type { LocateMap } from './map';
 import type { Candidate, PlanPoint } from './match';
 import type { LocateParams } from './params';
-import type { DepthSampler } from './points';
+import { depthPicture, type DepthSampler } from './points';
 import type { CubeLine } from './cube-carry';
 import type { ObjectsLine } from './objects/types';
 import type { PlaneLine } from './plane-spans';
@@ -352,20 +352,5 @@ export function depthSamplerOf(line: Extract<RecordingLine, { kind: 'depth' }>):
     line.format === 'float32'
       ? new Float32Array(bytes.buffer, 0, Math.floor(bytes.length / 4))
       : new Uint16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
-  const m = line.normDepthBufferFromNormView;
-  return {
-    width: line.width,
-    height: line.height,
-    depthAt(u, v) {
-      const w = m[3]! * u + m[7]! * v + m[15]!;
-      const x = (m[0]! * u + m[4]! * v + m[12]!) / w;
-      const y = (m[1]! * u + m[5]! * v + m[13]!) / w;
-      const col = Math.floor(x * line.width);
-      const row = Math.floor(y * line.height);
-      if (col < 0 || row < 0 || col >= line.width || row >= line.height) return null;
-      const raw = values[row * line.width + col] ?? 0;
-      const metres = raw * line.rawValueToMeters;
-      return metres > 0 ? metres : null;
-    },
-  };
+  return depthPicture({ ...line, values });
 }

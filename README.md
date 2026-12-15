@@ -122,22 +122,14 @@ docker-compose.yml   postgres + api + web
 - Configuration comes from environment variables validated with zod (`apps/api/src/core/config.ts`).
 - Logs are structured JSON (pino); pretty-printed in an interactive dev terminal.
 - api tests must pass on both PGlite and Postgres; web tests never need WebGL.
-- Conventional commit messages. CI runs lint, format:check, typecheck, the tests, the build and the checks on
-  staging on every push; agents run only the quick checks of their own change locally (`AGENTS.md` § This
-  machine).
+- Conventional commit messages. Agents run only the quick checks of their own change locally
+  ([AGENTS.md](AGENTS.md#this-machine)).
 
 ## Docker and CI
 
-Docker is not used for local development. Images, Compose and the real-Postgres test run are
-verified in GitHub Actions (`.github/workflows/ci.yml`):
+Local development needs no Docker. GitHub Actions checks the images, Compose, Postgres and Helm.
+Each eligible pull request gets its own preview. A push to `main` deploys to production and staging.
 
-- `check`: install, lint, format:check, typecheck, test (PGlite), build
-- `test-postgres`: api tests against a `postgres` service container
-- `docker`: build both images, `docker compose up`, smoke-test `/api/health`, `/`, the placements
-  and the photos API (including a database reset that must keep the photos)
-- `chart`: lint the Helm chart and check its deployment contract (`tools/check-chart.sh`)
-- `publish`: push images to GHCR for `main`, `v*` tags, same-repo pull requests and manual dispatches
-- `deploy`: publish the chart and wait until production (`main`) or staging (everything else) runs the commit
-
-See [docs/container-images.md](docs/container-images.md) for image names and tags, and
-[docs/deployment.md](docs/deployment.md) for the production and staging deployments.
+See [CI and failure response](docs/ci.md) for the checks, their purpose and what to do when one fails,
+[container images](docs/container-images.md) for names and tags, and [deployment](docs/deployment.md)
+for how a release reaches each environment.

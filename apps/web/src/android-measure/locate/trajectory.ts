@@ -45,6 +45,7 @@ const SEARCH_INTERVAL_MS = 2_400;
 const INITIAL_INTERVAL_MS = 1_650;
 const GLOBAL_INTERVAL_MS = 14_000;
 const MAX_WITHOUT_VERIFICATION_MS = 10_000;
+const STILL_M = 0.5;
 
 export type { TrackedPose, TrackingDecision, TrackingStatus, Work } from './trajectory-types';
 
@@ -68,6 +69,7 @@ export class TrajectoryTracker {
   private hint: StartHint | null = null;
   private start: WalkStart | null = null;
   private anchors = 0;
+  private stoodAt = -Infinity;
 
   constructor(readonly map: TrajectoryMap) {
     this.rooms = new WalkRooms(map);
@@ -157,8 +159,11 @@ export class TrajectoryTracker {
     this.reanchorPending = false;
     const steady =
       raw.y === undefined || floorY === undefined || this.height.check(raw.t, raw.y, floorY);
-    if (this.trusted && !this.start && pose.t - this.trusted.pose.t > MAX_WITHOUT_VERIFICATION_MS)
-      this.loseTrust();
+    if (this.trusted && !this.start) {
+      if (separation(this.trusted.pose, pose) <= STILL_M) this.stoodAt = pose.t;
+      const verified = Math.max(this.trusted.pose.t, this.stoodAt);
+      if (pose.t - verified > MAX_WITHOUT_VERIFICATION_MS) this.loseTrust();
+    }
     this.latest = pose;
     if (steady) this.scan.step(pose);
   }
@@ -284,6 +289,25 @@ export class TrajectoryTracker {
     return true;
   }
 
+  private standsStill(trusted: Proposal, at: WalkingPose, fits: readonly TrajectoryFit[]) {
+    return separation(trusted.pose, at) <= STILL_M && !fits.some(plausible) && !!this.locate(at);
+  }
+
+  private doubted(
+    at: WalkingPose,
+    fits: readonly TrajectoryFit[],
+  ): TrackingDecision['verification'] {
+    const trusted = this.trusted;
+    if (!trusted) return undefined;
+    if (this.standsStill(trusted, at, fits)) {
+      this.scan.dropAfter(trusted.pose.t);
+      return 'held while standing still';
+    }
+    this.failed++;
+    if (this.failed >= 2 || !this.locate(at)) this.loseTrust();
+    return undefined;
+  }
+
   private confirmHeading(next: Proposal): Proposal {
     const previous = this.trusted ?? this.provisional;
     if (
@@ -319,10 +343,7 @@ export class TrajectoryTracker {
       verification = 'retained on later views';
     } else if (this.holdsUp(fits, at, capture)) {
       verification = 'retained on the walk';
-    } else if (this.trusted) {
-      this.failed++;
-      if (this.failed >= 2 || !this.locate(at)) this.loseTrust();
-    }
+    } else verification = this.doubted(at, fits);
     this.provisional = proposal;
     return {
       t: capture.t,
@@ -341,8 +362,13 @@ export class TrajectoryTracker {
     { capture, input }: Work,
     now: number,
   ): TrackingDecision {
-    const verdict = start.judge(this.map, fits, capture, input.global);
     const at = this.latest ?? capture;
+    if (this.trusted && this.standsStill(this.trusted, at, fits)) {
+      this.scan.dropAfter(this.trusted.pose.t);
+      const held = startDecision(capture.t, this.status, fits[0], this.locate(at));
+      return { ...held, verification: 'held while standing still' };
+    }
+    const verdict = start.judge(this.map, fits, capture, input.global);
     let adjustment: AlignmentAdjustment | undefined;
     if (verdict.kind === 'drop') {
       this.hint = this.start = null;

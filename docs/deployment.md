@@ -454,6 +454,11 @@ including the runner hosting kind. Each pull request keeps its own preview and r
   ran in its own attempt: GitHub lists the others too, as finished. `staging-checks-result` judges the preview
   by whether it was built (the job's output `built`), not by the job's result, so a failed shard reads "FAILED"
   and not "the deploy did not happen".
+- **Only the pull request's head gets a preview, and an older commit never passes without one.** The job
+  `preview-head` asks GitHub for the pull request's head (`pulls/<n>`, `head.sha`, which the push itself sets;
+  not the ref `refs/pull/<n>/head`, which once lagged a push by more than 15 minutes and skipped every check of
+  the new head). A run whose commit is no longer the head skips the preview and **fails**, so a superseded
+  commit can never show green without its staging checks.
 - **A new push cancels the run before it.** The shards run with `!cancelled()`, not `always()`, though `deploy`
   is skipped for a pull request: a job that runs "always" ignores the cancel and holds the next run back.
 - **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` gives the shards what is left

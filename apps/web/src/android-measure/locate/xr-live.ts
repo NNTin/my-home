@@ -1,6 +1,7 @@
 import { startSharing, type ShareState } from '../../live-feed/publish';
 import type { LocateResult } from '../locate-report';
 import { LivePoseSource, type Floor, type Tracked } from './live-pose';
+import { shareSession } from './sharing';
 import { button } from './xr-overlay';
 
 type Shared = NonNullable<NonNullable<LocateResult['walking']>['shared']>;
@@ -24,11 +25,13 @@ export function shareTracking(
     stop?.();
     stop = null;
     state = null;
+    shareSession(null);
   };
   const toggle = button(row, 'Share position', () => {
     const starting = stop === null;
     if (starting) {
       const source = new LivePoseSource(floor);
+      shareSession({ homeId, floor });
       stop = startSharing({
         homeId,
         source: 'android-tracking',

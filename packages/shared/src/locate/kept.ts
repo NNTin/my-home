@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const LOCATE_KEPT_VERSION = 5;
+export const LOCATE_KEPT_VERSION = 6;
 
 export const StoredLocates = z.object({
   v: z.literal(LOCATE_KEPT_VERSION),
