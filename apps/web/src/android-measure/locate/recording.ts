@@ -4,6 +4,7 @@ import type { Candidate, PlanPoint } from './match';
 import type { LocateParams } from './params';
 import type { DepthSampler } from './points';
 import type { CubeLine } from './cube-carry';
+import type { ObjectsLine } from './objects/types';
 import type { PlaneLine } from './plane-spans';
 import type { TrackedPose, TrackingDecision, TrackingStatus } from './trajectory';
 import type { TrajectoryFit } from './trajectory-fit';
@@ -115,6 +116,7 @@ export type RecordingLine = Timed &
     | PlaneLine
     | { kind: 'plane-gone'; id: number }
     | CubeLine
+    | ObjectsLine
   );
 
 export interface Recording {

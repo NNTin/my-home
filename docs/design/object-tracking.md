@@ -69,7 +69,7 @@ the position step.
 ### 1. The segmentation model
 
 **Recommendation: do not segment every frame.** Detect with EfficientDet-Lite0 in the page; make a mask on demand
-with MediaPipe's interactive segmenter (MagicTouch) from the detector's box; use EdgeTAM offline on the agents'
+with MediaPipe's interactive segmenter (MagicTouch) from the centre of the detector's box; use EdgeTAM offline on the agents'
 machine as the reference. The two top segmentation candidates are therefore **MagicTouch** (on the phone) and
 **EdgeTAM** (the SAM 2 family); SAM 2.1 tiny is measured beside EdgeTAM as the family's baseline.
 
@@ -87,8 +87,8 @@ The candidates:
 
 | Model                          | Kind                                                                  | Licence                    | Size                                  | Runs                                                                       | Speed, as published                                                                                      | Verdict                                                                                |
 | ------------------------------ | --------------------------------------------------------------------- | -------------------------- | ------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| EfficientDet-Lite0 (MediaPipe) | detector, 80 COCO classes, boxes                                      | Apache-2.0                 | 13.8 MB (float32), int8 smaller       | in the page with the package the hands use; native too                     | Pixel 6: 61 ms on CPU, 28 ms on GPU (float32); 29 ms on CPU (int8)                                       | **the detector**                                                                       |
-| MagicTouch (MediaPipe)         | a mask from a point, a scribble or a box                              | Apache-2.0 (the framework) | 6.2 MB                                | the same package, in the page                                              | the guide gave 130 ms on CPU and 67 ms on GPU on a Pixel 6; it now gives 208 ms and 581 ms on a Pixel 10 | **masks on the phone, on demand**; its speed on the S23 has to be measured             |
+| EfficientDet-Lite0 (MediaPipe) | detector, 80 COCO classes, boxes                                      | Apache-2.0                 | 13.8 MB (float32), 7.3 MB (float16)   | in the page with the package the hands use; native too                     | Pixel 6: 61 ms on CPU, 28 ms on GPU (float32); 29 ms on CPU (int8)                                       | **the detector**                                                                       |
+| MagicTouch (MediaPipe)         | a mask from a point or a scribble                                     | Apache-2.0 (the framework) | 6.2 MB                                | the same package, in the page                                              | the guide gave 130 ms on CPU and 67 ms on GPU on a Pixel 6; it now gives 208 ms and 581 ms on a Pixel 10 | **masks on the phone, on demand**; its speed on the S23 has to be measured             |
 | DeepLab-v3 (MediaPipe)         | classes per pixel (21, cat and person among them), no instances       | Apache-2.0                 | 2.8 MB                                | the same package                                                           | Pixel 6: 124 ms on CPU, 103 ms on GPU                                                                    | no: 257 × 257, no instances, and as slow as a box-prompted mask                        |
 | EdgeTAM                        | SAM 2 for phones: mask from a prompt, and propagation through a video | Apache-2.0                 | 19.5 MB encoder, 21 MB decoder (ONNX) | ONNX Runtime on a server; in a browser only with a second runtime (WebGPU) | its authors: 16 frames a second on an iPhone 15 Pro Max, where the smallest SAM 2 does about 1           | **the offline reference**; a later option on the phone                                 |
 | SAM 2.1 tiny                   | the same, larger                                                      | Apache-2.0                 | 134 MB encoder, 21 MB decoder (ONNX)  | a server                                                                   | the smallest SAM 2: about 1 frame a second on that iPhone (EdgeTAM's authors)                            | baseline for EdgeTAM only                                                              |
@@ -487,7 +487,8 @@ the agents' machine, from the recordings. CI checks the same code on synthetic r
 Each phase is one pull request or a few, in order. The two pipeline issues take their scope from here.
 
 **Phase 0: measure on the S23.** A step "Objects in AR" on the measurement page, in the Locate session: the
-detector five times a second beside everything else, once in a worker and once on the main thread. Its report
+detector five times a second beside everything else, once in a worker and once on the main thread, then masks
+from MagicTouch and, to have the second candidate on the phone too, from EdgeTAM with ONNX Runtime. Its report
 gives frame times with and without, the detector's time, the readback at 320 px, the heat, how many objects of
 which category per frame, and the same for a mask from a box and an appearance vector. Detections go into the recording as lines. No tracking, nothing
 published. **This replaces every estimate of question 9, and decides whether masks on the phone are feasible at

@@ -82,6 +82,7 @@ stored without compression (their contents are compressed already), so standard 
 | `prompt`      | each change of the on-screen prompt                                                                                                        |
 | `video-start` | the moment the video recording starts: the video's time is the log's time minus this                                                       |
 | `cube`        | a grab, a carry (the cube's place and the hand's target, at most 10 a second), a release or a reset of the cube, in home coordinates       |
+| `objects`     | with the objects measurement on: what the detector found in one camera picture (class, score, box as shares of the picture) and its age    |
 | `plane`       | a vertical plane the phone detected, when it appears or changes: its number, origin, normal and outline in the session's frame             |
 | `plane-gone`  | the number of a plane the phone no longer reports                                                                                          |
 

@@ -22,6 +22,23 @@
     "chili": { "maxGzipBytes": 1000000, "required": true, "ext": ".glb" },
     "android-measure": { "maxGzipBytes": 20000, "required": true },
     "android-locate": { "maxGzipBytes": 32000, "required": true },
+    "xr-objects": { "maxGzipBytes": 12000, "required": true },
+    "objects-worker": {
+      "maxGzipBytes": 105000000,
+      "required": true,
+      "files": [
+        "object-detector",
+        "object-segmenter",
+        "object-embedder",
+        "edgetam-encoder-graph",
+        "edgetam-encoder-weights",
+        "edgetam-decoder-graph",
+        "edgetam-decoder-weights",
+        "vision-worker-loader",
+        "vision-worker-wasm",
+        "ort-wasm-simd-threaded.asyncify"
+      ]
+    },
     "android-hands": {
       "maxGzipBytes": 23500000,
       "required": true,
