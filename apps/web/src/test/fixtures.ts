@@ -1,17 +1,20 @@
 import {
-  HomeModel,
   GeneratedImage,
   type GeneratedImageKind,
+  HomeModel,
   type ImageGenerator,
+  LevelId,
   type Photo,
   PhotoRequest,
   type Placement,
+  RoomId,
   type SeedPlacement,
+  typeId,
 } from '@my-home/shared';
 import mockHomeJson from '../../../../packages/shared/test-fixtures/mock-home.json';
 import type { EditorItem } from '../editor/item';
 import type { Operation } from '../editor/operations';
-import { HomeId } from '@my-home/shared';
+import { HomeId, PhotoId, PhotoRequestId, PlacementId } from '@my-home/shared';
 
 export const mockHome = HomeModel.parse(mockHomeJson);
 
@@ -25,22 +28,25 @@ export const reasonOf = (outcome: Operation): string | undefined =>
 
 export const editorItem = (overrides: Partial<EditorItem> = {}): EditorItem => ({
   id: 'item-1',
-  typeId: 'furniture.bed',
+  typeId: typeId('furniture.bed'),
   name: 'Bedroom · Bed',
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   position: { x: -3, z: 2.5 },
   rotationY: 0,
   params: {},
   ...overrides,
 });
 
-export const testPlacement = (overrides: Partial<Placement> = {}): Placement => ({
-  id: 'souterrain-bed-1',
+export const testPlacement = ({
+  id = 'souterrain-bed-1',
+  ...overrides
+}: Partial<Omit<Placement, 'id'>> & { id?: string } = {}): Placement => ({
+  id: PlacementId.parse(id),
   homeId: HomeId.parse('mock-home'),
-  typeId: 'furniture.bed',
+  typeId: typeId('furniture.bed'),
   name: 'Bedroom · Bed',
-  levelId: 'souterrain',
-  roomId: 'souterrain-bedroom',
+  levelId: LevelId.parse('souterrain'),
+  roomId: RoomId.parse('souterrain-bedroom'),
   position: { x: -3, z: 2.5 },
   rotationY: 0,
   mounting: 'floor',
@@ -53,23 +59,30 @@ export const testPlacement = (overrides: Partial<Placement> = {}): Placement => 
   ...overrides,
 });
 
-export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
-  id: 'photo-1',
+export const testPhoto = ({
+  id = 'photo-1',
+  requestId = null,
+  ...overrides
+}: Partial<Omit<Photo, 'id' | 'requestId'>> & {
+  id?: string;
+  requestId?: string | null;
+} = {}): Photo => ({
+  id: PhotoId.parse(id),
   homeId: HomeId.parse('mock-home'),
   poseRoll: 0,
   poseProjectionMode: 'symmetric',
   capture: null,
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   pose: { position: { x: 0.5, y: 0.4, z: 0 }, yaw: 0, pitch: 0, fovH: 1.2 },
-  capturedRoomId: 'souterrain-hallway',
+  capturedRoomId: RoomId.parse('souterrain-hallway'),
   capturedRoomName: 'Hallway',
   capturedRoomStatus: 'current',
-  room: { id: 'souterrain-hallway', name: 'Hallway' },
+  room: { id: RoomId.parse('souterrain-hallway'), name: 'Hallway' },
   levelInModel: true,
   takenAt: '2026-03-01T10:00:00.000Z',
   note: '',
   tags: [],
-  requestId: null,
+  requestId: requestId === null ? null : PhotoRequestId.parse(requestId),
   image: { contentType: 'image/webp', width: 1600, height: 1200, byteSize: 1000 },
   thumbnail: { contentType: 'image/webp', width: 480, height: 360, byteSize: 100 },
   sensors: null,
@@ -82,7 +95,9 @@ export const testPhoto = (overrides: Partial<Photo> = {}): Photo => ({
 });
 
 export const testGeneratedImage = (
-  overrides: Partial<Omit<GeneratedImage, 'kind' | 'generator'>> & {
+  overrides: Partial<Omit<GeneratedImage, 'kind' | 'generator' | 'id' | 'supersedesId'>> & {
+    id?: string;
+    supersedesId?: string | null;
     kind?: GeneratedImageKind;
     generator?: ImageGenerator;
   } = {},
@@ -117,7 +132,9 @@ export const testGeneratedImage = (
   });
 
 export const testRequest = (
-  overrides: Partial<Omit<PhotoRequest, 'status' | 'closedAt'>> & {
+  overrides: Partial<Omit<PhotoRequest, 'status' | 'closedAt' | 'id' | 'photoIds'>> & {
+    id?: string;
+    photoIds?: string[];
     status?: PhotoRequest['status'];
     closedAt?: string | null;
   } = {},
@@ -125,8 +142,8 @@ export const testRequest = (
   PhotoRequest.parse({
     id: 'request-1',
     homeId: HomeId.parse('mock-home'),
-    levelId: 'souterrain',
-    roomId: 'souterrain-kitchen',
+    levelId: LevelId.parse('souterrain'),
+    roomId: RoomId.parse('souterrain-kitchen'),
     roomName: 'Kitchen',
     position: { x: 3, z: -2 },
     yaw: 1.5,

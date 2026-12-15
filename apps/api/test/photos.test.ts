@@ -21,12 +21,12 @@ import { clearMedia, createTestApp, testImage, uploadPayload } from './helpers';
 import { mockHomeFile } from './fixtures';
 import { z } from 'zod';
 import { rowsOf } from '../src/db/rows';
-import { HomeId } from '@my-home/shared';
+import { HomeId, LevelId, RoomId } from '@my-home/shared';
 
 const inBedroom = { x: -3, y: -1, z: 2.5 };
 const inKitchen = { x: 3, y: -1, z: -2 };
 const meta = (overrides: Partial<CreatePhotoMeta> = {}): CreatePhotoMeta => ({
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   pose: { position: inBedroom, yaw: 0.5, pitch: -0.1, fovH: 1.2 },
   ...overrides,
 });
@@ -130,7 +130,7 @@ describe('photos API', () => {
       const given = {
         id: '0b0e7a52-6f0c-4c58-9d0a-3d1c2b4a5e6f',
         takenAt: '2026-01-02T03:04:05.000Z',
-        capturedRoomId: 'old-room',
+        capturedRoomId: RoomId.parse('old-room'),
         capturedRoomName: 'Old room',
       };
       const photo = await upload(given);
@@ -270,7 +270,7 @@ describe('photos API', () => {
       });
       const upstairs = await upload({
         takenAt: '2026-03-03T10:00:00Z',
-        levelId: 'ground-floor',
+        levelId: LevelId.parse('ground-floor'),
         pose: { position: { x: 3, y: 1.6, z: -2 }, yaw: 0, pitch: 0 },
       });
       await upload({}, 'another-home');
@@ -636,7 +636,7 @@ describe('photos API', () => {
 
       await replaceModel((model) => {
         const bedroom = model.rooms.find((r) => r.id === 'souterrain-bedroom')!;
-        bedroom.id = 'souterrain-study';
+        bedroom.id = RoomId.parse('souterrain-study');
         bedroom.name = 'Study';
       });
       const listed = (await list()).items[0]!;

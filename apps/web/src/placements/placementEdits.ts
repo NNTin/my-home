@@ -1,9 +1,13 @@
-import type {
-  CreatePlacementBody,
-  Placement,
-  PlacementEdit,
-  PlacementMounting,
-  UpdatePlacementBody,
+import {
+  brandTypeId,
+  LevelId,
+  PlacementId,
+  type TypeId,
+  type CreatePlacementBody,
+  type Placement,
+  type PlacementEdit,
+  type PlacementMounting,
+  type UpdatePlacementBody,
 } from '@my-home/shared';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
 
@@ -53,8 +57,13 @@ export const mountFields = (
     : { ...(mounting && { mounting }), ...(elevation !== undefined && { elevation }) };
 
 export function updateBody(version: number, changes: PlacementChanges): UpdatePlacementBody {
-  const { mounting, elevation, ...rest } = changes;
-  return { ...rest, version, ...mountFields(mounting, elevation) };
+  const { mounting, elevation, levelId, ...rest } = changes;
+  return {
+    ...rest,
+    ...(levelId !== undefined && { levelId: LevelId.parse(levelId) }),
+    version,
+    ...mountFields(mounting, elevation),
+  };
 }
 
 export function changedFields(server: EditorItem, item: EditorItem): PlacementChanges {
@@ -96,12 +105,15 @@ export function pendingOps(
   return ops;
 }
 
-export function createBody(
-  item: EditorItem,
-): CreatePlacementBody & { rotationY: number; params: EditorItem['params'] } {
+export function createBody(item: EditorItem): CreatePlacementBody & {
+  typeId: TypeId;
+  levelId: LevelId;
+  rotationY: number;
+  params: EditorItem['params'];
+} {
   return {
-    typeId: item.typeId,
-    levelId: item.levelId,
+    typeId: brandTypeId(item.typeId),
+    levelId: LevelId.parse(item.levelId),
     position: item.position,
     rotationY: item.rotationY,
     params: item.params,
@@ -112,7 +124,8 @@ export function createBody(
 
 export function proposalEdit(known: ReadonlyMap<string, Known>, op: PendingOp): PlacementEdit[] {
   if (op.op === 'create') return [{ kind: 'create', id: op.id, body: createBody(op.item) }];
-  const { id, baseVersion } = op;
+  const { baseVersion } = op;
+  const id = PlacementId.parse(op.id);
   if (op.op === 'delete') return [{ kind: 'remove', id, version: baseVersion }];
   const base = known.get(id);
   return base
@@ -125,7 +138,7 @@ export function rebasePlacements(
   items: readonly EditorItem[],
   edits: PlacementEdit[],
 ) {
-  const saved = new Map(
+  const saved = new Map<string, EditorItem>(
     placements.filter((row) => !row.trash).map((row) => [row.id, toEditorItem(row)]),
   );
   const draft = new Map(items.map((item) => [item.id, item]));

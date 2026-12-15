@@ -1,4 +1,12 @@
-import { ApiError, HomeId, HomeModel, ListPlacementsResponse, Placement } from '@my-home/shared';
+import {
+  ApiError,
+  HomeId,
+  HomeModel,
+  LevelId,
+  ListPlacementsResponse,
+  Placement,
+  WallId,
+} from '@my-home/shared';
 import {
   LayoutBaseline,
   LayoutProposal,
@@ -53,7 +61,7 @@ async function seedBaseline() {
 const inputFor = (baseRevision: string): LayoutEditInput => ({
   baseRevision,
   version: 0,
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   operations: [{ kind: 'setOpening', openingId: door.id, offset: shifted(0.05) }],
   source: { kind: 'manual' },
 });
@@ -79,7 +87,11 @@ it('stores exact versions, applies only the latest reviewed one, and survives a 
     version: 1,
     operations: [
       ...input.operations,
-      { kind: 'setWallThickness', wallId: 'souterrain-wall-hall-west', thickness: 0.15 },
+      {
+        kind: 'setWallThickness',
+        wallId: WallId.parse('souterrain-wall-hall-west'),
+        thickness: 0.15,
+      },
     ],
   };
   const second = LayoutProposal.parse(
@@ -114,7 +126,7 @@ it('rejects invalid batches and requires verified AR alignment and an owner', as
   const invalid = await request('PUT', proposalUrl('invalid'), {
     ...input,
     operations: [
-      { kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -2.2 },
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: -2.2 },
       { kind: 'setOpening', openingId: door.id, offset: 9.9 },
     ],
   });
@@ -124,7 +136,7 @@ it('rejects invalid batches and requires verified AR alignment and an owner', as
   expect(issues.some(({ message }) => message.startsWith('Operation 2: '))).toBe(true);
   const exterior = await request('PUT', proposalUrl('invalid'), {
     ...input,
-    operations: [{ kind: 'moveWall', wallId: 'souterrain-wall-back', by: 0.1 }],
+    operations: [{ kind: 'moveWall', wallId: WallId.parse('souterrain-wall-back'), by: 0.1 }],
   });
   expect(ApiError.parse(exterior.json()).issues?.[0]?.message).toContain('exterior');
   expect((await request('GET', proposalUrl('invalid'))).statusCode).toBe(404);
@@ -157,7 +169,11 @@ it('rejects invalid batches and requires verified AR alignment and an owner', as
 it('rolls back geometry and successful placement writes if a later edit conflicts', async () => {
   const saved = await seedBaseline();
   const placementUrl = `${homeUrl}/placements`;
-  const chair = { typeId: 'furniture.chair', levelId: 'souterrain', position: { x: -3, z: -2 } };
+  const chair = {
+    typeId: 'furniture.chair',
+    levelId: LevelId.parse('souterrain'),
+    position: { x: -3, z: -2 },
+  };
   const created = Placement.parse((await request('POST', placementUrl, chair)).json());
   const input = {
     ...inputFor(saved.revision),
@@ -221,13 +237,19 @@ it('keeps a proposal pinned to its base and says so when the saved layout moved 
 it('reports furniture that a wall move leaves misplaced', async () => {
   const saved = await seedBaseline();
   const placementUrl = `${homeUrl}/placements`;
-  const chair = { typeId: 'furniture.chair', levelId: 'souterrain', position: { x: 0, z: -2 } };
+  const chair = {
+    typeId: 'furniture.chair',
+    levelId: LevelId.parse('souterrain'),
+    position: { x: 0, z: -2 },
+  };
   const created = Placement.parse((await request('POST', placementUrl, chair)).json());
   const proposal = LayoutProposal.parse(
     (
       await request('PUT', proposalUrl('furniture'), {
         ...inputFor(saved.revision),
-        operations: [{ kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: -0.3 }],
+        operations: [
+          { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: -0.3 },
+        ],
       })
     ).json(),
   );

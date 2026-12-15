@@ -1,4 +1,4 @@
-import type { TypeId } from '@my-home/shared';
+import type { CatalogTypeName } from '@my-home/shared';
 import type { SuggestionCategory } from './categories';
 
 export const LABELER = '17.0.9';
@@ -458,7 +458,7 @@ export const LABELS: readonly (readonly [string, SuggestionCategory])[] = [
   ['Helmet', P],
 ];
 
-export const LABEL_TYPES: Readonly<Record<string, readonly TypeId[]>> = {
+export const LABEL_TYPES: Readonly<Record<string, readonly CatalogTypeName[]>> = {
   Chair: ['furniture.chair', 'garden.chair'],
   Couch: ['furniture.sofa'],
   Loveseat: ['furniture.sofa'],

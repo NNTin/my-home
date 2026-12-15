@@ -1,4 +1,4 @@
-import type { HomeId } from '@my-home/shared';
+import type { HomeId, LevelId, RoomId } from '@my-home/shared';
 import {
   subjectTypeName,
   HomeModel,
@@ -13,8 +13,8 @@ import { placements } from './userdata-schema';
 
 export interface SubjectUse {
   name: string;
-  levelId: string | null;
-  roomIds: string[];
+  levelId: LevelId | null;
+  roomIds: RoomId[];
   removed: boolean;
 }
 

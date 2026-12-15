@@ -1,3 +1,4 @@
+import { WallId, OpeningId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { mockHome } from '../../test/fixtures';
 import { LEVEL, PLAN, truth, walkThrough } from '../../test/walk-evidence-synthetic';
@@ -10,18 +11,25 @@ const read = (pass: EvidencePass) => readPass(featuresOf(mockHome, LEVEL), [], p
 
 describe('layout evidence from AR walks', { timeout: 20_000 }, () => {
   it('proposes a wall move that two walks agree on, and checks the walks with the exterior walls', () => {
-    const world = truth([{ kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: 0.06 }]);
+    const world = truth([
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: 0.06 },
+    ]);
     const passes = [walkThrough(world, 'a', 1), walkThrough(world, 'b', 2)].map(read);
     expect(passes.every(({ usable }) => usable)).toBe(true);
     expect(Math.max(...passes.map(({ noiseM }) => noiseM ?? 1))).toBeLessThan(0.03);
     const { operations } = gate(mockHome, LEVEL, passes);
     const move = operations.find((op) => op.kind === 'moveWall');
-    expect(move).toMatchObject({ wallId: 'souterrain-wall-hall-west', source: 'measured' });
+    expect(move).toMatchObject({
+      wallId: WallId.parse('souterrain-wall-hall-west'),
+      source: 'measured',
+    });
     expect(move?.kind === 'moveWall' && move.by).toBeCloseTo(0.06, 1);
   });
 
   it('proposes nothing from a single walk and says why', () => {
-    const world = truth([{ kind: 'moveWall', wallId: 'souterrain-wall-hall-west', by: 0.06 }]);
+    const world = truth([
+      { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-west'), by: 0.06 },
+    ]);
     const result = gate(mockHome, LEVEL, [read(walkThrough(world, 'a', 1))]);
     expect(result.operations).toEqual([]);
     expect(result.held.join('\n')).toContain('seen on 1 walk, needs 2');
@@ -36,13 +44,18 @@ describe('layout evidence from AR walks', { timeout: 20_000 }, () => {
   });
 
   it('moves a doorway along its wall when both jambs moved together on two walks', () => {
-    const world = truth([{ kind: 'setOpening', openingId: 'souterrain-living-door', offset: 2.4 }]);
+    const world = truth([
+      { kind: 'setOpening', openingId: OpeningId.parse('souterrain-living-door'), offset: 2.4 },
+    ]);
     const passes = [walkThrough(world, 'a', 5), walkThrough(world, 'b', 6)].map(read);
     const { operations } = gate(mockHome, LEVEL, passes);
     const door = operations.find(
       (op) => 'openingId' in op && op.openingId === 'souterrain-living-door',
     );
-    expect(door).toMatchObject({ kind: 'moveOpening', toWallId: 'souterrain-wall-hall-west' });
+    expect(door).toMatchObject({
+      kind: 'moveOpening',
+      toWallId: WallId.parse('souterrain-wall-hall-west'),
+    });
     expect(door?.kind === 'moveOpening' && door.offset).toBeCloseTo(2.4, 1);
   });
 });

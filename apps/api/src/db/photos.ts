@@ -1,19 +1,19 @@
-import type { HomeId } from '@my-home/shared';
+import { type HomeId, LevelId, PhotoId, PhotoRequestId, RoomId, subjectOf } from '@my-home/shared';
 import { randomUUID } from 'node:crypto';
 import {
-  Photo,
-  PhotoPoseChange,
-  PhotoRequest,
-  Polygon,
-  resolvePhotoRoom,
-  roomAt,
   type CreatePhotoMeta,
   type CreatePhotoRequestBody,
   type ListPhotosQuery,
   type ModelRooms,
+  Photo,
   type PhotoPose,
-  type PoseProjectionMode,
+  PhotoPoseChange,
+  PhotoRequest,
   type PhotoRequestStatus,
+  Polygon,
+  type PoseProjectionMode,
+  resolvePhotoRoom,
+  roomAt,
   type Subject,
   type SubjectRef,
   type UpdatePhotoBody,
@@ -50,12 +50,12 @@ type ListQuery = z.output<typeof ListPhotosQuery>;
 type CreateRequest = z.output<typeof CreatePhotoRequestBody>;
 
 const StoredModelRooms = z.object({
-  levels: z.array(z.looseObject({ id: z.string() })),
+  levels: z.array(z.looseObject({ id: LevelId })),
   rooms: z.array(
     z.looseObject({
-      id: z.string(),
+      id: RoomId,
       name: z.string(),
-      levelId: z.string(),
+      levelId: LevelId,
       outline: Polygon,
     }),
   ),
@@ -230,7 +230,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       purgeAt: purgeAt(row.deletedAt),
     });
 
-  const subjectsByPhoto = async (photoIds: string[]) => {
+  const subjectsByPhoto = async (photoIds: PhotoId[]) => {
     const byPhoto = new Map<string, Subject[]>();
     if (photoIds.length === 0) return byPhoto;
     const rows = await db
@@ -243,7 +243,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         asc(photoSubjects.subjectId),
       );
     for (const row of rows) {
-      const subject: Subject = { kind: row.subjectKind, id: row.subjectId };
+      const subject = subjectOf(row.subjectKind, row.subjectId);
       byPhoto.set(row.photoId, [...(byPhoto.get(row.photoId) ?? []), subject]);
     }
     return byPhoto;
@@ -267,7 +267,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
   const one = async (row: PhotoRow | undefined, model?: ModelRooms) =>
     row && (await toPhotos([row], model ?? (await modelRooms(row.homeId))))[0];
 
-  const link = async (tx: Db | Tx, photoId: string, subjects: Subject[]) => {
+  const link = async (tx: Db | Tx, photoId: PhotoId, subjects: Subject[]) => {
     if (subjects.length === 0) return;
     await insertIfAbsent(
       tx,
@@ -278,8 +278,8 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
 
   const linkRequestSubject = async (
     tx: Db | Tx,
-    photoId: string,
-    requestId: string,
+    photoId: PhotoId,
+    requestId: PhotoRequestId,
     homeId: HomeId,
   ) => {
     const [request] = await tx
@@ -287,7 +287,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       .from(photoRequests)
       .where(and(eq(photoRequests.id, requestId), eq(photoRequests.homeId, homeId)));
     if (request?.kind && request.id) {
-      await link(tx, photoId, [{ kind: request.kind, id: request.id }]);
+      await link(tx, photoId, [subjectOf(request.kind, request.id)]);
     }
   };
 
@@ -296,9 +296,9 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
 
   const capturedRoom = (
     model: ModelRooms | undefined,
-    levelId: string | null,
+    levelId: LevelId | null,
     position: { x: number; z: number },
-    given: Partial<Record<'capturedRoomId' | 'capturedRoomName', string | null | undefined>>,
+    given: { [K in 'capturedRoomId' | 'capturedRoomName']?: Photo[K] | undefined },
   ) => {
     if (given.capturedRoomId !== undefined) {
       const known = model?.rooms.find((r) => r.id === given.capturedRoomId);
@@ -312,7 +312,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     return { capturedRoomId: room?.id ?? null, capturedRoomName: room?.name ?? null };
   };
 
-  const fulfilOpenRequest = (tx: Pick<Db, 'update'>, requestId: string, homeId: HomeId) =>
+  const fulfilOpenRequest = (tx: Pick<Db, 'update'>, requestId: PhotoRequestId, homeId: HomeId) =>
     tx
       .update(photoRequests)
       .set({ status: 'fulfilled', closedAt: new Date(), updatedAt: new Date() })
@@ -325,7 +325,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
         ),
       );
 
-  const lockPhoto = async (tx: Tx, id: string) => {
+  const lockPhoto = async (tx: Tx, id: PhotoId) => {
     const [current] = await lockRows(tx, photos, eq(photos.id, id));
     return current;
   };
@@ -433,7 +433,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
 
     async createOnce(
       homeId: HomeId,
-      meta: CreateMeta & { id: string },
+      meta: CreateMeta & { id: PhotoId },
       process: () => Promise<ProcessedImage>,
       receipt: CaptureReceipt,
     ): Promise<{ replayed: boolean; receipt: CaptureReceipt }> {
@@ -466,7 +466,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       const [row] = await db
         .select({ deletedAt: photos.deletedAt })
         .from(photos)
-        .where(eq(photos.id, receipt.photoId));
+        .where(eq(photos.id, PhotoId.parse(receipt.photoId)));
       return { receipt, present: row !== undefined && row.deletedAt === null };
     },
 
@@ -479,7 +479,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     ) {
       const levelId = meta.levelId ?? null;
       const { position } = meta.pose;
-      const id = meta.id ?? randomUUID();
+      const id = meta.id ?? PhotoId.parse(randomUUID());
       const [inserted] = await insertIfAbsent(tx, photos, {
         id,
         homeId,
@@ -571,12 +571,12 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return { items: await toPhotos(rows, model), total: total?.value ?? 0 };
     },
 
-    async get(id: string): Promise<Photo | undefined> {
+    async get(id: PhotoId): Promise<Photo | undefined> {
       const [row] = await db.select().from(photos).where(eq(photos.id, id));
       return one(row);
     },
 
-    async image(id: string, kind: 'image' | 'thumbnail') {
+    async image(id: PhotoId, kind: 'image' | 'thumbnail') {
       const table = kind === 'image' ? photoBlobs : photoThumbnails;
       const [row] = await db
         .select({
@@ -591,7 +591,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     },
 
     async update(
-      id: string,
+      id: PhotoId,
       body: UpdateBody,
       actor: Pick<ResolvedActor, 'actor' | 'source' | 'username'> = DEFAULT_ACTOR,
       undoesId: string | null = null,
@@ -600,7 +600,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     },
 
     async updateWithChange(
-      id: string,
+      id: PhotoId,
       body: UpdateBody,
       actor: Pick<ResolvedActor, 'actor' | 'source' | 'username'> = DEFAULT_ACTOR,
       undoesId: string | null = null,
@@ -613,7 +613,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return photo && { photo, change: row.change };
     },
 
-    async poseHistory(id: string): Promise<PhotoPoseChange[] | undefined> {
+    async poseHistory(id: PhotoId): Promise<PhotoPoseChange[] | undefined> {
       const [current] = await db.select().from(photos).where(eq(photos.id, id));
       if (!current) return undefined;
       const rows = await db
@@ -627,7 +627,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
     },
 
     async undoPose(
-      id: string,
+      id: PhotoId,
       changeId: string,
       actor: Pick<ResolvedActor, 'actor' | 'source' | 'username'>,
     ): Promise<UndoPoseResult> {
@@ -675,7 +675,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       }
     },
 
-    async softDelete(id: string): Promise<Photo | undefined> {
+    async softDelete(id: PhotoId): Promise<Photo | undefined> {
       const [row] = await db
         .update(photos)
         .set({ deletedAt: sql`coalesce(${photos.deletedAt}, now())` })
@@ -684,7 +684,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return one(row);
     },
 
-    async restore(id: string): Promise<Photo | undefined> {
+    async restore(id: PhotoId): Promise<Photo | undefined> {
       const [row] = await db
         .update(photos)
         .set({ deletedAt: null })
@@ -693,7 +693,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return one(row);
     },
 
-    async purge(id: string): Promise<PurgeResult> {
+    async purge(id: PhotoId): Promise<PurgeResult> {
       const rows = await db
         .delete(photos)
         .where(and(eq(photos.id, id), isNotNull(photos.deletedAt)))
@@ -709,7 +709,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       actor: Pick<ResolvedActor, 'actor'>,
     ): Promise<PhotoRequest> {
       const model = await modelRooms(homeId);
-      let use: { levelId: string | null; roomIds: string[] } | undefined;
+      let use: { levelId: LevelId | null; roomIds: RoomId[] } | undefined;
       if (body.roomId == null && body.position == null && body.subject?.kind === 'use') {
         use = await subjectResolver(db).use(homeId, body.subject.id);
         if (!use) {
@@ -728,7 +728,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       const [row] = await db
         .insert(photoRequests)
         .values({
-          id: randomUUID(),
+          id: PhotoRequestId.parse(randomUUID()),
           homeId,
           levelId: body.levelId ?? room?.levelId ?? use?.levelId ?? null,
           roomId,
@@ -761,17 +761,17 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return toRequests(rows);
     },
 
-    async getRequest(id: string): Promise<PhotoRequest | undefined> {
+    async getRequest(id: PhotoRequestId): Promise<PhotoRequest | undefined> {
       const [row] = await db.select().from(photoRequests).where(eq(photoRequests.id, id));
       return row && (await toRequests([row]))[0];
     },
 
     fulfilRequest: states.fulfil,
 
-    cancelRequest: (id: string) => states.move(id, 'cancelled'),
-    reopenRequest: (id: string) => states.move(id, 'open'),
+    cancelRequest: (id: PhotoRequestId) => states.move(id, 'cancelled'),
+    reopenRequest: (id: PhotoRequestId) => states.move(id, 'open'),
 
-    async softDeleteRequest(id: string): Promise<PhotoRequest | undefined> {
+    async softDeleteRequest(id: PhotoRequestId): Promise<PhotoRequest | undefined> {
       const [row] = await db
         .update(photoRequests)
         .set({ deletedAt: sql`coalesce(${photoRequests.deletedAt}, now())` })
@@ -780,7 +780,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row && (await toRequests([row]))[0];
     },
 
-    async restoreRequest(id: string): Promise<PhotoRequest | undefined> {
+    async restoreRequest(id: PhotoRequestId): Promise<PhotoRequest | undefined> {
       const [row] = await db
         .update(photoRequests)
         .set({ deletedAt: null })
@@ -789,7 +789,7 @@ export function photoStore(db: Db, options: { retentionDays: number }) {
       return row && (await toRequests([row]))[0];
     },
 
-    async purgeRequest(id: string): Promise<PurgeResult> {
+    async purgeRequest(id: PhotoRequestId): Promise<PurgeResult> {
       const rows = await db
         .delete(photoRequests)
         .where(and(eq(photoRequests.id, id), isNotNull(photoRequests.deletedAt)))

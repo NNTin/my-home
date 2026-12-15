@@ -1,4 +1,4 @@
-import { defineType, type CatalogType } from '../types';
+import { defineType, type TypeDefinition } from '../types';
 import { choice, color, count, length } from './specs';
 
 const WHITE = '#f2f1ec';
@@ -14,7 +14,9 @@ const cubeFrame = {
   rows: count('Rows', 4, 1, 5),
 };
 
-const tower = (type: Omit<CatalogType, 'kind' | 'family' | 'placement' | 'mounting'>) =>
+const tower = <const Id extends string>(
+  type: Omit<TypeDefinition<Id>, 'kind' | 'family' | 'placement' | 'mounting'>,
+) =>
   defineType({
     ...type,
     kind: 'furniture',

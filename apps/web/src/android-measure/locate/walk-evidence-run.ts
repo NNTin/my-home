@@ -1,4 +1,4 @@
-import { HomeModel } from '@my-home/shared';
+import { HomeModel, LevelId } from '@my-home/shared';
 import type { LayoutBaseline, LayoutEditInput } from '@my-home/shared/layout';
 import { layoutApi } from '../../api/layout';
 import { attempt, savedOrThrow } from '../../save';
@@ -61,7 +61,7 @@ async function propose(
   const input: LayoutEditInput = {
     baseRevision: baseline.revision,
     version,
-    levelId,
+    levelId: LevelId.parse(levelId),
     operations: result.operations,
     source: {
       kind: 'ar',

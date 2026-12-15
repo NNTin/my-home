@@ -1,4 +1,4 @@
-import type { Point, Room, Wall } from './home-model';
+import type { Point, Room, RoomId, Wall, WallId } from './home-model';
 import { alongWalls, dimensionOf, onWall, SLACK_M, vec, type Provenance } from './layout-geometry';
 import { refuse, touch, type LayoutDraft } from './layout-move-wall';
 import type { LayoutConsequence } from './layout-operations';
@@ -8,12 +8,12 @@ const ON_SIDE_M = 0.01;
 const SAME_M = 0.001;
 
 export interface SplitRoomInput {
-  roomId: string;
+  roomId: RoomId;
   from: { x: number; z: number };
   to: { x: number; z: number };
-  newRoomId: string;
+  newRoomId: RoomId;
   newRoomName: string;
-  wallId: string;
+  wallId: WallId;
   thickness: number;
   height?: number | undefined;
 }
@@ -79,7 +79,9 @@ function heightNear(walls: readonly Wall[], p: Vec2) {
 
 function taken(draft: LayoutDraft, ids: readonly string[]) {
   const { model } = draft;
-  const used = new Set([...model.rooms, ...model.walls, ...model.openings].map(({ id }) => id));
+  const used = new Set<string>(
+    [...model.rooms, ...model.walls, ...model.openings].map(({ id }) => id),
+  );
   return ids.find((id) => used.has(id));
 }
 

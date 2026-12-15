@@ -62,7 +62,7 @@ function readingsOf(passes: readonly PassReading[], keys: ReadonlySet<string>) {
 
 function lineSamples(first: Wall, line: readonly Wall[], passes: readonly PassReading[]) {
   const normal = axesOf(first).normal;
-  const turn = new Map(
+  const turn = new Map<string, number>(
     line.map((wall) => {
       const [x, z] = axesOf(wall).normal;
       return [wall.id, Math.sign(x * normal[0] + z * normal[1]) || 1];

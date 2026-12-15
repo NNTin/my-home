@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HomeId, HomeModel, Id } from './home-model';
+import { HomeId, HomeModel, Id, LevelId } from './home-model';
 import { PlacementEdit } from './layout';
 import { LayoutConsequence, LayoutOperation } from './layout-operations';
 
@@ -25,7 +25,7 @@ export type LayoutBaseline = z.infer<typeof LayoutBaseline>;
 export const LayoutEditInput = z.strictObject({
   baseRevision: Revision,
   version: z.number().int().nonnegative(),
-  levelId: Id.optional(),
+  levelId: LevelId.optional(),
   operations: z.array(LayoutOperation).max(200),
   placements: z.array(PlacementEdit).max(500).optional(),
   source: ProposalSource,
@@ -107,7 +107,7 @@ export const LayoutProposalQuery = z.object({
 
 export const ArLayoutImport = z.strictObject({
   homeId: HomeId,
-  levelId: Id,
+  levelId: LevelId,
   modelSha256: z.string().regex(/^[a-f0-9]{64}$/),
   operations: z.array(LayoutOperation).min(1).max(200),
   source: ProposalSource.options[1],

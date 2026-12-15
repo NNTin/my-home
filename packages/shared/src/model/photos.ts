@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { HomeId, Id, insideOutline, type Polygon } from './home-model';
+import {
+  HomeId,
+  insideOutline,
+  LevelId,
+  PhotoId,
+  PhotoRequestId,
+  type Polygon,
+  RoomId,
+} from './home-model';
 import { Subject, SubjectQuery, SubjectRef, Subjects } from './subjects';
 import { Actor, ActorSource } from './userdata';
 
@@ -124,18 +132,18 @@ export type PhotoImageInfo = z.infer<typeof PhotoImageInfo>;
 export const CapturedRoomStatus = z.enum(['current', 'renamed', 'missing', 'none']);
 export type CapturedRoomStatus = z.infer<typeof CapturedRoomStatus>;
 
-export const RoomRef = z.object({ id: Id, name: z.string() });
+export const RoomRef = z.object({ id: RoomId, name: z.string() });
 export type RoomRef = z.infer<typeof RoomRef>;
 
 export const Photo = z.object({
-  id: Id,
+  id: PhotoId,
   homeId: HomeId,
-  levelId: Id.nullable(),
+  levelId: LevelId.nullable(),
   pose: PhotoPose,
   poseRoll: PoseRoll.default(0),
   poseProjectionMode: PoseProjectionMode.default('symmetric'),
   capture: PhotoCapture.nullable().default(null),
-  capturedRoomId: Id.nullable(),
+  capturedRoomId: RoomId.nullable(),
   capturedRoomName: z.string().nullable(),
   capturedRoomStatus: CapturedRoomStatus,
   room: RoomRef.nullable(),
@@ -143,7 +151,7 @@ export const Photo = z.object({
   takenAt: Timestamp,
   note: PhotoNote,
   tags: z.array(z.string()),
-  requestId: Id.nullable(),
+  requestId: PhotoRequestId.nullable(),
   image: PhotoImageInfo,
   thumbnail: PhotoImageInfo,
   sensors: PhotoSensors.nullable().default(null),
@@ -157,8 +165,8 @@ export const Photo = z.object({
 export type Photo = z.infer<typeof Photo>;
 
 export const CreatePhotoMeta = z.strictObject({
-  id: z.uuid().optional(),
-  levelId: Id.nullish(),
+  id: z.uuid().brand<'PhotoId'>().optional(),
+  levelId: LevelId.nullish(),
   pose: PhotoPose,
   poseRoll: PoseRoll.optional(),
   poseProjectionMode: PoseProjectionMode.optional(),
@@ -166,8 +174,8 @@ export const CreatePhotoMeta = z.strictObject({
   takenAt: Timestamp.optional(),
   note: PhotoNote.default(''),
   tags: PhotoTags.default([]),
-  requestId: Id.nullish(),
-  capturedRoomId: Id.nullish(),
+  requestId: PhotoRequestId.nullish(),
+  capturedRoomId: RoomId.nullish(),
   capturedRoomName: z.string().max(200).nullish(),
   sensors: PhotoSensors.nullish(),
   subjects: Subjects.optional(),
@@ -176,15 +184,15 @@ export type CreatePhotoMeta = z.input<typeof CreatePhotoMeta>;
 
 export const UpdatePhotoBody = z
   .strictObject({
-    levelId: Id.nullable(),
+    levelId: LevelId.nullable(),
     pose: PhotoPose,
     poseRoll: PoseRoll,
     poseProjectionMode: PoseProjectionMode,
     takenAt: Timestamp,
     note: PhotoNote,
     tags: PhotoTags,
-    requestId: Id.nullable(),
-    capturedRoomId: Id.nullable(),
+    requestId: PhotoRequestId.nullable(),
+    capturedRoomId: RoomId.nullable(),
     capturedRoomName: z.string().max(200).nullable(),
     sensors: PhotoSensors.nullable(),
     subjects: Subjects,
@@ -195,7 +203,7 @@ export type UpdatePhotoBody = z.input<typeof UpdatePhotoBody>;
 
 export const PhotoPoseChange = z.object({
   id: z.uuid(),
-  photoId: Id,
+  photoId: PhotoId,
   actor: Actor,
   actorSource: ActorSource,
   actorName: z.string().nullable(),
@@ -216,13 +224,14 @@ export type PhotoPoseChange = z.infer<typeof PhotoPoseChange>;
 export const PhotoPoseHistoryResponse = z.object({ items: z.array(PhotoPoseChange) });
 export type PhotoPoseHistoryResponse = z.infer<typeof PhotoPoseHistoryResponse>;
 
-export const PhotoPoseChangeParams = z.object({ id: Id, changeId: z.uuid() });
+export const PhotoPoseChangeParams = z.object({ id: PhotoId, changeId: z.uuid() });
 
 export const UndoPhotoPoseResponse = z.object({ change: PhotoPoseChange, photo: Photo });
 export type UndoPhotoPoseResponse = z.infer<typeof UndoPhotoPoseResponse>;
 
 export const PhotoHomeParams = z.object({ homeId: HomeId });
-export const PhotoParams = z.object({ id: Id });
+export const PhotoParams = z.object({ id: PhotoId });
+export const PhotoRequestParams = z.object({ id: PhotoRequestId });
 
 const Near = z
   .string()
@@ -233,10 +242,10 @@ const Near = z
   });
 
 export const ListPhotosQuery = z.object({
-  levelId: Id.optional(),
-  roomId: Id.optional(),
+  levelId: LevelId.optional(),
+  roomId: RoomId.optional(),
   tag: PhotoTag.optional(),
-  requestId: Id.optional(),
+  requestId: PhotoRequestId.optional(),
   subject: SubjectQuery.optional(),
   near: Near.optional(),
   since: Timestamp.optional(),
@@ -269,10 +278,10 @@ export const PhotoRequestAim = z.strictObject({
 export type PhotoRequestAim = z.infer<typeof PhotoRequestAim>;
 
 const PhotoRequestFields = {
-  id: Id,
+  id: PhotoRequestId,
   homeId: HomeId,
-  levelId: Id.nullable(),
-  roomId: Id.nullable(),
+  levelId: LevelId.nullable(),
+  roomId: RoomId.nullable(),
   roomName: z.string().nullable(),
   position: PlanPoint.nullable(),
   yaw: z.number().nullable(),
@@ -281,7 +290,7 @@ const PhotoRequestFields = {
   reason: z.string(),
   requester: PhotoRequester,
   subject: SubjectRef.nullable().default(null),
-  photoIds: z.array(Id),
+  photoIds: z.array(PhotoId),
   createdAt: Timestamp,
   updatedAt: Timestamp,
   deletedAt: Timestamp.nullable(),
@@ -335,8 +344,8 @@ export const aimOf = (request: {
 
 export const CreatePhotoRequestBody = z
   .strictObject({
-    levelId: Id.nullish(),
-    roomId: Id.nullish(),
+    levelId: LevelId.nullish(),
+    roomId: RoomId.nullish(),
     position: PlanPoint.nullish(),
     yaw: z.number().nullish(),
     pitch: PhotoPose.shape.pitch.nullish(),
@@ -362,12 +371,12 @@ export type ListPhotoRequestsQuery = z.input<typeof ListPhotoRequestsQuery>;
 export const ListPhotoRequestsResponse = z.object({ items: z.array(PhotoRequest) });
 export type ListPhotoRequestsResponse = z.infer<typeof ListPhotoRequestsResponse>;
 
-export const FulfilPhotoRequestBody = z.strictObject({ photoId: Id });
+export const FulfilPhotoRequestBody = z.strictObject({ photoId: PhotoId });
 export type FulfilPhotoRequestBody = z.infer<typeof FulfilPhotoRequestBody>;
 
 export interface ModelRooms {
-  levels: { id: string }[];
-  rooms: { id: string; name: string; levelId: string; outline: Polygon }[];
+  levels: { id: LevelId }[];
+  rooms: { id: RoomId; name: string; levelId: LevelId; outline: Polygon }[];
 }
 
 export function roomAt(
@@ -393,7 +402,7 @@ export function resolvePhotoRoom(
   photo: {
     levelId: string | null;
     position: { x: number; z: number };
-    capturedRoomId: string | null;
+    capturedRoomId: RoomId | null;
     capturedRoomName: string | null;
   },
 ): ResolvedPhotoRoom {

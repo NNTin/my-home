@@ -1,14 +1,14 @@
-import type { HomeModel, SeedPlacement } from '@my-home/shared';
+import { type HomeModel, LevelId, PlacementId, type SeedPlacement, typeId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { mockHome } from '../../test/fixtures';
 import { blockersOf, CUBE_RADIUS, freeSpot, isFree, moveCube } from './cube-motion';
 import { homeSolids } from './home-scene';
 
 const piece = (overrides: Partial<SeedPlacement> = {}): SeedPlacement => ({
-  id: 'wardrobe-1',
-  typeId: 'furniture.wardrobe',
+  id: PlacementId.parse('wardrobe-1'),
+  typeId: typeId('furniture.wardrobe'),
   name: 'Living room · Wardrobe',
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   position: { x: -2.5, z: 0 },
   rotationY: 0,
   params: { width: 1, depth: 0.5, height: 2 },
@@ -68,7 +68,7 @@ describe('the cube among walls and furniture', () => {
     expect(stopped.z).toBeLessThan(-0.25);
     const raised = moveCube(blockers([piece({ elevation: 1.2 })]), from, { x: -2.5, z: 0.5 });
     expect(raised).toMatchObject({ blocked: null, z: 0.5 });
-    const rug = piece({ typeId: 'furniture.rug', params: { width: 1, depth: 0.5 } });
+    const rug = piece({ typeId: typeId('furniture.rug'), params: { width: 1, depth: 0.5 } });
     expect(moveCube(blockers([rug]), from, { x: -2.5, z: 0.5 })).toMatchObject({ blocked: null });
     const gone = { ...piece(), removedAt: '2026-01-01T00:00:00.000Z' };
     expect(moveCube(blockers([gone]), from, { x: -2.5, z: 0.5 }).blocked).toBeNull();

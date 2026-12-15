@@ -1,17 +1,17 @@
-import { catalog, defaultParams, furnitureSize } from '@my-home/shared';
+import { catalog, defaultParams, furnitureSize, typeId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { buildFence, FENCE_BAY } from '../builder/buildHome';
 import { furniture } from './furniture';
 import { createPieces, pieces } from './registry';
-import { definePiece, type PieceModule } from './types';
+import type { PieceModule } from './types';
 
-const piece = (overrides: Partial<PieceModule> = {}) => ({
-  default: definePiece({
-    id: 'window.casement',
+const piece = (overrides: Partial<Omit<PieceModule, 'id'>> & { id?: string } = {}) => ({
+  default: {
+    id: typeId('window.casement'),
     parts: () => [],
     dimensions: () => [],
     ...overrides,
-  }),
+  },
 });
 
 const casement = catalog.get('window.casement')!;
@@ -109,7 +109,7 @@ describe('gate piece', () => {
       id: 'gate',
       name: 'Gate',
       kind: 'gate' as const,
-      typeId: 'gate.swing',
+      typeId: typeId('gate.swing'),
       path: [
         { x: dim(0), z: dim(0) },
         { x: dim(3), z: dim(0) },

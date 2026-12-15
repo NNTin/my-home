@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Bearing, Id, Point } from './dimensions';
+import { Bearing, LevelId, Point } from './dimensions';
 
 export const MODEL_IDS = ['cat.chili'] as const;
 export const ModelId = z.enum(MODEL_IDS);
@@ -19,7 +19,7 @@ const ActorId = z
   .max(64);
 
 export const ActorRest = z.strictObject({
-  levelId: Id,
+  levelId: LevelId,
   at: Point,
   yaw: Bearing,
   state: z.enum(REST_STATES),

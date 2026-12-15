@@ -1,11 +1,12 @@
 import {
   Conflict,
+  type CreatePhotoRequestBody,
   ListPhotoRequestsResponse,
   Photo,
   PhotoRequest,
+  PhotoRequestId,
   Refused,
   TrashResponse,
-  type CreatePhotoRequestBody,
 } from '@my-home/shared';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -283,7 +284,7 @@ describe('photo requests API', () => {
 
     it('stores when a request closed, keeps it through later changes, and clears it on reopening', async () => {
       const { db } = ctx.database;
-      const stored = async (id: string) =>
+      const stored = async (id: PhotoRequestId) =>
         (
           await db
             .select({ closedAt: photoRequests.closedAt })

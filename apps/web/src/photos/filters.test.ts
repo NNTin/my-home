@@ -1,3 +1,4 @@
+import { LevelId, RoomId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { testPhoto, testRequest } from '../test/fixtures';
 import { filterOptions, filterPhotos, NO_FILTERS, roomLabel } from './filters';
@@ -6,9 +7,9 @@ import { activeRequest } from './requests';
 const hallway = testPhoto({ id: 'a', tags: ['wall'], takenAt: '2026-03-01T10:00:00' });
 const kitchen = testPhoto({
   id: 'b',
-  capturedRoomId: 'souterrain-kitchen',
+  capturedRoomId: RoomId.parse('souterrain-kitchen'),
   capturedRoomName: 'Kitchen',
-  room: { id: 'souterrain-kitchen', name: 'Kitchen' },
+  room: { id: RoomId.parse('souterrain-kitchen'), name: 'Kitchen' },
   tags: ['window', 'wall'],
   requestId: 'request-1',
   takenAt: '2026-03-02T10:00:00',
@@ -24,10 +25,10 @@ const garden = testPhoto({
 });
 const moved = testPhoto({
   id: 'd',
-  capturedRoomId: 'souterrain-bedroom',
+  capturedRoomId: RoomId.parse('souterrain-bedroom'),
   capturedRoomName: 'Bedroom',
   capturedRoomStatus: 'missing',
-  room: { id: 'souterrain-study', name: 'Study' },
+  room: { id: RoomId.parse('souterrain-study'), name: 'Study' },
   takenAt: '2026-03-04T10:00:00',
 });
 const all = [hallway, kitchen, garden, moved];
@@ -78,7 +79,7 @@ describe('gallery filters', () => {
     expect(roomLabel(garden)).toEqual({ name: 'Outside', missing: false });
     const renamed = testPhoto({
       capturedRoomStatus: 'renamed',
-      room: { id: 'souterrain-hallway', name: 'Corridor' },
+      room: { id: RoomId.parse('souterrain-hallway'), name: 'Corridor' },
     });
     expect(roomLabel(renamed)).toEqual({ name: 'Corridor', missing: false });
     expect(
@@ -90,12 +91,16 @@ describe('gallery filters', () => {
 describe('the request a photo answers', () => {
   const atSpot = testRequest({ id: 'spot', position: { x: 3, z: -2 } });
   const farSpot = testRequest({ id: 'far', position: { x: 3, z: 2 } });
-  const roomOnly = testRequest({ id: 'room', position: null, roomId: 'souterrain-hallway' });
+  const roomOnly = testRequest({
+    id: 'room',
+    position: null,
+    roomId: RoomId.parse('souterrain-hallway'),
+  });
   const requests = [farSpot, atSpot, roomOnly];
   const standing = (x: number, z: number, roomId = 'souterrain-kitchen') => ({
     x,
     z,
-    levelId: 'souterrain',
+    levelId: LevelId.parse('souterrain'),
     roomId,
   });
 
@@ -107,7 +112,7 @@ describe('the request a photo answers', () => {
 
   it('needs the same level', () => {
     expect(
-      activeRequest(requests, { ...standing(3, -2), levelId: 'ground-floor' }),
+      activeRequest(requests, { ...standing(3, -2), levelId: LevelId.parse('ground-floor') }),
     ).toBeUndefined();
     expect(activeRequest(requests, { x: 3, z: -2 })).toBeUndefined();
   });

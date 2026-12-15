@@ -1,8 +1,10 @@
 import {
   HistoryEntry,
+  LevelId,
   ListHistoryResponse,
   Placement,
   Refused,
+  RoomId,
   UndoResponse,
 } from '@my-home/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -13,7 +15,11 @@ import { clearUserdata, createTestApp, injector } from './helpers';
 
 const home = '/api/homes/mock-home';
 const url = `${home}/placements`;
-const bed = { typeId: 'furniture.bed', levelId: 'souterrain', position: { x: -3, z: 2.5 } };
+const bed = {
+  typeId: 'furniture.bed',
+  levelId: LevelId.parse('souterrain'),
+  position: { x: -3, z: 2.5 },
+};
 
 describe('a placement body and the room, mounting and trash of a placement', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -40,7 +46,7 @@ describe('a placement body and the room, mounting and trash of a placement', () 
     expect(placed.roomId).toBe('souterrain-bedroom');
     const moved = await inject('PATCH', `${url}/${placed.id}`, {
       version: 1,
-      roomId: 'souterrain-kitchen',
+      roomId: RoomId.parse('souterrain-kitchen'),
     });
     expect(moved.statusCode).toBe(400);
   });
@@ -63,7 +69,7 @@ describe('a placement body and the room, mounting and trash of a placement', () 
     await homeStore(ctx.database.db).upsert({
       ...model,
       rooms: model.rooms.map((r) =>
-        r.id === 'souterrain-bedroom' ? { ...r, id: 'souterrain-sleeping' } : r,
+        r.id === 'souterrain-bedroom' ? { ...r, id: RoomId.parse('souterrain-sleeping') } : r,
       ),
     });
     const [turn] = ListHistoryResponse.parse(

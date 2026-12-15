@@ -1,3 +1,4 @@
+import { UseId } from '@my-home/shared';
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -34,7 +35,7 @@ function stagingImages() {
 
 const withSubject = photo('ccc', {
   note: 'third',
-  subjects: [{ kind: 'use', id: 'w1', name: 'Window', status: 'current' }],
+  subjects: [{ kind: 'use', id: UseId.parse('w1'), name: 'Window', status: 'current' }],
 });
 
 function site() {

@@ -1,4 +1,4 @@
-import { catalog, HomeModel, HomeSeed } from '@my-home/shared';
+import { catalog, HomeModel, HomeSeed, LevelId, RoomId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import homeJson from '../../../../data/homes/home.json';
 import seedJson from '../../../../data/homes/home.seed.json';
@@ -28,7 +28,7 @@ import {
 
 const room = (id: string, x0: number, x1: number): LampRoom => ({
   id,
-  levelId: 'level',
+  levelId: LevelId.parse('level'),
   outline: [
     [x0, 0],
     [x1, 0],
@@ -218,14 +218,19 @@ describe('the lamp pool', () => {
           id: 'lamp',
           position: [2, 2.5, 2],
           rotationY: Math.PI / 2,
-          roomId: 'a',
+          roomId: RoomId.parse('a'),
           emitters: [{ position: [1, -0.25, 0], color: '#fff0dc', intensity: 65, range: 6 }],
         },
         { id: 'chair', position: [1, 0, 1], rotationY: 0 },
       ],
       rooms,
     );
-    expect(e).toMatchObject({ id: 'lamp', color: '#fff0dc', intensity: 65, roomId: 'a' });
+    expect(e).toMatchObject({
+      id: 'lamp',
+      color: '#fff0dc',
+      intensity: 65,
+      roomId: RoomId.parse('a'),
+    });
     expect(e!.position[0]).toBeCloseTo(2, 6);
     expect(e!.position[1]).toBeCloseTo(2.25, 6);
     expect(e!.position[2]).toBeCloseTo(1, 6);
@@ -297,7 +302,7 @@ describe('the lamps of "Our home"', () => {
     expect(inside.length).toBeGreaterThan(0);
     const lit = new Set(emitters.map((e) => e.roomId));
     expect(inside.filter((r) => !lit.has(r.id)).map((r) => r.id)).toEqual([]);
-    const upstairs = model.rooms.filter((r) => r.levelId !== lowest.id).map((r) => r.id);
+    const upstairs = model.rooms.filter((r) => r.levelId !== lowest.id).map((r): string => r.id);
     expect(emitters.filter((e) => e.roomId !== undefined && upstairs.includes(e.roomId))).toEqual(
       [],
     );

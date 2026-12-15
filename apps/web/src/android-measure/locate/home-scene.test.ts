@@ -1,4 +1,4 @@
-import type { SeedPlacement } from '@my-home/shared';
+import { LevelId, PlacementId, type SeedPlacement, typeId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { STRIDE } from '../hands/mesh';
 import { mockHome } from '../../test/fixtures';
@@ -6,10 +6,10 @@ import { toXr } from './frame';
 import { cubeMesh, homeSolids, homeToXr, sceneMesh } from './home-scene';
 
 const wardrobe: SeedPlacement = {
-  id: 'wardrobe-1',
-  typeId: 'furniture.wardrobe',
+  id: PlacementId.parse('wardrobe-1'),
+  typeId: typeId('furniture.wardrobe'),
   name: 'Living room · Wardrobe',
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   position: { x: -2.5, z: 0 },
   rotationY: 0,
   params: { width: 1, depth: 0.5, height: 2 },
@@ -39,8 +39,8 @@ describe('the home as shapes for the AR view', () => {
       mockHome,
       [
         wardrobe,
-        { ...wardrobe, id: 'upstairs', levelId: 'ground-floor' },
-        { ...wardrobe, id: 'raised', elevation: 1.4 },
+        { ...wardrobe, id: PlacementId.parse('upstairs'), levelId: LevelId.parse('ground-floor') },
+        { ...wardrobe, id: PlacementId.parse('raised'), elevation: 1.4 },
       ],
       'souterrain',
     );

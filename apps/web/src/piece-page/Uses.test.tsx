@@ -1,4 +1,4 @@
-import type { OpeningOverride } from '@my-home/shared';
+import { brandTypeId, type OpeningOverride, UseId } from '@my-home/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { homeSummary } from '../test/fakeApi';
@@ -6,7 +6,7 @@ import { pass, fakeTime } from '../test/time';
 import { mockHome } from '../test/fixtures';
 import { openPiece, rowOf, usesSection } from '../test/piecePage';
 import { overrideSummary, whereUsed } from './uses';
-import { catalog } from '@my-home/shared';
+import { catalog, LevelId } from '@my-home/shared';
 import { HomeId } from '@my-home/shared';
 
 fakeTime();
@@ -17,11 +17,11 @@ vi.mock('../catalog-page/renderThumbnail', () => ({
   THUMBNAIL_SIZE: 256,
 }));
 
-const override = (useId: string, params: OpeningOverride['params'], typeId = 'window.casement') =>
+const override = (useId: string, params: OpeningOverride['params'], type = 'window.casement') =>
   ({
     homeId: HomeId.parse('mock-home'),
     useId,
-    typeId,
+    typeId: brandTypeId(type),
     params,
     version: 1,
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -152,13 +152,13 @@ describe('whereUsed and overrideSummary', () => {
   it('counts git uses and placements but not orphans', () => {
     const type = catalog.get('window.casement')!;
     const use = (id: string, status: 'ok' | 'needs-attention' = 'ok') => ({
-      id,
+      id: UseId.parse(id),
       homeId: HomeId.parse('mock-home'),
       typeId: type.id,
       kind: 'openings' as const,
       source: 'git' as const,
       name: id,
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
       roomIds: [],
       where: '',
       overrides: {},

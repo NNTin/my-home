@@ -2,7 +2,11 @@ import { z } from 'zod';
 
 export const GENERATED_IMAGE_ID =
   /^ai-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-export const GeneratedImageId = z.string().regex(GENERATED_IMAGE_ID, 'Use "ai-<uuid>"');
+export const GeneratedImageId = z
+  .string()
+  .regex(GENERATED_IMAGE_ID, 'Use "ai-<uuid>"')
+  .brand<'GeneratedImageId'>();
+export type GeneratedImageId = z.infer<typeof GeneratedImageId>;
 
 export const TEXTURE_METRES = { min: 0.05, max: 20 } as const;
 export const TextureMetres = z.number().min(TEXTURE_METRES.min).max(TEXTURE_METRES.max);

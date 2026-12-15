@@ -304,7 +304,7 @@ export function homeReader(db: Db, options: ReadOptions): HomeReader {
       const r = room(home, roomId);
       const openings = home.plan.openingsOf(r);
       const furniture = home.placements.filter((p) => p.roomId === r.id);
-      const subjects = new Set([
+      const subjects = new Set<string>([
         ...openings.map((o) => o.opening.id),
         ...furniture.map((p) => p.id),
       ]);

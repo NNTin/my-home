@@ -1,3 +1,4 @@
+import { typeId } from '@my-home/shared';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
@@ -16,7 +17,7 @@ type Outcome = 'offline' | 'unavailable' | 'refused' | 'touched';
 const bed = testPlacement();
 const chair = testPlacement({
   id: 'souterrain-chair-1',
-  typeId: 'furniture.chair',
+  typeId: typeId('furniture.chair'),
   name: 'Bedroom · Chair',
   position: { x: -2, z: 1.5 },
 });
@@ -119,7 +120,7 @@ class Edit implements fc.AsyncCommand<object, World> {
         editorItem({
           id: `new-${w.added}`,
           name: '',
-          typeId: 'furniture.desk',
+          typeId: typeId('furniture.desk'),
           position: { x: -3 + w.added / 10, z: 2 },
         }),
       );

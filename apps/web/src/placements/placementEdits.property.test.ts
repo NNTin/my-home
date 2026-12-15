@@ -1,5 +1,11 @@
 import fc from 'fast-check';
-import type { Placement, PlacementMounting } from '@my-home/shared';
+import {
+  brandTypeId,
+  LevelId,
+  type Placement,
+  type PlacementMounting,
+  typeId,
+} from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { propertyConfig } from '../../../../packages/shared/test-fixtures/property';
 import { elevationOfItem, mountingOfItem, type EditorItem } from '../editor/item';
@@ -47,7 +53,7 @@ const placement = (id: string) =>
       testPlacement({
         ...rest,
         id,
-        typeId,
+        typeId: brandTypeId(typeId),
         mounting: nth(mountings, mounting % mountings.length),
         position: { x, z },
         trash: removed
@@ -120,9 +126,9 @@ function applied(item: EditorItem, c: Change): EditorItem | undefined {
 
 const fresh = (n: number): EditorItem => ({
   id: `new-${n}`,
-  typeId: 'furniture.desk',
+  typeId: typeId('furniture.desk'),
   name: '',
-  levelId: 'souterrain',
+  levelId: LevelId.parse('souterrain'),
   position: { x: n, z: 1 },
   rotationY: 0,
   params: {},
@@ -155,9 +161,9 @@ const scenario = (restore: boolean) =>
 const echo = (item: EditorItem, version: number): Placement =>
   testPlacement({
     id: item.id,
-    typeId: item.typeId,
+    typeId: brandTypeId(item.typeId),
     name: item.name || 'Named by the server',
-    levelId: item.levelId,
+    levelId: LevelId.parse(item.levelId),
     position: { ...item.position },
     rotationY: item.rotationY,
     mounting: mountingOfItem(item),
@@ -193,11 +199,11 @@ describe('pending ops', () => {
       {
         ...propertyConfig(),
         examples: [
-          [testPlacement({ id: 'a', typeId: 'fixture.downlight', mounting: 'ceiling' })],
+          [testPlacement({ id: 'a', typeId: typeId('fixture.downlight'), mounting: 'ceiling' })],
           [
             testPlacement({
               id: 'a',
-              typeId: 'fixture.downlight',
+              typeId: typeId('fixture.downlight'),
               mounting: 'ceiling',
               elevation: 2,
             }),

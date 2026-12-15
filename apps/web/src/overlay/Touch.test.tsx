@@ -1,3 +1,4 @@
+import { RoomId, typeId } from '@my-home/shared';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -93,8 +94,8 @@ describe('furniture by touch', () => {
     const cabinet = testPlacement({
       id: 'cab-1',
       name: 'Kitchen · Wall cabinet',
-      typeId: 'kitchen.wall-cabinet',
-      roomId: 'souterrain-kitchen',
+      typeId: typeId('kitchen.wall-cabinet'),
+      roomId: RoomId.parse('souterrain-kitchen'),
       position: { x: 3, z: -3.675 },
       mounting: 'wall',
       elevation: 1.33,
@@ -104,7 +105,7 @@ describe('furniture by touch', () => {
         cabinet,
         testPlacement({
           id: 'light-1',
-          typeId: 'fixture.downlight',
+          typeId: typeId('fixture.downlight'),
           mounting: 'ceiling',
           position: { x: 3, z: -2 },
         }),

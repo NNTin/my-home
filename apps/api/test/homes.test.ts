@@ -1,7 +1,7 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ApiError, HomeModel, ListHomesResponse } from '@my-home/shared';
+import { ApiError, HomeModel, LevelId, ListHomesResponse, RoomId, WallId } from '@my-home/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { homes } from '../src/db/schema';
 import { readHomeFile, seed, seedHomes } from '../src/db/seed';
@@ -81,7 +81,7 @@ describe('homes API', () => {
 
     it('rejects an invalid file with path-based messages', async () => {
       const bad = clone();
-      bad.openings[0]!.wallId = 'missing';
+      bad.openings[0]!.wallId = WallId.parse('missing');
       const file = await writeTempHome(bad);
       await expect(seed(ctx.database.db, { file })).rejects.toThrow(
         /Invalid home file .*\n- openings\[0\]\.wallId: Unknown wall "missing"/,
@@ -194,7 +194,7 @@ describe('homes API', () => {
       await seed(ctx.database.db, { file: mockHomeFile });
       const bad = clone();
       bad.openings[2]!.width.value = 50;
-      bad.rooms[0]!.levelId = 'attic';
+      bad.rooms[0]!.levelId = LevelId.parse('attic');
       const res = await inject('PUT', '/api/homes/mock-home', bad);
       expect(res.statusCode).toBe(400);
       const body = ApiError.parse(res.json());
@@ -296,9 +296,9 @@ describe('homes API', () => {
       const attic = clone();
       attic.rooms.push({
         ...structuredClone(attic.rooms[0]!),
-        id: 'attic-room',
+        id: RoomId.parse('attic-room'),
         name: 'Attic room',
-        levelId: 'first-floor',
+        levelId: LevelId.parse('first-floor'),
         apartmentId: 'apt-first-floor',
         finishes: { floor: { finish: 'wood.oak-laminate', source: 'mock' } },
       });

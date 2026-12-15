@@ -1,4 +1,4 @@
-import type { HomeId } from '@my-home/shared';
+import { type HomeId, PlacementId, subjectOf, type TypeId } from '@my-home/shared';
 import { readFile } from 'node:fs/promises';
 import {
   canonicalSeed,
@@ -80,7 +80,7 @@ export async function readSeedFile(file: string, model: HomeModel): Promise<Home
 
 const toSeedNote = (row: NoteRow): SeedNote => ({
   id: row.id,
-  subject: { kind: row.subjectKind, id: row.subjectId },
+  subject: subjectOf(row.subjectKind, row.subjectId),
   body: row.body,
   createdBy: row.createdBy,
   updatedBy: row.updatedBy,
@@ -167,7 +167,7 @@ async function syncPlacements(
   changes.removed.push(...removed);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const write = (
-    id: string,
+    id: PlacementId,
     current: PlacementRow | undefined,
     change: Change<typeof placements>,
     action: 'create' | 'update' | 'restore' | 'remove',
@@ -243,7 +243,7 @@ async function syncOverrides(
   changes.cleared.push(...cleared);
   const byId = new Map(rows.map((r) => [r.useId, r]));
   const wanted = new Set(seed.openingOverrides.map((o) => o.useId));
-  const write = (useId: string, typeId: string, params: Record<string, string | number>) => {
+  const write = (useId: string, typeId: TypeId, params: Record<string, string | number>) => {
     const row = byId.get(useId);
     return writeLocked(tx, {
       table: openingOverrides,

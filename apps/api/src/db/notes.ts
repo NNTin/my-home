@@ -29,28 +29,11 @@ const toNote = (row: NoteRow): Note =>
   });
 
 export function noteStore(db: Db) {
-  const scope = (subject: Subject, homeId: HomeId | null | undefined) => {
-    if (subject.kind === 'type') {
-      if (homeId != null) {
-        throw refused('invalid', 'A type note is environment-wide: leave out homeId', [
-          { path: 'homeId', message: 'Not allowed for a type subject' },
-        ]);
-      }
-      return null;
-    }
-    if (homeId == null) {
-      throw refused('invalid', 'A use note needs its homeId', [
-        { path: 'homeId', message: 'Required for a use subject' },
-      ]);
-    }
-    return homeId;
-  };
-
   const active = (id: string) => and(eq(notes.id, id), isNull(notes.deletedAt));
 
   return {
     async list(subject: Subject, homeId: HomeId | undefined): Promise<Note[]> {
-      const home = subject.kind === 'type' ? null : scope(subject, homeId);
+      const home = subject.kind === 'type' ? null : (homeId ?? null);
       const rows = await db
         .select()
         .from(notes)
@@ -76,7 +59,7 @@ export function noteStore(db: Db) {
     },
 
     async create(body: z.output<typeof CreateNoteBody>, actor: ResolvedActor): Promise<Note> {
-      const homeId = scope(body.subject, body.homeId);
+      const homeId = body.homeId ?? null;
       if (body.subject.kind === 'type' && !subjectTypeName(body.subject.id)) {
         throw refused('invalid', `Type "${body.subject.id}" is not in the catalogue`, [
           { path: 'subject.id', message: 'Unknown type' },

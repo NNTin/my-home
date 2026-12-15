@@ -1,14 +1,21 @@
-import { type HomeModel, openingTouchesRoom, wallLength } from './home-model';
+import {
+  type HomeModel,
+  type LevelId,
+  openingTouchesRoom,
+  type RoomId,
+  UseId,
+  wallLength,
+} from './home-model';
 import type { TypeId } from '../catalog/ids';
 
 export interface ModelUse {
-  id: string;
+  id: UseId;
   typeId: TypeId;
   name: string;
   kind: 'openings';
   placement: 'wall' | 'roof' | 'fence' | 'outbuilding';
-  levelId: string | null;
-  roomIds: string[];
+  levelId: LevelId | null;
+  roomIds: RoomId[];
   hole?: { width: number; height: number };
 }
 
@@ -32,7 +39,7 @@ export function modelUses(model: HomeModel): ModelUse[] {
   for (const b of model.outbuildings ?? []) {
     for (const o of b.openings ?? []) {
       uses.push({
-        id: o.id,
+        id: UseId.parse(o.id),
         typeId: o.typeId,
         name: o.name,
         kind: 'openings',
@@ -48,7 +55,7 @@ export function modelUses(model: HomeModel): ModelUse[] {
     const top = model.levels.reduce((a, b) => (b.elevation.value > a.elevation.value ? b : a));
     for (const w of roof.windows ?? []) {
       uses.push({
-        id: w.id,
+        id: UseId.parse(w.id),
         typeId: w.typeId,
         name: w.name,
         kind: 'openings',
@@ -65,7 +72,7 @@ export function modelUses(model: HomeModel): ModelUse[] {
       .slice(1)
       .reduce((sum, p, i) => sum + wallLength({ start: f.path[i]!, end: p }), 0);
     uses.push({
-      id: f.id,
+      id: UseId.parse(f.id),
       typeId: f.typeId,
       name: f.name,
       kind: 'openings',

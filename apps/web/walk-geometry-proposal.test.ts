@@ -1,3 +1,4 @@
+import { LevelId, WallId } from '@my-home/shared';
 import { ArLayoutImport, LayoutEditInput } from '@my-home/shared/layout';
 import { expect, it } from 'vitest';
 import { locateMap } from './src/android-measure/locate/map';
@@ -49,7 +50,7 @@ it('turns agreeing wall faces into a wall move and measured jambs into a door ed
     LayoutEditInput.safeParse({
       baseRevision: 'saved',
       version: 0,
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
       operations,
       source: { kind: 'ar', alignment: 'verified' },
     }).success,
@@ -57,7 +58,7 @@ it('turns agreeing wall faces into a wall move and measured jambs into a door ed
   expect(operations).toEqual([
     expect.objectContaining({
       kind: 'moveWall',
-      wallId: 'souterrain-wall-hall-east',
+      wallId: WallId.parse('souterrain-wall-hall-east'),
       by: 0.045,
       source: 'measured',
     }),
@@ -115,9 +116,11 @@ it('refuses another layout revision and a single walk', () => {
   expect(
     ArLayoutImport.safeParse({
       homeId: mockHome.id,
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
       modelSha256: modelDigest(mockHome),
-      operations: [{ kind: 'moveWall', wallId: 'souterrain-wall-hall-east', by: 0.04 }],
+      operations: [
+        { kind: 'moveWall', wallId: WallId.parse('souterrain-wall-hall-east'), by: 0.04 },
+      ],
       source: { kind: 'ar', alignment: 'verified' },
     }).success,
   ).toBe(true);
@@ -131,8 +134,8 @@ it('moves a line of joined collinear walls once, whichever way its segments run'
     ...mockHome,
     walls: [
       ...mockHome.walls.filter(({ id }) => id !== hallEast.id),
-      { ...hallEast, id: 'hall-east-north', end: joint },
-      { ...hallEast, id: 'hall-east-south', start: hallEast.end, end: joint },
+      { ...hallEast, id: WallId.parse('hall-east-north'), end: joint },
+      { ...hallEast, id: WallId.parse('hall-east-south'), start: hallEast.end, end: joint },
     ],
     openings: mockHome.openings.filter(({ wallId }) => wallId !== hallEast.id),
   };
@@ -146,7 +149,11 @@ it('moves a line of joined collinear walls once, whichever way its segments run'
   );
   expect(together.leftOut).toEqual([]);
   expect(together.operations).toEqual([
-    expect.objectContaining({ kind: 'moveWall', wallId: 'hall-east-north', by: 0.04 }),
+    expect.objectContaining({
+      kind: 'moveWall',
+      wallId: WallId.parse('hall-east-north'),
+      by: 0.04,
+    }),
   ]);
   const apart = operationsFromMeasurements(
     split,

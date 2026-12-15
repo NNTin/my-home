@@ -13,6 +13,10 @@ import {
   DimensionSource,
   HomeId,
   Id,
+  LevelId,
+  OpeningId,
+  RoomId,
+  WallId,
   NonNegativeDimension,
   Point,
   Polygon,
@@ -159,7 +163,7 @@ export const Terrain = z.strictObject({
 export type Terrain = z.infer<typeof Terrain>;
 
 export const Level = z.strictObject({
-  id: Id,
+  id: LevelId,
   name: Name,
   elevation: Dimension,
   height: PositiveDimension,
@@ -171,7 +175,7 @@ export const Entrance = z
   .strictObject({
     id: Id,
     name: Name,
-    roomId: Id,
+    roomId: RoomId,
     viaId: Id,
     description: z.string().max(2000).optional(),
   })
@@ -181,16 +185,16 @@ export type Entrance = z.infer<typeof Entrance>;
 export const Apartment = z.strictObject({
   id: Id,
   name: Name,
-  levelIds: z.array(Id).min(1),
+  levelIds: z.array(LevelId).min(1),
   description: z.string().max(2000).optional(),
   entrances: z.array(Entrance).optional(),
 });
 export type Apartment = z.infer<typeof Apartment>;
 
 export const Room = z.strictObject({
-  id: Id,
+  id: RoomId,
   name: Name,
-  levelId: Id,
+  levelId: LevelId,
   apartmentId: Id.optional(),
   outline: Polygon,
   finishes: z
@@ -207,8 +211,8 @@ export const WallKind = z.enum(['exterior', 'interior']);
 export type WallKind = z.infer<typeof WallKind>;
 
 export const Wall = z.strictObject({
-  id: Id,
-  levelId: Id,
+  id: WallId,
+  levelId: LevelId,
   apartmentId: Id.optional(),
   kind: WallKind,
   start: Point,
@@ -219,10 +223,10 @@ export const Wall = z.strictObject({
 export type Wall = z.infer<typeof Wall>;
 
 export const Opening = z.strictObject({
-  id: Id,
+  id: OpeningId,
   name: Name,
   typeId: TypeId,
-  wallId: Id,
+  wallId: WallId,
   type: OpeningType,
   offset: NonNegativeDimension,
   width: PositiveDimension,
@@ -293,8 +297,8 @@ export const Stair = z
   .strictObject({
     id: Id,
     name: Name,
-    levelId: Id,
-    toLevelId: Id,
+    levelId: LevelId,
+    toLevelId: LevelId,
     apartmentId: Id.optional(),
     path: z.array(Point).min(2),
     width: PositiveDimension,
@@ -309,7 +313,7 @@ export const Ceiling = z
   .strictObject({
     id: Id,
     name: Name,
-    levelId: Id,
+    levelId: LevelId,
     apartmentId: Id.optional(),
     outline: Polygon,
     height: PositiveDimension,
@@ -452,15 +456,8 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
   claim(model.id, ['id']);
   claim(model.building.id, ['building', 'id']);
   model.terrain.patches.forEach((p, i) => claim(p.id, ['terrain', 'patches', i, 'id']));
-  const collections = [
-    'levels',
-    'apartments',
-    'rooms',
-    'walls',
-    'openings',
-    'outdoorAreas',
-  ] as const;
-  for (const key of collections) model[key].forEach((e, i) => claim(e.id, [key, i, 'id']));
+  const keys = ['levels', 'apartments', 'rooms', 'walls', 'openings', 'outdoorAreas'] as const;
+  for (const key of keys) model[key].forEach((e, i) => claim(e.id, [key, i, 'id']));
   model.apartments.forEach((a, i) =>
     a.entrances?.forEach((e, j) => claim(e.id, ['apartments', i, 'entrances', j, 'id'])),
   );
@@ -505,7 +502,7 @@ function checkSemantics(model: z.infer<typeof HomeModelShape>, ctx: z.Refinement
   );
 
   const rooms = new Map(model.rooms.map((r) => [r.id, r]));
-  const openings = new Map(model.openings.map((o) => [o.id, o]));
+  const openings = new Map<string, Opening>(model.openings.map((o) => [o.id, o]));
   const stairs = new Map((model.stairs ?? []).map((s) => [s.id, s]));
   const doorTouches = (door: Opening, room: Room) => {
     const wall = walls.get(door.wallId);

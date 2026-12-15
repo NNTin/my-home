@@ -1,3 +1,4 @@
+import { OpeningId, RoomId, typeId, WallId } from '@my-home/shared';
 import { resolveLayout, type LayoutOperation } from '@my-home/shared/layout';
 import { expect, it } from 'vitest';
 import { mockHome } from '../test/fixtures';
@@ -32,8 +33,8 @@ it('turns a room side drag into moveRoomEdge, positive when the room grows', () 
   expect(move([0.3, 0])).toEqual({
     operation: {
       kind: 'moveRoomEdge',
-      roomId: 'souterrain-living-room',
-      wallId: 'souterrain-wall-hall-west',
+      roomId: RoomId.parse('souterrain-living-room'),
+      wallId: WallId.parse('souterrain-wall-hall-west'),
       by: 0.3,
     },
   });
@@ -107,11 +108,11 @@ it('stops an opening at the end of its wall and at the next opening', () => {
   const second = resolveLayout(mockHome, [
     {
       kind: 'addOpening',
-      id: 'souterrain-second-window',
+      id: OpeningId.parse('souterrain-second-window'),
       name: 'Second window',
       wallId: wall.id,
       type: 'window',
-      typeId: 'window.casement',
+      typeId: typeId('window.casement'),
       offset: 3,
       width: 1,
       height: 0.9,

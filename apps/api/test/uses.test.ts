@@ -1,9 +1,13 @@
 import {
   CatalogUsageResponse,
+  LevelId,
   ListCatalogTypesResponse,
   ListUsesResponse,
   modelUses,
   Placement,
+  PlacementId,
+  RoomId,
+  typeId,
 } from '@my-home/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { readHomeFile, seedHomes } from '../src/db/seed';
@@ -31,8 +35,8 @@ describe('where-used and the catalogue', () => {
     Placement.parse(
       (
         await inject('POST', '/api/homes/mock-home/placements', {
-          typeId: 'furniture.bed',
-          levelId: 'souterrain',
+          typeId: typeId('furniture.bed'),
+          levelId: LevelId.parse('souterrain'),
           position: { x: -3, z: 2.5 },
           ...body,
         })
@@ -47,21 +51,21 @@ describe('where-used and the catalogue', () => {
       params: { frameColor: '#383e42' },
     });
     const bed = await place({});
-    const removed = await place({ typeId: 'furniture.chair' });
+    const removed = await place({ typeId: typeId('furniture.chair') });
     await inject('DELETE', `/api/homes/mock-home/placements/${removed.id}?version=1`);
     await ctx.database.db.insert(openingOverrides).values({
       homeId: HomeId.parse('mock-home'),
       useId: 'old-window',
-      typeId: 'window.casement',
+      typeId: typeId('window.casement'),
       params: { sashes: 2 },
     });
     await ctx.database.db.insert(placements).values({
       homeId: HomeId.parse('mock-home'),
-      id: 'souterrain-sofa-1',
-      typeId: 'furniture.sofa',
+      id: PlacementId.parse('souterrain-sofa-1'),
+      typeId: typeId('furniture.sofa'),
       name: 'Old sofa',
-      levelId: 'souterrain',
-      roomId: 'souterrain-gone',
+      levelId: LevelId.parse('souterrain'),
+      roomId: RoomId.parse('souterrain-gone'),
       x: -3,
       z: -2,
       rotationY: 0,
@@ -79,7 +83,7 @@ describe('where-used and the catalogue', () => {
       source: 'git',
       kind: 'openings',
       name: 'Bedroom · front window',
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
       roomIds: ['souterrain-bedroom'],
       where: 'Souterrain · Bedroom',
       overrides: { frameColor: '#383e42' },
@@ -113,7 +117,7 @@ describe('where-used and the catalogue', () => {
   it('counts git uses of every home plus active placements per type', async () => {
     await place({});
     await place({});
-    const chair = await place({ typeId: 'furniture.chair' });
+    const chair = await place({ typeId: typeId('furniture.chair') });
     await inject('DELETE', `/api/homes/mock-home/placements/${chair.id}?version=1`);
     const { counts } = CatalogUsageResponse.parse(
       (await inject('GET', '/api/catalog/usage')).json(),

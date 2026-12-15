@@ -1,4 +1,4 @@
-import { catalog } from '@my-home/shared';
+import { brandTypeId, catalog } from '@my-home/shared';
 import type { HomeScene } from '../builder/buildHome';
 import type { Box, Vec3 } from '../geom/types';
 import { roofIndex, showUpTo, type Visibility } from '../builder/visibility';
@@ -139,5 +139,5 @@ export function focusVisibility(
 
 export function piecePageHref(typeId: string, homeId: string, useId: string): string {
   const kind = catalog.get(typeId)?.kind ?? 'furniture';
-  return `${href({ page: 'piece', kind, typeId }, { home: homeId })}#use=${encodeURIComponent(useId)}`;
+  return `${href({ page: 'piece', kind, typeId: brandTypeId(typeId) }, { home: homeId })}#use=${encodeURIComponent(useId)}`;
 }

@@ -1,5 +1,5 @@
 import type { OpeningType } from './opening-type';
-import type { CatalogKind, TypeId } from './ids';
+import { brandTypeId, type CatalogKind, type TypeId } from './ids';
 import type { ParamSpec, ParamValues } from './params';
 
 export type PlacementKind = 'wall' | 'roof' | 'fence' | 'floor';
@@ -42,7 +42,7 @@ export const ALLOWANCE_LENGTHS = [
 ] as const;
 
 export interface SharedSpace {
-  with: TypeId;
+  with: string;
   why: string;
 }
 
@@ -100,4 +100,8 @@ export const isOutdoorKind = (type: Pick<CatalogType, 'kind'>): boolean => type.
 export const mountingOf = (type: Pick<CatalogType, 'mounting'>): Mounting =>
   type.mounting ?? 'floor';
 
-export const defineType = (type: CatalogType): CatalogType => type;
+export type TypeDefinition<Id extends string> = Omit<CatalogType, 'id'> & { id: Id };
+
+export const defineType = <const Id extends string>(
+  type: TypeDefinition<Id>,
+): CatalogType & { id: Id & TypeId } => ({ ...type, id: brandTypeId(type.id) });

@@ -1,4 +1,4 @@
-import type { HomeModel, Stair } from '@my-home/shared';
+import { type HomeModel, LevelId, type Stair, typeId } from '@my-home/shared';
 import type { Vec2 } from '../../geom/types';
 import { seededRandom } from '../pieces/cases';
 
@@ -56,8 +56,8 @@ export function walkingLine(seed: number): GeneratedStair {
     stair: {
       id: 'stair',
       name: 'Stair',
-      levelId: 'lower',
-      toLevelId: 'upper',
+      levelId: LevelId.parse('lower'),
+      toLevelId: LevelId.parse('upper'),
       path: path.map(point),
       width: dim(width),
     },
@@ -111,7 +111,7 @@ export function turnedOutbuilding(seed: number): { outbuilding: Outbuilding; sai
         {
           id: 'shed-door',
           name: 'Door',
-          typeId: 'door.exterior',
+          typeId: typeId('door.exterior'),
           type: 'door',
           edge,
           offset: dim(between(random, 0.1, 0.3)),
@@ -146,7 +146,7 @@ export function bentFence(seed: number): { fence: Fence; said: string } {
       id: 'fence',
       name: 'Fence',
       kind,
-      ...(kind === 'gate' && { typeId: 'gate.swing' }),
+      ...(kind === 'gate' && { typeId: typeId('gate.swing') }),
       path: path.map(point),
       elevation: dim(elevation),
       ...(endElevation !== undefined && { endElevation: dim(endElevation) }),

@@ -1,4 +1,10 @@
-import type { CustomTexture, ParamValues, TypeId } from '@my-home/shared';
+import {
+  typeId,
+  type CatalogTypeId,
+  type CustomTexture,
+  type ParamValues,
+  type TypeId,
+} from '@my-home/shared';
 import type { Vec2, Vec3 } from '../geom/types';
 
 export interface PieceContext {
@@ -93,4 +99,8 @@ export interface PieceModule {
   emits?(values: ParamValues, ctx: PieceContext): PieceEmitter[];
 }
 
-export const definePiece = (module: PieceModule): PieceModule => module;
+export const definePiece = <const Id extends string>(
+  module: Omit<PieceModule, 'id'> & {
+    id: Id & (Id & TypeId extends CatalogTypeId ? unknown : never);
+  },
+): PieceModule => ({ ...module, id: typeId(module.id) });

@@ -38,6 +38,30 @@ export type Id = z.infer<typeof Id>;
 export const HomeId = Id.brand<'HomeId'>();
 export type HomeId = z.infer<typeof HomeId>;
 
+export const UseId = z.string().min(1).max(64).brand<'UseId'>();
+export type UseId = z.infer<typeof UseId>;
+
+export const LevelId = Id.brand<'LevelId'>();
+export type LevelId = z.infer<typeof LevelId>;
+
+export const RoomId = Id.brand<'RoomId'>();
+export type RoomId = z.infer<typeof RoomId>;
+
+export const WallId = Id.brand<'WallId'>();
+export type WallId = z.infer<typeof WallId>;
+
+export const OpeningId = Id.brand<'UseId'>().brand<'OpeningId'>();
+export type OpeningId = z.infer<typeof OpeningId>;
+
+export const PlacementId = Id.brand<'UseId'>().brand<'PlacementId'>();
+export type PlacementId = z.infer<typeof PlacementId>;
+
+export const PhotoId = Id.brand<'PhotoId'>();
+export type PhotoId = z.infer<typeof PhotoId>;
+
+export const PhotoRequestId = Id.brand<'PhotoRequestId'>();
+export type PhotoRequestId = z.infer<typeof PhotoRequestId>;
+
 export const Point = z
   .strictObject({ x: Dimension, z: Dimension })
   .meta({ id: 'Point', description: 'A plan point (x east, z south) in metres.' });

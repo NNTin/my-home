@@ -1,4 +1,4 @@
-import type { OpeningOverride } from '@my-home/shared';
+import { type OpeningOverride, typeId } from '@my-home/shared';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testPlacement } from '../test/fixtures';
@@ -22,7 +22,7 @@ const kitchen = 'souterrain-kitchen-window';
 const override = (params: OpeningOverride['params'], version = 1): OpeningOverride => ({
   homeId: HomeId.parse('mock-home'),
   useId: kitchen,
-  typeId: 'window.casement',
+  typeId: typeId('window.casement'),
   params,
   version,
   updatedAt: '2026-01-01T00:00:00.000Z',

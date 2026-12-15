@@ -421,7 +421,7 @@ export function buildHome(
     }));
   const levelById = new Map(model.levels.map((l) => [l.id, l]));
   const gable = gableOf(model, levels.at(-1));
-  const elevationOf = (levelId: string) => levelById.get(levelId)?.elevation.value ?? 0;
+  const elevationOf = (levelId: Wall['levelId']) => levelById.get(levelId)?.elevation.value ?? 0;
 
   const walls: WallSegment[] = [];
   const wallFaces: WallFace[] = [];
@@ -434,9 +434,9 @@ export function buildHome(
 
   const exteriorFinishes = buildingFinishes(model.building);
   const interiorLevel = interiorLevelId(model);
-  const interiorDefaults = roomFinishes(model, { levelId: interiorLevel ?? '' });
+  const interiorDefaults = interiorLevel && roomFinishes(model, { levelId: interiorLevel });
   const levelFinishes = (levelId: string): RoomFinishes =>
-    levelId === interiorLevel ? interiorDefaults : SHELL_FINISHES;
+    (levelId === interiorLevel && interiorDefaults) || SHELL_FINISHES;
   const rooms = model.rooms.map((r) => ({
     id: r.id,
     levelId: r.levelId,

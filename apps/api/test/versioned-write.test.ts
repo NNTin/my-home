@@ -6,6 +6,7 @@ import {
   ListPlacementsResponse,
   OpeningOverride,
   Placement,
+  typeId,
 } from '@my-home/shared';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -132,7 +133,7 @@ describe('a versioned write', () => {
         insert: {
           homeId: HomeId.parse('gone-home'),
           useId: use,
-          typeId: 'window.casement',
+          typeId: typeId('window.casement'),
           params: {},
         },
       }),
@@ -174,7 +175,7 @@ describe('a versioned write', () => {
         insert: {
           homeId: HomeId.parse('mock-home'),
           useId: use,
-          typeId: 'window.casement',
+          typeId: typeId('window.casement'),
           params: {},
         },
       }),
@@ -195,7 +196,7 @@ describe('a versioned write', () => {
     insert: {
       homeId: HomeId.parse('mock-home'),
       useId: use,
-      typeId: 'window.casement',
+      typeId: typeId('window.casement'),
       params: { sashes },
     },
   });
@@ -389,7 +390,7 @@ describe('a versioned write', () => {
       Placement.parse(
         (
           await inject('POST', base, {
-            typeId: 'furniture.bed',
+            typeId: typeId('furniture.bed'),
             levelId: 'souterrain',
             position: { x: -3, z: 2.5 },
           })

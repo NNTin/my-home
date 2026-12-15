@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { appliances } from './definitions/appliances';
 import { bath } from './definitions/bath';
 import { doors } from './definitions/doors';
@@ -10,10 +11,16 @@ import { windows } from './definitions/windows';
 import { workRoom } from './definitions/work-room';
 import { TEXTURE_IMAGE_ID_KEY, TEXTURE_METRES_KEY } from '../finishes/custom-texture';
 import { partFinishProblem } from '../finishes/library';
-import { TypeId } from './ids';
+import { brandTypeId, isTypeId, type TypeId } from './ids';
 import { HexColor } from '../finishes/color';
 import type { ParamSpec } from './params';
-import { ALLOWANCE_LENGTHS, isPlacedKind, type Allowance, type CatalogType } from './types';
+import {
+  ALLOWANCE_LENGTHS,
+  isPlacedKind,
+  type Allowance,
+  type CatalogType,
+  type TypeDefinition,
+} from './types';
 
 export interface Catalog {
   types: readonly CatalogType[];
@@ -72,13 +79,13 @@ function allowanceProblem(allowance: Allowance, wallOpening: boolean): string | 
   return undefined;
 }
 
-export function createCatalog(types: readonly CatalogType[]): Catalog {
+export function createCatalog(types: readonly TypeDefinition<string>[]): Catalog {
   const byId = new Map<string, CatalogType>();
   for (const type of types) {
     const fail = (message: string): never => {
       throw new Error(`Invalid catalogue type "${type.id}": ${message}`);
     };
-    if (!TypeId.safeParse(type.id).success) fail('the id must look like "family.name"');
+    if (!isTypeId(type.id)) fail('the id must look like "family.name"');
     if (byId.has(type.id)) fail('duplicate id');
     const placed = isPlacedKind(type);
     if (placed !== (type.placement === 'floor'))
@@ -113,7 +120,7 @@ export function createCatalog(types: readonly CatalogType[]): Catalog {
         fail(`light.rgb "${type.light.rgb}" must name a basic colour parameter`);
       if (!isPlacedKind(type)) fail('only placed pieces are lights');
     }
-    byId.set(type.id, type);
+    byId.set(type.id, { ...type, id: brandTypeId(type.id) });
   }
   for (const type of byId.values()) {
     for (const shared of type.sharesSpaceWith ?? []) {
@@ -129,7 +136,7 @@ export function createCatalog(types: readonly CatalogType[]): Catalog {
   return { types: [...byId.values()], get: (id) => byId.get(id) };
 }
 
-export const catalog = createCatalog([
+const definitions = [
   ...windows,
   ...doors,
   ...gates,
@@ -140,4 +147,14 @@ export const catalog = createCatalog([
   ...bath,
   ...fixtures,
   ...garden,
-]);
+];
+
+export type CatalogTypeId = (typeof definitions)[number]['id'];
+type Unbranded<Id> = Id extends infer Name & z.$brand<'TypeId'> ? Name : never;
+export type CatalogTypeName = Unbranded<CatalogTypeId>;
+
+export const typeId = <const Id extends string>(
+  id: Id & (Id & TypeId extends CatalogTypeId ? unknown : never),
+): Id & TypeId => brandTypeId(id);
+
+export const catalog = createCatalog(definitions);

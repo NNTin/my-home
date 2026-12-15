@@ -3,9 +3,11 @@ import {
   distanceToSegment,
   HomeModel,
   insideOutline,
+  LevelId,
   pointInPolygon,
-  roomAt,
   type Polygon,
+  roomAt,
+  RoomId,
 } from '@my-home/shared';
 import { Vector2 } from 'three';
 import { describe, expect, it } from 'vitest';
@@ -24,8 +26,8 @@ const toPolygon = (points: readonly Vec2[]): Polygon =>
 const answers = (polygon: Vec2[], [x, z]: Vec2) => {
   const outline = toPolygon(polygon);
   const model = {
-    levels: [{ id: 'l' }],
-    rooms: [{ id: 'r', name: 'Room', levelId: 'l', outline }],
+    levels: [{ id: LevelId.parse('l') }],
+    rooms: [{ id: RoomId.parse('r'), name: 'Room', levelId: LevelId.parse('l'), outline }],
   };
   return {
     pointInPolygon: pointInPolygon([x, z], polygon),

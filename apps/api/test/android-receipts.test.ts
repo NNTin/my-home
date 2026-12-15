@@ -1,4 +1,4 @@
-import { ListPlacementsResponse, Photo, Placement } from '@my-home/shared';
+import { ListPlacementsResponse, Photo, PhotoId, Placement } from '@my-home/shared';
 import { CaptureReceiptLookup, PlacementCommandReceiptLookup } from '@my-home/shared/android';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -121,7 +121,7 @@ describe('idempotent writes of the Android app', () => {
       await upload(meta(), image);
       expect((await request('DELETE', `/api/photos/${capture}`, owner)).statusCode).toBe(200);
       expect(await lookup()).toMatchObject({ status: 'committed', resource: 'removed' });
-      await ctx.database.db.delete(photos).where(eq(photos.id, capture));
+      await ctx.database.db.delete(photos).where(eq(photos.id, PhotoId.parse(capture)));
       expect(await lookup()).toMatchObject({ status: 'committed', resource: 'removed' });
       const retry = await upload(meta(), image);
       expect(retry.statusCode).toBe(404);

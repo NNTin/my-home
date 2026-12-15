@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../catalog/catalog';
+import { GeneratedImageId } from '../finishes/custom-texture';
 import { interiorLevelId } from '../model/finish-defaults';
-import { HomeModel } from '../model/home-model';
+import { HomeModel, LevelId, PlacementId } from '../model/home-model';
 import { HomeSeed } from '../model/home-seed';
 import { pointInPolygon } from '../model/plan-maths';
 import {
@@ -21,7 +22,7 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(name, homesFolder
 const model = HomeModel.parse(read('home.json'));
 const seed = HomeSeed.parse(read('home.seed.json'));
 
-const LEVEL = 'souterrain';
+const LEVEL = LevelId.parse('souterrain');
 const NEVER = [
   'source',
   'photos',
@@ -105,7 +106,12 @@ describe('the home the viewer loads (viewerHome) on the real home', () => {
       ...model,
       stairs: [
         stair,
-        { ...stair, id: 'stair-up', levelId: 'ground-floor', toLevelId: 'first-floor' },
+        {
+          ...stair,
+          id: 'stair-up',
+          levelId: LevelId.parse('ground-floor'),
+          toLevelId: LevelId.parse('first-floor'),
+        },
       ],
     };
     const reduced = viewerHome(twoStairs);
@@ -153,7 +159,7 @@ describe('the home the viewer loads (viewerHome) on the real home', () => {
               finish: 'wood.oak-laminate',
               tint: '#aabbcc',
               rotation: 90 as const,
-              textureImageId: 'ai-00000000-0000-4000-8000-000000000000',
+              textureImageId: GeneratedImageId.parse('ai-00000000-0000-4000-8000-000000000000'),
               textureMetres: 2,
               source: 'estimated-from-photo' as const,
               photos: ['p1'],
@@ -207,8 +213,8 @@ describe('the scene the viewer loads (viewerScene) on the real home and seed', (
             textureMetres: 2,
           },
         },
-        { ...fridge, id: 'in-the-garden', position: { x: -30, z: 40 } },
-        { ...fridge, id: 'upstairs', levelId: 'ground-floor' },
+        { ...fridge, id: PlacementId.parse('in-the-garden'), position: { x: -30, z: 40 } },
+        { ...fridge, id: PlacementId.parse('upstairs'), levelId: LevelId.parse('ground-floor') },
       ],
     });
     expect(made.placements.map((p) => p.id)).toEqual([fridge.id]);
@@ -216,7 +222,7 @@ describe('the scene the viewer loads (viewerScene) on the real home and seed', (
   });
 
   it("holds the parameters of the level's windows and doors, and of no other piece", () => {
-    const ids = new Set(scene.home.openings.map((o) => o.id));
+    const ids = new Set<string>(scene.home.openings.map((o) => o.id));
     const expected = seed.openingOverrides.filter((o) => ids.has(o.useId));
     expect(expected.length).toBeGreaterThan(0);
     expect(scene.openingOverrides.map((o) => o.useId).sort()).toEqual(

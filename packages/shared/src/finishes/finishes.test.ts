@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HomeModel, OutbuildingKind, OutdoorAreaKind } from '../model/home-model';
+import { HomeModel, LevelId, OutbuildingKind, OutdoorAreaKind } from '../model/home-model';
+import { GeneratedImageId } from './custom-texture';
 import {
   createFinishLibrary,
   deviceTextureFiles,
@@ -329,7 +330,7 @@ describe('default finishes', () => {
   });
 
   it('carries the texture of the image store a use names, and none for half of one', () => {
-    const textureImageId = 'ai-11111111-1111-4111-8111-111111111111';
+    const textureImageId = GeneratedImageId.parse('ai-11111111-1111-4111-8111-111111111111');
     expect(
       resolveFinish(
         { finish: 'wood.oak-laminate', textureImageId, textureMetres: 0.6, source: 'measured' },
@@ -370,6 +371,8 @@ describe('default finishes', () => {
     };
     expect(roomFinishes(home, withFloor).floor.finish).toBe('tile.light-60');
     expect(roomFinishes(home, withFloor).walls.finish).toBe('paint.plain');
-    expect(roomFinishes(home, { ...withFloor, levelId: 'ground-floor' })).toBe(SHELL_FINISHES);
+    expect(roomFinishes(home, { ...withFloor, levelId: LevelId.parse('ground-floor') })).toBe(
+      SHELL_FINISHES,
+    );
   });
 });

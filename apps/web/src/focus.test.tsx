@@ -1,4 +1,4 @@
-import type { HomeActor } from '@my-home/shared';
+import { type HomeActor, LevelId } from '@my-home/shared';
 import { actorOf } from './actors/actor';
 import { actorStore } from './actors/store';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -181,7 +181,7 @@ describe('focus helpers', () => {
     expect(pieces.get(WINDOW)).toMatchObject({
       kind: 'opening',
       exterior: true,
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
     });
     expect(pieces.get('souterrain-living-door')?.exterior).toBe(false);
     const inside = frameFor(scene, pieces.get('souterrain-living-door')!);
@@ -204,7 +204,7 @@ it.each(['desktop', 'portrait'] as const)(
       name: 'Chili',
       model: 'cat.chili',
       rest: {
-        levelId: 'souterrain',
+        levelId: LevelId.parse('souterrain'),
         at: { x: { value: 2, source: 'mock' }, z: { value: -3, source: 'mock' } },
         yaw: { value: 90, source: 'mock' },
         state: 'sit',

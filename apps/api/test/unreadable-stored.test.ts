@@ -1,4 +1,4 @@
-import { HomeId, HomeSeed, SEED_SCHEMA_VERSION } from '@my-home/shared';
+import { HomeId, HomeSeed, PlacementId, SEED_SCHEMA_VERSION } from '@my-home/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -113,7 +113,9 @@ describe('a stored row this api cannot read', () => {
     const [kept] = await ctx.database.db
       .select()
       .from(placements)
-      .where(and(eq(placements.homeId, home), eq(placements.id, 'souterrain-bed-1')));
+      .where(
+        and(eq(placements.homeId, home), eq(placements.id, PlacementId.parse('souterrain-bed-1'))),
+      );
     expect(kept).toMatchObject({ mounting: 'floor', version: 2, removedAt: null });
     expect(await historyOf('souterrain-bed-1')).toMatchObject([
       { action: 'update', before: null, after: { mounting: 'floor', removed: false } },

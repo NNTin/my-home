@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ACTOR_STATES, HomeActor, MODEL_IDS, REST_STATES } from './actors';
-import { HomeModel } from './home-model';
+import { HomeModel, LevelId } from './home-model';
 import { formatIssues } from './issues';
 
 const readJson = (path: string): unknown =>
@@ -21,7 +21,12 @@ const chili = (levelId: string): HomeActor => ({
   id: 'chili',
   name: 'Chili',
   model: 'cat.chili',
-  rest: { levelId, at: at(1, 2), yaw: { value: 90, source: 'mock' }, state: 'sit' },
+  rest: {
+    levelId: LevelId.parse(levelId),
+    at: at(1, 2),
+    yaw: { value: 90, source: 'mock' },
+    state: 'sit',
+  },
 });
 
 describe('the actors of a home', () => {

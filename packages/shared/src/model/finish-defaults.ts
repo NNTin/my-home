@@ -1,6 +1,7 @@
 import type {
   FinishUse,
   HomeModel,
+  LevelId,
   Outbuilding,
   OutbuildingKind,
   OutdoorArea,
@@ -79,7 +80,7 @@ export function resolveFinish(use: FinishUse | undefined, fallback: Fallback): R
 
 const plain = (finish: string): ResolvedFinish => resolveFinish(undefined, { finish });
 
-export function interiorLevelId(model: Pick<HomeModel, 'levels'>): string | undefined {
+export function interiorLevelId(model: Pick<HomeModel, 'levels'>): LevelId | undefined {
   return model.levels.reduce<HomeModel['levels'][number] | undefined>(
     (lowest, l) => (!lowest || l.elevation.value < lowest.elevation.value ? l : lowest),
     undefined,

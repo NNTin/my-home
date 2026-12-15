@@ -1,4 +1,4 @@
-import { resolveFinish, type CustomTexture } from '@my-home/shared';
+import { type CustomTexture, GeneratedImageId, resolveFinish } from '@my-home/shared';
 import { RepeatWrapping, SRGBColorSpace, Texture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { batchKey, partItems, type DrawItem } from '../builder/drawList';
@@ -225,7 +225,7 @@ describe('a drawn thing with a texture from the image store', () => {
     const finish = resolveFinish(
       {
         finish: 'wood.oak-laminate',
-        textureImageId: OAK.imageId,
+        textureImageId: GeneratedImageId.parse(OAK.imageId),
         textureMetres: OAK.metres,
         source: 'estimated-from-photo',
       },

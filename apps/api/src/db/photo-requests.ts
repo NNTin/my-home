@@ -1,4 +1,13 @@
-import { aimOf, PhotoRequest, PhotoRequestStatus, requestMove, type HomeId } from '@my-home/shared';
+import {
+  aimOf,
+  type HomeId,
+  type PhotoId,
+  PhotoRequest,
+  type PhotoRequestId,
+  PhotoRequestStatus,
+  requestMove,
+  subjectOf,
+} from '@my-home/shared';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { conflict, refused } from '../core/errors';
 import { atomically, lockRows } from '../write';
@@ -9,7 +18,12 @@ import type { Db } from './types';
 
 interface Deps {
   purgeAt(deletedAt: Date | null): string | null;
-  linkRequestSubject(tx: Tx, photoId: string, requestId: string, homeId: HomeId): Promise<void>;
+  linkRequestSubject(
+    tx: Tx,
+    photoId: PhotoId,
+    requestId: PhotoRequestId,
+    homeId: HomeId,
+  ): Promise<void>;
 }
 
 const iso = (date: Date | null) => (date ? date.toISOString() : null);
@@ -19,7 +33,7 @@ export function photoRequestStates(db: Db, deps: Deps) {
     requests: Pick<PhotoRequestRow, 'id' | 'homeId'>[],
     source: Db | Tx = db,
   ) => {
-    const byRequest = new Map<string, string[]>();
+    const byRequest = new Map<string, PhotoId[]>();
     if (requests.length === 0) return byRequest;
     const homeOf = new Map(requests.map((r) => [r.id, r.homeId]));
     const rows = await source
@@ -40,7 +54,7 @@ export function photoRequestStates(db: Db, deps: Deps) {
     const subjects = await Promise.all(
       rows.map(async (row) =>
         row.subjectKind && row.subjectId
-          ? ((await resolver.refs(row.homeId, [{ kind: row.subjectKind, id: row.subjectId }]))[0] ??
+          ? ((await resolver.refs(row.homeId, [subjectOf(row.subjectKind, row.subjectId)]))[0] ??
             null)
           : null,
       ),
@@ -84,7 +98,7 @@ export function photoRequestStates(db: Db, deps: Deps) {
     if (why) throw conflict(`Photo request "${row.id}": ${why}`, { conflicts: ['status'] });
   };
 
-  const setStatus = async (tx: Tx, id: string, status: PhotoRequestStatus) => {
+  const setStatus = async (tx: Tx, id: PhotoRequestId, status: PhotoRequestStatus) => {
     const now = new Date();
     const [row] = await tx
       .update(photoRequests)
@@ -94,7 +108,7 @@ export function photoRequestStates(db: Db, deps: Deps) {
     return row;
   };
 
-  const lockRequest = async (tx: Tx, id: string) =>
+  const lockRequest = async (tx: Tx, id: PhotoRequestId) =>
     (await lockRows(tx, photoRequests, eq(photoRequests.id, id)))[0];
 
   const shown = async (row: PhotoRequestRow | undefined) =>
@@ -103,7 +117,7 @@ export function photoRequestStates(db: Db, deps: Deps) {
   return {
     toRequests,
 
-    async move(id: string, to: PhotoRequestStatus): Promise<PhotoRequest | undefined> {
+    async move(id: PhotoRequestId, to: PhotoRequestStatus): Promise<PhotoRequest | undefined> {
       const row = await atomically(db, async (tx) => {
         const current = await lockRequest(tx, id);
         if (!current) return undefined;
@@ -113,7 +127,7 @@ export function photoRequestStates(db: Db, deps: Deps) {
       return shown(row);
     },
 
-    async fulfil(id: string, photoId: string): Promise<PhotoRequest | undefined> {
+    async fulfil(id: PhotoRequestId, photoId: PhotoId): Promise<PhotoRequest | undefined> {
       const row = await atomically(db, async (tx) => {
         const [photo] = await lockRows(tx, photos, eq(photos.id, photoId));
         const current = await lockRequest(tx, id);

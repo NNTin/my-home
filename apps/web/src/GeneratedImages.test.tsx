@@ -1,3 +1,4 @@
+import { RoomId } from '@my-home/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -16,9 +17,9 @@ vi.mock('./scene/Scene', () => ({
 const hallway = testPhoto({ id: 'hallway' });
 const kitchen = testPhoto({
   id: 'kitchen',
-  capturedRoomId: 'souterrain-kitchen',
+  capturedRoomId: RoomId.parse('souterrain-kitchen'),
   capturedRoomName: 'Kitchen',
-  room: { id: 'souterrain-kitchen', name: 'Kitchen' },
+  room: { id: RoomId.parse('souterrain-kitchen'), name: 'Kitchen' },
   takenAt: '2026-03-02T10:00:00.000Z',
 });
 const CLEANUP = 'ai-00000000-0000-4000-8000-000000000001';

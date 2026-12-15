@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { catalog, HomeSeed } from '@my-home/shared';
+import { catalog, HomeSeed, LevelId, RoomId, WallId } from '@my-home/shared';
 import { VIEWER_CONTRACT, ViewerScene } from '@my-home/shared/viewer';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -149,7 +149,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     expect(largest).toMatchObject({ name: 'Living room', floorArea: 29.54 });
     const kitchen = rooms.items.find((r) => r.id === KITCHEN)!;
     expect(kitchen).toMatchObject({
-      levelId: 'souterrain',
+      levelId: LevelId.parse('souterrain'),
       apartmentId: 'apt-souterrain',
       floorArea: 11.22,
       bounds: { width: 3.5, depth: 3.21 },
@@ -158,7 +158,9 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     });
     const corridor = rooms.items.find((r) => r.id === 'souterrain-corridor')!;
     expect(corridor.ceilingHeight).toEqual({ lowest: 2, highest: 2.15 });
-    const upstairs = await read((r) => r.rooms(undefined, { levelId: 'ground-floor' }));
+    const upstairs = await read((r) =>
+      r.rooms(undefined, { levelId: LevelId.parse('ground-floor') }),
+    );
     expect(upstairs.items.map((r) => r.id)).toEqual(['ground-floor-interior']);
   });
 
@@ -213,15 +215,15 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     const override = seed.openingOverrides.find((o) => o.useId === door.id)!;
     expect(door).toMatchObject({
       type: { id: 'door.interior', name: catalog.get('door.interior')!.name },
-      wallId: 'souterrain-wall-corridor-bed-room',
-      levelId: 'souterrain',
+      wallId: WallId.parse('souterrain-wall-corridor-bed-room'),
+      levelId: LevelId.parse('souterrain'),
       roomIds: ['souterrain-corridor', BED_ROOM],
       outside: false,
       status: 'ok',
     });
     expect(door.parameters).toMatchObject(override.params);
     const upstairs = await read((r) =>
-      r.openings(undefined, { levelId: 'ground-floor', kind: 'door' }),
+      r.openings(undefined, { levelId: LevelId.parse('ground-floor'), kind: 'door' }),
     );
     expect(upstairs.total).toBe(3);
   });
@@ -259,7 +261,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
         name: 'Kitchen · fridge-freezer',
         type: { id: 'appliance.fridge-freezer', name: 'Fridge-freezer' },
         roomId: KITCHEN,
-        levelId: 'souterrain',
+        levelId: LevelId.parse('souterrain'),
         size: { width: 0.6, depth: 0.65, height: 1.85 },
         position: { x: 12.62, z: -8.5 },
         rotation: -90,
@@ -486,10 +488,10 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     for (const run of [
       (r: HomeReader) => r.overview('no-such-home'),
       (r: HomeReader) => r.room(undefined, 'no-such-room'),
-      (r: HomeReader) => r.rooms(undefined, { levelId: 'no-such-level' }),
+      (r: HomeReader) => r.rooms(undefined, { levelId: LevelId.parse('no-such-level') }),
       (r: HomeReader) => r.rooms(undefined, { apartmentId: 'no-such-apartment' }),
-      (r: HomeReader) => r.openings(undefined, { roomId: 'no-such-room' }),
-      (r: HomeReader) => r.furniture(undefined, { levelId: 'no-such-level' }),
+      (r: HomeReader) => r.openings(undefined, { roomId: RoomId.parse('no-such-room') }),
+      (r: HomeReader) => r.furniture(undefined, { levelId: LevelId.parse('no-such-level') }),
       (r: HomeReader) => r.catalogType(undefined, 'furniture.no-such-type'),
     ]) {
       const body = await problem(run);
@@ -514,7 +516,7 @@ describe('the read model of a home (HomeReader) on the real home and its seed', 
     expect(scene.placements.filter((p) => catalog.get(p.typeId)?.kind === 'outdoor')).toEqual([]);
     expect(scene.placements.filter((p) => p.id.startsWith('ground-floor'))).toEqual([]);
 
-    const openings = new Set(scene.home.openings.map((o) => o.id));
+    const openings = new Set<string>(scene.home.openings.map((o) => o.id));
     const overridden = seed.openingOverrides.filter((o) => openings.has(o.useId));
     expect(overridden.length).toBeGreaterThan(0);
     expect(scene.openingOverrides.map((o) => o.useId).sort()).toEqual(

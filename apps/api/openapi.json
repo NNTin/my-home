@@ -13,17 +13,17 @@
       }
     },
     "schemas": {
-      "FinishIdInput": {
-        "type": "string",
-        "maxLength": 64,
-        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
-        "description": "A finish in the library, e.g. \"wood.oak-laminate\"."
-      },
       "TypeIdInput": {
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
         "description": "A piece type in the catalogue, e.g. \"window.casement\"."
+      },
+      "FinishIdInput": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
+        "description": "A finish in the library, e.g. \"wood.oak-laminate\"."
       },
       "DimensionSourceInput": {
         "type": "string",
@@ -1128,26 +1128,52 @@
                 "default": null,
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "type"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"]
                       },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      "name": {
-                        "type": ["string", "null"]
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["current", "missing"]
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "use"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"]
                       }
-                    },
-                    "required": ["kind", "id", "name", "status"]
+                    ]
                   },
                   {
                     "type": "null"
@@ -1324,26 +1350,52 @@
                 "default": null,
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "type"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"]
                       },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      "name": {
-                        "type": ["string", "null"]
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["current", "missing"]
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "use"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"]
                       }
-                    },
-                    "required": ["kind", "id", "name", "status"]
+                    ]
                   },
                   {
                     "type": "null"
@@ -1522,26 +1574,52 @@
                 "default": null,
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "type"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"]
                       },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      "name": {
-                        "type": ["string", "null"]
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["current", "missing"]
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "use"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"]
                       }
-                    },
-                    "required": ["kind", "id", "name", "status"]
+                    ]
                   },
                   {
                     "type": "null"
@@ -1655,17 +1733,17 @@
           }
         ]
       },
-      "FinishId": {
-        "type": "string",
-        "maxLength": 64,
-        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
-        "description": "A finish in the library, e.g. \"wood.oak-laminate\"."
-      },
       "TypeId": {
         "type": "string",
         "maxLength": 64,
         "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
         "description": "A piece type in the catalogue, e.g. \"window.casement\"."
+      },
+      "FinishId": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9-]*$",
+        "description": "A finish in the library, e.g. \"wood.oak-laminate\"."
       },
       "DimensionSource": {
         "type": "string",
@@ -2770,27 +2848,54 @@
                 "default": null,
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "type"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"],
+                        "additionalProperties": false
                       },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      "name": {
-                        "type": ["string", "null"]
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["current", "missing"]
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "use"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": ["kind", "id", "name", "status"],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "null"
@@ -2969,27 +3074,54 @@
                 "default": null,
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "type"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"],
+                        "additionalProperties": false
                       },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      "name": {
-                        "type": ["string", "null"]
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["current", "missing"]
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "use"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": ["kind", "id", "name", "status"],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "null"
@@ -3170,27 +3302,54 @@
                 "default": null,
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "type"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"],
+                        "additionalProperties": false
                       },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
-                      },
-                      "name": {
-                        "type": ["string", "null"]
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["current", "missing"]
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "use"
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["current", "missing"]
+                          }
+                        },
+                        "required": ["kind", "id", "name", "status"],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": ["kind", "id", "name", "status"],
-                    "additionalProperties": false
+                    ]
                   },
                   {
                     "type": "null"
@@ -11803,27 +11962,54 @@
                       "default": [],
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": ["type", "use"]
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["type"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          },
-                          "name": {
-                            "type": ["string", "null"]
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": ["current", "missing"]
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["use"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": ["kind", "id", "name", "status"],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "generated": {
@@ -12323,27 +12509,54 @@
                       "default": [],
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": ["type", "use"]
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["type"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          },
-                          "name": {
-                            "type": ["string", "null"]
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": ["current", "missing"]
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["use"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": ["kind", "id", "name", "status"],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "generated": {
@@ -13281,27 +13494,54 @@
                             "default": [],
                             "type": "array",
                             "items": {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": ["type", "use"]
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["type"]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "name": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": ["current", "missing"]
+                                    }
+                                  },
+                                  "required": ["kind", "id", "name", "status"],
+                                  "additionalProperties": false
                                 },
-                                "id": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 64
-                                },
-                                "name": {
-                                  "type": ["string", "null"]
-                                },
-                                "status": {
-                                  "type": "string",
-                                  "enum": ["current", "missing"]
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["use"]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "name": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": ["current", "missing"]
+                                    }
+                                  },
+                                  "required": ["kind", "id", "name", "status"],
+                                  "additionalProperties": false
                                 }
-                              },
-                              "required": ["kind", "id", "name", "status"],
-                              "additionalProperties": false
+                              ]
                             }
                           },
                           "generated": {
@@ -13883,27 +14123,54 @@
                       "default": [],
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": ["type", "use"]
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["type"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          },
-                          "name": {
-                            "type": ["string", "null"]
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": ["current", "missing"]
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["use"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": ["kind", "id", "name", "status"],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "generated": {
@@ -14207,19 +14474,38 @@
                     "maxItems": 10,
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "enum": ["type", "use"]
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["type"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"]
                         },
-                        "id": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 64
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["use"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"]
                         }
-                      },
-                      "required": ["kind", "id"]
+                      ]
                     }
                   },
                   "poseReason": {
@@ -14670,27 +14956,54 @@
                       "default": [],
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": ["type", "use"]
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["type"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          },
-                          "name": {
-                            "type": ["string", "null"]
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": ["current", "missing"]
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["use"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": ["kind", "id", "name", "status"],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "generated": {
@@ -15305,27 +15618,54 @@
                       "default": [],
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": ["type", "use"]
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["type"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          },
-                          "name": {
-                            "type": ["string", "null"]
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": ["current", "missing"]
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["use"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": ["kind", "id", "name", "status"],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "generated": {
@@ -16435,27 +16775,54 @@
                           "default": [],
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "generated": {
@@ -17076,27 +17443,54 @@
                       "default": [],
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": ["type", "use"]
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["type"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           },
-                          "id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
-                          },
-                          "name": {
-                            "type": ["string", "null"]
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": ["current", "missing"]
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["use"]
+                              },
+                              "id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "name": {
+                                "type": ["string", "null"]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": ["current", "missing"]
+                              }
+                            },
+                            "required": ["kind", "id", "name", "status"],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": ["kind", "id", "name", "status"],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "generated": {
@@ -17311,19 +17705,38 @@
                     "enum": ["owner", "agent"]
                   },
                   "subject": {
-                    "type": "object",
-                    "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["type"]
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": ["kind", "id"]
                       },
-                      "id": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["use"]
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": ["kind", "id"]
                       }
-                    },
-                    "required": ["kind", "id"]
+                    ]
                   }
                 },
                 "required": ["reason"],
@@ -18752,27 +19165,54 @@
                             "default": [],
                             "type": "array",
                             "items": {
-                              "type": "object",
-                              "properties": {
-                                "kind": {
-                                  "type": "string",
-                                  "enum": ["type", "use"]
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["type"]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "name": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": ["current", "missing"]
+                                    }
+                                  },
+                                  "required": ["kind", "id", "name", "status"],
+                                  "additionalProperties": false
                                 },
-                                "id": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 64
-                                },
-                                "name": {
-                                  "type": ["string", "null"]
-                                },
-                                "status": {
-                                  "type": "string",
-                                  "enum": ["current", "missing"]
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["use"]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "name": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": ["current", "missing"]
+                                    }
+                                  },
+                                  "required": ["kind", "id", "name", "status"],
+                                  "additionalProperties": false
                                 }
-                              },
-                              "required": ["kind", "id", "name", "status"],
-                              "additionalProperties": false
+                              ]
                             }
                           },
                           "generated": {
@@ -18948,27 +19388,54 @@
                               "subjects": {
                                 "type": "array",
                                 "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
-                                      "type": "string",
-                                      "enum": ["type", "use"]
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["type"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     },
-                                    "id": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 64
-                                    },
-                                    "name": {
-                                      "type": ["string", "null"]
-                                    },
-                                    "status": {
-                                      "type": "string",
-                                      "enum": ["current", "missing"]
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["use"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     }
-                                  },
-                                  "required": ["kind", "id", "name", "status"],
-                                  "additionalProperties": false
+                                  ]
                                 }
                               },
                               "image": {
@@ -19190,27 +19657,54 @@
                               "subjects": {
                                 "type": "array",
                                 "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
-                                      "type": "string",
-                                      "enum": ["type", "use"]
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["type"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     },
-                                    "id": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 64
-                                    },
-                                    "name": {
-                                      "type": ["string", "null"]
-                                    },
-                                    "status": {
-                                      "type": "string",
-                                      "enum": ["current", "missing"]
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["use"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     }
-                                  },
-                                  "required": ["kind", "id", "name", "status"],
-                                  "additionalProperties": false
+                                  ]
                                 }
                               },
                               "image": {
@@ -19569,27 +20063,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -19811,27 +20332,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -20375,27 +20923,54 @@
                               "subjects": {
                                 "type": "array",
                                 "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
-                                      "type": "string",
-                                      "enum": ["type", "use"]
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["type"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     },
-                                    "id": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 64
-                                    },
-                                    "name": {
-                                      "type": ["string", "null"]
-                                    },
-                                    "status": {
-                                      "type": "string",
-                                      "enum": ["current", "missing"]
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["use"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     }
-                                  },
-                                  "required": ["kind", "id", "name", "status"],
-                                  "additionalProperties": false
+                                  ]
                                 }
                               },
                               "image": {
@@ -20617,27 +21192,54 @@
                               "subjects": {
                                 "type": "array",
                                 "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "kind": {
-                                      "type": "string",
-                                      "enum": ["type", "use"]
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["type"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     },
-                                    "id": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 64
-                                    },
-                                    "name": {
-                                      "type": ["string", "null"]
-                                    },
-                                    "status": {
-                                      "type": "string",
-                                      "enum": ["current", "missing"]
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["use"]
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 64
+                                        },
+                                        "name": {
+                                          "type": ["string", "null"]
+                                        },
+                                        "status": {
+                                          "type": "string",
+                                          "enum": ["current", "missing"]
+                                        }
+                                      },
+                                      "required": ["kind", "id", "name", "status"],
+                                      "additionalProperties": false
                                     }
-                                  },
-                                  "required": ["kind", "id", "name", "status"],
-                                  "additionalProperties": false
+                                  ]
                                 }
                               },
                               "image": {
@@ -20953,27 +21555,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -21195,27 +21824,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -21425,19 +22081,38 @@
                     "maxItems": 10,
                     "type": "array",
                     "items": {
-                      "type": "object",
-                      "properties": {
-                        "kind": {
-                          "type": "string",
-                          "enum": ["type", "use"]
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["type"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"]
                         },
-                        "id": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 64
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["use"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"]
                         }
-                      },
-                      "required": ["kind", "id"]
+                      ]
                     }
                   },
                   "status": {
@@ -21563,27 +22238,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -21805,27 +22507,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -22286,27 +23015,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -22528,27 +23284,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -22959,27 +23742,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -23201,27 +24011,54 @@
                         "subjects": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               },
-                              "id": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              },
-                              "name": {
-                                "type": ["string", "null"]
-                              },
-                              "status": {
-                                "type": "string",
-                                "enum": ["current", "missing"]
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  },
+                                  "name": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": ["current", "missing"]
+                                  }
+                                },
+                                "required": ["kind", "id", "name", "status"],
+                                "additionalProperties": false
                               }
-                            },
-                            "required": ["kind", "id", "name", "status"],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "image": {
@@ -24574,7 +25411,9 @@
                         "type": "object",
                         "properties": {
                           "id": {
-                            "$ref": "#/components/schemas/Id"
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
                           },
                           "homeId": {
                             "$ref": "#/components/schemas/Id"
@@ -26298,7 +27137,9 @@
                           "type": "object",
                           "properties": {
                             "id": {
-                              "$ref": "#/components/schemas/Id"
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
                             },
                             "homeId": {
                               "$ref": "#/components/schemas/Id"
@@ -29732,74 +30573,134 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "homeId": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/components/schemas/Id"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "subject": {
+                        "anyOf": [
+                          {
                             "type": "object",
                             "properties": {
-                              "kind": {
-                                "type": "string",
-                                "enum": ["type", "use"]
-                              },
                               "id": {
                                 "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "body": {
+                                "type": "string",
                                 "minLength": 1,
-                                "maxLength": 64
+                                "maxLength": 4000
+                              },
+                              "createdBy": {
+                                "type": "string",
+                                "enum": ["owner", "agent", "system"]
+                              },
+                              "updatedBy": {
+                                "type": "string",
+                                "enum": ["owner", "agent", "system"]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "homeId": {
+                                "type": "null"
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["type"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
                               }
                             },
-                            "required": ["kind", "id"],
+                            "required": [
+                              "id",
+                              "body",
+                              "createdBy",
+                              "updatedBy",
+                              "createdAt",
+                              "updatedAt",
+                              "homeId",
+                              "subject"
+                            ],
                             "additionalProperties": false
                           },
-                          "body": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 4000
-                          },
-                          "createdBy": {
-                            "type": "string",
-                            "enum": ["owner", "agent", "system"]
-                          },
-                          "updatedBy": {
-                            "type": "string",
-                            "enum": ["owner", "agent", "system"]
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "body": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 4000
+                              },
+                              "createdBy": {
+                                "type": "string",
+                                "enum": ["owner", "agent", "system"]
+                              },
+                              "updatedBy": {
+                                "type": "string",
+                                "enum": ["owner", "agent", "system"]
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "homeId": {
+                                "$ref": "#/components/schemas/Id"
+                              },
+                              "subject": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["use"]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "body",
+                              "createdBy",
+                              "updatedBy",
+                              "createdAt",
+                              "updatedAt",
+                              "homeId",
+                              "subject"
+                            ],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "id",
-                          "homeId",
-                          "subject",
-                          "body",
-                          "createdBy",
-                          "updatedBy",
-                          "createdAt",
-                          "updatedAt"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     }
                   },
@@ -29873,41 +30774,68 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "subject": {
+                "anyOf": [
+                  {
                     "type": "object",
                     "properties": {
-                      "kind": {
-                        "type": "string",
-                        "enum": ["type", "use"]
+                      "subject": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["type"]
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": ["kind", "id"]
                       },
-                      "id": {
+                      "homeId": {
+                        "type": "null"
+                      },
+                      "body": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 64
+                        "maxLength": 4000
                       }
                     },
-                    "required": ["kind", "id"]
+                    "required": ["subject", "body"],
+                    "additionalProperties": false
                   },
-                  "homeId": {
-                    "anyOf": [
-                      {
+                  {
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": ["use"]
+                          },
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": ["kind", "id"]
+                      },
+                      "homeId": {
                         "$ref": "#/components/schemas/IdInput"
                       },
-                      {
-                        "type": "null"
+                      "body": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
                       }
-                    ]
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 4000
+                    },
+                    "required": ["subject", "homeId", "body"],
+                    "additionalProperties": false
                   }
-                },
-                "required": ["subject", "body"],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -29918,74 +30846,134 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "homeId": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/components/schemas/Id"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "subject": {
+                  "anyOf": [
+                    {
                       "type": "object",
                       "properties": {
-                        "kind": {
-                          "type": "string",
-                          "enum": ["type", "use"]
-                        },
                         "id": {
                           "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "body": {
+                          "type": "string",
                           "minLength": 1,
-                          "maxLength": 64
+                          "maxLength": 4000
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "updatedBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "homeId": {
+                          "type": "null"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["type"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["kind", "id"],
+                      "required": [
+                        "id",
+                        "body",
+                        "createdBy",
+                        "updatedBy",
+                        "createdAt",
+                        "updatedAt",
+                        "homeId",
+                        "subject"
+                      ],
                       "additionalProperties": false
                     },
-                    "body": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 4000
-                    },
-                    "createdBy": {
-                      "type": "string",
-                      "enum": ["owner", "agent", "system"]
-                    },
-                    "updatedBy": {
-                      "type": "string",
-                      "enum": ["owner", "agent", "system"]
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "updatedBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "homeId": {
+                          "$ref": "#/components/schemas/Id"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["use"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "body",
+                        "createdBy",
+                        "updatedBy",
+                        "createdAt",
+                        "updatedAt",
+                        "homeId",
+                        "subject"
+                      ],
+                      "additionalProperties": false
                     }
-                  },
-                  "required": [
-                    "id",
-                    "homeId",
-                    "subject",
-                    "body",
-                    "createdBy",
-                    "updatedBy",
-                    "createdAt",
-                    "updatedAt"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -30133,74 +31121,134 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "homeId": {
-                      "anyOf": [
-                        {
-                          "$ref": "#/components/schemas/Id"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "subject": {
+                  "anyOf": [
+                    {
                       "type": "object",
                       "properties": {
-                        "kind": {
-                          "type": "string",
-                          "enum": ["type", "use"]
-                        },
                         "id": {
                           "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "body": {
+                          "type": "string",
                           "minLength": 1,
-                          "maxLength": 64
+                          "maxLength": 4000
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "updatedBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "homeId": {
+                          "type": "null"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["type"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"],
+                          "additionalProperties": false
                         }
                       },
-                      "required": ["kind", "id"],
+                      "required": [
+                        "id",
+                        "body",
+                        "createdBy",
+                        "updatedBy",
+                        "createdAt",
+                        "updatedAt",
+                        "homeId",
+                        "subject"
+                      ],
                       "additionalProperties": false
                     },
-                    "body": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 4000
-                    },
-                    "createdBy": {
-                      "type": "string",
-                      "enum": ["owner", "agent", "system"]
-                    },
-                    "updatedBy": {
-                      "type": "string",
-                      "enum": ["owner", "agent", "system"]
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000
+                        },
+                        "createdBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "updatedBy": {
+                          "type": "string",
+                          "enum": ["owner", "agent", "system"]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "homeId": {
+                          "$ref": "#/components/schemas/Id"
+                        },
+                        "subject": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": ["use"]
+                            },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": ["kind", "id"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "body",
+                        "createdBy",
+                        "updatedBy",
+                        "createdAt",
+                        "updatedAt",
+                        "homeId",
+                        "subject"
+                      ],
+                      "additionalProperties": false
                     }
-                  },
-                  "required": [
-                    "id",
-                    "homeId",
-                    "subject",
-                    "body",
-                    "createdBy",
-                    "updatedBy",
-                    "createdAt",
-                    "updatedAt"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -30508,19 +31556,38 @@
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "subject": {
-                          "type": "object",
-                          "properties": {
-                            "kind": {
-                              "type": "string",
-                              "enum": ["type", "use"]
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": ["type"]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                }
+                              },
+                              "required": ["kind", "id"]
                             },
-                            "id": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 64
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": ["use"]
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                }
+                              },
+                              "required": ["kind", "id"]
                             }
-                          },
-                          "required": ["kind", "id"]
+                          ]
                         },
                         "body": {
                           "type": "string",

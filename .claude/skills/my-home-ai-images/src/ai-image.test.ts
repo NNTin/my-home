@@ -10,7 +10,7 @@ import {
 import { rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { GeneratedImage } from '@my-home/shared';
+import { type GeneratedImage, GeneratedImageId } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import { runTool } from '../../my-home-environments/src/client/tool';
 import { REPO } from '../../my-home-environments/src/commands/smoke';
@@ -155,7 +155,7 @@ function scene(setup: Scene = {}) {
   const renders: string[][] = [];
   const asImage = (meta: Record<string, unknown>): GeneratedImage => ({
     ...generated(1, (meta.kind as GeneratedImage['kind']) ?? 'cleanup', 'pending', []),
-    id: String(meta.id),
+    id: GeneratedImageId.parse(meta.id),
     sources: (
       (meta.sources as { kind: 'photo' | 'generated'; id: string; role: 'base' }[]) ?? []
     ).map((source) => ({
