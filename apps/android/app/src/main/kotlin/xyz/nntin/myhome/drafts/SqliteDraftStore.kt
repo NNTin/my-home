@@ -23,9 +23,9 @@ class SqliteDraftStore(
                 put("meta", draft.meta)
                 put("bytes", draft.bytes)
                 put("sha256", draft.sha256)
-                put("frozen_meta", draft.frozenMeta)
-                put("input_sha256", draft.inputSha256)
-                put("metadata_sha256", draft.metadataSha256)
+                put("frozen_meta", draft.frozen?.meta)
+                put("input_sha256", draft.frozen?.inputSha256)
+                put("metadata_sha256", draft.frozen?.metadataSha256)
                 put("last_failure", draft.lastFailure)
                 put("created_at", draft.createdAtMs)
             }
