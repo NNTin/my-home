@@ -1,6 +1,7 @@
 import type { LivePublish } from '@my-home/shared/live';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveApi } from '../api/live';
+import { createScope } from '../scope/scope';
 import {
   afterFailure,
   nextWrite,
@@ -209,7 +210,74 @@ describe('a publisher that loses and finds its pose', () => {
       entities: [{ category: 'person', source: 'walk', pose: reading(2).pose }],
     });
     expect(writes.length).toBe(failed);
+    expect(api.release).toHaveBeenCalledTimes(1);
+    expect(api.release).toHaveBeenCalledWith(
+      'home',
+      expect.objectContaining({ leaseId: 'lease-0001' }),
+    );
     stop();
+  });
+
+  it('never writes on a lease the api has already let expire, wherever the network comes back', async () => {
+    const LATENCY = 150;
+    const network = createScope();
+    const travel = () => network.sleep(LATENCY);
+    for (let cut = 4500; cut <= 5600; cut += 50) {
+      let online = true;
+      let expiresAt = 0;
+      const expired: number[] = [];
+      const lease = {
+        leaseId: 'lease-0001',
+        secret: 'secret-secret-secret-secret',
+        entityIds: ['phone-0001'],
+        keepaliveMs: 1000,
+        expiryMs: 5000,
+        updatesPerSecond: 10,
+      };
+      const api: LiveApi = {
+        lease: vi.fn(async () => {
+          if (!online) throw new TypeError('Failed to fetch');
+          await travel();
+          expiresAt = Date.now() + 5000;
+          await travel();
+          return lease;
+        }),
+        publish: vi.fn(async (_home: string, _lease: unknown, body: LivePublish) => {
+          if (!online) throw new TypeError('Failed to fetch');
+          await travel();
+          if (Date.now() >= expiresAt) {
+            expired.push(cut);
+            await travel();
+            return {
+              outcome: 'expired' as const,
+              accepted: false as const,
+              seq: -1 as const,
+              expired: true as const,
+            };
+          }
+          expiresAt = Date.now() + 5000;
+          await travel();
+          return { outcome: 'accepted' as const, accepted: true as const, seq: body.seq };
+        }),
+        release: vi.fn(async () => undefined),
+      };
+      let now = reading(1);
+      const stop = startSharing(
+        { homeId: 'home', source: 'walk', read: () => now, onState: () => {} },
+        api,
+      );
+      await vi.advanceTimersByTimeAsync(1000);
+      now = reading(2);
+      await vi.advanceTimersByTimeAsync(TICK_MS + 2 * LATENCY);
+      online = false;
+      await vi.advanceTimersByTimeAsync(cut);
+      online = true;
+      now = reading(3);
+      await vi.advanceTimersByTimeAsync(2000);
+      stop();
+      expect(expired).toEqual([]);
+    }
+    network.end();
   });
 
   it('asks for a lease again at the next tick when the network was away, and later when refused', async () => {
