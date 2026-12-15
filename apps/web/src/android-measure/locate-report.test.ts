@@ -132,6 +132,48 @@ describe('the Locate report', () => {
     ).toContain('AR with CPU-optimised depth is not available here');
   });
 
+  it('reports a walking session by what the walking localization used, without the first fix', () => {
+    const blank = { ...result().fix, attempts: 0, ms: null, points: 0, share: null, tries: [] };
+    const walking = {
+      status: 'tracking' as const,
+      firstMs: 13653,
+      evaluations: 49,
+      rooms: 4,
+      views: 124,
+      noDepth: 3,
+      searches: 52,
+      wide: 9,
+      searchMs: { median: 151, p95: 2219 },
+    };
+    const walked = result({ fix: blank, walking });
+    const text = locateLines([walked]).join('\n');
+    expect(text).toContain(
+      '- walking localization: tracking at the end; first checked position after 13.7 s; 4 rooms',
+    );
+    expect(text).toContain(
+      '- what it used: 124 depth views, ARCore gave no depth 3 times; 52 searches, 9 of them over the whole level, 49 gave a pose; search time 151 ms median, 2219 ms p95',
+    );
+    expect(text).toContain(
+      'error from the start 41.0 cm median, 60.0 cm p95, at the first checked position 9.0 cm median, 15.0 cm p95, at the current position 7.0 cm median, 12.0 cm p95',
+    );
+    expect(text).not.toContain('first fix');
+    expect(text).not.toContain('wall points');
+    expect(text).not.toContain('- checks:');
+    expect(text).not.toContain('Attempt');
+    expect(headline(walked)).toBeUndefined();
+    const unchecked = result({ fix: blank, walking: { ...walking, firstMs: null } });
+    expect(locateLines([unchecked]).join('\n')).toContain('first checked position none;');
+    expect(headline(unchecked)).toBe('No verified position during this walk.');
+  });
+
+  it('keeps the first fix, its attempts and the checks for a session on the older path', () => {
+    const text = locateLines([result()]).join('\n');
+    expect(text).toContain('- first fix: after 9800 ms, attempt 2; 400 wall points');
+    expect(text).toContain('- checks: 12, accepted 10');
+    expect(text).toContain('after the first fix 9.0 cm median, 15.0 cm p95');
+    expect(text).not.toContain('walking localization');
+  });
+
   it('puts a failure in a headline above the report', () => {
     expect(headline({ failed: 'no walk-mode start' })).toBe(
       'Locate failed before AR: no walk-mode start',

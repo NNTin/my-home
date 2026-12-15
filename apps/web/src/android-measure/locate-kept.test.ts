@@ -28,11 +28,11 @@ describe('the Locate sessions kept for the tab', () => {
 
   it('are dropped when stored in another shape, never shown half', () => {
     const store = memory();
-    store.setItem(LOCATES_KEY, '{"v":3,"outcomes":[{"supported":true},{"failed":"x"}]}');
+    store.setItem(LOCATES_KEY, '{"v":4,"outcomes":[{"supported":true},{"failed":"x"}]}');
     expect(keptLocates(store)).toEqual([{ failed: 'x' }]);
     store.setItem(LOCATES_KEY, 'not json');
     expect(keptLocates(store)).toEqual([]);
-    store.setItem(LOCATES_KEY, '{"v":4,"outcomes":[]}');
+    store.setItem(LOCATES_KEY, '{"v":5,"outcomes":[]}');
     expect(keptLocates(store)).toEqual([]);
   });
 
@@ -65,6 +65,14 @@ describe('the Locate sessions kept for the tab', () => {
       LOCATES_KEY,
       JSON.stringify({
         v: 3,
+        outcomes: [session({ share: null, tries: [] }, { inside: true, ageS: 60 })],
+      }),
+    );
+    expect(keptLocates(store)).toEqual([]);
+    store.setItem(
+      LOCATES_KEY,
+      JSON.stringify({
+        v: 4,
         outcomes: [
           session({ share: null }, { inside: true, ageS: 60 }),
           session({ share: null, tries: [] }, { inside: true }),
@@ -73,6 +81,37 @@ describe('the Locate sessions kept for the tab', () => {
       }),
     );
     expect(keptLocates(store)).toHaveLength(1);
+  });
+
+  it('drops a walking session kept without the counts of its depth views and searches', () => {
+    const store = memory();
+    const session = (walking: object) => ({
+      supported: true,
+      depth: {},
+      map: {},
+      fix: { share: null, tries: [] },
+      checks: {},
+      taps: {},
+      start: { inside: true, ageS: 60 },
+      frame: {},
+      walking,
+    });
+    const before = { status: 'tracking', firstMs: 13653, evaluations: 49, rooms: 4 };
+    const counted = {
+      ...before,
+      views: 124,
+      noDepth: 3,
+      searches: 52,
+      wide: 9,
+      searchMs: { median: 151, p95: 2219 },
+    };
+    store.setItem(LOCATES_KEY, JSON.stringify({ v: 3, outcomes: [session(before)] }));
+    expect(keptLocates(store)).toEqual([]);
+    store.setItem(
+      LOCATES_KEY,
+      JSON.stringify({ v: 4, outcomes: [session(before), session(counted)] }),
+    );
+    expect(keptLocates(store)).toEqual([session(counted)]);
   });
 });
 
