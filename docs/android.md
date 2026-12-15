@@ -870,8 +870,10 @@ the phone.
   source `camera-track` ([live.md](live.md)). A shown track takes one and keeps it while it is
   lost; when none is free, the animal lost longest gives its up. One write carries every animal
   that moved and hides every one that was lost; a place is sent in centimetres, on the level's
-  floor, with the detector's score as its confidence. The entity ids end with the lease. Nothing
-  about an animal is stored anywhere.
+  floor, with the detector's score as its confidence. When a track is lost, the lease hides it,
+  and the api keeps the marker at its last known place, with its age, until a pet is seen again
+  ([live.md](live.md#a-pets-last-known-place)); that holds beyond the lease and the session. It
+  is kept in the api's memory, not in the database.
 - **The report**, numbers only: how the detector became ready and for how long it ran; whether the
   session got the camera picture, its size and the readback's time; the detector's own time, its
   answers a second, the time from reading the picture to the answer, the first answer and the

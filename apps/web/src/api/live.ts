@@ -32,3 +32,6 @@ export const liveApi = {
     request('DELETE', leaseUrl(homeId, lease), undefined, { headers: holding(lease) }),
 };
 export type LiveApi = typeof liveApi;
+
+export const forgetLastKnown = (homeId: string, entityId: string) =>
+  request('DELETE', `${live(homeId)}/last-known/${encodeURIComponent(entityId)}`, undefined);

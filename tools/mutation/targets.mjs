@@ -15,7 +15,12 @@ export const TARGETS = {
   'api-live-feed': {
     package: 'apps/api',
     mutate: ['src/live/feed.ts'],
-    tests: ['test/live.test.ts', 'test/live-feed.test.ts', 'test/live-feed.property.test.ts'],
+    tests: [
+      'test/live.test.ts',
+      'test/live-feed.test.ts',
+      'test/live-feed.property.test.ts',
+      'test/live-last-known.test.ts',
+    ],
     postgres: true,
   },
   'api-write': {

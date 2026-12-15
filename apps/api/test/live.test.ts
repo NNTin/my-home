@@ -159,6 +159,60 @@ describe('the live feed over HTTP', () => {
     await request('DELETE', foreign.url, undefined, foreign.headers);
   });
 
+  it('keeps a pet at its last known place after its lease, until someone signed in forgets it', async () => {
+    const made = await request(
+      'POST',
+      `/api/homes/${homeB}/live/leases`,
+      { entities: [{ category: 'pet', source: 'camera-track', pose: pose(2) }] },
+      alice,
+    );
+    const { leaseId, secret, entityIds } = LiveLease.parse(made.json());
+    const [entityId = ''] = entityIds;
+    const released = await request(
+      'DELETE',
+      `/api/homes/${homeB}/live/leases/${leaseId}`,
+      undefined,
+      {
+        ...alice,
+        [LIVE_LEASE_HEADER]: secret,
+      },
+    );
+    expect(released.statusCode).toBe(204);
+    const kept = LiveSnapshot.parse(
+      (await request('GET', `/api/homes/${homeB}/live`, undefined, bob)).json(),
+    );
+    expect(kept.entities).toEqual([
+      expect.objectContaining({ entityId, category: 'pet', quality: { state: 'last-known' } }),
+    ]);
+    const url = `/api/homes/${homeB}/live/last-known/${entityId}`;
+    expect(
+      (await request('DELETE', `/api/homes/${homeA}/live/last-known/${entityId}`, undefined, bob))
+        .statusCode,
+    ).toBe(404);
+    expect((await request('DELETE', url, undefined, bob)).statusCode).toBe(204);
+    expect((await request('DELETE', url, undefined, bob)).statusCode).toBe(404);
+    const after = LiveSnapshot.parse(
+      (await request('GET', `/api/homes/${homeB}/live`, undefined, bob)).json(),
+    );
+    expect(after.entities).toEqual([]);
+    const refused = await request(
+      'POST',
+      `/api/homes/${homeB}/live/leases`,
+      {
+        entities: [
+          {
+            category: 'pet',
+            source: 'camera-track',
+            pose: pose(2),
+            quality: { state: 'last-known' },
+          },
+        ],
+      },
+      alice,
+    );
+    expect(refused.statusCode).toBe(400);
+  });
+
   it('refuses unknown homes, bad poses and oversized bodies', async () => {
     const unknown = await request('POST', '/api/homes/no-such-home/live/leases', walker, alice);
     expect(unknown.statusCode).toBe(404);

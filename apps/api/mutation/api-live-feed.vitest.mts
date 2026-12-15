@@ -11,6 +11,11 @@ export default {
   ...merged,
   test: {
     ...merged.test,
-    include: ['test/live.test.ts', 'test/live-feed.test.ts', 'test/live-feed.property.test.ts'],
+    include: [
+      'test/live.test.ts',
+      'test/live-feed.test.ts',
+      'test/live-feed.property.test.ts',
+      'test/live-last-known.test.ts',
+    ],
   },
 };
