@@ -53,8 +53,10 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 - An expired lease is a normal event, not an error: a write to a lease the home does not have (expired,
   released, or another home's) answers `200 { outcome: 'expired', accepted: false, seq: -1, expired: true }`, and the publisher
   takes a new lease at once, with its pose in it, so that viewers see it again after one request. A publisher
-  whose last accepted write is older than `expiryMs` knows its lease has expired and takes the new one without
-  writing to the old one first; deleting such a lease answers `204`. A page whose timers stalled for 5 s (a phone
+  counts `expiryMs` from when it sent its last accepted request, not from the answer: the api renews when the
+  request arrives, which is after it was sent, so the publisher never thinks a lease alive that the api has let
+  expire. Once that time is up it releases the old lease and takes the new one without writing to the old one
+  first; deleting a lease the api has already let expire answers `204`. A page whose timers stalled for 5 s (a phone
   that slept, a busy main thread) so comes back without an HTTP error, which a browser would log.
 - **Hiding.** `hide` takes entities of the lease off the feed without giving them up: viewers get `gone`
   (`removed`) for each one that was shown, the lease keeps the entity, and its next pose shows it again under
