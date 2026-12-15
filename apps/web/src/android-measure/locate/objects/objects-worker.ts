@@ -5,17 +5,13 @@ const tell = (answer: FromWorker) => self.postMessage(answer);
 
 let detector: Detector | null = null;
 
-async function load({ loader, binary, model, delegate }: Extract<ToWorker, { type: 'load' }>) {
+async function load({ loader, binary, model }: Extract<ToWorker, { type: 'load' }>) {
   const from = performance.now();
   try {
-    detector = await createDetector(
-      { wasmLoaderPath: loader, wasmBinaryPath: binary },
-      model,
-      delegate,
-    );
-    tell({ type: 'loaded', ms: performance.now() - from, how: delegate, error: null });
+    detector = await createDetector({ wasmLoaderPath: loader, wasmBinaryPath: binary }, model);
+    tell({ type: 'loaded', ms: performance.now() - from });
   } catch (error) {
-    tell({ type: 'loaded', ms: null, how: delegate, error: message(error) });
+    tell({ type: 'unavailable', error: message(error) });
   }
 }
 

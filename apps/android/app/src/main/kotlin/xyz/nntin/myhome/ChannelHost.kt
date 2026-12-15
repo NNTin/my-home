@@ -70,15 +70,7 @@ object ChannelHost {
         note("context keys accepted: ${if (accepted.isEmpty()) "none" else accepted.joinToString(", ")}")
         val host = AppHost(app, provider, services.ledger, log::lines)
         val bridge =
-            Bridge(
-                host,
-                services.session,
-                services.transfers,
-                services.drafts,
-                services.surfaces,
-                services.vision,
-                services.live,
-            )
+            Bridge(host, services.session, services.transfers, services.drafts, services.surfaces, services.vision)
         val made =
             object : CustomTabsServiceConnection() {
                 override fun onCustomTabsServiceConnected(

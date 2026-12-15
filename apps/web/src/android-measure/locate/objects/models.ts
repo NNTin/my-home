@@ -6,9 +6,9 @@ export interface Fileset {
   wasmBinaryPath: string;
 }
 
-export async function createDetector(fileset: Fileset, model: string, delegate: 'CPU' | 'GPU') {
+export async function createDetector(fileset: Fileset, model: string) {
   const made = await ObjectDetector.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: model, delegate },
+    baseOptions: { modelAssetPath: model, delegate: 'CPU' },
     runningMode: 'IMAGE',
     scoreThreshold: 0.3,
     maxResults: 12,

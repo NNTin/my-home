@@ -45,22 +45,6 @@
       "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
       "method": "surfaces.current",
       "params": {}
-    },
-    {
-      "protocol": 1,
-      "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e73",
-      "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
-      "method": "vision.detect",
-      "params": {
-        "jpeg": "/9j/4AAQSkZJRg=="
-      }
-    },
-    {
-      "protocol": 1,
-      "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e74",
-      "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
-      "method": "vision.release",
-      "params": {}
     }
   ],
   "echo": {
@@ -336,46 +320,6 @@
         "params": {
           "manifest": {},
           "files": ["/sdcard/index.html"]
-        }
-      }
-    },
-    {
-      "name": "a picture that is no base64",
-      "code": "invalid-request",
-      "request": {
-        "protocol": 1,
-        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e75",
-        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
-        "method": "vision.detect",
-        "params": {
-          "jpeg": "not base64!"
-        }
-      }
-    },
-    {
-      "name": "a picture beside a path",
-      "code": "invalid-request",
-      "request": {
-        "protocol": 1,
-        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e76",
-        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
-        "method": "vision.detect",
-        "params": {
-          "jpeg": "/9j/4AAQSkZJRg==",
-          "path": "/sdcard/frame.jpg"
-        }
-      }
-    },
-    {
-      "name": "a release that names a model",
-      "code": "invalid-request",
-      "request": {
-        "protocol": 1,
-        "id": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e77",
-        "pageInstanceId": "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a",
-        "method": "vision.release",
-        "params": {
-          "model": "classifier"
         }
       }
     }

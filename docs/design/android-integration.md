@@ -1126,9 +1126,7 @@ offers the analysis of a photo taken in it. Live object detection during AR is a
 needs its own proof. What does run on the live AR view is the page's hand tracking (§ 9b): its model
 runs where the camera images already are.
 
-The page never sends pixels to be analysed, with one exception that is a measurement: `vision.detect`
-takes a 320 px JPEG of the AR session's camera picture, which the app's own camera cannot see, and keeps
-nothing of it ([android.md](../android.md#objects-in-ar-the-comparison)). `vision.analyze` names a capture the principal owns;
+The page never sends pixels to be analysed. `vision.analyze` names a capture the principal owns;
 native code reads that file itself. A browser-only photo (taken without the APK) is not analysed.
 
 #### Models: bundled

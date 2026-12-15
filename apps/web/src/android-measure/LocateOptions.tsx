@@ -51,9 +51,9 @@ export function LocateOptions({
             wantObjects(event.target.checked);
           }}
         />{' '}
-        Compare object detectors in this session (after the home is drawn: no model, three detectors
-        of the page in a worker and the app's ML Kit, one at a time, about 2.5 minutes; the first
-        time the page fetches about 12 MB; no picture leaves the phone)
+        Detect objects in this session (one detector in a worker of the page, loaded once the home
+        is drawn; its answers go into the report and the recording as numbers; the first time the
+        page fetches about 20 MB; no picture leaves the phone)
       </label>
       <div className="actions">
         <SkButton disabled={busy || check.state === 'running'} onClick={() => void runCheck()}>
