@@ -31,6 +31,7 @@ import {
   until,
 } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
+import { profiled } from './page-profile.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -616,19 +617,15 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) => settledIn(page, tier);
   const open = async (view) => {
-    const query = new URLSearchParams({
-      quality: 'fast',
-      perf: '1',
-      hints: 'off',
-      stepdown: 'off',
-    });
-    query.set('panel', 'view');
+    const query = new URLSearchParams('quality=fast&perf=1&hints=off&stepdown=off&panel=view');
     if (homeId) query.set('home', homeId);
-    await page.goto(new URL(`/?${query}&${view}`, base).href, {
-      waitUntil: 'networkidle',
-      timeout: TIMEOUT.PAGE,
+    await profiled(page, `opening ?${view} ${where}`, async () => {
+      await page.goto(new URL(`/?${query}&${view}`, base).href, {
+        waitUntil: 'networkidle',
+        timeout: TIMEOUT.PAGE,
+      });
+      await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
     });
-    await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
   };
   const views = page.getByRole('group', { name: 'Views', exact: true });
   const press = async (name) => {
