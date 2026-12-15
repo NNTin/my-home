@@ -792,6 +792,9 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   15.1 kB when it took the shared layout resolver, invariants and operation schemas (`@my-home/shared/layout`) and
   the layout API client, which left the main chunk (+74.9 to +74.1 kB); the rest is room for the editor on layout
   operations. Decided by the orchestrator: a lazy chunk only the editor loads.
+- **The measurement page (`lazy.android-measure`): 21 kB** gzipped since 2026-12-15 (20.25 kB before, with 20.0 kB
+  measured on `main`). The button of Locate's check without AR and its result are in this chunk, about 0.35 kB;
+  the check itself is in Locate's chunk.
 - **The objects comparison (`lazy.objects-worker`): 27.5 MB** as sent since 2026-12-15 (105 MB on the same day,
   for the first measurement), `lazy.xr-objects` 16 kB (12 kB before: it now holds the categories of the app's 631
   classes) and `lazy.jpeg-worker` 2 kB. Almost all of it is files that

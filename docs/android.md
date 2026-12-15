@@ -542,11 +542,19 @@ Step 8 of the measurement page measures locating in the home before the AR view 
   - **Quality.** The view is drawn at half the session's resolution, at the viewer's `fast` tier
     for a phone (no multisampling, FXAA, no ambient occlusion), and it never steps down by
     itself. Depth is still read every frame for Locate; it is not drawn.
-  - **The fallback.** While the home loads, when a shader does not compile or when drawing
-    fails, the session draws the start level in simple shaded shapes instead
+  - **Its own root.** The view mounts the scene in an R3F root of its own on Locate's canvas
+    (`locate/ar-root.ts`). The root registers three.js's classes with R3F itself: only a
+    `<Canvas>` does that, and this page has none.
+  - **The fallback.** While the home loads, when mounting the scene reports an error, when a
+    shader does not compile, when drawing fails or when nothing has been drawn after 30 s, the
+    session draws the start level in simple shaded shapes instead
     (`locate/home-scene.ts`, `locate/scene-renderer.ts`): floors, walls cut at their openings,
     every piece as its footprint raised to its height. The status line and the report name the
-    view that was shown.
+    view that was shown, and why.
+  - **The check without AR.** Under Locate, "Check the home's view here, without AR" draws the
+    same view on a plain canvas, from the middle of a room, and says after how long the first
+    frame came or why none did (`locate/view-check.ts`). It needs no phone: the `camera` staging
+    check runs it on every pull request.
   - **The hand.** The session asks for `camera-access` and runs the hand landmarker of step 6
     (GPU, every second frame, loaded when Locate starts). The hand is drawn in the home as 21
     joints and their bones (`locate/hand-joints.ts`): each joint lies on the ray through its

@@ -4,7 +4,7 @@ import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
 import { clearPending, markPending } from '../locate-kept';
 import { blankLocate, type LocateResult } from '../locate-report';
 import { sessionEnding } from '../hands/ending';
-import { median, p95 } from '../hands/stats';
+import { timing } from '../hands/stats';
 import { distanceField } from './field';
 import {
   afterReset,
@@ -32,6 +32,8 @@ import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from '
 import { depthOf, depthRecord, pointCollection } from './xr-scan';
 import { fetchTrajectoryReferences, startTrajectory } from './xr-trajectory';
 
+export { viewCheck } from './view-check';
+
 const MOST_MS = 15 * 60_000;
 const BLEND_MS = 1000;
 const SEARCH_BUDGET_MS = 12;
@@ -42,7 +44,6 @@ const MOST_TRIES = 50;
 type Phase = 'floor' | 'fix' | 'searching' | 'located';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-const timing = (values: readonly number[]) => ({ median: median(values), p95: p95(values) });
 
 export default async function measureLocate(options: LocateOptions): Promise<LocateRun> {
   const { overlay, end, scope } = options;
