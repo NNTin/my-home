@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DepthSampler } from '../points';
 import type { PictureFrame } from './position';
-import { ObjectTracking, trackKindOf } from './tracking';
+import { checkedPlan, ObjectTracking, trackKindOf } from './tracking';
 import type { Found } from './types';
 
 const PROJECTION = [1.9, 0, 0, 0, 0, 0.88, 0, 0, 0, 0, -1.002, -1, 0, 0, -0.1, 0];
@@ -89,6 +89,24 @@ describe('animals tracked in a Locate session', () => {
     for (let n = 0; n < 5; n++) tracking.answer(n * 200, [cat(0.4)], null);
     expect(tracking.readings(1000, FLOOR)).toEqual([null, null, null, null]);
     expect(tracking.report()).toMatchObject({ animals: 5, noPosition: 5, shown: 0 });
+  });
+
+  it('does not take the walk-mode start for a checked position before depth has confirmed it', () => {
+    const start = { yaw: 2.5, tx: 4, tz: 11, ty: 0 };
+    expect(checkedPlan(start, false)).toBeNull();
+    expect(checkedPlan(start, true)).toBe(start);
+    expect(checkedPlan(null, true)).toBeNull();
+    const tracking = new ObjectTracking();
+    const seen = (n: number, checked: boolean) => {
+      const plan = checkedPlan(start, checked);
+      tracking.answer(n * 200, [cat(0.4)], plan && { ...picture(), plan });
+    };
+    for (let n = 0; n < 5; n++) seen(n, false);
+    expect(tracking.readings(1000, FLOOR)).toEqual([null, null, null, null]);
+    expect(tracking.report()).toMatchObject({ animals: 5, noPosition: 5, shown: 0 });
+    for (let n = 5; n < 8; n++) seen(n, true);
+    expect(tracking.readings(1600, FLOOR)[0]).not.toBeNull();
+    expect(tracking.report()).toMatchObject({ noPosition: 5, byFloor: 3, shown: 1 });
   });
 
   it('hides a cat that is no longer seen and brings it back under the same marker', () => {

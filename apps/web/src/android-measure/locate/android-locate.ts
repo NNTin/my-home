@@ -385,7 +385,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       const plan = overlayPlan();
       const lines = plan && floorX !== null ? mapLines(map, plan, floorX + plan.ty) : [];
       const placed = current && floorX !== null ? (walking?.shown(current) ?? null) : null;
-      shown.draw(layer, view, lastTime ?? 0, placed, floorX ?? 0, lines);
+      shown.draw(layer, view, lastTime ?? 0, placed, floorX ?? 0, lines, phase === 'located');
     };
 
     const renderFrame = (view: XRView) => {

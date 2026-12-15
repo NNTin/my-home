@@ -14,7 +14,7 @@ import { detectsNow, NO_ANSWER_MS, READBACK_SHORT_PX, THERMAL_EVERY_MS } from '.
 import type { PictureFrame } from './position';
 import { objectLines } from './report';
 import { ObjectsRun } from './run';
-import { ObjectTracking } from './tracking';
+import { checkedPlan, ObjectTracking } from './tracking';
 import { message, type FromWorker, type ObjectsLine, type ToWorker } from './types';
 
 export interface ObjectsOptions {
@@ -27,6 +27,7 @@ export interface Where {
   frame: XRFrame | null;
   plan: PlanTransform | null;
   floorY: number;
+  checked: boolean;
 }
 
 export function startObjects({ session, gl, record }: ObjectsOptions) {
@@ -119,7 +120,9 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
     }
   };
 
-  const pictureOf = (xrView: XRView, { frame, plan, floorY }: Where): PictureFrame | null => {
+  const pictureOf = (xrView: XRView, where: Where): PictureFrame | null => {
+    const { frame, floorY } = where;
+    const plan = checkedPlan(where.plan, where.checked);
     if (!plan) return null;
     const info = frame && depthOf(frame, xrView);
     return {

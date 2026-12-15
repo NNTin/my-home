@@ -1,4 +1,5 @@
 import type { LiveReading } from '../../../live-feed/publish';
+import type { PlanTransform } from '../frame';
 import type { Floor } from '../live-pose';
 import { placeBox, type PictureFrame } from './position';
 import { readingOfTrack, Slots } from './slots';
@@ -10,6 +11,9 @@ const HELD_AFTER_MS = 700;
 
 export const trackKindOf = (name: string): TrackKind | null =>
   PETS.has(name.trim().toLowerCase()) ? 'pet' : null;
+
+export const checkedPlan = (plan: PlanTransform | null, checked: boolean): PlanTransform | null =>
+  checked ? plan : null;
 
 export interface TrackingReport {
   pictures: number;

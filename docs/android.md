@@ -840,7 +840,9 @@ the phone.
   that is not floor. The floor under the box's lower edge is the check, and the place when the frame
   has no depth or its depth lies behind that floor point. A box cut by the picture's lower edge has
   no floor point. An animal whose depth is nearer than its floor point lies on something, and is
-  placed by the depth. While Locate has no checked position nothing is placed.
+  placed by the depth. While Locate has no checked position nothing is placed, and a walk-mode
+  start that depth has not confirmed yet is not one: an animal is never put on the map from a
+  position the walking figure itself would not be shared from.
 - **The tracker** (`locate/objects/tracks.ts`) works on the floor plan in home coordinates, where
   the phone's own movement is already taken out.
   - A track opens on a detection with a score of 0.5 or more and is shown after three pictures; a

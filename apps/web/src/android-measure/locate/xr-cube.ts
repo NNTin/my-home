@@ -274,10 +274,11 @@ export function startCubeScene(options: CubeSceneOptions) {
       plan: PlanTransform | null,
       floorY: number,
       lines: readonly number[],
+      checked: boolean,
     ) {
       frames++;
       const look = analyse(xrView, time);
-      const where = { frame: xrFrame, plan, floorY };
+      const where = { frame: xrFrame, plan, floorY, checked };
       objects?.frame(xrView, time, frames, viewState !== 'loading the home', where);
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
