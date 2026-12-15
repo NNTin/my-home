@@ -916,8 +916,12 @@ As `AGENTS.md` says: CI verifies, the machine writes the change.
 | Touch and keys on the elements                   | `tools/test.mjs` on the package's gallery, with the new elements added                                          |
 | The app with real touch, 390 px, roles and names | The `mobile`, `walk` and `catalog` smokes on staging (`staging-checks`)                                         |
 | The pointer passes to the view (§8.2)            | A new step in the mobile smoke                                                                                  |
-| The view is unchanged                            | `visual-diff` (canvas shots only: the HUD is not in them)                                                       |
+| Draw calls and programs linked                   | The counted budgets of `perf` (`perf-budgets.json`), on every pull request                                      |
+| The view is unchanged                            | `visual-diff` (canvas shots only: the HUD is not in them); every view in both tiers in the nightly              |
 | Real phone, screen reader                        | The owner (§10.1)                                                                                               |
+
+What fails a pull request and what only the nightly holds is in [`deployment.md`](../deployment.md#what-runs-where-and-what-fails-what):
+a time bound to the graphics card never fails a pull request.
 
 The smokes find the scene by `SCENE` and wait for `loadingScreenGone`. A smoke that counts roles counts the
 roles inside the elements' shadow roots too (Playwright reaches into open shadow roots).
