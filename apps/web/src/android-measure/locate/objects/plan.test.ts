@@ -1,16 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { centralBox, cropPixels, normalised, shareAbove } from './pixels';
 import { handsTurn } from '../frame-turns';
-import { detectorOf, detectsNow, phaseAt, PHASES, TOTAL_S } from './plan';
+import { base64Of } from './jpeg';
+import {
+  detectsNow,
+  isWorkerVariant,
+  PHASE_LABEL,
+  RUN_S,
+  STEPS,
+  variantOf,
+  WORKER_VARIANTS,
+} from './plan';
 
-describe('the plan of the objects measurement', () => {
-  it('runs its phases one after another and then ends', () => {
-    expect(phaseAt(0)).toEqual({ index: 0, phase: 'baseline', leftS: 20 });
-    expect(phaseAt(19_999)?.phase).toBe('baseline');
-    expect(phaseAt(20_000)).toMatchObject({ index: 1, phase: 'detector-worker', leftS: 20 });
-    expect(phaseAt(45_500)).toMatchObject({ index: 2, phase: 'detector-main', leftS: 15 });
-    expect(phaseAt((TOTAL_S - 1) * 1000)?.phase).toBe(PHASES.at(-1)?.phase);
-    expect(phaseAt(TOTAL_S * 1000)).toBeNull();
+describe('the plan of the objects comparison', () => {
+  it('starts and ends without a model, with one detector at a time between', () => {
+    const variants = STEPS.map(({ phase }) => variantOf(phase));
+    expect(variants).toEqual([null, 'cpu-int8', 'cpu-float16', 'gpu-float16', 'native', null]);
+    expect(RUN_S).toBe(135);
+    expect(new Set(Object.values(PHASE_LABEL)).size).toBe(STEPS.length);
+  });
+
+  it('runs the page’s detector with one model file and one processor per variant', () => {
+    expect(WORKER_VARIANTS['cpu-int8']).toEqual({ model: 'detectorInt8', delegate: 'CPU' });
+    expect(WORKER_VARIANTS['cpu-float16']).toEqual({ model: 'detector', delegate: 'CPU' });
+    expect(WORKER_VARIANTS['gpu-float16']).toEqual({ model: 'detector', delegate: 'GPU' });
+    expect(isWorkerVariant('native')).toBe(false);
+    expect(isWorkerVariant('gpu-float16')).toBe(true);
   });
 
   it('gives the detector every sixth frame of the session, never a frame the hands analyse', () => {
@@ -20,46 +34,14 @@ describe('the plan of the objects measurement', () => {
     expect(detector.filter(handsTurn)).toEqual([]);
     expect(session.filter(handsTurn)).toHaveLength(300);
   });
-
-  it('knows where the detector runs in each phase', () => {
-    expect(PHASES.map(({ phase }) => detectorOf(phase))).toEqual([
-      null,
-      'worker',
-      'main',
-      'worker',
-      'worker',
-    ]);
-  });
 });
 
-describe('the pixels of a picture', () => {
-  const image = {
-    width: 4,
-    height: 2,
-    data: Uint8ClampedArray.from({ length: 32 }, (_, i) => i),
-  };
-
-  it('cuts a box out of a picture, clamped to it', () => {
-    const cut = cropPixels(image, [0.5, 0.5, 0.5, 0.5]);
-    expect([cut.width, cut.height]).toEqual([2, 1]);
-    expect(Array.from(cut.data)).toEqual([24, 25, 26, 27, 28, 29, 30, 31]);
-    const beyond = cropPixels(image, [0.9, 0.9, 2, 2]);
-    expect([beyond.width, beyond.height]).toEqual([1, 1]);
-    expect(Array.from(beyond.data)).toEqual([28, 29, 30, 31]);
-  });
-
-  it('normalises colours plane by plane', () => {
-    const planes = normalised(Uint8ClampedArray.from([255, 0, 124, 255]), 1);
-    expect(planes).toHaveLength(3);
-    expect(planes[0]).toBeCloseTo((1 - 0.485) / 0.229, 5);
-    expect(planes[1]).toBeCloseTo(-0.456 / 0.224, 5);
-    expect(planes[2]).toBeCloseTo((124 / 255 - 0.406) / 0.225, 5);
-  });
-
-  it('measures what share of a mask is set, and has a box for when nothing was found', () => {
-    expect(shareAbove([0.9, 0.1, 0.6, 0.5], 0.5)).toBe(0.5);
-    expect(shareAbove([1, 1, 1, 1], 0, 2)).toBe(1);
-    expect(shareAbove([], 0.5)).toBe(0);
-    expect(centralBox()).toEqual([0.3, 0.3, 0.4, 0.4]);
+describe('a JPEG for the app', () => {
+  it('is base64, also when it is longer than one chunk', () => {
+    expect(
+      base64Of(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46])),
+    ).toBe('/9j/4AAQSkZJRg==');
+    const long = Uint8Array.from({ length: 0x8000 * 2 + 5 }, (_, i) => i % 251);
+    expect(Uint8Array.from(atob(base64Of(long)), (char) => char.charCodeAt(0))).toEqual(long);
   });
 });

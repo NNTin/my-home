@@ -12,6 +12,9 @@ import xyz.nntin.myhome.drafts.DraftStore
 import xyz.nntin.myhome.drafts.Drafts
 import xyz.nntin.myhome.vision.Analyser
 import xyz.nntin.myhome.vision.Analysis
+import xyz.nntin.myhome.vision.DetectedFrame
+import xyz.nntin.myhome.vision.LiveDetections
+import xyz.nntin.myhome.vision.LiveDetector
 import xyz.nntin.myhome.vision.VisionAnalyses
 import java.io.File
 import java.nio.file.Files
@@ -65,7 +68,19 @@ class BridgeTest {
 
             override fun analyze(image: File): Analysis? = null
         }
-    private val bridge = Bridge(host, session, transfers, drafts, surfaces, VisionAnalyses(drafts, analyser))
+    private val detector =
+        object : LiveDetector {
+            var pictures = 0
+
+            override fun detect(jpeg: ByteArray): DetectedFrame {
+                pictures++
+                return DetectedFrame(640, 296, emptyList(), 1.0, 20.0)
+            }
+
+            override fun release() = pictures > 0
+        }
+    private val bridge =
+        Bridge(host, session, transfers, drafts, surfaces, VisionAnalyses(drafts, analyser), LiveDetections(detector))
 
     private fun answered(request: Any): JSONObject = JSONObject(bridge.answer(request.toString())!!)
 
@@ -184,5 +199,17 @@ class BridgeTest {
         assertEquals("none", Rules.thermalName(0))
         assertEquals("severe", Rules.thermalName(3))
         assertEquals("unknown", Rules.thermalName(42))
+    }
+
+    @Test
+    fun aPictureOfThePageIsDetectedWithoutABinding() {
+        val request = fixtures.getJSONArray("validRequests").getJSONObject(1)
+        request.put("method", "vision.detect").put("params", JSONObject().put("jpeg", "/9j/4AAQSkZJRg=="))
+        val result = answered(request).getJSONObject("result")
+        assertEquals(640, result.getInt("imageWidthPx"))
+        assertEquals(0, result.getJSONArray("objects").length())
+        assertEquals(1, detector.pictures)
+        request.put("method", "vision.release").put("params", JSONObject())
+        assertTrue(answered(request).getJSONObject("result").getBoolean("released"))
     }
 }

@@ -792,11 +792,12 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   15.1 kB when it took the shared layout resolver, invariants and operation schemas (`@my-home/shared/layout`) and
   the layout API client, which left the main chunk (+74.9 to +74.1 kB); the rest is room for the editor on layout
   operations. Decided by the orchestrator: a lazy chunk only the editor loads.
-- **The objects measurement (`lazy.objects-worker`): 105 MB** as sent, new on 2026-12-15 (102.3 MB measured, 85 kB
-  of it the worker's code), and `lazy.xr-objects` 12 kB (3.3 kB measured). Almost all of it is model files that only the option "Measure objects" of the measurement page fetches:
-  EdgeTAM 40.9 MB, ONNX Runtime's WebAssembly 28.7 MB, MediaPipe's runtime for a worker 15.0 MB, the detector
-  7.3 MB, MagicTouch 6.2 MB, the embedder 4.1 MB. They are there to be measured on the phone; what the measurement
-  rules out is removed with its budget.
+- **The objects comparison (`lazy.objects-worker`): 27.5 MB** as sent since 2026-12-15 (105 MB on the same day,
+  for the first measurement), `lazy.xr-objects` 16 kB (12 kB before: it now holds the categories of the app's 631
+  classes) and `lazy.jpeg-worker` 2 kB. Almost all of it is files that
+  only the option "Compare object detectors" of the measurement page fetches: MediaPipe's runtime for a worker
+  15.0 MB, the detector 7.3 MB and its 8-bit file 4.6 MB. EdgeTAM, ONNX Runtime, MagicTouch and the embedder left
+  with the decision that masks are made on the server. What the comparison rules out is removed with its budget.
 - **Locate (`lazy.android-locate`): 34 kB** gzipped since 2026-12-15 (32 kB since 2026-12-09, 30 kB before). On
   2026-12-15 it stood at 31.7 kB, and the loader of the objects measurement brought it to 32.0 kB; the
   measurement itself is in a chunk of its own, so the 2 kB are room for Locate. Earlier it stood at 27.2 kB, went to

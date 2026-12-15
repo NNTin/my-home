@@ -486,13 +486,17 @@ the agents' machine, from the recordings. CI checks the same code on synthetic r
 
 Each phase is one pull request or a few, in order. The two pipeline issues take their scope from here.
 
-**Phase 0: measure on the S23.** A step "Objects in AR" on the measurement page, in the Locate session: the
-detector five times a second beside everything else, once in a worker and once on the main thread, then masks
-from MagicTouch and, to have the second candidate on the phone too, from EdgeTAM with ONNX Runtime. Its report
-gives frame times with and without, the detector's time, the readback at 320 px, the heat, how many objects of
-which category per frame, and the same for a mask from a box and an appearance vector. Detections go into the recording as lines. No tracking, nothing
-published. **This replaces every estimate of question 9, and decides whether masks on the phone are feasible at
-all.**
+**Phase 0: measure on the S23.** A step "Objects in AR" on the measurement page, in the Locate session
+([android.md](../android.md#objects-in-ar-the-comparison)). Its first form loaded the detector twice, MagicTouch,
+the embedder and EdgeTAM at the session's start: the session ran at 51 ms a frame before any detector did,
+the home did not appear and no mask was made (owner's run, 2026-12-15). The owner then decided that masks are
+made on the owner's server, for cats only, and that where the detector runs is decided by a comparison: one
+detector at a time, loaded after the home is drawn, in a worker of the page (CPU with the 8-bit file, CPU, GPU)
+and in the app (ML Kit, on a JPEG the page hands it). Its report gives the frame time without a model, while
+each loads and while each runs, each detector's time and the time to its answer, the heat, and the objects
+per picture by category. Detections go into the recording as lines. No tracking, nothing published. **This
+replaces every estimate of question 9, and decides between the page and the app.** Questions 1 and 8 and the
+decisions at the end still state the plan from before that run; they are rewritten with the comparison's result.
 
 **Phase 1: the cat on the map** (pipeline B, first milestone). Position, tracker, registry and the publisher for
 several entities. A cat the phone sees appears as a `pet` marker in the viewer and on the minimap, moves with it,

@@ -25,7 +25,10 @@ import {
   SurfaceManifest,
   SurfacePrepareParams,
   surfaceBundleText,
+  VisionDetected,
+  VisionDetectParams,
   VisionFrameEvent,
+  VisionReleaseParams,
   VisionResult,
   VisionShowParams,
   VisionStateEvent,
@@ -59,6 +62,8 @@ const PARAMS: Record<string, { safeParse(value: unknown): { success: boolean } }
   'surfaces.prepare': SurfacePrepareParams,
   'vision.analyze': CaptureIdParams,
   'vision.show': VisionShowParams,
+  'vision.detect': VisionDetectParams,
+  'vision.release': VisionReleaseParams,
 };
 
 const accepted = (value: unknown) => {
@@ -389,5 +394,43 @@ describe('a draft in a list', () => {
     };
     expect(DraftList.safeParse({ captures: [kept, failed] }).success).toBe(true);
     expect(DraftList.safeParse({ captures: [{ ...failed, sha256: '' }] }).success).toBe(false);
+  });
+});
+
+describe('a picture of the page, detected by the app', () => {
+  const answer = {
+    imageWidthPx: 693,
+    imageHeightPx: 320,
+    objects: [
+      {
+        trackingId: 3,
+        box: [0.1, 0.25, 0.5, 0.75],
+        labels: [{ index: 74, text: 'Cat', confidence: 0.912 }],
+      },
+      { trackingId: null, box: [0, 0, 1, 1], labels: [] },
+    ],
+    decodeMs: 2.3,
+    detectMs: 41.3,
+  };
+
+  it('is accepted as the app answers it', () => {
+    expect(VisionDetected.safeParse(answer).success).toBe(true);
+  });
+
+  it('refuses a box in pixels, a sixth object and a time that is no number', () => {
+    const [first] = answer.objects;
+    const pixels = { ...first, box: [64, 74, 320, 222] };
+    expect(VisionDetected.safeParse({ ...answer, objects: [pixels] }).success).toBe(false);
+    const six = Array.from({ length: 6 }, () => first);
+    expect(VisionDetected.safeParse({ ...answer, objects: six }).success).toBe(false);
+    expect(VisionDetected.safeParse({ ...answer, detectMs: null }).success).toBe(false);
+  });
+
+  it('takes a JPEG as base64 of at most 128 kB of text', () => {
+    expect(VisionDetectParams.safeParse({ jpeg: '/9j/4AAQSkZJRg==' }).success).toBe(true);
+    expect(VisionDetectParams.safeParse({ jpeg: 'A'.repeat(128 * 1024 + 4) }).success).toBe(false);
+    expect(VisionDetectParams.safeParse({ jpeg: 'data:image/jpeg;base64,AAAA' }).success).toBe(
+      false,
+    );
   });
 });

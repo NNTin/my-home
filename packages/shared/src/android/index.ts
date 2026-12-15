@@ -2,9 +2,19 @@ import { z } from 'zod';
 import { AndroidCapabilities, canonicalJson } from './canonical';
 import { Count, Millis, NativeErrorCode, Pixels, Sha256, Uuid } from './primitives';
 import { DraftMeta, MAX_DRAFT_META_BYTES, UPLOAD_OUTCOMES } from './states';
+import { VisionLabel, VisionStreamObject } from './vision';
 
 export { AndroidCapabilities, canonicalJson, SignedValue } from './canonical';
 export { NATIVE_ERRORS, NativeErrorCode } from './primitives';
+export {
+  MAX_DETECT_JPEG_CHARS,
+  VisionDetected,
+  VisionDetectParams,
+  VisionLabel,
+  VisionReleased,
+  VisionReleaseParams,
+  VisionStreamObject,
+} from './vision';
 export * from './states';
 
 export const BRIDGE_PROTOCOL = 1;
@@ -40,6 +50,8 @@ export const NATIVE_METHODS = [
   'files.release',
   'vision.analyze',
   'vision.show',
+  'vision.detect',
+  'vision.release',
 ] as const;
 export const NativeMethod = z.enum(NATIVE_METHODS);
 export type NativeMethod = z.infer<typeof NativeMethod>;
@@ -350,27 +362,6 @@ export const SurfaceCapabilities = z.strictObject({
 export type SurfaceCapabilities = z.infer<typeof SurfaceCapabilities>;
 
 export const MAX_VISION_AGE_MS = 500;
-const Fraction = z.number().finite().min(0).max(1);
-
-export const VisionLabel = z.strictObject({
-  index: z.number().int().min(0).max(100_000),
-  text: z.string().min(1).max(64),
-  confidence: Fraction,
-});
-export type VisionLabel = z.infer<typeof VisionLabel>;
-
-export const VisionStreamObject = z.strictObject({
-  trackingId: z.number().int().nullable(),
-  box: z
-    .tuple([Fraction, Fraction, Fraction, Fraction])
-    .refine(([left, top, right, bottom]) => right > left && bottom > top, {
-      message: 'A box has an area',
-    }),
-  labels: z.array(VisionLabel).max(3),
-  words: z.array(VisionLabel).max(3).optional(),
-});
-export type VisionStreamObject = z.infer<typeof VisionStreamObject>;
-
 export const VisionFrameEvent = z.strictObject({
   operationId: Uuid,
   sequence: z.number().int().min(1),

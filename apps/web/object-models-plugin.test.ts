@@ -4,9 +4,7 @@ import { moduleSource, PACKAGED, PINNED, type ObjectModelName } from './object-m
 describe('the object models of the build', () => {
   it('pins every fetched file to one address at a fixed version and one SHA-256', () => {
     for (const { url, sha256 } of Object.values(PINNED)) {
-      expect(url).toMatch(
-        /^https:\/\/(storage\.googleapis\.com\/mediapipe-models\/.+\/\d+\/|huggingface\.co\/onnx-community\/EdgeTAM-ONNX\/resolve\/[0-9a-f]{40}\/)/,
-      );
+      expect(url).toMatch(/^https:\/\/storage\.googleapis\.com\/mediapipe-models\/.+\/\d+\//);
       expect(url).not.toContain('/latest/');
       expect(sha256).toMatch(/^[0-9a-f]{64}$/);
     }

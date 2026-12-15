@@ -1,29 +1,32 @@
-import { Thermal } from '@my-home/shared/android';
-import { wasmBinary, wasmLoader } from 'virtual:hand-landmarker';
+import { AppInfo, Thermal, VisionDetected, VisionReleased } from '@my-home/shared/android';
 import urls from 'virtual:object-models';
 import { nativePort } from '../../../native/port';
 import { createScope } from '../../../scope/scope';
 import { nativeClient } from '../../client';
 import { cameraImageReader } from '../../hands/readback';
+import { categoryOf, classifierCategoryOf } from './categories';
 import { ObjectsMeasure } from './measure';
-import { createDetector, type Detector } from './models';
-import { centralBox } from './pixels';
 import {
-  detectorOf,
   detectsNow,
-  EDGETAM_EVERY_MS,
-  MASK_EVERY_MS,
+  isWorkerVariant,
+  JPEG_QUALITY,
   PHASE_LABEL,
   READBACK_SHORT_PX,
+  variantOf,
+  WORKER_VARIANTS,
   type Step,
+  type WorkerVariant,
 } from './plan';
 import type { ObjectsReport } from './report';
 import {
   heapMb,
   message,
   type Found,
+  type FromEncoder,
   type FromWorker,
   type ObjectsLine,
+  type Pixels,
+  type ToEncoder,
   type ToWorker,
 } from './types';
 
@@ -33,12 +36,15 @@ export interface ObjectsOptions {
   record: (line: ObjectsLine) => void;
 }
 
+interface Runner {
+  send(image: Pixels, done: () => void): void;
+  close(): void;
+}
+
 const NO_ANSWER_MS = 30_000;
-const HEAVY_EVERY_MS = { mask: MASK_EVERY_MS, edgetam: EDGETAM_EVERY_MS } as const;
+const APP_MOST_MS = 10_000;
 
 const deviceGb = () => (navigator as { deviceMemory?: number }).deviceMemory ?? null;
-const best = (found: readonly Found[]) =>
-  [...found].sort((a, b) => b.score - a.score)[0]?.box ?? centralBox();
 
 export function startObjects({ session, gl, record }: ObjectsOptions) {
   const granted = (session.enabledFeatures ?? []).includes('camera-access');
@@ -46,21 +52,10 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
   const app = nativeClient(nativePort, life);
   const measure = new ObjectsMeasure(granted, deviceGb(), heapMb());
   const read = granted ? cameraImageReader(session, gl, READBACK_SHORT_PX) : null;
-  let worker: Worker | null = null;
-  let mainDetector: Detector | null = null;
-  let loading = 2;
-  let workerSettled = false;
+  let runner: Runner | null = null;
   let busy: { at: number } | null = null;
-  let nextId = 0;
-  let lastFound: Found[] = [];
-  let lastHeavyAt = -Infinity;
   let shown: Step | null = null;
   let closed = false;
-
-  const settled = () => {
-    loading--;
-    if (loading === 0) measure.ready = true;
-  };
 
   const thermal = async (index: number) => {
     let status: string | undefined;
@@ -75,116 +70,161 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
     if (index > 0 && !measure.done) measure.thermal(index - 1, status);
   };
 
-  const seen = (found: Found[], ageMs: number) => {
-    lastFound = found;
-    record({ kind: 'objects', ageMs: Math.round(ageMs), found });
+  const workerRunner = (index: number, variant: WorkerVariant): Runner => {
+    const { model, delegate } = WORKER_VARIANTS[variant];
+    const worker = new Worker(new URL('./objects-worker.ts', import.meta.url), { type: 'module' });
+    let nextId = 0;
+    let waiting: { id: number; at: number; done: () => void } | null = null;
+    const settle = () => {
+      const { done } = waiting ?? {};
+      waiting = null;
+      done?.();
+    };
+    worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
+      if (data.type === 'loaded') {
+        if (data.error === null) measure.ready(index, data);
+        else measure.unavailable(index, data.error);
+        return;
+      }
+      if (data.id !== waiting?.id) return;
+      const age = performance.now() - waiting.at;
+      if (data.type === 'detected') {
+        measure.detected(index, {
+          ms: data.ms,
+          answerMs: age,
+          categories: data.found.map(({ name }) => categoryOf(name)),
+        });
+        record({ kind: 'objects', ageMs: Math.round(age), found: data.found });
+      } else measure.failed(PHASE_LABEL[variant], data.error);
+      settle();
+    };
+    worker.onerror = (event) => {
+      measure.failed(PHASE_LABEL[variant], event.message || 'the worker stopped');
+      measure.unavailable(index, event.message || 'the worker stopped');
+      settle();
+    };
+    worker.postMessage({
+      type: 'load',
+      loader: urls.visionLoader,
+      binary: urls.visionBinary,
+      model: urls[model],
+      delegate,
+    } satisfies ToWorker);
+    return {
+      send(image, done) {
+        waiting = { id: nextId++, at: performance.now(), done };
+        worker.postMessage({ type: 'detect', id: waiting.id, image } satisfies ToWorker, [
+          image.data,
+        ]);
+      },
+      close: () => worker.terminate(),
+    };
   };
 
-  const onAnswer = ({ data }: MessageEvent<FromWorker>) => {
-    if (data.type === 'loaded') {
-      measure.loaded(data.models, data.heapMb, data.fetchedMb, heapMb());
-      workerSettled = true;
-      settled();
-      return;
-    }
-    if (data.type === 'memory') {
-      measure.ended(heapMb(), data.heapMb);
-      return;
-    }
-    const age = busy ? performance.now() - busy.at : 0;
-    busy = null;
-    if (data.type === 'detected') {
-      measure.detectedInWorker(data.ms, age, data.found);
-      seen(data.found, age);
-    } else if (data.type === 'masked') measure.masked(data);
-    else if (data.type === 'segmented') measure.segmented(data);
-    else measure.failed(data.step, data.error);
-  };
-
-  const openWorker = () => {
-    try {
-      const made = new Worker(new URL('./objects-worker.ts', import.meta.url), { type: 'module' });
-      made.onmessage = onAnswer;
-      made.onerror = (event) => {
-        measure.failed('worker', event.message || 'it stopped');
-        busy = null;
-        if (workerSettled) return;
-        workerSettled = true;
-        settled();
-      };
-      made.postMessage({ type: 'load', urls } satisfies ToWorker);
-      worker = made;
-    } catch (error) {
-      measure.failed('worker', message(error));
-      settled();
-    }
-  };
-
-  const openMain = async () => {
+  const appRunner = (index: number): Runner => {
     const from = performance.now();
-    try {
-      const made = await createDetector(
-        { wasmLoaderPath: wasmLoader, wasmBinaryPath: wasmBinary },
-        urls.detector,
-      );
-      if (life.ended) return made.close();
-      mainDetector = made;
-      measure.mainLoaded({
-        name: 'detector',
-        ms: performance.now() - from,
-        how: made.how,
-        error: null,
-      });
-    } catch (error) {
-      measure.mainLoaded({ name: 'detector', ms: null, how: '', error: message(error) });
-    }
-    settled();
+    const run = life.child();
+    const encoder = new Worker(new URL('./jpeg-worker.ts', import.meta.url), { type: 'module' });
+    let nextId = 0;
+    let waiting: { id: number; at: number; done: () => void } | null = null;
+    const settle = () => {
+      const { done } = waiting ?? {};
+      waiting = null;
+      done?.();
+    };
+    const fail = (error: unknown) => {
+      if (!run.ended) measure.failed(PHASE_LABEL.native, message(error));
+      settle();
+    };
+    const detect = async (at: number, encodeMs: number, jpeg: string) => {
+      try {
+        const answer = await app.request('vision.detect', { jpeg }, VisionDetected, APP_MOST_MS);
+        if (run.ended) return;
+        const age = performance.now() - at;
+        const found: Found[] = answer.objects.map(
+          ({ box: [left, top, right, bottom], labels }) => ({
+            name: labels[0]?.text ?? 'object',
+            score: labels[0]?.confidence ?? 0,
+            box: [left, top, right - left, bottom - top],
+          }),
+        );
+        measure.detected(index, {
+          ms: answer.detectMs,
+          answerMs: age,
+          encodeMs,
+          decodeMs: answer.decodeMs,
+          categories: answer.objects.map(({ labels }) => classifierCategoryOf(labels[0])),
+        });
+        record({ kind: 'objects', ageMs: Math.round(age), found });
+        settle();
+      } catch (error) {
+        fail(error);
+      }
+    };
+    encoder.onmessage = ({ data }: MessageEvent<FromEncoder>) => {
+      if (data.id !== waiting?.id) return;
+      if (data.type === 'failed') fail(data.error);
+      else void detect(waiting.at, data.ms, data.jpeg);
+    };
+    encoder.onerror = (event) => fail(event.message || 'the JPEG worker stopped');
+    const prepare = async () => {
+      try {
+        if (nativePort.state() !== 'bound') throw new Error('no channel to the app');
+        const info = await app.request('app.info', {}, AppInfo);
+        if (!info.methods.includes('vision.detect'))
+          throw new Error(`the app ${info.versionName} cannot detect a picture of the page yet`);
+        const how = `ML Kit ${info.vision?.detector ?? 'unknown'} in the app ${info.versionName}`;
+        measure.ready(index, { ms: performance.now() - from, how, error: null });
+      } catch (error) {
+        measure.unavailable(index, message(error));
+      }
+    };
+    const release = async () => {
+      try {
+        if (nativePort.state() === 'bound') await app.request('vision.release', {}, VisionReleased);
+      } catch {
+        return;
+      }
+    };
+    void prepare();
+    return {
+      send(image, done) {
+        waiting = { id: nextId++, at: performance.now(), done };
+        encoder.postMessage({ id: waiting.id, image, quality: JPEG_QUALITY } satisfies ToEncoder, [
+          image.data,
+        ]);
+      },
+      close() {
+        run.end();
+        encoder.terminate();
+        void release();
+      },
+    };
   };
 
-  if (granted) {
-    openWorker();
-    void openMain();
-  }
-
-  const onMain = (image: ImageData) => {
-    if (!mainDetector) return;
-    const from = performance.now();
+  const open = (step: Step): Runner | null => {
+    const variant = variantOf(step.phase);
+    if (!variant) return null;
     try {
-      const found = mainDetector.detect(image);
-      const took = performance.now() - from;
-      measure.detectedOnMain(took, found);
-      seen(found, took);
+      return isWorkerVariant(variant) ? workerRunner(step.index, variant) : appRunner(step.index);
     } catch (error) {
-      measure.failed('detector on the main thread', message(error));
+      measure.unavailable(step.index, message(error));
+      return null;
     }
-  };
-
-  const toWorker = (step: Step, image: ImageData) => {
-    if (!worker) return;
-    const now = performance.now();
-    const pixels = { width: image.width, height: image.height, data: image.data.buffer };
-    const every =
-      step.phase === 'mask' || step.phase === 'edgetam' ? HEAVY_EVERY_MS[step.phase] : null;
-    const heavy = every !== null && now - lastHeavyAt >= every;
-    if (heavy) lastHeavyAt = now;
-    const id = nextId++;
-    const request: ToWorker = heavy
-      ? {
-          type: step.phase === 'mask' ? 'mask' : 'edgetam',
-          id,
-          image: pixels,
-          box: best(lastFound),
-        }
-      : { type: 'detect', id, image: pixels };
-    busy = { at: now };
-    worker.postMessage(request, [pixels.data]);
   };
 
   const advance = (step: Step | null) => {
-    if (step && step.index !== shown?.index) void thermal(step.index);
+    if (step?.index !== shown?.index) {
+      runner?.close();
+      runner = null;
+      busy = null;
+      if (step) {
+        void thermal(step.index);
+        runner = open(step);
+      }
+    }
     if (measure.done && !closed) {
       closed = true;
-      worker?.postMessage({ type: 'memory' } satisfies ToWorker);
       void thermal(measure.phase);
     }
     shown = step;
@@ -194,33 +234,37 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
     get text(): string {
       if (!granted) return 'Objects: no camera access';
       if (measure.done) return 'Objects: measured · end AR for the report';
-      if (!shown) return 'Objects: loading the models…';
-      return `Objects: ${PHASE_LABEL[shown.phase]}, ${shown.leftS} s left`;
+      if (!shown) return 'Objects: waiting for the home…';
+      const label = PHASE_LABEL[shown.phase];
+      return shown.leftS === null
+        ? `Objects: ${label}, loading…`
+        : `Objects: ${label}, ${shown.leftS} s left`;
     },
-    frame(xrView: XRView, time: number, frame: number) {
+    frame(xrView: XRView, time: number, frame: number, settled: boolean) {
       const camera = xrView.camera ?? null;
-      const step = measure.frame(time, camera);
+      const step = measure.frame(time, camera, settled);
       advance(step);
-      if (!step || !camera || !read) return;
+      if (!step || !camera || !read || !runner || step.state !== 'running') return;
       if (busy && performance.now() - busy.at > NO_ANSWER_MS) {
-        measure.failed('worker', 'no answer in 30 s');
+        measure.failed(PHASE_LABEL[step.phase], 'no answer in 30 s');
         busy = null;
       }
-      const where = detectorOf(step.phase);
-      if (!where || !detectsNow(frame)) return;
-      if (where === 'worker' && busy) return measure.skipped();
+      if (!detectsNow(frame)) return;
+      if (busy) return measure.skipped(step.index);
       const from = performance.now();
       const image = read(camera);
       if (!image) return;
       measure.readback(performance.now() - from, image.width, image.height);
-      if (where === 'main') onMain(image);
-      else toWorker(step, image);
+      const sent = { at: performance.now() };
+      busy = sent;
+      runner.send({ width: image.width, height: image.height, data: image.data.buffer }, () => {
+        if (busy === sent) busy = null;
+      });
     },
     finish(): ObjectsReport {
       life.end();
-      worker?.terminate();
-      mainDetector?.close();
-      measure.ended(heapMb(), null);
+      runner?.close();
+      measure.ended(heapMb());
       return measure.report();
     },
   };

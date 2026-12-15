@@ -1,3 +1,5 @@
+import { CLASSIFIER_LABELS } from '../../../vision/classifier';
+
 export type ObjectCategory = 'people' | 'animals' | 'furniture' | 'other';
 
 const ANIMALS = new Set([
@@ -39,3 +41,10 @@ export function categoryOf(name: string): ObjectCategory {
 }
 
 export const CATEGORIES: readonly ObjectCategory[] = ['people', 'animals', 'furniture', 'other'];
+
+export function classifierCategoryOf(
+  label: { index: number; text: string } | undefined,
+): ObjectCategory {
+  const known = label && CLASSIFIER_LABELS[label.index];
+  return known && known[0] === label.text ? known[1] : 'other';
+}
