@@ -211,4 +211,43 @@ describe('the edge stand-in, watching the app', () => {
       app.close();
     }
   });
+
+  it("records every request as it arrives and as it closes, by Cloudflare's ray and its path only", async () => {
+    let clock = 100;
+    const records = [];
+    const app = http.createServer((request, response) => {
+      clock += 7;
+      response.end('ok');
+    });
+    const edge = createEdge({
+      upstream: `http://127.0.0.1:${await listen(app)}`,
+      now: () => clock,
+      log: () => {},
+      arrive: (record) => records.push(record),
+    });
+    const base = `http://127.0.0.1:${await listen(edge)}`;
+    try {
+      await (
+        await fetch(`${base}/api/health/live?token=secret`, { headers: { 'cf-ray': 'ray-1-DFW' } })
+      ).text();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(records, [
+        { at: 100, event: 'arrived', ray: 'ray-1-DFW', method: 'GET', path: '/api/health/live' },
+        {
+          at: 107,
+          event: 'closed',
+          ray: 'ray-1-DFW',
+          method: 'GET',
+          path: '/api/health/live',
+          status: 200,
+          ms: 7,
+          abandoned: false,
+        },
+      ]);
+      assert.doesNotMatch(JSON.stringify(records), /secret/);
+    } finally {
+      edge.close();
+      app.close();
+    }
+  });
 });
