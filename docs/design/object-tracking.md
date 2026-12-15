@@ -2,7 +2,8 @@
 
 The home should know what is in it while the owner walks through with the phone: where the cats and the people
 are, and whether the furniture of the model stands where the model says. This document proposes how, answers the
-ten open questions of the epic, and cuts the work into phases. Nothing here is built yet.
+ten open questions of the epic, and cuts the work into phases. Phase 0 has been measured on the S23
+(2026-12-15); where that changed the plan, the text gives the measured numbers and the decision.
 
 Two kinds of object are kept apart throughout:
 
@@ -15,12 +16,13 @@ Two kinds of object are kept apart throughout:
 1. **Everything live runs in the Locate session on the phone.** That session already has, for each AR frame, the
    camera picture, the phone's pose, the depth and the alignment to the home. No frame leaves the phone.
 2. **A detector, not a segmenter, runs on the frames.** MediaPipe's object detector (EfficientDet-Lite0) comes with
-   the package the page already ships for the hands. It knows people, cats and a dozen kinds of furniture.
+   the package the page already ships for the hands. It knows people, cats and a dozen kinds of furniture. It is
+   the one model the phone holds: its 8-bit file, on the CPU, in a worker of the page.
 3. **Tracking happens in the home's coordinates, on the floor plan**, not in the picture. The AR pose removes the
    phone's own movement, so a small tracker of our own is enough.
-4. **A mask is made only when it is needed**: for a cat's appearance, and to check the evaluation. On the phone
-   that is MediaPipe's interactive segmenter with the detector's box as the prompt; on the agents' machine,
-   offline, it is EdgeTAM.
+4. **A mask is made only when it is needed**: for a cat's appearance, and to check the evaluation. It is not made
+   on the phone: a model service on the owner's cluster makes it from a crop of the cat, and it may arrive late.
+   Offline, on the agents' machine, the reference is EdgeTAM.
 5. **Cats get identities the owner enrols; people get none.** A person is an anonymous marker for as long as the
    phone sees them.
 6. **The furniture is checked against the model by geometry first:** the model says what should be seen from
@@ -53,7 +55,7 @@ flowchart TD
   place --> track["Tracker on the floor plan: tracks of people and cats"]
   track --> registry["Registry in the page's memory"]
   registry --> feed["Live feed: pet and person markers"]
-  detect -. "on demand" .-> mask["Mask from the box, then an appearance vector"]
+  detect -. "a cat's crop, on demand" .-> mask["Model service: mask, then an appearance vector"]
   mask --> registry
   frame --> expect["What the model says is visible from here"]
   expect --> match["Association: depth and class against each placement"]
@@ -68,10 +70,11 @@ the position step.
 
 ### 1. The segmentation model
 
-**Recommendation: do not segment every frame.** Detect with EfficientDet-Lite0 in the page; make a mask on demand
-with MediaPipe's interactive segmenter (MagicTouch) from the centre of the detector's box; use EdgeTAM offline on the agents'
-machine as the reference. The two top segmentation candidates are therefore **MagicTouch** (on the phone) and
-**EdgeTAM** (the SAM 2 family); SAM 2.1 tiny is measured beside EdgeTAM as the family's baseline.
+**Decided after the measurement on the S23: no segmentation model on the phone, and none on every frame.** The
+phone detects with EfficientDet-Lite0. A mask is made on demand, for a cat only, by a model service on the
+owner's cluster, from a crop the phone sends; EdgeTAM is that service's first candidate and the offline
+reference. The proposal's plan of a mask in the page (MediaPipe's interactive segmenter, MagicTouch) is dropped:
+see "Measured on the S23" below.
 
 Why no mask on every frame: the three things a mask is for can be had more cheaply.
 
@@ -85,17 +88,17 @@ Why no mask on every frame: the three things a mask is for can be had more cheap
 
 The candidates:
 
-| Model                          | Kind                                                                  | Licence                    | Size                                  | Runs                                                                       | Speed, as published                                                                                      | Verdict                                                                                |
-| ------------------------------ | --------------------------------------------------------------------- | -------------------------- | ------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| EfficientDet-Lite0 (MediaPipe) | detector, 80 COCO classes, boxes                                      | Apache-2.0                 | 13.8 MB (float32), 7.3 MB (float16)   | in the page with the package the hands use; native too                     | Pixel 6: 61 ms on CPU, 28 ms on GPU (float32); 29 ms on CPU (int8)                                       | **the detector**                                                                       |
-| MagicTouch (MediaPipe)         | a mask from a point or a scribble                                     | Apache-2.0 (the framework) | 6.2 MB                                | the same package, in the page                                              | the guide gave 130 ms on CPU and 67 ms on GPU on a Pixel 6; it now gives 208 ms and 581 ms on a Pixel 10 | **masks on the phone, on demand**; its speed on the S23 has to be measured             |
-| DeepLab-v3 (MediaPipe)         | classes per pixel (21, cat and person among them), no instances       | Apache-2.0                 | 2.8 MB                                | the same package                                                           | Pixel 6: 124 ms on CPU, 103 ms on GPU                                                                    | no: 257 × 257, no instances, and as slow as a box-prompted mask                        |
-| EdgeTAM                        | SAM 2 for phones: mask from a prompt, and propagation through a video | Apache-2.0                 | 19.5 MB encoder, 21 MB decoder (ONNX) | ONNX Runtime on a server; in a browser only with a second runtime (WebGPU) | its authors: 16 frames a second on an iPhone 15 Pro Max, where the smallest SAM 2 does about 1           | **the offline reference**; a later option on the phone                                 |
-| SAM 2.1 tiny                   | the same, larger                                                      | Apache-2.0                 | 134 MB encoder, 21 MB decoder (ONNX)  | a server                                                                   | the smallest SAM 2: about 1 frame a second on that iPhone (EdgeTAM's authors)                            | baseline for EdgeTAM only                                                              |
-| YOLO11n-seg (Ultralytics)      | detector with instance masks, one pass                                | **AGPL-3.0**               | 2.9 M parameters                      | anywhere                                                                   | 66 ms on a server CPU at 640 px (its makers); mask mAP 32.0, box mAP 38.9 on COCO                        | no: the licence would bind the whole app, or cost an enterprise licence                |
-| RF-DETR-Seg nano (Roboflow)    | detector with instance masks                                          | Apache-2.0                 | not looked up                         | ONNX; a second runtime in the page                                         | not looked up                                                                                            | the permissive stand-in for YOLO-seg, if masks on every frame are ever needed          |
-| SAM 3                          | open-vocabulary masks and tracks                                      | its own licence            | far larger                            | a GPU server                                                               | not looked up                                                                                            | no: too large for the phone and for the agents' machine, and not under an open licence |
-| ML Kit subject segmentation    | masks of the subjects of a still                                      | ML Kit's terms             | downloaded by Play services           | native only, in the app's own camera                                       | not looked up                                                                                            | no for the live path (question 7); possible later for stills                           |
+| Model                          | Kind                                                                  | Licence                    | Size                                                | Runs                                                                       | Speed, as published                                                                                      | Verdict                                                                                |
+| ------------------------------ | --------------------------------------------------------------------- | -------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| EfficientDet-Lite0 (MediaPipe) | detector, 80 COCO classes, boxes                                      | Apache-2.0                 | 13.8 MB (float32), 7.3 MB (float16), 4.6 MB (8-bit) | in the page with the package the hands use; native too                     | Pixel 6: 61 ms on CPU, 28 ms on GPU (float32); 29 ms on CPU (int8)                                       | **the detector**: the 8-bit file on the CPU (question 8)                               |
+| MagicTouch (MediaPipe)         | a mask from a point or a scribble                                     | Apache-2.0 (the framework) | 6.2 MB                                              | the same package, in the page                                              | the guide gave 130 ms on CPU and 67 ms on GPU on a Pixel 6; it now gives 208 ms and 581 ms on a Pixel 10 | no: the phone does not hold it beside Locate (below)                                   |
+| DeepLab-v3 (MediaPipe)         | classes per pixel (21, cat and person among them), no instances       | Apache-2.0                 | 2.8 MB                                              | the same package                                                           | Pixel 6: 124 ms on CPU, 103 ms on GPU                                                                    | no: 257 × 257, no instances, and as slow as a box-prompted mask                        |
+| EdgeTAM                        | SAM 2 for phones: mask from a prompt, and propagation through a video | Apache-2.0                 | 19.5 MB encoder, 21 MB decoder (ONNX)               | ONNX Runtime on a server; in a browser only with a second runtime (WebGPU) | its authors: 16 frames a second on an iPhone 15 Pro Max, where the smallest SAM 2 does about 1           | **the model service's first candidate, and the offline reference**                     |
+| SAM 2.1 tiny                   | the same, larger                                                      | Apache-2.0                 | 134 MB encoder, 21 MB decoder (ONNX)                | a server                                                                   | the smallest SAM 2: about 1 frame a second on that iPhone (EdgeTAM's authors)                            | baseline for EdgeTAM only                                                              |
+| YOLO11n-seg (Ultralytics)      | detector with instance masks, one pass                                | **AGPL-3.0**               | 2.9 M parameters                                    | anywhere                                                                   | 66 ms on a server CPU at 640 px (its makers); mask mAP 32.0, box mAP 38.9 on COCO                        | no: the licence would bind the whole app, or cost an enterprise licence                |
+| RF-DETR-Seg nano (Roboflow)    | detector with instance masks                                          | Apache-2.0                 | not looked up                                       | ONNX; a second runtime in the page                                         | not looked up                                                                                            | the permissive stand-in for YOLO-seg, if masks on every frame are ever needed          |
+| SAM 3                          | open-vocabulary masks and tracks                                      | its own licence            | far larger                                          | a GPU server                                                               | not looked up                                                                                            | no: too large for the phone and for the agents' machine, and not under an open licence |
+| ML Kit subject segmentation    | masks of the subjects of a still                                      | ML Kit's terms             | downloaded by Play services                         | native only, in the app's own camera                                       | not looked up                                                                                            | no for the live path (question 7); possible later for stills                           |
 
 What EfficientDet-Lite0 knows of a home: person, cat, dog; chair, couch, bed, dining table, potted plant, tv,
 laptop, microwave, oven, toaster, sink, refrigerator, toilet, book, clock, vase. It does **not** know a door, a
@@ -122,14 +125,26 @@ be compared with each other.
 
 - **EdgeTAM is the SAM 2 family's choice:** its encoder is 4.7 times as fast as SAM 2.1 tiny's and the process
   needs 0.7 GB instead of 1.9 GB. EdgeTAM's 8-bit files gain nothing on its encoder.
-- **A mask on the phone costs about two detector runs.** MagicTouch takes 2.1 times as long as the detector on
-  this machine, the same ratio as the guide's earlier figures for a Pixel 6's CPU (130 ms to 61 ms). The guide's
-  current figures (a Pixel 10: 208 ms on CPU, 581 ms on GPU) do not fit that, and have the GPU slower than the
-  CPU. Only the S23 can settle it.
-- **A second of processor time per picture rules the SAM 2 family out for anything live here** (question 8).
+- **MagicTouch takes 2.1 detector runs on this machine**, the same ratio as the guide's earlier figures for a
+  Pixel 6's CPU (130 ms to 61 ms). The guide's current figures (a Pixel 10: 208 ms on CPU, 581 ms on GPU) do not
+  fit that. It was never timed on the S23 (below).
+- **A second of processor time per picture rules the SAM 2 family out for anything live** (question 8). It is
+  also what the model service has to bring down, or accept: a mask about once a second, late.
 
-Not measured: anything on the S23. An agent has no phone, and a page that measures on the owner's phone is code,
-which this proposal does not add. It is the first step of phase 0.
+**Measured on the S23** (the owner's two runs of 2026-12-15, inside a Locate session with the hands on):
+
+- **Five models at once cost the session.** The first run loaded the detector twice (in a worker and on the main
+  thread, both on the GPU), MagicTouch, the embedder and EdgeTAM (WebGPU) when the session started: 92 MB of
+  files. The session ran at 51.1 ms a frame in the median before any detector ran, with 52 % of frames over
+  50 ms. The same session runs at 32 to 34 ms without them.
+- **No mask was timed.** MagicTouch and the embedder did not load in that run: in a module worker MediaPipe's
+  loader serves one task only. EdgeTAM got 2 s before the session ended. The S23's time for a mask is still not
+  known.
+- **One detector alone costs nothing that shows** (question 8): 32.8 ms a frame against 32.4 ms without a model,
+  and 1 % of frames over 50 ms in both.
+
+The owner decided on these numbers: the phone holds one model, the detector. Masks and appearance come from the
+cluster, for cats only, and may arrive late; a marker never waits for them.
 
 ### 2. Segmentation and tracking: together or separate
 
@@ -197,11 +212,11 @@ Three different ids, kept apart:
   compared with the enrolled cats when it opens and about once a second: the nearest cat wins only if it is clearly
   nearer than the second (a margin), over several crops. Otherwise the track stays "a cat": the rule is to
   **abstain rather than swap**.
-- **The vector** comes from MediaPipe's image embedder (MobileNet-V3, 4 to 10 ms on a Pixel 6), which is again in
-  the package the page ships. Whether it tells this home's cats apart is not known; the evaluation measures it
-  against DINOv2-small (Apache-2.0) and MegaDescriptor (made for telling individual animals apart, but licensed
-  CC BY-NC 4.0), both offline. If the small embedder fails and two cats look alike, identity rests on continuity
-  alone, and the proposal says so rather than guessing.
+- **The vector** comes from the model service, with the mask (question 8); the matching is done on the phone.
+  Which embedder the service runs is not chosen: the evaluation compares MediaPipe's image embedder
+  (MobileNet-V3), DINOv2-small (Apache-2.0) and MegaDescriptor (made for telling individual animals apart, but
+  licensed CC BY-NC 4.0), offline. If none tells this home's cats apart, identity rests on continuity alone, and
+  the proposal says so rather than guessing.
 - **People get no identity.** A person is a track and a marker while seen, and nothing after. No vector of a
   person is computed. The phone's holder is already on the feed as their own entity (`android-tracking`) and is
   never detected: the camera does not see them.
@@ -303,59 +318,101 @@ camera and suggestions from a photo, with no position.
 
 ### 8. Where inference runs
 
-**Live: on the phone, in the page. Offline: on the agents' machine. Nothing in between for now.**
+**Live detection: on the phone, in a worker of the page, on the CPU. Masks and appearance: a model service on
+the owner's cluster, for cats only. Offline evaluation: the agents' machine.**
 
-|                      | On the phone (the page)                         | On the owner's server                                                                                    | Hybrid: detector on the phone, mask or identity on the server    |
-| -------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Latency              | the model's own time                            | upload, the queue and 1.1 s per picture on two threads (measured: EdgeTAM)                               | the live part as on the phone; the rest late by a second or more |
-| Battery and heat     | the cost; bounded by the schedule of question 9 | the radio instead                                                                                        | both, less of each                                               |
-| Bandwidth            | none: a pose is a few dozen bytes               | pictures: about 30 kB each, 150 kB a second at 5 pictures                                                | crops, about 5 kB each, a few a minute                           |
-| Privacy              | no picture leaves the phone                     | pictures of the home and its people cross the network and rest in a server's memory                      | crops of cats would; crops of people must not                    |
-| The machine's budget | none                                            | a model server is a standing heavy job on a machine that runs staging and the agents' work one at a time | a small standing job                                             |
+**Where the detector runs was measured on the S23** (the owner's run of 2026-12-15): one detector at a time,
+loaded after the home was drawn, a picture every sixth AR frame at 320 px on its short side, the hands on. Each
+detector ran for 25 s; times are median / 95th percentile.
 
-The server side fails on the budget before anything else: the agents' machine runs one heavy job at a time, and a
-live model would be that job for as long as someone walks. The hybrid stays possible later, for cats only, if the
-phone's embedder cannot tell them apart: the proposal keeps the appearance step behind one function so that only
-its inside would change.
+| Where the detector ran                    | AR frame time  | Frames over 50 ms | Its own time     | From the picture to the answer | Answers | Pictures not sent (busy) |
+| ----------------------------------------- | -------------- | ----------------- | ---------------- | ------------------------------ | ------- | ------------------------ |
+| no object model (20 s)                    | 32.4 / 43.8 ms | 1 %               |                  |                                |         |                          |
+| **a worker, CPU, the 8-bit file**         | 32.8 / 42.5 ms | 1 %               | 164.4 / 189.4 ms | 181.5 / 196.3 ms               | 119     | 5                        |
+| a worker, CPU, the float16 file           | 34.1 / 59.6 ms | 11 %              | 232.3 / 289.7 ms | 242.1 / 315.4 ms               | 68      | 48                       |
+| a worker, GPU, the float16 file           | 36.6 / 81.8 ms | 24 %              | 73.2 / 99.8 ms   | 86.9 / 113.1 ms                | 97      | 3                        |
+| the app (ML Kit), on a JPEG from the page | 35.7 / 58.2 ms | 12 %              | 5.8 / 12.3 ms    | 67.9 / 89.9 ms                 | 112     | 3                        |
+| no object model, again (15 s)             | 36.0 / 49.6 ms | 4 %               |                  |                                |         |                          |
 
-Offline is different: evaluating recordings is a batch job through the shared queue, like the replay today.
+- **The CPU with the 8-bit file leaves the session as it is:** the frame time and the 1 % of slow frames of the
+  session without a model. It answers 0.18 s after the picture, 4.8 times a second; a picture every sixth frame
+  is 5 a second at most.
+- **The GPU has the fastest detector of the page and the worst session:** 24 % of frames over 50 ms. The home's
+  drawing and the hands use the same graphics processor.
+- **The float16 file on the CPU is too slow for the rate:** 48 of 116 pictures were not sent, because it was
+  still busy with the one before.
+- **The app's detector is the fastest (5.8 ms), but the way to it is not free:** a JPEG made in a worker (16.6 /
+  30.0 ms), the channel, the app's decoding (3.3 / 5.6 ms), and 12 % of frames over 50 ms. Its objects also came
+  back without a name the categories know: 2.9 objects a picture, every one "other".
+- **Loading** took 0.6 to 1.9 s per model and did not show in the frame time (31.7 to 35.6 ms while loading).
+- **Heat:** the thermal status was `moderate` from the first phase to the last. The closing phase without a model
+  ran at 36.0 ms where the opening one ran at 32.4 ms: that is what two minutes of the run cost by themselves.
+- **Not measured:** how well any of them detects. Nothing was labelled; § Evaluation says how that is done.
+
+**So: one model, the 8-bit detector on the CPU in a worker of the page, loaded only after the home is drawn.** A
+picture every sixth AR frame, one in flight, never a frame the hands analyse. No detection on the GPU and none
+in the app. No adaptive rate yet (question 9).
+
+**Masks and appearance: the three places.**
+
+|                      | On the phone (the page)                                      | Everything on the owner's server                                                                         | Hybrid: the detector on the phone, mask and appearance on the cluster                         |
+| -------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Latency              | the model's own time; never measured for a mask (question 1) | upload, the queue and 1.1 s per picture on two threads (measured: EdgeTAM)                               | the live part as on the phone; the mask late by a second or more                              |
+| The session          | five models: 51 ms a frame; one detector: as with none       | the radio instead                                                                                        | as with one detector, and a small request about once a second                                 |
+| Bandwidth            | none: a pose is a few dozen bytes                            | pictures: about 30 kB each, 150 kB a second at 5 pictures                                                | crops, about 5 kB each, about once a second for a tracked cat                                 |
+| Privacy              | no picture leaves the phone                                  | pictures of the home and its people cross the network and rest in a server's memory                      | a cat's crop crosses to the owner's own cluster and is not stored; a person's crop never does |
+| The machine's budget | none                                                         | a model server is a standing heavy job on a machine that runs staging and the agents' work one at a time | a small standing job, off by default; what it costs is still to be measured                   |
+
+**The hybrid is chosen** (the owner's decision of 2026-12-15). Everything on the server still fails on the
+machine's budget, the bandwidth and the privacy of people. The proposal had kept the hybrid for later, "if the
+phone's embedder cannot tell the cats apart"; the S23 showed sooner that the phone cannot hold the mask models
+beside Locate at all.
+
+- **The service is internal to the cluster:** reached only through the api, with no egress, off by default.
+- **Only crops of cats** are sent, one in flight, about once a second. The page sends no crop of a person, and
+  the api refuses one it can recognise as such.
+- **Nothing is stored:** no crop, mask or vector, and no log of one. The enrolled cats' vectors stay on the
+  phone, and the phone does the matching (question 4).
+- **A marker never waits for it.** With the service off or slow, a cat stays "a cat".
+- **Open until measured:** the model (EdgeTAM costs 1.1 s a picture on two threads of the agents' machine; a
+  mask of a small crop may cost less), the round trip from the phone, and the embedder.
+
+Offline is as before: evaluating recordings is a batch job through the shared queue, like the replay today.
 
 ### 9. Real-time budgets on the S23
 
-Known from the owner's runs: an AR frame takes 32 to 34 ms (30 frames a second); reading the camera picture back
-7.5 ms; the hand model 18 to 20 ms on the GPU, on every second frame; AR with the hands, Locate and the recording
-together 34 ms a frame in the median.
+Measured in the owner's runs, with the home drawn as Walk draws it, the hands and Locate: an AR frame takes 32
+to 34 ms (30 frames a second); reading the camera picture back at 320 px 9.0 ms (16.1 ms at the 95th
+percentile); the hand model 20.7 ms (33.3 ms) on the GPU, on every second frame.
 
-**Where the models run in the page: in a worker.** The hand model runs on the page's main thread, inside the AR
-frame, and its time comes out of that frame. Three more models there would drop frames of a view that now shows
-only the virtual home. So:
+**Where the detector runs in the page: in a worker, on the CPU** (question 8). The hand model runs on the page's
+main thread, inside the AR frame, and its time comes out of that frame. So:
 
 - The main thread only **reads the picture back** (it has to: the picture belongs to the AR frame) and posts the
-  pixels to a worker, 0.4 MB at 320 × 320, without a copy.
-- **The worker** runs the detector, and on demand the mask and the appearance vector, and answers with the frame's
-  number. The position step applies the answer with that frame's pose and depth (question 6).
-- **The fallback**, if a worker's models are too slow or do not start on the S23: the main thread, one model per AR
-  frame, the detector taking a hands' slot every sixth frame. A detector frame then runs over and drops the next.
+  pixels to the worker without a copy.
+- **The worker** runs the detector and answers. The position step applies the answer with the pose and the depth
+  of the frame the picture came from (question 6).
+- **Not on the main thread.** The detector was timed there once, in the overloaded first run: 66 ms on the GPU,
+  inside the frame. On the CPU its 164 ms would cost five frames.
 
-| Stage                            | Input                      | How often                                         | Time                | Where       | Basis                                                                                                                                  |
-| -------------------------------- | -------------------------- | ------------------------------------------------- | ------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Read the picture back            | 320 px on the short side   | every sixth frame: 5 times a second               | 10 ms of that frame | main thread | measured: 7.5 ms at 240 px                                                                                                             |
-| Hands                            | their own readback, 240 px | every second frame, as today                      | 20 ms of that frame | main thread | measured                                                                                                                               |
-| Detector                         | 320 × 320                  | 5 times a second                                  | 45 ms               | worker      | **estimate**: 28 ms on a Pixel 6's GPU, times the 1.5 by which the hand model in the page on the S23 is slower than its Pixel 6 figure |
-| Position and tracker             | boxes, depth, pose         | with each detector answer; the filter every frame | under 1 ms          | main thread | arithmetic on a few hundred depth pixels                                                                                               |
-| Mask from a box                  | a crop, 512 × 512          | on demand, at most once a second                  | 100 to 300 ms       | worker      | **unknown**: the published figures disagree (question 1); twice the detector on the agents' machine                                    |
-| Appearance vector                | the masked crop, 224 × 224 | after each mask                                   | 15 ms               | worker      | **estimate**, from 4 to 10 ms on a Pixel 6                                                                                             |
-| Expected placements, depth check | the model, depth, pose     | twice a second                                    | 5 ms of that frame  | main thread | arithmetic; to be measured                                                                                                             |
-| Publish                          | poses                      | with each detector answer                         | no frame time       | main thread | one request carries all entities of the lease; the feed allows 10 a second                                                             |
+| Stage                            | Input                      | How often                                     | Time                                                  | Where             | Basis                                                                      |
+| -------------------------------- | -------------------------- | --------------------------------------------- | ----------------------------------------------------- | ----------------- | -------------------------------------------------------------------------- |
+| Read the picture back            | 320 px on the short side   | every sixth frame: 5 times a second           | 9.0 ms of that frame (16.1 ms at the 95th percentile) | main thread       | measured                                                                   |
+| Hands                            | their own readback, 240 px | every second frame, as today                  | 20.7 ms of that frame (33.3 ms)                       | main thread       | measured                                                                   |
+| Detector                         | the picture, 320 px        | 4.8 answers a second                          | 164 ms (189 ms); the answer 182 ms after the picture  | worker, CPU       | measured                                                                   |
+| Position and tracker             | boxes, depth, pose         | with each answer; the filter every frame      | under 1 ms                                            | main thread       | arithmetic on a few hundred depth pixels; not measured yet                 |
+| Mask and appearance vector       | a crop of a cat            | on demand, about once a second, one in flight | a second or more, and late                            | the model service | not measured; the service is accepted when it answers within 2 s           |
+| Expected placements, depth check | the model, depth, pose     | twice a second                                | 5 ms of that frame                                    | main thread       | arithmetic; to be measured                                                 |
+| Publish                          | poses                      | with each detector answer                     | no frame time                                         | main thread       | one request carries all entities of the lease; the feed allows 10 a second |
 
-- **What the AR frame pays:** the readback on every sixth frame, under 2 ms a frame on average, and the graphics
-  processor's time that the worker takes from the view. The second is not known.
-- **From the cat moving to the marker moving:** up to 200 ms until the next detector frame, the detector's time,
-  the request, and the viewer's glide of 150 ms: about half a second.
-- **Heat:** the rule of the app's camera holds here too: thermal status `moderate` halves the detector's rate,
-  `severe` stops it and says so.
-- **Every number marked estimate or unknown is replaced by a measurement in phase 0** before anything else is
-  built.
+- **What the AR frame pays, measured:** 32.8 ms a frame with the detector against 32.4 ms without (median),
+  42.5 against 43.8 ms at the 95th percentile, and 1 % of frames over 50 ms in both.
+- **From the cat moving to the marker moving:** up to 200 ms until the next detector frame, 182 ms to the
+  answer, the request, and the viewer's glide of 150 ms: about 0.6 s.
+- **Heat: no adaptive rate yet.** The S23 reported `moderate` through the whole comparison, with and without a
+  model, so a rule that slows the detector at `moderate` would always apply. The report shows the status as it
+  changes; a rule waits for a run of 10 minutes.
+- **Still not measured:** the position step, the service's mask and vector, and 10 minutes of heat.
 
 ### 10. What is reused and what is new
 
@@ -370,15 +427,15 @@ only the virtual home. So:
 | the recording and `pnpm locate:replay`                                                           | detections as lines of the recording (class, box, score: no pixels), and a replay of the tracker |
 | the measurement page                                                                             | a step "Objects in AR", and the enrolment of a cat                                               |
 | the labels' categories and their toggles (people start off)                                      | a table from the detector's 80 classes to those categories and to catalogue types                |
-| nothing of the api, the database or the app                                                      | the association of pipeline A and its report                                                     |
+| nothing of the database or the app; of the api only the way to the model service, in phase 2     | the association of pipeline A and its report                                                     |
 
 **The smallest viable extension** is the first four rows on the right and the publisher: one model file, and
 about five small modules in the Locate folder. No change to the api, the contract, the database or the Android
 app.
 
-The detector's file (13.8 MB as float32) is fetched by the build at a pinned checksum, like the hand model, and
-loaded only when objects are switched on. It is a lazy asset with a budget of its own, set with phase 0's
-numbers. Without the camera permission there are no objects, as there are no hands.
+The detector's file (4.6 MB, the 8-bit one) is fetched by the build at a pinned checksum, like the hand model,
+and loaded only when objects are switched on, after the home is drawn. It is a lazy asset with a budget of its
+own. Without the camera permission there are no objects, as there are no hands.
 
 ## The registry
 
@@ -404,6 +461,7 @@ Where things live and for how long:
 | an enrolled cat: label and up to 20 vectors  | the page's storage on the phone            | until the owner removes the cat                           |
 | observations of placements, and candidates   | the session's report, as Markdown          | until the owner discards it; nothing is stored by the api |
 | pictures, crops, masks                       | the page's memory                          | the frame they are used in                                |
+| a cat's crop sent for its mask and vector    | the model service's memory                 | the request; nothing is stored or logged                  |
 | anything about a person beyond the live pose | nowhere                                    | never                                                     |
 
 No table is added to the database. If the owner later wants a history ("where was the cat today"), that is a
@@ -411,27 +469,32 @@ decision of its own, with its own retention; the registry's interface does not p
 
 ## Privacy
 
-- **Pictures, crops and masks never leave the phone** while the owner walks. Not to the api, not to a log, not
-  to the report.
+- **Pictures never leave the phone** while the owner walks. Not to the api, not to a log, not to the report.
+- **A crop of a tracked cat** goes to the model service on the owner's cluster, through the api, about once a
+  second, for its mask and its appearance vector. The service stores and logs nothing of it. **No crop of a
+  person is sent**, and the api refuses one it can recognise as such.
 - **What leaves the phone** is what the live feed takes today: an entity id, a category, a pose, a quality, and
   only while **Share position** is on. A viewer cannot tell which cat a marker is, nor that two markers on two days
   are the same animal.
 - **People:** detected only when the "people" category is on (it starts off, as for suggestions). No appearance
   vector, no identity, no record.
-- **Cats:** vectors, not pictures, on the phone only. The label is the owner's and stays on the phone.
+- **Cats:** the enrolled cats are vectors, not pictures, on the phone only, and the phone does the matching. The
+  label is the owner's and stays on the phone.
 - **Recordings** hold video. They stay what they are: the owner's files in a directory of their own on the agents'
   machine, never in git or on GitHub. Detections added to a recording are numbers.
 - **The evaluation set** (below) is such recordings plus labels made from them. It lives beside them and is
   deleted with them. Frames may be looked at locally by a worker; nothing of them is described or published.
-- **No outside service** sees anything: models are files fetched by the build at a pinned checksum, as the hand
-  model is, and run locally.
+- **No outside service** sees anything: models are files fetched at a pinned checksum, as the hand model is, and
+  run on the phone or on the owner's cluster.
 - **Pull requests and issues** carry numbers and renders of the model, never a frame, a crop or a mask.
 
 ## The agents' machine
 
 The machine has 4 cores and no graphics card, and runs one heavy job at a time for all projects, on two threads.
 
-- **No model server.** Nothing of this proposal runs there as a service.
+- **One small service.** The model service for a cat's mask and vector is the only standing job of this
+  proposal: off by default in the chart, two threads at most, and what it costs is measured before its model is
+  chosen (question 8). No live detection runs there.
 - **Offline evaluation** is a batch job through the shared queue (`ao-heavy`), never while a pull request's
   staging checks run. By the measurements, a reference mask costs 1.2 s (EdgeTAM, with reading the picture), and
   the detector 0.15 s a frame in the replay. The whole evaluation set below is then about 5 minutes of masks and
@@ -457,27 +520,27 @@ About 10 minutes in all: 6,000 frames at the recording's 10 a second.
 **Labels.** A worker labels one frame in twenty-five, locally (about 240 frames): a box per person, cat and piece
 of furniture, and for a cat which one. Detection and identity are scored on those frames, tracks on the clips'
 notes (how many animals, who leaves and returns). EdgeTAM turns each labelled box into a reference mask; the
-phone's mask from the same box is scored against it. Positions are labelled by places, not by tape: the notes say
+service's mask from the same box is scored against it. Positions are labelled by places, not by tape: the notes say
 where the cat sat (on which piece, at which door), and the model gives that place's coordinates.
 
-**The detector in the replay.** Phase 0 writes the phone's detections into the recording, so the tracker can be
+**The detector in the replay.** The session writes the phone's detections into the recording, so the tracker can be
 replayed without any model. To try another detector or another rate, the replay runs the same model file over the
 recording's video on the agents' machine; it ran there under Node at 0.15 s a frame.
 
-**Measures and the first targets** (to be revised after phase 0, in the issue, with the numbers):
+**Measures and the first targets** (the issue holds the current ones):
 
-| Measure                                                                | Target for the first milestone                                                                        |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| a cat in view, more than 30 % visible, 0.5 to 4 m: detected            | in 80 % of detector frames                                                                            |
-| a marker without an animal (false track that gets published)           | none in the empty walk                                                                                |
-| position error of a published cat                                      | median under 0.4 m, 90 % under 0.8 m                                                                  |
-| identity switches between two cats in view                             | none                                                                                                  |
-| re-identification after leaving and returning                          | wrong cat in under 2 % of returns; "a cat" (abstained) is counted separately                          |
-| mask on the phone against the reference mask (intersection over union) | reported; no target until it is used for more than a crop                                             |
-| time from the cat moving to the marker moving                          | under 1 s                                                                                             |
-| AR frame time with objects on                                          | median within 3 ms of the session without                                                             |
-| heat                                                                   | not above `moderate` in 10 minutes                                                                    |
-| placements: association of a room's pieces with their ids              | precision and recall reported; every candidate of the changed room found, none in the unchanged rooms |
+| Measure                                                                 | Target for the first milestone                                                                        |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| a cat in view, more than 30 % visible, 0.5 to 4 m: detected             | in 80 % of detector frames                                                                            |
+| a marker without an animal (false track that gets published)            | none in the empty walk                                                                                |
+| position error of a published cat                                       | median under 0.4 m, 90 % under 0.8 m                                                                  |
+| identity switches between two cats in view                              | none                                                                                                  |
+| re-identification after leaving and returning                           | wrong cat in under 2 % of returns; "a cat" (abstained) is counted separately                          |
+| the service's mask against the reference mask (intersection over union) | reported; no target until it is used for more than a crop                                             |
+| time from the cat moving to the marker moving                           | under 1 s                                                                                             |
+| AR frame time with objects on                                           | median within 3 ms of the session without, frames over 50 ms within 2 points of it                    |
+| heat                                                                    | not above `moderate` in 10 minutes                                                                    |
+| placements: association of a room's pieces with their ids               | precision and recall reported; every candidate of the changed room found, none in the unchanged rooms |
 
 Latency and heat are measured on the S23 by the measurement page. Everything else is measured in the replay, on
 the agents' machine, from the recordings. CI checks the same code on synthetic recordings with known answers.
@@ -486,31 +549,31 @@ the agents' machine, from the recordings. CI checks the same code on synthetic r
 
 Each phase is one pull request or a few, in order. The two pipeline issues take their scope from here.
 
-**Phase 0: measure on the S23.** A step "Objects in AR" on the measurement page, in the Locate session
-([android.md](../android.md#objects-in-ar-the-comparison)). Its first form loaded the detector twice, MagicTouch,
-the embedder and EdgeTAM at the session's start: the session ran at 51 ms a frame before any detector did,
-the home did not appear and no mask was made (owner's run, 2026-12-15). The owner then decided that masks are
-made on the owner's server, for cats only, and that where the detector runs is decided by a comparison: one
-detector at a time, loaded after the home is drawn, in a worker of the page (CPU with the 8-bit file, CPU, GPU)
-and in the app (ML Kit, on a JPEG the page hands it). Its report gives the frame time without a model, while
-each loads and while each runs, each detector's time and the time to its answer, the heat, and the objects
-per picture by category. Detections go into the recording as lines. No tracking, nothing published. **This
-replaces every estimate of question 9, and decides between the page and the app.** Questions 1 and 8 and the
-decisions at the end still state the plan from before that run; they are rewritten with the comparison's result.
+**Phase 0: measure on the S23. Done on 2026-12-15, in two runs.** The first form of the step "Objects in AR"
+loaded the detector twice, MagicTouch, the embedder and EdgeTAM at the session's start: the session ran at 51 ms
+a frame before any detector did, and no mask was made. (The home did not appear in that run either; that was a
+defect of its view, fixed since.) The owner then decided that masks are made on the owner's cluster, for cats
+only, and that a comparison decides where the detector runs: one detector at a time, loaded after the home is
+drawn, in a worker of the page (the CPU with the 8-bit file, the CPU, the GPU) and in the app (ML Kit, on a JPEG
+the page handed it). The comparison chose the 8-bit file on the CPU in a worker; its numbers are in questions 1,
+8 and 9. The comparison's code, and the app's detection of a picture of the page, left the repository with that
+choice. What stays is the chosen detector in the Locate session, behind an option of the measurement page
+([android.md](../android.md#objects-in-ar-the-detector)): its answers go into the report as numbers and into the
+recording as lines. No tracking, nothing published.
 
 **Phase 1: the cat on the map** (pipeline B, first milestone). Position, tracker, registry and the publisher for
 several entities. A cat the phone sees appears as a `pet` marker in the viewer and on the minimap, moves with it,
 is hidden when lost and comes back under the same marker when seen again soon and near. No identity beyond the
 track. The replay prints the tracks of a recording.
 
-**Phase 2: which cat, and people.** Masks on demand and the appearance vector, the enrolment of a cat, the rule to
+**Phase 2: which cat, and people.** Masks on demand and the appearance vector from the model service, the enrolment of a cat, the rule to
 abstain; people as anonymous markers behind the "people" toggle. The offline evaluation with reference masks and
 the comparison of embedders.
 
 **Phase 3: the furniture** (pipeline A). What should be visible, the depth check, the detector's confirmation,
 the door states, and the report with candidates for the owner. Nothing is changed automatically.
 
-**Later, not planned:** a history of observations; a server-side appearance step; a detector with a larger
+**Later, not planned:** a history of observations; a detector with a larger
 vocabulary; a pet's own body in the viewer.
 
 ## Measurements
@@ -531,9 +594,24 @@ card, through the shared queue, which pins a job to two logical processors at lo
   No picture of the home was used: none exists on the machine. The pictures only set the input size; no accuracy
   was measured.
 
+**On the S23**, by the owner, on 2026-12-15, in Locate sessions of the measurement page, with the hands on:
+
+- **The first run** (five models loaded at the session's start; 92 s): question 1.
+- **The second run** (150 s, the home drawn as Walk draws it; one detector at a time, each for 25 s, between
+  20 s and 15 s without a model): the tables
+  of questions 8 and 9. The camera picture was 886 × 1920 in every frame, read back at 320 × 693. The frame time
+  is the time between two AR frames; a detector's own time is measured in its worker (in the app for ML Kit),
+  and the time to the answer from the readback's end on the main thread.
+- **Read with care.** One run of each, in one home, at thermal status `moderate` throughout. The phases followed
+  each other in one session, so a later phase ran on a warmer phone: the two phases without a model differ by
+  3.6 ms.
+
 **Not measured, and why:**
 
-- **The S23.** Every budget of question 9 marked estimate or unknown. Phase 0 measures them on the phone.
+- **A mask or a vector on the S23:** the models did not load or did not get the time (question 1), and the plan
+  no longer needs them there.
+- **The model service:** not built; its issue measures the model, the round trip and the embedder first.
+- **The position step, and 10 minutes of heat:** phase 1.
 - **Accuracy** of any model on this home: there is no recording with the cats yet. § Evaluation says how.
 - **Video propagation** of EdgeTAM or SAM 2 (question 2).
 - **RF-DETR-Seg, SAM 3, ML Kit's subject segmentation:** ruled out or deferred before measuring.
@@ -544,10 +622,11 @@ Ultralytics' model card of YOLO11; the licences as GitHub states them for each p
 
 ## Decisions taken here, for the owner to overturn
 
-- Masks are made on demand, not for every frame.
+- Masks are made on demand, not for every frame, and not on the phone.
 - People are never identified; they are detected only when the "people" category is on.
 - Cats are told apart only after the owner has enrolled them, and a doubtful match stays "a cat".
 - Nothing is stored by the api or the database.
-- No server-side inference; the agents' machine evaluates offline only.
+- Live detection runs on the phone, one model, on the CPU. Masks and appearance of cats come from a model service
+  on the owner's cluster (the owner's decision of 2026-12-15); the agents' machine evaluates offline.
 - The furniture check proposes candidates for review and no numbers.
 - YOLO models are out because of their licence.

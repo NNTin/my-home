@@ -6,15 +6,7 @@ import { VisionLabel, VisionStreamObject } from './vision';
 
 export { AndroidCapabilities, canonicalJson, SignedValue } from './canonical';
 export { NATIVE_ERRORS, NativeErrorCode } from './primitives';
-export {
-  MAX_DETECT_JPEG_CHARS,
-  VisionDetected,
-  VisionDetectParams,
-  VisionLabel,
-  VisionReleased,
-  VisionReleaseParams,
-  VisionStreamObject,
-} from './vision';
+export { VisionLabel, VisionStreamObject } from './vision';
 export * from './states';
 
 export const BRIDGE_PROTOCOL = 1;
@@ -50,8 +42,6 @@ export const NATIVE_METHODS = [
   'files.release',
   'vision.analyze',
   'vision.show',
-  'vision.detect',
-  'vision.release',
 ] as const;
 export const NativeMethod = z.enum(NATIVE_METHODS);
 export type NativeMethod = z.infer<typeof NativeMethod>;

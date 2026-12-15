@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { Millis, Pixels } from './primitives';
 
 const Fraction = z.number().finite().min(0).max(1);
 
@@ -21,26 +20,3 @@ export const VisionStreamObject = z.strictObject({
   words: z.array(VisionLabel).max(3).optional(),
 });
 export type VisionStreamObject = z.infer<typeof VisionStreamObject>;
-
-export const MAX_DETECT_JPEG_CHARS = 128 * 1024;
-
-export const VisionDetectParams = z.strictObject({
-  jpeg: z
-    .string()
-    .min(4)
-    .max(MAX_DETECT_JPEG_CHARS)
-    .regex(/^[A-Za-z0-9+/]+={0,2}$/),
-});
-export type VisionDetectParams = z.infer<typeof VisionDetectParams>;
-
-export const VisionDetected = z.strictObject({
-  imageWidthPx: Pixels,
-  imageHeightPx: Pixels,
-  objects: z.array(VisionStreamObject).max(5),
-  decodeMs: Millis,
-  detectMs: Millis,
-});
-export type VisionDetected = z.infer<typeof VisionDetected>;
-
-export const VisionReleaseParams = z.strictObject({});
-export const VisionReleased = z.strictObject({ released: z.boolean() });

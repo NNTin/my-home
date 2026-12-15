@@ -806,55 +806,36 @@ revision (up to 10 walks; **Forget these walks** clears them). It then runs the 
 
 Only numbers leave the phone; depth stays in the page and is gone with it.
 
-### Objects in AR: the comparison
+### Objects in AR: the detector
 
-Under Locate the measurement page has the option **Compare object detectors in this session**
-([design](design/object-tracking.md), phase 0). It is off until switched on and is remembered on the
-phone. With it on, a Locate session runs one detector at a time on the camera picture and its report
-gains the lines "objects in AR". Nothing is tracked or published, and no picture leaves the phone.
+Under Locate the measurement page has the option **Detect objects in this session**
+([design](design/object-tracking.md), phase 1). It is off until switched on and is remembered on the
+phone. With it on, a Locate session runs one object detector on the camera picture, and its report
+gains the lines "objects in AR". Nothing is tracked or published yet, and no picture leaves the
+phone.
 
-The first measurement loaded five models when the session started, and the session was slow from its
-first frame: 51 ms a frame before any detector ran, against 34 ms without the option, and the home
-never appeared. So this one holds one model at a time and loads none before the home is drawn.
-
-- **When it starts.** Once the home is drawn as Walk draws it, or 30 s into the session if it is
-  not; the report says which.
-- **The phases** follow each other, and the status line names the one that runs. A detector's 25 s
-  count from when its model is ready; the frames while it loads are timed apart. A detector that
-  does not load in 30 s, or cannot run, is passed and the report says why.
-
-  | Phase                    | Length | What runs                                                                     |
-  | ------------------------ | ------ | ----------------------------------------------------------------------------- |
-  | no object model          | 20 s   | the session as it is                                                          |
-  | worker, CPU, 8-bit model | 25 s   | MediaPipe's EfficientDet-Lite0 (int8) in a worker of the page, on the CPU     |
-  | worker, CPU              | 25 s   | the same detector's float16 file, on the CPU                                  |
-  | worker, GPU              | 25 s   | the float16 file on the GPU, which the home's drawing also uses               |
-  | the app, ML Kit          | 25 s   | the app's detector with the 631-class classifier, on a JPEG the page hands it |
-  | no object model, again   | 15 s   | the session as it is, to see what the heat of the run alone costs             |
-
-- **One model at a time.** Each detector of the page gets a worker of its own
-  (`locate/objects/objects-worker.ts`), which is ended before the next phase; the app lets its
-  detector go with `vision.release`. The files are fetched by the build at pinned checksums
-  (`apps/web/object-models-plugin.ts`), about 12 MB of models and MediaPipe's runtime for a worker.
+- **The detector** is MediaPipe's EfficientDet-Lite0, its 8-bit file, on the CPU, in a worker of
+  the page (`locate/objects/objects-worker.ts`). The comparison on the S23 chose it
+  ([design](design/object-tracking.md#8-where-inference-runs)): beside it the session runs as with
+  no model, which neither the GPU nor the app's ML Kit allowed.
+- **When it loads.** Once the home is drawn as Walk draws it, or 30 s into the session if it is
+  not; the report says which. A session without the camera picture never loads it. A detector that
+  is not ready after 30 s is given up, and the report says so.
 - **The pictures.** The session reads the camera picture back at 320 px on its short side on every
   sixth AR frame, never a frame the hands analyse, and one picture is in flight at a time: a
   picture that comes while the detector is busy is not sent and is counted.
-- **The way to the app.** A second small worker makes a JPEG of the picture
-  (`locate/objects/jpeg-worker.ts`, quality 0.7), and the page sends it as base64 with
-  `vision.detect`. The app decodes it, runs ML Kit in stream mode and answers the objects with
-  boxes as shares of the picture, up to three names each, and the times of decoding and detecting
-  (`LiveDetections`, with its unit tests). It keeps nothing: no file, no ledger line, no log of a
-  name. The method answers a page that is not bound, like the other measurements. An app from
-  before it answers `unsupported`, and the report says that the app cannot do it yet.
-- **The report**, numbers only: whether the session got the camera picture, its size and the
-  readback's time; per phase how the model became ready and in what time, the frame time while it
-  loaded, the frame time, the share of frames over 50 ms and the thermal status at its start and
-  end; per detector its own time, the time from reading the picture to the answer, the first
-  answer, the pictures not sent and the objects per picture by category, never a class's name; the
-  JPEG's and the app's decoding time; the page's heap.
-- **Failures** are part of the measurement: a step that throws is listed with its message, and the
-  session goes on. Locate itself does not depend on any of it.
-- **With a recording**, each detector answer is a line `objects` (class, score, box; no pixels).
+- **The files** are fetched by the build at pinned checksums (`apps/web/object-models-plugin.ts`):
+  4.6 MB of model and MediaPipe's runtime for a worker, 15 MB. Only this option fetches them.
+- **The report**, numbers only: how the detector became ready and for how long it ran; whether the
+  session got the camera picture, its size and the readback's time; the detector's own time, its
+  answers a second, the time from reading the picture to the answer, the first answer and the
+  pictures not sent; the objects per picture by category, never a class's name; the session's frame
+  time while the detector loaded and while it ran, the share of frames over 50 ms, and the thermal
+  status as it changed (asked from the app every 30 s).
+- **Failures** are listed with their message, and the session goes on. Locate itself does not
+  depend on any of it.
+- **With a recording**, each detector answer is a line `objects` (class, score, box, and its age
+  when it arrived; no pixels).
 
 ## The build
 

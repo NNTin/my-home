@@ -18,15 +18,9 @@ export interface Pinned {
 
 export const PINNED = {
   detector: {
-    url: `${MEDIAPIPE}/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite`,
-    sha256: '4b59100025bea1235a84c1038879a6cccc9f6c49f5e41144e91e74d99e780993',
-    asset: 'object-detector',
-    ext: '.tflite',
-  },
-  detectorInt8: {
     url: `${MEDIAPIPE}/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite`,
     sha256: '0720bf247bd76e6594ea28fa9c6f7c5242be774818997dbbeffc4da460c723bb',
-    asset: 'object-int8-detector',
+    asset: 'object-detector',
     ext: '.tflite',
   },
 } as const satisfies Record<string, Pinned>;
