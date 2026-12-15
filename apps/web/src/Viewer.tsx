@@ -403,8 +403,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
   const requestSpot = (request: PhotoRequest) => {
     if (!request.position) return undefined;
     const on = scene.levels.find((l) => l.id === request.levelId);
-    const point: [number, number] = [request.position.x, request.position.z];
-    return placeAt(world, point, on?.elevation ?? 0);
+    return placeAt(world, [request.position.x, request.position.z], on?.elevation ?? 0);
   };
   const waiting = new Set(openRequests(photos.requests).map((r) => r.id));
   const requestGhosts = walking
@@ -413,8 +412,10 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
         return spot
           ? [
               {
-                ...request,
+                id: request.id,
                 position: [spot.x, spot.y, spot.z],
+                yaw: request.yaw,
+                pitch: request.pitch,
                 active: request.id === photoFocus.requestId,
               },
             ]
