@@ -144,11 +144,13 @@ describe('the Locate report', () => {
       searches: 52,
       wide: 9,
       searchMs: { median: 151, p95: 2219 },
+      losses: 1,
+      lostMs: 38_040,
     };
     const walked = result({ fix: blank, walking });
     const text = locateLines([walked]).join('\n');
     expect(text).toContain(
-      '- walking localization: tracking at the end; first checked position after 13.7 s; 4 rooms',
+      '- walking localization: tracking at the end; first checked position after 13.7 s, lost it once, 38.0 s without one in all; 4 rooms',
     );
     expect(text).toContain(
       '- what it used: 124 depth views, ARCore gave no depth 3 times; 52 searches, 9 of them over the whole level, 49 gave a pose; search time 151 ms median, 2219 ms p95',
@@ -163,6 +165,10 @@ describe('the Locate report', () => {
     expect(headline(walked)).toBeUndefined();
     const unchecked = result({ fix: blank, walking: { ...walking, firstMs: null } });
     expect(locateLines([unchecked]).join('\n')).toContain('first checked position none;');
+    const steady = result({ fix: blank, walking: { ...walking, losses: 0, lostMs: 0 } });
+    expect(locateLines([steady]).join('\n')).toContain('after 13.7 s, never lost it; 4 rooms');
+    const often = result({ fix: blank, walking: { ...walking, losses: 3, lostMs: 61_500 } });
+    expect(locateLines([often]).join('\n')).toContain('lost it 3 times, 61.5 s without one in all');
     expect(headline(unchecked)).toBe('No verified position during this walk.');
   });
 
@@ -172,6 +178,32 @@ describe('the Locate report', () => {
     expect(text).toContain('- checks: 12, accepted 10');
     expect(text).toContain('after the first fix 9.0 cm median, 15.0 cm p95');
     expect(text).not.toContain('walking localization');
+  });
+
+  it('prints the lines the objects option wrote, or why it did not run', () => {
+    const cube = {
+      hands: 'on',
+      view: 'on',
+      shown: { walk: 10, simple: 0, size: '540 × 1170' },
+      analysed: 0,
+      handFrames: 0,
+      readback: none,
+      inference: none,
+      grabs: 0,
+      misses: 0,
+      releases: 0,
+      carriedM: 0,
+      stopsWall: 0,
+      stopsItem: 0,
+    };
+    const lines = ['- objects in AR: ready in 900 ms', '- animals tracked: 1 shown'];
+    const ran = locateLines([result({ cube: { ...cube, objects: lines } })]);
+    expect(ran.slice(-2)).toEqual(lines);
+    const failed = locateLines([
+      result({ cube: { ...cube, objects: 'not loaded (chunk missing)' } }),
+    ]);
+    expect(failed.at(-1)).toBe('- objects in AR: not loaded (chunk missing)');
+    expect(locateLines([result({ cube })]).join('\n')).not.toContain('objects in AR');
   });
 
   it('puts a failure in a headline above the report', () => {

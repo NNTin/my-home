@@ -14,10 +14,10 @@ message, a client what it reads.
 - **Entity:** an opaque `entityId` (issued by the api), a `category` for drawing it, its latest `pose`, an
   optional tracking `quality`, `updatedAt` (the api's time of the write that carried the pose) and a `source`.
   A viewer receives exactly these fields: never a lease, a secret, an account name, a device id or a camera frame.
-- **Category:** `person`; `robot` and `pet` are reserved for later sources (people and cats seen by the phone's
-  camera: [design/object-tracking.md](design/object-tracking.md)).
-- **Source:** `walk` (the walk controls) and `android-tracking` (the Android app's tracking); `synthetic`,
-  `vacuum` and `camera-track` are reserved. A value outside these lists is refused. Adding one is one line in
+- **Category:** `person`, and `pet` for a cat or a dog the phone's camera sees during Locate
+  ([android.md](android.md#objects-in-ar)); `robot` is reserved.
+- **Source:** `walk` (the walk controls), `android-tracking` (the Android app's tracking) and `camera-track`
+  (an animal tracked by the phone's camera); `synthetic` and `vacuum` are reserved. A value outside these lists is refused. Adding one is one line in
   `LIVE_CATEGORIES` or `LIVE_SOURCES`.
 - **Pose:** `position` `{ x, y, z }` in metres in the home's coordinates (Y up), at the floor-contact point: the
   feet of a person, the centre of a vacuum or a cat on the ground ([home-model.md](home-model.md#conventions)).

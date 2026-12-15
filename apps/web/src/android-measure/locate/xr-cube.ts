@@ -104,6 +104,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   let seen: Seen = UNSEEN;
   let warmed = 0;
   let objects: Objects | null = null;
+  let xrFrame: XRFrame | null = null;
   let objectsFailure: string | null = null;
   let walked = false;
   const shown = { walk: 0, simple: 0, size: '' };
@@ -262,7 +263,8 @@ export function startCubeScene(options: CubeSceneOptions) {
           : '';
       return `${measuring}${note}${view}`;
     },
-    begin() {
+    begin(frame: XRFrame) {
+      xrFrame = frame;
       opened?.settle();
     },
     draw(
@@ -272,10 +274,12 @@ export function startCubeScene(options: CubeSceneOptions) {
       plan: PlanTransform | null,
       floorY: number,
       lines: readonly number[],
+      checked: boolean,
     ) {
       frames++;
       const look = analyse(xrView, time);
-      objects?.frame(xrView, time, frames, viewState !== 'loading the home');
+      const where = { frame: xrFrame, plan, floorY, checked };
+      objects?.frame(xrView, time, frames, viewState !== 'loading the home', where);
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
       const at = { plan, floorY, now: performance.now() };

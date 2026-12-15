@@ -94,6 +94,12 @@ export class WalkingViews {
     if (this.views.length > MAX_VIEWS) this.views.shift();
   }
 
+  dropAfter(t: number) {
+    const kept = this.views.filter(({ pose }) => pose.t <= t);
+    this.views.length = 0;
+    this.views.push(...kept);
+  }
+
   wantsDepth(pose: WalkingPose): boolean {
     return freshView(this.views.at(-1)?.pose, pose);
   }

@@ -1,5 +1,4 @@
 import type { Timing } from './hands-report';
-import { objectLines, type ObjectsReport } from './locate/objects/report';
 
 export interface LocateAttempt {
   points: number;
@@ -47,7 +46,7 @@ export interface CubeReport {
   hands: string;
   view: string;
   shown: { walk: number; simple: number; size: string };
-  objects?: ObjectsReport | string | null;
+  objects?: string[] | string | null;
   analysed: number;
   handFrames: number;
   readback: Timing;
@@ -97,6 +96,8 @@ export interface LocateResult {
     searches: number;
     wide: number;
     searchMs: Timing;
+    losses: number;
+    lostMs: number;
     shared?: { pose: number; hide: number; keepalive: number };
   };
   cube?: CubeReport | null;
@@ -168,6 +169,9 @@ function cubeLines(cube: CubeReport | null | undefined): string[] {
 
 type Walking = NonNullable<LocateResult['walking']>;
 
+const objectsOf = (objects: string[] | string | null | undefined): string[] =>
+  typeof objects === 'string' ? [`- objects in AR: ${objects}`] : (objects ?? []);
+
 function fixLines({ fix }: LocateResult): string[] {
   return [
     `- first fix: ${fix.share === null ? 'none' : `after ${num(fix.ms, 'ms', 0)}, attempt ${fix.attempts}`}; ${fix.points} wall points; matching ${share(fix.share)}, margin to the next pose ${share(fix.margin)}; moved the start by ${num(fix.moveCm, 'cm')} and ${num(fix.turnDeg, '°')}`,
@@ -179,8 +183,11 @@ function fixLines({ fix }: LocateResult): string[] {
 function walkingLines(walking: Walking): string[] {
   const first =
     walking.firstMs === null ? 'none' : `after ${(walking.firstMs / 1000).toFixed(1)} s`;
+  const lost = walking.losses
+    ? `lost it ${walking.losses === 1 ? 'once' : `${walking.losses} times`}, ${(walking.lostMs / 1000).toFixed(1)} s without one in all`
+    : 'never lost it';
   return [
-    `- walking localization: ${walking.status} at the end; first checked position ${first}; ${walking.rooms} rooms`,
+    `- walking localization: ${walking.status} at the end; first checked position ${first}${walking.firstMs === null ? '' : `, ${lost}`}; ${walking.rooms} rooms`,
     `- what it used: ${walking.views} depth views, ARCore gave no depth ${walking.noDepth} times; ${walking.searches} searches, ${walking.wide} of them over the whole level, ${walking.evaluations} gave a pose; search time ${timing(walking.searchMs, 'ms', 0)}`,
     ...sharedLines(walking.shared),
   ];
@@ -229,7 +236,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
           `- recorded: ${result.recording.name}, ${(result.recording.bytes / 1_000_000).toFixed(1)} MB, ${result.recording.seconds.toFixed(0)} s, video ${result.recording.video ? 'yes' : result.recording.camera ? 'no (no encoder)' : 'no (camera not granted)'}${result.recording.stoppedBy ? `, stopped by ${result.recording.stoppedBy}` : ''}; frame and check times are those of a recorded session`,
         ]
       : []),
-    ...objectLines(result.cube?.objects),
+    ...objectsOf(result.cube?.objects),
   ];
 }
 

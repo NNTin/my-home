@@ -88,6 +88,32 @@ describe('the recording file', () => {
     expect(none.lines).toEqual([]);
   });
 
+  it('reads the detector’s answers of a session, with and without a place', async () => {
+    const log = recordingLog();
+    const cat = {
+      name: 'cat',
+      score: 0.71,
+      box: [0.4, 0.5, 0.2, 0.15] as [number, number, number, number],
+    };
+    log.add({ t: 900, kind: 'objects', ageMs: 180, found: [cat] });
+    log.add({
+      t: 1100,
+      kind: 'objects',
+      ageMs: 175,
+      found: [{ ...cat, at: { x: 12.4, z: -3.1, how: 'depth', raised: false } }],
+    });
+    const read = await readRecording(await buildRecording(header(), log, null));
+    expect(read.lines).toEqual([
+      { t: 900, kind: 'objects', ageMs: 180, found: [cat] },
+      {
+        t: 1100,
+        kind: 'objects',
+        ageMs: 175,
+        found: [{ ...cat, at: { x: 12.4, z: -3.1, how: 'depth', raised: false } }],
+      },
+    ]);
+  });
+
   it('refuses another format and another kind of ZIP', async () => {
     const other = { ...header(), format: 2 as unknown as 1 };
     await expect(readRecording(await buildRecording(other, recordingLog(), null))).rejects.toThrow(

@@ -28,11 +28,11 @@ describe('the Locate sessions kept for the tab', () => {
 
   it('are dropped when stored in another shape, never shown half', () => {
     const store = memory();
-    store.setItem(LOCATES_KEY, '{"v":5,"outcomes":[{"supported":true},{"failed":"x"}]}');
+    store.setItem(LOCATES_KEY, '{"v":6,"outcomes":[{"supported":true},{"failed":"x"}]}');
     expect(keptLocates(store)).toEqual([{ failed: 'x' }]);
     store.setItem(LOCATES_KEY, 'not json');
     expect(keptLocates(store)).toEqual([]);
-    store.setItem(LOCATES_KEY, '{"v":6,"outcomes":[]}');
+    store.setItem(LOCATES_KEY, '{"v":7,"outcomes":[]}');
     expect(keptLocates(store)).toEqual([]);
   });
 
@@ -72,7 +72,7 @@ describe('the Locate sessions kept for the tab', () => {
     store.setItem(
       LOCATES_KEY,
       JSON.stringify({
-        v: 5,
+        v: 6,
         outcomes: [
           session({ share: null }, { inside: true, ageS: 60 }),
           session({ share: null, tries: [] }, { inside: true }),
@@ -103,13 +103,15 @@ describe('the Locate sessions kept for the tab', () => {
       noDepth: 3,
       searches: 52,
       wide: 9,
+      losses: 1,
+      lostMs: 38_000,
       searchMs: { median: 151, p95: 2219 },
     };
-    store.setItem(LOCATES_KEY, JSON.stringify({ v: 4, outcomes: [session(before)] }));
+    store.setItem(LOCATES_KEY, JSON.stringify({ v: 5, outcomes: [session(before)] }));
     expect(keptLocates(store)).toEqual([]);
     store.setItem(
       LOCATES_KEY,
-      JSON.stringify({ v: 5, outcomes: [session(before), session(counted)] }),
+      JSON.stringify({ v: 6, outcomes: [session(before), session(counted)] }),
     );
     expect(keptLocates(store)).toEqual([session(counted)]);
   });

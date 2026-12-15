@@ -1,13 +1,20 @@
 import { Thermal } from '@my-home/shared/android';
 import urls from 'virtual:object-models';
+import type { WriteKind } from '../../../live-feed/publish';
 import { nativePort } from '../../../native/port';
 import { createScope } from '../../../scope/scope';
 import { nativeClient } from '../../client';
 import { cameraImageReader } from '../../hands/readback';
+import type { PlanTransform } from '../frame';
+import { sharedSession } from '../sharing';
+import { depthCopy, depthOf } from '../xr-scan';
 import { categoryOf } from './categories';
+import { startPetFeed } from './pet-feed';
 import { detectsNow, NO_ANSWER_MS, READBACK_SHORT_PX, THERMAL_EVERY_MS } from './plan';
-import type { ObjectsReport } from './report';
+import type { PictureFrame } from './position';
+import { objectLines } from './report';
 import { ObjectsRun } from './run';
+import { checkedPlan, ObjectTracking } from './tracking';
 import { message, type FromWorker, type ObjectsLine, type ToWorker } from './types';
 
 export interface ObjectsOptions {
@@ -16,15 +23,26 @@ export interface ObjectsOptions {
   record: (line: ObjectsLine) => void;
 }
 
+export interface Where {
+  frame: XRFrame | null;
+  plan: PlanTransform | null;
+  floorY: number;
+  checked: boolean;
+}
+
 export function startObjects({ session, gl, record }: ObjectsOptions) {
   const granted = (session.enabledFeatures ?? []).includes('camera-access');
   const life = createScope();
   const app = nativeClient(nativePort, life);
   const run = new ObjectsRun(granted);
+  const tracking = new ObjectTracking();
+  const writes: Record<WriteKind, number> = { pose: 0, hide: 0, keepalive: 0 };
   const read = granted ? cameraImageReader(session, gl, READBACK_SHORT_PX) : null;
   let worker: Worker | null = null;
-  let waiting: { id: number; at: number } | null = null;
+  let waiting: { id: number; at: number; picture: PictureFrame | null } | null = null;
   let nextId = 0;
+  let stopFeed: (() => void) | null = null;
+  let shared = false;
 
   const thermal = async () => {
     let status: string | undefined;
@@ -47,7 +65,8 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
     if (data.type === 'loaded') return run.ready(data.ms);
     if (data.type === 'unavailable') return stop(data.error);
     if (data.id !== waiting?.id) return;
-    const age = performance.now() - waiting.at;
+    const { at, picture } = waiting;
+    const age = performance.now() - at;
     waiting = null;
     if (data.type === 'failed') return run.failed(data.error);
     run.detected({
@@ -55,7 +74,12 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       answerMs: age,
       categories: data.found.map(({ name }) => categoryOf(name)),
     });
-    record({ kind: 'objects', ageMs: Math.round(age), found: data.found });
+    const places = tracking.answer(at, data.found, picture);
+    const found = data.found.map((one, index) => {
+      const place = places[index];
+      return place ? { ...one, at: place } : one;
+    });
+    record({ kind: 'objects', ageMs: Math.round(age), found });
   };
 
   const load = (): Worker | null => {
@@ -79,19 +103,52 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
     }
   };
 
+  const share = () => {
+    const session = sharedSession();
+    if (session && !stopFeed) {
+      shared = true;
+      stopFeed = startPetFeed({
+        homeId: session.homeId,
+        read: () => tracking.readings(performance.now(), session.floor),
+        onState: () => {},
+        onWrite: (kind) => writes[kind]++,
+      });
+    }
+    if (!session && stopFeed) {
+      stopFeed();
+      stopFeed = null;
+    }
+  };
+
+  const pictureOf = (xrView: XRView, where: Where): PictureFrame | null => {
+    const { frame, floorY } = where;
+    const plan = checkedPlan(where.plan, where.checked);
+    if (!plan) return null;
+    const info = frame && depthOf(frame, xrView);
+    return {
+      projection: Array.from(xrView.projectionMatrix),
+      transform: Array.from(xrView.transform.matrix),
+      floorY,
+      plan: { ...plan },
+      depth: info ? depthCopy(info, session.depthDataFormat ?? null) : null,
+    };
+  };
+
   return {
     get text(): string {
       if (run.state === 'waiting') return 'Objects: waiting for the home…';
       if (run.state === 'loading') return 'Objects: loading the detector…';
-      if (run.state === 'running') return `Objects: detecting, ${run.answers} pictures`;
-      return 'Objects: off, see the report';
+      if (run.state !== 'running') return 'Objects: off, see the report';
+      const seen = tracking.visible;
+      return `Objects: detecting, ${run.answers} pictures${seen ? ` · ${seen} ${seen === 1 ? 'animal' : 'animals'} tracked` : ''}`;
     },
-    frame(xrView: XRView, time: number, frame: number, settled: boolean) {
+    frame(xrView: XRView, time: number, frame: number, settled: boolean, where: Where) {
       const camera = xrView.camera ?? null;
       const state = run.frame(time, camera, settled);
       if (state === 'waiting' || state === 'stopped') return;
       worker ??= load();
       if (state !== 'running' || !worker || !camera || !read) return;
+      share();
       if (waiting && performance.now() - waiting.at > NO_ANSWER_MS) {
         run.failed(`no answer in ${NO_ANSWER_MS / 1000} s`);
         waiting = null;
@@ -102,15 +159,20 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       const image = read(camera);
       if (!image) return;
       run.readback(performance.now() - from, image.width, image.height);
-      waiting = { id: nextId++, at: performance.now() };
+      waiting = { id: nextId++, at: performance.now(), picture: pictureOf(xrView, where) };
       const pixels = { width: image.width, height: image.height, data: image.data.buffer };
       worker.postMessage({ type: 'detect', id: waiting.id, image: pixels } satisfies ToWorker, [
         pixels.data,
       ]);
     },
-    finish(): ObjectsReport {
+    finish(): string[] {
+      stopFeed?.();
       life.end();
-      return run.report();
+      return objectLines({
+        ...run.report(),
+        tracking: tracking.report(),
+        shared: shared ? writes : null,
+      });
     },
   };
 }

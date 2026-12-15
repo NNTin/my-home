@@ -797,8 +797,10 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   20.2 kB, so 0.2 kB, which the old budget would have held with less than 0.1 kB to spare. The check itself is in
   Locate's chunk.
 - **The object detector (`lazy.objects-worker`): 20 MB** as sent since 2026-12-15 (that day: 105 MB for the first
-  measurement, 27.5 MB for the comparison of detectors), and `lazy.xr-objects` 6 kB (16 kB for the comparison,
-  which measured 3.3 kB). The comparison chose one detector, and what it ruled out left with its budget: the
+  measurement, 27.5 MB for the comparison of detectors), and `lazy.xr-objects` 9 kB (16 kB for the comparison,
+  which measured 3.3 kB; 6 kB for the detector alone, which measured 2.1 kB). With the tracker it measures
+  6.6 kB: the place of an animal, its track, the markers' feed and the report's wording of the option are all in
+  this chunk, which only the option loads; the rest is room for people and enrolment. The comparison chose one detector, and what it ruled out left with its budget: the
   float16 model (7.3 MB), the JPEG worker for the app's detector (`lazy.jpeg-worker`), and before them EdgeTAM,
   ONNX Runtime, MagicTouch and the embedder. What stays is 19.65 MB that only the option "Detect objects" of
   the measurement page fetches: MediaPipe's runtime for a worker 15.0 MB and the 8-bit detector 4.6 MB.
