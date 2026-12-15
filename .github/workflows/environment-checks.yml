@@ -46,7 +46,7 @@ jobs:
           REVISION: ${{ inputs.revision }}
         run: |
           set -euo pipefail
-          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/pull/$PR_NUMBER/head" --jq .object.sha)
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha)
           if [[ ! $head =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::GitHub did not return a commit for pull request #$PR_NUMBER"
             exit 1
@@ -55,8 +55,9 @@ jobs:
             echo "current=true" >> "$GITHUB_OUTPUT"
           else
             echo "current=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Preview skipped for $REVISION. Pull request #$PR_NUMBER is now at $head."
             printf 'Preview skipped. Pull request #%s is now at `%s`.\n' "$PR_NUMBER" "$head" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Pull request #$PR_NUMBER is now at $head, not $REVISION: this run checks nothing in a browser, so it fails rather than pass $REVISION without its staging checks."
+            exit 1
           fi
 
   preview:
