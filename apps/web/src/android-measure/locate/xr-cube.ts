@@ -6,7 +6,7 @@ import type { CubeReport } from '../locate-report';
 import { viewRay } from '../hands/geometry';
 import { createHands, type Hands } from '../hands/landmarker';
 import { pinchPoint, pinchTracker } from '../hands/pinch';
-import { cameraReader, readbackSize } from '../hands/readback';
+import { cameraImageReader } from '../hands/readback';
 import { CUBE_SIZE } from '../hands/room';
 import { drawSkeleton } from '../hands/skeleton';
 import { median, p95, type ImagePoint } from '../hands/stats';
@@ -17,7 +17,10 @@ import { carryFrame, CubeCarry, type CubeLine, type Look, type XrRay } from './c
 import { blockersOf } from './cube-motion';
 import type { PlanTransform } from './frame';
 import { handJoints, type Point3 } from './hand-joints';
+import { handsTurn } from './frame-turns';
 import { cubeMesh, homeSolids, homeToXr, sceneMesh } from './home-scene';
+import { objectsWanted } from './objects/setting';
+import type { ObjectsLine } from './objects/types';
 import { sceneRenderer } from './scene-renderer';
 import { button } from './xr-overlay';
 
@@ -42,7 +45,7 @@ export interface CubeSceneOptions {
   start: { x: number; y: number; z: number; levelId?: string | undefined };
   overlay: HTMLElement;
   row: HTMLElement;
-  record: (line: CubeLine) => void;
+  record: (line: CubeLine | ObjectsLine) => void;
 }
 
 interface Seen {
@@ -52,6 +55,7 @@ interface Seen {
 }
 
 type ArView = ReturnType<typeof startArView>;
+type Objects = ReturnType<typeof import('./objects/xr-objects').startObjects>;
 
 const UNSEEN: Seen = { hand: null, ray: null, joints: null };
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -71,19 +75,6 @@ function rayThrough(hand: readonly ImagePoint[] | null, view: XRView): XrRay | n
   };
 }
 
-function handReader(session: XRSession, gl: WebGL2RenderingContext) {
-  const binding = new XRWebGLBinding(session, gl);
-  let reader: ((image: WebGLTexture) => ImageData) | null = null;
-  return (camera: XRCamera): ImageData | null => {
-    if (!reader) {
-      const { width, height } = readbackSize(camera.width, camera.height);
-      reader = cameraReader(gl, width, height);
-    }
-    const image = binding.getCameraImage(camera);
-    return image ? reader(image) : null;
-  };
-}
-
 export function startCubeScene(options: CubeSceneOptions) {
   const { session, gl, overlay, row, start } = options;
   const { home, placements, overrides } = options.references;
@@ -94,7 +85,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   const carry = new CubeCarry(blockersOf(solids), start, options.record);
   const tracker = pinchTracker();
   const camera = (session.enabledFeatures ?? []).includes('camera-access');
-  const read = camera ? handReader(session, gl) : null;
+  const read = camera ? cameraImageReader(session, gl) : null;
   const canvas = document.createElement('canvas');
   canvas.className = 'android-hands-skeleton';
   canvas.width = Math.round(innerWidth * devicePixelRatio);
@@ -112,6 +103,8 @@ export function startCubeScene(options: CubeSceneOptions) {
   let handFrames = 0;
   let seen: Seen = UNSEEN;
   let warmed = 0;
+  let objects: Objects | null = null;
+  let objectsFailure: string | null = null;
   let walked = false;
   const shown = { walk: 0, simple: 0, size: '' };
 
@@ -138,7 +131,16 @@ export function startCubeScene(options: CubeSceneOptions) {
       return null;
     }
   };
+  const loadObjects = async () => {
+    try {
+      const { startObjects } = await import('./objects/xr-objects');
+      if (!life.ended) objects = startObjects({ session, gl, record: options.record });
+    } catch (error) {
+      objectsFailure = `not loaded (${message(error)})`;
+    }
+  };
   if (camera) void loadHands();
+  if (objectsWanted()) void loadObjects();
   const opened = start.levelId ? openView() : null;
   ar = opened;
 
@@ -149,7 +151,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   const analyse = (xrView: XRView, time: number): Look => {
     const image = xrView.camera;
     if (!hands || !read || !image) return blind();
-    if (frames % 2 !== 0) return 'skipped';
+    if (!handsTurn(frames)) return 'skipped';
     try {
       const from = performance.now();
       const pixels = read(image);
@@ -253,7 +255,12 @@ export function startCubeScene(options: CubeSceneOptions) {
         handsState === 'on'
           ? 'Pinch the cube to carry it'
           : `Hands: ${handsState === 'loading' ? 'loading the hand model…' : handsState}`;
-      return `${note}${view}`;
+      const measuring = objectsFailure
+        ? `Objects: ${objectsFailure} · `
+        : objects
+          ? `${objects.text} · `
+          : '';
+      return `${measuring}${note}${view}`;
     },
     begin() {
       opened?.settle();
@@ -268,6 +275,7 @@ export function startCubeScene(options: CubeSceneOptions) {
     ) {
       frames++;
       const look = analyse(xrView, time);
+      objects?.frame(xrView, time, frames);
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
       const at = { plan, floorY, now: performance.now() };
@@ -289,6 +297,7 @@ export function startCubeScene(options: CubeSceneOptions) {
         hands: handsState,
         view: viewState,
         shown,
+        objects: objectsFailure ?? objects?.finish() ?? null,
         analysed: readback.length,
         handFrames,
         readback: { median: median(readback), p95: p95(readback) },

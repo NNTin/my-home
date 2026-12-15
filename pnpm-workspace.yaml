@@ -4,6 +4,7 @@ packages:
   - .claude/skills
 allowBuilds:
   esbuild: true
+  protobufjs: false
 minimumReleaseAgeExclude:
   - lint-staged@17.6.1
 packageExtensions:

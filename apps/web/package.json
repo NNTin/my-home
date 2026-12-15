@@ -19,6 +19,7 @@
     "@react-three/fiber": "^9.8.2",
     "n8ao": "2.1.0",
     "oidn-webgpu": "0.6.1",
+    "onnxruntime-web": "1.31.1",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "three": "^0.187.0",

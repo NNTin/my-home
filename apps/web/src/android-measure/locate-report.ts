@@ -1,4 +1,5 @@
 import type { Timing } from './hands-report';
+import { objectLines, type ObjectsReport } from './locate/objects/report';
 
 export interface LocateAttempt {
   points: number;
@@ -46,6 +47,7 @@ export interface CubeReport {
   hands: string;
   view: string;
   shown: { walk: number; simple: number; size: string };
+  objects?: ObjectsReport | string | null;
   analysed: number;
   handFrames: number;
   readback: Timing;
@@ -198,6 +200,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
           `- recorded: ${result.recording.name}, ${(result.recording.bytes / 1_000_000).toFixed(1)} MB, ${result.recording.seconds.toFixed(0)} s, video ${result.recording.video ? 'yes' : result.recording.camera ? 'no (no encoder)' : 'no (camera not granted)'}${result.recording.stoppedBy ? `, stopped by ${result.recording.stoppedBy}` : ''}; frame and check times are those of a recorded session`,
         ]
       : []),
+    ...objectLines(result.cube?.objects),
   ];
 }
 

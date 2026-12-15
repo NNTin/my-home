@@ -36,6 +36,7 @@ import { keepLocates, keptLocates, takeLeftover, type DepthRequest } from './loc
 import { headline, LOCATE_HELP, type LocateOutcome } from './locate-report';
 import { loadLocateStart, locateStartLabel } from '../walk/walkSession';
 import { prepareSurface } from './surface';
+import { LocateOptions } from './LocateOptions';
 import { LocateResults } from './LocateResults';
 import { walkEvidenceStore } from './locate/walk-evidence-store';
 import { measureXr } from './xr';
@@ -528,16 +529,7 @@ export default function AndroidMeasurePage() {
           Start locating with raw depth
         </SkButton>
       </div>
-      <label className="android-measure-record">
-        <input
-          type="checkbox"
-          checked={record}
-          disabled={!!busy}
-          onChange={(event) => setRecord(event.target.checked)}
-        />{' '}
-        Record this session (camera video and every frame's data, up to 5 min or 120 MB, kept only
-        in this page until you download it)
-      </label>
+      <LocateOptions record={record} busy={!!busy} onRecord={setRecord} />
       <LocateResults recordings={recordings} />
 
       {locateHeadline && (

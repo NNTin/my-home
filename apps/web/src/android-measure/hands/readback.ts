@@ -107,3 +107,20 @@ export function cameraReader(
     return new ImageData(flipRows(pixels, width, height), width, height);
   };
 }
+
+export function cameraImageReader(
+  session: XRSession,
+  gl: WebGL2RenderingContext,
+  short = READBACK_SHORT_PX,
+) {
+  const binding = new XRWebGLBinding(session, gl);
+  let reader: ((image: WebGLTexture) => ImageData) | null = null;
+  return (camera: XRCamera): ImageData | null => {
+    if (!reader) {
+      const { width, height } = readbackSize(camera.width, camera.height, short);
+      reader = cameraReader(gl, width, height);
+    }
+    const image = binding.getCameraImage(camera);
+    return image ? reader(image) : null;
+  };
+}

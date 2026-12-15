@@ -5,12 +5,13 @@ import { defineConfig, loadEnv } from 'vite';
 import { bundleReport } from './bundle-report-plugin';
 import { cameraSurface } from './camera-surface-plugin';
 import { handLandmarker } from './hand-landmarker-plugin';
+import { objectModels } from './object-models-plugin';
 import { sakuga } from './sakuga-plugin';
 
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, '../..', ''), ...process.env };
   return {
-    plugins: [react(), sakuga(), cameraSurface(), handLandmarker(), bundleReport()],
+    plugins: [react(), sakuga(), cameraSurface(), handLandmarker(), objectModels(), bundleReport()],
     resolve: {
       alias: {
         postprocessing: fileURLToPath(
@@ -18,6 +19,7 @@ export default defineConfig(({ mode }) => {
         ),
       },
     },
+    worker: { format: 'es' },
     build: {
       chunkSizeWarningLimit: 1700,
       assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
