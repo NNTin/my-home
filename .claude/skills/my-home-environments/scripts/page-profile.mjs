@@ -1,6 +1,9 @@
+import { redact, siteScript } from './browser.mjs';
+import { TIMEOUT } from './timeouts.mjs';
+
 const DEPTH = 5;
 
-async function hotStacks({ nodes, samples, timeDeltas }, top, sourceOf) {
+export async function hotStacks({ nodes, samples, timeDeltas }, top, sourceOf) {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const parent = new Map();
   for (const node of nodes) for (const child of node.children ?? []) parent.set(child, node.id);
@@ -64,3 +67,43 @@ export const longTasks = (page, timeout) =>
       (handle) => handle.jsonValue(),
       () => null,
     );
+
+export function stuckLines(where, tasks, answerSeconds) {
+  if (tasks === null)
+    return [`page main thread ${where}: no answer within ${answerSeconds} s, it is blocked`];
+  const total = tasks.reduce((sum, { ms }) => sum + ms, 0);
+  const longest = [...tasks].sort((a, b) => b.ms - a.ms).slice(0, 5);
+  return [
+    `long tasks ${where}: ${tasks.length}, ${(total / 1000).toFixed(1)} s; longest ${longest.map(({ at, ms }) => `${ms} ms at ${at}`).join(', ') || 'none'}`,
+  ];
+}
+
+export async function explainStuck(page, stop, { where, answerMs, sourceOf, log, redact }) {
+  for (const line of stuckLines(where, await longTasks(page, answerMs), answerMs / 1000)) log(line);
+  for (const stack of await stop(sourceOf).catch(() => []))
+    log(`page CPU ${where}: ${redact(stack)}`);
+}
+
+const logging = new WeakSet();
+
+export async function profiled(page, where, load) {
+  if (!logging.has(page)) {
+    logging.add(page);
+    await page.addInitScript({ content: siteScript(longTaskLog) });
+  }
+  const stop = await cpuProfile(page, { intervalUs: 5000 });
+  try {
+    await load();
+  } catch (error) {
+    const authorization = `Bearer ${process.env.SITE_TOKEN ?? ''}`;
+    await explainStuck(page, stop, {
+      where,
+      answerMs: TIMEOUT.REACTS,
+      sourceOf: (url) => fetch(url, { headers: { authorization } }).then((r) => r.text()),
+      log: (line) => console.log(line),
+      redact,
+    });
+    throw error;
+  }
+  await stop(async () => '', 0);
+}
