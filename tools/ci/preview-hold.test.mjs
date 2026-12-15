@@ -141,6 +141,38 @@ describe('preview-hold', () => {
     assert.equal(failedGate.polls, 2);
   });
 
+  it('keeps the preview while perf passed and GitHub has not listed the shards that need it yet', async () => {
+    const done = gate('completed', 'success');
+    /** @param {string} status @param {string | null} [conclusion] */
+    const perf = (status, conclusion) =>
+      job('environment-checks / staging-checks (perf)', status, conclusion);
+    const held = await hold([
+      listed(done, perf('in_progress')),
+      listed(done, perf('completed', 'success')),
+      listed(done, perf('completed', 'success')),
+      listed(done, perf('completed', 'success'), check(1, 'queued'), check(2, 'queued')),
+      listed(
+        done,
+        perf('completed', 'success'),
+        check(1, 'completed', 'success'),
+        check(2, 'completed', 'success'),
+      ),
+    ]);
+    assert.equal(held.code, 0, held.out);
+    assert.equal(held.polls, 5);
+    assert.match(held.out, /the 3 checks of this attempt have finished/);
+
+    const failed = await hold([listed(done, perf('completed', 'failure'))]);
+    assert.equal(failed.code, 3, failed.out);
+    assert.equal(failed.polls, 1);
+
+    const never = await hold([listed(done, perf('completed', 'success'))], {
+      PREVIEW_HOLD_SECONDS: '60',
+    });
+    assert.equal(never.code, 1, never.out);
+    assert.match(never.out, /0 of 1 checks were still running after 60 s/);
+  });
+
   it('keeps holding while the jobs cannot be listed', async () => {
     const held = await hold([
       'not json',

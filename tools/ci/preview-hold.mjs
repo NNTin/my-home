@@ -10,7 +10,9 @@ returns as soon as the last one has finished, so the cluster and its tunnel are 
 are the jobs whose name starts with "staging-checks (", and only those that ran in this attempt: after "Re-run
 failed jobs" GitHub lists the jobs it did not run again too, as finished, with the times of the attempt before,
 so a job counts when it started after this attempt did or has not finished. The hold also waits for the job
-"preview-ready" of this attempt: the checks exist only once it has finished.
+"preview-ready" of this attempt: the checks exist only once it has finished. The shards need "staging-checks
+(perf)" as well, and GitHub lists them only after it passed: while it is the only check and passed, the hold
+waits for them.
 Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); PREVIEW_HOLD_SECONDS (1320: what
 a 30-minute job has left after it built the cluster) and PREVIEW_HOLD_SLEEP (15).
 Exit 0 when every check of this attempt passed (or none ran: this attempt only built the preview again).
@@ -20,11 +22,13 @@ suite that does not fit is made faster or split into shards, never given a longe
 
 /**
  * @typedef {{ name: string, status: string, conclusion: string | null, started_at: string | null }} Job
- * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, bad: number }} State
+ * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, bad: number, shardsDue: boolean }} State
  */
 
 /** @type {State} */
-export const UNKNOWN = { gateOpen: 1, gateRan: 1, all: 0, open: 0, bad: 0 };
+export const UNKNOWN = { gateOpen: 1, gateRan: 1, all: 0, open: 0, bad: 0, shardsDue: false };
+
+export const PERF = 'staging-checks (perf)';
 
 /** @param {unknown} value */
 const isJob = (value) =>
@@ -52,12 +56,20 @@ export function stateOf(listing, since) {
     all: checks.length,
     open: checks.filter((job) => job.status !== 'completed').length,
     bad: checks.filter((job) => job.status === 'completed' && job.conclusion !== 'success').length,
+    shardsDue:
+      checks.length > 0 &&
+      checks.every(
+        (job) => job.name === PERF && job.status === 'completed' && job.conclusion === 'success',
+      ),
   };
 }
 
 /** @param {State} state */
 export const finished = (state) =>
-  state.gateOpen === 0 && state.open === 0 && (state.all > 0 || state.gateRan === 0);
+  state.gateOpen === 0 &&
+  state.open === 0 &&
+  !state.shardsDue &&
+  (state.all > 0 || state.gateRan === 0);
 
 /**
  * @typedef {{
