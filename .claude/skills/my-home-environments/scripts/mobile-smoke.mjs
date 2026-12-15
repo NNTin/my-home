@@ -343,12 +343,12 @@ async function tierSwitch(page, { device, where, perf, settled }) {
 async function lampWalk(page, { device, base, homeId, perf, settled }) {
   const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });
   if (homeId) query.set('home', homeId);
-  await page.goto(new URL(`/?${query}`, base).href, {
-    waitUntil: 'networkidle',
-    timeout: TIMEOUT.PAGE,
-  });
-  await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
   const where = `on a ${device}, walking`;
+  await profiled(page, `opening the walk ${where}`, () =>
+    page
+      .goto(new URL(`/?${query}`, base).href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE })
+      .then(() => page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS })),
+  );
   check(`${where}: the view settles`, await settled());
   const start = await perf();
   if (start?.lampChanges === undefined) {

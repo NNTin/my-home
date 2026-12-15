@@ -468,13 +468,14 @@ including the runner hosting kind. Each pull request keeps its own preview and r
 - **What it prints at the end:** each request to the app that took 5 s or more, failed, or was given up after
   1 s (the stand-in's `edge.log`). It also prints the pods' restarts and the latest events, the web's and the
   api's `cpu.stat` (time throttled), and the api's slowest requests by path (`tools/ci/api-log-summary.mjs`).
-  **The tunnel:** cloudflared runs at debug level and the stand-in writes every request's arrival
-  (`EDGE_ARRIVALS`), so `tools/ci/tunnel-log.mjs` can print, per tunnel connection, the requests, those never
-  answered and those answered after 5 s or more, and the requests that reached cloudflared but never the
-  stand-in, with cloudflared's metrics. A request that stalls is then placed: before cloudflared, inside it, or
-  behind it. The debug log holds every request's headers, tokens included: it is never printed and is deleted;
-  the artifact `preview-tunnel-<run>-<attempt>` (14 days) keeps only times, connections, rays, methods, statuses
-  and paths, the stand-in's arrivals and the metrics.
+  **The tunnel:** cloudflared runs at debug level, where it logs every request and answer with its tunnel
+  connection (`connIndex`; this version logs no ray), and the stand-in writes every request's arrival
+  (`EDGE_ARRIVALS`). `tools/ci/tunnel-log.mjs` prints, per connection, the requests, the answers and the most
+  waiting at once; every window in which a connection had requests waiting and answered nothing for 5 s or more;
+  and the requests that reached cloudflared but not the stand-in within 3 s, with cloudflared's metrics. A request
+  that stalls is then placed: before cloudflared, inside it, or behind it, and on which connection. The debug log
+  can hold headers and tokens: it is never printed and is deleted; the artifact `preview-tunnel-<run>-<attempt>`
+  (14 days) keeps only times, connections, methods, statuses and paths, the stand-in's arrivals and the metrics.
 - **Data:** only what git has. Nothing comes from staging or production.
 - **What it needs** (the owner, once): the repository secret `CLOUDFLARE_API_TOKEN`, an API token with
   Account → Cloudflare Tunnel → Edit and, on the host's zone, Zone → Zone → Read and Zone → DNS → Edit. The
