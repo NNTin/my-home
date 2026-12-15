@@ -1,0 +1,269 @@
+{
+  "drafts": {
+    "capturing": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "capturing",
+      "bytes": 0,
+      "sha256": null,
+      "ageMs": 0,
+      "lastFailure": null
+    },
+    "persisting": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "persisting",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": null
+    },
+    "failed before its image": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "failed",
+      "bytes": 0,
+      "sha256": null,
+      "ageMs": 0,
+      "lastFailure": "camera-unavailable"
+    },
+    "failed after its image": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "failed",
+      "bytes": 3000,
+      "sha256": "c6b3ff1931a79e57bb8a23f61d2a5332888d7dbd63da48be93cbbea3bbcaac85",
+      "ageMs": 0,
+      "lastFailure": "integrity-failed"
+    },
+    "ready": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "ready",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": null
+    },
+    "uploading": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "uploading",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": null
+    },
+    "auth-required": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "auth-required",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "auth-required"
+    },
+    "retryable": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "retryable",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "retryable"
+    },
+    "refused": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "refused",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "refused"
+    },
+    "conflicted": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "conflicted",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "conflicted"
+    },
+    "uploaded": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "uploaded",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": null
+    },
+    "discarded after it failed": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "discarded",
+      "bytes": 0,
+      "sha256": null,
+      "ageMs": 0,
+      "lastFailure": "camera-unavailable"
+    },
+    "discarded after a conflict": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "discarded",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "conflicted"
+    }
+  },
+  "frozen": {
+    "frozen": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "uploading",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": null,
+      "meta": "{\"id\":\"5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61\",\"note\":\"the bed\"}",
+      "inputSha256": "c6b3ff1931a79e57bb8a23f61d2a5332888d7dbd63da48be93cbbea3bbcaac85",
+      "metadataSha256": "3512b3f52c3d4f96fb76ff8e7f9949b0ae9360c24d6d39c1d89b6544c71b6147",
+      "preparedBytes": 3000
+    },
+    "retried after a sign-in": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "uploading",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "auth-required",
+      "meta": "{\"id\":\"5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61\",\"note\":\"the bed\"}",
+      "inputSha256": "c6b3ff1931a79e57bb8a23f61d2a5332888d7dbd63da48be93cbbea3bbcaac85",
+      "metadataSha256": "3512b3f52c3d4f96fb76ff8e7f9949b0ae9360c24d6d39c1d89b6544c71b6147",
+      "preparedBytes": 3000
+    },
+    "auth-required": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "auth-required",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "auth-required",
+      "meta": "{\"id\":\"5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61\",\"note\":\"the bed\"}",
+      "inputSha256": "c6b3ff1931a79e57bb8a23f61d2a5332888d7dbd63da48be93cbbea3bbcaac85",
+      "metadataSha256": "3512b3f52c3d4f96fb76ff8e7f9949b0ae9360c24d6d39c1d89b6544c71b6147",
+      "preparedBytes": 3000
+    },
+    "retryable": {
+      "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+      "state": "retryable",
+      "bytes": 5000,
+      "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+      "ageMs": 0,
+      "lastFailure": "retryable",
+      "meta": "{\"id\":\"5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61\",\"note\":\"the bed\"}",
+      "inputSha256": "c6b3ff1931a79e57bb8a23f61d2a5332888d7dbd63da48be93cbbea3bbcaac85",
+      "metadataSha256": "3512b3f52c3d4f96fb76ff8e7f9949b0ae9360c24d6d39c1d89b6544c71b6147",
+      "preparedBytes": 3000
+    }
+  },
+  "captures": {
+    "prepared": {
+      "operationId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01",
+      "state": "prepared",
+      "ageMs": 1200,
+      "image": null,
+      "vision": null,
+      "thermal": null,
+      "failure": null
+    },
+    "capturing": {
+      "operationId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01",
+      "state": "capturing",
+      "ageMs": 1200,
+      "image": null,
+      "vision": null,
+      "thermal": null,
+      "failure": null
+    },
+    "cancelled": {
+      "operationId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01",
+      "state": "cancelled",
+      "ageMs": 1200,
+      "image": null,
+      "vision": null,
+      "thermal": null,
+      "failure": null
+    },
+    "ready": {
+      "operationId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01",
+      "state": "ready",
+      "ageMs": 1200,
+      "image": {
+        "widthPx": 4000,
+        "heightPx": 3000,
+        "bytes": 2400000,
+        "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+        "rotationDegrees": 0,
+        "captureMs": 410,
+        "persistMs": 620
+      },
+      "vision": {
+        "analysisWidthPx": 640,
+        "analysisHeightPx": 480,
+        "frames": 90,
+        "dropped": 2,
+        "medianMs": 18,
+        "p95Ms": 31,
+        "objectsMax": 3,
+        "tracked": true,
+        "stillMs": 240,
+        "stillLabels": 12,
+        "stillObjects": 2,
+        "names": "words",
+        "specificShare": 0.4,
+        "namingMedianMs": 3
+      },
+      "thermal": {
+        "before": "none",
+        "after": "light"
+      },
+      "failure": null
+    },
+    "ready without vision": {
+      "operationId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01",
+      "state": "ready",
+      "ageMs": 1200,
+      "image": {
+        "widthPx": 4000,
+        "heightPx": 3000,
+        "bytes": 2400000,
+        "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+        "rotationDegrees": 0,
+        "captureMs": 410,
+        "persistMs": 620
+      },
+      "vision": null,
+      "thermal": {
+        "before": "none",
+        "after": "light"
+      },
+      "failure": null
+    },
+    "failed": {
+      "operationId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e01",
+      "state": "failed",
+      "ageMs": 1200,
+      "image": null,
+      "vision": null,
+      "thermal": null,
+      "failure": "camera-unavailable"
+    }
+  },
+  "visionStates": [
+    {
+      "state": "running",
+      "reason": null
+    },
+    {
+      "state": "paused",
+      "reason": null
+    },
+    {
+      "state": "off",
+      "reason": null
+    },
+    {
+      "state": "off",
+      "reason": "thermal"
+    }
+  ]
+}

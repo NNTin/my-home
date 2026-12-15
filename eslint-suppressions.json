@@ -1787,11 +1787,6 @@
       "count": 7
     }
   },
-  "packages/shared/src/android/index.ts": {
-    "size/max-lines": {
-      "count": 81
-    }
-  },
   "packages/shared/src/catalog/catalog.test.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
