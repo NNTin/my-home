@@ -610,7 +610,9 @@ Step 8 of the measurement page measures locating in the home before the AR view 
 - **The report** keeps every session of the page, also across a reload of the page, not only the
   last one: per session the capabilities, the map's size, how the position was found, the taps'
   errors, the distance walked and the rooms or areas visited, resets and frame times. It holds no
-  position, image or point. How the position was found depends on the path the session took:
+  position, image or point. A session an earlier build kept in another shape is dropped on the
+  reload, never shown half (`locate-kept.ts`, a version in `@my-home/shared/locate-kept`). How
+  the position was found depends on the path the session took:
   - **a walking session** (the start in a modelled room): the state at the end, the time to the
     first checked position and the rooms, and what the walking localization used: the depth views
     it took, how often ARCore gave no depth when one was wanted, its searches (how many over the

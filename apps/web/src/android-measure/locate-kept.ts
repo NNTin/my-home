@@ -18,6 +18,19 @@ export interface Pending {
 
 type Where = Store | 'session';
 
+const WALKING_COUNTS = ['evaluations', 'rooms', 'views', 'noDepth', 'searches', 'wide'];
+
+const isWalking = (value: unknown): boolean => {
+  if (value === undefined) return true;
+  if (!value || typeof value !== 'object') return false;
+  const walking = value as Record<string, unknown>;
+  return (
+    WALKING_COUNTS.every((key) => typeof walking[key] === 'number') &&
+    Boolean(walking.searchMs) &&
+    typeof walking.searchMs === 'object'
+  );
+};
+
 const isOutcome = (value: unknown): value is LocateOutcome => {
   if (!value || typeof value !== 'object') return false;
   const outcome = value as Record<string, unknown>;
@@ -28,7 +41,8 @@ const isOutcome = (value: unknown): value is LocateOutcome => {
       (key) => outcome[key] && typeof outcome[key] === 'object',
     ) &&
     Array.isArray((outcome.fix as { tries?: unknown }).tries) &&
-    typeof (outcome.start as { ageS?: unknown }).ageS === 'number'
+    typeof (outcome.start as { ageS?: unknown }).ageS === 'number' &&
+    isWalking(outcome.walking)
   );
 };
 
