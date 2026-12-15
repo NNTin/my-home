@@ -141,7 +141,7 @@ describe('preview-hold', () => {
     assert.equal(failedGate.polls, 2);
   });
 
-  it('keeps the preview while perf passed and GitHub has not listed the shards that need it yet', async () => {
+  it('keeps the preview while perf finished and GitHub has not listed the shards that need it yet', async () => {
     const done = gate('completed', 'success');
     /** @param {string} status @param {string | null} [conclusion] */
     const perf = (status, conclusion) =>
@@ -162,9 +162,18 @@ describe('preview-hold', () => {
     assert.equal(held.polls, 5);
     assert.match(held.out, /the 3 checks of this attempt have finished/);
 
-    const failed = await hold([listed(done, perf('completed', 'failure'))]);
+    const failed = await hold([
+      listed(done, perf('completed', 'failure')),
+      listed(done, perf('completed', 'failure'), check(1, 'in_progress')),
+      listed(done, perf('completed', 'failure'), check(1, 'completed', 'success')),
+    ]);
     assert.equal(failed.code, 3, failed.out);
-    assert.equal(failed.polls, 1);
+    assert.equal(failed.polls, 3);
+    assert.match(failed.out, /1 of the 2 checks did not pass/);
+
+    const cancelled = await hold([listed(done, perf('completed', 'cancelled'))]);
+    assert.equal(cancelled.code, 3, cancelled.out);
+    assert.equal(cancelled.polls, 1);
 
     const never = await hold([listed(done, perf('completed', 'success'))], {
       PREVIEW_HOLD_SECONDS: '60',
