@@ -78,9 +78,9 @@ export const MAX_DRAFT_META_BYTES = 32 * 1024;
 export const DraftMeta = z.record(z.string(), z.unknown());
 
 const UploadOutcome = z.enum(UPLOAD_OUTCOMES);
-const RetriedAfter = z.enum(['auth-required', 'retryable']).nullable();
+export const RetriedAfter = z.enum(['auth-required', 'retryable']).nullable();
 
-const draftStates = <Extra extends z.ZodRawShape>(extra: Extra) => {
+export const draftStates = <Extra extends z.ZodRawShape>(extra: Extra) => {
   const variant = <
     State extends (typeof DRAFT_STATES)[number],
     Digest extends z.ZodType,
@@ -104,7 +104,7 @@ const draftStates = <Extra extends z.ZodRawShape>(extra: Extra) => {
   return { variant, outcome };
 };
 
-const draftUnion = <Extra extends z.ZodRawShape>(extra: Extra) => {
+export const draftUnion = <Extra extends z.ZodRawShape>(extra: Extra) => {
   const { variant, outcome } = draftStates(extra);
   return z.discriminatedUnion('state', [
     variant('capturing', z.null(), z.null()),
@@ -124,18 +124,3 @@ const draftUnion = <Extra extends z.ZodRawShape>(extra: Extra) => {
 export const DraftSummary = draftUnion({});
 export type DraftSummary = z.infer<typeof DraftSummary>;
 export const DraftList = z.strictObject({ captures: z.array(DraftSummary).max(500) });
-export const DraftDetail = draftUnion({ meta: DraftMeta });
-
-const FrozenOf = {
-  meta: z.string().max(MAX_DRAFT_META_BYTES),
-  inputSha256: Sha256,
-  metadataSha256: Sha256,
-  preparedBytes: Count,
-};
-const frozen = draftStates(FrozenOf);
-export const FrozenUpload = z.discriminatedUnion('state', [
-  frozen.variant('uploading', Sha256, RetriedAfter),
-  frozen.outcome('auth-required'),
-  frozen.outcome('retryable'),
-]);
-export type FrozenUpload = z.infer<typeof FrozenUpload>;

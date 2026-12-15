@@ -2,13 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   CaptureList,
-  DraftDetail,
   DraftList,
   DraftSummary,
   FeasibilityCapture,
-  FrozenUpload,
   VisionStateEvent,
 } from './index';
+import { DraftDetail, FrozenUpload } from './uploads';
 
 const fixture = JSON.parse(
   readFileSync(new URL('../../test-fixtures/android/states.json', import.meta.url), 'utf8'),
