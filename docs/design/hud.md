@@ -792,6 +792,9 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   15.1 kB when it took the shared layout resolver, invariants and operation schemas (`@my-home/shared/layout`) and
   the layout API client, which left the main chunk (+74.9 to +74.1 kB); the rest is room for the editor on layout
   operations. Decided by the orchestrator: a lazy chunk only the editor loads.
+- **The measurement page (`lazy.android-measure`): 21 kB** gzipped since 2026-12-15 (20.25 kB before, with 20.0 kB
+  measured on `main`). The button of Locate's check without AR and its result are in this chunk, about 0.35 kB;
+  the check itself is in Locate's chunk.
 - **The objects measurement (`lazy.objects-worker`): 105 MB** as sent, new on 2026-12-15 (102.3 MB measured, 85 kB
   of it the worker's code), and `lazy.xr-objects` 12 kB (3.3 kB measured). Almost all of it is model files that only the option "Measure objects" of the measurement page fetches:
   EdgeTAM 40.9 MB, ONNX Runtime's WebAssembly 28.7 MB, MediaPipe's runtime for a worker 15.0 MB, the detector

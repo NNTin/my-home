@@ -189,6 +189,44 @@ const saved = async (page) => {
     );
 };
 
+const VIEW_CHECK_MS = 90_000;
+
+async function viewCheckWithoutAr(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await context.route('**/*', (route) => {
+    const request = route.request();
+    if (new URL(request.url()).host !== host) return route.continue();
+    if (answeredInfrastructure(route, host)) return;
+    if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
+    return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(`measurement page: pageerror: ${error.message}`));
+  await page.goto(new URL('/?android=measure', base).href, {
+    waitUntil: 'domcontentloaded',
+    timeout: TIMEOUT.PAGE,
+  });
+  if (new URL(page.url()).host !== host) throw new Error('ended on another host (login redirect?)');
+  await page.getByRole('button', { name: /without AR/ }).tap({ timeout: TIMEOUT.PAGE });
+  const result = page.locator(
+    '[data-testid=view-check][data-state=passed], [data-testid=view-check][data-state=failed]',
+  );
+  const text = await result.textContent({ timeout: VIEW_CHECK_MS }).then(
+    (shown) => shown ?? '',
+    () => 'the check did not finish',
+  );
+  check(
+    'the measurement page draws the home as Walk does, outside AR',
+    /Check without AR: passed/.test(text) && !/FAILED/.test(text),
+    text.replaceAll('\n', ' | '),
+  );
+  await context.close();
+}
+
 async function smoke() {
   const browser = await launch({
     args: [
@@ -291,6 +329,7 @@ async function smoke() {
       await page.screenshot({ path: out, timeout: TIMEOUT.SHOT }).catch(() => undefined);
       await context.close();
     }
+    await viewCheckWithoutAr(browser);
     check('no page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
     console.log(`screenshot ${out}`);
   } finally {

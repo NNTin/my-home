@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { SkButton } from '../hud/SkButton';
+import { createScope } from '../scope/scope';
 import { objectsWanted, wantObjects } from './locate/objects/setting';
+
+type Check = { state: 'idle' | 'running' } | { state: 'passed' | 'failed'; line: string };
 
 export function LocateOptions({
   record,
@@ -11,6 +15,20 @@ export function LocateOptions({
   onRecord: (on: boolean) => void;
 }) {
   const [objects, setObjects] = useState(objectsWanted);
+  const [check, setCheck] = useState<Check>({ state: 'idle' });
+  const life = useMemo(() => createScope(), []);
+  useEffect(() => () => life.end(), [life]);
+  const runCheck = async () => {
+    setCheck({ state: 'running' });
+    try {
+      const { viewCheck } = await import('./locate/android-locate');
+      const { ok, line } = await viewCheck(life);
+      if (!life.ended) setCheck({ state: ok ? 'passed' : 'failed', line });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      if (!life.ended) setCheck({ state: 'failed', line: `the check did not run: ${reason}` });
+    }
+  };
   return (
     <>
       <label className="android-measure-record">
@@ -37,6 +55,18 @@ export function LocateOptions({
         camera picture for about 2 minutes once their files are loaded; the first time that is about
         100 MB, so use Wi-Fi; no picture leaves the phone)
       </label>
+      <div className="actions">
+        <SkButton disabled={busy || check.state === 'running'} onClick={() => void runCheck()}>
+          Check the home’s view here, without AR
+        </SkButton>
+      </div>
+      <pre data-testid="view-check" data-state={check.state}>
+        {'line' in check
+          ? `Check without AR: ${check.state}\n${check.line}`
+          : check.state === 'running'
+            ? 'Checking…'
+            : ''}
+      </pre>
     </>
   );
 }

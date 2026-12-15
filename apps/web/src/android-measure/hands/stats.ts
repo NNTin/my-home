@@ -12,6 +12,7 @@ export function quantile(values: readonly number[], q: number): number | null {
 
 export const median = (values: readonly number[]) => quantile(values, 0.5);
 export const p95 = (values: readonly number[]) => quantile(values, 0.95);
+export const timing = (values: readonly number[]) => ({ median: median(values), p95: p95(values) });
 
 export function jitterPx(frames: readonly (readonly ImagePoint[])[]): number | null {
   if (frames.length < 2) return null;
