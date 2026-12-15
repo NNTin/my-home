@@ -9,7 +9,9 @@ import xyz.nntin.myhome.bridge.Session
 import xyz.nntin.myhome.bridge.SurfaceBundles
 import xyz.nntin.myhome.drafts.Drafts
 import xyz.nntin.myhome.drafts.SqliteDraftStore
+import xyz.nntin.myhome.vision.LiveDetections
 import xyz.nntin.myhome.vision.MlKitAnalyser
+import xyz.nntin.myhome.vision.MlKitLiveDetector
 import xyz.nntin.myhome.vision.VisionAnalyses
 import java.io.File
 import java.security.SecureRandom
@@ -30,6 +32,7 @@ class Services private constructor(
             System::currentTimeMillis,
         )
     val vision = VisionAnalyses(drafts, MlKitAnalyser())
+    val live = LiveDetections(MlKitLiveDetector())
     val acceptedKeys = Session.keysOf(BuildConfig.ACCEPTED_CONTEXT_KEYS)
     val session =
         Session(

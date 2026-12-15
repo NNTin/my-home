@@ -275,7 +275,7 @@ export function startCubeScene(options: CubeSceneOptions) {
     ) {
       frames++;
       const look = analyse(xrView, time);
-      objects?.frame(xrView, time, frames);
+      objects?.frame(xrView, time, frames, viewState !== 'loading the home');
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
       const at = { plan, floorY, now: performance.now() };

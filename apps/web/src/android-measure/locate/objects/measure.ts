@@ -1,15 +1,33 @@
-import { median } from '../../hands/stats';
-import { categoryOf, type ObjectCategory } from './categories';
-import { phaseAt, type PhaseName, type Step } from './plan';
+import type { ObjectCategory } from './categories';
+import { HOME_WAIT_MS, LOAD_MOST_MS, STEPS, variantOf, type PhaseName, type Step } from './plan';
 import { runs, type ObjectsReport, type PhaseReport } from './report';
-import type { Found, Loaded, Masked, Segmented } from './types';
+import type { Loaded } from './types';
 
 const SLOW_FRAME_MS = 50;
 
+export interface Detection {
+  ms: number;
+  answerMs: number;
+  categories: readonly ObjectCategory[];
+  encodeMs?: number;
+  decodeMs?: number;
+}
+
 interface PhaseRun {
   phase: PhaseName;
-  intervals: number[];
+  enteredAt: number;
+  startedAt: number | null;
+  loaded: Loaded | null;
+  unavailable: string | null;
+  loading: number[];
+  running: number[];
   thermal: string[];
+  detector: number[];
+  answer: number[];
+  encode: number[];
+  decode: number[];
+  skipped: number;
+  counts: Record<ObjectCategory, number>;
 }
 
 const blankCounts = (): Record<ObjectCategory, number> => ({
@@ -19,74 +37,106 @@ const blankCounts = (): Record<ObjectCategory, number> => ({
   other: 0,
 });
 
-const known = (values: readonly (number | null)[]) =>
-  values.filter((value): value is number => value !== null);
-
 export class ObjectsMeasure {
-  private startedAt: number | null = null;
-  private lastFrame: number | null = null;
+  private waitingFrom: number | null = null;
+  private home: ObjectsReport['home'] = 'not reached';
+  private last: { index: number; state: Step['state']; time: number } | null = null;
   private readonly phases: PhaseRun[] = [];
   private readonly camera = { granted: false, width: 0, height: 0, frames: 0, withImage: 0 };
   private readonly read = { width: 0, height: 0, ms: [] as number[] };
-  private models: Loaded[] = [];
-  private mainDetector: Loaded | null = null;
-  private readonly worker: number[] = [];
-  private readonly roundTrip: number[] = [];
-  private readonly main: number[] = [];
-  private skippedFrames = 0;
-  private detectorFrames = 0;
-  private readonly counts = blankCounts();
-  private readonly masks: Masked[] = [];
-  private readonly segments: Segmented[] = [];
   private readonly failures = new Map<string, number>();
-  private readonly memory: ObjectsReport['memory'] = {
-    deviceGb: null,
-    pageMb: { before: null, loaded: null, end: null },
-    workerMb: { loaded: null, end: null },
-    fetchedMb: null,
-  };
-  ready = false;
+  private readonly memory: ObjectsReport['memory'];
   done = false;
 
   constructor(granted: boolean, deviceGb: number | null, pageMb: number | null) {
     this.camera.granted = granted;
-    this.memory.deviceGb = deviceGb;
-    this.memory.pageMb.before = pageMb;
+    this.memory = { deviceGb, pageMb: { before: pageMb, end: null } };
   }
 
-  loaded(models: Loaded[], workerMb: number | null, fetchedMb: number, pageMb: number | null) {
-    this.models = models;
-    this.memory.workerMb.loaded = workerMb;
-    this.memory.fetchedMb = fetchedMb;
-    this.memory.pageMb.loaded = pageMb;
+  private enter(index: number, time: number): PhaseRun | null {
+    const step = STEPS[index];
+    if (!step) {
+      this.done = true;
+      return null;
+    }
+    const run: PhaseRun = {
+      phase: step.phase,
+      enteredAt: time,
+      startedAt: variantOf(step.phase) ? null : time,
+      loaded: null,
+      unavailable: null,
+      loading: [],
+      running: [],
+      thermal: [],
+      detector: [],
+      answer: [],
+      encode: [],
+      decode: [],
+      skipped: 0,
+      counts: blankCounts(),
+    };
+    this.phases[index] = run;
+    return run;
   }
 
-  mainLoaded(loaded: Loaded) {
-    this.mainDetector = loaded;
+  private current(time: number, settled: boolean): PhaseRun | null {
+    const index = this.phases.length - 1;
+    if (index < 0) {
+      this.waitingFrom ??= time;
+      if (!settled && time - this.waitingFrom < HOME_WAIT_MS) return null;
+      this.home = settled ? 'drawn' : 'not drawn';
+      return this.enter(0, time);
+    }
+    const run = this.phases[index];
+    const seconds = STEPS[index]?.seconds ?? 0;
+    if (!run) return null;
+    if (run.unavailable !== null) return this.enter(index + 1, time);
+    if (run.startedAt === null) {
+      if (run.loaded) {
+        run.startedAt = time;
+        return run;
+      }
+      if (time - run.enteredAt < LOAD_MOST_MS) return run;
+      run.unavailable = `not ready in ${LOAD_MOST_MS / 1000} s`;
+      return this.enter(index + 1, time);
+    }
+    return time - run.startedAt >= seconds * 1000 ? this.enter(index + 1, time) : run;
   }
 
-  frame(time: number, image: { width: number; height: number } | null): Step | null {
+  frame(
+    time: number,
+    image: { width: number; height: number } | null,
+    settled: boolean,
+  ): Step | null {
     this.camera.frames++;
     if (image) {
       this.camera.withImage++;
       this.camera.width = image.width;
       this.camera.height = image.height;
     }
-    if (!this.ready || this.done) return null;
-    this.startedAt ??= time;
-    const step = phaseAt(time - this.startedAt);
-    const last = this.lastFrame;
-    this.lastFrame = time;
-    if (!step) {
-      this.done = true;
-      return null;
-    }
-    let run = this.phases[step.index];
-    if (!run) {
-      run = { phase: step.phase, intervals: [], thermal: [] };
-      this.phases[step.index] = run;
-    } else if (last !== null) run.intervals.push(time - last);
-    return step;
+    if (this.done) return null;
+    const run = this.current(time, settled);
+    if (!run) return null;
+    const index = this.phases.length - 1;
+    const state = run.startedAt === null ? 'loading' : 'running';
+    const last = this.last;
+    if (last?.index === index && last.state === state)
+      (state === 'loading' ? run.loading : run.running).push(time - last.time);
+    this.last = { index, state, time };
+    const seconds = STEPS[index]?.seconds ?? 0;
+    const leftS =
+      run.startedAt === null ? null : Math.ceil(seconds - (time - run.startedAt) / 1000);
+    return { index, phase: run.phase, state, leftS };
+  }
+
+  ready(index: number, loaded: Loaded) {
+    const run = this.phases[index];
+    if (run && run.startedAt === null && run.unavailable === null) run.loaded ??= loaded;
+  }
+
+  unavailable(index: number, reason: string) {
+    const run = this.phases[index];
+    if (run && run.startedAt === null) run.unavailable ??= reason;
   }
 
   get phase(): number {
@@ -103,32 +153,19 @@ export class ObjectsMeasure {
     this.read.height = height;
   }
 
-  private count(found: readonly Found[]) {
-    this.detectorFrames++;
-    for (const { name } of found) this.counts[categoryOf(name)]++;
+  detected(index: number, { ms, answerMs, categories, encodeMs, decodeMs }: Detection) {
+    const run = this.phases[index];
+    if (!run) return;
+    run.detector.push(ms);
+    run.answer.push(answerMs);
+    if (encodeMs !== undefined) run.encode.push(encodeMs);
+    if (decodeMs !== undefined) run.decode.push(decodeMs);
+    for (const category of categories) run.counts[category]++;
   }
 
-  detectedInWorker(ms: number, roundTripMs: number, found: readonly Found[]) {
-    this.worker.push(ms);
-    this.roundTrip.push(roundTripMs);
-    this.count(found);
-  }
-
-  detectedOnMain(ms: number, found: readonly Found[]) {
-    this.main.push(ms);
-    this.count(found);
-  }
-
-  skipped() {
-    this.skippedFrames++;
-  }
-
-  masked(result: Masked) {
-    this.masks.push(result);
-  }
-
-  segmented(result: Segmented) {
-    this.segments.push(result);
+  skipped(index: number) {
+    const run = this.phases[index];
+    if (run) run.skipped++;
   }
 
   failed(step: string, error: string) {
@@ -136,62 +173,51 @@ export class ObjectsMeasure {
     this.failures.set(key, (this.failures.get(key) ?? 0) + 1);
   }
 
-  ended(pageMb: number | null, workerMb: number | null) {
+  ended(pageMb: number | null) {
     this.memory.pageMb.end = pageMb ?? this.memory.pageMb.end;
-    this.memory.workerMb.end = workerMb ?? this.memory.workerMb.end;
   }
 
   private phaseReports(): PhaseReport[] {
-    return this.phases.map(({ phase, intervals, thermal }) => {
-      const slow = intervals.filter((interval) => interval > SLOW_FRAME_MS).length;
+    return this.phases.map((run) => {
+      const slow = run.running.filter((interval) => interval > SLOW_FRAME_MS).length;
+      const frames = run.detector.length;
+      const perFrame = blankCounts();
+      for (const category of Object.keys(perFrame) as ObjectCategory[])
+        perFrame[category] = frames ? run.counts[category] / frames : 0;
       return {
-        phase,
-        seconds: intervals.reduce((sum, interval) => sum + interval, 0) / 1000,
-        frame: runs(intervals),
-        slowShare: intervals.length ? slow / intervals.length : null,
-        thermal: thermal.length ? thermal.join(' → ') : 'unknown',
+        phase: run.phase,
+        loaded: run.loaded,
+        unavailable: run.unavailable,
+        loading: runs(run.loading),
+        seconds: run.running.reduce((sum, interval) => sum + interval, 0) / 1000,
+        frame: runs(run.running),
+        slowShare: run.running.length ? slow / run.running.length : null,
+        thermal: run.thermal.length ? run.thermal.join(' → ') : 'unknown',
+        detector: runs(run.detector),
+        answer: runs(run.answer),
+        first: run.answer[0] ?? null,
+        encode: runs(run.encode),
+        decode: runs(run.decode),
+        skipped: run.skipped,
+        perFrame: frames ? perFrame : null,
       };
     });
   }
 
   private state(): string {
     if (this.done) return 'measured, every phase';
-    if (!this.ready) return 'ended while the models were loading';
     const last = this.phases.at(-1);
-    return last ? `ended in the phase "${last.phase}"` : 'ended before the first phase';
+    if (!last) return 'ended before the first phase';
+    return `ended in the phase "${last.phase}"`;
   }
 
   report(): ObjectsReport {
-    const frames = this.detectorFrames;
-    const perFrame = blankCounts();
-    for (const category of Object.keys(perFrame) as ObjectCategory[])
-      perFrame[category] = frames ? this.counts[category] / frames : 0;
     return {
       state: this.state(),
+      home: this.home,
       camera: { ...this.camera },
       readback: { width: this.read.width, height: this.read.height, ms: runs(this.read.ms) },
-      models: this.models,
-      mainDetector: this.mainDetector,
       phases: this.phaseReports(),
-      detector: {
-        worker: runs(this.worker),
-        roundTrip: runs(this.roundTrip),
-        main: runs(this.main),
-        skipped: this.skippedFrames,
-        perFrame: frames ? perFrame : null,
-      },
-      mask: {
-        ms: runs(known(this.masks.map(({ maskMs }) => maskMs))),
-        coverage: median(known(this.masks.map(({ coverage }) => coverage))),
-        embedMs: runs(known(this.masks.map(({ embedMs }) => embedMs))),
-        dimensions: this.masks.find(({ dimensions }) => dimensions)?.dimensions ?? null,
-      },
-      edgetam: {
-        prepMs: runs(known(this.segments.map(({ prepMs }) => prepMs))),
-        encoderMs: runs(known(this.segments.map(({ encoderMs }) => encoderMs))),
-        decoderMs: runs(known(this.segments.map(({ decoderMs }) => decoderMs))),
-        coverage: median(known(this.segments.map(({ coverage }) => coverage))),
-      },
       memory: this.memory,
       failures: [...this.failures].map(([key, times]) =>
         times > 1 ? `${key} (${times} times)` : key,

@@ -51,9 +51,9 @@ export function LocateOptions({
             wantObjects(event.target.checked);
           }}
         />{' '}
-        Measure objects in this session (the detector, MagicTouch and EdgeTAM run in turn on the
-        camera picture for about 2 minutes once their files are loaded; the first time that is about
-        100 MB, so use Wi-Fi; no picture leaves the phone)
+        Compare object detectors in this session (after the home is drawn: no model, three detectors
+        of the page in a worker and the app's ML Kit, one at a time, about 2.5 minutes; the first
+        time the page fetches about 12 MB; no picture leaves the phone)
       </label>
       <div className="actions">
         <SkButton disabled={busy || check.state === 'running'} onClick={() => void runCheck()}>

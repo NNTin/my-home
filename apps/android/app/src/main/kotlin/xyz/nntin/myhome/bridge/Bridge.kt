@@ -5,6 +5,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import xyz.nntin.myhome.camera.Categories
 import xyz.nntin.myhome.drafts.Drafts
+import xyz.nntin.myhome.vision.LiveDetections
 import xyz.nntin.myhome.vision.VisionAnalyses
 import java.security.MessageDigest
 import java.util.Base64
@@ -35,6 +36,7 @@ class Bridge(
     private val drafts: Drafts,
     private val surfaces: SurfaceBundles,
     private val vision: VisionAnalyses,
+    private val live: LiveDetections,
 ) {
     fun answer(text: String): String? {
         if (text.length > MAX_ENVELOPE_CHARS) return null
@@ -95,6 +97,8 @@ class Bridge(
             "files.release" -> filesRelease(params)
             "vision.analyze" -> captured(params, vision::analyze)
             "vision.show" -> show(params)
+            "vision.detect" -> live.detect(only(params, "jpeg") as? String ?: invalid("jpeg is no text"))
+            "vision.release" -> visionRelease(params)
             else -> throw BridgeFailure("unsupported", "this app has no such method")
         }
     }
@@ -292,6 +296,11 @@ class Bridge(
         return JSONObject().put("show", JSONArray(categories))
     }
 
+    private fun visionRelease(params: JSONObject): JSONObject {
+        exactly(params)
+        return live.release()
+    }
+
     private fun prepare(params: JSONObject): JSONObject {
         if (only(params, "kind") != "capture") invalid("kind is capture")
         return host.prepareCapture(session.principal())
@@ -331,6 +340,8 @@ class Bridge(
                 "files.release",
                 "vision.analyze",
                 "vision.show",
+                "vision.detect",
+                "vision.release",
             )
         private val REQUEST_KEYS = setOf("protocol", "id", "pageInstanceId", "method", "params")
         private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
