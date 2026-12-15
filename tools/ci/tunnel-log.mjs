@@ -50,6 +50,34 @@ export function tunnelEvents(text) {
   return events;
 }
 
+export function debugShapes(text, top = 8) {
+  const shapes = new Map();
+  let lines = 0;
+  for (const line of text.split('\n')) {
+    const parsed = LINE.exec(line);
+    if (!parsed || parsed[2] !== 'DBG') continue;
+    lines++;
+    const body = withoutHeaders(parsed[3] ?? '');
+    const first = /^\S*/.exec(body)?.[0] ?? '';
+    const word =
+      /^[A-Z]+$/.test(first) || /^\d{3}$/.test(first)
+        ? first
+        : first.replace(/[^A-Za-z]/g, '').slice(0, 20);
+    const keys = [
+      ...new Set([...body.matchAll(/(?:^|\s)([A-Za-z][\w-]*)=/g)].map((match) => match[1])),
+    ].sort();
+    const shape = `${word || '(none)'} ${keys.join(',')}`;
+    shapes.set(shape, (shapes.get(shape) ?? 0) + 1);
+  }
+  return [
+    `cloudflared debug lines: ${lines}`,
+    ...[...shapes]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, top)
+      .map(([shape, count]) => `  ${count} × ${shape}`),
+  ];
+}
+
 export function otherLines(text, last = 80) {
   return text
     .split('\n')
@@ -154,6 +182,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const events = tunnelEvents(text);
     writeFileSync(outFile, `${sanitised(events).join('\n')}\n`);
     console.log(summarise(events, arrivalsOf(read(arrivalsFile))).join('\n'));
+    console.log(debugShapes(text).join('\n'));
     console.log(`cloudflared, its lines that are not debug lines:\n${otherLines(text).join('\n')}`);
   }
 }

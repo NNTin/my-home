@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { arrivalsOf, otherLines, sanitised, summarise, tunnelEvents } from './tunnel-log.mjs';
+import {
+  arrivalsOf,
+  debugShapes,
+  otherLines,
+  sanitised,
+  summarise,
+  tunnelEvents,
+} from './tunnel-log.mjs';
 
 const headers = 'headers={"Authorization":["Bearer site-secret-token"],"Accept":["*/*"]}';
 const request = (at, ray, conn, path) =>
@@ -91,5 +98,20 @@ describe('the tunnel log of a preview', () => {
     assert.match(lines[0] ?? '', /INF Registered tunnel connection/);
     assert.match(lines[1] ?? '', /ERR {2}error="context canceled" connIndex=2/);
     assert.doesNotMatch(lines.join('\n'), /secret|DBG/);
+  });
+
+  it('describes the debug lines by their first word and field names only, never a value', () => {
+    const lines = debugShapes(log);
+    assert.equal(lines[0], 'cloudflared debug lines: 6');
+    assert.ok(
+      lines.includes(
+        '  3 × GET cfRay,connIndex,content-length,event,host,ingressRule,originService,path',
+      ),
+    );
+    assert.ok(
+      lines.includes('  2 × 200 cfRay,connIndex,content-length,event,ingressRule,originService'),
+    );
+    assert.ok(lines.includes('  1 × some '));
+    assert.doesNotMatch(lines.join('\n'), /secret|ray-|assets/);
   });
 });
