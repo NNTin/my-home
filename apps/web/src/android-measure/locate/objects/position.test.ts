@@ -123,6 +123,22 @@ describe('where an object of the picture stands in the home', () => {
     expect(off(placed, 0.3, -2)).toBeLessThan(0.45);
   });
 
+  it('takes no floor point from a box the detector’s square cut off below', () => {
+    const camera = phone(25);
+    const cat = solid(0.3, -2, 0, 0.25);
+    const box = boxOf(camera, cat);
+    expect(placeBox(box, frameOf(camera, null), true)).toBeNull();
+    const far: DepthSampler = { width: 160, height: 90, depthAt: () => 5.5 };
+    expect(placeBox(box, frameOf(camera, far), true)).toBeNull();
+    const seen = placeBox(
+      box,
+      frameOf(camera, sampler(camera, { solids: [cat], wallZ: -4 })),
+      true,
+    );
+    expect(seen).toMatchObject({ how: 'depth', raised: false });
+    expect(off(seen, 0.3, -2)).toBeLessThan(0.25);
+  });
+
   it('gives no place to a box cut by the picture’s edge when no depth helps', () => {
     const camera = phone(25);
     expect(placeBox([0.3, 0.6, 0.4, 0.4], frameOf(camera, null))).toBeNull();

@@ -31,6 +31,7 @@ export interface ObjectsReport {
   answer: Runs;
   first: number | null;
   notSent: number;
+  wholes: number;
   perPicture: Record<ObjectCategory, number> | null;
   failures: string[];
   tracking?: TrackingReport;
@@ -77,6 +78,7 @@ export function objectLines(report: ObjectsReport): string[] {
     `- objects in AR: ${DETECTOR}: ${stateText(report)}`,
     `- camera picture in the session: ${camera.granted ? 'granted' : 'not granted'}, ${camera.width} × ${camera.height}, in ${percent(seen)} of ${camera.frames} frames; read back at ${readback.width} × ${readback.height}: ${timed(readback.ms)}`,
     `- the detector: its own time ${timed(detector)}, ${rate} answers a second; from reading the picture to the answer ${ms(report.answer.median)} median, ${ms(report.answer.p95)} p95; first answer after ${ms(report.first)}; ${report.notSent} pictures not sent while it was busy`,
+    `- what it saw, in true proportion: the middle square of ${detector.count - report.wholes} pictures, the whole picture of ${report.wholes}`,
     `- objects per picture: ${perPicture ? CATEGORIES.map((category) => `${category} ${perPicture[category].toFixed(1)}`).join(', ') : NOT}`,
     `- AR frames with the detector: ${report.frame.count}, ${ms(report.frame.median)} median, ${ms(report.frame.p95)} p95, ${percent(report.slowShare)} over 50 ms; while it loaded ${ms(report.loading.median)} median; thermal status ${report.thermal}`,
     ...trackingLines(report),

@@ -9,6 +9,7 @@ export type RunState = 'waiting' | 'loading' | 'running' | 'stopped';
 export interface Detection {
   ms: number;
   answerMs: number;
+  whole: boolean;
   categories: readonly ObjectCategory[];
 }
 
@@ -37,6 +38,7 @@ export class ObjectsRun {
   private readonly read = { width: 0, height: 0, ms: [] as number[] };
   private readonly failures = new Map<string, number>();
   private notSent = 0;
+  private wholes = 0;
 
   constructor(granted: boolean) {
     this.camera.granted = granted;
@@ -99,7 +101,8 @@ export class ObjectsRun {
     this.read.height = height;
   }
 
-  detected({ ms, answerMs, categories }: Detection) {
+  detected({ ms, answerMs, whole, categories }: Detection) {
+    if (whole) this.wholes++;
     this.detector.push(ms);
     this.answer.push(answerMs);
     for (const category of categories) this.counts[category]++;
@@ -134,6 +137,7 @@ export class ObjectsRun {
       answer: runs(this.answer),
       first: this.answer[0] ?? null,
       notSent: this.notSent,
+      wholes: this.wholes,
       perPicture: pictures ? perPicture : null,
       failures: [...this.failures].map(([error, times]) =>
         times > 1 ? `${error} (${times} times)` : error,

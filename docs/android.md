@@ -832,6 +832,16 @@ the phone.
 - **The pictures.** The session reads the camera picture back at 320 px on its short side on every
   sixth AR frame, never a frame the hands analyse, and one picture is in flight at a time: a
   picture that comes while the detector is busy is not sent and is counted.
+- **In true proportion.** The model takes a square picture, and the library squeezes whatever it
+  is given into that square. The phone's picture is 320 × 693, so everything in it came out 2.2
+  times flatter, and a cat 2 m away was called a cat in 4 % of the pictures. The worker therefore
+  hands the model a square of its own making (`locate/objects/framing.ts`): the middle square of
+  two pictures, then the whole picture between two black bands, in turns, so an animal outside
+  the middle is still found. Boxes are given back in the picture's own coordinates; a box the
+  middle square cut off below gets no floor point. On the owner's two recordings the same model
+  finds the cat in 75 % and 53 % of the frames with the middle square, in 65 % and 32 % with the
+  whole picture, against 4 % and 18 % squeezed
+  ([design](design/object-tracking.md#9-real-time-budgets-on-the-s23)).
 - **The files** are fetched by the build at pinned checksums (`apps/web/object-models-plugin.ts`):
   4.6 MB of model and MediaPipe's runtime for a worker, 15 MB. Only this option fetches them.
 - **Where an animal is** (`locate/objects/position.ts`). With the picture the session keeps its

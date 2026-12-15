@@ -72,6 +72,7 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
     run.detected({
       ms: data.ms,
       answerMs: age,
+      whole: data.view === 'whole',
       categories: data.found.map(({ name }) => categoryOf(name)),
     });
     const places = tracking.answer(at, data.found, picture);
@@ -79,7 +80,7 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       const place = places[index];
       return place ? { ...one, at: place } : one;
     });
-    record({ kind: 'objects', ageMs: Math.round(age), found });
+    record({ kind: 'objects', ageMs: Math.round(age), view: data.view, found });
   };
 
   const load = (): Worker | null => {

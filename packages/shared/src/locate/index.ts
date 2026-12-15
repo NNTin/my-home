@@ -193,11 +193,13 @@ const cubeLine = z.object({
 const objectsLine = z.object({
   kind: z.literal('objects'),
   ageMs: z.number(),
+  view: z.enum(['middle', 'whole']).exactOptional(),
   found: z.array(
     z.object({
       name: z.string(),
       score: z.number(),
       box: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+      cut: z.literal(true).exactOptional(),
       at: z
         .object({
           x: z.number(),

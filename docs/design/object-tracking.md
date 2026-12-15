@@ -348,7 +348,8 @@ detector ran for 25 s; times are median / 95th percentile.
 - **Loading** took 0.6 to 1.9 s per model and did not show in the frame time (31.7 to 35.6 ms while loading).
 - **Heat:** the thermal status was `moderate` from the first phase to the last. The closing phase without a model
   ran at 36.0 ms where the opening one ran at 32.4 ms: that is what two minutes of the run cost by themselves.
-- **Not measured:** how well any of them detects. Nothing was labelled; § Evaluation says how that is done.
+- **Not measured in that run:** how well any of them detects. Question 9 has what came after: the picture's
+  proportion counts for more than the choice among these four.
 
 **So: one model, the 8-bit detector on the CPU in a worker of the page, loaded only after the home is drawn.** A
 picture every sixth AR frame, one in flight, never a frame the hands analyse. No detection on the GPU and none
@@ -413,6 +414,26 @@ main thread, inside the AR frame, and its time comes out of that frame. So:
 - **Heat: no adaptive rate yet.** The S23 reported `moderate` through the whole comparison, with and without a
   model, so a rule that slows the detector at `moderate` would always apply. The report shows the status as it
   changes; a rule waits for a run of 10 minutes.
+- **The picture's proportion decides whether the detector knows a cat** (measured offline on 2026-12-15, on the
+  video of the owner's two recordings, with the phone's own model file; the share of frames with a cat at a
+  score of 0.3 or more / 0.5 or more):
+
+  | What the model is given                             | Cat at 1.5 to 2 m, 181 frames | Cat close up, 242 frames |
+  | --------------------------------------------------- | ----------------------------- | ------------------------ |
+  | the picture squeezed into the square, as it was     | 4 % / 1 %                     | 18 % / 8 %               |
+  | the whole picture between two black bands           | 65 % / 43 %                   | 32 % / 19 %              |
+  | the middle square                                   | 75 % / 59 %                   | 53 % / 37 %              |
+  | the upper or the lower square, either one           | 44 % / 22 %                   | 38 % / 23 %              |
+  | any of three squares (three runs a picture)         | 77 % / 62 %                   | 57 % / 43 %              |
+  | **the middle square twice, then the whole picture** | 72 % / 55 %                   | 46 % / 31 %              |
+
+  The camera picture is 320 × 693, the model's input 320 × 320, and the library squeezes: everything reaches the
+  model 2.2 times flatter. On the phone the cat of the first recording was called a cat in 3 % of the answers
+  and something else in 64 %, so no track could open and no marker appeared. The worker now makes the square
+  itself, in true proportion: the middle square twice, then the whole picture, in turns. One run a picture as
+  before. The second recording's frames include some without the cat, so its shares are lower throughout; only
+  the order of the rows counts. Nothing was labelled: these are the model's own scores, not an accuracy.
+
 - **Still not measured:** the position step, the service's mask and vector, and 10 minutes of heat.
 
 ### 10. What is reused and what is new

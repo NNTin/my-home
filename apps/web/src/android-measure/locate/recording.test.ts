@@ -102,6 +102,13 @@ describe('the recording file', () => {
       ageMs: 175,
       found: [{ ...cat, at: { x: 12.4, z: -3.1, how: 'depth', raised: false } }],
     });
+    log.add({
+      t: 1300,
+      kind: 'objects',
+      ageMs: 170,
+      view: 'middle',
+      found: [{ ...cat, cut: true }],
+    });
     const read = await readRecording(await buildRecording(header(), log, null));
     expect(read.lines).toEqual([
       { t: 900, kind: 'objects', ageMs: 180, found: [cat] },
@@ -111,6 +118,7 @@ describe('the recording file', () => {
         ageMs: 175,
         found: [{ ...cat, at: { x: 12.4, z: -3.1, how: 'depth', raised: false } }],
       },
+      { t: 1300, kind: 'objects', ageMs: 170, view: 'middle', found: [{ ...cat, cut: true }] },
     ]);
   });
 

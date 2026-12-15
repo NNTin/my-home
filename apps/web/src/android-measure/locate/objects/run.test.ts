@@ -73,8 +73,18 @@ describe('the detector in a Locate session', () => {
     run.ready(900);
     walk(run, time + FRAME_MS, 20);
     for (let i = 0; i < 110; i++)
-      run.detected({ ms: 160 + (i % 5), answerMs: 180 + (i % 7), categories: ['animals'] });
-    run.detected({ ms: 190, answerMs: 400, categories: ['people', 'furniture', 'furniture'] });
+      run.detected({
+        ms: 160 + (i % 5),
+        answerMs: 180 + (i % 7),
+        whole: i % 3 === 2,
+        categories: ['animals'],
+      });
+    run.detected({
+      ms: 190,
+      answerMs: 400,
+      whole: true,
+      categories: ['people', 'furniture', 'furniture'],
+    });
     run.skipped();
     run.skipped();
     run.readback(9, 320, 693);
@@ -98,6 +108,9 @@ describe('the detector in a Locate session', () => {
     );
     expect(lines).toContain('5.6 answers a second');
     expect(lines).toContain('2 pictures not sent while it was busy');
+    expect(lines).toContain(
+      '- what it saw, in true proportion: the middle square of 74 pictures, the whole picture of 37',
+    );
     expect(lines).toContain(
       'objects per picture: people 0.0, animals 1.0, furniture 0.0, other 0.0',
     );

@@ -56,7 +56,7 @@ export class ObjectTracking {
       this.counts.noPosition++;
       return null;
     }
-    const placed = placeBox(found.box, picture);
+    const placed = placeBox(found.box, picture, found.cut);
     if (!placed) {
       this.counts.unplaced++;
       return null;

@@ -107,9 +107,9 @@ function floorUnder([x, y, width, height]: Box, frame: PictureFrame): Sample | n
   return range <= RANGE_FAR_M ? { x: point.x, z: point.z, range } : null;
 }
 
-export function placeBox(box: Box, frame: PictureFrame): Placed | null {
+export function placeBox(box: Box, frame: PictureFrame, cut = false): Placed | null {
   const body = nearestGroup(bodySamples(box, frame));
-  const floor = floorUnder(box, frame);
+  const floor = cut ? null : floorUnder(box, frame);
   const slack = (range: number) => Math.max(AGREE_M, AGREE_SHARE * range);
   const behind = body && floor && body.range - floor.range > slack(floor.range);
   const chosen = body && !behind ? body : floor;
