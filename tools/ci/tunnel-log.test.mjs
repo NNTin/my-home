@@ -86,17 +86,22 @@ describe('the tunnel log of a preview', () => {
     assert.doesNotMatch(kept, /secret/);
   });
 
-  it('finds a connection that had requests waiting and answered nothing for 5 s or more', () => {
+  it('finds a connection that took new requests and answered nothing for 5 s or more, not one merely idle', () => {
     const quiet = silences(events);
     assert.deepEqual(
-      quiet.map(({ conn, from, until, waiting, first }) => [
-        conn,
-        until - from,
-        waiting,
-        first.path,
-      ]),
+      quiet.map(({ conn, from, until, sent, first }) => [conn, until - from, sent, first.path]),
       [[2, 40, 2, '/assets/b.js']],
     );
+    const idle = tunnelEvents(
+      [
+        request('2026-12-15T19:28:00Z', 0, '/cancelled'),
+        request('2026-12-15T19:28:01Z', 0, '/commit.txt'),
+        response('2026-12-15T19:28:01Z', 0),
+        request('2026-12-15T19:38:00Z', 0, '/after-ten-idle-minutes'),
+        response('2026-12-15T19:38:00Z', 0),
+      ].join('\n'),
+    );
+    assert.deepEqual(silences(idle), []);
   });
 
   it('names per connection what it carried, its silences, and what never reached the stand-in', () => {
@@ -106,11 +111,11 @@ describe('the tunnel log of a preview', () => {
       'connection 0: 1 requests, 1 answers, at most 1 waiting at once',
       'connection 1: 1 requests, 0 answers, at most 1 waiting at once',
       'connection 2: 2 requests, 2 answers, at most 2 waiting at once',
-      'a connection with requests waiting and no answer for 5 s or more: 1',
+      'a connection that took 2 or more requests and answered nothing for 5 s or more: 1',
     ]);
     assert.ok(
       lines.includes(
-        '  connection 2 answered nothing for 40 s, 17:34:01–17:34:41 UTC, while 2 waited (first: GET /assets/b.js)',
+        '  connection 2 answered nothing for 40 s, 17:34:01–17:34:41 UTC, while it took 2 requests (first: GET /assets/b.js)',
       ),
     );
     assert.ok(lines.includes('reached cloudflared but not the stand-in within 3 s: 2'));

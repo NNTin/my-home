@@ -6,7 +6,7 @@ const USAGE = `tunnel-log.mjs <cloudflared debug log> <stand-in arrivals> <out>
 
 Reads cloudflared's debug log of a pull request's preview and the edge stand-in's arrivals (EDGE_ARRIVALS) and prints,
 per tunnel connection, the requests, the answers and the most waiting at once; every window in which a connection
-had requests waiting and answered nothing for 5 s or more; the requests that reached cloudflared but not the
+took 2 or more requests and answered nothing for 5 s or more; the requests that reached cloudflared but not the
 stand-in; the shapes of cloudflared's debug lines (first word and field names, no value); and its own lines that
 are not debug lines (the last 80). <out> gets one line per request and answer: time, connection, Cloudflare's ray
 where cloudflared logs one, method or status, and path. No header and no query is kept, and the debug log itself
@@ -114,7 +114,7 @@ const seconds = (at) => Date.parse(at) / 1000;
 
 const clock = (at) => new Date(at * 1000).toISOString().slice(11, 19);
 
-export function silences(events, slowSeconds = 5) {
+export function silences(events, slowSeconds = 5, asked = 2) {
   const found = [];
   const conns = [...new Set(events.map((event) => event.conn))].sort((a, b) => a - b);
   for (const conn of conns) {
@@ -122,23 +122,23 @@ export function silences(events, slowSeconds = 5) {
       .filter((event) => event.conn === conn)
       .map((event) => ({ ...event, t: seconds(event.at) }))
       .sort((a, b) => a.t - b.t || (a.kind === 'response' ? -1 : 1));
-    const waiting = [];
-    let since = 0;
+    let since;
+    let sent = [];
     const close = (until) => {
-      if (waiting.length && until - since >= slowSeconds)
-        found.push({ conn, from: since, until, waiting: waiting.length, first: waiting[0] });
+      if (since !== undefined && sent.length >= asked && until - since >= slowSeconds)
+        found.push({ conn, from: since, until, sent: sent.length, first: sent[0] });
     };
     for (const event of mine) {
       if (event.kind === 'request') {
-        if (!waiting.length) since = event.t;
-        waiting.push(event);
+        if (since === undefined) since = event.t;
+        sent.push(event);
         continue;
       }
       close(event.t);
-      waiting.shift();
       since = event.t;
+      sent = [];
     }
-    close(mine.at(-1)?.t ?? since);
+    close(mine.at(-1)?.t ?? 0);
   }
   return found;
 }
@@ -176,11 +176,11 @@ export function summarise(events, arrived, { slowSeconds = 5, top = 15 } = {}) {
   }
   const quiet = silences(events, slowSeconds);
   lines.push(
-    `a connection with requests waiting and no answer for ${slowSeconds} s or more: ${quiet.length}`,
+    `a connection that took 2 or more requests and answered nothing for ${slowSeconds} s or more: ${quiet.length}`,
   );
-  for (const { conn, from, until, waiting, first } of quiet.slice(0, top))
+  for (const { conn, from, until, sent, first } of quiet.slice(0, top))
     lines.push(
-      `  connection ${conn} answered nothing for ${until - from} s, ${clock(from)}–${clock(until)} UTC, while ${waiting} waited (first: ${first.what} ${first.path})`,
+      `  connection ${conn} answered nothing for ${until - from} s, ${clock(from)}–${clock(until)} UTC, while it took ${sent} requests (first: ${first.what} ${first.path})`,
     );
   const missing = unarrived(events, arrived);
   lines.push(`reached cloudflared but not the stand-in within 3 s: ${missing.length}`);

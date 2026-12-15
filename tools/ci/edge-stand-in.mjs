@@ -94,23 +94,11 @@ export function createEdge({
   function watch(request, response) {
     const started = now();
     const path = new URL(request.url ?? '/', 'http://edge').pathname;
-    const ray = String(request.headers['cf-ray'] ?? '');
-    arrive({ at: started, event: 'arrived', ray, method: request.method, path });
     response.on('close', () => {
       const ms = now() - started;
       const status = response.headersSent ? response.statusCode : 'no answer';
       const abandoned = !response.writableFinished;
       const failed = typeof status === 'number' && status >= 500;
-      arrive({
-        at: now(),
-        event: 'closed',
-        ray,
-        method: request.method,
-        path,
-        status,
-        ms,
-        abandoned,
-      });
       if (ms < slowMs && !(abandoned && ms >= ABANDONED_MS) && !failed) return;
       const what = abandoned ? 'gave up' : 'slow';
       log(
@@ -150,8 +138,21 @@ export function createEdge({
     request.pipe(onward);
   }
 
+  function track(request, response, path) {
+    const started = now();
+    const ray = String(request.headers['cf-ray'] ?? '');
+    const what = { ray, method: request.method, path };
+    arrive({ at: started, event: 'arrived', ...what });
+    response.on('close', () => {
+      const status = response.headersSent ? response.statusCode : 'no answer';
+      const abandoned = !response.writableFinished;
+      arrive({ at: now(), event: 'closed', ...what, status, ms: now() - started, abandoned });
+    });
+  }
+
   const server = http.createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://edge').pathname;
+    track(request, response, path);
     if (path === '/agent-auth/token') {
       if (request.method !== 'POST') return json(response, 405, { error: 'method_not_allowed' });
       return void exchange(request, response);
