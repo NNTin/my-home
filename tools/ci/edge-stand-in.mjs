@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
@@ -11,8 +12,10 @@ const USAGE = `Stands in for the sign-on in front of my-home, for the temporary 
 - every other request without a site token is redirected to the sign-on, and never reaches the app.
 It keeps no cookie: a site token is the only sign-in.
 It logs each request to the app that took 5 s or more, failed, or was given up after 1 s or more (path only).
+With EDGE_ARRIVALS it also writes every request to that file as JSON lines, once when it arrives and once when it
+closes: the time, Cloudflare's ray, the method and the path (never the query or a header).
 Environment: EDGE_UPSTREAM (the app, e.g. http://127.0.0.1:30080), EDGE_PORT (8081), EDGE_AGENT_LOGINS
-(nntin-bot; comma separated), EDGE_SIGN_ON (https://auth.nntin.xyz/), EDGE_TOKEN_SECONDS (3600).`;
+(nntin-bot; comma separated), EDGE_SIGN_ON (https://auth.nntin.xyz/), EDGE_TOKEN_SECONDS (3600), EDGE_ARRIVALS.`;
 
 const PUBLIC = [
   /^\/api\/health\/live$/,
@@ -46,6 +49,7 @@ export function createEdge({
   loginOf = githubLogin,
   now = () => Date.now(),
   log = (line) => console.log(line),
+  arrive = () => {},
   slowMs = 5000,
 }) {
   const target = new URL(upstream);
@@ -90,11 +94,23 @@ export function createEdge({
   function watch(request, response) {
     const started = now();
     const path = new URL(request.url ?? '/', 'http://edge').pathname;
+    const ray = String(request.headers['cf-ray'] ?? '');
+    arrive({ at: started, event: 'arrived', ray, method: request.method, path });
     response.on('close', () => {
       const ms = now() - started;
       const status = response.headersSent ? response.statusCode : 'no answer';
       const abandoned = !response.writableFinished;
       const failed = typeof status === 'number' && status >= 500;
+      arrive({
+        at: now(),
+        event: 'closed',
+        ray,
+        method: request.method,
+        path,
+        status,
+        ms,
+        abandoned,
+      });
       if (ms < slowMs && !(abandoned && ms >= ABANDONED_MS) && !failed) return;
       const what = abandoned ? 'gave up' : 'slow';
       log(
@@ -162,11 +178,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     process.exit(2);
   }
   const port = Number(env.EDGE_PORT ?? 8081);
+  const arrivals = env.EDGE_ARRIVALS
+    ? createWriteStream(env.EDGE_ARRIVALS, { flags: 'a' })
+    : undefined;
   createEdge({
     upstream: env.EDGE_UPSTREAM,
     logins: (env.EDGE_AGENT_LOGINS ?? 'nntin-bot').split(',').map((login) => login.trim()),
     signOn: env.EDGE_SIGN_ON ?? 'https://auth.nntin.xyz/',
     tokenSeconds: Number(env.EDGE_TOKEN_SECONDS ?? 3600),
+    ...(arrivals && { arrive: (record) => arrivals.write(`${JSON.stringify(record)}\n`) }),
   }).listen(port, '127.0.0.1', () => {
     console.log(`edge stand-in on http://127.0.0.1:${port} in front of ${env.EDGE_UPSTREAM}`);
   });

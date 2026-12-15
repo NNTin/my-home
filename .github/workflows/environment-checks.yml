@@ -135,7 +135,7 @@ jobs:
           GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
         run: |
           set -euo pipefail
-          nohup node tools/ci/edge-stand-in.mjs > edge.log 2>&1 &
+          EDGE_ARRIVALS=edge-arrivals.jsonl nohup node tools/ci/edge-stand-in.mjs > edge.log 2>&1 &
           local=http://127.0.0.1:8081
           deadline=$((SECONDS + 60))
           until live=$(curl -fsS --max-time 5 "$local/api/health/live"); do
@@ -163,10 +163,10 @@ jobs:
           curl -fsSL --retry 3 -o cloudflared "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/cloudflared-linux-amd64"
           echo "$CLOUDFLARED_SHA256  cloudflared" | sha256sum --check
           chmod +x cloudflared
-          TUNNEL_TOKEN_FILE=preview-tunnel.token nohup ./cloudflared tunnel --no-autoupdate --protocol http2 --metrics 127.0.0.1:20241 run > cloudflared.log 2>&1 &
+          TUNNEL_TOKEN_FILE=preview-tunnel.token nohup ./cloudflared tunnel --no-autoupdate --protocol http2 --loglevel debug --metrics 127.0.0.1:20241 run > cloudflared.log 2>&1 &
           deadline=$((SECONDS + 60))
           until ready=$(curl -fsS --max-time 2 http://127.0.0.1:20241/ready); do
-            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::cloudflared did not connect to Cloudflare within 60 s"; tail -n 40 cloudflared.log; exit 1; }
+            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::cloudflared did not connect to Cloudflare within 60 s"; grep -v ' DBG ' cloudflared.log | tail -n 40; exit 1; }
             sleep 1
           done
           echo "cloudflared is connected: $ready"
@@ -188,11 +188,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           status=0
+          curl -fsS --max-time 5 http://127.0.0.1:20241/metrics > tunnel-metrics.txt 2>/dev/null || true
           [ ! -f preview-tunnel.json ] || node tools/ci/preview-tunnel.mjs close || status=1
           rm -f preview-tunnel.token
-          for log in edge.log cloudflared.log; do
-            [ ! -f "$log" ] || { echo "::group::$log"; tail -n 80 "$log"; echo "::endgroup::"; }
-          done
+          [ ! -f edge.log ] || { echo "::group::edge.log"; tail -n 80 edge.log; echo "::endgroup::"; }
+          if [ -f cloudflared.log ]; then
+            echo "::group::the tunnel: requests per connection, and cloudflared's own lines"
+            node tools/ci/tunnel-log.mjs cloudflared.log edge-arrivals.jsonl tunnel-requests.log || true
+            grep -E '^cloudflared_tunnel_(total_requests|request_errors|concurrent_requests_per_tunnel|ha_connections|server_locations|response_by_code)' tunnel-metrics.txt 2>/dev/null | head -n 40 || true
+            echo "::endgroup::"
+            rm -f cloudflared.log
+          fi
           echo "::group::the cluster at the end: restarts, events, the api's log"
           kubectl -n my-home get pods -o jsonpath='{range .items[*]}{.metadata.name} restarts={.status.containerStatuses[*].restartCount} last={.status.containerStatuses[*].lastState.terminated.reason}{"\n"}{end}' || true
           kubectl -n my-home get events --sort-by=.lastTimestamp 2>/dev/null | tail -n 30 || true
@@ -204,6 +210,17 @@ jobs:
           echo "::endgroup::"
           kind delete cluster --name preview || true
           exit "$status"
+      - name: Keep the tunnel's requests, the stand-in's arrivals and cloudflared's metrics
+        if: always() && steps.token.outputs.cluster == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-tunnel-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tunnel-requests.log
+            edge-arrivals.jsonl
+            tunnel-metrics.txt
+          retention-days: 14
+          if-no-files-found: ignore
 
   preview-ready:
     needs: preview-head

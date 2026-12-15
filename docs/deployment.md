@@ -468,6 +468,13 @@ including the runner hosting kind. Each pull request keeps its own preview and r
 - **What it prints at the end:** each request to the app that took 5 s or more, failed, or was given up after
   1 s (the stand-in's `edge.log`). It also prints the pods' restarts and the latest events, the web's and the
   api's `cpu.stat` (time throttled), and the api's slowest requests by path (`tools/ci/api-log-summary.mjs`).
+  **The tunnel:** cloudflared runs at debug level and the stand-in writes every request's arrival
+  (`EDGE_ARRIVALS`), so `tools/ci/tunnel-log.mjs` can print, per tunnel connection, the requests, those never
+  answered and those answered after 5 s or more, and the requests that reached cloudflared but never the
+  stand-in, with cloudflared's metrics. A request that stalls is then placed: before cloudflared, inside it, or
+  behind it. The debug log holds every request's headers, tokens included: it is never printed and is deleted;
+  the artifact `preview-tunnel-<run>-<attempt>` (14 days) keeps only times, connections, rays, methods, statuses
+  and paths, the stand-in's arrivals and the metrics.
 - **Data:** only what git has. Nothing comes from staging or production.
 - **What it needs** (the owner, once): the repository secret `CLOUDFLARE_API_TOKEN`, an API token with
   Account → Cloudflare Tunnel → Edit and, on the host's zone, Zone → Zone → Read and Zone → DNS → Edit. The
