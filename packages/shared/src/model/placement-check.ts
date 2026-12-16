@@ -3,6 +3,7 @@ import { effectiveParams } from '../catalog/effective';
 import { formatCm } from '../catalog/format';
 import type { ParamValues } from '../catalog/params';
 import { isOutdoorKind, isPlacedKind, type CatalogType } from '../catalog/types';
+import { doorSwing, DOOR_OPEN_DEGREES, leafDirection } from './door-swing';
 import { findCollisions, overlapInHeight, type PlacedFootprint } from './collision';
 import { footprintsOf, furnitureSize } from './fit';
 import { floorPlan, type FloorPlan, type PlanWall } from './floor-plan';
@@ -148,14 +149,12 @@ function doorZones(
   levelId: string,
   overrides: readonly CheckedOverride[],
 ): DoorZone[] {
-  const footprint = model.building.footprint.map((p): Vec2 => [p.x.value, p.z.value]);
   return model.openings.flatMap((o) => {
     const wall = model.walls.find((w) => w.id === o.wallId);
     const length = wall ? wallLength(wall) : 0;
     if (!wall || wall.levelId !== levelId || o.type !== 'door' || length < 1e-9) return [];
     const start: Vec2 = [wall.start.x.value, wall.start.z.value];
     const along = scale(sub([wall.end.x.value, wall.end.z.value], start), 1 / length);
-    const across: Vec2 = [-along[1], along[0]];
     const from = add(start, scale(along, o.offset.value));
     const to = add(from, scale(along, o.width.value));
     const zone: DoorZone = {
@@ -165,25 +164,15 @@ function doorZones(
       bottom: o.sill.value,
       top: o.sill.value + o.height.value,
     };
-    const type = catalog.get(o.typeId);
-    if (!type?.allowance?.swing || !('hingeSide' in type.params)) return [zone];
-    const { values } = effectiveParams(type, overrides.find((x) => x.useId === o.id)?.params);
-    if ('leaf' in values && values.leaf === 'none') return [zone];
-    const middle = scale(add(from, to), 0.5);
-    const inward = pointInPolygon(
-      add(middle, scale(across, wall.thickness.value / 2 + 0.1)),
-      footprint,
+    const door = doorSwing(model, o, overrides);
+    if (!door) return [zone];
+    const arc = Array.from({ length: SWING_STEPS + 1 }, (_, i) =>
+      add(
+        door.pivot,
+        scale(leafDirection(door, (i / SWING_STEPS) * DOOR_OPEN_DEGREES), door.width),
+      ),
     );
-    const side = 'swingSide' in values ? (values.swingSide === 'right' ? 1 : -1) : inward ? 1 : -1;
-    const hinge = values.hingeSide === 'right' ? side : -side;
-    const pivot = add(middle, scale(along, (hinge * o.width.value) / 2));
-    const closed = scale(along, -hinge * o.width.value);
-    const opened = scale(across, side * o.width.value);
-    const arc = Array.from({ length: SWING_STEPS + 1 }, (_, i) => {
-      const t = (i / SWING_STEPS) * (Math.PI / 2);
-      return add(pivot, add(scale(closed, Math.cos(t)), scale(opened, Math.sin(t))));
-    });
-    return [{ ...zone, swing: [pivot, ...arc] }];
+    return [{ ...zone, swing: [door.pivot, ...arc] }];
   });
 }
 

@@ -1,8 +1,11 @@
-import { type HomeId, HomeParams, NoContent } from '@my-home/shared';
+import { doorSwing, type HomeId, HomeParams, NoContent } from '@my-home/shared';
 import {
   LIVE_LEASE_HEADER,
   LIVE_LIFECYCLE,
   LIVE_LIMITS,
+  LiveDoor,
+  LiveDoorObservation,
+  LiveDoorParams,
   liveFrame,
   LiveEntityParams,
   LiveLastKnownParams,
@@ -21,6 +24,7 @@ import { signedIn } from '../core/actor';
 import type { Config } from '../core/config';
 import { fails, notFound } from '../core/errors';
 import { homeStore } from '../db/homes';
+import { openingOverrideStore } from '../db/opening-overrides';
 import type { Db } from '../db/types';
 import type { LiveCaller, LiveFeed } from '../live/feed';
 
@@ -35,6 +39,7 @@ export const liveRoutes =
   (db: Db, config: Pick<Config, 'agentUsernames' | 'env'>, feed: LiveFeed): FastifyPluginAsyncZod =>
   async (app) => {
     const homes = homeStore(db);
+    const overrides = openingOverrideStore(db);
 
     const ownerOf = (request: FastifyRequest) => signedIn(request.headers, config, 'Live poses');
 
@@ -42,6 +47,16 @@ export const liveRoutes =
       const owner = ownerOf(request);
       if (!(await homes.get(request.params.id))) throw notFound('Home', request.params.id);
       return owner;
+    };
+
+    const door = async (request: FastifyRequest<{ Params: { id: HomeId; openingId: string } }>) => {
+      ownerOf(request);
+      const { id, openingId } = request.params;
+      const model = await homes.get(id);
+      if (!model) throw notFound('Home', id);
+      const opening = model.openings.find((o) => o.id === openingId);
+      if (!opening || !doorSwing(model, opening, await overrides.list(id)))
+        throw notFound('Hinged door', openingId);
     };
 
     const caller = (request: FastifyRequest): LiveCaller => ({
@@ -61,9 +76,7 @@ export const liveRoutes =
       },
       async (request, reply) => {
         await home(request);
-        return reply
-          .header('cache-control', 'no-store')
-          .send({ entities: feed.snapshot(request.params.id) });
+        return reply.header('cache-control', 'no-store').send(feed.whole(request.params.id));
       },
     );
 
@@ -84,7 +97,7 @@ export const liveRoutes =
           out.once('drain', () => {
             behind = false;
             request.log.warn({ home: request.params.id }, 'a live viewer caught up');
-            write({ type: 'snapshot', entities: feed.snapshot(request.params.id) });
+            write({ type: 'snapshot', ...feed.whole(request.params.id) });
           });
         };
         const stop = feed.watch(request.params.id, write);
@@ -145,6 +158,47 @@ export const liveRoutes =
       },
       async (request, reply) => {
         feed.remove(request.params.id, request.params.leaseId, caller(request));
+        return reply.code(204).send(null);
+      },
+    );
+
+    app.put(
+      '/homes/:id/live/doors/:openingId',
+      {
+        bodyLimit: LIVE_LIMITS.bodyBytes,
+        schema: {
+          params: LiveDoorParams,
+          body: LiveDoorObservation,
+          response: {
+            200: LiveDoor,
+            ...fails.invalid,
+            ...fails.forbidden,
+            ...fails.gone,
+            ...fails.tooMany,
+          },
+        },
+      },
+      async (request, reply) => {
+        await door(request);
+        const { id, openingId } = request.params;
+        return reply
+          .header('cache-control', 'no-store')
+          .send(feed.observeDoor(id, openingId, request.body));
+      },
+    );
+
+    app.delete(
+      '/homes/:id/live/doors/:openingId',
+      {
+        schema: {
+          params: LiveDoorParams,
+          response: { 204: NoContent, ...fails.forbidden, ...fails.gone, ...fails.tooMany },
+        },
+      },
+      async (request, reply) => {
+        await home(request);
+        const { id, openingId } = request.params;
+        if (!feed.forgetDoor(id, openingId)) throw notFound('Live door', openingId);
         return reply.code(204).send(null);
       },
     );

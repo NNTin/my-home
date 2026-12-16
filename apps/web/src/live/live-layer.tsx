@@ -1,3 +1,4 @@
+import type { DoorSwing } from '@my-home/shared';
 import type { LiveEntity } from '@my-home/shared/live';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
@@ -28,6 +29,10 @@ import { markerBody, markerMaterials, placePhone, tint, type MarkerMaterials } f
 import { age, isLastKnown, PetLabel, useNow, usePetNames } from './last-known';
 import './live.css';
 
+import { MapDoors } from './live-doors';
+
+export { LiveDoorList, LiveDoors } from './live-doors';
+
 chunkLoaded('live-layer');
 
 export interface LevelView {
@@ -41,6 +46,7 @@ export interface FrameSource {
 }
 
 const ROSTER_MS = 100;
+const NO_SWINGS: readonly DoorSwing[] = [];
 
 export function levelShown(levelId: string | undefined, view: LevelView): boolean {
   if (levelId === undefined) return true;
@@ -336,15 +342,17 @@ export function MapLive({
   levelId,
   groundLevelId,
   metre,
+  swings = NO_SWINGS,
 }: {
   levelId: string;
   groundLevelId: string | undefined;
   metre: number;
+  swings?: readonly DoorSwing[];
 }) {
   const entities = useLiveEntities();
   const now = useNow(entities.some(({ quality }) => isLastKnown(quality)));
   const nameOf = usePetNames();
-  return entities
+  const marks = entities
     .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
     .map((entity) => {
       const { entityId, pose, quality } = entity;
@@ -378,4 +386,10 @@ export function MapLive({
         </g>
       );
     });
+  return (
+    <>
+      <MapDoors levelId={levelId} swings={swings} metre={metre} />
+      {marks}
+    </>
+  );
 }

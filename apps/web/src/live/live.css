@@ -28,3 +28,8 @@
   font: inherit;
   cursor: pointer;
 }
+
+.map-live-door {
+  stroke: var(--sk-ink);
+  stroke-linecap: round;
+}

@@ -677,10 +677,10 @@
       "count": 14
     },
     "size/complexity": {
-      "count": 14
+      "count": 13
     },
     "size/max-lines": {
-      "count": 573
+      "count": 567
     }
   },
   "apps/web/src/builder/drawList.test.ts": {
@@ -1924,7 +1924,7 @@
       "count": 6
     },
     "size/max-lines": {
-      "count": 71
+      "count": 60
     }
   },
   "packages/shared/src/model/plan-maths.test.ts": {

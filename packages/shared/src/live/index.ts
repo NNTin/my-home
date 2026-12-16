@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActorId } from '../model/actors';
+import { DOOR_OPEN_DEGREES } from '../model/door-swing';
 import { HomeId, Id } from '../model/home-model';
 
 export const LIVE_CATEGORIES = ['person', 'robot', 'pet'] as const;
@@ -29,6 +30,13 @@ export const LIVE_LAST_KNOWN = {
   perHome: 8,
   reachM: 1.5,
   reachMPerS: 1.5,
+} as const;
+
+export const LIVE_DOORS = {
+  writesPerSecond: 10,
+  changeDegrees: 5,
+  repeatMs: 2000,
+  leastConfidence: 0.6,
 } as const;
 
 export const LIVE_LEASE_HEADER = 'x-live-lease';
@@ -97,12 +105,30 @@ export const LiveEntity = z
   .refine(onlyPetsAreKnown.check, onlyPetsAreKnown.params);
 export type LiveEntity = z.infer<typeof LiveEntity>;
 
-export const LiveSnapshot = z.strictObject({ entities: z.array(LiveEntity) });
+export const LiveDoorAngle = z.number().min(0).max(DOOR_OPEN_DEGREES);
+
+export const LiveDoorObservation = z.strictObject({
+  angle: LiveDoorAngle,
+  confidence: z.number().min(0).max(1),
+});
+export type LiveDoorObservation = z.infer<typeof LiveDoorObservation>;
+
+export const LiveDoor = LiveDoorObservation.extend({
+  openingId: Id,
+  observedAt: z.iso.datetime(),
+});
+export type LiveDoor = z.infer<typeof LiveDoor>;
+
+const doors = z.array(LiveDoor).optional();
+
+export const LiveSnapshot = z.strictObject({ entities: z.array(LiveEntity), doors });
 export type LiveSnapshot = z.infer<typeof LiveSnapshot>;
 
 export const LiveMessage = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('snapshot'), entities: z.array(LiveEntity) }),
+  z.strictObject({ type: z.literal('snapshot'), entities: z.array(LiveEntity), doors }),
   z.strictObject({ type: z.literal('pose'), entity: LiveEntity }),
+  z.strictObject({ type: z.literal('door'), door: LiveDoor }),
+  z.strictObject({ type: z.literal('door-gone'), openingId: Id }),
   z.strictObject({
     type: z.literal('gone'),
     entityId: LiveEntityId,
@@ -184,6 +210,7 @@ export type LivePublished = z.infer<typeof LivePublished>;
 export const LiveLeaseParams = z.object({ id: HomeId, leaseId: LiveLeaseId });
 export const LiveEntityParams = LiveLeaseParams.extend({ entityId: LiveEntityId });
 export const LiveLastKnownParams = z.object({ id: HomeId, entityId: LiveEntityId });
+export const LiveDoorParams = z.object({ id: HomeId, openingId: Id });
 export const LiveLeaseHeaders = z.object({ [LIVE_LEASE_HEADER]: z.string().min(16).max(200) });
 
 export function liveFrame(message: LiveMessage): string {
