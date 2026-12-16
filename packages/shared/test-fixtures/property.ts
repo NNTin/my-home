@@ -24,3 +24,7 @@ export function propertyConfig<T>(
   if (value === '') return { seed: PULL_REQUEST_SEED, numRuns: RUNS[kind] };
   return { seed: nightlySeed(value, random), numRuns: RUNS[kind] * NIGHTLY_FACTOR };
 }
+
+export function propertyTimeout(baseMs: number, env: PropertyEnv = process.env): number {
+  return (env.PROPERTY_SEED ?? '') === '' ? baseMs : baseMs * NIGHTLY_FACTOR;
+}

@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { seedArb } from '../../../packages/shared/test-fixtures/arbitraries';
-import { propertyConfig } from '../../../packages/shared/test-fixtures/property';
+import { propertyConfig, propertyTimeout } from '../../../packages/shared/test-fixtures/property';
 import { rowsOf } from '../src/db/rows';
 import { readHomeFile, seedHomes } from '../src/db/seed';
 import { exportSeed, seedChangeCount, syncSeeds } from '../src/db/seed-sync';
@@ -39,31 +39,39 @@ describe('any seed, through the seed sync and the export (PGlite)', async () => 
       )
     )[0]?.n;
 
-  it('exports what it imported, and a second import changes nothing and writes no history', async () => {
-    await fc.assert(
-      fc.asyncProperty(seeds, async (seed) => {
-        await fresh();
-        await sync(seed);
-        expect(await exported()).toBe(formatSeed(normalizeSeed(seed)));
-        const rows = await historyRows();
-        expect(await sync(seed)).toBe(0);
-        expect(await historyRows()).toBe(rows);
-      }),
-      propertyConfig('pglite'),
-    );
-  });
+  it(
+    'exports what it imported, and a second import changes nothing and writes no history',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(seeds, async (seed) => {
+          await fresh();
+          await sync(seed);
+          expect(await exported()).toBe(formatSeed(normalizeSeed(seed)));
+          const rows = await historyRows();
+          expect(await sync(seed)).toBe(0);
+          expect(await historyRows()).toBe(rows);
+        }),
+        propertyConfig('pglite'),
+      );
+    },
+    propertyTimeout(15_000),
+  );
 
-  it('converges on the last seed from any seed before it, and brings back what went to the trash', async () => {
-    await fc.assert(
-      fc.asyncProperty(seeds, seeds, async (a, b) => {
-        await fresh();
-        await sync(a);
-        await sync(b);
-        expect(await exported()).toBe(formatSeed(normalizeSeed(b)));
-        await sync(a);
-        expect(await exported()).toBe(formatSeed(normalizeSeed(a)));
-      }),
-      propertyConfig('pglite'),
-    );
-  });
+  it(
+    'converges on the last seed from any seed before it, and brings back what went to the trash',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(seeds, seeds, async (a, b) => {
+          await fresh();
+          await sync(a);
+          await sync(b);
+          expect(await exported()).toBe(formatSeed(normalizeSeed(b)));
+          await sync(a);
+          expect(await exported()).toBe(formatSeed(normalizeSeed(a)));
+        }),
+        propertyConfig('pglite'),
+      );
+    },
+    propertyTimeout(15_000),
+  );
 });
