@@ -51,12 +51,14 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 | Request                                                         | What                                                                                                                                                                                     |
 | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/homes/:id/live/stream`                                | `text/event-stream`: a `snapshot` message first, then `pose` and `gone` messages as they happen                                                                                          |
-| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities }`, for polling                                                                                                                          |
+| `GET /api/homes/:id/live`                                       | the same state as one JSON snapshot `{ entities, doors? }`, for polling                                                                                                                  |
 | `POST /api/homes/:id/live/leases`                               | `{ entities: [{ category, source, pose?, quality? }] }` (1 to 8; an entity with a pose is shown at once) → `201 { leaseId, secret, entityIds, keepaliveMs, expiryMs, updatesPerSecond }` |
 | `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ outcome, accepted, seq }`; an empty `poses` is a keepalive             |
 | `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
 | `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                             |
 | `DELETE /api/homes/:id/live/last-known/:entityId`               | forgets a pet's last known place (`204`); `404` when the home has no such place                                                                                                          |
+| `PUT /api/homes/:id/live/doors/:openingId`                      | `{ angle, confidence }` → `200 { openingId, angle, confidence, observedAt }`; `404` when the opening is no hinged door with a leaf ([§ Live doors](#live-doors))                         |
+| `DELETE /api/homes/:id/live/doors/:openingId`                   | forgets a door's live angle (`204`), so viewers show the model's again; `404` when the door has none                                                                                     |
 
 - The secret is shown once, in the answer of `POST`; the api keeps only its hash. A write needs the secret
   **and** the identity that took the lease: another lease, another identity or a wrong secret gets `403`.
@@ -85,10 +87,11 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 
 Each message is one event, `data: <json>`, with a `type`:
 
-- `snapshot` `{ entities }`: the whole state. A viewer replaces everything it shows with it. It comes first, and
+- `snapshot` `{ entities, doors? }`: the whole state; `doors` is left out when no door has a live angle. A viewer replaces everything it shows with it. It comes first, and
   again whenever the connection fell behind.
 - `pose` `{ entity }`: an entity's new pose (and its first one: an entity appears with its first pose).
 - `gone` `{ entityId, reason }`: `removed` (a delete) or `expired`.
+- `door` `{ door }`: a door's new live angle; `door-gone` `{ openingId }`: it was forgotten.
 
 A comment line (`: keepalive`) every 15 s keeps proxies from closing a quiet stream. The api answers the stream
 with `X-Accel-Buffering: no`, so nginx's API proxy passes each event on at once; the preview check `live`
@@ -250,6 +253,29 @@ last seen here 5 min ago".
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.
+
+## Live doors
+
+A door's place belongs to the home model; only how far it is open is live. Its state is
+`{ openingId, angle, confidence, observedAt }`: `angle` in degrees from 0 (closed) to 90 (open as far as the model
+draws a door, `DOOR_OPEN_DEGREES`), `confidence` 0 to 1 and `observedAt` the api's time of the write.
+
+- **Which doors.** An opening of type `door` whose catalogue type swings (`hingeSide`) and has a leaf with the
+  home's opening overrides. Its hinge, its direction closed and fully open and its width are `doorSwing` of
+  `@my-home/shared`, the same that the placement check uses for a door's swing; a test holds the 3D leaf to it.
+- **It persists until the next observation.** Unlike an entity it has no lease and never expires: the api keeps
+  the latest state per door in its memory until a new one comes, someone forgets it, or the api restarts. A door
+  never observed shows the model's default.
+- **Writes** need a signed-in identity, as every request. At most `LIVE_DOORS.writesPerSecond` (10) a second per
+  home (`429` beyond). A publisher sends a change of more than `LIVE_DOORS.changeDegrees` (5°), or the same angle
+  again after `LIVE_DOORS.repeatMs` (2 s) while the door is in view, and nothing below
+  `LIVE_DOORS.leastConfidence` (0.6).
+
+What a viewer sees: in Orbit and Walk, the door of the model drawn at the live angle, eased over 300 ms, while the
+model's own door is hidden (`scene/door-layer.tsx`, a lazy chunk of its own). A label over it says "Open 30°,
+seen 5 min ago" or "Closed, seen …" with a **Forget** button. The walk map draws the leaf as a line from the hinge
+at the live angle, and a visually hidden list (`live-doors`) names each door's opening and angle
+(`live/live-doors.tsx`).
 
 ## One api replica
 

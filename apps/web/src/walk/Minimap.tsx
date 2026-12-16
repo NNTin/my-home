@@ -190,7 +190,7 @@ export function Minimap({
           ))}
         <MapPhotos photos={shownPhotos} />
         <MapRequests requests={shownRequests} metre={0.55 * metre} />
-        <MapMoving level={level.levelId} ground={groundLevelId} metre={metre} turn={rotation} />
+        <MapMoving level={level} ground={groundLevelId} metre={metre} turn={rotation} />
         {figure && (
           <g className="map-figure" data-x={figure.x.toFixed(2)} data-z={figure.z.toFixed(2)}>
             <path

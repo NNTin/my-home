@@ -51,6 +51,7 @@ export const packages = [
       'android-measure/locate/objects/xr-objects',
       'live/live-layer',
       'live/live-share',
+      'scene/door-layer',
       'models/model-layer',
     ],
   },

@@ -4,6 +4,8 @@ import {
   LIVE_DEVICE_MAX_HEIGHT,
   LIVE_LIMITS,
   LiveDevice,
+  LiveDoor,
+  LiveDoorObservation,
   LiveEntity,
   LiveEntityId,
   liveFrame,
@@ -44,6 +46,8 @@ const lease = {
 };
 const leaseEntity = { category: 'person', source: 'walk', pose, quality };
 const posed = { entityId: 'entity-0001', pose, quality };
+const observation = { angle: 30, confidence: 0.8 };
+const door = { openingId: 'door-a', ...observation, observedAt: '2026-12-16T10:00:00.000Z' };
 
 const ok = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
 
@@ -79,6 +83,21 @@ describe('the strict objects of the live contract', () => {
     ['LiveSnapshot', LiveSnapshot, { entities: [entity] }, ['entities']],
     ['a snapshot message', LiveMessage, { type: 'snapshot', entities: [] }, ['type', 'entities']],
     ['a pose message', LiveMessage, { type: 'pose', entity }, ['type', 'entity']],
+    ['LiveDoorObservation', LiveDoorObservation, observation, ['angle', 'confidence']],
+    ['LiveDoor', LiveDoor, door, ['openingId', 'angle', 'confidence', 'observedAt']],
+    [
+      'a snapshot message with doors',
+      LiveMessage,
+      { type: 'snapshot', entities: [], doors: [door] },
+      ['type', 'entities'],
+    ],
+    ['a door message', LiveMessage, { type: 'door', door }, ['type', 'door']],
+    [
+      'a door-gone message',
+      LiveMessage,
+      { type: 'door-gone', openingId: 'door-a' },
+      ['type', 'openingId'],
+    ],
     [
       'a gone message',
       LiveMessage,
@@ -120,6 +139,15 @@ describe('the strict objects of the live contract', () => {
         ).toBe(false);
     },
   );
+
+  it('takes a door from closed to fully open, and a confidence from 0 to 1', () => {
+    for (const angle of [0, 30, 90])
+      expect(ok(LiveDoorObservation, { ...observation, angle })).toBe(true);
+    for (const angle of [-0.1, 90.1, Number.NaN])
+      expect(ok(LiveDoorObservation, { ...observation, angle }), String(angle)).toBe(false);
+    for (const confidence of [-0.1, 1.1])
+      expect(ok(LiveDoorObservation, { ...observation, confidence })).toBe(false);
+  });
 
   it('lets a pet be known by its actor, and nobody and nothing else', () => {
     const actorId = 'chili';

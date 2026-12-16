@@ -35,3 +35,6 @@ export type LiveApi = typeof liveApi;
 
 export const forgetLastKnown = (homeId: string, entityId: string) =>
   request('DELETE', `${live(homeId)}/last-known/${encodeURIComponent(entityId)}`, undefined);
+
+export const forgetLiveDoor = (homeId: string, openingId: string) =>
+  request('DELETE', `${live(homeId)}/doors/${encodeURIComponent(openingId)}`, undefined);

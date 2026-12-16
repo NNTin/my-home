@@ -13,6 +13,7 @@ export default {
     ...merged.test,
     include: [
       'test/live.test.ts',
+      'test/live-doors.test.ts',
       'test/live-feed.test.ts',
       'test/live-feed.property.test.ts',
       'test/live-last-known.test.ts',

@@ -14,9 +14,10 @@ export const TARGETS = {
   },
   'api-live-feed': {
     package: 'apps/api',
-    mutate: ['src/live/feed.ts'],
+    mutate: ['src/live/feed.ts', 'src/live/doors.ts', 'src/live/limit.ts'],
     tests: [
       'test/live.test.ts',
+      'test/live-doors.test.ts',
       'test/live-feed.test.ts',
       'test/live-feed.property.test.ts',
       'test/live-last-known.test.ts',

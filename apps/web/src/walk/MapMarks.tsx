@@ -1,6 +1,8 @@
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { actorStore } from '../actors/store';
+import type { DoorSwing } from '@my-home/shared';
 import { facing } from './figure';
+import type { MinimapLevel } from './minimap';
 
 const LazyMapLive = lazy(async () => ({ default: (await import('../live/live-layer')).MapLive }));
 
@@ -97,7 +99,12 @@ function MapPets({
     ));
 }
 
-function MapLive(props: { levelId: string; groundLevelId: string | undefined; metre: number }) {
+function MapLive(props: {
+  levelId: string;
+  groundLevelId: string | undefined;
+  metre: number;
+  swings: readonly DoorSwing[];
+}) {
   return (
     <Suspense fallback={null}>
       <LazyMapLive {...props} />
@@ -111,15 +118,16 @@ export function MapMoving({
   metre,
   turn,
 }: {
-  level: string;
+  level: Pick<MinimapLevel, 'levelId' | 'swings'>;
   ground: string | undefined;
   metre: number;
   turn: number;
 }) {
+  const { levelId, swings } = level;
   return (
     <>
-      <MapLive levelId={level} groundLevelId={ground} metre={metre} />
-      <MapPets levelId={level} metre={metre} rotation={turn} />
+      <MapLive levelId={levelId} groundLevelId={ground} metre={metre} swings={swings} />
+      <MapPets levelId={levelId} metre={metre} rotation={turn} />
     </>
   );
 }

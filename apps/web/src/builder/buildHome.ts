@@ -1,9 +1,7 @@
 import {
   buildingFinishes,
-  catalog,
   CUT_FINISH,
   DEFAULT_FINISHES,
-  effectiveParams,
   interiorLevelId,
   outbuildingFinishes,
   outdoorAreaFinish,
@@ -14,6 +12,7 @@ import {
   SHELL_FINISHES,
   splitWall,
   wallLength,
+  type DoorSwing,
   type HomeModel,
   type Opening,
   type ParamValues,
@@ -25,8 +24,7 @@ import {
 } from '@my-home/shared';
 import { gateParts, gateSpec } from '../catalog/gate/swing';
 import { numberParam } from '../catalog/parts';
-import { pieces } from '../catalog/registry';
-import type { Part } from '../catalog/types';
+import type { Part, PieceContext } from '../catalog/types';
 import { fenceLine, fenceSlats, fenceSpec, type FenceSlat } from '../catalog/fence';
 import {
   doorReveal,
@@ -43,6 +41,7 @@ import { simplify, wallFaceShapes, wallUv, type WallEnd, type WallFaceShape } fr
 import type { Box, Vec2, Vec3 } from '../geom/types';
 import type { Gable, ProfileSolid, UvFrame } from './types';
 import { EPS, rotationFor, toOutline, toVec2 } from '../geom/plan';
+import { openingContext, pieceUse, swingOf, type PieceOverrides } from './pieces';
 import { buildStair, type StairDescriptor } from './stair';
 
 export { FENCE_BAY } from '../catalog/fence';
@@ -95,6 +94,8 @@ export interface OpeningDescriptor extends Box, PieceUse {
   levelId: string;
   apartmentId?: string;
   type: Opening['type'];
+  context: PieceContext;
+  swing?: DoorSwing;
 }
 
 export interface PlaneSlope {
@@ -277,14 +278,7 @@ export const SURFACE_OFFSET = 0.01;
 const FACE_PROBE = 0.05;
 const FACE_MIN = 0.01;
 
-export type PieceOverrides = ReadonlyMap<string, ParamValues>;
-
-function pieceUse(typeId: string, id: string, overrides: PieceOverrides | undefined) {
-  const type = catalog.get(typeId);
-  const piece = pieces.get(typeId);
-  if (!type || !piece) throw new Error(`Unknown piece type "${typeId}" of ${id}`);
-  return { piece, values: effectiveParams(type, overrides?.get(id)).values };
-}
+export type { PieceOverrides } from './pieces';
 
 export function solidPoint(solid: ProfileSolid, [x, y]: Vec2, z = 0): Vec3 {
   const c = Math.cos(solid.rotationY);
@@ -617,6 +611,12 @@ export function buildHome(
       const width = o.width.value;
       const height = o.height.value;
       const { piece, values } = pieceUse(o.typeId, o.id, overrides);
+      const context = openingContext(
+        o,
+        thickness,
+        outsideOf(o.offset.value + width / 2),
+        clearHeight,
+      );
       openings.push({
         ...common,
         id: o.id,
@@ -624,16 +624,9 @@ export function buildHome(
         typeId: o.typeId,
         name: o.name,
         values,
-        parts: piece.parts(values, {
-          width,
-          height,
-          wallDepth: thickness,
-          sill: o.sill.value,
-          outside: outsideOf(o.offset.value + width / 2),
-          ...(clearHeight !== undefined && {
-            headroom: Math.max(0, clearHeight - o.sill.value - height),
-          }),
-        }),
+        parts: piece.parts(values, context),
+        context,
+        ...swingOf(model, o, overrides),
         center: at(o.offset.value + width / 2, base + o.sill.value + height / 2),
         size: [width, height, thickness],
         rotationY,
