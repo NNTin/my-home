@@ -55,9 +55,9 @@ function listedProposals(proposals, url) {
   const items = [...proposals.values()]
     .map(({ proposal }) => proposal)
     .filter(({ status, source }) => wanted('status', status) && wanted('source', source.kind))
-    .map(({ id, version, baseRevision, status, source, operations }) => ({
+    .map(({ id, version, baseRevision, status, source, operations, placements }) => ({
       ...{ id, version, baseRevision, status, source },
-      changes: operations.length,
+      changes: operations.length + placements.length,
     }));
   return { items };
 }
@@ -79,9 +79,10 @@ function layoutResponse(proposals, model, method, id, action, input) {
       after: model,
       affected: edits.map((edit) => edit.id),
       operations: input.operations,
+      placements: edits,
       consequences: [],
     };
-    proposals.set(id, { version: proposal.version, proposal, edits });
+    proposals.set(id, { version: proposal.version, proposal });
     return proposal;
   }
 }
@@ -101,7 +102,7 @@ export async function interceptMobileLayout(context, { host, token, blocked }) {
       input.action !== 'accept'
     )
       return;
-    const result = applyEdits(model.id, placements, pending.edits);
+    const result = applyEdits(model.id, placements, pending.proposal.placements);
     if (!result) return;
     placements = result.placements;
     accepted++;

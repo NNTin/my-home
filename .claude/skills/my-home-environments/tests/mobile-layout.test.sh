@@ -50,10 +50,11 @@ const chair = {
 const draft = { baseRevision: revision, version: 0, operations: [], placements: [chair], source: { kind: 'manual' } };
 const proposed = await ask('PUT', proposalUrl, draft);
 assert.equal(proposed.status, 'pending');
+assert.deepEqual(proposed.placements, [chair]);
 assert.deepEqual(await ask('GET', layout + '/proposals?source=ar&status=pending'), { items: [] });
 assert.deepEqual(
   (await ask('GET', layout + '/proposals?status=pending')).items.map(({ id, changes }) => [id, changes]),
-  [['proposal-test', 0]],
+  [['proposal-test', 1]],
 );
 assert.deepEqual(fixture.active(), []);
 assert.equal(fixture.decisions(), 0);
