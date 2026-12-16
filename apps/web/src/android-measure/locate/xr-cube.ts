@@ -18,6 +18,7 @@ import { blockersOf } from './cube-motion';
 import type { PlanTransform } from './frame';
 import { handJoints, type Point3 } from './hand-joints';
 import { handsTurn } from './frame-turns';
+import { startDoors } from './doors/xr-doors';
 import { cubeMesh, homeSolids, homeToXr, sceneMesh } from './home-scene';
 import { objectsWanted } from './objects/setting';
 import type { ObjectsLine } from './objects/types';
@@ -83,6 +84,7 @@ export function startCubeScene(options: CubeSceneOptions) {
     : { floors: [], walls: [], items: [], barriers: [] };
   const paintShapes = sceneRenderer(gl, sceneMesh(solids));
   const carry = new CubeCarry(blockersOf(solids), start, options.record);
+  const doors = start.levelId ? startDoors({ home, overrides, levelId: start.levelId }) : null;
   const tracker = pinchTracker();
   const camera = (session.enabledFeatures ?? []).includes('camera-access');
   const read = camera ? cameraImageReader(session, gl) : null;
@@ -261,7 +263,8 @@ export function startCubeScene(options: CubeSceneOptions) {
         : objects
           ? `${objects.text} · `
           : '';
-      return `${measuring}${note}${view}`;
+      const watching = doors?.text ? `${doors.text} · ` : '';
+      return `${measuring}${watching}${note}${view}`;
     },
     begin(frame: XRFrame) {
       xrFrame = frame;
@@ -280,6 +283,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       const look = analyse(xrView, time);
       const where = { frame: xrFrame, plan, floorY, checked };
       objects?.frame(xrView, time, frames, viewState !== 'loading the home', where);
+      doors?.frame(xrView, frames, where);
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
       const at = { plan, floorY, now: performance.now() };
@@ -302,6 +306,7 @@ export function startCubeScene(options: CubeSceneOptions) {
         view: viewState,
         shown,
         objects: objectsFailure ?? objects?.finish() ?? null,
+        doors: doors?.finish() ?? null,
         analysed: readback.length,
         handFrames,
         readback: { median: median(readback), p95: p95(readback) },

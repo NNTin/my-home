@@ -278,6 +278,10 @@ label says "Open 30°, seen 5 min ago" or "Closed, seen …" and has a **Forget*
 as a line from the hinge at the live angle, and a visually hidden list (`live-doors`) names each door's opening and
 angle.
 
+The publisher is the phone under Locate: it fits each door's angle from its depth whenever it has a checked
+position, whether or not Share position is on, since a door's angle says nothing about who looked at it
+([android.md](android.md#doors-in-ar)).
+
 ## One api replica
 
 The feed lives in one api process. The chart runs one api replica; more replicas would need shared state and a
