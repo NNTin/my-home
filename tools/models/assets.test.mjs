@@ -164,6 +164,54 @@ test('Chili plants each paw on the floor for the support part of a stride', asyn
   }
 });
 
+test('Chili gallops with each paw planted for its stance and lifted between', async () => {
+  const row = manifest['cat.chili'];
+  assert.deepEqual(row.states.run, { pose: 'stand', clip: 'run' });
+  const doc = await (await gltfIO()).read(path.join(ASSETS, row.file));
+  const { seconds, strideMetres, loop } = row.clips.run;
+  assert.ok(loop);
+  assert.ok(strideMetres / seconds > 1.5 * (row.clips.walk.strideMetres / row.clips.walk.seconds));
+  const bind = posedVertices(doc, 'stand', undefined, 0);
+  const { positions } = bind;
+  const feet = [
+    [-1, 1, 0],
+    [-1, -1, 0.5],
+    [1, 1, 0.12],
+    [1, -1, 0.62],
+  ].map(([side, end, phase]) => {
+    const candidates = positions
+      .map(([x, y, z], i) => ({ x, y, z, i }))
+      .filter(({ x, y, z }) => x * side > 0.006 && z * end > 0 && z < 0.13 && y < 0.01);
+    assert.ok(candidates.length);
+    return { i: candidates.sort((a, b) => a.y - b.y)[0].i, phase };
+  });
+  const samples = 100;
+  const frames = [];
+  let penetration = 0,
+    stretch = 0;
+  for (let k = 0; k < samples; k++) {
+    const { positions: frame } = posedVertices(doc, 'stand', 'run', (seconds * k) / samples);
+    frames.push(frame);
+    penetration = Math.max(penetration, -Math.min(...frame.map((p) => p[1])));
+    stretch = Math.max(stretch, edgeGrowth(bind, frame, 0.04));
+  }
+  assert.ok(penetration < 0.002, `penetration ${penetration}`);
+  assert.ok(stretch < 0.007, `an edge of a paw stretched by ${stretch} m`);
+  for (const { i, phase } of feet) {
+    const start = Math.round(phase * samples);
+    const support = Array.from({ length: 30 }, (_, k) => frames[(start + k) % samples][i]);
+    const slip = Math.max(
+      ...support.map(([, , z], k) => Math.abs(z - support[0][2] - (strideMetres * k) / samples)),
+    );
+    assert.ok(slip < 0.005, `paw ${i} slipped ${slip} m`);
+    assert.ok(
+      support.every((p) => Math.abs(p[1]) < 0.002),
+      `paw ${i} lost contact`,
+    );
+    assert.ok(Math.max(...frames.map((frame) => frame[i][1])) > 0.04, `paw ${i} never lifted`);
+  }
+});
+
 test('Chili turns and settles on the same grounded mesh, and only leaves the ground mid-jump', async () => {
   const row = manifest['cat.chili'];
   const doc = await (await gltfIO()).read(path.join(ASSETS, row.file));

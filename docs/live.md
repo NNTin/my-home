@@ -56,7 +56,6 @@ home that exists. Outside production (development, tests) the sign-in is not nee
 | `PUT /api/homes/:id/live/leases/:leaseId`                       | `{ seq, poses: [{ entityId, pose, quality? }], hide?: [entityId] }` with the header `x-live-lease: <secret>` → `{ outcome, accepted, seq }`; an empty `poses` is a keepalive             |
 | `DELETE /api/homes/:id/live/leases/:leaseId`                    | with `x-live-lease`: removes every entity of the lease and releases it (`204`)                                                                                                           |
 | `DELETE /api/homes/:id/live/leases/:leaseId/entities/:entityId` | with `x-live-lease`: removes that entity (`204`); the lease is released with its last entity                                                                                             |
-| `DELETE /api/homes/:id/live/last-known/:entityId`               | forgets a pet's last known place (`204`); `404` when the home has no such place                                                                                                          |
 | `PUT /api/homes/:id/live/doors/:openingId`                      | `{ angle, confidence }` → `200 { openingId, angle, confidence, observedAt }`; `404` when the opening is no hinged door with a leaf ([§ Live doors](#live-doors))                         |
 | `DELETE /api/homes/:id/live/doors/:openingId`                   | forgets a door's live angle (`204`), so viewers show the model's again; `404` when the door has none                                                                                     |
 
@@ -134,9 +133,6 @@ with the time, until it is seen again.
   known one's.
 - **At most 8** last known places a home (`LIVE_LAST_KNOWN`); a ninth drops the one seen longest ago
   (`gone`, `expired`), an unknown cat's before a known one's.
-- **Forgetting.** Anyone signed in can forget one (`DELETE …/live/last-known/:entityId`): a false detection
-  would otherwise stay on the map until a pet is seen near it. Only a last known place can be forgotten that
-  way, never a live entity.
 - **Kept in the api's memory**, like the rest of the feed: a restart of the api forgets every last known place.
   The home is kept in memory for them also when nobody watches and no phone shares.
 
@@ -231,7 +227,7 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
   - **another person:** the capsule and the cone alone; **anything else:** a short cylinder, the fallback;
 - a second, wider ring when the entity carries a `quality` (a physical source), and the whole marker pale
   while that quality is `limited`;
-- a colour from the entity id (a known cat's from its `actorId`, so it keeps it), never from an account, carried by the marker's geometry: every marker shares the
+- a colour from the entity id, never from an account, carried by the marker's geometry: every marker shares the
   layer's four materials (ring, body, solid, beam), so a marker that comes or goes, turns pale or changes its
   kind never compiles or releases a shader program;
 - hidden on a level the observer cut away or hid; walls hide it like everything else;
@@ -240,17 +236,17 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
 
 The walk map shows each remote entity on its level in its colour, with its heading when it has one and an
 icon per kind: a phone for the phone holder, two footprints for the walker, a dot for the rest; a tracked one is
-ringed and a `limited` one pale. A pet at its last known place is pale, without the rings of a tracked
-entity, and carries its age: "Seen 5 min ago" on a label over the marker in the 3D scene, with a **Forget**
-button, and "5 min ago" beside its dot on the map (`live/last-known.tsx`). The age counts on by itself, in
-whole minutes, hours and days. A known cat carries its name from the home model: "Chili", and "Chili, seen 5 min
-ago" at its last known place, in the scene and on the map. An `actorId` the home has no actor for is drawn as
-any other pet. A photo request is no live entity: it stands as a camera on a tripod
+ringed and a `limited` one pale.
+
+A pet has no marker. A known cat (an `actorId` the home has an actor for) is the cat's own model
+([models.md](models.md#a-cat-the-home-sees)): it stands where it was seen and walks or runs to where it is seen next,
+with its name over it, "Chili", and "Chili, seen 5 min ago" at its last known place, also beside its paw on the
+map and in the list of pets. The age counts on by itself, in whole minutes, hours and days
+(`live-feed/seen.ts`). An unknown cat, or an `actorId` the home has no actor for, is drawn nowhere. A photo request is no live entity: it stands as a camera on a tripod
 ([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
 "Someone is here" for a tracked person, "Someone is here, position uncertain" while its quality is `limited`,
-and "Last seen here 5 min ago" for a pet at its last known place; for a known cat "Chili is here" and "Chili was
-last seen here 5 min ago".
+and "Something is moving here" for a robot; it lists no pet.
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.

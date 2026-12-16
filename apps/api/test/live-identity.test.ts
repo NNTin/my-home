@@ -303,16 +303,4 @@ describe('the last known places of known cats', () => {
     expect(ids).not.toContain(leases[1]?.id);
     expect(ids).toContain(leases[2]?.id);
   });
-
-  it('can be forgotten, and come back when the cat is seen', () => {
-    const { feed, source, shown } = setUp();
-    const phone = source('alice');
-    phone.sees(1, 'chili');
-    expect(feed.forget(A, phone.id)).toBe(false);
-    phone.loses();
-    expect(feed.forget(A, phone.id)).toBe(true);
-    expect(shown()).toEqual([]);
-    phone.sees(2, 'chili');
-    expect(shown()).toMatchObject([{ id: phone.id, cat: 'chili', x: 2 }]);
-  });
 });

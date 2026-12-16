@@ -47,7 +47,7 @@ it('opens an animation directly, switches clips in place and pauses on a scrub',
   expect(await screen.findByTestId('preview')).toHaveTextContent('walk still 1');
   expect(screen.getByRole('heading', { name: 'Chili' })).toBeVisible();
   const choices = within(screen.getByRole('group', { name: 'Animations' }));
-  expect(choices.getAllByRole('button')).toHaveLength(11);
+  expect(choices.getAllByRole('button')).toHaveLength(12);
   fireEvent.click(choices.getByRole('button', { name: 'Groom' }));
   expect(screen.getByTestId('preview')).toHaveTextContent('groom playing 1');
   expect(location.pathname + location.search).toBe(path + '&animation=groom');

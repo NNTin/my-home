@@ -1,6 +1,7 @@
 import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { actorStore } from '../actors/store';
 import type { DoorSwing } from '@my-home/shared';
+import { age, useNow } from '../live-feed/seen';
 import { facing } from './figure';
 import type { MinimapLevel } from './minimap';
 
@@ -78,25 +79,35 @@ function MapPets({
   rotation: number;
 }) {
   const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
+  const seen = useSyncExternalStore(actorStore.subscribe, actorStore.seen);
+  const now = useNow([...seen.values()].some(({ resting }) => resting));
   return shown
     .filter((actor) => actor.levelId === levelId)
-    .map(({ id, name, x, z, state }) => (
-      <g
-        key={id}
-        className="map-pet"
-        data-actor={id}
-        data-state={state}
-        data-x={x.toFixed(2)}
-        data-z={z.toFixed(2)}
-        transform={`translate(${x.toFixed(3)} ${z.toFixed(3)}) rotate(${(-rotation).toFixed(2)}) scale(${metre})`}
-      >
-        <title>{name}</title>
-        <path d={PAW} />
-        {TOES.map(([cx, cy]) => (
-          <circle key={cx} cx={cx} cy={cy} r={1.05} />
-        ))}
-      </g>
-    ));
+    .map(({ id, name, x, z, state }) => {
+      const seenAt = seen.get(id);
+      return (
+        <g
+          key={id}
+          className="map-pet"
+          data-actor={id}
+          data-state={state}
+          data-x={x.toFixed(2)}
+          data-z={z.toFixed(2)}
+          transform={`translate(${x.toFixed(3)} ${z.toFixed(3)}) rotate(${(-rotation).toFixed(2)}) scale(${metre})`}
+        >
+          <title>{name}</title>
+          <path d={PAW} />
+          {TOES.map(([cx, cy]) => (
+            <circle key={cx} cx={cx} cy={cy} r={1.05} />
+          ))}
+          {seenAt && (
+            <text x={5} y={2} fontSize={7} data-age>
+              {seenAt.resting ? `${name}, ${age(seenAt.updatedAt, now)}` : name}
+            </text>
+          )}
+        </g>
+      );
+    });
 }
 
 function MapLive(props: {

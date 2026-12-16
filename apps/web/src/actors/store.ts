@@ -8,6 +8,15 @@ export type ActorCommand =
   | { kind: 'stroke'; side: number }
   | { kind: 'release' };
 
+export interface Seen {
+  x: number;
+  y: number;
+  z: number;
+  levelId: string | undefined;
+  updatedAt: string;
+  resting: boolean;
+}
+
 export type ActorPose = Pick<ShownActor, 'id' | 'levelId' | 'x' | 'z' | 'yaw' | 'state' | 'moving'>;
 
 const same = (a: ShownActor, b: ActorPose) =>
@@ -24,6 +33,7 @@ export function createActorStore(wanderAtFirst: () => boolean = wanderWanted) {
   let commands: { id: string; command: ActorCommand }[] = [];
   let selected: string | undefined;
   let wander: boolean | undefined;
+  let seen: ReadonlyMap<string, Seen> = new Map();
   const listeners = new Set<() => void>();
 
   const tell = () => {
@@ -52,6 +62,21 @@ export function createActorStore(wanderAtFirst: () => boolean = wanderWanted) {
       tell();
     },
     shown: () => shown,
+    seen: () => seen,
+    see(next: ReadonlyMap<string, Seen>) {
+      const unchanged =
+        next.size === seen.size &&
+        [...next].every(([id, now]) => {
+          const before = seen.get(id);
+          return (
+            before !== undefined &&
+            (Object.keys(now) as (keyof Seen)[]).every((key) => before[key] === now[key])
+          );
+        });
+      if (unchanged) return;
+      seen = next;
+      tell();
+    },
     ask(id: string, command: ActorCommand): boolean {
       if (!actors.some((actor) => actor.id === id)) return false;
       const last = commands.at(-1);

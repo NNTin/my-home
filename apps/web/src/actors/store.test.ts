@@ -124,4 +124,18 @@ describe('the actor store', () => {
     store.setActors([chili]);
     expect(told).not.toHaveBeenCalled();
   });
+
+  it('tells its listeners which cats are seen only when that changes', () => {
+    const store = createActorStore(() => false);
+    const told = vi.fn();
+    store.subscribe(told);
+    const at = { x: 1, y: 0, z: 2, levelId: 'souterrain', updatedAt: 'then', resting: false };
+    store.see(new Map([['chili', at]]));
+    store.see(new Map([['chili', { ...at }]]));
+    expect(told).toHaveBeenCalledTimes(1);
+    store.see(new Map([['chili', { ...at, resting: true }]]));
+    store.see(new Map());
+    expect(told).toHaveBeenCalledTimes(3);
+    expect(store.seen().size).toBe(0);
+  });
 });

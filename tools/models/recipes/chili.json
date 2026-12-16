@@ -30,6 +30,10 @@
       "pose": "stand",
       "clip": "walk"
     },
+    "run": {
+      "pose": "stand",
+      "clip": "run"
+    },
     "jump-up": {
       "pose": "stand",
       "clip": "jump-up"
@@ -92,6 +96,7 @@
           "lift": 0.037,
           "bob": 0.003
         },
+        "run": { "seconds": 0.3, "strideMetres": 0.6, "lift": 0.06, "bob": 0.012 },
         "idle": {
           "seconds": 4
         },

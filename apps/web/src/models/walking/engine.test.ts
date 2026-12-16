@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../../actors/actor';
 import { box, DOORWAY, twoRooms } from '../../test/navWorld';
+import { createEngine, IDLE_MS, KEEP_APART, MAX_TRIP, PAUSE_MS, type Engine } from './engine';
 import {
-  createEngine,
-  IDLE_MS,
-  KEEP_APART,
-  MAX_TRIP,
-  PAUSE_MS,
+  paceFor,
+  RUN_AFTER_SECONDS,
+  RUN_SPEED,
   turnBetween,
   WALK_SPEED,
   yawTowards,
-  type Engine,
   type Posed,
-} from './engine';
+} from './walker';
 import { buildNav, nearestNode, type Nav } from './nav';
 
 const nav = buildNav(twoRooms());
@@ -424,5 +422,78 @@ describe('resting and reacting to touch', () => {
     expect(engine.tick(90400)[0]?.reaction.lean).toBe(1);
     expect(engine.tick(92000)[0]).toMatchObject({ moving: false, reaction: { lean: 0 } });
     expect(engine.wakeAt()).toBeUndefined();
+  });
+});
+
+describe('a cat the home sees live', () => {
+  const spot = (x: number, z: number, y = 0) => ({ x, y, z, levelId: 'low' });
+
+  function seen(x: number, z: number) {
+    const engine = start([cat('chili', 1, 0.5), cat('pepper', 1, 2.5)]);
+    engine.setWander(true);
+    engine.follow('chili', spot(x, z));
+    const [pose] = engine.tick(50);
+    return { engine, pose };
+  }
+
+  it('stands where it was seen first, without walking there', () => {
+    const { pose } = seen(3, 2);
+    expect(pose).toMatchObject({ id: 'chili', x: 3, z: 2, state: 'sit', distance: 0 });
+  });
+
+  it('walks to a place it reaches within three seconds and runs further', () => {
+    expect(paceFor(RUN_AFTER_SECONDS * WALK_SPEED - 0.01)).toBe('walk');
+    expect(paceFor(RUN_AFTER_SECONDS * WALK_SPEED + 0.01)).toBe('run');
+    const near = seen(2, 2);
+    near.engine.follow('chili', spot(3.5, 2.5));
+    const walked: string[] = [];
+    const [there] = run(near.engine, 100, 8000, ([pose]) => walked.push(pose?.state ?? ''));
+    expect(walked).toContain('walk');
+    expect(walked).not.toContain('run');
+    expect(Math.hypot((there?.x ?? 0) - 3.5, (there?.z ?? 0) - 2.5)).toBeLessThan(0.01);
+
+    const far = seen(2, 2);
+    far.engine.follow('chili', spot(7.5, 2.5));
+    let fastest = 0;
+    const states = new Set<string>();
+    const [end] = run(far.engine, 100, 10000, ([pose]) => {
+      states.add(pose?.state ?? '');
+      fastest = Math.max(fastest, pose?.speed ?? 0);
+    });
+    expect(states.has('run')).toBe(true);
+    expect(fastest).toBeCloseTo(RUN_SPEED);
+    expect(Math.hypot((end?.x ?? 0) - 7.5, (end?.z ?? 0) - 2.5)).toBeLessThan(0.01);
+  });
+
+  it('goes round the wall through the doorway', () => {
+    const { engine } = seen(3, 0.5);
+    engine.follow('chili', spot(5, 0.5));
+    run(engine, 100, 10000, ([pose]) => {
+      if (pose && pose.x > 3.85 && pose.x < 4.15) expect(pose.z).toBeGreaterThan(0.95);
+    });
+  });
+
+  it('moves straight to a place the navigation has no node near', () => {
+    const { engine } = seen(2, 2);
+    engine.follow('chili', spot(2.8, 0.5, 2));
+    const [end] = run(engine, 100, 6000);
+    expect(end).toMatchObject({ x: 2.8, z: 0.5, y: 2 });
+  });
+
+  it('never wanders, takes no orders and does not wait for the other cat', () => {
+    const { engine } = seen(1, 1);
+    expect(engine.order('chili', { kind: 'trip' })).toBe(false);
+    expect(engine.order('chili', { kind: 'goto', node: at(nav, 3, 2) })).toBe(false);
+    engine.follow('chili', spot(1, 2.45));
+    run(engine, 100, 200_000);
+    const [chili] = engine.tick(200_050);
+    expect(chili).toMatchObject({ x: 1, z: 2.45, moving: false });
+  });
+
+  it('wanders again once the home stops seeing it', () => {
+    const { engine } = seen(2, 2);
+    engine.follow('chili', undefined);
+    engine.tick(100);
+    expect(engine.order('chili', { kind: 'trip' })).toBe(true);
   });
 });

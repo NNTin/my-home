@@ -419,15 +419,6 @@ export function liveFeed(clock: LiveClock = systemClock) {
       if (!lease.entityIds.size) release(homeId, home, lease, 'removed');
     },
 
-    forget(homeId: HomeId, entityId: string): boolean {
-      const home = homes.get(homeId);
-      const entity = home?.entities.get(entityId);
-      if (!home || !entity?.resting) return false;
-      forget(home, entity, 'removed');
-      tidy(homeId, home);
-      return true;
-    },
-
     watch(homeId: HomeId, viewer: LiveViewer) {
       const home = homeOf(homeId);
       home.viewers.add(viewer);
