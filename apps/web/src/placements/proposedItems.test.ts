@@ -1,7 +1,7 @@
 import { brandTypeId, LevelId, PlacementId, type PlacementEdit } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
 import type { EditorItem } from '../editor/item';
-import { proposedItems } from './placementEdits';
+import { proposedItems, type ProposedItems } from './placementEdits';
 
 const bed: EditorItem = {
   id: 'bed-1',
@@ -23,6 +23,8 @@ const move: PlacementEdit = {
   id: id('bed-1'),
   body: { version: 2, position: { x: -2, z: 2 }, mounting: 'ceiling' },
 };
+
+const problemOf = (result: ProposedItems) => (result.ok ? undefined : result.problem);
 
 describe('proposedItems', () => {
   it('creates, moves and removes exactly what the stored edits say', () => {
@@ -51,13 +53,12 @@ describe('proposedItems', () => {
   });
 
   it('blocks a preview whose placement changed or went away since the proposal was saved', () => {
-    expect(proposedItems([bed, lamp], new Map([['bed-1', 3]]), [move])).toMatchObject({
-      ok: false,
-      problem: expect.stringContaining('"Bed" changed after this proposal was saved'),
-    });
+    expect(problemOf(proposedItems([bed, lamp], new Map([['bed-1', 3]]), [move]))).toContain(
+      '"Bed" changed after this proposal was saved',
+    );
     expect(
-      proposedItems([bed], versions, [{ kind: 'remove', id: id('lamp-1'), version: 1 }]),
-    ).toMatchObject({ ok: false, problem: expect.stringContaining('"lamp-1" changed') });
+      problemOf(proposedItems([bed], versions, [{ kind: 'remove', id: id('lamp-1'), version: 1 }])),
+    ).toContain('"lamp-1" changed');
     expect(
       proposedItems([bed], versions, [
         {
