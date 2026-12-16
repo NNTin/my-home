@@ -36,6 +36,8 @@ export interface TrackingReport {
   lost: number;
   returned: number;
   mostAtOnce: number;
+  crowded: number;
+  doubted: number;
 }
 
 export interface Answered {
@@ -62,6 +64,8 @@ export class ObjectTracking {
     lost: 0,
     returned: 0,
     mostAtOnce: 0,
+    crowded: 0,
+    doubted: 0,
   };
 
   private place(found: Found, picture: PictureFrame | null): PlacedAt | null {
@@ -109,7 +113,10 @@ export class ObjectTracking {
     this.note();
     return places.map(({ at, sighting }) => {
       const track = sighting && this.tracks.of(sighting);
-      return { at, pet: track?.kind === 'pet' && track.state === 'visible' ? track.id : null };
+      if (track?.kind !== 'pet' || track.state !== 'visible') return { at, pet: null };
+      if (!this.tracks.crowded(track)) return { at, pet: track.id };
+      this.counts.crowded++;
+      return { at, pet: null };
     });
   }
 
@@ -162,6 +169,6 @@ export class ObjectTracking {
   }
 
   report(): TrackingReport {
-    return { ...this.counts };
+    return { ...this.counts, doubted: this.tracks.doubted };
   }
 }

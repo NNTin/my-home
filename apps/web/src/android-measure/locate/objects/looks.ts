@@ -39,7 +39,7 @@ export class PetLooks {
   private failedInARow = 0;
   private readonly askedAt = new Map<number, number>();
   private people: { at: number; box: Box }[] = [];
-  private readonly counts = { sent: 0, withPeople: 0, small: 0 };
+  private readonly counts = { sent: 0, withPeople: 0, withAnimals: 0, small: 0 };
   private readonly roundTrip: number[] = [];
   private readonly cutMs: number[] = [];
   private readonly sides: number[] = [];
@@ -57,10 +57,10 @@ export class PetLooks {
     const waiting = seen.found
       .flatMap(({ box, cut }, index) => {
         const track = seen.pets[index] ?? null;
-        return track === null || cut ? [] : [{ track, box }];
+        return track === null || cut ? [] : [{ track, box, index }];
       })
       .sort((a, b) => (this.askedAt.get(a.track) ?? 0) - (this.askedAt.get(b.track) ?? 0));
-    for (const { track, box } of waiting) {
+    for (const { track, box, index } of waiting) {
       const crop = cropOf(box, seen, seen.view);
       if (!crop) {
         this.counts.small++;
@@ -68,6 +68,13 @@ export class PetLooks {
       }
       if (this.people.some((person) => touches(crop, person.box, seen))) {
         this.counts.withPeople++;
+        continue;
+      }
+      const animals = seen.found.filter(
+        (other, at) => at !== index && categoryOf(other.name) === 'animals',
+      );
+      if (animals.some((other) => touches(crop, other.box, seen))) {
+        this.counts.withAnimals++;
         continue;
       }
       this.job = { picture: seen.id, track, homeId, crop };

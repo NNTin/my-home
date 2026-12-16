@@ -53,6 +53,13 @@ const RETURN_M_PER_S = 1;
 const RETURN_MOST_M = 6;
 const SMOOTH = 0.5;
 const LOOKS_KEPT = 20;
+const CROWDED_M = 0.8;
+
+interface Pair {
+  sighting: Sighting;
+  track: Track;
+  distance: number;
+}
 
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) =>
   Math.hypot(a.x - b.x, a.z - b.z);
@@ -63,6 +70,7 @@ export class Tracks {
   private cats: readonly CatVectors[] = [];
   private readonly compared: Compared = { named: 0, looks: 0, alike: new Map() };
   private nextId = 1;
+  private doubtedReturns = 0;
 
   get all(): readonly Track[] {
     return this.tracks;
@@ -137,16 +145,51 @@ export class Tracks {
     return Math.min(RETURN_M + seconds * RETURN_M_PER_S, RETURN_MOST_M);
   }
 
-  private nearest(sighting: Sighting, t: number, taken: ReadonlySet<Track>, lost: boolean) {
-    let best: { track: Track; distance: number } | null = null;
-    for (const track of this.tracks) {
-      if (taken.has(track) || track.kind !== sighting.kind) continue;
-      if ((track.state === 'lost') !== lost) continue;
-      const distance = apart(lost ? track : this.predicted(track, t), sighting);
-      if (distance <= this.reach(track, t) && (!best || distance < best.distance))
-        best = { track, distance };
+  private pairs(sightings: readonly Sighting[], t: number, lost: boolean): Pair[] {
+    const pairs: Pair[] = [];
+    for (const sighting of sightings)
+      for (const track of this.tracks) {
+        if (track.kind !== sighting.kind || (track.state === 'lost') !== lost) continue;
+        const distance = apart(lost ? track : this.predicted(track, t), sighting);
+        if (distance <= this.reach(track, t)) pairs.push({ sighting, track, distance });
+      }
+    return pairs.sort((a, b) => a.distance - b.distance);
+  }
+
+  private match(sightings: readonly Sighting[], t: number, taken: Set<Track>, lost: boolean) {
+    const matched = new Set<Sighting>();
+    const pairs = this.pairs(sightings, t, lost);
+    for (const { sighting, track } of pairs) {
+      if (taken.has(track) || matched.has(sighting)) continue;
+      const doubtful =
+        lost &&
+        pairs.some(
+          (pair) =>
+            (pair.sighting === sighting && pair.track !== track && !taken.has(pair.track)) ||
+            (pair.track === track && pair.sighting !== sighting && !matched.has(pair.sighting)),
+        );
+      taken.add(track);
+      matched.add(sighting);
+      this.continue(track, sighting, t);
+      if (!doubtful) continue;
+      track.claim = null;
+      this.doubtedReturns++;
     }
-    return best?.track ?? null;
+    return sightings.filter((sighting) => !matched.has(sighting));
+  }
+
+  crowded(track: Track): boolean {
+    return this.tracks.some(
+      (other) =>
+        other !== track &&
+        other.kind === track.kind &&
+        other.state !== 'lost' &&
+        apart(other, track) < CROWDED_M,
+    );
+  }
+
+  get doubted(): number {
+    return this.doubtedReturns;
   }
 
   private continue(track: Track, sighting: Sighting, t: number) {
@@ -183,24 +226,8 @@ export class Tracks {
   update(t: number, sightings: readonly Sighting[]): readonly Track[] {
     this.age(t);
     const taken = new Set<Track>();
-    const open: Sighting[] = [];
-    for (const sighting of [...sightings].sort((a, b) => b.score - a.score)) {
-      const track = this.nearest(sighting, t, taken, false);
-      if (!track) {
-        open.push(sighting);
-        continue;
-      }
-      taken.add(track);
-      this.continue(track, sighting, t);
-    }
-    for (const sighting of open) {
-      if (sighting.score < OPEN_SCORE) continue;
-      const back = this.nearest(sighting, t, taken, true);
-      if (back) {
-        taken.add(back);
-        this.continue(back, sighting, t);
-        continue;
-      }
+    const open = this.match(sightings, t, taken, false).filter(({ score }) => score >= OPEN_SCORE);
+    for (const sighting of this.match(open, t, taken, true)) {
       const { kind, x, z, score } = sighting;
       const made: Track = {
         id: this.nextId++,
