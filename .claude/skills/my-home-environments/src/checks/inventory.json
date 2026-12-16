@@ -879,7 +879,7 @@
   },
   {
     "file": "live-viewers.mjs",
-    "name": "B sees the walker as soon as A shares",
+    "name": "B sees the walker as soon as A walks",
     "home": ["browser"],
     "note": "the journey through the edge: one share seen by another browser"
   },
@@ -906,7 +906,7 @@
   },
   {
     "file": "live-viewers.mjs",
-    "name": "stopping removes A's marker",
+    "name": "leaving Walk removes A's marker",
     "home": ["vitest", "perf"],
     "note": "the removal in vitest with a fake clock; its time in perf; its milliseconds are a timed line, reported"
   },
