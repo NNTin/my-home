@@ -156,6 +156,7 @@ describe('the detector in a Locate session', () => {
       lost: 3,
       returned: 1,
       mostAtOnce: 2,
+      people: 0,
       crowded: 14,
       doubted: 5,
     };
@@ -170,6 +171,10 @@ describe('the detector in a Locate session', () => {
     expect(lines).toContain(
       '- their places: 190 boxes of animals in 383 pictures; 150 placed by depth (40 of them off the floor), 22 by the floor under the box, 6 not placed, 12 while Locate had no checked position',
     );
+    expect(lines).toContain('- people: not shown, the setting is off');
+    expect(
+      objectLines({ ...run.report(), tracking: { ...tracking, people: 2 }, people: true, shared }),
+    ).toContain('- people: 2 shown as anonymous markers, with no crop, look or name');
     expect(lines).toContain(
       '- markers shared: 310 writes with a place, 3 that only hid a marker, 12 keepalives',
     );

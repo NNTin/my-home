@@ -71,6 +71,7 @@ export interface ObjectsReport {
   perPicture: Record<ObjectCategory, number> | null;
   failures: string[];
   tracking?: TrackingReport;
+  people?: boolean;
   shared?: Record<WriteKind, number> | null;
   looks?: LooksReport | null;
   cats?: CatsReport;
@@ -96,12 +97,15 @@ function stateText({ home, readyMs, stopped, seconds }: ObjectsReport): string {
 
 const times = (count: number) => (count === 1 ? 'once' : `${count} times`);
 
-function trackingLines({ tracking, shared }: ObjectsReport): string[] {
+function trackingLines({ tracking, shared, people }: ObjectsReport): string[] {
   if (!tracking) return [];
   const { animals, pictures } = tracking;
   return [
     `- animals tracked: ${tracking.shown} shown, ${tracking.mostAtOnce} at once at most; lost ${times(tracking.lost)}, back under the same marker ${times(tracking.returned)}`,
     `- two animals close together: ${tracking.crowded} sightings within 0.8 m of another animal took no look; ${tracking.doubted} returns another animal could have been dropped their name`,
+    people
+      ? `- people: ${tracking.people} shown as anonymous markers, with no crop, look or name`
+      : '- people: not shown, the setting is off',
     `- their places: ${animals} boxes of animals in ${pictures} pictures; ${tracking.byDepth} placed by depth (${tracking.raised} of them off the floor), ${tracking.byFloor} by the floor under the box, ${tracking.unplaced} not placed, ${tracking.noPosition} while Locate had no checked position`,
     shared
       ? `- markers shared: ${shared.pose} writes with a place, ${shared.hide} that only hid a marker, ${shared.keepalive} keepalives`

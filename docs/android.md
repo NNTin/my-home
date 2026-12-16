@@ -871,7 +871,8 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
     is doubtful: the track comes back without its name.
   - Two tracks within 0.8 m of each other are crowded: the detector often draws one box over both
     (two cats wrestling), and a crop of either holds the other. A crowded sighting takes no look.
-  - People and furniture are detected and counted, not tracked.
+  - Furniture is detected and counted, not tracked. People are tracked only while the **people** setting
+    is on (below).
 - **The markers** (`locate/objects/pet-feed.ts`, `slots.ts`). While **Share position** is on, the
   session holds a second lease of the live feed with four entities of the category `pet` and the
   source `camera-track` ([live.md](live.md)). A shown track takes one and keeps it while it is
@@ -881,6 +882,15 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   and the api keeps the marker at its last known place, with its age, until a pet is seen again
   ([live.md](live.md#a-pets-last-known-place)); that holds beyond the lease and the session. It
   is kept in the api's memory, not in the database.
+- **People** (`locate/objects/setting.ts`, `tracking.ts`). A second switch under "Detect objects", "Show people as
+  anonymous markers", starts off and is kept on the phone. While it and **Share position** are on, a person the
+  detector sees is tracked like an animal, on the floor plan, and published under a third lease of four entities of
+  the category `person` and the source `camera-track`. Such a marker has a place and a quality, never an `actorId`,
+  and goes when the track is lost, like any person's marker ([live.md](live.md)).
+  - No crop of a person is cut, no look, vector or likeness is made, and no name is given: `people.test.ts` fails
+    when any of these runs for a person.
+  - A person's place is not written into the recording, and people are left out of the animals' counts. The
+    report says how many were shown.
 - **The crops** (`locate/objects/looks.ts`, `crops.ts`). While **Share position** is on, the page asks the
   [masks service](masks.md), through the api, for the mask and the appearance vector of an animal on the map.
   - About once a second, one at a time: the next crop waits for the answer. Two animals take turns.
@@ -918,7 +928,7 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   - An animal that was lost and comes back keeps its name, unless its return was doubtful (above); its looks start
     again, so it is checked anew after three.
   - The name goes out with the marker as `actorId` ([live.md](live.md#a-known-cat)). The vectors never leave the phone.
-  - **People** have no track here, no look and no name.
+  - **People** never have a look or a name.
 - **The report**, numbers only: how the detector became ready and for how long it ran; whether the
   session got the camera picture, its size and the readback's time; the detector's own time, its
   answers a second, the time from reading the picture to the answer, the first answer and the

@@ -19,6 +19,7 @@ import { ASK_MOST_MS, detectsNow, NO_ANSWER_MS, READBACK_SHORT_PX, THERMAL_EVERY
 import type { PictureFrame } from './position';
 import { objectLines } from './report';
 import { ObjectsRun } from './run';
+import { peopleWanted } from './setting';
 import { checkedPlan, ObjectTracking } from './tracking';
 import { message, type FromWorker, type ObjectsLine, type ToWorker } from './types';
 
@@ -42,7 +43,8 @@ export function startObjects({ session, gl, home, row, record }: ObjectsOptions)
   const life = createScope();
   const app = nativeClient(nativePort, life);
   const run = new ObjectsRun(granted);
-  const tracking = new ObjectTracking();
+  const people = peopleWanted();
+  const tracking = new ObjectTracking(people);
   const enrolment = new Enrolment(home.id, home.actors ?? []);
   tracking.know(enrolment.known);
   const writes: Record<WriteKind, number> = { pose: 0, hide: 0, keepalive: 0 };
@@ -57,6 +59,7 @@ export function startObjects({ session, gl, home, row, record }: ObjectsOptions)
   } | null = null;
   let nextId = 0;
   let stopFeed: (() => void) | null = null;
+  let stopPeople: (() => void) | null = null;
   let shared = false;
   const looks = new PetLooks({
     now: () => performance.now(),
@@ -166,10 +169,19 @@ export function startObjects({ session, gl, home, row, record }: ObjectsOptions)
         onState: () => {},
         onWrite: (kind) => writes[kind]++,
       });
+      if (people)
+        stopPeople = startPetFeed({
+          homeId: session.homeId,
+          category: 'person',
+          read: () => tracking.peopleReadings(performance.now(), session.floor),
+          onState: () => {},
+        });
     }
     if (!session && stopFeed) {
       stopFeed();
+      stopPeople?.();
       stopFeed = null;
+      stopPeople = null;
     }
   };
 
@@ -198,9 +210,11 @@ export function startObjects({ session, gl, home, row, record }: ObjectsOptions)
         .flatMap(({ id, name }) => (id !== null && named.includes(id) ? [name] : []))
         .join(', ');
       const animals = `${seen} ${seen === 1 ? 'animal' : 'animals'} tracked`;
+      const someone = tracking.peopleVisible;
       return [
         `Objects: detecting, ${run.answers} pictures`,
         seen > 0 && `${animals}${names && ` (${names})`}`,
+        someone > 0 && `${someone} ${someone === 1 ? 'person' : 'people'}`,
         enrolment.note,
       ]
         .filter(Boolean)
@@ -233,10 +247,12 @@ export function startObjects({ session, gl, home, row, record }: ObjectsOptions)
     },
     finish(): string[] {
       stopFeed?.();
+      stopPeople?.();
       life.end();
       return objectLines({
         ...run.report(),
         tracking: tracking.report(),
+        people,
         shared: shared ? writes : null,
         looks: shared ? looks.report(tracking.looks) : null,
         ...(shared && { cats: { known: enrolment.report(), compared: tracking.comparison } }),
