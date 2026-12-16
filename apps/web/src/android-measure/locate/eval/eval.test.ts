@@ -79,7 +79,7 @@ const labelsOf = (clip: string, extra: Partial<ClipLabels>, cats: readonly Cat[]
   clip,
   kind: 'two-cats',
   cat: null,
-  frames: [1250, 3750, 6250, 8750].map((ms) => ({
+  frames: [1200, 3800, 6200, 8800].map((ms) => ({
     ms,
     boxes: cats.map(({ id, left }) => ({
       kind: 'cat' as const,
@@ -161,12 +161,13 @@ describe('the phone, replayed for the evaluation', () => {
     const { simulated, labels } = (await clipsOf())[2] ?? {};
     if (!simulated || !labels) throw new Error('replayed');
     const sheet = skeleton('two-cats-1', { kind: 'two-cats', cat: null }, simulated);
-    expect(sheet.frames.map(({ ms }) => ms)).toEqual([1250, 3750, 6250, 8750]);
+    expect(sheet.frames.map(({ ms }) => ms)).toEqual([1200, 3800, 6200, 8800]);
     expect(sheet.frames[0]?.boxes).toHaveLength(2);
     expect(sheet.frames[2]?.boxes).toEqual([]);
     const jobs = maskJobs(labels, simulated, SIZE);
     expect(jobs).toHaveLength(6);
-    expect(iou(jobs[0]?.labelled ?? [0, 0, 1, 1], box(chili.left(1250)))).toBeCloseTo(1, 9);
+    expect(jobs.map(({ ms }) => ms).slice(0, 2)).toEqual([1200, 1200]);
+    expect(iou(jobs[0]?.labelled ?? [0, 0, 1, 1], box(chili.left(1200)))).toBeCloseTo(1, 9);
   });
 });
 

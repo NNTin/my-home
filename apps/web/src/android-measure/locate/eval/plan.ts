@@ -27,9 +27,12 @@ export function skeleton(
   { kind, cat }: Pick<ClipLabels, 'kind' | 'cat'>,
   simulated: Simulated,
 ): ClipLabels {
-  const frames = sheetTimes(simulated).map((ms): LabelledFrame => {
-    const answer = nearestAnswer(simulated.answers, ms);
-    const boxes = (answer?.found ?? []).flatMap(({ name, box }) => {
+  const seen = new Set<number>();
+  const frames = sheetTimes(simulated).flatMap((at): LabelledFrame[] => {
+    const answer = nearestAnswer(simulated.answers, at);
+    if (!answer || seen.has(answer.ms)) return [];
+    seen.add(answer.ms);
+    const boxes = answer.found.flatMap(({ name, box }) => {
       const category = categoryOf(name);
       if (category !== 'animals' && category !== 'people') return [];
       const isCat = category === 'animals';
@@ -42,7 +45,7 @@ export function skeleton(
         },
       ];
     });
-    return { ms, boxes };
+    return [{ ms: answer.ms, boxes }];
   });
   return { clip, kind, cat, frames, places: [] };
 }
