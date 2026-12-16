@@ -11,6 +11,7 @@ import {
   type RecordingLine,
 } from '../recording';
 import { replayDoors } from './replay';
+import { WINDOW_MS } from './watch';
 
 const DOOR = 'door-souterrain-corridor-bed-room';
 const LEVEL = 'souterrain';
@@ -78,16 +79,24 @@ function header(homeId: string): RecordingHeader {
 }
 
 describe('replaying the doors of a recording', () => {
-  it('follows a door opening and closing, sending only settled angles', async () => {
+  it('follows a door opening and closing, reaching each hold within a second', async () => {
     const { swing } = await current();
     const replay = replayDoors(openingAndClosing(swing), [swing]);
     const sends = replay.sends.filter(({ openingId }) => openingId === DOOR);
     for (const [index, angle] of HOLDS.entries()) {
       const from = index * (HOLD_MS + MOVE_MS);
-      const held = sends.filter(({ t }) => t >= from && t <= from + HOLD_MS);
-      expect(held.length).toBeGreaterThan(0);
-      for (const send of held)
-        expect(Math.abs(send.angle - angle)).toBeLessThanOrEqual(angle === 0 ? 5 : 10);
+      const near = (send: { angle: number }) =>
+        Math.abs(send.angle - angle) <= (angle === 0 ? 5 : 10);
+      const shownAt = (at: number) => sends.filter(({ t }) => t <= at).at(-1);
+      const shown = shownAt(from + HOLD_MS);
+      expect(shown && near(shown)).toBe(true);
+      const reached = [from, ...sends.map(({ t }) => t).filter((t) => t > from)].find((at) => {
+        const send = shownAt(at);
+        return send !== undefined && near(send);
+      });
+      expect((reached ?? Infinity) - from).toBeLessThan(WINDOW_MS);
+      for (const send of sends.filter(({ t }) => t >= from + WINDOW_MS && t <= from + HOLD_MS))
+        expect(near(send)).toBe(true);
     }
     expect(sends.at(-1)?.angle ?? Infinity).toBeLessThanOrEqual(5);
     expect(sends.length).toBeLessThan(replay.checks / 2);
@@ -110,6 +119,6 @@ describe('replaying the doors of a recording', () => {
       file === '/tmp/doors.zip' ? bytes : readFile(file),
     );
     expect(text).toContain(`## ${DOOR}`);
-    expect(text).toMatch(/\| \d+\.\d s \| 9\d\.\d° \|/);
+    expect(text).toMatch(/\| \d+\.\d s \| [89]\d\.\d° \|/);
   }, 60_000);
 });

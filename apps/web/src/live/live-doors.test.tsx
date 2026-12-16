@@ -32,6 +32,7 @@ describe('a live door on the map and in words', () => {
       closed: [1, 0],
       opened: [0, 1],
       width: 0.8,
+      thickness: 0.12,
       bottom: 0,
       top: 2,
     };

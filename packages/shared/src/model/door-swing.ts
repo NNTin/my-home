@@ -13,6 +13,7 @@ export interface DoorSwing {
   closed: Vec2;
   opened: Vec2;
   width: number;
+  thickness: number;
   bottom: number;
   top: number;
 }
@@ -54,6 +55,7 @@ export function doorSwing(
     closed: scale(along, -hinge),
     opened: scale(across, side),
     width,
+    thickness: wall.thickness.value,
     bottom: opening.sill.value,
     top: opening.sill.value + opening.height.value,
   };

@@ -957,30 +957,38 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
 Every Locate session reads how far the doors of the start's level are open, from the depth the phone already
 has; no picture is looked at and nothing but the angle leaves the phone ([live.md](live.md#live-doors)).
 
-- **When.** Every sixth AR frame, while Locate has a checked position, for each hinged door whose hinge is
+- **When.** Every fourth AR frame, while Locate has a checked position, for each hinged door whose hinge is
   within 4.5 m. The depth is sampled on a 64 × 36 grid and each sample becomes a ray from the camera into the
   home's plan (`locate/doors/rays.ts`).
-- **The fit** (`locate/doors/fit.ts`). From the door's swing in the model (`doorSwing`), every 3° from closed to
-  90° is scored: a sample on the leaf (between 12 % and 92 % of its width, 0.35 m to 1.9 m above the floor, within
-  5 cm plus 2 cm per metre of range) counts for it, a ray that passes through where the leaf would be counts
-  against it. The best angle is then refined by the main direction of the samples on the leaf, so the leaf's
-  thickness and its offset from the hinge do not tilt it. Its confidence falls when the leaf is seen along its
-  edge, when few samples hold it, when another angle scores nearly as well, and when parts of its length are seen
-  through, which is how a person or a cat standing in the doorway shows: they cover part of the door's
-  width, never all of it.
-- **What is sent** (`locate/doors/watch.ts`, `send.ts`). Two fits within 1.5 s that agree within 5°, both
-  with a confidence of 0.6 or more, make an observation, their mean. The phone sends it when it differs by
-  more than 5° from the last one sent, or after 2 s while the door stays in view. One request is in flight;
-  the newest angle of each door waits for it.
+- **The fit** (`locate/doors/fit.ts`) works in the door's own frame (`doorSwing`): along the wall from the hinge,
+  and across it toward the swing side; its wall's thickness is part of the swing. It looks only at samples
+  0.35 m to 1.9 m above the floor and needs 25 rays aimed through the doorway.
+  - **Closed** when the doorway is held: the samples in a slab over the doorway (15 % to 85 % of its width, the
+    wall's thickness plus 25 cm on each side, since a located position can be off by a hand's width) cover at
+    least three of its eight strips, at least half of those seen; at most 65 % of the rays aimed through it
+    pass (glass lets some through), and their slope along the wall is within 20° of the wall's (depth tilts a
+    flat leaf by up to about 17°). Strips the eye aims at but cannot see, because something stands in front,
+    lower the confidence.
+  - **Open** by the leaf itself: the line through the samples near the hinge (within 30 cm of it, between 20° and
+    95°, at least half the door's width long and reaching past the wall's face) with the most samples on it, its
+    angle the door's. The strips of the doorway that this leaf leaves free must not be held, which rejects the
+    reveal of a deep wall. An open leaf wins over a closed reading only when part of it stands in front of the
+    slab, so a person or a cat in the doorway does not close a door that is open.
+- **What is sent** (`locate/doors/watch.ts`, `send.ts`). The confident fits (0.6 or more) of the last 0.6 s; when
+  more than half of them lie within 10° of their median, the median is the observation. The phone sends it when
+  it differs by more than 5° from the last one sent, or after 2 s while the door stays in view, so a turning door
+  is followed while it turns. One request is in flight; the newest angle of each door waits for it.
 - **In the AR view** the phone draws each door it sent at that angle, in place of the model's door
-  (`ArDoors` in `locate/ar-scene.tsx`, with the leaf of the viewers' live doors). Other viewers get it through
-  the live feed.
+  (`ArDoors` in `locate/ar-scene.tsx`, with the leaf of the viewers' live doors, turning to each new angle).
+  Other viewers get it through the live feed.
 - **The report** has a line for the doors: how many on the level, the checks and their time (median and p95,
   the cost on the frame that runs it), and how many were sent; and for each door its last fit.
 - **With a recording.** `pnpm locate:replay --doors <recording>` runs the same fit over the recording's depth
   frames, those taken while Locate was located, against the doors of the current model and seed, and prints
   for each door the angles the phone would have sent. The test of the replay is a synthetic recording of a
-  door opening to 90° and closing again.
+  door opening to 90° and closing again; `locate/doors/s23.test.ts` replays the rays near four doors of a real
+  walk (`s23-doors.bin.gz`: per check the door, the eye and the ends of the rays that can matter to its fit, in
+  the door's frame, at 2 cm; no picture and no depth frame), three of them closed and one wide open.
 
 ## The build
 

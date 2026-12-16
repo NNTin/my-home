@@ -1,8 +1,9 @@
 import { LIVE_DOORS, type LiveDoorObservation } from '@my-home/shared/live';
 import type { DoorFit } from './fit';
 
-export const AGREE_DEGREES = 5;
-export const AGREE_WITHIN_MS = 1500;
+export const WINDOW_MS = 600;
+export const FITS_LEAST = 2;
+export const SPREAD_DEGREES = 10;
 
 interface Seen {
   angle: number;
@@ -15,25 +16,27 @@ export interface DoorSend extends LiveDoorObservation {
 
 const tenth = (value: number) => Math.round(value * 10) / 10;
 
+function settled(recent: readonly Seen[]): number | null {
+  if (recent.length < FITS_LEAST) return null;
+  const angles = recent.map(({ angle }) => angle).sort((a, b) => a - b);
+  const middle = angles[Math.floor((angles.length - 1) / 2)] ?? 0;
+  const near = angles.filter((angle) => Math.abs(angle - middle) <= SPREAD_DEGREES).length;
+  return near * 2 > angles.length ? middle : null;
+}
+
 export class DoorWatch {
-  private readonly seen = new Map<string, Seen>();
+  private readonly seen = new Map<string, Seen[]>();
   private readonly sent = new Map<string, Seen>();
 
   see(fit: DoorFit, at: number): DoorSend | null {
     const { openingId } = fit;
-    const before = this.seen.get(openingId);
-    if (fit.confidence < LIVE_DOORS.leastConfidence) {
-      this.seen.delete(openingId);
-      return null;
-    }
-    this.seen.set(openingId, { angle: fit.angle, at });
-    if (
-      !before ||
-      at - before.at > AGREE_WITHIN_MS ||
-      Math.abs(fit.angle - before.angle) > AGREE_DEGREES
-    )
-      return null;
-    const angle = tenth((fit.angle + before.angle) / 2);
+    const recent = (this.seen.get(openingId) ?? []).filter((s) => at - s.at <= WINDOW_MS);
+    if (fit.confidence >= LIVE_DOORS.leastConfidence) recent.push({ angle: fit.angle, at });
+    this.seen.set(openingId, recent);
+    if (fit.confidence < LIVE_DOORS.leastConfidence) return null;
+    const middle = settled(recent);
+    if (middle === null) return null;
+    const angle = tenth(middle);
     const last = this.sent.get(openingId);
     if (
       last &&

@@ -9,9 +9,8 @@ import type { DepthFrame } from '../android-measure/locate/doors/rays';
 export const DEPTH_WIDTH = 96;
 export const DEPTH_HEIGHT = 72;
 const IDENTITY_UV = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-const WALL_HALF = 0.06;
-const LEAF_FROM = 0.02;
-const LEAF_TO = 0.06;
+const FACE_GAP = 0.02;
+const LEAF_DEPTH = 0.04;
 const ROOM_M = 3.5;
 
 export interface DoorPoint {
@@ -35,6 +34,7 @@ export interface Shot {
   eye: DoorPoint;
   look?: DoorPoint;
   plan?: PlanTransform;
+  seenPlan?: PlanTransform;
   noise?: number;
   seed?: number;
 }
@@ -76,7 +76,7 @@ function hit(box: Box, from: Vector3, direction: Vector3): number {
 }
 
 function boxesOf({ swing, angle, blocks = [] }: DoorScene): Box[] {
-  const { pivot, closed, opened, width, bottom, top } = swing;
+  const { pivot, closed, opened, width, thickness, bottom, top } = swing;
   const inDoor = (a: [number, number], b: [number, number], y: [number, number]): Box => ({
     origin: pivot,
     u: closed,
@@ -85,7 +85,9 @@ function boxesOf({ swing, angle, blocks = [] }: DoorScene): Box[] {
     b,
     y,
   });
-  const wall: [number, number] = [-WALL_HALF, WALL_HALF];
+  const wall: [number, number] = [-thickness / 2, thickness / 2];
+  const face = thickness / 2 - FACE_GAP;
+  const hinge: Vec2 = [pivot[0] + opened[0] * face, pivot[1] + opened[1] * face];
   const big = ROOM_M + 3;
   const u = leafDirection(swing, angle);
   const v = leafDirection(swing, angle + 90);
@@ -99,11 +101,11 @@ function boxesOf({ swing, angle, blocks = [] }: DoorScene): Box[] {
     inDoor([-big - 0.1, -big], [-big, big], [bottom - 1, top + 2]),
     inDoor([big, big + 0.1], [-big, big], [bottom - 1, top + 2]),
     {
-      origin: pivot,
+      origin: hinge,
       u,
       v,
       a: [0.01, width - 0.02],
-      b: [LEAF_FROM, LEAF_TO],
+      b: [-LEAF_DEPTH, 0],
       y: [bottom + 0.01, top - 0.02],
     },
     ...blocks.map((block) =>
@@ -172,7 +174,7 @@ export function shoot(scene: DoorScene, shot: Shot): DepthShot {
   return {
     projection: Array.from(camera.projectionMatrix.elements),
     transform: Array.from(xrPose.elements),
-    plan,
+    plan: shot.seenPlan ?? plan,
     values,
   };
 }
