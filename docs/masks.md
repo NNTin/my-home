@@ -88,12 +88,12 @@ ONNX Runtime's memory arena is off: with it a crop took as long in the median (1
 ## In the chart
 
 `masks.enabled.<environment>` of `charts/my-home/values.yaml` runs the service and gives the api its address
-(`MASKS_URL`). Both environments have it off. Its pod requests 50m and 250Mi and may use 2 CPUs and 1Gi; CI's
+(`MASKS_URL`). Staging has it on, production off. Its pod requests 50m and 250Mi and may use 2 CPUs and 1Gi; CI's
 smoke runs the image with the same limits. It runs as a user without rights, with a read-only file system and no volume, and is
 replaced, not doubled, while it rolls. `tools/check-chart.sh` renders each environment with the service off and
 with it on, and checks the fence in both.
 
-Switching it on takes a larger budget first
+Switching it on in production takes a larger budget and quota first
 ([What an upgrade asks of the namespace](deployment.md#what-an-upgrade-asks-of-the-namespace)).
 
 ## Running it

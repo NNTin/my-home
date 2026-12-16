@@ -1,4 +1,4 @@
 {
-  "staging": { "cpu": "150m", "memory": "512Mi" },
+  "staging": { "cpu": "170m", "memory": "730Mi" },
   "production": { "cpu": "150m", "memory": "512Mi" }
 }
