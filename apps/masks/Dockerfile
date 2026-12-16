@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+ARG NODE_VERSION=24
+
+FROM node:${NODE_VERSION}-slim AS base
+ENV CI=1 HUSKY=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/
+COPY apps/masks/package.json apps/masks/
+COPY apps/render/package.json apps/render/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+COPY packages/sakuga-vfx/package.json packages/sakuga-vfx/
+COPY .claude/skills/package.json .claude/skills/
+RUN corepack enable && corepack install
+
+FROM base AS build
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+    pnpm install --frozen-lockfile --store-dir /pnpm-store --filter "@my-home/masks..."
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY apps/masks apps/masks
+RUN pnpm --filter @my-home/masks build
+
+FROM base AS prod-deps
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+    pnpm install --frozen-lockfile --prod --ignore-scripts --store-dir /pnpm-store \
+      --filter @my-home/masks
+RUN find node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v* \
+      -mindepth 2 -maxdepth 2 -type d \
+      ! -path "*/linux/$(node -p process.arch)" -prune -exec rm -rf {} +
+
+FROM node:${NODE_VERSION}-slim AS models
+WORKDIR /models
+COPY apps/masks/models ./
+RUN node fetch.mjs /models/files
+
+FROM node:${NODE_VERSION}-slim AS runtime
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3200 MODELS_DIR=/models THREADS=2 \
+    NODE_OPTIONS=--enable-source-maps
+WORKDIR /app
+COPY --from=models /models/files /models
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/apps/masks/node_modules ./apps/masks/node_modules
+COPY apps/masks/package.json ./apps/masks/
+COPY --from=build /app/apps/masks/dist ./apps/masks/dist
+WORKDIR /app/apps/masks
+USER node
+EXPOSE 3200
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3200)+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["node", "dist/main.js"]

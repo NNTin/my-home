@@ -14,6 +14,7 @@
     "./live": "./src/live/index.ts",
     "./locate": "./src/locate/index.ts",
     "./locate-kept": "./src/locate/kept.ts",
+    "./masks": "./src/masks/index.ts",
     "./viewer": "./src/viewer/index.ts"
   },
   "scripts": {

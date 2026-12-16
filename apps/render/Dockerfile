@@ -6,6 +6,7 @@ ENV CI=1 HUSKY=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
+COPY apps/masks/package.json apps/masks/
 COPY apps/render/package.json apps/render/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/

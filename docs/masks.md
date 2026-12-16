@@ -1,0 +1,67 @@
+# The masks service
+
+`apps/masks` answers a crop of a cat with two things: a **mask** (which of its pixels are the cat) and an
+**appearance vector** (a point that lies near the points of other crops of the same cat). It is the model service
+of the object tracking ([design](design/object-tracking.md#8-where-inference-runs)): the phone cannot hold these
+models beside Locate. **Nothing calls it yet and it is in no deployment:** the api's route, the chart and the page
+come next.
+
+## The request and the answer
+
+The shapes are in `@my-home/shared/masks`; the service checks both against them.
+
+- `POST /appearance` with `{ category: 'pet', box, jpeg }`:
+  - `jpeg` is the crop in base64, at most 150 kB, each side 16 to 1024 px;
+  - `box` says where in the crop the cat is, `[x, y, width, height]` as shares of the crop: the detector's box,
+    while the crop has some margin around it;
+  - `category` is `pet` and nothing else. The caller states what the detector saw; the service has no model of
+    its own that could recognise a person.
+- The answer: `mask` (a black and white PNG that covers the whole crop, the share of the crop inside it, and the
+  model's own confidence) and `vector` (numbers, of length one, so that the product of two is their likeness).
+  Each names its model: vectors of two different models cannot be compared.
+- A problem: `{ kind, message }` with `invalid` (`400`), `busy` or `starting` (`503`), `failed` (`500`).
+- `GET /health`: `200` once the models are loaded, `503` before.
+
+One crop is worked on at a time and two may wait; the next is refused as `busy`.
+
+## The models
+
+| For        | Model                     | File                  | Prompt or input                                    |
+| ---------- | ------------------------- | --------------------- | -------------------------------------------------- |
+| the mask   | EdgeTAM (Apache-2.0)      | full precision, 41 MB | the crop at 1024 × 1024, the box and its middle    |
+| the vector | DINOv2-small (Apache-2.0) | 8-bit, 24 MB          | the crop at 224 × 224, one colour outside the mask |
+
+They run in ONNX Runtime on the processor, with two threads (`THREADS`). The image's build fetches them at a
+pinned commit and checks their SHA-256 (`apps/masks/models/pinned.mjs`), so the running service needs no network.
+The design document says [why these](design/object-tracking.md#8-where-inference-runs).
+
+## Nothing is kept
+
+No crop, mask or vector is written or logged. A failed crop leaves one line with the error's name, never its
+message. CI runs the image without a network, with a read-only file system and no writable folder at all, asks it
+some crops, and fails when its log has more than its two start lines or a file has changed
+(`tools/ci/masks-smoke.sh`). The same run prints the image's size, the memory and the time of a crop into the
+job's summary.
+
+## What it needs
+
+Measured on 2026-12-16 on the agents' machine (through the shared queue, two threads, 30 crops one after the
+other):
+
+|                                              |               |
+| -------------------------------------------- | ------------- |
+| Memory of the process at rest, models loaded | 225 MB        |
+| after 30 crops                               | 543 MB        |
+| at the peak                                  | 732 MB        |
+| One crop, median / 95th percentile           | 1.36 / 1.91 s |
+| The model files                              | 65 MB         |
+| Loading the models                           | 0.7 s         |
+
+ONNX Runtime's memory arena is off: with it a crop took as long in the median (1.33 s), and the process kept
+793 MB instead of 543 MB. A crop's size changes none of this, since the models' inputs have a fixed size.
+
+## Running it
+
+`pnpm --filter @my-home/masks models:fetch model-files`, then `pnpm --filter @my-home/masks build` and
+`pnpm --filter @my-home/masks start`. `apps/masks/smoke.mjs` asks a running service (`MASKS_URL`) for crops of a
+drawn shape and checks the answers.
