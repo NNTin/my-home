@@ -1,7 +1,6 @@
 import type { LivePose } from '@my-home/shared/live';
 import { chunkLoaded } from '../published/states';
 import { useEffect, useState, type RefObject } from 'react';
-import { SkButton } from '../hud/SkButton';
 import { startSharing, type ShareState } from '../live-feed/publish';
 
 chunkLoaded('live-share');
@@ -22,19 +21,15 @@ export const livePoseOf = (at: Footing): LivePose => ({
   ...(at.levelId !== undefined && { levelId: at.levelId }),
 });
 
-export function ShareButton({
+export function WalkShare({
   homeId,
   figureRef,
-  tone,
 }: {
   homeId: string;
   figureRef: RefObject<Footing>;
-  tone?: 'dark' | 'light' | undefined;
 }) {
-  const [on, setOn] = useState(false);
   const [state, setState] = useState<ShareState>();
   useEffect(() => {
-    if (!on) return;
     const stop = startSharing({
       homeId,
       source: 'walk',
@@ -45,26 +40,10 @@ export function ShareButton({
       stop();
       setState(undefined);
     };
-  }, [on, homeId, figureRef]);
-  return (
-    <>
-      <SkButton
-        size="compact"
-        variant="secondary"
-        appearance="clear"
-        backing
-        tone={tone}
-        className="walk-share"
-        pressed={on}
-        onClick={() => setOn(!on)}
-      >
-        Share position
-      </SkButton>
-      {on && state === 'unavailable' && (
-        <span className="walk-share-notice" role="status">
-          Sharing is not available right now
-        </span>
-      )}
-    </>
-  );
+  }, [homeId, figureRef]);
+  return state === 'unavailable' ? (
+    <span className="walk-share-notice" role="status">
+      Sharing is not available right now
+    </span>
+  ) : null;
 }

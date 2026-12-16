@@ -469,6 +469,11 @@ Chrome; the app is asked only for its thermal status.
 Step 8 of the measurement page measures locating in the home before the AR view is built
 ([design](design/android-integration.md#locating-in-the-home)). It runs in the page, in Chrome.
 
+Locate is the developer's view of locating. Walk's **Automatic** ([walking.md](walking.md#sharing-and-moving))
+runs the same session quietly (`quiet` in `LocateOptions`): the same home view, cats and doors, walking position
+and object detection, with Share position always on and without the status line, the report, the buttons
+(I am here, Check now, Cube to start), the hand model, the cube and the reticle.
+
 - **The start** is the walk mode of the same tab. Select the floor there before opening Locate.
   The saved position and heading are used for diagnostics and for the older matcher outside the modeled rooms.
   Walk mode keeps the figure as the locate start whenever it moves or turns, with the room it

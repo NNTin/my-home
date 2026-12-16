@@ -170,18 +170,19 @@ the feed:
 
 ## Sharing from Walk
 
-**Share position** (walk bar, [walking.md](walking.md#share-position); the button and the publisher are the lazy
-chunk `live/live-share.tsx`) takes a lease for one `person` with the source `walk`. It reads the
+Walk shares from the moment it opens, in Manual ([walking.md](walking.md#sharing-and-moving); the publisher is the
+lazy chunk `live/live-share.tsx`): it takes a lease for one `person` with the source `walk`. It reads the
 figure's floor pose every 100 ms and writes it when it changed, and a keepalive once a second when it did not.
-Stopping, or leaving Walk, deletes the lease at once. A write that fails makes the bar say "Sharing is not
+Leaving Walk, or turning to Automatic, deletes the lease at once; Automatic shares the phone's own tracking
+instead (below). A write that fails makes the bar say "Sharing is not
 available right now" and the next one sends the current pose; a lease that expired is taken again. The
 publisher knows nothing of walking: it takes a source and a function that reads the pose, so the Android
 tracking source uses it unchanged.
 
 ## Sharing from the phone's tracking
 
-**Share position** in Locate on the Android measure page ([android.md](android.md#locate-the-measurement))
-publishes where the phone's holder really stands: one `person` with the source `android-tracking`. It is the
+**Share position** in Locate on the Android measure page ([android.md](android.md#locate-the-measurement)), and
+Walk's Automatic always, publishes where the phone's holder really stands: one `person` with the source `android-tracking`. It is the
 same publisher as Walk's (`live-feed/publish.ts`); only the function that reads the pose differs
 (`android-measure/locate/live-pose.ts`):
 

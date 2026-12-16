@@ -358,6 +358,10 @@ body {
   pointer-events: auto;
 }
 
+.walk-ar-overlay {
+  display: none;
+}
+
 .walk-where {
   padding: 0.25rem 0.5rem;
   border-radius: var(--hud-r-compact);

@@ -150,13 +150,24 @@ the home:
     press OK. Does the sheet show the photo? If the browser reloads the page instead, does it come back
     walking at the same spot, in Sensor mode (Android), with a message to take the photo again?
 
-## Share position
+## Sharing and moving
 
-**Share position** in the walk bar publishes the figure's floor position, heading and level to the live feed of
-the home ([live.md](live.md)), so other signed-in viewers see a marker move with it, in Orbit and in Walk. It is
-off when walk mode starts and is not remembered. Turning it off or leaving walk mode removes the marker at once;
-a closed tab or a lost connection removes it within 5 s. When the feed cannot be reached, walking goes on and the
-bar says "Sharing is not available right now". The owner's check on a phone is in the owner inbox.
+Walk always shares where it is: from the moment walk mode opens, the figure's floor position, heading and level go
+to the live feed of the home ([live.md](live.md)), so other signed-in viewers see a marker move with it, in Orbit
+and in Walk. There is no button for it. Leaving walk mode removes the marker at once; a closed tab or a lost
+connection removes it within 5 s. When the feed cannot be reached, walking goes on and the bar says "Sharing is
+not available right now".
+
+**Moving** in the walk bar (`walk/WalkMoving.tsx`) has two modes, shown only where the browser offers WebXR AR
+(Chrome on an ARCore phone):
+
+- **Manual**, the default: the touch pad, the keys and the drag to look, as above.
+- **Automatic**: the phone's camera walks the figure. It starts the same AR session as Locate on the measurement
+  page ([android.md](android.md#locate-the-measurement)) from the figure's place, without its measurements:
+  the screen shows the home as Locate draws it, with the cats and the doors, and one line of guidance (point at
+  the floor, walk on, the room). The phone's walking position, its cats and the doors it sees are shared as in
+  Locate with sharing on. **Manual** in the AR overlay ends it; Walk goes on in Manual from where the phone was
+  last placed.
 
 ## Minimap
 

@@ -7,7 +7,7 @@
     "live: a write through the proxy to the stream": 500,
     "live: the last write to the stream saying the entity expired": 6000,
     "live: a walk that stopped to its marker on B": 500,
-    "live: stopping to A's marker gone on B": 1500,
+    "live: leaving Walk to A's marker gone on B": 1500,
     "live: the first write after the cut to its marker on B": 500,
     "live: B's connection cut to its marker gone on A": 6000,
     "on a desktop: from a written pose to the roster": 500

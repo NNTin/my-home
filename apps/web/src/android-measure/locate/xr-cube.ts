@@ -47,6 +47,7 @@ export interface CubeSceneOptions {
   overlay: HTMLElement;
   row: HTMLElement;
   record: (line: CubeLine | ObjectsLine) => void;
+  quiet?: boolean;
 }
 
 interface Seen {
@@ -78,7 +79,7 @@ function rayThrough(hand: readonly ImagePoint[] | null, view: XRView): XrRay | n
 }
 
 export function startCubeScene(options: CubeSceneOptions) {
-  const { session, gl, overlay, row, start } = options;
+  const { session, gl, overlay, row, start, quiet = false } = options;
   const { home, placements, overrides } = options.references;
   const solids = start.levelId
     ? homeSolids(home, placements, start.levelId)
@@ -86,7 +87,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   const paintShapes = sceneRenderer(gl, sceneMesh(solids));
   const carry = new CubeCarry(blockersOf(solids), start, options.record);
   const tracker = pinchTracker();
-  const camera = (session.enabledFeatures ?? []).includes('camera-access');
+  const camera = !quiet && (session.enabledFeatures ?? []).includes('camera-access');
   const read = camera ? cameraImageReader(session, gl) : null;
   const canvas = document.createElement('canvas');
   canvas.className = 'android-hands-skeleton';
@@ -113,7 +114,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   let walked = false;
   const shown = { walk: 0, simple: 0, size: '' };
 
-  button(row, 'Cube to start', () => carry.reset());
+  if (!quiet) button(row, 'Cube to start', () => carry.reset());
 
   const loadHands = async () => {
     try {
@@ -153,7 +154,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       doorsFailure = `- doors in AR: not loaded (${message(error)})`;
     }
   };
-  if (objectsWanted()) void loadObjects();
+  if (quiet || objectsWanted()) void loadObjects();
   if (start.levelId) void loadDoors(start.levelId);
   const opened = start.levelId ? openView() : null;
   ar = opened;
@@ -219,7 +220,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       toHome,
       hand: seen.joints?.map(({ x, y, z }) => placed(toHome, x, y, z)) ?? null,
       pinching: tracker.closed,
-      cube: { ...carry.cube, y: start.y, held: carry.held },
+      cube: quiet ? null : { ...carry.cube, y: start.y, held: carry.held },
       doors: doors?.angles ?? NO_DOORS,
     });
     try {
@@ -256,7 +257,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       viewProjection: new Float32Array(matrix.elements),
       home: plan && {
         placed: homeToXr(plan, floorY),
-        carried: start.levelId ? cubeMesh(carry.cube, CUBE_SIZE, carry.held) : NOTHING,
+        carried: start.levelId && !quiet ? cubeMesh(carry.cube, CUBE_SIZE, carry.held) : NOTHING,
       },
       lines: plan ? [] : lines,
     });

@@ -18,6 +18,7 @@ export function shareTracking(
   floor: Floor,
   tracked: () => Tracked,
   shared: Shared,
+  always = false,
 ) {
   let stop: (() => void) | null = null;
   let state: ShareState | null = null;
@@ -27,21 +28,26 @@ export function shareTracking(
     state = null;
     shareSession(null);
   };
-  const toggle = button(row, 'Share position', () => {
-    const starting = stop === null;
-    if (starting) {
-      const source = new LivePoseSource(floor);
-      shareSession({ homeId, floor });
-      stop = startSharing({
-        homeId,
-        source: 'android-tracking',
-        read: () => source.read(Date.now(), tracked()),
-        onState: (next) => (state = next),
-        onWrite: (kind) => shared[kind]++,
-      });
-    } else end();
-    toggle.textContent = starting ? 'Stop sharing' : 'Share position';
-  });
+  const share = () => {
+    const source = new LivePoseSource(floor);
+    shareSession({ homeId, floor });
+    stop = startSharing({
+      homeId,
+      source: 'android-tracking',
+      read: () => source.read(Date.now(), tracked()),
+      onState: (next) => (state = next),
+      onWrite: (kind) => shared[kind]++,
+    });
+  };
+  if (always) share();
+  else {
+    const toggle = button(row, 'Share position', () => {
+      const starting = stop === null;
+      if (starting) share();
+      else end();
+      toggle.textContent = starting ? 'Stop sharing' : 'Share position';
+    });
+  }
   return {
     end,
     get text(): string {
