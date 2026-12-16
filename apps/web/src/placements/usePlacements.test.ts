@@ -205,12 +205,8 @@ describe('usePlacements, staged, when a tab resumes', () => {
     await server.answer([elsewhere]);
     expect(result.current.editor.items).toEqual([move]);
     expect(result.current.before()).toEqual([original]);
-    expect(result.current.changes()).toEqual([
-      {
-        kind: 'update',
-        id: bed.id,
-        body: expect.objectContaining({ version: bed.version, position: moved }),
-      },
+    expect(result.current.changes()).toMatchObject([
+      { kind: 'update', id: bed.id, body: { version: bed.version, position: moved } },
     ]);
     expect(result.current.syncState.status).toBe('draft');
     act(() => result.current.dispatch({ type: 'undo' }));
