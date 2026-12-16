@@ -635,6 +635,31 @@ of them leaves that directory; only the printed numbers go into a pull request.
    numbers. Each cat is enrolled from the first half of its alone clip, at most 20 vectors as on the phone, and
    the replay names the tracks with the service's embedder and the phone's rule.
 
+**The first run, on 2026-12-16.** Four clips of the owner, about 11 minutes in all: the empty walk (Chili was on the
+work room's desk for a few seconds), Chili alone on the desk, and two clips of both cats playing in the corridor.
+Not recorded yet: one cat still, one cat moving, Pepper alone, a person, a room with a piece moved. 242 frames
+labelled, 227 boxes of a cat in view.
+
+| Measure                                    | Result                                                                                                                                                  | Target          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| a cat in view detected                     | 84 % of 227 (Chili alone 85 %, two cats 87 % and 82 %)                                                                                                  | 80 %            |
+| a marker without an animal, empty walk     | 1, for 4 s: a dark object about 5 m away, seen through the kitchen door                                                                                 | none            |
+| position of a cat lying still              | within 0.2 m of each other (10 to 90 %), 0.1 m past the corner of the desk its mat is on                                                                | 0.4 m median    |
+| identity switches between two cats in view | 0                                                                                                                                                       | none            |
+| named wrong, both cats enrolled            | 6 of 150 named moments near a label, and 0 of 259; 67 % and 70 % of the moments named                                                                   | –               |
+| returns, both cats enrolled                | 26: right 10, wrong 4 (15 %), abstained 12                                                                                                              | wrong under 2 % |
+| the service's mask against the reference   | median 0.88 over 191 cats; 80 % at 0.75 or more, 10 % under 0.61                                                                                        | reported        |
+| embedders, Chili enrolled                  | the phone's rule names 87 % of Chili's later looks with DINOv2-small, none wrong; 66 %, 52 % and 52 % with MobileNet-V3 small, large and MegaDescriptor | –               |
+
+- **Read with care.** The places are not labelled from notes but from the video: the desk's centre, which the mat
+  covers half of, so the score's 0.75 m median against it measures the place more than the tracker. Pepper has no
+  alone clip: the score enrols only Chili, and Pepper is enrolled here by hand from 25 s of the second two-cats
+  clip, so that clip's 0 of 259 is partly its own enrolment. The embedders' "other cat" and the comparison
+  between them wait for Pepper's alone clip.
+- **With one cat enrolled, the other is called by its name.** Pepper's looks are alike to Chili's at a median of
+  0.53, and 66 of 101 reach the floor of 0.5; the score, which enrols only Chili, names 58 % and 100 % of the
+  two-cats moments wrong.
+
 ## Phases
 
 Each phase is one pull request or a few, in order. The two pipeline issues take their scope from here.
@@ -703,7 +728,7 @@ card, through the shared queue, which pins a job to two logical processors at lo
   no longer needs them there.
 - **The model service's round trip** from the phone. Its models are measured (question 8).
 - **The position step, and 10 minutes of heat:** phase 1.
-- **Accuracy** of any model on this home: there is no recording with the cats yet. § Evaluation says how.
+- **Accuracy** on this home: § Evaluation holds the first run on the owner's clips.
 - **Video propagation** of EdgeTAM or SAM 2 (question 2).
 - **RF-DETR-Seg, SAM 3, ML Kit's subject segmentation:** ruled out or deferred before measuring.
 
