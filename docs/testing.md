@@ -115,3 +115,5 @@ The three older harnesses keep their own random generators and fixed seeds:
 and `apps/web/src/editor/operations.property.test.ts`.
 
 A probe fix in the lower layer.
+
+A second probe fix, by rebase.
