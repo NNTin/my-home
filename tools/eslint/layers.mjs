@@ -49,6 +49,7 @@ export const packages = [
       'android-measure/hands/android-hands',
       'android-measure/locate/android-locate',
       'android-measure/locate/objects/xr-objects',
+      'android-measure/locate/doors/xr-doors',
       'live/live-layer',
       'live/live-share',
       'models/model-layer',

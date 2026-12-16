@@ -18,7 +18,6 @@ import { blockersOf } from './cube-motion';
 import type { PlanTransform } from './frame';
 import { handJoints, type Point3 } from './hand-joints';
 import { handsTurn } from './frame-turns';
-import { startDoors } from './doors/xr-doors';
 import { cubeMesh, homeSolids, homeToXr, sceneMesh } from './home-scene';
 import { objectsWanted } from './objects/setting';
 import type { ObjectsLine } from './objects/types';
@@ -58,6 +57,7 @@ interface Seen {
 
 type ArView = ReturnType<typeof startArView>;
 type Objects = ReturnType<typeof import('./objects/xr-objects').startObjects>;
+type Doors = ReturnType<typeof import('./doors/xr-doors').startDoors>;
 
 const UNSEEN: Seen = { hand: null, ray: null, joints: null };
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -85,7 +85,6 @@ export function startCubeScene(options: CubeSceneOptions) {
     : { floors: [], walls: [], items: [], barriers: [] };
   const paintShapes = sceneRenderer(gl, sceneMesh(solids));
   const carry = new CubeCarry(blockersOf(solids), start, options.record);
-  const doors = start.levelId ? startDoors({ home, overrides, levelId: start.levelId }) : null;
   const tracker = pinchTracker();
   const camera = (session.enabledFeatures ?? []).includes('camera-access');
   const read = camera ? cameraImageReader(session, gl) : null;
@@ -109,6 +108,8 @@ export function startCubeScene(options: CubeSceneOptions) {
   let objects: Objects | null = null;
   let xrFrame: XRFrame | null = null;
   let objectsFailure: string | null = null;
+  let doors: Doors | null = null;
+  let doorsFailure: string | null = null;
   let walked = false;
   const shown = { walk: 0, simple: 0, size: '' };
 
@@ -144,7 +145,16 @@ export function startCubeScene(options: CubeSceneOptions) {
     }
   };
   if (camera) void loadHands();
+  const loadDoors = async (levelId: string) => {
+    try {
+      const { startDoors } = await import('./doors/xr-doors');
+      if (!life.ended) doors = startDoors({ home, overrides, levelId });
+    } catch (error) {
+      doorsFailure = `- doors in AR: not loaded (${message(error)})`;
+    }
+  };
   if (objectsWanted()) void loadObjects();
+  if (start.levelId) void loadDoors(start.levelId);
   const opened = start.levelId ? openView() : null;
   ar = opened;
 
@@ -308,7 +318,7 @@ export function startCubeScene(options: CubeSceneOptions) {
         view: viewState,
         shown,
         objects: objectsFailure ?? objects?.finish() ?? null,
-        doors: doors?.finish() ?? null,
+        doors: doors?.finish() ?? (doorsFailure ? [doorsFailure] : null),
         analysed: readback.length,
         handFrames,
         readback: { median: median(readback), p95: p95(readback) },
