@@ -1,12 +1,13 @@
 # Container images
 
-Three images are built from the Dockerfiles in this repository (build context: the repository root).
+Four images are built from the Dockerfiles in this repository (build context: the repository root).
 
 | Image                          | Dockerfile               | Contents                                                                                                         |
 | ------------------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `ghcr.io/nntin/my-home-api`    | `apps/api/Dockerfile`    | Bundled Fastify server on `node:24-slim`, port 3000                                                              |
 | `ghcr.io/nntin/my-home-web`    | `apps/web/Dockerfile`    | Static web build on unprivileged nginx, port 8080, proxies `/api` to the api                                     |
 | `ghcr.io/nntin/my-home-render` | `apps/render/Dockerfile` | The render service on `node:24-slim` with Playwright's headless Chromium, port 3100; no viewer and no home in it |
+| `ghcr.io/nntin/my-home-masks`  | `apps/masks/Dockerfile`  | The masks service with its two models on `node:24-slim`, port 3200 ([masks.md](masks.md))                        |
 
 ## Triggers and tags
 
@@ -56,9 +57,13 @@ api (environment variables, validated at start-up):
 | `PUBLIC_ORIGIN`                 | unset                | the environment's origin: OAuth issuer and MCP resource; required with `MCP_ENABLED`           |
 | `ENVIRONMENT_NAME`              | `development`        | `staging` or `production`, as the chart was stamped (`environment`)                            |
 | `RENDER_URL`                    | unset                | the render service, for the 3D pictures of the MCP App (chart: `render.enabled.<environment>`) |
+| `MASKS_URL`                     | unset                | the masks service, for a pet's mask and vector (chart: `masks.enabled.<environment>`)          |
 
 render: `PORT` (`3100`) and `HOST` only. It needs a writable `/tmp` (the browser's profile) and nothing else:
 the root file system is read-only in the chart and in `docker-compose.yml`.
+
+masks: `PORT` (`3200`), `HOST`, `MODELS_DIR` and `THREADS` (`2`). It writes nothing. `ORT_DISABLE_TELEMETRY=1` is set in the
+image, and the service does not start its models without it.
 
 `docker-compose.yml` sets `SEED_ON_START=true` so the demo stack shows data, and `MCP_ENABLED=true` with
 `PUBLIC_ORIGIN=http://localhost:8080` so the smoke test reaches the authorization server through nginx, and

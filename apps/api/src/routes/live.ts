@@ -17,9 +17,9 @@ import {
 } from '@my-home/shared/live';
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { resolveActor } from '../core/actor';
+import { signedIn } from '../core/actor';
 import type { Config } from '../core/config';
-import { fails, notFound, refused } from '../core/errors';
+import { fails, notFound } from '../core/errors';
 import { homeStore } from '../db/homes';
 import type { Db } from '../db/types';
 import type { LiveCaller, LiveFeed } from '../live/feed';
@@ -36,21 +36,16 @@ export const liveRoutes =
   async (app) => {
     const homes = homeStore(db);
 
-    const signedIn = (request: FastifyRequest) => {
-      const actor = resolveActor(request.headers, config);
-      if (actor.source !== 'identity' && config.env === 'production')
-        throw refused('forbidden', 'Live poses need a signed-in identity');
-      return actor.username ?? `${actor.source}:${actor.actor}`;
-    };
+    const ownerOf = (request: FastifyRequest) => signedIn(request.headers, config, 'Live poses');
 
     const home = async (request: FastifyRequest<{ Params: { id: HomeId } }>) => {
-      const owner = signedIn(request);
+      const owner = ownerOf(request);
       if (!(await homes.get(request.params.id))) throw notFound('Home', request.params.id);
       return owner;
     };
 
     const caller = (request: FastifyRequest): LiveCaller => ({
-      owner: signedIn(request),
+      owner: ownerOf(request),
       secret: String(request.headers[LIVE_LEASE_HEADER]),
     });
 

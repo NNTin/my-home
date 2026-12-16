@@ -116,13 +116,13 @@ export function defaultChecks(rendered) {
     [
       'a chart without an environment sets MCP',
       () =>
-        !/name: (MCP_ENABLED|MCP_APP_ENABLED|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL)/.test(
+        !/name: (MCP_ENABLED|MCP_APP_ENABLED|PUBLIC_ORIGIN|ENVIRONMENT_NAME|RENDER_URL|MASKS_URL)/.test(
           rendered,
         ),
     ],
     [
-      'a chart without an environment runs the render service',
-      () => !rendered.includes('my-home-render'),
+      'a chart without an environment runs the render or the masks service',
+      () => !/my-home-(render|masks)/.test(rendered),
     ],
   ];
 }
@@ -133,6 +133,82 @@ export const ORIGINS = {
   production: 'https://home.nntin.xyz',
 };
 
+/** @typedef {{ name: string, digest: string, env: string, port: number }} Internal */
+
+/** @type {Record<'render' | 'masks', Internal>} */
+export const INTERNAL = {
+  render: { name: 'render', digest: '3333', env: 'RENDER_URL', port: 3100 },
+  masks: { name: 'masks', digest: '5555', env: 'MASKS_URL', port: 3200 },
+};
+
+/** @param {string} policy */
+const selected = (policy) => policy.split('podSelector:')[1]?.split('policyTypes:')[0] ?? '';
+
+/**
+ * @param {string} environment
+ * @param {string} stamped
+ * @param {Internal} service
+ * @returns {Check[]}
+ */
+export function internalChecks(environment, stamped, { name, digest, env, port }) {
+  const component = new RegExp(`app\\.kubernetes\\.io/component: ${name}\\b`);
+  const policies = documents(stamped).filter(
+    (document) => /^kind: NetworkPolicy$/m.test(document) && component.test(selected(document)),
+  );
+  const policy = policies.join('\n');
+  const allowed = policy.split('ingress:')[1] ?? '';
+  const pod = documents(stamped)
+    .filter(
+      (document) =>
+        document.includes(`name: my-home-${name}\n`) && document.includes('kind: Deployment'),
+    )
+    .join('\n');
+  return [
+    [
+      `${environment}: ${name} image is not pinned by digest`,
+      () => stamped.includes(`image: "ghcr.io/nntin/my-home-${name}@sha256:${digest}`),
+    ],
+    [
+      `${environment}: every api pod must know the ${name} service`,
+      () => everyApiPod(stamped, env, new RegExp(`value: "http://my-home-${name}:${port}"`)),
+    ],
+    [
+      `${environment}: the ${name} service needs one network policy that selects its pod`,
+      () => policies.length === 1,
+    ],
+    [
+      `${environment}: the network policy of ${name} must hold both directions`,
+      () => policy.includes('policyTypes: [Ingress, Egress]'),
+    ],
+    [
+      `${environment}: only the api may reach the ${name} pod`,
+      () =>
+        count(lines(allowed), /- from:/) === 1 &&
+        count(lines(allowed), /podSelector:/) === 1 &&
+        /app\.kubernetes\.io\/component: api\b/.test(allowed),
+    ],
+    [`${environment}: the ${name} pod must have no way out`, () => policy.includes('egress: []')],
+    [
+      `${environment}: the ${name} pod must be replaced, not doubled, while it rolls`,
+      () => pod.includes('rollingUpdate: {maxSurge: 0, maxUnavailable: 1}'),
+    ],
+  ];
+}
+
+/**
+ * @param {string} environment
+ * @param {string} stamped
+ * @returns {Check[]}
+ */
+export function masksOffChecks(environment, stamped) {
+  return [
+    [
+      `${environment}: the masks service runs although it is off by default`,
+      () => !/my-home-masks|MASKS_URL/.test(stamped),
+    ],
+  ];
+}
+
 /**
  * @param {string} environment
  * @param {string} stamped
@@ -140,15 +216,6 @@ export const ORIGINS = {
  */
 export function environmentChecks(environment, stamped) {
   const origin = ORIGINS[environment] ?? '';
-  const policy = documents(stamped)
-    .filter((document) => document.includes('kind: NetworkPolicy'))
-    .join('\n');
-  const render = documents(stamped)
-    .filter(
-      (document) =>
-        document.includes('name: my-home-render\n') && document.includes('kind: Deployment'),
-    )
-    .join('\n');
   return [
     [
       `${environment}: every api pod must state its environment`,
@@ -167,34 +234,10 @@ export function environmentChecks(environment, stamped) {
       () => everyApiPod(stamped, 'MCP_APP_ENABLED', /value: "true"/),
     ],
     [
-      `${environment}: render image is not pinned by digest`,
-      () => stamped.includes('image: "ghcr.io/nntin/my-home-render@sha256:3333'),
-    ],
-    [
-      `${environment}: every api pod must know the render service`,
-      () => everyApiPod(stamped, 'RENDER_URL', /value: "http:\/\/my-home-render:3100"/),
-    ],
-    [
-      `${environment}: the render service needs its one network policy`,
-      () => count(lines(stamped), /^kind: NetworkPolicy/) === 1,
-    ],
-    [
-      `${environment}: the network policy must select the render pod`,
-      () => policy.includes('app.kubernetes.io/component: render'),
-    ],
-    [
-      `${environment}: the network policy must hold both directions`,
-      () => policy.includes('policyTypes: [Ingress, Egress]'),
-    ],
-    [`${environment}: the render pod must have no way out`, () => policy.includes('egress: []')],
-    [
       `${environment}: chart renders infrastructure kinds`,
       () => !/kind: (Namespace|HTTPRoute|Ingress)$/m.test(stamped),
     ],
-    [
-      `${environment}: the render pod must be replaced, not doubled, while it rolls`,
-      () => render.includes('rollingUpdate: {maxSurge: 0, maxUnavailable: 1}'),
-    ],
+    ...internalChecks(environment, stamped, INTERNAL.render),
   ];
 }
 

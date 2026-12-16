@@ -1,4 +1,5 @@
 import {
+  ApiError,
   Conflict,
   CONFLICT_STATUS,
   formatPath,
@@ -7,7 +8,6 @@ import {
   meaningOfStatus,
   Refused,
   REFUSED_STATUS,
-  type ApiError,
   type FailureBody,
   type RefusedReason,
 } from '@my-home/shared';
@@ -35,7 +35,7 @@ type Issues = NonNullable<ApiError['issues']>;
 export class HttpProblem extends Error {
   constructor(
     readonly statusCode: number,
-    readonly body: FailureBody,
+    readonly body: FailureBody | (ApiError & { kind?: undefined }),
   ) {
     super(body.message);
   }
@@ -88,6 +88,15 @@ export const refused = (reason: RefusedReason, message: string, issues?: Issues)
     reason,
   });
 
+const UNAVAILABLE_STATUS = 503;
+
+export const unavailable = (message: string) =>
+  new HttpProblem(UNAVAILABLE_STATUS, {
+    statusCode: UNAVAILABLE_STATUS,
+    error: 'Service Unavailable',
+    message,
+  });
+
 export const fails = {
   conflict: { [CONFLICT_STATUS]: Conflict },
   gone: { [GONE_STATUS]: Gone },
@@ -97,6 +106,7 @@ export const fails = {
   unsupported: { [REFUSED_STATUS.unsupported]: Refused },
   unfit: { [REFUSED_STATUS.unfit]: Refused },
   tooMany: { [REFUSED_STATUS['too-many']]: Refused },
+  unavailable: { [UNAVAILABLE_STATUS]: ApiError },
 } as const;
 
 export function errorHandler(err: FastifyError, request: FastifyRequest, reply: FastifyReply) {

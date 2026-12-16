@@ -13,6 +13,9 @@ import {
   distributionKindChecks,
   environmentChecks,
   firstFailure,
+  INTERNAL,
+  internalChecks,
+  masksOffChecks,
   releaseChecks,
   stagingChecks,
 } from './chart/contract.mjs';
@@ -133,7 +136,18 @@ export function checkMain(deps) {
   for (const environment of ['staging', 'production']) {
     const stamped = rendered(deps, ['--set', `environment=${environment}`]);
     expect(environmentChecks(environment, stamped));
+    expect(masksOffChecks(environment, stamped));
     withinBudget(deps, environment, stamped);
+    const on = [
+      '--set',
+      `environment=${environment}`,
+      '--set',
+      `masks.enabled.${environment}=true`,
+    ];
+    const withMasks = rendered(deps, on);
+    validate(deps, withMasks);
+    expect(environmentChecks(environment, withMasks));
+    expect(internalChecks(environment, withMasks, INTERNAL.masks));
   }
   if (renders(deps, renderArgs(['--set', 'environment=development']).slice(1)))
     fail('an unknown environment rendered');

@@ -58,7 +58,7 @@ export const packages = [
     root: 'apps/api',
     layers: [
       ['core', 'paths.ts'],
-      ['photos', 'write', 'live'],
+      ['photos', 'write', 'live', 'masks'],
       ['db'],
       ['routes', 'read'],
       ['mcp'],

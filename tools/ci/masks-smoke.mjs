@@ -17,7 +17,7 @@ const HEALTHY =
 export const RUN = [
   ...['run', '-d', '--name', NAME, '--network', 'none', '--read-only', '--cap-drop', 'ALL'],
   ...['--security-opt', 'no-new-privileges:true', '--cpus', '2'],
-  ...['--memory', '1536m', '--memory-swap', '1536m'],
+  ...['--memory', '1g', '--memory-swap', '1g'],
 ];
 
 /** @typedef {(args: string[], input?: string, both?: boolean) => string} Docker */
@@ -36,6 +36,31 @@ export function memoryOf(status, key) {
   if (!found) throw new Error(`the process tells no ${key}`);
   return megabytes(Number(found[1]) * 1024);
 }
+
+const COUNTERS = ['exec', NAME, 'cat', '/proc/net/snmp'];
+const REACHING = [
+  "require('node:net').connect(443,'192.0.2.1').on('error',()=>process.exit(0))",
+  "require('node:dns').lookup('masks-smoke.invalid',()=>process.exit(0))",
+];
+
+/**
+ * @param {string} snmp
+ * @param {string} protocol
+ * @param {string} counter
+ */
+function counted(snmp, protocol, counter) {
+  const [names, values] = snmp
+    .split('\n')
+    .filter((line) => line.startsWith(`${protocol}:`))
+    .map((line) => line.trim().split(/\s+/));
+  const count = Number(values?.[names?.indexOf(counter) ?? -1]);
+  if (!Number.isInteger(count)) throw new Error(`the kernel counts no ${protocol} ${counter}`);
+  return count;
+}
+
+/** @param {string} snmp */
+export const reachedOut = (snmp) =>
+  counted(snmp, 'Ip', 'OutNoRoutes') + counted(snmp, 'Udp', 'OutDatagrams');
 
 /** @param {{size: string, rest: string, after: string, peak: string, answered: string}} seen */
 export const summary = ({ size, rest, after, peak, answered }) =>
@@ -93,6 +118,14 @@ export async function smokeImage(image, docker, smoke, wait = () => sleep(1000))
     const now = status();
     const seen = { after: memoryOf(now, 'VmRSS'), peak: memoryOf(now, 'VmHWM') };
     const wrong = kept(docker(['logs', NAME], undefined, true), docker(['diff', NAME]));
+    let tries = reachedOut(docker(COUNTERS));
+    if (tries) wrong.push(`${tries} packets tried to leave the service`);
+    for (const attempt of REACHING) {
+      docker(['exec', NAME, 'node', '-e', attempt]);
+      const more = reachedOut(docker(COUNTERS));
+      if (more <= tries) wrong.push(`this would have gone unseen: ${attempt}`);
+      tries = more;
+    }
     if (wrong.length) throw new Error(wrong.join('; '));
     return summary({ size, rest, answered, ...seen });
   } finally {

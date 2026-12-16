@@ -163,3 +163,58 @@ spec:
         - name: tmp
           emptyDir: {sizeLimit: 512Mi}
 {{- end }}
+{{- if include "my-home.masks" . }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-masks
+  labels:
+    {{- include "my-home.labels" . | nindent 4 }}
+    app.kubernetes.io/component: masks
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  progressDeadlineSeconds: {{ .Values.rollout.progressDeadlineSeconds }}
+  selector:
+    matchLabels:
+      {{- include "my-home.selector" (dict "root" . "component" "masks") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "my-home.selector" (dict "root" . "component" "masks") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: masks
+          image: {{ include "my-home.image" (dict "root" . "role" "masks") }}
+          ports:
+            - {name: http, containerPort: 3200}
+          securityContext: {{ include "my-home.security" . | nindent 12 }}
+          resources: {{ toYaml .Values.masks.resources | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 60
+{{- end }}

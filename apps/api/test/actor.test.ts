@@ -1,10 +1,41 @@
-import { WhoAmIResponse } from '@my-home/shared';
+import { Refused, WhoAmIResponse } from '@my-home/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { resolveActor } from '../src/core/actor';
+import { resolveActor, signedIn } from '../src/core/actor';
 import { loadConfig } from '../src/core/config';
+import { HttpProblem } from '../src/core/errors';
 import { createTestApp, injector } from './helpers';
 
 const config = { agentUsernames: ['nntin-bot', 'other-bot'] };
+
+describe('signedIn', () => {
+  const alice = { 'x-authentik-username': 'alice' };
+  const declared = { 'x-my-home-actor': 'agent' };
+
+  it('names the identity, and in production refuses whoever has none', () => {
+    const production = { ...config, env: 'production' as const };
+    expect(signedIn(alice, production, 'Crops')).toBe('alice');
+    for (const headers of [{}, declared]) {
+      let thrown: unknown;
+      try {
+        signedIn(headers, production, 'Crops');
+      } catch (error) {
+        thrown = error;
+      }
+      expect(thrown).toBeInstanceOf(HttpProblem);
+      expect(Refused.parse((thrown as HttpProblem).body)).toMatchObject({
+        statusCode: 403,
+        reason: 'forbidden',
+        message: 'Crops need a signed-in identity',
+      });
+    }
+  });
+
+  it('tells callers without an identity apart by what they declare, outside production', () => {
+    const development = { ...config, env: 'development' as const };
+    expect(signedIn({}, development, 'Crops')).toBe('default:owner');
+    expect(signedIn(declared, development, 'Crops')).toBe('declared:agent');
+  });
+});
 
 describe('resolveActor', () => {
   it('maps the identity header by username', () => {

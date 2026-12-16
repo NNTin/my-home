@@ -13,6 +13,7 @@ const ENV = {
   API_DIGEST: 'sha256:1',
   WEB_DIGEST: 'sha256:2',
   RENDER_DIGEST: 'sha256:3',
+  MASKS_DIGEST: 'sha256:4',
   REGISTRY_USER: 'bot',
   REGISTRY_TOKEN: 'secret',
 };
@@ -65,7 +66,7 @@ describe('preview-up', () => {
       copied > result.ran.findIndex((line) => line.includes('rollout status deployment/postgres')),
     );
     assert.deepEqual(result.ran.slice(copied + 1, copied + 5), [
-      'python3 tools/stamp-chart-digests.py sha256:1 sha256:2 sha256:3 /work/chart/values.yaml',
+      'python3 tools/stamp-chart-digests.py sha256:1 sha256:2 sha256:3 sha256:4 /work/chart/values.yaml',
       'python3 tools/stamp-chart-environment.py staging /work/chart/values.yaml',
       `helm package /work/chart --version 0.1.0-preview.9.1 --app-version ${ENV.REVISION} --destination /work`,
       'helm install my-home /work/my-home-0.1.0-preview.9.1.tgz --namespace my-home --set imagePullSecrets[0].name=ghcr-read --set api.publicOrigin.staging=https://home-pr-9-1.example.org --set api.resources.limits.cpu=2 --set web.resources.limits.cpu=1 --wait --timeout 8m',

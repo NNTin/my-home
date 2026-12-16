@@ -45,6 +45,7 @@ const EnvSchema = z.object({
   MCP_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().optional()),
   MCP_APP_ENABLED: z.preprocess(emptyToUndefined, z.stringbool().optional()),
   RENDER_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+  MASKS_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   PUBLIC_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
   ENVIRONMENT_NAME: z.preprocess(
     emptyToUndefined,
@@ -77,6 +78,7 @@ export type Config = {
   mcpEnabled: boolean;
   mcpAppEnabled: boolean;
   renderUrl: string | undefined;
+  masksUrl: string | undefined;
   publicOrigin: string;
   environmentName: 'development' | 'staging' | 'production';
 };
@@ -158,6 +160,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mcpEnabled,
     mcpAppEnabled: mcpEnabled && (e.MCP_APP_ENABLED ?? e.NODE_ENV !== 'production'),
     renderUrl: e.RENDER_URL?.replace(/\/+$/, ''),
+    masksUrl: e.MASKS_URL?.replace(/\/+$/, ''),
     publicOrigin: publicOrigin(e.PUBLIC_ORIGIN, mcpEnabled, e.NODE_ENV === 'production'),
     environmentName: e.ENVIRONMENT_NAME,
   };

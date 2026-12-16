@@ -5,7 +5,7 @@ import sys
 
 USAGE = """Write published image digests into the chart so a packaged chart deploys without extra values.
 
-Usage: stamp-chart-digests.py API_DIGEST WEB_DIGEST RENDER_DIGEST [VALUES_FILE]
+Usage: stamp-chart-digests.py API_DIGEST WEB_DIGEST RENDER_DIGEST MASKS_DIGEST [VALUES_FILE]
 """
 
 if sys.argv[1:] == ['--help']:
@@ -13,10 +13,10 @@ if sys.argv[1:] == ['--help']:
     sys.exit(0)
 
 DIGEST = re.compile(r'^sha256:[a-f0-9]{64}$')
-if len(sys.argv) < 4:
+if len(sys.argv) < 5:
     sys.exit(USAGE)
-digests = {'api': sys.argv[1], 'web': sys.argv[2], 'render': sys.argv[3]}
-values = pathlib.Path(sys.argv[4] if len(sys.argv) > 4 else 'charts/my-home/values.yaml')
+digests = dict(zip(('api', 'web', 'render', 'masks'), sys.argv[1:5]))
+values = pathlib.Path(sys.argv[5] if len(sys.argv) > 5 else 'charts/my-home/values.yaml')
 for role, digest in digests.items():
     if not DIGEST.match(digest):
         sys.exit(f'{role}: unexpected digest {digest!r}')
@@ -37,6 +37,6 @@ for index, line in enumerate(lines):
         stamped.add(role)
 
 if stamped != set(digests):
-    sys.exit(f'Expected empty digests for api, web and render; stamped only {sorted(stamped)}')
+    sys.exit(f'Expected empty digests for {", ".join(digests)}; stamped only {sorted(stamped)}')
 values.write_text(''.join(lines))
-print('Stamped chart digests: api, web, render')
+print(f'Stamped chart digests: {", ".join(digests)}')
