@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { createScope } from '../scope/scope';
 import { KnownCats } from './KnownCats';
-import { objectsWanted, wantObjects } from './locate/objects/setting';
+import { objectsWanted, peopleWanted, wantObjects, wantPeople } from './locate/objects/setting';
 
 type Check = { state: 'idle' | 'running' } | { state: 'passed' | 'failed'; line: string };
 
@@ -16,6 +16,7 @@ export function LocateOptions({
   onRecord: (on: boolean) => void;
 }) {
   const [objects, setObjects] = useState(objectsWanted);
+  const [people, setPeople] = useState(peopleWanted);
   const [check, setCheck] = useState<Check>({ state: 'idle' });
   const life = useMemo(() => createScope(), []);
   useEffect(() => () => life.end(), [life]);
@@ -59,6 +60,20 @@ export function LocateOptions({
         second, never one with a person close by, and is not kept there. When one cat is in view for
         a few seconds, a button “This is …” lets this phone learn that cat; afterwards its marker
         carries its name
+      </label>
+      <label className="android-measure-record">
+        <input
+          type="checkbox"
+          checked={people}
+          disabled={busy || !objects}
+          onChange={(event) => {
+            setPeople(event.target.checked);
+            wantPeople(event.target.checked);
+          }}
+        />{' '}
+        Show people as anonymous markers while Share position is on: a person the detector sees
+        becomes a “someone” on the map for as long as they are in view. No crop, no look and no name
+        is ever made of a person, and their places are not written into the recording
       </label>
       <KnownCats key={String(busy)} busy={busy} />
       <div className="actions">

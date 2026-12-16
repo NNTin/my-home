@@ -4,7 +4,7 @@ import type { PlanTransform } from '../frame';
 import type { Floor } from '../live-pose';
 import type { CatVectors } from './identity';
 import { placeBox, type PictureFrame } from './position';
-import { readingOfTrack, Slots } from './slots';
+import { PERSON_SLOTS, readingOfTrack, Slots } from './slots';
 import {
   Tracks,
   type Compared,
@@ -18,8 +18,11 @@ import type { Found, PlacedAt } from './types';
 const PETS = new Set(['cat', 'dog']);
 const HELD_AFTER_MS = 700;
 
-export const trackKindOf = (name: string): TrackKind | null =>
-  PETS.has(name.trim().toLowerCase()) ? 'pet' : null;
+export function trackKindOf(name: string, people = false): TrackKind | null {
+  const known = name.trim().toLowerCase();
+  if (PETS.has(known)) return 'pet';
+  return people && known === 'person' ? 'person' : null;
+}
 
 export const checkedPlan = (plan: PlanTransform | null, checked: boolean): PlanTransform | null =>
   checked ? plan : null;
@@ -36,6 +39,7 @@ export interface TrackingReport {
   lost: number;
   returned: number;
   mostAtOnce: number;
+  people: number;
   crowded: number;
   doubted: number;
 }
@@ -50,6 +54,7 @@ const round = (value: number) => Math.round(value * 100) / 100;
 export class ObjectTracking {
   private readonly tracks = new Tracks();
   private readonly slots = new Slots();
+  private readonly personSlots = new Slots(PERSON_SLOTS, 'person');
   private readonly states = new Map<number, TrackState>();
   private readonly everShown = new Set<number>();
   private readonly counts: TrackingReport = {
@@ -64,29 +69,44 @@ export class ObjectTracking {
     lost: 0,
     returned: 0,
     mostAtOnce: 0,
+    people: 0,
     crowded: 0,
     doubted: 0,
   };
 
-  private place(found: Found, picture: PictureFrame | null): PlacedAt | null {
-    this.counts.animals++;
+  constructor(private readonly people = false) {}
+
+  private get pets() {
+    return this.tracks.visible.filter(({ kind }) => kind === 'pet');
+  }
+
+  private place(found: Found, picture: PictureFrame | null, counted: boolean): PlacedAt | null {
+    const count = (what: Exclude<keyof TrackingReport, 'doubted'>) => {
+      if (counted) this.counts[what]++;
+    };
     if (!picture) {
-      this.counts.noPosition++;
+      count('noPosition');
       return null;
     }
     const placed = placeBox(found.box, picture, found.cut);
     if (!placed) {
-      this.counts.unplaced++;
+      count('unplaced');
       return null;
     }
-    this.counts[placed.how === 'depth' ? 'byDepth' : 'byFloor']++;
-    if (placed.raised) this.counts.raised++;
+    count(placed.how === 'depth' ? 'byDepth' : 'byFloor');
+    if (placed.raised) count('raised');
     return { x: round(placed.x), z: round(placed.z), how: placed.how, raised: placed.raised };
   }
 
   private note() {
-    for (const { id, state } of this.tracks.all) {
+    for (const { id, kind, state } of this.tracks.all) {
       const before = this.states.get(id);
+      if (kind === 'person') {
+        if (state === 'visible' && !this.everShown.has(id)) this.counts.people++;
+        if (state === 'visible') this.everShown.add(id);
+        this.states.set(id, state);
+        continue;
+      }
       if (state === 'visible' && before !== 'visible') {
         if (this.everShown.has(id)) this.counts.returned++;
         else this.counts.shown++;
@@ -95,19 +115,20 @@ export class ObjectTracking {
       if (state === 'lost' && before === 'visible') this.counts.lost++;
       this.states.set(id, state);
     }
-    this.counts.mostAtOnce = Math.max(this.counts.mostAtOnce, this.tracks.visible.length);
+    this.counts.mostAtOnce = Math.max(this.counts.mostAtOnce, this.pets.length);
   }
 
   answer(t: number, found: readonly Found[], picture: PictureFrame | null): Answered[] {
     this.counts.pictures++;
     const sightings: Sighting[] = [];
     const places = found.map((one) => {
-      const kind = trackKindOf(one.name);
-      const at = kind ? this.place(one, picture) : null;
+      const kind = trackKindOf(one.name, this.people);
+      if (kind === 'pet') this.counts.animals++;
+      const at = kind ? this.place(one, picture, kind === 'pet') : null;
       if (!kind || !at) return { at, sighting: null };
       const sighting: Sighting = { kind, x: at.x, z: at.z, score: one.score };
       sightings.push(sighting);
-      return { at, sighting };
+      return { at: kind === 'pet' ? at : null, sighting };
     });
     this.tracks.update(t, sightings);
     this.note();
@@ -137,18 +158,22 @@ export class ObjectTracking {
   }
 
   get alone(): { looks: readonly Look[]; named: ActorId | null } | null {
-    const [track, ...more] = this.tracks.visible;
+    const [track, ...more] = this.pets;
     return track && more.length === 0
       ? { looks: track.looks, named: this.tracks.named(track) }
       : null;
   }
 
   get named(): ActorId[] {
-    return this.tracks.visible.flatMap((track) => this.tracks.named(track) ?? []);
+    return this.pets.flatMap((track) => this.tracks.named(track) ?? []);
   }
 
   get visible(): number {
-    return this.tracks.visible.length;
+    return this.pets.length;
+  }
+
+  get peopleVisible(): number {
+    return this.tracks.visible.length - this.pets.length;
   }
 
   readings(t: number, floor: Floor): (LiveReading | null)[] {
@@ -166,6 +191,14 @@ export class ObjectTracking {
             this.tracks.named(track) ?? undefined,
           ),
       );
+  }
+
+  peopleReadings(t: number, floor: Floor): (LiveReading | null)[] {
+    this.tracks.age(t);
+    this.note();
+    return this.personSlots
+      .assign(this.tracks.all)
+      .map((track) => track && readingOfTrack(track, floor, t - track.seenAt > HELD_AFTER_MS));
   }
 
   report(): TrackingReport {

@@ -12,12 +12,13 @@ import {
 } from '../../../live-feed/publish';
 import { attempt } from '../../../save';
 import { createScope } from '../../../scope/scope';
-import { PET_SLOTS } from './slots';
+import { PERSON_SLOTS, PET_SLOTS } from './slots';
 
 const RETRY_MS = 5000;
 
 export interface PetFeed {
   homeId: string;
+  category?: 'pet' | 'person';
   read(): readonly (LiveReading | null)[];
   onState(state: ShareState): void;
   onWrite?(kind: WriteKind, entities: number): void;
@@ -57,7 +58,7 @@ export function nextWrites(
 }
 
 export function startPetFeed(
-  { homeId, read, onState, onWrite }: PetFeed,
+  { homeId, category = 'pet', read, onState, onWrite }: PetFeed,
   api: LiveApi = liveApi,
 ): () => void {
   const scope = createScope();
@@ -72,8 +73,8 @@ export function startPetFeed(
     busy = true;
     onState('starting');
     const asked = now();
-    const entities = Array.from({ length: PET_SLOTS }, () => ({
-      category: 'pet' as const,
+    const entities = Array.from({ length: category === 'pet' ? PET_SLOTS : PERSON_SLOTS }, () => ({
+      category,
       source: 'camera-track' as const,
     }));
     const made = await attempt(() => api.lease(homeId, { entities }));

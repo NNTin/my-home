@@ -1,9 +1,10 @@
 import type { ActorId } from '@my-home/shared';
 import type { LiveReading } from '../../../live-feed/publish';
 import type { Floor } from '../live-pose';
-import type { Track } from './tracks';
+import type { Track, TrackKind } from './tracks';
 
 export const PET_SLOTS = 4;
+export const PERSON_SLOTS = 4;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -29,7 +30,10 @@ export function readingOfTrack(
 export class Slots {
   private readonly held = new Map<number, number>();
 
-  constructor(private readonly count = PET_SLOTS) {}
+  constructor(
+    private readonly count = PET_SLOTS,
+    private readonly kind: TrackKind = 'pet',
+  ) {}
 
   private free(tracks: readonly Track[]): number | null {
     const used = new Set(this.held.values());
@@ -44,7 +48,7 @@ export class Slots {
   }
 
   assign(tracks: readonly Track[]): (Track | null)[] {
-    const pets = tracks.filter(({ kind }) => kind === 'pet');
+    const pets = tracks.filter(({ kind }) => kind === this.kind);
     const known = new Set(pets.map(({ id }) => id));
     for (const id of this.held.keys()) if (!known.has(id)) this.held.delete(id);
     const visible = pets

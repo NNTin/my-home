@@ -67,6 +67,14 @@ describe('the markers of tracked animals', () => {
     expect(ids(new Slots(2).assign([track(1, 'visible', 0, 'person')]))).toEqual([null, null]);
   });
 
+  it('gives people their own markers, and no animal one of them', () => {
+    const people = new Slots(2, 'person');
+    expect(ids(people.assign([track(1, 'visible'), track(2, 'visible', 0, 'person')]))).toEqual([
+      2,
+      null,
+    ]);
+  });
+
   it('publishes a place on the level’s floor, in centimetres, with the detector’s confidence', () => {
     expect(readingOfTrack(track(2, 'visible'), { y: -2.6, levelId: 'souterrain' })).toEqual({
       pose: { position: { x: 2.12, y: -2.6, z: -2 }, levelId: 'souterrain' },

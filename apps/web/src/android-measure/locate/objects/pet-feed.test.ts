@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveApi } from '../../../api/live';
 import { NOTHING_SENT, TICK_MS, type LiveReading, type Sent } from '../../../live-feed/publish';
 import { nextWrites, startPetFeed } from './pet-feed';
-import { PET_SLOTS } from './slots';
+import { PERSON_SLOTS, PET_SLOTS } from './slots';
 
 const at = (x: number): LiveReading => ({
   pose: { position: { x, y: 0, z: 1 }, levelId: 'souterrain' },
@@ -83,6 +83,22 @@ describe('the feed of tracked animals', () => {
     expect(writes).toEqual([{ seq: 1, poses: [] }]);
     stop();
     expect(api.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for person markers of the camera for people', async () => {
+    const { api } = feed();
+    const stop = startPetFeed(
+      { homeId: 'home', category: 'person', read: () => [], onState: () => {} },
+      api,
+    );
+    await vi.advanceTimersByTimeAsync(TICK_MS);
+    expect(api.lease).toHaveBeenCalledWith('home', {
+      entities: Array.from({ length: PERSON_SLOTS }, () => ({
+        category: 'person',
+        source: 'camera-track',
+      })),
+    });
+    stop();
   });
 
   it('keeps an animal’s entity id from its first place through a loss to its return', async () => {

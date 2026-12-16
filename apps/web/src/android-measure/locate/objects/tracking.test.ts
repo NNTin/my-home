@@ -51,10 +51,12 @@ function watch(tracking: ObjectTracking, from: number, pictures: number, found: 
 
 describe('animals tracked in a Locate session', () => {
   it('tracks cats and dogs, and nothing else the detector knows', () => {
-    expect(['cat', 'Dog', 'person', 'couch', 'bird'].map(trackKindOf)).toEqual([
+    const names = ['cat', 'Dog', 'person', 'couch', 'bird'];
+    expect(names.map((name) => trackKindOf(name))).toEqual(['pet', 'pet', null, null, null]);
+    expect(names.map((name) => trackKindOf(name, true))).toEqual([
       'pet',
       'pet',
-      null,
+      'person',
       null,
       null,
     ]);
