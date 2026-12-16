@@ -1,4 +1,5 @@
 import type { Scope } from '../../scope/scope';
+import type { Figure } from '../../walk/figure';
 import type { DepthRequest } from '../locate-kept';
 import type { LocateOutcome } from '../locate-report';
 import type { LocateParams } from './params';
@@ -13,6 +14,7 @@ export interface LocateOptions {
   record?: boolean;
   commit?: string | undefined;
   params?: LocateParams;
+  quiet?: boolean;
 }
 
 export interface LocateRecordingFile {
@@ -25,4 +27,5 @@ export interface LocateRun {
   outcome: LocateOutcome;
   recording?: LocateRecordingFile;
   evidence?: WalkEvidence;
+  last?: Figure | undefined;
 }

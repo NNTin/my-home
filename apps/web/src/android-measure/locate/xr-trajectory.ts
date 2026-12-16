@@ -52,6 +52,7 @@ export function startTrajectory(
   recorder: Recorder | null,
   row: HTMLElement,
   start: { homeId: string; figure: Floor },
+  quiet = false,
 ) {
   const model = trajectoryMap(map);
   if (!model) return null;
@@ -80,6 +81,7 @@ export function startTrajectory(
   let checked = false;
   let lastFrame: number | null = null;
   let published: ReturnType<TrajectoryTracker['position']> = null;
+  let lastTracked: ReturnType<TrajectoryTracker['position']> = null;
   let started: number | undefined;
   let search: Worker | null = null;
   let busy = false;
@@ -98,6 +100,7 @@ export function startTrajectory(
       device,
     }),
     shared,
+    quiet,
   );
   session.addEventListener('end', sharing.end, { once: true });
 
@@ -248,6 +251,7 @@ export function startTrajectory(
       schedule();
       const position = tracker.position(pose);
       published = position;
+      if (position?.status === 'tracking') lastTracked = position;
       report.status = position?.status ?? (tracker.status === 'lost' ? 'lost' : 'pending');
       diagnostics?.frame(now, report.status, position, pose);
       if (position) {
@@ -263,6 +267,11 @@ export function startTrajectory(
       checked = plan !== null;
       lastFrame = now;
       return plan ? { ...plan, ty: base.ty } : null;
+    },
+    lastAt<F extends Floor & { x: number; z: number; yaw: number }>(start: F): F | undefined {
+      return lastTracked
+        ? { ...start, x: lastTracked.x, z: lastTracked.z, yaw: lastTracked.yaw ?? start.yaw }
+        : undefined;
     },
     shown(base: PlanTransform): PlanTransform | null {
       const plan = tracker.shown;

@@ -1,5 +1,6 @@
 import { normalizeAngle, pointInPolygon } from '@my-home/shared';
 import { Quaternion, Vector3 } from 'three';
+import '../ar-panel.css';
 import { clearLocateStart, loadLocateStart } from '../../walk/walkSession';
 import { clearPending, markPending } from '../locate-kept';
 import { blankLocate, type LocateResult } from '../locate-report';
@@ -26,6 +27,7 @@ import type { LocateOptions, LocateRun } from './locate-run';
 import { withTrajectoryObjects } from './trajectory-objects';
 import { walkEvidence } from './walk-evidence-run';
 import { legacyFloor, WalkFloor } from './walk-floor';
+import { locatePanel, locatePrompt, type Phase } from './locate-prompt';
 import { AR_LAYER, startCubeScene } from './xr-cube';
 import { button, mapLines } from './xr-overlay';
 import { cameraRecording, candidatesOf, finishLocateRecording, sha256Of } from './xr-recording';
@@ -40,8 +42,6 @@ const SEARCH_BUDGET_MS = 12;
 const KNOWN_WITHIN_M = 1;
 const DEG = 180 / Math.PI;
 const MOST_TRIES = 50;
-
-type Phase = 'floor' | 'fix' | 'searching' | 'located';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -75,6 +75,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       name: room.name,
       outline: room.outline.map((p) => [p.x.value, p.z.value] as [number, number]),
     }));
+  const quiet = options.quiet === true;
   const recording = options.record === true;
   const modelSha256 = recording ? await sha256Of(JSON.stringify(home)) : null;
   const requested = [
@@ -128,17 +129,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   const startedAt = new Date();
   const recorder: Recorder | null = recording ? startRecorder() : null;
 
-  const panel = document.createElement('div');
-  panel.className = 'android-hands';
-  const prompt = document.createElement('p');
-  const status = document.createElement('p');
-  const row = document.createElement('div');
-  row.className = 'android-hands-actions';
-  panel.append(prompt, status, row);
-  const reticle = document.createElement('div');
-  reticle.className = 'android-locate-reticle';
-  overlay.append(reticle, panel);
-  panel.addEventListener('beforexrselect', (event) => event.preventDefault());
+  const { prompt, status, row, tools, remove } = locatePanel(overlay, quiet);
 
   let phase: Phase = 'floor';
   let floorX: number | null = null;
@@ -155,7 +146,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   let lastHeading: number | null = null;
   const recovery = recoveryFor(map);
   const collection = pointCollection(params, recovery !== undefined);
-  const walking = startTrajectory(map, result, session, recorder, row, start);
+  const walking = startTrajectory(map, result, session, recorder, row, start, quiet);
   const walkingFloor = walking ? new WalkFloor() : null;
   const placeName = (camera: { x: number; y: number; z: number }, plan: PlanTransform) => {
     const here = toHome(plan, camera.x, camera.y, camera.z);
@@ -228,7 +219,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     result.checks.rejected[reason] = (result.checks.rejected[reason] ?? 0) + 1;
   };
 
-  button(row, 'I am here', () => {
+  button(tools, 'I am here', () => {
     if (!centre || !current || !prior) return;
     if (walking && phase !== 'located') return;
     result.taps.count++;
@@ -248,7 +239,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     }
   });
   if (!walking)
-    button(row, 'Check now', () => {
+    button(tools, 'Check now', () => {
       checkWanted = true;
     });
 
@@ -277,6 +268,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
       overlay,
       row,
       record: (line) => recorder?.line(line),
+      quiet,
     });
     scene = shown;
     const recordCamera = cameraRecording(recorder, session, gl);
@@ -353,16 +345,15 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     };
 
     const showStatus = () => {
-      const text =
-        phase === 'floor'
-          ? 'Point the phone at the floor'
-          : walking
-            ? walking.text
-            : phase === 'fix'
-              ? `Turn around slowly, all the way, looking at the walls (${Math.round(turned * DEG)}° of ${Math.round(params.fixTurnRad * DEG)}°, ${collection.size} points)${result.fix.attempts > 1 ? `, attempt ${result.fix.attempts}` : ''}`
-              : phase === 'searching'
-                ? 'Finding you in the model…'
-                : 'Located. Walk through the rooms and outside; on a room corner, doorway or building corner, aim the centre at it on the floor and tap I am here.';
+      const text = locatePrompt({
+        phase,
+        walking: walking ? walking.text : null,
+        turnedDeg: turned * DEG,
+        turnDeg: params.fixTurnRad * DEG,
+        points: collection.size,
+        attempts: result.fix.attempts,
+        quiet,
+      });
       if (prompt.textContent !== text) prompt.textContent = text;
       if (phase !== lastPrompt) {
         lastPrompt = phase;
@@ -700,8 +691,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
     clearPending();
     ending.detach();
     centreSource?.cancel();
-    panel.remove();
-    reticle.remove();
+    remove();
     result.cube = scene?.finish() ?? null;
   }
   result.areas = result.walking?.rooms ?? areas.size;
@@ -716,7 +706,7 @@ export default async function measureLocate(options: LocateOptions): Promise<Loc
   result.seconds = (performance.now() - started) / 1000;
   result.endedBy = failedBy ?? ending.endedBy();
   const evidence = walkEvidence(walking, home, placements, figure.levelId);
-  if (!recorder) return { outcome: result, ...evidence };
+  if (!recorder) return { outcome: result, ...evidence, last: walking?.lastAt(figure) };
   const recorded = await finishLocateRecording(recorder, result, {
     startedAt,
     commit: options.commit ?? null,

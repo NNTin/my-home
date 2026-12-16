@@ -32,7 +32,7 @@ const rosterIs = (predicate) => `(() => {
   return (${predicate})(roster);
 })()`;
 
-const share = (page) => page.getByRole('button', { name: 'Share position' }).click();
+const leaveWalk = (page) => page.getByRole('button', { name: 'Exit to Orbit' }).click();
 
 const SLICE_MS = 3000;
 
@@ -164,21 +164,19 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     const a = await viewerContext(phone, { host, token, phone: true, session, writes });
     const walker = await open(a.context, base, homeId, true);
     const asked = performance.now();
-    await share(walker);
     const appeared = await markers(watcher, 1, asked);
-    check('B sees the walker as soon as A shares', appeared <= TIMEOUT.REACTS, `${appeared} ms`);
+    check('B sees the walker as soon as A walks', appeared <= TIMEOUT.REACTS, `${appeared} ms`);
     await walkAndWatch(check, { walker, watcher });
     await moveAndWatch(check, { walker });
 
     await enterWalk(watcher, base, homeId);
-    await share(watcher);
     await markers(walker, 1, performance.now());
     const stop = performance.now();
-    await share(walker);
+    await leaveWalk(walker);
     const stopped = await markers(watcher, 0, stop).catch(() => null);
-    check("stopping removes A's marker", stopped !== null, `${stopped ?? 'never'} ms`);
-    timed("live: stopping to A's marker gone on B", [stopped]);
-    await share(walker);
+    check("leaving Walk removes A's marker", stopped !== null, `${stopped ?? 'never'} ms`);
+    timed("live: leaving Walk to A's marker gone on B", [stopped]);
+    await enterWalk(walker, base, homeId);
     await markers(watcher, 1, performance.now());
 
     const from = await figure(walker);

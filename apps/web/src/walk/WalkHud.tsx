@@ -15,6 +15,7 @@ import { hasInPageCamera } from './inPageCamera';
 import type { Figure } from './figure';
 import { Joystick } from './Joystick';
 import { Minimap, type MapSpot } from './Minimap';
+import { WalkMoving } from './WalkMoving';
 import type { CameraHints } from './prepareImage';
 
 import type { MinimapLevel } from './minimap';
@@ -33,9 +34,6 @@ import { SkPanel } from '../hud/SkPanel';
 import { pickedValue, SkSegmented } from '../hud/SkSegmented';
 
 const capture = () => import('../capture/capture');
-const ShareButton = lazy(async () => ({
-  default: (await import('../live/live-share')).ShareButton,
-}));
 const CameraView = lazy(async () => ({ default: (await capture()).CameraView }));
 const CaptureSheet = lazy(async () => ({ default: (await capture()).CaptureSheet }));
 
@@ -324,9 +322,7 @@ export function WalkHud({
           >
             Walk <HudIcon name={optionsOpen ? 'chevron-up' : 'chevron-down'} />
           </SkButton>
-          <Suspense fallback={null}>
-            <ShareButton homeId={homeId} figureRef={figureRef} tone={tone} />
-          </Suspense>
+          <WalkMoving homeId={homeId} walk={walk} />
         </div>
         <span className="walk-where" role="status" aria-label="Figure location">
           {where}
