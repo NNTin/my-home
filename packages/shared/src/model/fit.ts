@@ -32,6 +32,8 @@ export function openingFitIssues(
   return issues;
 }
 
+export const seatOf = (values: ParamValues): number | undefined => numberOf(values, 'seat');
+
 export function furnitureSize(values: ParamValues): {
   width: number;
   depth: number;

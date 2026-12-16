@@ -5,6 +5,7 @@ import type { Floor } from '../live-pose';
 import type { CatVectors } from './identity';
 import { placeBox, type PictureFrame } from './position';
 import { PERSON_SLOTS, readingOfTrack, Slots } from './slots';
+import { standingHeight, type Surface } from './surfaces';
 import {
   Tracks,
   type Compared,
@@ -74,15 +75,18 @@ export class ObjectTracking {
     doubted: 0,
   };
 
-  constructor(private readonly people = false) {}
+  constructor(
+    private readonly people = false,
+    private readonly surfaces: readonly Surface[] = [],
+  ) {}
 
   private get pets() {
     return this.tracks.visible.filter(({ kind }) => kind === 'pet');
   }
 
-  private place(found: Found, picture: PictureFrame | null, counted: boolean): PlacedAt | null {
+  private place(found: Found, picture: PictureFrame | null, pet: boolean): PlacedAt | null {
     const count = (what: Exclude<keyof TrackingReport, 'doubted'>) => {
-      if (counted) this.counts[what]++;
+      if (pet) this.counts[what]++;
     };
     if (!picture) {
       count('noPosition');
@@ -95,7 +99,16 @@ export class ObjectTracking {
     }
     count(placed.how === 'depth' ? 'byDepth' : 'byFloor');
     if (placed.raised) count('raised');
-    return { x: round(placed.x), z: round(placed.z), how: placed.how, raised: placed.raised };
+    return {
+      x: round(placed.x),
+      z: round(placed.z),
+      how: placed.how,
+      raised: placed.raised,
+      ...(pet &&
+        placed.raised && {
+          heightM: round(standingHeight(this.surfaces, placed.x, placed.z, placed.heightM)),
+        }),
+    };
   }
 
   private note() {
@@ -126,7 +139,13 @@ export class ObjectTracking {
       if (kind === 'pet') this.counts.animals++;
       const at = kind ? this.place(one, picture, kind === 'pet') : null;
       if (!kind || !at) return { at, sighting: null };
-      const sighting: Sighting = { kind, x: at.x, z: at.z, score: one.score };
+      const sighting: Sighting = {
+        kind,
+        x: at.x,
+        z: at.z,
+        score: one.score,
+        ...(at.heightM !== undefined && { heightM: at.heightM }),
+      };
       sightings.push(sighting);
       return { at: kind === 'pet' ? at : null, sighting };
     });

@@ -4,6 +4,7 @@ import {
   floorPlan,
   footprintsOf,
   furnitureSize,
+  seatOf,
   isOutdoorKind,
   transform,
   type HomeModel,
@@ -22,6 +23,7 @@ export interface Solid {
   polygon: Vec2[];
   bottom: number;
   top: number;
+  seat?: number;
   outer?: boolean;
 }
 
@@ -63,6 +65,7 @@ function itemsOf(placements: readonly Placed[], levelId: string): Solid[] {
     const { values } = effectiveParams(type, placement.params);
     const bottom = placement.elevation ?? 0;
     const top = bottom + furnitureSize(values).height;
+    const seat = seatOf(values);
     const { x, z } = placement.position;
     return footprintsOf(type, values).map((local, part) => ({
       id: `${placement.id}/${part}`,
@@ -70,6 +73,7 @@ function itemsOf(placements: readonly Placed[], levelId: string): Solid[] {
       polygon: transform(local, [x, z], placement.rotationY),
       bottom,
       top,
+      ...(seat !== undefined && { seat: bottom + seat }),
     }));
   });
 }

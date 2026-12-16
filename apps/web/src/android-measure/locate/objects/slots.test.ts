@@ -13,6 +13,7 @@ const track = (
   state,
   x: id + 0.123456,
   z: -id,
+  heightM: 0,
   vx: 0,
   vz: 0,
   score: 0.7234,
@@ -87,5 +88,10 @@ describe('the markers of tracked animals', () => {
       state: 'limited',
       confidence: 0.72,
     });
+  });
+
+  it('publishes an animal seen off the floor at the height it was measured on', () => {
+    const onSeat = { ...track(2, 'visible'), heightM: 0.47 };
+    expect(readingOfTrack(onSeat, { y: -2.6 }).pose.position).toEqual({ x: 2.12, y: -2.13, z: -2 });
   });
 });

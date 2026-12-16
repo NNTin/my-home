@@ -9,14 +9,14 @@ export const PERSON_SLOTS = 4;
 const round = (value: number) => Math.round(value * 100) / 100;
 
 export function readingOfTrack(
-  { x, z, score }: Track,
+  { x, z, heightM, score }: Track,
   floor: Floor,
   held = false,
   actorId?: ActorId,
 ): LiveReading {
   return {
     pose: {
-      position: { x: round(x), y: floor.y, z: round(z) },
+      position: { x: round(x), y: round(floor.y + heightM), z: round(z) },
       ...(floor.levelId !== undefined && { levelId: floor.levelId }),
     },
     quality: {

@@ -140,7 +140,15 @@ export function startCubeScene(options: CubeSceneOptions) {
   const loadObjects = async () => {
     try {
       const { startObjects } = await import('./objects/xr-objects');
-      if (!life.ended) objects = startObjects({ session, gl, home, row, record: options.record });
+      if (!life.ended)
+        objects = startObjects({
+          session,
+          gl,
+          home,
+          surfaces: solids.items.map(({ polygon, top, seat }) => ({ polygon, top: seat ?? top })),
+          row,
+          record: options.record,
+        });
     } catch (error) {
       objectsFailure = `not loaded (${message(error)})`;
     }

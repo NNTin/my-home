@@ -335,7 +335,7 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       return worldFootprints(ctx, item).map((polygon) => ({
         levelId: item.levelId,
         polygon,
-        height: (type?.size ?? UNKNOWN_SIZE).height,
+        height: type?.standing ?? UNKNOWN_SIZE.height,
         bottom: ground + elevationOfItem(item),
       }));
     });

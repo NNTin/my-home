@@ -20,6 +20,7 @@ export interface PlacedAt {
   z: number;
   how: 'depth' | 'floor';
   raised: boolean;
+  heightM?: number;
 }
 
 export interface ObjectsLine {

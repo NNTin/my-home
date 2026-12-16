@@ -855,7 +855,11 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   that is not floor. The floor under the box's lower edge is the check, and the place when the frame
   has no depth or its depth lies behind that floor point. A box cut by the picture's lower edge has
   no floor point. An animal whose depth is nearer than its floor point lies on something, and is
-  placed by the depth. While Locate has no checked position nothing is placed, and a walk-mode
+  placed by the depth, and so is one whose nearest depth points are 0.3 m or more above the floor. Its height is the
+  lowest tenth of those points (`heightM` in the recording's place): the surface it is on. The session snaps it to
+  the top of the piece under it (a chair's seat height, else the piece's height) when that top is within 0.2 m,
+  with the start level's pieces of the AR view (`objects/surfaces.ts`); else it keeps the measured height. While
+  Locate has no checked position nothing is placed, and a walk-mode
   start that depth has not confirmed yet is not one: an animal is never put on the map from a
   position the walking figure itself would not be shared from.
 - **The tracker** (`locate/objects/tracks.ts`) works on the floor plan in home coordinates, where
@@ -882,8 +886,8 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   session holds a second lease of the live feed with four entities of the category `pet` and the
   source `camera-track` ([live.md](live.md)). A shown track takes one and keeps it while it is
   lost; when none is free, the animal lost longest gives its up. One write carries every animal
-  that moved and hides every one that was lost; a place is sent in centimetres, on the level's
-  floor, with the detector's score as its confidence. When a track is lost, the lease hides it,
+  that moved and hides every one that was lost; a place is sent in centimetres, at the level's
+  floor plus the height the animal was seen at, with the detector's score as its confidence. When a track is lost, the lease hides it,
   and the api keeps the marker at its last known place, with its age, until a pet is seen again
   ([live.md](live.md#a-pets-last-known-place)); that holds beyond the lease and the session. It
   is kept in the api's memory, not in the database.

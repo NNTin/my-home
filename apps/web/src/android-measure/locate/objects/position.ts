@@ -17,6 +17,7 @@ export interface Placed {
   rangeM: number;
   how: 'depth' | 'floor';
   raised: boolean;
+  heightM: number;
 }
 
 const GRID = 9;
@@ -31,16 +32,24 @@ const GROUP_LEAST = 6;
 const CUT_EDGE = 0.02;
 const AGREE_M = 0.6;
 const AGREE_SHARE = 0.3;
+const LOW_SHARE = 0.1;
+const RAISED_M = 0.3;
 
 interface Sample {
   x: number;
   z: number;
   range: number;
+  above: number;
 }
 
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
+};
+
+const low = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length * LOW_SHARE)] ?? 0;
 };
 
 function camera({ projection, transform }: PictureFrame) {
@@ -72,7 +81,7 @@ function bodySamples([x, y, width, height]: Box, frame: PictureFrame): Sample[] 
       if (above < FLOOR_SKIN_M || above > CEILING_M) continue;
       const range = Math.hypot(point.x - eye.x, point.z - eye.z);
       if (range >= RANGE_NEAR_M && range <= RANGE_FAR_M)
-        samples.push({ x: point.x, z: point.z, range });
+        samples.push({ x: point.x, z: point.z, range, above });
     }
   return samples;
 }
@@ -88,6 +97,7 @@ function nearestGroup(samples: Sample[]): Sample | null {
       x: median(group.map((sample) => sample.x)),
       z: median(group.map((sample) => sample.z)),
       range: median(group.map((sample) => sample.range)),
+      above: low(group.map((sample) => sample.above)),
     };
   }
   return null;
@@ -104,7 +114,7 @@ function floorUnder([x, y, width, height]: Box, frame: PictureFrame): Sample | n
   const along = (frame.floorY - eye.y) / direction.y;
   const point = eye.clone().addScaledVector(direction, along);
   const range = Math.hypot(point.x - eye.x, point.z - eye.z);
-  return range <= RANGE_FAR_M ? { x: point.x, z: point.z, range } : null;
+  return range <= RANGE_FAR_M ? { x: point.x, z: point.z, range, above: 0 } : null;
 }
 
 export function placeBox(box: Box, frame: PictureFrame, cut = false): Placed | null {
@@ -115,7 +125,10 @@ export function placeBox(box: Box, frame: PictureFrame, cut = false): Placed | n
   const chosen = body && !behind ? body : floor;
   if (!chosen) return null;
   const how = chosen === body ? 'depth' : 'floor';
-  const raised = how === 'depth' && !!floor && floor.range - chosen.range > slack(chosen.range);
+  const raised =
+    how === 'depth' &&
+    ((!!floor && floor.range - chosen.range > slack(chosen.range)) || chosen.above >= RAISED_M);
   const at = toHome(frame.plan, chosen.x, frame.floorY, chosen.z);
-  return { x: at.x, z: at.z, rangeM: chosen.range, how, raised };
+  const heightM = raised ? chosen.above : 0;
+  return { x: at.x, z: at.z, rangeM: chosen.range, how, raised, heightM };
 }

@@ -1,7 +1,7 @@
 import type { Actor } from '../../actors/actor';
 import { Behaviour } from './posture';
 export { IDLE_MS, PAUSE_MS } from './posture';
-import { nearestNode, type Nav } from './nav';
+import { CAT, nearestNode, type Nav } from './nav';
 import { findPath, straighten } from './path';
 import {
   apart,
@@ -21,6 +21,7 @@ import {
 } from './walker';
 
 export const FOLLOW_REACH = 0.5;
+export const SNAP_HEIGHT = 0.2;
 const FOLLOW_STILL = 0.1;
 export const TURN_SPEED = 5;
 const ACCELERATION = 4;
@@ -89,21 +90,30 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
     return true;
   }
 
-  function follow(walker: Walker, target: Spot) {
-    const goal =
-      nav &&
-      nearestNode(
-        nav,
-        [target.x, target.z],
-        target.y,
-        FOLLOW_REACH,
-        (i) => target.levelId === undefined || nav?.nodes[i]?.levelId === target.levelId,
+  function surface(target: Spot): { goal: number | undefined; spot: Spot } {
+    if (!nav) return { goal: undefined, spot: target };
+    const { nodes } = nav;
+    const goal = nearestNode(nav, [target.x, target.z], target.y, FOLLOW_REACH, (i) => {
+      const node = nodes[i];
+      return (
+        !!node &&
+        (target.levelId === undefined || node.levelId === target.levelId) &&
+        Math.abs(node.y - target.y) <= SNAP_HEIGHT
       );
+    });
+    const node = goal === undefined ? undefined : nodes[goal];
+    return { goal, spot: node ? { ...target, y: node.y } : target };
+  }
+
+  function follow(walker: Walker, target: Spot) {
+    const { goal, spot } = surface(target);
     if (walker.legs.length) place(walker);
     const legs = (goal !== undefined && route(walker, goal)) || [];
     const last = legs[legs.length - 1]?.to ?? walker.at;
-    if (apart(last, target) > 1e-3)
-      legs.push({ from: last, to: target, node: undefined, jump: false });
+    if (apart(last, spot) > 1e-3) {
+      const jump = Math.abs(spot.y - last.y) > (nav?.options ?? CAT).step;
+      legs.push({ from: last, to: spot, node: undefined, jump });
+    }
     const metres = legs.reduce((sum, leg) => sum + legLength(leg), 0);
     setOff(walker, legs, paceFor(metres));
   }
@@ -115,11 +125,12 @@ export function createEngine({ rng, floorOf }: EngineOptions) {
     if (travelling) arrive(walker, now);
   }
 
-  function track(walker: Walker, target: Spot | undefined, now: number) {
-    if (!target) {
+  function track(walker: Walker, seen: Spot | undefined, now: number) {
+    if (!seen) {
       walker.live = false;
       return;
     }
+    const target = surface(seen).spot;
     if (!walker.live) {
       walker.live = true;
       walker.behaviour.leave();
