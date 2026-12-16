@@ -156,11 +156,16 @@ describe('the detector in a Locate session', () => {
       lost: 3,
       returned: 1,
       mostAtOnce: 2,
+      crowded: 14,
+      doubted: 5,
     };
     const shared = { pose: 310, hide: 3, keepalive: 12 };
     const lines = objectLines({ ...run.report(), tracking, shared }).join('\n');
     expect(lines).toContain(
       '- animals tracked: 2 shown, 2 at once at most; lost 3 times, back under the same marker once',
+    );
+    expect(lines).toContain(
+      '- two animals close together: 14 sightings within 0.8 m of another animal took no look; 5 returns another animal could have been dropped their name',
     );
     expect(lines).toContain(
       '- their places: 190 boxes of animals in 383 pictures; 150 placed by depth (40 of them off the floor), 22 by the floor under the box, 6 not placed, 12 while Locate had no checked position',

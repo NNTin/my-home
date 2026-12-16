@@ -143,10 +143,30 @@ describe('the crops of the animals on the map', () => {
     expect(s.cuts).toEqual([]);
     await s.watch(3, () => [cat()]);
     expect(s.cuts).toHaveLength(1);
-    expect(s.text()).toContain('22 with people in or at the crop, 0 too small');
+    expect(s.text()).toContain(
+      '22 with people in or at the crop, 0 with another animal in or at the crop, 0 too small',
+    );
     const beside = session(async () => appearance());
     await beside.watch(4, () => [person(0.7), cat(0.05)]);
     expect(beside.cuts).toHaveLength(1);
+  });
+
+  it('are never cut with another animal in or at them', async () => {
+    const s = session(async () => appearance());
+    const wide = (left: number): Found => ({ ...cat(), box: [left, 0.4, 0.35, 0.15] });
+    await s.watch(20, () => [wide(0.1), wide(0.5)]);
+    expect(s.cuts).toEqual([]);
+    expect(s.tracking.report()).toMatchObject({ crowded: 0 });
+    expect(s.text()).toContain(
+      '0 with people in or at the crop, 36 with another animal in or at the crop',
+    );
+  });
+
+  it('are never cut of two animals within 0.8 m of each other', async () => {
+    const s = session(async () => appearance());
+    await s.watch(20, () => [cat(0.3), cat(0.5)]);
+    expect(s.cuts).toEqual([]);
+    expect(s.tracking.report().crowded).toBe(36);
   });
 
   it('do not leave the phone while Share position is off', async () => {

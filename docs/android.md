@@ -858,12 +858,19 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   - A track opens on a detection with a score of 0.5 or more and is shown after three pictures; a
     track not continued for 1.5 s before that is dropped, so one false alarm shows nothing.
   - A weaker detection (the detector's 0.3 and up) continues a track and never opens one.
-  - A detection continues the nearest track of its kind within 0.6 m of where the track should be
-    by now, at most 2.5 m more for a second of movement.
+  - A detection continues a track of its kind within 0.6 m of where the track should be by now, at
+    most 2.5 m more for a second of movement. Of all detections and tracks of a picture the closest
+    pair is joined first, then the next closest, never by the detector's score: a stronger box of one
+    cat never takes the track of the other cat standing still nearer to it. Shown tracks are joined
+    before lost ones.
   - A track not seen for 0.7 s keeps its last place, and its marker says `limited`. A track not
     seen for 2.5 s is lost and its marker hidden. It comes back under the same marker
     when an animal is seen within 1.5 m of where it was lost, plus 1 m for every second since, at
-    most 6 m. A lost track is forgotten after 10 minutes.
+    most 6 m. A lost track is forgotten after 10 minutes. When another lost track could have
+    taken that animal too, or another new animal is within that reach of the lost track, the return
+    is doubtful: the track comes back without its name.
+  - Two tracks within 0.8 m of each other are crowded: the detector often draws one box over both
+    (two cats wrestling), and a crop of either holds the other. A crowded sighting takes no look.
   - People and furniture are detected and counted, not tracked.
 - **The markers** (`locate/objects/pet-feed.ts`, `slots.ts`). While **Share position** is on, the
   session holds a second lease of the live feed with four entities of the category `pet` and the
@@ -882,6 +889,8 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   - **Never with a person in it.** A crop is not cut when it touches a box the detector called a person in this
     picture or in those of the last second, and it never reaches beyond the part of the picture the detector looked
     at. The rule is as good as the detector: a hand, or a person it does not see, can be in an animal's crop.
+  - **Never with another animal in it.** A crop is not cut when it touches the box of another animal of this picture:
+    the look would be of two cats.
   - The vector, the share of the crop the mask covers and the confidence are kept with the track, the last 20, and
     are gone with it. The mask and the crop are not kept.
   - Without the service (it is off, busy, slow, or the phone is offline) the markers move as before. After a failure
@@ -906,8 +915,8 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
     likeness is 0.5 or more, and the second cat is at least 0.08 less alike. Otherwise it stays "a cat". A name
     that was given is kept down to 0.42, so it does not flicker, and goes or changes when the looks say so.
   - Of two animals on the map that both look like one cat, only the more alike has the name.
-  - An animal that was lost and comes back keeps its name; its looks start again, so it is checked anew after
-    three.
+  - An animal that was lost and comes back keeps its name, unless its return was doubtful (above); its looks start
+    again, so it is checked anew after three.
   - The name goes out with the marker as `actorId` ([live.md](live.md#a-known-cat)). The vectors never leave the phone.
   - **People** have no track here, no look and no name.
 - **The report**, numbers only: how the detector became ready and for how long it ran; whether the
@@ -915,9 +924,10 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   answers a second, the time from reading the picture to the answer, the first answer and the
   pictures not sent; the objects per picture by category, never a class's name; the session's frame
   time while the detector loaded and while it ran, the share of frames over 50 ms, and the thermal
-  status as it changed (asked from the app every 30 s); the animals shown, lost and come back; how
+  status as it changed (asked from the app every 30 s); the animals shown, lost and come back, the
+  sightings too close to another animal for a look and the doubtful returns; how
   their boxes were placed; the writes of their markers; and of the crops how many were sent, answered and held
-  back, their size, the time to the answer, the failures, and how alike the vectors are within one sighting and between
+  back (with a person, with another animal, too small), their size, the time to the answer, the failures, and how alike the vectors are within one sighting and between
   two; and for every cat the phone knows how many looks it keeps, how alike this session's looks were to it, and after how
   many of them the animal had a name.
 - **Failures** are listed with their message, and the session goes on. Locate itself does not

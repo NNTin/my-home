@@ -107,6 +107,58 @@ describe('tracks of animals on the floor plan', () => {
   });
 });
 
+describe('two animals close together', () => {
+  const vector = { model: 'dinov2-small-int8', values: [1, 0] };
+  const look = { ...vector, coverage: 1, confidence: 1 };
+
+  it('gives each sighting its nearest track, not the stronger detection the first pick', () => {
+    const tracks = new Tracks();
+    run(tracks, 0, 5, () => [cat(2, 2), cat(4, 2)]);
+    const weak = cat(2.05, 2, 0.5);
+    const strong = cat(2.8, 2, 0.9);
+    tracks.update(1000, [weak, strong]);
+    expect(tracks.of(weak)?.id).toBe(1);
+    expect(tracks.of(weak)?.x).toBeCloseTo(2.025, 3);
+    expect(tracks.of(strong)?.id).toBe(3);
+  });
+
+  it('calls a track crowded while another animal is within 0.8 m of it', () => {
+    const tracks = new Tracks();
+    run(tracks, 0, 4, () => [cat(1, 1), cat(1.5, 1), cat(4, 1)]);
+    const [one, two, far] = tracks.all;
+    if (!one || !two || !far) throw new Error('three tracks');
+    expect([one, two, far].map((track) => tracks.crowded(track))).toEqual([true, true, false]);
+  });
+
+  it('drops the name of a track that comes back where another lost animal could be', () => {
+    const tracks = new Tracks();
+    tracks.know([{ actorId: 'chili', vectors: [vector] }]);
+    const t = run(tracks, 0, 5, () => [cat(1, 1), cat(2, 1)]);
+    const [named] = tracks.all;
+    if (!named) throw new Error('tracked');
+    for (let n = 0; n < 3; n++) tracks.keep(named.id, look);
+    expect(tracks.named(named)).toBe('chili');
+    const lost = run(tracks, t, 14, () => []);
+    tracks.update(lost + 1000, [cat(1.4, 1)]);
+    expect(named.state).toBe('visible');
+    expect(named.claim).toBeNull();
+    expect(tracks.doubted).toBe(1);
+  });
+
+  it('keeps the name of a track that comes back with no other animal near', () => {
+    const tracks = new Tracks();
+    tracks.know([{ actorId: 'chili', vectors: [vector] }]);
+    const t = run(tracks, 0, 5, () => [cat(1, 1)]);
+    const [named] = tracks.all;
+    if (!named) throw new Error('tracked');
+    for (let n = 0; n < 3; n++) tracks.keep(named.id, look);
+    const lost = run(tracks, t, 14, () => []);
+    tracks.update(lost + 1000, [cat(1.4, 1)]);
+    expect(named.claim?.actorId).toBe('chili');
+    expect(tracks.doubted).toBe(0);
+  });
+});
+
 describe('a person', () => {
   it('gets no look and no name, also when an answer is said to be theirs', () => {
     const tracks = new Tracks();

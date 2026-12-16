@@ -21,6 +21,7 @@ export const runs = (values: readonly number[]): Runs => ({
 export interface LooksReport {
   sent: number;
   withPeople: number;
+  withAnimals: number;
   small: number;
   answer: Runs;
   cut: Runs;
@@ -100,6 +101,7 @@ function trackingLines({ tracking, shared }: ObjectsReport): string[] {
   const { animals, pictures } = tracking;
   return [
     `- animals tracked: ${tracking.shown} shown, ${tracking.mostAtOnce} at once at most; lost ${times(tracking.lost)}, back under the same marker ${times(tracking.returned)}`,
+    `- two animals close together: ${tracking.crowded} sightings within 0.8 m of another animal took no look; ${tracking.doubted} returns another animal could have been dropped their name`,
     `- their places: ${animals} boxes of animals in ${pictures} pictures; ${tracking.byDepth} placed by depth (${tracking.raised} of them off the floor), ${tracking.byFloor} by the floor under the box, ${tracking.unplaced} not placed, ${tracking.noPosition} while Locate had no checked position`,
     shared
       ? `- markers shared: ${shared.pose} writes with a place, ${shared.hide} that only hid a marker, ${shared.keepalive} keepalives`
@@ -117,7 +119,7 @@ function looksLines({ looks }: ObjectsReport): string[] {
     value === null ? NOT : `${value.toFixed(digits)}${unit}`;
   return [
     `- crops for the masks service: ${sent} sent, ${answer.count} answered; from sending to the answer ${timed(answer)}; failures: ${failures.length ? failures.map(([why, count]) => `${why} (${times(count)})`).join('; ') : 'none'}`,
-    `- the crops: shorter side ${middle(side.median, 0, ' px')} median, ${middle(kilobytes.median, 1, ' kB')} median, cut in ${middle(cut.median, 1, ' ms')} median; not cut: ${looks.withPeople} with people in or at the crop, ${looks.small} too small`,
+    `- the crops: shorter side ${middle(side.median, 0, ' px')} median, ${middle(kilobytes.median, 1, ' kB')} median, cut in ${middle(cut.median, 1, ' ms')} median; not cut: ${looks.withPeople} with people in or at the crop, ${looks.withAnimals} with another animal in or at the crop, ${looks.small} too small`,
     ...(looks.coverage.count === 0
       ? []
       : [
