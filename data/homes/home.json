@@ -8305,6 +8305,20 @@
         "yaw": { "value": 137, "source": "mock", "note": "Degrees, zero facing -z" },
         "state": "sit"
       }
+    },
+    {
+      "id": "pepper",
+      "name": "Pepper",
+      "model": "cat.pepper",
+      "rest": {
+        "levelId": "souterrain",
+        "at": {
+          "x": { "value": 3.2, "source": "mock" },
+          "z": { "value": -2.6, "source": "mock" }
+        },
+        "yaw": { "value": 215, "source": "mock" },
+        "state": "lie"
+      }
     }
   ]
 }

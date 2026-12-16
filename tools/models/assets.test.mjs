@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ASSETS, gltfIO, readManifest, RECIPES } from './build.mjs';
+import { ASSETS, coatRow, gltfIO, readManifest, RECIPES } from './build.mjs';
 import { sha256 } from './lib/bake.mjs';
 import { ALL_ASSETS_BYTES, limitIssues, limitsFor } from './lib/limits.mjs';
 import { posedVertices } from './preview.mjs';
@@ -12,7 +12,7 @@ const rows = Object.entries(manifest);
 
 test('the manifest and the folder name the same files', () => {
   const files = readdirSync(ASSETS)
-    .filter((file) => file.endsWith('.glb'))
+    .filter((file) => /\.(glb|webp)$/.test(file))
     .sort();
   assert.deepEqual(files, rows.map(([, row]) => row.file).sort());
   assert.ok(rows.length > 0);
@@ -35,6 +35,19 @@ for (const [id, row] of rows)
     const bytes = readFileSync(path.join(ASSETS, row.file));
     assert.equal(bytes.length, row.bytes);
     assert.equal(sha256(bytes), row.sha256);
+    if (row.base) {
+      const recipe = JSON.parse(
+        readFileSync(path.join(RECIPES, `${id.split('.')[1]}.json`), 'utf8'),
+      );
+      assert.equal(recipe.id, id);
+      assert.deepEqual(await coatRow(recipe, manifest[row.base], bytes), row);
+      recipe.atlas.paint.layoutSha256 = '0'.repeat(64);
+      await assert.rejects(coatRow(recipe, manifest[row.base], bytes), /new projection/);
+      const file = new URL('../../apps/web/bundle-budget.json', import.meta.url);
+      const budget = JSON.parse(readFileSync(file, 'utf8')).lazy[path.parse(row.file).name];
+      assert.ok(row.bytes <= budget.maxGzipBytes);
+      return;
+    }
     assert.deepEqual(limitIssues(row, limitsFor(id)), []);
     assert.match(row.provenance.sourceSha256, /^[0-9a-f]{64}$/);
     assert.ok(row.provenance.tool && row.provenance.licence);

@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import { Bearing, LevelId, Point } from './dimensions';
 
-export const MODEL_IDS = ['cat.chili'] as const;
+export const MODEL_IDS = ['cat.chili', 'cat.pepper'] as const;
 export const ModelId = z.enum(MODEL_IDS);
 export type ModelId = z.infer<typeof ModelId>;
 
-export const MODEL_NAMES: Record<ModelId, string> = { 'cat.chili': 'Chili' };
+export const MODEL_NAMES: Record<ModelId, string> = {
+  'cat.chili': 'Chili',
+  'cat.pepper': 'Pepper',
+};
 
 export const ACTOR_STATES = ['idle', 'walk', 'run', 'jump-up', 'jump-down', 'sit', 'lie'] as const;
 export type ActorState = (typeof ACTOR_STATES)[number];

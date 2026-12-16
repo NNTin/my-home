@@ -98,8 +98,7 @@ export function atlasLayout(meshes) {
   return hash.digest('hex');
 }
 
-async function paintedAtlas({ size, paint }, meshes, bytes) {
-  const layout = atlasLayout(meshes);
+export async function paintedAtlas({ size, paint }, layout, bytes) {
   if (layout !== paint.layoutSha256)
     throw new Error('Painted atlas needs a new projection for UV layout ' + layout);
   if (!bytes || sha256(bytes) !== paint.sha256)
@@ -113,7 +112,7 @@ async function paintedAtlas({ size, paint }, meshes, bytes) {
 export async function atlasTexture(atlas, meshes, sourceBytes, paint) {
   const { size, padding, quality } = atlas;
   if (atlas.paint) {
-    const webp = await paintedAtlas(atlas, meshes, paint);
+    const webp = await paintedAtlas(atlas, atlasLayout(meshes), paint);
     const { used } = bakeAtlas({ meshes, size });
     return { webp, used };
   }

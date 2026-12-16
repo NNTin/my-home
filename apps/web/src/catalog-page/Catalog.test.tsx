@@ -281,14 +281,14 @@ describe('CatalogPage', () => {
   });
 });
 
-it('finds Chili in Pets and keeps the selected home on the link', () => {
+it.each(['Chili', 'Pepper'])('finds %s in Pets and keeps the selected home on the link', (name) => {
   window.history.replaceState(null, '', '/catalog?home=mock-home');
   fakeApi();
   render(<CatalogPage />);
-  fireEvent.change(search(), { target: { value: 'chili' } });
-  expect(section('Pets').getByRole('link', { name: 'Chili' })).toHaveAttribute(
-    'href',
-    '/catalog/pets/cat.chili?home=mock-home',
-  );
+  const id = name.toLowerCase();
+  fireEvent.change(search(), { target: { value: id } });
+  const pet = section('Pets').getByRole('link', { name });
+  expect(pet).toHaveAttribute('href', `/catalog/pets/cat.${id}?home=mock-home`);
+  expect(pet.querySelector('img')).toHaveAttribute('src', `/icons/${id}.webp`);
   expect(screen.queryByText(/Nothing matches/)).toBeNull();
 });

@@ -1,7 +1,7 @@
 import type { RestState } from '@my-home/shared';
 import type { Actor } from '../../actors/actor';
 import type { ActorCommand } from '../../actors/store';
-import manifest from '../assets/manifest.json';
+import { resolveModel } from '../assets';
 
 export const IDLE_MS = 2000;
 export const PAUSE_MS: readonly [number, number] = [20_000, 80_000];
@@ -111,7 +111,8 @@ export class Behaviour {
     private readonly rng: () => number,
   ) {
     this.phase = { kind: 'rest', pose: actor.rest.state };
-    this.duration = (clip) => manifest[actor.model].clips[clip].seconds;
+    const { clips } = resolveModel(actor.model);
+    this.duration = (clip) => clips[clip].seconds;
   }
 
   get moving() {

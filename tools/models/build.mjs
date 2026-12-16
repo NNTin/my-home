@@ -14,7 +14,7 @@ import {
 } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import * as watlas from 'watlas';
-import { atlasTexture, sha256 } from './lib/bake.mjs';
+import { atlasTexture, paintedAtlas, sha256 } from './lib/bake.mjs';
 import { limitIssues, limitsFor } from './lib/limits.mjs';
 import { rotationMatrix, transformDirection, transformPoint } from './lib/mat.mjs';
 import { bounds, closeEyes, levelPaws, quadrupedJoints, skinWeights } from './lib/rig.mjs';
@@ -349,23 +349,52 @@ export const readManifest = () =>
     ? JSON.parse(readFileSync(path.join(ASSETS, 'manifest.json'), 'utf8'))
     : {};
 
+export async function coatRow(recipe, base, bytes) {
+  const mesh = readRecipe(path.basename(base.file, '.glb'));
+  if (mesh.id !== recipe.base || recipe.kind !== mesh.kind || recipe.atlas.size !== mesh.atlas.size)
+    throw new Error('Coat does not match ' + recipe.base);
+  await paintedAtlas(recipe.atlas, mesh.atlas.paint.layoutSha256, bytes);
+  return {
+    base: recipe.base,
+    file: recipe.atlas.paint.file,
+    kind: recipe.kind,
+    name: recipe.name,
+    bytes: bytes.length,
+    sha256: recipe.atlas.paint.sha256,
+    provenance: recipe.provenance,
+  };
+}
+
+function readRecipe(id) {
+  return JSON.parse(readFileSync(path.join(RECIPES, `${id}.json`), 'utf8'));
+}
+
 async function main([id, sourcePath]) {
   if (!id || !sourcePath) {
-    console.error('usage: node tools/models/build.mjs <recipe> <source.glb>');
+    console.error('usage: node tools/models/build.mjs <recipe> <source.glb|coat.webp>');
     process.exit(2);
   }
-  const recipe = JSON.parse(readFileSync(path.join(RECIPES, `${id}.json`), 'utf8'));
-  const paint = recipe.atlas.paint
-    ? readFileSync(path.join(path.dirname(sourcePath), recipe.atlas.paint.file))
-    : undefined;
-  const { glb, row } = await buildModel({ recipe, source: readFileSync(sourcePath), paint });
-  writeFileSync(path.join(ASSETS, recipe.file), glb);
-  const manifest = { ...readManifest(), [recipe.id]: row };
+  const recipe = readRecipe(id);
+  const manifest = readManifest();
+  const source = readFileSync(sourcePath);
+  if (recipe.base) {
+    const row = await coatRow(recipe, manifest[recipe.base], source);
+    writeFileSync(path.join(ASSETS, row.file), source);
+    manifest[recipe.id] = row;
+  } else {
+    const paint = recipe.atlas.paint
+      ? readFileSync(path.join(path.dirname(sourcePath), recipe.atlas.paint.file))
+      : undefined;
+    const { glb, row } = await buildModel({ recipe, source, paint });
+    writeFileSync(path.join(ASSETS, recipe.file), glb);
+    manifest[recipe.id] = row;
+  }
   const sorted = Object.fromEntries(
     Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b)),
   );
   writeFileSync(path.join(ASSETS, 'manifest.json'), `${JSON.stringify(sorted, null, 2)}\n`);
-  console.log(`${recipe.id}: ${row.bytes} bytes`, row.poses);
+  const row = manifest[recipe.id];
+  console.log(`${recipe.id}: ${row.bytes} bytes`, row.poses ?? row.file);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));

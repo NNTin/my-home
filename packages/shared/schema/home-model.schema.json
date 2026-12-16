@@ -382,7 +382,7 @@
               },
               "model": {
                 "type": "string",
-                "enum": ["cat.chili"]
+                "enum": ["cat.chili", "cat.pepper"]
               },
               "rest": {
                 "type": "object",

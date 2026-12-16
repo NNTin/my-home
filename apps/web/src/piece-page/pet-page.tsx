@@ -219,7 +219,7 @@ function Playground({
         <p className="piece-note">
           {choice.id === 'pet'
             ? 'A stroke makes the ears move, the eyes close and the head lean into the hand.'
-            : 'Movement plays in place. The preview won’t move Chili in your home.'}
+            : `Movement plays in place. The preview won’t move ${MODEL_NAMES[model]} in your home.`}
         </p>
       </section>
     </>
@@ -250,10 +250,13 @@ export default function PetPage({ model }: { model: ModelId }) {
         </SkButton>
       </header>
       <main className="page-main">
-        <p className="piece-description">Pets · Ginger and white cat</p>
+        <p className="piece-description">
+          Pets ·{' '}
+          {model === 'cat.pepper' ? 'White cat with dark tabby markings' : 'Ginger and white cat'}
+        </p>
         <div className="piece-layout">
           {initial ? (
-            <Playground initial={initial} model={model} choices={choices} />
+            <Playground key={model} initial={initial} model={model} choices={choices} />
           ) : (
             <p role="alert">No animations available.</p>
           )}

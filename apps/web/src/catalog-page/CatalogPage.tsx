@@ -133,7 +133,13 @@ export default function CatalogPage() {
                     data-model-id={model}
                   >
                     <span className="catalog-thumb" aria-hidden="true">
-                      <img src="/icons/chili.webp" alt="" width={256} height={256} loading="lazy" />
+                      <img
+                        src={`/icons/${model.split('.')[1]}.webp`}
+                        alt=""
+                        width={256}
+                        height={256}
+                        loading="lazy"
+                      />
                     </span>
                     <span className="catalog-text">
                       <span className="catalog-name">{MODEL_NAMES[model]}</span>

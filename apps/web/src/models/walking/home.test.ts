@@ -38,12 +38,16 @@ const reach = (x: number, z: number, y = SOUTERRAIN) => {
 };
 
 describe('the real home, for a cat', () => {
-  it('has Chili, resting where a cat can stand, with a model that has its resting state', () => {
+  it('starts both cats on walkable floor with a supported resting state', () => {
     expect((home.actors ?? []).map(({ id, model }) => [id, model])).toEqual([
       ['chili', 'cat.chili'],
+      ['pepper', 'cat.pepper'],
     ]);
-    expect(nav.nodes[from ?? -1]).toMatchObject({ kind: 'floor', levelId: 'souterrain' });
-    expect(chili && modelRow(chili.model)?.states[chili.rest.state]).toBeDefined();
+    for (const { model, rest } of (home.actors ?? []).map(actorOf)) {
+      const node = nearestNode(nav, [rest.x, rest.z], SOUTERRAIN, 0.3);
+      expect(nav.nodes[node ?? -1]).toMatchObject({ kind: 'floor', levelId: 'souterrain' });
+      expect(modelRow(model)?.states[rest.state]).toBeDefined();
+    }
   });
 
   it('is built in a size a page can afford', () => {

@@ -57,7 +57,8 @@ export const hasExif = (bytes) => jpegExif(bytes) || pngExif(bytes) || webpExif(
 
 export const problem = (file, bytes) => {
   if (CAMERA_ONLY.test(file)) return `${file}: a camera's format: ${STORE}.`;
-  if (!FOLDERS.some((folder) => file.startsWith(folder)))
+  const coat = /^apps\/web\/src\/models\/assets\/[a-z0-9-]+-coat\.webp$/.test(file);
+  if (!coat && !FOLDERS.some((folder) => file.startsWith(folder)))
     return `${file}: an image outside ${FOLDERS.join(', ')}: ${STORE}.`;
   if (hasExif(bytes)) return `${file}: carries camera metadata (EXIF), so it is a photo: ${STORE}.`;
   return undefined;
