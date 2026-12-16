@@ -14,7 +14,7 @@ Two kinds of object are kept apart throughout:
 ## In short
 
 1. **Everything live runs in the Locate session on the phone.** That session already has, for each AR frame, the
-   camera picture, the phone's pose, the depth and the alignment to the home. No frame leaves the phone.
+   camera picture, the phone's pose, the depth and the alignment to the home. No frame leaves the phone; a tracked cat's crop does (Privacy, below).
 2. **A detector, not a segmenter, runs on the frames.** MediaPipe's object detector (EfficientDet-Lite0) comes with
    the package the page already ships for the hands. It knows people, cats and a dozen kinds of furniture. It is
    the one model the phone holds: its 8-bit file, on the CPU, in a worker of the page.
@@ -515,10 +515,12 @@ decision of its own, with its own retention; the registry's interface does not p
 
 ## Privacy
 
-- **Pictures never leave the phone** while the owner walks. Not to the api, not to a log, not to the report.
-- **A crop of a tracked cat** goes to the model service on the owner's cluster, through the api, about once a
+- **A whole picture never leaves the phone** while the owner walks. Not to the api, not to a log, not to the report.
+- **A crop of a tracked cat** is the one exception, and only while **Share position** is on. It goes to the model service on the owner's cluster, through the api, about once a
   second, for its mask and its appearance vector. The service stores and logs nothing of it. **No crop of a
-  person is sent**, and the api refuses one it can recognise as such.
+  person is sent:** the page cuts none that touches a person the detector saw in the last second, and the api
+  takes only what is said to be a pet. Neither the api nor the service looks for people in a crop, so a person the
+  detector misses can be in one.
 - **What leaves the phone** is what the live feed takes today: an entity id, a category, a pose, a quality, and
   only while **Share position** is on. A viewer cannot tell which cat a marker is. A pet's marker stays at its
   last known place, with its age, until a pet is seen again (the owner's requirement of 2026-12-15); a person's

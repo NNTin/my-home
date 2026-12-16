@@ -8,6 +8,13 @@ export interface Sighting {
   score: number;
 }
 
+export interface Look {
+  model: string;
+  values: readonly number[];
+  coverage: number;
+  confidence: number;
+}
+
 export interface Track {
   id: number;
   kind: TrackKind;
@@ -20,6 +27,7 @@ export interface Track {
   hits: number;
   firstAt: number;
   seenAt: number;
+  looks: Look[];
 }
 
 export const OPEN_SCORE = 0.5;
@@ -33,12 +41,14 @@ const RETURN_M = 1.5;
 const RETURN_M_PER_S = 1;
 const RETURN_MOST_M = 6;
 const SMOOTH = 0.5;
+const LOOKS_KEPT = 20;
 
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) =>
   Math.hypot(a.x - b.x, a.z - b.z);
 
 export class Tracks {
   private readonly tracks: Track[] = [];
+  private readonly matched = new WeakMap<Sighting, Track>();
   private nextId = 1;
 
   get all(): readonly Track[] {
@@ -47,6 +57,17 @@ export class Tracks {
 
   get visible(): readonly Track[] {
     return this.tracks.filter(({ state }) => state === 'visible');
+  }
+
+  of(sighting: Sighting): Track | null {
+    return this.matched.get(sighting) ?? null;
+  }
+
+  keep(id: number, look: Look) {
+    const looks = this.tracks.find((track) => track.id === id)?.looks;
+    if (!looks) return;
+    looks.push(look);
+    if (looks.length > LOOKS_KEPT) looks.shift();
   }
 
   private predicted(track: Track, t: number) {
@@ -73,6 +94,7 @@ export class Tracks {
   }
 
   private continue(track: Track, sighting: Sighting, t: number) {
+    this.matched.set(sighting, track);
     const seconds = (t - track.seenAt) / 1000;
     const x = track.x + SMOOTH * (sighting.x - track.x);
     const z = track.z + SMOOTH * (sighting.z - track.z);
@@ -132,7 +154,9 @@ export class Tracks {
         hits: 1,
         firstAt: t,
         seenAt: t,
+        looks: [],
       };
+      this.matched.set(sighting, made);
       this.tracks.push(made);
       taken.add(made);
     }

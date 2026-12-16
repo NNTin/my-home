@@ -131,7 +131,7 @@ describe('animals tracked in a Locate session', () => {
       [{ name: 'couch', score: 0.8, box: [0.5, 0.4, 0.4, 0.3] }, cat(0.4)],
       picture(),
     );
-    expect(places[0]).toBeNull();
-    expect(places[1]).toMatchObject({ how: 'floor', raised: false });
+    expect(places[0]).toEqual({ at: null, pet: null });
+    expect(places[1]).toMatchObject({ at: { how: 'floor', raised: false }, pet: null });
   });
 });

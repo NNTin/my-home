@@ -1,0 +1,261 @@
+import type { Appearance, AppearanceRequest } from '@my-home/shared/masks';
+import { describe, expect, it } from 'vitest';
+import { ApiRequestError } from '../../../api';
+import type { Crop } from './crops';
+import { PetLooks } from './looks';
+import { RETRY_MOST_MS, RETRY_MS, SEND_EVERY_MS } from './plan';
+import { objectLines } from './report';
+import { ObjectsRun } from './run';
+import { ObjectTracking } from './tracking';
+import type { Found } from './types';
+
+const PICTURE_MS = 200;
+const FLOOR = { y: 0, levelId: 'souterrain' };
+const DOWN = (25 * Math.PI) / 180;
+const [cos, sin] = [Math.cos(DOWN), Math.sin(DOWN)];
+const FRAME = {
+  projection: [1.9, 0, 0, 0, 0, 0.88, 0, 0, 0, 0, -1.002, -1, 0, 0, -0.1, 0],
+  transform: [1, 0, 0, 0, 0, cos, -sin, 0, 0, sin, cos, 0, 0, 1.4, 0, 1],
+  floorY: 0,
+  plan: { yaw: 0, tx: 10, tz: 20, ty: 0 },
+  depth: null,
+};
+
+const cat = (left = 0.4): Found => ({ name: 'cat', score: 0.8, box: [left, 0.4, 0.2, 0.15] });
+const person = (left: number): Found => ({
+  name: 'person',
+  score: 0.4,
+  box: [left, 0.1, 0.3, 0.8],
+});
+const appearance = (values: number[] = [1, 0]): Appearance => ({
+  mask: { model: 'edgetam', width: 64, height: 64, png: 'iVBORw==', coverage: 0.5, confidence: 1 },
+  vector: { model: 'dinov2-small-int8', values },
+});
+const unavailable = () =>
+  new ApiRequestError('POST /api/x failed: This environment has no mask service', 503, {
+    statusCode: 503,
+    error: 'Service Unavailable',
+    message: 'This environment has no mask service',
+  });
+
+type Ask = (request: AppearanceRequest) => Promise<Appearance>;
+
+function session(
+  ask: Ask,
+  { homeId = 'home', answerMs = 0 }: { homeId?: string | null; answerMs?: number } = {},
+) {
+  let now = 0;
+  let id = 0;
+  const tracking = new ObjectTracking();
+  const cuts: { picture: number; at: number; crop: Crop }[] = [];
+  const asked: AppearanceRequest[] = [];
+  const kept: number[] = [];
+  const looks = new PetLooks({
+    now: () => now,
+    cut: (picture, crop) => cuts.push({ picture, at: now, crop }),
+    ask: async (to, request) => {
+      expect(to).toBe(homeId);
+      asked.push(request);
+      const answer = await ask(request);
+      now += answerMs;
+      return answer;
+    },
+    keep: (track, look) => {
+      kept.push(track);
+      tracking.keep(track, look);
+    },
+  });
+  const picture = (found: Found[], view: 'middle' | 'whole' = 'whole') => {
+    const answers = tracking.answer(now, found, FRAME);
+    const pets = answers.map(({ pet }) => pet);
+    looks.see(homeId, { id: id++, view, width: 320, height: 693, found, pets });
+    const seen = tracking.readings(now, FLOOR);
+    now += PICTURE_MS;
+    return seen;
+  };
+  const cutOut = () => looks.cutOut({ id: cuts.at(-1)?.picture ?? -1, ms: 4, jpeg: '/9j/' });
+  return {
+    tracking,
+    looks,
+    cuts,
+    asked,
+    kept,
+    picture,
+    cutOut,
+    now: () => now,
+    async watch(pictures: number, found: () => Found[]) {
+      const seen = [];
+      for (let n = 0; n < pictures; n++) {
+        const before = cuts.length;
+        seen.push(picture(found()));
+        if (cuts.length > before) await cutOut();
+      }
+      return seen;
+    },
+    text: () =>
+      objectLines({ ...new ObjectsRun(true).report(), looks: looks.report(tracking.looks) }).join(
+        '\n',
+      ),
+  };
+}
+
+describe('the crops of the animals on the map', () => {
+  it('are sent about once a second, only once the animal is shown', async () => {
+    const s = session(async () => appearance());
+    await s.watch(2, () => [cat()]);
+    expect(s.cuts).toEqual([]);
+    await s.watch(28, () => [cat()]);
+    expect(s.cuts).toHaveLength(6);
+    const steps = s.cuts.slice(1).map(({ at }, index) => at - (s.cuts[index]?.at ?? 0));
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(SEND_EVERY_MS);
+    expect(s.asked[0]).toMatchObject({ category: 'pet', jpeg: '/9j/' });
+    expect(s.asked[0]?.box).toEqual(s.cuts[0]?.crop.box);
+  });
+
+  it('are one at a time: the next waits for the answer, however late', async () => {
+    let answer = (_: Appearance) => {};
+    const s = session(() => new Promise((resolve) => (answer = resolve)));
+    for (let n = 0; n < 4; n++) s.picture([cat()]);
+    const sending = s.cutOut();
+    for (let n = 0; n < 40; n++) s.picture([cat()]);
+    expect(s.cuts).toHaveLength(1);
+    expect(s.asked).toHaveLength(1);
+    answer(appearance());
+    await sending;
+    s.picture([cat()]);
+    expect(s.cuts).toHaveLength(2);
+  });
+
+  it('are never sent of anything but a tracked cat or dog', async () => {
+    const s = session(async () => appearance());
+    const sofa: Found = { name: 'couch', score: 0.9, box: [0.1, 0.4, 0.6, 0.3] };
+    const bird: Found = { ...cat(), name: 'bird' };
+    await s.watch(20, () => [person(0.1), sofa, bird]);
+    expect(s.cuts).toEqual([]);
+  });
+
+  it('are never cut with a person in them, nor just after a person was there', async () => {
+    const s = session(async () => appearance());
+    await s.watch(20, () => [person(0.35), cat()]);
+    expect(s.cuts).toEqual([]);
+    await s.watch(4, () => [cat()]);
+    expect(s.cuts).toEqual([]);
+    await s.watch(3, () => [cat()]);
+    expect(s.cuts).toHaveLength(1);
+    expect(s.text()).toContain('22 with people in or at the crop, 0 too small');
+    const beside = session(async () => appearance());
+    await beside.watch(4, () => [person(0.7), cat(0.05)]);
+    expect(beside.cuts).toHaveLength(1);
+  });
+
+  it('do not leave the phone while Share position is off', async () => {
+    const s = session(async () => appearance(), { homeId: null });
+    await s.watch(30, () => [cat()]);
+    expect(s.cuts).toEqual([]);
+    expect(s.tracking.visible).toBe(1);
+  });
+
+  it('take turns between two animals', async () => {
+    const s = session(async () => appearance());
+    await s.watch(24, () => [cat(0), cat(0.8)]);
+    expect(s.kept).toEqual([1, 2, 1, 2, 1]);
+  });
+
+  it('leave out a box the middle square cut off', () => {
+    const s = session(async () => appearance());
+    for (let n = 0; n < 10; n++) s.picture([{ ...cat(), cut: true }], 'middle');
+    expect(s.cuts).toEqual([]);
+  });
+});
+
+describe('a masks service that is off, slow or broken', () => {
+  const path = (step: number) => [cat(0.1 + step * 0.01)];
+  const walk = async (ask: Ask, homeId: string | null = 'home') => {
+    const s = session(ask, { homeId });
+    let step = 0;
+    return { seen: await s.watch(50, () => path(step++)), s };
+  };
+
+  it('changes nothing about the markers', async () => {
+    const { seen: without } = await walk(async () => appearance(), null);
+    expect(without.flat().filter(Boolean).length).toBeGreaterThan(40);
+    const off = await walk(() => Promise.reject(unavailable()));
+    expect(off.s.asked.length).toBeGreaterThan(0);
+    expect(off.seen).toEqual(without);
+    const silent = session(() => new Promise<never>(() => {}));
+    const seen = [];
+    for (let n = 0; n < 50; n++) {
+      const before = silent.cuts.length;
+      seen.push(silent.picture(path(n)));
+      if (silent.cuts.length > before) void silent.cutOut();
+    }
+    expect(silent.asked).toHaveLength(1);
+    expect(seen).toEqual(without);
+  });
+
+  it('is asked less and less often, and again at once a second when it is back', async () => {
+    let off = true;
+    const s = session(() => (off ? Promise.reject(unavailable()) : Promise.resolve(appearance())));
+    await s.watch(1000, () => [cat()]);
+    const steps = s.cuts.slice(1).map(({ at }, index) => at - (s.cuts[index]?.at ?? 0));
+    const waits = [1, 2, 4, 8].map((times) => times * RETRY_MS);
+    expect(steps).toEqual(
+      [...waits, RETRY_MOST_MS, RETRY_MOST_MS].map((wait) => wait + PICTURE_MS),
+    );
+    expect(s.text()).toContain(
+      '7 sent, 0 answered; from sending to the answer not measured; failures: This environment has no mask service (7 times)',
+    );
+    expect(s.text()).not.toMatch(/the masks:|likeness/);
+    off = false;
+    const before = s.cuts.length;
+    await s.watch(400, () => [cat()]);
+    expect(s.cuts.length - before).toBeGreaterThan(20);
+  });
+
+  it('goes on after a crop the worker could not cut', async () => {
+    const s = session(async () => appearance());
+    for (let n = 0; n < 3; n++) s.picture([cat()]);
+    await s.looks.cutOut({ id: 99, error: 'of another picture' });
+    await s.looks.cutOut({ id: s.cuts[0]?.picture ?? -1, error: 'no canvas for a crop' });
+    expect(s.asked).toEqual([]);
+    await s.watch(30, () => [cat()]);
+    expect(s.asked.length).toBeGreaterThan(0);
+    expect(s.text()).toContain('failures: no canvas for a crop (once)');
+  });
+});
+
+describe('the answers', () => {
+  it('stay with their animal, the last twenty, and the report says how alike they are', async () => {
+    let turn = 0;
+    const s = session(async () => appearance(turn++ % 2 ? [0.6, 0.8] : [1, 0]), { answerMs: 300 });
+    await s.watch(260, () => [cat(0), cat(0.8)]);
+    expect(s.tracking.looks.map(({ length }) => length)).toEqual([20, 20]);
+    const text = s.text();
+    expect(text).toContain('from sending to the answer 300.0 ms median, 300.0 ms p95');
+    expect(text).toContain(
+      'covers 50 % of its crop, confidence 100 % (medians of 40 kept answers)',
+    );
+    expect(text).toContain('of one marker 1.00 median (380 pairs)');
+    expect(text).toContain('of different markers 0.60 median (400 pairs)');
+  });
+
+  it('are gone with a track that is forgotten, and a late one is dropped', async () => {
+    const s = session(async () => appearance());
+    await s.watch(4, () => [cat()]);
+    expect(s.tracking.looks).toHaveLength(1);
+    s.tracking.readings(s.now() + 5_000, FLOOR);
+    expect(s.tracking.looks).toHaveLength(1);
+    s.tracking.readings(s.now() + 11 * 60_000, FLOOR);
+    expect(s.tracking.looks).toEqual([]);
+    s.tracking.keep(1, { model: 'x', values: [1], coverage: 1, confidence: 1 });
+    expect(s.tracking.looks).toEqual([]);
+  });
+
+  it('have no line of numbers while nothing was shared', () => {
+    const report = new ObjectsRun(true).report();
+    expect(objectLines({ ...report, looks: null })).toContain(
+      '- crops for the masks service: none, Share position was off',
+    );
+    expect(objectLines(report).join('\n')).not.toContain('masks service');
+  });
+});
