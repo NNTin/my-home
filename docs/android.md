@@ -883,9 +883,33 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
     picture or in those of the last second, and it never reaches beyond the part of the picture the detector looked
     at. The rule is as good as the detector: a hand, or a person it does not see, can be in an animal's crop.
   - The vector, the share of the crop the mask covers and the confidence are kept with the track, the last 20, and
-    are gone with it. The mask and the crop are not kept. Nothing uses the vectors yet but the report.
+    are gone with it. The mask and the crop are not kept.
   - Without the service (it is off, busy, slow, or the phone is offline) the markers move as before. After a failure
     the page waits 5 s, then twice as long each time up to a minute; it gives up on an answer after 8 s.
+- **Which cat it is** (`locate/objects/identity.ts`, `known-cats.ts`, `enrolment.ts`). The phone learns the home's
+  cats, the `actors` of the home model, and compares on its own.
+  - **Learning a cat.** While exactly one animal is on the map and the service has answered at least five looks of it
+    since it came into view, a button per cat appears in the session: "This is Chili". A tap keeps those looks for
+    that cat; another tap, with five newer looks, adds them. At most 20 vectors are kept per cat, the most different
+    ones, so looks from several sides are worth more than many of one.
+  - **Another cat.** "This is another cat" keeps looks of a cat the home model does not have, only to compare with: it
+    never gets a name. It matters. On the owner's recordings of 2026-12-15, cut as the page cuts them and answered by the
+    service's own models, a cat learned in one recording is 0.46 to 0.59 alike (medians) to what another shows. Two
+    different cats in one public photo are 0.63 alike. So likeness alone does not tell two cats of one room apart;
+    which of two it is nearer to does.
+  - **What is kept** is in the page's storage on the phone (`my-home.known-cats`): the home, the cat's id and name,
+    and the vectors. No picture, no crop, no mask. The options of § 8 of the measurement page list the cats the
+    phone knows, each with a button to forget it. Vectors of another model than the service's are never compared,
+    and go when the cat is learned again.
+  - **Recognising.** After every look, the last five are compared with every known cat: a look's likeness to a cat is
+    the mean of its three nearest vectors. The animal is the nearest cat if it has three looks or more, that
+    likeness is 0.5 or more, and the second cat is at least 0.08 less alike. Otherwise it stays "a cat". A name
+    that was given is kept down to 0.42, so it does not flicker, and goes or changes when the looks say so.
+  - Of two animals on the map that both look like one cat, only the more alike has the name.
+  - An animal that was lost and comes back keeps its name; its looks start again, so it is checked anew after
+    three.
+  - The name goes out with the marker as `actorId` ([live.md](live.md#a-known-cat)). The vectors never leave the phone.
+  - **People** have no track here, no look and no name.
 - **The report**, numbers only: how the detector became ready and for how long it ran; whether the
   session got the camera picture, its size and the readback's time; the detector's own time, its
   answers a second, the time from reading the picture to the answer, the first answer and the
@@ -893,8 +917,9 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   time while the detector loaded and while it ran, the share of frames over 50 ms, and the thermal
   status as it changed (asked from the app every 30 s); the animals shown, lost and come back; how
   their boxes were placed; the writes of their markers; and of the crops how many were sent, answered and held
-  back, their size, the time to the answer, the failures, and how alike the vectors are within one marker and between
-  two.
+  back, their size, the time to the answer, the failures, and how alike the vectors are within one sighting and between
+  two; and for every cat the phone knows how many looks it keeps, how alike this session's looks were to it, and after how
+  many of them the animal had a name.
 - **Failures** are listed with their message, and the session goes on. Locate itself does not
   depend on any of it.
 - **With a recording**, each detector answer is a line `objects` (class, score, box, its age when

@@ -20,6 +20,8 @@ const track = (
   firstAt: id,
   seenAt,
   looks: [],
+  earlier: [],
+  claim: null,
 });
 
 const ids = (shown: (Track | null)[]) => shown.map((slot) => slot?.id ?? null);
@@ -34,6 +36,15 @@ describe('the markers of tracked animals', () => {
     ]);
     expect(ids(slots.assign([track(1, 'lost'), track(2, 'visible')]))).toEqual([null, 2, null]);
     expect(ids(slots.assign([track(1, 'visible'), track(2, 'visible')]))).toEqual([1, 2, null]);
+  });
+
+  it('says which cat a marker is only when that is known', () => {
+    const floor = { y: 0, levelId: 'souterrain' };
+    expect(readingOfTrack(track(1, 'visible'), floor)).not.toHaveProperty('actorId');
+    expect(readingOfTrack(track(1, 'visible'), floor, true, 'chili')).toMatchObject({
+      actorId: 'chili',
+      quality: { state: 'limited' },
+    });
   });
 
   it('frees the marker of a forgotten track', () => {

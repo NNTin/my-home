@@ -36,7 +36,8 @@ message, a client what it reads.
   ([models.md](models.md#an-actor)), from a source that recognised the cat. It comes with every pose that is
   known to be that cat; a pose without it says "a cat". Every source uses the same id for the same cat, so it is
   what makes two sources' observations one marker ([§ A known cat](#a-known-cat)). A person or a robot
-  with an `actorId` is refused. No source sends one yet.
+  with an `actorId` is refused. The phone's camera tracking sends it for a
+  cat the phone has learned ([android.md](android.md#objects-in-ar)).
 
 Identity, credential and source are three things. An **entity** is what viewers see. A **lease** is a
 publisher's credential: it owns a set of entities, from one (a walker) to several (a camera with many cat

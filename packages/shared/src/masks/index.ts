@@ -44,6 +44,22 @@ export type AppearanceVector = z.infer<typeof AppearanceVector>;
 export const Appearance = z.strictObject({ mask: AppearanceMask, vector: AppearanceVector });
 export type Appearance = z.infer<typeof Appearance>;
 
+export const KNOWN_CATS_VERSION = 1;
+export const KNOWN_CAT_VECTORS = 20;
+
+export const KnownCat = z.strictObject({
+  homeId: z.string().min(1),
+  actorId: z.string().min(1).nullable(),
+  name: z.string().min(1),
+  vectors: z.array(AppearanceVector).min(1).max(KNOWN_CAT_VECTORS),
+});
+export type KnownCat = z.infer<typeof KnownCat>;
+
+export const StoredKnownCats = z.strictObject({
+  v: z.literal(KNOWN_CATS_VERSION),
+  value: z.array(KnownCat),
+});
+
 export const MASKS_PROBLEMS = ['invalid', 'busy', 'starting', 'failed'] as const;
 export const MasksProblem = z.strictObject({
   kind: z.enum(MASKS_PROBLEMS),

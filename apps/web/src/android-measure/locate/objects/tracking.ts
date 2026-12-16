@@ -1,9 +1,18 @@
+import type { ActorId } from '@my-home/shared';
 import type { LiveReading } from '../../../live-feed/publish';
 import type { PlanTransform } from '../frame';
 import type { Floor } from '../live-pose';
+import type { CatVectors } from './identity';
 import { placeBox, type PictureFrame } from './position';
 import { readingOfTrack, Slots } from './slots';
-import { Tracks, type Look, type Sighting, type TrackKind, type TrackState } from './tracks';
+import {
+  Tracks,
+  type Compared,
+  type Look,
+  type Sighting,
+  type TrackKind,
+  type TrackState,
+} from './tracks';
 import type { Found, PlacedAt } from './types';
 
 const PETS = new Set(['cat', 'dog']);
@@ -108,8 +117,27 @@ export class ObjectTracking {
     this.tracks.keep(track, look);
   }
 
+  know(cats: readonly CatVectors[]) {
+    this.tracks.know(cats);
+  }
+
   get looks(): readonly (readonly Look[])[] {
-    return this.tracks.all.map(({ looks }) => looks).filter(({ length }) => length > 0);
+    return this.tracks.looks;
+  }
+
+  get comparison(): Compared {
+    return this.tracks.comparison;
+  }
+
+  get alone(): { looks: readonly Look[]; named: ActorId | null } | null {
+    const [track, ...more] = this.tracks.visible;
+    return track && more.length === 0
+      ? { looks: track.looks, named: this.tracks.named(track) }
+      : null;
+  }
+
+  get named(): ActorId[] {
+    return this.tracks.visible.flatMap((track) => this.tracks.named(track) ?? []);
   }
 
   get visible(): number {
@@ -121,7 +149,16 @@ export class ObjectTracking {
     this.note();
     return this.slots
       .assign(this.tracks.all)
-      .map((track) => track && readingOfTrack(track, floor, t - track.seenAt > HELD_AFTER_MS));
+      .map(
+        (track) =>
+          track &&
+          readingOfTrack(
+            track,
+            floor,
+            t - track.seenAt > HELD_AFTER_MS,
+            this.tracks.named(track) ?? undefined,
+          ),
+      );
   }
 
   report(): TrackingReport {

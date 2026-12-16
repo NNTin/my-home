@@ -36,6 +36,19 @@ describe('what a publisher writes next', () => {
     });
   });
 
+  it('writes again when a cat gets its name or loses it, and sends the name with every pose', () => {
+    const named = { ...reading(1), actorId: 'chili' };
+    const first = nextWrite('me', shown(1), named, 0, 1000);
+    expect(first?.body).toEqual({
+      poses: [{ entityId: 'me', pose: reading(1).pose, actorId: 'chili' }],
+    });
+    if (!first) throw new Error('the name is written');
+    expect(nextWrite('me', first.sent, { ...named }, 100, 1000)).toBeNull();
+    expect(nextWrite('me', first.sent, reading(1), 100, 1000)?.body.poses).toEqual([
+      { entityId: 'me', pose: reading(1).pose },
+    ]);
+  });
+
   it('writes again when only the phone’s height, pitch or roll changed', () => {
     const held = (device: { height: number; pitch: number; roll: number }): LiveReading => ({
       pose: { ...reading(1).pose, device },

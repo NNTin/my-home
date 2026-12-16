@@ -1,9 +1,10 @@
+import type { ActorId } from '@my-home/shared';
 import { median, p95 } from '../../hands/stats';
 import type { WriteKind } from '../../../live-feed/publish';
 import { CATEGORIES, type ObjectCategory } from './categories';
 import { DETECTOR, HOME_WAIT_MS } from './plan';
 import type { TrackingReport } from './tracking';
-import type { Look } from './tracks';
+import type { Compared, Look } from './tracks';
 
 export interface Runs {
   median: number | null;
@@ -45,6 +46,11 @@ export function likeness(kept: readonly (readonly Look[])[]): { within: Runs; be
   return { within: runs(within), between: runs(between) };
 }
 
+export interface CatsReport {
+  known: { actorId: ActorId | null; name: string; kept: number; added: number }[];
+  compared: Compared;
+}
+
 export interface ObjectsReport {
   home: 'drawn' | 'not drawn' | 'not reached';
   readyMs: number | null;
@@ -66,6 +72,7 @@ export interface ObjectsReport {
   tracking?: TrackingReport;
   shared?: Record<WriteKind, number> | null;
   looks?: LooksReport | null;
+  cats?: CatsReport;
 }
 
 const NOT = 'not measured';
@@ -115,9 +122,28 @@ function looksLines({ looks }: ObjectsReport): string[] {
       ? []
       : [
           `- the masks: the animal covers ${percent(looks.coverage.median)} of its crop, confidence ${percent(looks.confidence.median)} (medians of ${looks.coverage.count} kept answers)`,
-          `- likeness of the appearance vectors, 1 is the same: of one marker ${alike(within)}, of different markers ${alike(between)}`,
+          `- likeness of the appearance vectors, 1 is the same: of one sighting ${alike(within)}, of different sightings ${alike(between)}`,
         ]),
   ];
+}
+
+function catsLines({ cats }: ObjectsReport): string[] {
+  if (!cats) return [];
+  const { known, compared } = cats;
+  if (known.length === 0) return ['- cats this phone knows: none'];
+  return known
+    .map(({ actorId, name, kept, added }) => {
+      const values = compared.alike.get(actorId) ?? [];
+      const low = p95(values.map((value) => -value));
+      const likes =
+        low === null
+          ? 'no look compared'
+          : `likeness of ${values.length} looks to it ${(median(values) ?? 0).toFixed(2)} median, ${(-low).toFixed(2)} or more for 95 %`;
+      return `- cats this phone knows: ${name}, ${kept} looks kept, ${added} added in this session; ${likes}`;
+    })
+    .concat(
+      `- recognised: an animal had a name after ${compared.named} of ${compared.looks} looks`,
+    );
 }
 
 export function objectLines(report: ObjectsReport): string[] {
@@ -133,6 +159,7 @@ export function objectLines(report: ObjectsReport): string[] {
     `- AR frames with the detector: ${report.frame.count}, ${ms(report.frame.median)} median, ${ms(report.frame.p95)} p95, ${percent(report.slowShare)} over 50 ms; while it loaded ${ms(report.loading.median)} median; thermal status ${report.thermal}`,
     ...trackingLines(report),
     ...looksLines(report),
+    ...catsLines(report),
     `- object failures: ${report.failures.length ? report.failures.join('; ') : 'none'}`,
   ];
 }

@@ -106,3 +106,19 @@ describe('tracks of animals on the floor plan', () => {
     expect(tracks.all.map(({ kind }) => kind).sort()).toEqual(['person', 'pet']);
   });
 });
+
+describe('a person', () => {
+  it('gets no look and no name, also when an answer is said to be theirs', () => {
+    const tracks = new Tracks();
+    const vector = { model: 'dinov2-small-int8', values: [1, 0] };
+    tracks.know([{ actorId: 'chili', vectors: [vector] }]);
+    const seen = { kind: 'person' as const, x: 0, z: 0, score: 0.9 };
+    for (let t = 0; t < 1000; t += 200) tracks.update(t, [{ ...seen }]);
+    const [track] = tracks.visible;
+    if (!track) throw new Error('the person is tracked');
+    for (let n = 0; n < 5; n++) tracks.keep(track.id, { ...vector, coverage: 1, confidence: 1 });
+    expect(track.looks).toEqual([]);
+    expect(tracks.named(track)).toBeNull();
+    expect(tracks.comparison).toEqual({ looks: 0, named: 0, alike: new Map() });
+  });
+});

@@ -1,3 +1,6 @@
+import type { ActorId } from '@my-home/shared';
+import { alikeTo, claimOf, LOOKS_LEAST, type CatVectors, type Claim } from './identity';
+
 export type TrackKind = 'pet' | 'person';
 export type TrackState = 'tentative' | 'visible' | 'lost';
 
@@ -28,6 +31,14 @@ export interface Track {
   firstAt: number;
   seenAt: number;
   looks: Look[];
+  earlier: Look[][];
+  claim: Claim | null;
+}
+
+export interface Compared {
+  looks: number;
+  named: number;
+  alike: Map<ActorId | null, number[]>;
 }
 
 export const OPEN_SCORE = 0.5;
@@ -49,6 +60,8 @@ const apart = (a: { x: number; z: number }, b: { x: number; z: number }) =>
 export class Tracks {
   private readonly tracks: Track[] = [];
   private readonly matched = new WeakMap<Sighting, Track>();
+  private cats: readonly CatVectors[] = [];
+  private readonly compared: Compared = { named: 0, looks: 0, alike: new Map() };
   private nextId = 1;
 
   get all(): readonly Track[] {
@@ -63,11 +76,54 @@ export class Tracks {
     return this.matched.get(sighting) ?? null;
   }
 
+  get looks(): readonly (readonly Look[])[] {
+    return this.tracks.flatMap(({ earlier, looks }) =>
+      [...earlier, looks].filter(({ length }) => length > 0),
+    );
+  }
+
+  know(cats: readonly CatVectors[]) {
+    this.cats = cats;
+    for (const track of this.tracks) this.recognise(track);
+  }
+
   keep(id: number, look: Look) {
-    const looks = this.tracks.find((track) => track.id === id)?.looks;
-    if (!looks) return;
-    looks.push(look);
-    if (looks.length > LOOKS_KEPT) looks.shift();
+    const track = this.tracks.find((one) => one.id === id);
+    if (track?.kind !== 'pet') return;
+    track.looks.push(look);
+    if (track.looks.length > LOOKS_KEPT) track.looks.shift();
+    this.recognise(track);
+    this.compared.looks++;
+    if (track.claim) this.compared.named++;
+    for (const { actorId, vectors } of this.cats) {
+      const value = alikeTo(look, vectors);
+      if (value === null) continue;
+      const values = this.compared.alike.get(actorId) ?? [];
+      this.compared.alike.set(actorId, [...values, value]);
+    }
+  }
+
+  get comparison(): Compared {
+    return this.compared;
+  }
+
+  private recognise(track: Track) {
+    if (track.looks.length < LOOKS_LEAST) return;
+    track.claim = claimOf(track.looks, this.cats, track.claim?.actorId ?? null);
+  }
+
+  named(track: Track): ActorId | null {
+    const { claim } = track;
+    if (!claim) return null;
+    const stronger = this.tracks.some(
+      (other) =>
+        other !== track &&
+        other.state === 'visible' &&
+        other.claim?.actorId === claim.actorId &&
+        (other.claim.alike > claim.alike ||
+          (other.claim.alike === claim.alike && other.id < track.id)),
+    );
+    return stronger ? null : claim.actorId;
   }
 
   private predicted(track: Track, t: number) {
@@ -105,8 +161,12 @@ export class Tracks {
     track.score += SMOOTH * (sighting.score - track.score);
     track.hits++;
     track.seenAt = t;
-    if (returned) track.state = 'visible';
-    else if (track.state === 'tentative' && track.hits >= CONFIRM_HITS) track.state = 'visible';
+    if (returned) {
+      track.state = 'visible';
+      track.earlier.push(track.looks);
+      track.looks = [];
+    }
+    if (track.state === 'tentative' && track.hits >= CONFIRM_HITS) track.state = 'visible';
   }
 
   age(t: number) {
@@ -155,6 +215,8 @@ export class Tracks {
         firstAt: t,
         seenAt: t,
         looks: [],
+        earlier: [],
+        claim: null,
       };
       this.matched.set(sighting, made);
       this.tracks.push(made);

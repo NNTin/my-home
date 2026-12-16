@@ -1,3 +1,4 @@
+import type { HomeModel } from '@my-home/shared';
 import { Thermal } from '@my-home/shared/android';
 import urls from 'virtual:object-models';
 import { petAppearance } from '../../../api/masks';
@@ -8,8 +9,10 @@ import { nativeClient } from '../../client';
 import { cameraImageReader } from '../../hands/readback';
 import type { PlanTransform } from '../frame';
 import { sharedSession } from '../sharing';
+import { button } from '../xr-overlay';
 import { depthCopy, depthOf } from '../xr-scan';
 import { categoryOf } from './categories';
+import { Enrolment } from './enrolment';
 import { PetLooks } from './looks';
 import { startPetFeed } from './pet-feed';
 import { ASK_MOST_MS, detectsNow, NO_ANSWER_MS, READBACK_SHORT_PX, THERMAL_EVERY_MS } from './plan';
@@ -20,6 +23,8 @@ import { checkedPlan, ObjectTracking } from './tracking';
 import { message, type FromWorker, type ObjectsLine, type ToWorker } from './types';
 
 export interface ObjectsOptions {
+  home: Pick<HomeModel, 'id' | 'actors'>;
+  row: HTMLElement;
   session: XRSession;
   gl: WebGL2RenderingContext;
   record: (line: ObjectsLine) => void;
@@ -32,12 +37,14 @@ export interface Where {
   checked: boolean;
 }
 
-export function startObjects({ session, gl, record }: ObjectsOptions) {
+export function startObjects({ session, gl, home, row, record }: ObjectsOptions) {
   const granted = (session.enabledFeatures ?? []).includes('camera-access');
   const life = createScope();
   const app = nativeClient(nativePort, life);
   const run = new ObjectsRun(granted);
   const tracking = new ObjectTracking();
+  const enrolment = new Enrolment(home.id, home.actors ?? []);
+  tracking.know(enrolment.known);
   const writes: Record<WriteKind, number> = { pose: 0, hide: 0, keepalive: 0 };
   const read = granted ? cameraImageReader(session, gl, READBACK_SHORT_PX) : null;
   let worker: Worker | null = null;
@@ -63,6 +70,19 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       ),
     keep: (track, look) => tracking.keep(track, look),
   });
+
+  const enrolButtons = enrolment.cats.map((cat) => {
+    const made = button(row, `This is ${cat.name}`, () => {
+      if (enrolment.learn(cat, tracking.alone?.looks ?? null)) tracking.know(enrolment.known);
+      offer();
+    });
+    made.hidden = true;
+    return made;
+  });
+  const offer = () => {
+    const offered = sharedSession() !== null && enrolment.offered(tracking.alone?.looks ?? null);
+    for (const made of enrolButtons) made.hidden = !offered;
+  };
 
   const thermal = async () => {
     let status: string | undefined;
@@ -111,6 +131,7 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       found: data.found,
       pets,
     });
+    offer();
     record({ kind: 'objects', ageMs: Math.round(age), view: data.view, found });
   };
 
@@ -172,7 +193,18 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       if (run.state === 'loading') return 'Objects: loading the detector…';
       if (run.state !== 'running') return 'Objects: off, see the report';
       const seen = tracking.visible;
-      return `Objects: detecting, ${run.answers} pictures${seen ? ` · ${seen} ${seen === 1 ? 'animal' : 'animals'} tracked` : ''}`;
+      const { named } = tracking;
+      const names = enrolment.cats
+        .flatMap(({ id, name }) => (id !== null && named.includes(id) ? [name] : []))
+        .join(', ');
+      const animals = `${seen} ${seen === 1 ? 'animal' : 'animals'} tracked`;
+      return [
+        `Objects: detecting, ${run.answers} pictures`,
+        seen > 0 && `${animals}${names && ` (${names})`}`,
+        enrolment.note,
+      ]
+        .filter(Boolean)
+        .join(' · ');
     },
     frame(xrView: XRView, time: number, frame: number, settled: boolean, where: Where) {
       const camera = xrView.camera ?? null;
@@ -207,6 +239,7 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
         tracking: tracking.report(),
         shared: shared ? writes : null,
         looks: shared ? looks.report(tracking.looks) : null,
+        ...(shared && { cats: { known: enrolment.report(), compared: tracking.comparison } }),
       });
     },
   };
