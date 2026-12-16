@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { NIGHTLY_FACTOR, PULL_REQUEST_SEED, propertyConfig } from './property';
+import { NIGHTLY_FACTOR, PULL_REQUEST_SEED, propertyConfig, propertyTimeout } from './property';
 
 describe('the property configuration', () => {
   it('runs a fixed seed on a pull request: 100 runs for pure properties, 20 against PGlite', () => {
@@ -14,6 +14,12 @@ describe('the property configuration', () => {
     expect(config).toEqual({ seed: 2 ** 29, numRuns: 100 * NIGHTLY_FACTOR });
     expect(propertyConfig('pglite', { PROPERTY_SEED: 'random' }, () => 0.5).numRuns).toBe(200);
     expect(propertyConfig('pure', { PROPERTY_SEED: 'random' }).seed).not.toBe(PULL_REQUEST_SEED);
+  });
+
+  it('gives a property ten times its time when it runs ten times the cases', () => {
+    expect(propertyTimeout(15_000, {})).toBe(15_000);
+    expect(propertyTimeout(15_000, { PROPERTY_SEED: 'random' })).toBe(15_000 * NIGHTLY_FACTOR);
+    expect(propertyTimeout(15_000, { PROPERTY_SEED: '-1234' })).toBe(150_000);
   });
 
   it('replays a nightly seed with the nightly runs, and refuses anything else', () => {
