@@ -440,6 +440,24 @@ describe('staging-checks-result.sh (staging-checks-result.test.sh)', () => {
         .code,
     ).toBe(EXIT.error);
   });
+
+  it('a pull request below the top of its stack passes, says why and never says passed', async () => {
+    const note = 'pull request 2 of 4 in stack 676: its browser checks run on the top pull request';
+    const r = await verdict({
+      STACK_NOTE: note,
+      PUBLISH: 'skipped',
+      DEPLOY: 'skipped',
+      CHECKS: 'skipped',
+      CHANNEL: '',
+    });
+    expect([r.code, r.first]).toEqual([EXIT.ok, `### browser checks skipped: ${note}`]);
+    expect(r.summary).toContain("the top pull request's run checks this change");
+    expect(r.summary.toLowerCase()).not.toContain('passed');
+    expect(
+      (await verdict({ STACK_NOTE: '', PUBLISH: 'skipped', DEPLOY: 'skipped', CHECKS: 'skipped' }))
+        .code,
+    ).toBe(EXIT.error);
+  });
 });
 
 describe('docs-only (docs-only.test.sh)', () => {
