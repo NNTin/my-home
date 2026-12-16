@@ -820,7 +820,7 @@ Under Locate the measurement page has the option **Detect objects in this sessio
 ([design](design/object-tracking.md), phase 1). It is off until switched on and is remembered on the
 phone. With it on, a Locate session runs one object detector on the camera picture, tracks the cats
 and dogs it sees on the floor plan, and its report gains the lines "objects in AR". No picture leaves
-the phone.
+the phone but one kind: the crop of a tracked cat or dog, while **Share position** is on.
 
 - **The detector** is MediaPipe's EfficientDet-Lite0, its 8-bit file, on the CPU, in a worker of
   the page (`locate/objects/objects-worker.ts`). The comparison on the S23 chose it
@@ -874,13 +874,27 @@ the phone.
   and the api keeps the marker at its last known place, with its age, until a pet is seen again
   ([live.md](live.md#a-pets-last-known-place)); that holds beyond the lease and the session. It
   is kept in the api's memory, not in the database.
+- **The crops** (`locate/objects/looks.ts`, `crops.ts`). While **Share position** is on, the page asks the
+  [masks service](masks.md), through the api, for the mask and the appearance vector of an animal on the map.
+  - About once a second, one at a time: the next crop waits for the answer. Two animals take turns.
+  - The worker cuts the crop out of the picture the detector just looked at (the box and 15 % around it, at least
+    32 px on its shorter side) and encodes it as a JPEG. Nothing is read from the camera for it.
+  - **Never with a person in it.** A crop is not cut when it touches a box the detector called a person in this
+    picture or in those of the last second, and it never reaches beyond the part of the picture the detector looked
+    at. The rule is as good as the detector: a hand, or a person it does not see, can be in an animal's crop.
+  - The vector, the share of the crop the mask covers and the confidence are kept with the track, the last 20, and
+    are gone with it. The mask and the crop are not kept. Nothing uses the vectors yet but the report.
+  - Without the service (it is off, busy, slow, or the phone is offline) the markers move as before. After a failure
+    the page waits 5 s, then twice as long each time up to a minute; it gives up on an answer after 8 s.
 - **The report**, numbers only: how the detector became ready and for how long it ran; whether the
   session got the camera picture, its size and the readback's time; the detector's own time, its
   answers a second, the time from reading the picture to the answer, the first answer and the
   pictures not sent; the objects per picture by category, never a class's name; the session's frame
   time while the detector loaded and while it ran, the share of frames over 50 ms, and the thermal
   status as it changed (asked from the app every 30 s); the animals shown, lost and come back; how
-  their boxes were placed; and the writes of their markers.
+  their boxes were placed; the writes of their markers; and of the crops how many were sent, answered and held
+  back, their size, the time to the answer, the failures, and how alike the vectors are within one marker and between
+  two.
 - **Failures** are listed with their message, and the session goes on. Locate itself does not
   depend on any of it.
 - **With a recording**, each detector answer is a line `objects` (class, score, box, its age when

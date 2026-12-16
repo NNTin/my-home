@@ -53,7 +53,9 @@ export function LocateOptions({
         />{' '}
         Detect objects in this session (one detector in a worker of the page, loaded once the home
         is drawn; its answers go into the report and the recording as numbers; the first time the
-        page fetches about 20 MB; no picture leaves the phone)
+        page fetches about 20 MB). No picture leaves the phone, with one exception: while Share
+        position is on, a small cut-out of a cat or a dog goes to the home’s own server about once a
+        second, never one with a person close by, and is not kept there
       </label>
       <div className="actions">
         <SkButton disabled={busy || check.state === 'running'} onClick={() => void runCheck()}>

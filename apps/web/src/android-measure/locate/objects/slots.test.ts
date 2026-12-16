@@ -19,6 +19,7 @@ const track = (
   hits: 5,
   firstAt: id,
   seenAt,
+  looks: [],
 });
 
 const ids = (shown: (Track | null)[]) => shown.map((slot) => slot?.id ?? null);

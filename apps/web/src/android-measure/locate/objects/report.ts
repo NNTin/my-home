@@ -3,6 +3,7 @@ import type { WriteKind } from '../../../live-feed/publish';
 import { CATEGORIES, type ObjectCategory } from './categories';
 import { DETECTOR, HOME_WAIT_MS } from './plan';
 import type { TrackingReport } from './tracking';
+import type { Look } from './tracks';
 
 export interface Runs {
   median: number | null;
@@ -15,6 +16,34 @@ export const runs = (values: readonly number[]): Runs => ({
   p95: p95(values),
   count: values.length,
 });
+
+export interface LooksReport {
+  sent: number;
+  withPeople: number;
+  small: number;
+  answer: Runs;
+  cut: Runs;
+  side: Runs;
+  kilobytes: Runs;
+  coverage: Runs;
+  confidence: Runs;
+  within: Runs;
+  between: Runs;
+  failures: [why: string, times: number][];
+}
+
+export function likeness(kept: readonly (readonly Look[])[]): { within: Runs; between: Runs } {
+  const within: number[] = [];
+  const between: number[] = [];
+  const looks = kept.flatMap((track, index) => track.map((look) => ({ look, index })));
+  for (const [from, a] of looks.entries())
+    for (const b of looks.slice(from + 1)) {
+      if (a.look.model !== b.look.model) continue;
+      const product = a.look.values.reduce((sum, v, i) => sum + v * (b.look.values[i] ?? 0), 0);
+      (a.index === b.index ? within : between).push(product);
+    }
+  return { within: runs(within), between: runs(between) };
+}
 
 export interface ObjectsReport {
   home: 'drawn' | 'not drawn' | 'not reached';
@@ -36,6 +65,7 @@ export interface ObjectsReport {
   failures: string[];
   tracking?: TrackingReport;
   shared?: Record<WriteKind, number> | null;
+  looks?: LooksReport | null;
 }
 
 const NOT = 'not measured';
@@ -70,6 +100,26 @@ function trackingLines({ tracking, shared }: ObjectsReport): string[] {
   ];
 }
 
+function looksLines({ looks }: ObjectsReport): string[] {
+  if (looks === undefined) return [];
+  if (looks === null) return ['- crops for the masks service: none, Share position was off'];
+  const { sent, answer, side, kilobytes, cut, within, between, failures } = looks;
+  const alike = ({ median: middle, count }: Runs) =>
+    middle === null ? NOT : `${middle.toFixed(2)} median (${count} pairs)`;
+  const middle = (value: number | null, digits: number, unit: string) =>
+    value === null ? NOT : `${value.toFixed(digits)}${unit}`;
+  return [
+    `- crops for the masks service: ${sent} sent, ${answer.count} answered; from sending to the answer ${timed(answer)}; failures: ${failures.length ? failures.map(([why, count]) => `${why} (${times(count)})`).join('; ') : 'none'}`,
+    `- the crops: shorter side ${middle(side.median, 0, ' px')} median, ${middle(kilobytes.median, 1, ' kB')} median, cut in ${middle(cut.median, 1, ' ms')} median; not cut: ${looks.withPeople} with people in or at the crop, ${looks.small} too small`,
+    ...(looks.coverage.count === 0
+      ? []
+      : [
+          `- the masks: the animal covers ${percent(looks.coverage.median)} of its crop, confidence ${percent(looks.confidence.median)} (medians of ${looks.coverage.count} kept answers)`,
+          `- likeness of the appearance vectors, 1 is the same: of one marker ${alike(within)}, of different markers ${alike(between)}`,
+        ]),
+  ];
+}
+
 export function objectLines(report: ObjectsReport): string[] {
   const { camera, readback, detector, perPicture } = report;
   const seen = camera.frames ? camera.withImage / camera.frames : null;
@@ -82,6 +132,7 @@ export function objectLines(report: ObjectsReport): string[] {
     `- objects per picture: ${perPicture ? CATEGORIES.map((category) => `${category} ${perPicture[category].toFixed(1)}`).join(', ') : NOT}`,
     `- AR frames with the detector: ${report.frame.count}, ${ms(report.frame.median)} median, ${ms(report.frame.p95)} p95, ${percent(report.slowShare)} over 50 ms; while it loaded ${ms(report.loading.median)} median; thermal status ${report.thermal}`,
     ...trackingLines(report),
+    ...looksLines(report),
     `- object failures: ${report.failures.length ? report.failures.join('; ') : 'none'}`,
   ];
 }

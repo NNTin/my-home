@@ -1,5 +1,6 @@
 import { Thermal } from '@my-home/shared/android';
 import urls from 'virtual:object-models';
+import { petAppearance } from '../../../api/masks';
 import type { WriteKind } from '../../../live-feed/publish';
 import { nativePort } from '../../../native/port';
 import { createScope } from '../../../scope/scope';
@@ -9,8 +10,9 @@ import type { PlanTransform } from '../frame';
 import { sharedSession } from '../sharing';
 import { depthCopy, depthOf } from '../xr-scan';
 import { categoryOf } from './categories';
+import { PetLooks } from './looks';
 import { startPetFeed } from './pet-feed';
-import { detectsNow, NO_ANSWER_MS, READBACK_SHORT_PX, THERMAL_EVERY_MS } from './plan';
+import { ASK_MOST_MS, detectsNow, NO_ANSWER_MS, READBACK_SHORT_PX, THERMAL_EVERY_MS } from './plan';
 import type { PictureFrame } from './position';
 import { objectLines } from './report';
 import { ObjectsRun } from './run';
@@ -39,10 +41,28 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
   const writes: Record<WriteKind, number> = { pose: 0, hide: 0, keepalive: 0 };
   const read = granted ? cameraImageReader(session, gl, READBACK_SHORT_PX) : null;
   let worker: Worker | null = null;
-  let waiting: { id: number; at: number; picture: PictureFrame | null } | null = null;
+  let waiting: {
+    id: number;
+    at: number;
+    picture: PictureFrame | null;
+    width: number;
+    height: number;
+  } | null = null;
   let nextId = 0;
   let stopFeed: (() => void) | null = null;
   let shared = false;
+  const looks = new PetLooks({
+    now: () => performance.now(),
+    cut: (id, { left, top, width, height }) =>
+      worker?.postMessage({ type: 'crop', id, left, top, width, height } satisfies ToWorker),
+    ask: (homeId, request) =>
+      petAppearance(
+        homeId,
+        request,
+        AbortSignal.any([life.signal, AbortSignal.timeout(ASK_MOST_MS)]),
+      ),
+    keep: (track, look) => tracking.keep(track, look),
+  });
 
   const thermal = async () => {
     let status: string | undefined;
@@ -64,8 +84,9 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
   const answered = (data: FromWorker) => {
     if (data.type === 'loaded') return run.ready(data.ms);
     if (data.type === 'unavailable') return stop(data.error);
+    if (data.type === 'cropped' || data.type === 'uncropped') return void looks.cutOut(data);
     if (data.id !== waiting?.id) return;
-    const { at, picture } = waiting;
+    const { at, picture, width, height } = waiting;
     const age = performance.now() - at;
     waiting = null;
     if (data.type === 'failed') return run.failed(data.error);
@@ -75,10 +96,20 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       whole: data.view === 'whole',
       categories: data.found.map(({ name }) => categoryOf(name)),
     });
-    const places = tracking.answer(at, data.found, picture);
+    const answers = tracking.answer(at, data.found, picture);
     const found = data.found.map((one, index) => {
-      const place = places[index];
+      const place = answers[index]?.at;
       return place ? { ...one, at: place } : one;
+    });
+    const pets = answers.map(({ pet }) => pet);
+    const { id, view } = data;
+    looks.see(sharedSession()?.homeId ?? null, {
+      id,
+      view,
+      width,
+      height,
+      found: data.found,
+      pets,
     });
     record({ kind: 'objects', ageMs: Math.round(age), view: data.view, found });
   };
@@ -160,8 +191,10 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
       const image = read(camera);
       if (!image) return;
       run.readback(performance.now() - from, image.width, image.height);
-      waiting = { id: nextId++, at: performance.now(), picture: pictureOf(xrView, where) };
-      const pixels = { width: image.width, height: image.height, data: image.data.buffer };
+      const { width, height } = image;
+      const picture = pictureOf(xrView, where);
+      waiting = { id: nextId++, at: performance.now(), picture, width, height };
+      const pixels = { width, height, data: image.data.buffer };
       worker.postMessage({ type: 'detect', id: waiting.id, image: pixels } satisfies ToWorker, [
         pixels.data,
       ]);
@@ -173,6 +206,7 @@ export function startObjects({ session, gl, record }: ObjectsOptions) {
         ...run.report(),
         tracking: tracking.report(),
         shared: shared ? writes : null,
+        looks: shared ? looks.report(tracking.looks) : null,
       });
     },
   };

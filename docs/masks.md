@@ -3,7 +3,8 @@
 `apps/masks` answers a crop of a cat with two things: a **mask** (which of its pixels are the cat) and an
 **appearance vector** (a point that lies near the points of other crops of the same cat). It is the model service
 of the object tracking ([design](design/object-tracking.md#8-where-inference-runs)): the phone cannot hold these
-models beside Locate. Only the api reaches it, and **it is off in every environment**: no page sends a crop yet.
+models beside Locate. Only the api reaches it, and **it is off in every environment**. The Locate session asks it about the
+cats and dogs on the map, and works the same without it ([android.md](android.md#objects-in-ar)).
 
 ## The request and the answer
 
@@ -37,6 +38,8 @@ checks both with the shared schemas before it passes them on, and adds:
 
 The api's log says only that the service gave no answer and why (a status or an error's code), once per cause. It
 has nothing of a crop, a mask or a vector.
+
+The page asks about once a second, one crop at a time, and less and less often while there is no answer.
 
 ## The models
 

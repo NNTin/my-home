@@ -3,7 +3,7 @@ import type { PlanTransform } from '../frame';
 import type { Floor } from '../live-pose';
 import { placeBox, type PictureFrame } from './position';
 import { readingOfTrack, Slots } from './slots';
-import { Tracks, type Sighting, type TrackKind, type TrackState } from './tracks';
+import { Tracks, type Look, type Sighting, type TrackKind, type TrackState } from './tracks';
 import type { Found, PlacedAt } from './types';
 
 const PETS = new Set(['cat', 'dog']);
@@ -27,6 +27,11 @@ export interface TrackingReport {
   lost: number;
   returned: number;
   mostAtOnce: number;
+}
+
+export interface Answered {
+  at: PlacedAt | null;
+  pet: number | null;
 }
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -80,18 +85,31 @@ export class ObjectTracking {
     this.counts.mostAtOnce = Math.max(this.counts.mostAtOnce, this.tracks.visible.length);
   }
 
-  answer(t: number, found: readonly Found[], picture: PictureFrame | null): (PlacedAt | null)[] {
+  answer(t: number, found: readonly Found[], picture: PictureFrame | null): Answered[] {
     this.counts.pictures++;
     const sightings: Sighting[] = [];
     const places = found.map((one) => {
       const kind = trackKindOf(one.name);
       const at = kind ? this.place(one, picture) : null;
-      if (kind && at) sightings.push({ kind, x: at.x, z: at.z, score: one.score });
-      return at;
+      if (!kind || !at) return { at, sighting: null };
+      const sighting: Sighting = { kind, x: at.x, z: at.z, score: one.score };
+      sightings.push(sighting);
+      return { at, sighting };
     });
     this.tracks.update(t, sightings);
     this.note();
-    return places;
+    return places.map(({ at, sighting }) => {
+      const track = sighting && this.tracks.of(sighting);
+      return { at, pet: track?.kind === 'pet' && track.state === 'visible' ? track.id : null };
+    });
+  }
+
+  keep(track: number, look: Look) {
+    this.tracks.keep(track, look);
+  }
+
+  get looks(): readonly (readonly Look[])[] {
+    return this.tracks.all.map(({ looks }) => looks).filter(({ length }) => length > 0);
   }
 
   get visible(): number {
