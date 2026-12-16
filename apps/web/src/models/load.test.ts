@@ -25,7 +25,7 @@ afterEach(() => {
 it('loads one rig even when Pepper is requested first and keeps the coats on separate instances', async () => {
   const fetchGlb = vi.fn(async () => new Response(new ArrayBuffer(8)));
   vi.stubGlobal('fetch', fetchGlb);
-  const coat = new Texture(new Image());
+  const coat = new Texture<HTMLImageElement>();
   const paint = vi.spyOn(TextureLoader.prototype, 'loadAsync').mockResolvedValue(coat);
   const [pepper, chili] = await Promise.all([loadModel('cat.pepper'), loadModel('cat.chili')]);
   expect(fetchGlb).toHaveBeenCalledTimes(1);
