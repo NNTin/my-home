@@ -17,6 +17,9 @@ app.kubernetes.io/component: {{ .component }}
 {{- define "my-home.render" -}}
 {{- with .Values.environment }}{{ if index $.Values.render.enabled . }}true{{ end }}{{ end -}}
 {{- end }}
+{{- define "my-home.masks" -}}
+{{- with .Values.environment }}{{ if index $.Values.masks.enabled . }}true{{ end }}{{ end -}}
+{{- end }}
 {{- define "my-home.security" -}}
 allowPrivilegeEscalation: false
 readOnlyRootFilesystem: true
@@ -51,6 +54,10 @@ capabilities:
 {{- if include "my-home.render" . }}
 - name: RENDER_URL
   value: "http://{{ .Release.Name }}-render:3100"
+{{- end }}
+{{- if include "my-home.masks" . }}
+- name: MASKS_URL
+  value: "http://{{ .Release.Name }}-masks:3200"
 {{- end }}
 - name: ANDROID_PRINCIPAL_HEADER
   value: {{ .Values.api.android.principalHeader | quote }}

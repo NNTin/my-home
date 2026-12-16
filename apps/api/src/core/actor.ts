@@ -1,6 +1,7 @@
 import type { ActorSource } from '@my-home/shared';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Config } from './config';
+import { refused } from './errors';
 
 export interface ResolvedActor {
   actor: 'owner' | 'agent';
@@ -35,4 +36,15 @@ export function resolveActor(
     return { actor: declared, source: 'declared', username: null };
   }
   return { actor: 'owner', source: 'default', username: null };
+}
+
+export function signedIn(
+  headers: IncomingHttpHeaders,
+  config: Pick<Config, 'agentUsernames' | 'env'>,
+  what: string,
+): string {
+  const actor = resolveActor(headers, config);
+  if (actor.source !== 'identity' && config.env === 'production')
+    throw refused('forbidden', `${what} need a signed-in identity`);
+  return actor.username ?? `${actor.source}:${actor.actor}`;
 }

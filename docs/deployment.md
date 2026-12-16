@@ -34,13 +34,13 @@ flowchart LR
 
 ## How a deploy happens
 
-1. `publish` pushes the api, web and render images (tags in [container-images.md](container-images.md#triggers-and-tags)).
+1. `publish` pushes the api, web, render and masks images (tags in [container-images.md](container-images.md#triggers-and-tags)).
 2. `deploy` runs once per environment, in the GitHub environment of that name: `production` and `staging` from
    `main`, `staging` alone from a tag or a dispatch. A pull request has no `deploy`: the job `preview` installs
    the same chart in its own cluster.
    - It stamps the image digests and the environment's name into `charts/my-home` and pushes chart
      `0.1.0-main.<run>` or `0.1.0-staging.<run>` to `oci://ghcr.io/nntin/charts`. The chart's values hold what
-     differs between the two (`api.publicOrigin`, `api.mcp.enabled`, `api.mcp.app.enabled`, `render.enabled`), keyed by that name: a change to one of
+     differs between the two (`api.publicOrigin`, `api.mcp.enabled`, `api.mcp.app.enabled`, `render.enabled`, `masks.enabled`), keyed by that name: a change to one of
      them is a pull request here.
    - The environment allows one deploy at a time. If a newer build arrives while one is still waiting, the newer
      one replaces it.
@@ -97,6 +97,9 @@ with nothing in its own log to say why.
   than the api and the web together, and with a surge an upgrade asked for 170m and 736Mi. While its pod
   restarts, a capture is answered as the error it is without the render service; the viewer and the api are
   not affected.
+- **The masks service is off** ([masks.md](masks.md)). Switched on, it adds 50m and 250Mi to every moment, and an
+  upgrade would ask 170m and 730Mi: above the budget, so `tools/check-chart.sh` fails until the budget and the
+  quota on the cluster are raised together. The limits would grow by 1Gi.
 - **The budget is stated per environment** in `charts/my-home/ci/upgrade-budget.json`, and
   `tools/check-chart.sh` fails a chart whose upgrade asks for more (`tools/chart-upgrade-requests.mjs` sums it
   from the rendered chart and names each part). The budget is what this chart may ask, not the quota: other

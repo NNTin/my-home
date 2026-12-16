@@ -8,6 +8,9 @@ import {
   documents,
   environmentChecks,
   firstFailure,
+  INTERNAL,
+  internalChecks,
+  masksOffChecks,
   releaseChecks,
   windows,
 } from './contract.mjs';
@@ -67,12 +70,18 @@ const render = [
   '      image: "ghcr.io/nntin/my-home-render@sha256:3333"',
 ].join('\n');
 
-const policy = [
-  'kind: NetworkPolicy',
-  '  podSelector: {matchLabels: {app.kubernetes.io/component: render}}',
-  '  policyTypes: [Ingress, Egress]',
-  '  egress: []',
-].join('\n');
+/** @param {string} component */
+const policyOf = (component) =>
+  [
+    'kind: NetworkPolicy',
+    `  podSelector: {matchLabels: {app.kubernetes.io/component: ${component}}}`,
+    '  policyTypes: [Ingress, Egress]',
+    '  ingress:',
+    '    - from:',
+    '        - podSelector: {matchLabels: {app.kubernetes.io/component: api}}',
+    '  egress: []',
+  ].join('\n');
+const policy = policyOf('render');
 
 /** @param {string} environment @param {string} origin */
 const stamped = (environment, origin, extra = '') =>
@@ -189,4 +198,45 @@ test('every pod that states the commit states the chart version', () => {
   assert.equal(firstFailure(releaseChecks(`${pod('1.2.3')}\n${pod('1.2.3')}`, '1.2.3')), null);
   assert.notEqual(firstFailure(releaseChecks(`${pod('1.2.3')}\n${pod('1.2.4')}`, '1.2.3')), null);
   assert.notEqual(firstFailure(releaseChecks(pod('1x2x3'), '1.2.3')), null);
+});
+
+/** @param {(masks: string) => string} [change] */
+const withMasks = (change = (masks) => masks) => {
+  const base = stamped('staging', 'https://home-staging.nntin.xyz').replaceAll(
+    '        - name: RENDER_URL',
+    '        - name: MASKS_URL\n          value: "http://my-home-masks:3200"\n        - name: RENDER_URL',
+  );
+  const masks = [render.replaceAll('render', 'masks').replace('3333', '5555'), policyOf('masks')];
+  return `${base}\n---\n${change(masks.join('\n---\n'))}`;
+};
+
+test('the masks service is fenced like the render service, beside it', () => {
+  assert.equal(firstFailure(environmentChecks('staging', withMasks())), null);
+  assert.equal(firstFailure(internalChecks('staging', withMasks(), INTERNAL.masks)), null);
+});
+
+test('a masks service with a way out, an open door or no policy of its own fails by name', () => {
+  for (const [from, to, why] of /** @type {const} */ ([
+    ['egress: []', 'egress: [{}]', 'staging: the masks pod must have no way out'],
+    ['[Ingress, Egress]', '[Ingress]', 'must hold both directions'],
+    ['component: api', 'component: web', 'staging: only the api may reach the masks pod'],
+    ['    - from:', '    - from:\n    - from:', 'staging: only the api may reach the masks pod'],
+    ['component: masks}', 'component: other}', 'needs one network policy that selects its pod'],
+    ['maxSurge: 0', 'maxSurge: 1', 'staging: the masks pod must be replaced, not doubled'],
+    ['sha256:5555', 'sha256:3333', 'staging: masks image is not pinned by digest'],
+  ])) {
+    const text = withMasks((masks) => masks.replace(from, to));
+    assert.equal(firstFailure(environmentChecks('staging', text)), null, 'render is untouched');
+    const failure = firstFailure(internalChecks('staging', text, INTERNAL.masks)) ?? '';
+    assert.ok(failure.includes(why), `${from}: ${failure}`);
+  }
+});
+
+test('a masks service that is on without being switched on fails', () => {
+  const off = stamped('production', 'https://home.nntin.xyz');
+  assert.equal(firstFailure(masksOffChecks('production', off)), null);
+  assert.equal(
+    firstFailure(masksOffChecks('production', withMasks())),
+    'production: the masks service runs although it is off by default',
+  );
 });

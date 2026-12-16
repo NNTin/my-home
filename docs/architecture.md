@@ -38,14 +38,14 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 
 ### `apps/api`
 
-| Layer | Folders                   | What is there                                                                                                  |
-| ----- | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 0     | `core`, `paths.ts`        | configuration, errors, the actor; the folders the api reads                                                    |
-| 1     | `photos`, `write`, `live` | image handling; the one way to write a row (`docs/userdata.md`); the live pose feed in memory (`docs/live.md`) |
-| 2     | `db`                      | the database                                                                                                   |
-| 3     | `routes`, `read`          | the HTTP routes; the read model of a home (`HomeReader`)                                                       |
-| 4     | `mcp`                     | the MCP endpoint: the tools, their registry, the route                                                         |
-| 5     | `(root)`                  | `app.ts` and the programs (`server`, `migrate`, `seed`, more)                                                  |
+| Layer | Folders                            | What is there                                                                                                                                                     |
+| ----- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | `core`, `paths.ts`                 | configuration, errors, the actor; the folders the api reads                                                                                                       |
+| 1     | `photos`, `write`, `live`, `masks` | image handling; the one way to write a row (`docs/userdata.md`); the live pose feed in memory (`docs/live.md`); the client of the masks service (`docs/masks.md`) |
+| 2     | `db`                               | the database                                                                                                                                                      |
+| 3     | `routes`, `read`                   | the HTTP routes; the read model of a home (`HomeReader`)                                                                                                          |
+| 4     | `mcp`                              | the MCP endpoint: the tools, their registry, the route                                                                                                            |
+| 5     | `(root)`                           | `app.ts` and the programs (`server`, `migrate`, `seed`, more)                                                                                                     |
 
 `paths.ts` is a file of `src` with a layer of its own. It finds the migrations and the homes from its own place
 (`import.meta.url`), and the bundle in `dist/` is at the same depth as `src/`: it cannot move into a folder.

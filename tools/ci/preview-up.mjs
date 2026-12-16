@@ -16,7 +16,7 @@ Environment:
   REVISION                  the commit, as the chart's app version
   PREVIEW_RELEASE           the chart's version, which the api and the page state as their release
   PREVIEW_HOST              the public host, for the api's public origin
-  API_DIGEST, WEB_DIGEST, RENDER_DIGEST   the images of this run (sha256:…)
+  API_DIGEST, WEB_DIGEST, RENDER_DIGEST, MASKS_DIGEST   the images of this run (sha256:…)
   REGISTRY_USER, REGISTRY_TOKEN   to pull them from ghcr.io
 Needs kind, kubectl, helm and python3. The cluster runs the Kubernetes the chart is written for (its
 kubeVersion; the same as tools/check-chart.mjs), not whatever the runner's kind would create.
@@ -29,6 +29,7 @@ export const REQUIRED = [
   'API_DIGEST',
   'WEB_DIGEST',
   'RENDER_DIGEST',
+  'MASKS_DIGEST',
   'REGISTRY_USER',
   'REGISTRY_TOKEN',
 ];
@@ -113,6 +114,7 @@ export function chartSteps(env, work) {
         env.API_DIGEST ?? '',
         env.WEB_DIGEST ?? '',
         env.RENDER_DIGEST ?? '',
+        env.MASKS_DIGEST ?? '',
         values,
       ],
     ],

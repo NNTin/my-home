@@ -49,3 +49,39 @@ spec:
         - {protocol: TCP, port: http}
   egress: []
 {{- end }}
+{{- if include "my-home.masks" . }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-masks
+  labels:
+    {{- include "my-home.labels" . | nindent 4 }}
+    app.kubernetes.io/component: masks
+spec:
+  selector:
+    {{- include "my-home.selector" (dict "root" . "component" "masks") | nindent 4 }}
+  ports:
+    - {name: http, port: 3200, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-masks
+  labels:
+    {{- include "my-home.labels" . | nindent 4 }}
+    app.kubernetes.io/component: masks
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "my-home.selector" (dict "root" . "component" "masks") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "my-home.selector" (dict "root" . "component" "api") | nindent 14 }}
+      ports:
+        - {protocol: TCP, port: http}
+  egress: []
+{{- end }}

@@ -8,6 +8,9 @@ images:
   render:
     repository: ghcr.io/nntin/my-home-render
     digest: ''
+  masks:
+    repository: ghcr.io/nntin/my-home-masks
+    digest: ''
 imagePullSecrets: []
 environment: ''
 database:
@@ -51,6 +54,13 @@ render:
   resources:
     requests: { cpu: 50m, memory: 256Mi }
     limits: { cpu: '2', memory: 1536Mi }
+masks:
+  enabled:
+    staging: false
+    production: false
+  resources:
+    requests: { cpu: 50m, memory: 250Mi }
+    limits: { cpu: '2', memory: 1Gi }
 web:
   replicas: 1
   resources:

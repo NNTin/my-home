@@ -3,8 +3,7 @@
 `apps/masks` answers a crop of a cat with two things: a **mask** (which of its pixels are the cat) and an
 **appearance vector** (a point that lies near the points of other crops of the same cat). It is the model service
 of the object tracking ([design](design/object-tracking.md#8-where-inference-runs)): the phone cannot hold these
-models beside Locate. **Nothing calls it yet and it is in no deployment:** the api's route, the chart and the page
-come next.
+models beside Locate. Only the api reaches it, and **it is off in every environment**: no page sends a crop yet.
 
 ## The request and the answer
 
@@ -23,6 +22,21 @@ The shapes are in `@my-home/shared/masks`; the service checks both against them.
 - `GET /health`: `200` once the models are loaded, `503` before.
 
 One crop is worked on at a time and two may wait; the next is refused as `busy`.
+
+## Through the api
+
+`POST /api/homes/:id/pets/appearance` takes the same request and gives the same answer, marked `no-store`. The api
+checks both with the shared schemas before it passes them on, and adds:
+
+- **Who may ask.** A signed-in identity, for a home that exists.
+- **The pace.** One crop of a person at a time, and at least 500 ms (`MASKS_LIMITS.leastApartMs`) from the start of
+  one to the next. A crop too soon is refused with `429`, `too-many`.
+- **What went wrong.** `400` for a crop that is no JPEG of an allowed size or no pet, `413` for too large a body, and
+  `503` with a message when this environment has no mask service, or when the service is busy, starting, or gives no
+  answer within 5 s (`MASKS_TIMEOUT_MS`). A `503` has no `kind`: it is never the caller's fault.
+
+The api's log says only that the service gave no answer and why (a status or an error's code), once per cause. It
+has nothing of a crop, a mask or a vector.
 
 ## The models
 
@@ -45,6 +59,11 @@ some crops, and fails when its log has a line it does not know or a file has cha
 (`tools/ci/masks-smoke.mjs`). The same run prints the image's size, the memory and the time of a crop into the
 job's summary.
 
+**No dependency reaches out.** The same smoke reads the kernel's counters of the container's network: a packet
+that found no way out, or any datagram, fails it. A library that starts to call its maker is therefore caught by the attempt,
+not by what it logs. The smoke then makes one connection and one name lookup itself, and fails when the counters miss
+either. In the cluster the pod's network policy has no egress at all, and lets in the api alone.
+
 ## What it needs
 
 Measured on 2026-12-16 on the agents' machine (through the shared queue, two threads, 30 crops one after the
@@ -57,10 +76,22 @@ other):
 | at the peak                                  | 732 MB        |
 | One crop, median / 95th percentile           | 1.36 / 1.91 s |
 | The model files                              | 65 MB         |
+| The image, to pull / unpacked                | 167 / 392 MB  |
 | Loading the models                           | 0.7 s         |
 
 ONNX Runtime's memory arena is off: with it a crop took as long in the median (1.33 s), and the process kept
 793 MB instead of 543 MB. A crop's size changes none of this, since the models' inputs have a fixed size.
+
+## In the chart
+
+`masks.enabled.<environment>` of `charts/my-home/values.yaml` runs the service and gives the api its address
+(`MASKS_URL`). Both environments have it off. Its pod requests 50m and 250Mi and may use 2 CPUs and 1Gi; CI's
+smoke runs the image with the same limits. It runs as a user without rights, with a read-only file system and no volume, and is
+replaced, not doubled, while it rolls. `tools/check-chart.sh` renders each environment with the service off and
+with it on, and checks the fence in both.
+
+Switching it on takes a larger budget first
+([What an upgrade asks of the namespace](deployment.md#what-an-upgrade-asks-of-the-namespace)).
 
 ## Running it
 

@@ -5,6 +5,7 @@ export const MASKS_LIMITS = {
   bodyBytes: 210_000,
   leastSidePx: 16,
   mostSidePx: 1024,
+  leastApartMs: 500,
 } as const;
 
 const base64Length = (bytes: number) => Math.ceil(bytes / 3) * 4;

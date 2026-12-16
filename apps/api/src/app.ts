@@ -12,7 +12,9 @@ import { mcpRoutes } from './mcp/route';
 import { readViewer } from './mcp/viewer';
 import type { Renderer, Tool } from './mcp/registry';
 import { errorHandler } from './core/errors';
+import { masksClient, type AskMasks } from './masks/client';
 import { accessOffRoutes, accessRoutes } from './routes/access';
+import { appearanceRoutes } from './routes/appearance';
 import { catalogRoutes } from './routes/catalog';
 import { clientDocuments, type ClientDocuments } from './routes/client-document';
 import { generatedImageRoutes } from './routes/generated-images';
@@ -58,6 +60,7 @@ export interface AppDeps {
   describe?: (app: AppInstance) => PromiseLike<unknown>;
   gitHome?: GitHome;
   live?: LiveFeed;
+  masks?: AskMasks;
 }
 
 export async function buildApp(
@@ -75,6 +78,15 @@ export async function buildApp(
   app.setErrorHandler(errorHandler);
   if (deps.describe) await deps.describe(app);
 
+  const masks =
+    deps.masks ??
+    (config.masksUrl === undefined
+      ? undefined
+      : masksClient({
+          url: config.masksUrl,
+          failed: (why) => logger.warn({ why }, 'the mask service gave no answer'),
+        }));
+
   await app.register(
     async (api) => {
       await api.register(healthRoutes(database, config));
@@ -90,6 +102,7 @@ export async function buildApp(
       await api.register(seedRoutes(database.db, config));
       await api.register(androidRoutes(database.db, config, deps.now));
       await api.register(liveRoutes(database.db, config, deps.live ?? liveFeed()));
+      await api.register(appearanceRoutes(database.db, config, masks));
       if (!config.mcpEnabled) await api.register(accessOffRoutes);
       if (config.mcpEnabled) {
         const viewer = config.mcpAppEnabled && (deps.viewer ?? readViewer)() !== undefined;
