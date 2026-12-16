@@ -38,9 +38,11 @@ The design document says [why these](design/object-tracking.md#8-where-inference
 ## Nothing is kept
 
 No crop, mask or vector is written or logged. A failed crop leaves one line with the error's name, never its
-message. CI runs the image without a network, with a read-only file system and no writable folder at all, asks it
-some crops, and fails when its log has more than its two start lines or a file has changed
-(`tools/ci/masks-smoke.sh`). The same run prints the image's size, the memory and the time of a crop into the
+message. ONNX Runtime sends usage telemetry to its maker unless `ORT_DISABLE_TELEMETRY=1` is set when it starts, and
+keeps a device id and a database of events for it on the disk. The image sets it, and the service refuses to load
+its models without it. CI runs the image without a network, with a read-only file system and no writable folder at all, asks it
+some crops, and fails when its log has a line it does not know or a file has changed
+(`tools/ci/masks-smoke.mjs`). The same run prints the image's size, the memory and the time of a crop into the
 job's summary.
 
 ## What it needs

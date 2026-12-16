@@ -83,6 +83,12 @@ async function embedder(folder: string, threads: number): Promise<Embedder> {
   };
 }
 
+export function checkedQuiet(environment: NodeJS.ProcessEnv) {
+  if (environment.ORT_DISABLE_TELEMETRY !== '1')
+    throw new Error('ONNX Runtime would send telemetry: start with ORT_DISABLE_TELEMETRY=1');
+}
+
 export async function loadModels(folder: string, threads: number) {
+  checkedQuiet(process.env);
   return { masker: await masker(folder, threads), embedder: await embedder(folder, threads) };
 }

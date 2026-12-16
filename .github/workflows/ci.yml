@@ -279,7 +279,7 @@ jobs:
           cache-from: type=gha,scope=masks
           cache-to: type=gha,scope=masks,mode=max
       - name: Smoke test the masks service without a network and without a writable file
-        run: tools/ci/masks-smoke.sh ghcr.io/nntin/my-home-masks:ci
+        run: node tools/ci/masks-smoke.mjs ghcr.io/nntin/my-home-masks:ci
       - name: Start stack
         run: docker compose up -d --no-build --wait --wait-timeout 120
       - name: Smoke test

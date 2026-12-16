@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "start": "node dist/main.js",
+    "start": "ORT_DISABLE_TELEMETRY=1 node dist/main.js",
     "models:fetch": "node models/fetch.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"

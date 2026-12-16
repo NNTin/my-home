@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchModels } from '../models/fetch.mjs';
 import { PINNED } from '../models/pinned.mjs';
-import { bestMask, prompt } from '../src/models';
+import { bestMask, checkedQuiet, loadModels, prompt } from '../src/models';
 
 describe('the prompt for a mask', () => {
   it('is the pet’s box and the point in its middle, in the model’s pixels', () => {
@@ -31,6 +31,16 @@ describe('the mask of several proposals', () => {
       confidence: 0.75,
       inside: Uint8Array.from([0, 1, 0, 1]),
     });
+  });
+});
+
+describe('the models', () => {
+  it('are loaded only with the telemetry of ONNX Runtime switched off', async () => {
+    vi.stubEnv('ORT_DISABLE_TELEMETRY', undefined);
+    await expect(loadModels('no-such-folder', 1)).rejects.toThrow('would send telemetry');
+    vi.unstubAllEnvs();
+    expect(() => checkedQuiet({ ORT_DISABLE_TELEMETRY: '0' })).toThrow('would send telemetry');
+    expect(() => checkedQuiet({ ORT_DISABLE_TELEMETRY: '1' })).not.toThrow();
   });
 });
 

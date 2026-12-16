@@ -37,6 +37,7 @@ RUN node fetch.mjs /models/files
 
 FROM node:${NODE_VERSION}-slim AS runtime
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3200 MODELS_DIR=/models THREADS=2 \
+    ORT_DISABLE_TELEMETRY=1 \
     NODE_OPTIONS=--enable-source-maps
 WORKDIR /app
 COPY --from=models /models/files /models
