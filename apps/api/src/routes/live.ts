@@ -5,7 +5,6 @@ import {
   LIVE_LIMITS,
   liveFrame,
   LiveEntityParams,
-  LiveLastKnownParams,
   LiveLease,
   LiveLeaseHeaders,
   LiveLeaseParams,
@@ -145,22 +144,6 @@ export const liveRoutes =
       },
       async (request, reply) => {
         feed.remove(request.params.id, request.params.leaseId, caller(request));
-        return reply.code(204).send(null);
-      },
-    );
-
-    app.delete(
-      '/homes/:id/live/last-known/:entityId',
-      {
-        schema: {
-          params: LiveLastKnownParams,
-          response: { 204: NoContent, ...fails.forbidden, ...fails.gone },
-        },
-      },
-      async (request, reply) => {
-        await home(request);
-        const { id, entityId } = request.params;
-        if (!feed.forget(id, entityId)) throw notFound('Last known place', entityId);
         return reply.code(204).send(null);
       },
     );

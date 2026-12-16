@@ -16,6 +16,7 @@ import type { Actor } from '../actors/actor';
 import { actorLevel, type LevelView } from '../actors/levels';
 import { actorStore } from '../actors/store';
 import { chunkLoaded, publisher } from '../published/states';
+import { PetLabel, seenText, useFollowSeen, useSeenCats } from './seen-cats';
 import { useActorShapes, useDrawn, type ModelsOutcome } from './useDrawn';
 import type { NavWorld } from './walking/nav';
 import { useOrders } from './walking/useOrders';
@@ -93,6 +94,8 @@ export function ActorModels({
   const { drawn, warmed } = useDrawn(actors, frame?.materialsChanged, onSettled);
   const shapes = useActorShapes();
   const walking = useWalking(actors, world, levels);
+  const { seen, now } = useSeenCats();
+  useFollowSeen(actors, seen, walking.follow);
   const selected = useOrders(walking.nav, shownLevel);
   const strokes = useRuns();
   const get = useThree((s) => s.get);
@@ -169,11 +172,11 @@ export function ActorModels({
         return (
           <group
             key={actor.id}
-            ref={(node) => {
-              if (node) groups.current.set(actor.id, node);
-              else groups.current.delete(actor.id);
-            }}
+            ref={(node) =>
+              void (node ? groups.current.set(actor.id, node) : groups.current.delete(actor.id))
+            }
           >
+            <PetLabel actor={actor} seen={seen.get(actor.id)} now={now} height={height} />
             <primitive
               object={instance.root}
               onPointerDown={(event: ThreeEvent<PointerEvent>) => hold(actor.id, event)}
@@ -193,7 +196,7 @@ export function ActorModels({
               onClick={(event: ThreeEvent<MouseEvent>) => {
                 if (event.button !== 0 || !onCanvas(event.nativeEvent)) return;
                 event.stopPropagation();
-                if (event.delta > DRAG_PIXELS) return;
+                if (event.delta > DRAG_PIXELS || seen.has(actor.id)) return;
                 actorStore.select(actor.id);
               }}
             />
@@ -218,6 +221,7 @@ export function ActorRoster(): ReactNode {
   const shown = useSyncExternalStore(actorStore.subscribe, actorStore.shown);
   const selected = useSyncExternalStore(actorStore.subscribe, actorStore.selected);
   const wander = useSyncExternalStore(actorStore.subscribe, actorStore.wander);
+  const { seen, now } = useSeenCats();
   if (!shown.length) return null;
   const listening = shown.find(({ id }) => id === selected);
   return (
@@ -231,42 +235,48 @@ export function ActorRoster(): ReactNode {
         {listening ? `${listening.name} is listening: click where to go, or press Escape` : ''}
       </p>
       <ul>
-        {shown.map(({ id, name, x, z, yaw, state, levelId, moving }) => (
-          <li
-            key={id}
-            data-actor={id}
-            data-x={fixed(x, 2)}
-            data-z={fixed(z, 2)}
-            data-yaw={fixed(yaw, 3)}
-            data-state={state}
-            data-level={levelId ?? ''}
-          >
-            <button
-              type="button"
-              disabled={moving}
-              onClick={() => actorStore.ask(id, { kind: 'trip' })}
+        {shown.map(({ id, name, x, z, yaw, state, levelId, moving }) => {
+          const seenAt = seen.get(id);
+          return (
+            <li
+              key={id}
+              data-actor={id}
+              data-x={fixed(x, 2)}
+              data-z={fixed(z, 2)}
+              data-yaw={fixed(yaw, 3)}
+              data-state={state}
+              data-level={levelId ?? ''}
+              data-seen={seenAt ? (seenAt.resting ? 'last-known' : 'live') : ''}
             >
-              {name}: go for a walk
-            </button>
-            <button
-              type="button"
-              aria-pressed={selected === id}
-              onClick={() => actorStore.select(selected === id ? undefined : id)}
-            >
-              {name}: send somewhere
-            </button>
-            <SkButton
-              size="compact"
-              disabled={state !== 'sit' && state !== 'lie'}
-              onClick={() => {
-                actorStore.select(undefined);
-                actorStore.ask(id, { kind: 'pet' });
-              }}
-            >
-              Pet {name}
-            </SkButton>
-          </li>
-        ))}
+              {seenAt && <span>{seenText(name, seenAt, now)}</span>}
+              <button
+                type="button"
+                disabled={moving || seenAt !== undefined}
+                onClick={() => actorStore.ask(id, { kind: 'trip' })}
+              >
+                {name}: go for a walk
+              </button>
+              <button
+                type="button"
+                disabled={seenAt !== undefined}
+                aria-pressed={selected === id}
+                onClick={() => actorStore.select(selected === id ? undefined : id)}
+              >
+                {name}: send somewhere
+              </button>
+              <SkButton
+                size="compact"
+                disabled={state !== 'sit' && state !== 'lie'}
+                onClick={() => {
+                  actorStore.select(undefined);
+                  actorStore.ask(id, { kind: 'pet' });
+                }}
+              >
+                Pet {name}
+              </SkButton>
+            </li>
+          );
+        })}
       </ul>
       <label>
         <input

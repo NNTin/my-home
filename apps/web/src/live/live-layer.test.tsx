@@ -21,6 +21,7 @@ import {
   MapLive,
   markerStyle,
   rosterText,
+  seenCats,
 } from './live-layer';
 import { markerBody, placePhone } from './figures';
 
@@ -276,35 +277,19 @@ describe('the live markers', () => {
     expect(levelShown('garden', view)).toBe(true);
   });
 
-  it('knows a tracked entity, a limited one and a last known place by quality alone', () => {
-    expect(markerStyle(undefined)).toEqual({ tracked: false, limited: false, resting: false });
+  it('knows a tracked entity and a limited one by quality alone', () => {
+    expect(markerStyle(undefined)).toEqual({ tracked: false, limited: false });
     expect(markerStyle({ state: 'tracking', confidence: 0.6 })).toEqual({
       tracked: true,
       limited: false,
-      resting: false,
     });
-    expect(markerStyle({ state: 'limited' })).toEqual({
-      tracked: true,
-      limited: true,
-      resting: false,
-    });
-    expect(markerStyle({ state: 'last-known', confidence: 0.6 })).toEqual({
-      tracked: false,
-      limited: true,
-      resting: true,
-    });
-    const seen = '2026-12-09T10:00:00.000Z';
-    const now = Date.parse(seen) + 5 * 60_000;
-    const text = (
-      category: 'person' | 'robot' | 'pet',
-      quality?: { state: 'tracking' | 'limited' | 'last-known' },
-    ) => rosterText({ category, quality, updatedAt: seen }, now);
+    expect(markerStyle({ state: 'limited' })).toEqual({ tracked: true, limited: true });
+    const text = (category: 'person' | 'robot', quality?: { state: 'tracking' | 'limited' }) =>
+      rosterText({ category, quality });
     expect(text('person')).toBe('Someone is walking here');
     expect(text('person', { state: 'tracking' })).toBe('Someone is here');
     expect(text('person', { state: 'limited' })).toBe('Someone is here, position uncertain');
     expect(text('robot', { state: 'tracking' })).toBe('Something is moving here');
-    expect(text('pet', { state: 'tracking' })).toBe('Something is moving here');
-    expect(text('pet', { state: 'last-known' })).toBe('Last seen here 5 min ago');
   });
 
   it('says in the list how well a tracked entity is known', () => {
@@ -321,33 +306,7 @@ describe('the live markers', () => {
     expect(items[1]).toHaveTextContent('Someone is here, position uncertain');
   });
 
-  it('lists a pet at its last known place with its age, and marks it on the map with that age', () => {
-    const resting = {
-      ...entity('pet-00000001'),
-      category: 'pet' as const,
-      source: 'camera-track' as const,
-      quality: { state: 'last-known' as const },
-    };
-    applyLiveMessage({ type: 'snapshot', entities: [entity('walker-0001'), resting] });
-    render(<LiveRoster />);
-    const items = screen.getAllByRole('listitem');
-    expect(items.map((item) => item.dataset.quality)).toEqual(['', 'last-known']);
-    expect(items[1]?.textContent).toMatch(/^Last seen here \d+ (min|h|days?) ago$/);
-    const { container } = render(
-      <svg>
-        <MapLive levelId="ground" groundLevelId="ground" metre={0.05} />
-      </svg>,
-    );
-    const marks = [...container.querySelectorAll('.map-live')];
-    expect(marks.map((mark) => mark.querySelector('[data-age]')?.textContent ?? null)).toEqual([
-      null,
-      expect.stringMatching(/ ago$/),
-    ]);
-    expect(marks[1]?.getAttribute('opacity')).toBe('0.4');
-    expect(marks[1]?.querySelector('circle[fill="none"]')).toBeNull();
-  });
-
-  it('calls a cat the home knows by its name, live and at its last known place, and no other', () => {
+  it('draws, lists and maps no pet, known or not, and hands the known cats to their actors', async () => {
     const pet = (entityId: string, extra: Partial<LiveEntity>): LiveEntity => ({
       ...entity(entityId),
       category: 'pet',
@@ -356,42 +315,85 @@ describe('the live markers', () => {
     });
     const rest = { levelId: 'ground', x: 0, z: 0, yaw: 0, state: 'sit' as const };
     act(() => {
-      actorStore.setActors([{ id: 'chili', name: 'Chili', model: 'cat.chili', rest }]);
+      actorStore.setActors([
+        { id: 'chili', name: 'Chili', model: 'cat.chili', rest },
+        { id: 'pepper', name: 'Pepper', model: 'cat.pepper', rest },
+      ]);
       applyLiveMessage({
         type: 'snapshot',
         entities: [
+          entity('walker-0001'),
           pet('pet-00000001', { actorId: 'chili', quality: { state: 'tracking' } }),
-          pet('pet-00000002', { actorId: 'chili', quality: { state: 'limited' } }),
-          pet('pet-00000003', { actorId: 'chili', quality: { state: 'last-known' } }),
-          pet('pet-00000004', { actorId: 'stranger', quality: { state: 'tracking' } }),
+          pet('pet-00000002', {
+            actorId: 'pepper',
+            quality: { state: 'last-known' },
+            pose: { position: { x: 3, y: 0, z: 4 }, levelId: 'souterrain' },
+          }),
+          pet('pet-00000003', { actorId: 'stranger', quality: { state: 'tracking' } }),
+          pet('pet-00000004', { quality: { state: 'tracking' } }),
         ],
       });
     });
+    const renderer = await ReactThreeTestRenderer.create(
+      <LiveMarkers homeId={undefined} levels={view.levels} visibility={view} />,
+    );
+    expect(renderer.scene.children[0]?.children).toHaveLength(1);
+    expect(actorStore.seen()).toEqual(
+      new Map([
+        [
+          'chili',
+          { x: 1, y: 0, z: 2, levelId: 'ground', updatedAt: entity('x').updatedAt, resting: false },
+        ],
+        [
+          'pepper',
+          {
+            x: 3,
+            y: 0,
+            z: 4,
+            levelId: 'souterrain',
+            updatedAt: entity('x').updatedAt,
+            resting: true,
+          },
+        ],
+      ]),
+    );
     render(<LiveRoster />);
-    const texts = screen.getAllByRole('listitem').map((item) => item.textContent);
-    expect(texts).toEqual([
-      'Chili is here',
-      'Chili is here, position uncertain',
-      expect.stringMatching(/^Chili was last seen here \d+ (min|h|days?) ago$/),
-      'Something is moving here',
+    expect(screen.getAllByRole('listitem').map((item) => item.dataset.entity)).toEqual([
+      'walker-0001',
     ]);
     const { container } = render(
       <svg>
         <MapLive levelId="ground" groundLevelId="ground" metre={0.05} />
       </svg>,
     );
-    const marks = [...container.querySelectorAll<SVGGElement>('.map-live')];
-    expect(marks.map((mark) => mark.querySelector('text')?.textContent ?? null)).toEqual([
-      'Chili',
-      'Chili',
-      expect.stringMatching(/^Chili, \d+ (min|h|days?) ago$/),
-      null,
-    ]);
-    const colours = marks.map((mark) => mark.style.fill);
-    expect(colours[0]).not.toBe('');
-    expect(new Set(colours.slice(0, 3)).size).toBe(1);
-    expect(colours[3]).not.toBe(colours[0]);
+    expect(
+      [...container.querySelectorAll<SVGGElement>('.map-live')].map((mark) => mark.dataset.entity),
+    ).toEqual(['walker-0001']);
+    await act(async () => renderer.unmount());
+    expect(actorStore.seen().size).toBe(0);
     act(() => actorStore.setActors([]));
+  });
+
+  it('follows a known cat where it is seen live rather than where it was last seen', () => {
+    const at = (entityId: string, x: number, state: 'tracking' | 'last-known', time: string) => ({
+      ...entity(entityId),
+      category: 'pet' as const,
+      source: 'camera-track' as const,
+      actorId: 'chili',
+      quality: { state },
+      pose: { position: { x, y: 0, z: 0 } },
+      updatedAt: time,
+    });
+    const seen = seenCats(
+      [
+        at('pet-00000001', 1, 'last-known', '2026-12-09T10:05:00.000Z'),
+        at('pet-00000002', 2, 'tracking', '2026-12-09T10:00:00.000Z'),
+        at('pet-00000003', 3, 'tracking', '2026-12-09T10:01:00.000Z'),
+      ],
+      ['chili'],
+    );
+    expect(seen.get('chili')).toMatchObject({ x: 3, resting: false, levelId: undefined });
+    expect(seenCats([at('pet-00000001', 1, 'tracking', 'x')], []).size).toBe(0);
   });
 
   it('draws and lists nothing while nobody shares', async () => {

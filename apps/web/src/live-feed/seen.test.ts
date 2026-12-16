@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, isLastKnown } from './last-known';
+import { age, isLastKnown } from './seen';
 
 const SEEN = '2026-12-15T19:00:00.000Z';
 const later = (ms: number) => Date.parse(SEEN) + ms;

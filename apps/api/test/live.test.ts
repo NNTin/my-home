@@ -159,7 +159,7 @@ describe('the live feed over HTTP', () => {
     await request('DELETE', foreign.url, undefined, foreign.headers);
   });
 
-  it('keeps a pet at its last known place after its lease, until someone signed in forgets it', async () => {
+  it('keeps a pet at its last known place after its lease', async () => {
     const made = await request(
       'POST',
       `/api/homes/${homeB}/live/leases`,
@@ -184,17 +184,6 @@ describe('the live feed over HTTP', () => {
     expect(kept.entities).toEqual([
       expect.objectContaining({ entityId, category: 'pet', quality: { state: 'last-known' } }),
     ]);
-    const url = `/api/homes/${homeB}/live/last-known/${entityId}`;
-    expect(
-      (await request('DELETE', `/api/homes/${homeA}/live/last-known/${entityId}`, undefined, bob))
-        .statusCode,
-    ).toBe(404);
-    expect((await request('DELETE', url, undefined, bob)).statusCode).toBe(204);
-    expect((await request('DELETE', url, undefined, bob)).statusCode).toBe(404);
-    const after = LiveSnapshot.parse(
-      (await request('GET', `/api/homes/${homeB}/live`, undefined, bob)).json(),
-    );
-    expect(after.entities).toEqual([]);
     const refused = await request(
       'POST',
       `/api/homes/${homeB}/live/leases`,

@@ -91,7 +91,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => actorStore.setActors([]));
+  act(() => {
+    actorStore.setActors([]);
+    actorStore.see(new Map());
+  });
   localStorage.removeItem(PETS_KEY);
   vi.useRealTimers();
 });
@@ -153,6 +156,32 @@ describe('the actors in the scene', () => {
     expect(frame.moving.has('actors')).toBe(false);
     expect(actorStore.shown()[0]).toMatchObject({ moving: false });
     expect(['sit', 'lie']).toContain(actorStore.shown()[0]?.state);
+    await renderer.unmount();
+  });
+
+  it('puts a cat the home sees where it was seen, and runs it to where it is seen next', async () => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    const renderer = await mount();
+    await settle();
+    await frames(renderer, 3);
+    const actor = actorOf(renderer);
+    const seen = { y: 0, levelId: 'low', updatedAt: new Date().toISOString(), resting: false };
+    act(() => actorStore.see(new Map([['chili', { ...seen, x: 0.5, z: 2.5 }]])));
+    await frames(renderer, 2);
+    expect(actor.position.toArray()).toEqual([0.5, 0, 2.5]);
+    expect(actorStore.shown()[0]).toMatchObject({ x: 0.5, z: 2.5 });
+
+    act(() => actorStore.see(new Map([['chili', { ...seen, x: 3.5, z: 2.5 }]])));
+    const states = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      await frames(renderer, 1);
+      states.add(actorStore.shown()[0]?.state ?? '');
+    }
+    expect(states.has('run')).toBe(true);
+    expect(actor.position.x).toBeCloseTo(3.5);
+    act(() => void actorStore.ask('chili', { kind: 'trip' }));
+    await frames(renderer, 20);
+    expect(actor.position.x).toBeCloseTo(3.5);
     await renderer.unmount();
   });
 
@@ -342,6 +371,23 @@ describe('the list of pets', () => {
     act(() => box.click());
     expect(actorStore.wander()).toBe(true);
     expect(JSON.parse(localStorage.getItem(PETS_KEY) ?? 'null')).toEqual({ v: 1, value: 'wander' });
+  });
+
+  it('says when a seen cat was seen, and sends it nowhere itself', () => {
+    render(<ActorRoster />);
+    const at = { x: 1, y: 0, z: 1, levelId: 'low', updatedAt: new Date().toISOString() };
+    act(() => actorStore.see(new Map([['chili', { ...at, resting: true }]])));
+    const item = screen.getByTestId('actor-roster').querySelector('[data-actor=chili]');
+    expect(item?.getAttribute('data-seen')).toBe('last-known');
+    expect(item).toHaveTextContent('Chili, seen just now');
+    expect(screen.getByRole('button', { name: 'Chili: go for a walk' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByRole('button', { name: 'Chili: send somewhere' })).toHaveProperty(
+      'disabled',
+      true,
+    );
   });
 
   it('is not there without a pet', () => {

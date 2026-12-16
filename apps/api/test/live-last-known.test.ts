@@ -134,13 +134,14 @@ describe('a pet seen again by another lease', () => {
     const far = phone('bob');
     far.write({ 0: at(reach(2) + 0.01) });
     expect(gone()).toEqual([]);
-    feed.remove(A, far.made.leaseId, far.caller);
-    expect(feed.forget(A, far.ids[0] ?? '')).toBe(true);
     const near = phone('carol');
     near.write({ 0: at(reach(2)) });
-    expect(gone()).toEqual([`${far.ids[0]} removed`, `${first.ids[0]} replaced`]);
+    expect(gone()).toEqual([`${first.ids[0]} replaced`]);
     clock.advance(200);
-    expect(states()).toEqual({ [near.ids[0] ?? '']: 'tracking' });
+    expect(states()).toEqual({
+      [far.ids[0] ?? '']: 'tracking',
+      [near.ids[0] ?? '']: 'tracking',
+    });
   });
 
   it('measures the way in all three directions, and replaces the nearest of several', () => {
@@ -210,30 +211,5 @@ describe('the last known places of a home', () => {
     expect(gone()).toEqual([`${leases[0]?.ids[0]} expired`]);
     expect(Object.keys(states())).toHaveLength(LIVE_LAST_KNOWN.perHome);
     expect(states()[leases[0]?.ids[0] ?? '']).toBeUndefined();
-  });
-
-  it('can be forgotten one by one, and only they', () => {
-    const { feed, phone, gone } = setUp();
-    const shown = phone('alice', [pet, person]);
-    shown.write({ 0: at(1), 1: at(2) });
-    expect(feed.forget(A, shown.ids[0] ?? '')).toBe(false);
-    expect(feed.forget(A, shown.ids[1] ?? '')).toBe(false);
-    expect(feed.forget(A, 'no-such-entity')).toBe(false);
-    expect(feed.forget(HomeId.parse('home-b'), shown.ids[0] ?? '')).toBe(false);
-    shown.write({}, [0]);
-    expect(feed.forget(A, shown.ids[0] ?? '')).toBe(true);
-    expect(gone()).toEqual([`${shown.ids[0]} removed`]);
-    expect(feed.forget(A, shown.ids[0] ?? '')).toBe(false);
-    expect(feed.snapshot(A).map(({ entityId }) => entityId)).toEqual([shown.ids[1]]);
-  });
-
-  it('leave nothing behind for the home once the last one is forgotten', () => {
-    const clock = manualClock();
-    const feed = liveFeed(clock);
-    const made = feed.lease(A, 'alice', { entities: [{ ...pet, pose: at(2) }] });
-    feed.remove(A, made.leaseId, { owner: 'alice', secret: made.secret });
-    expect(feed.size().homes).toBe(1);
-    expect(feed.forget(A, made.entityIds[0] ?? '')).toBe(true);
-    expect(feed.size()).toEqual({ homes: 0, leases: 0, entities: 0, viewers: 0 });
   });
 });

@@ -183,7 +183,6 @@ export type LivePublished = z.infer<typeof LivePublished>;
 
 export const LiveLeaseParams = z.object({ id: HomeId, leaseId: LiveLeaseId });
 export const LiveEntityParams = LiveLeaseParams.extend({ entityId: LiveEntityId });
-export const LiveLastKnownParams = z.object({ id: HomeId, entityId: LiveEntityId });
 export const LiveLeaseHeaders = z.object({ [LIVE_LEASE_HEADER]: z.string().min(16).max(200) });
 
 export function liveFrame(message: LiveMessage): string {

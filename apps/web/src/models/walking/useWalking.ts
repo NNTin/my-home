@@ -4,7 +4,8 @@ import type { Actor } from '../../actors/actor';
 import { actorStore } from '../../actors/store';
 import { inScope } from '../../scope/scope';
 import { useRuns } from '../../scope/useRuns';
-import { createEngine, type Posed } from './engine';
+import { createEngine } from './engine';
+import type { Posed } from './walker';
 import { buildNavSteps, type Nav, type NavWorld } from './nav';
 
 const NAV_DELAY_MS = 300;
@@ -70,5 +71,5 @@ export function useWalking(
       run.after(Math.max(0, wake - now), invalidate);
     return poses;
   };
-  return { tick, nav };
+  return { tick, nav, follow: engine.follow };
 }
