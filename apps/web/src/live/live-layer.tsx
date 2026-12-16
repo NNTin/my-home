@@ -31,7 +31,7 @@ import './live.css';
 
 import { MapDoors } from './live-doors';
 
-export { LiveDoorList } from './live-doors';
+export { LiveDoorList, LiveDoors } from './live-doors';
 
 chunkLoaded('live-layer');
 

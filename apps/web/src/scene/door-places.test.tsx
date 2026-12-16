@@ -17,7 +17,8 @@ import realSeedJson from '../../../../data/homes/home.seed.json';
 import { buildHome, type OpeningDescriptor } from '../builder/buildHome';
 import { openingParts } from '../builder/pieces';
 import { applyLiveMessage, liveFeed } from '../live-feed/feed';
-import { angleAt, DOOR_EASE_MS, LiveDoors, modelAngle } from './door-layer';
+import { angleAt, DOOR_EASE_MS, LiveDoors } from '../live/live-doors';
+import { modelAngle, useDoorLayer } from './door-places';
 import { replacedPieces } from './replacedPieces';
 
 const model = HomeModel.parse(realHomeJson);
@@ -49,6 +50,11 @@ const leafMiddle = (opening: OpeningDescriptor, angle: number) => {
   return [middle.x, middle.z] as const;
 };
 
+function Doors() {
+  const doors = useDoorLayer(scene, undefined);
+  return <LiveDoors homeId={model.id} {...doors} />;
+}
+
 describe('a live door in the 3D home', () => {
   it('has hinged doors with a leaf in the home, and each leaf turns where its swing says', () => {
     expect(hinged.length).toBeGreaterThanOrEqual(6);
@@ -74,9 +80,7 @@ describe('a live door in the 3D home', () => {
   it('replaces the model’s door while it has a live angle, and gives it back when forgotten', async () => {
     const [opening] = hinged;
     if (!opening) throw new Error('no hinged door');
-    const drawn = await ReactThreeTestRenderer.create(
-      <LiveDoors homeId={model.id} scene={scene} />,
-    );
+    const drawn = await ReactThreeTestRenderer.create(<Doors />);
     const meshes = () => drawn.scene.findAll((node) => node.instance instanceof Mesh).length;
     expect(meshes()).toBe(0);
     await act(async () => applyLiveMessage({ type: 'door', door: door(opening.id, 45) }));

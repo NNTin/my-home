@@ -36,7 +36,6 @@ export const LAZY_CHUNKS = [
   'LayoutWorkbench',
   'live-layer',
   'live-share',
-  'door-layer',
   'model-layer',
 ] as const;
 
