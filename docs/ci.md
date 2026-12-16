@@ -148,3 +148,5 @@ to reproduce a picture within one run.
 
 See [checks on staging](deployment.md#checks-on-staging) for each assertion and
 [the preview lifecycle](deployment.md#the-preview-of-a-pull-request) for readiness, diagnostics and teardown.
+
+A probe line.
