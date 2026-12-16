@@ -1,7 +1,8 @@
 import type { Appearance, AppearanceRequest } from '@my-home/shared/masks';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../../../api';
 import type { LiveReading } from '../../../live-feed/publish';
+import { sharedSession, shareSession } from '../sharing';
 import type { Crop } from './crops';
 import { PetLooks } from './looks';
 import { RETRY_MOST_MS, RETRY_MS, SEND_EVERY_MS } from './plan';
@@ -41,12 +42,16 @@ const unavailable = () =>
 
 type Ask = (request: AppearanceRequest) => Promise<Appearance>;
 
+afterEach(() => shareSession(null));
+
 function session(
   ask: Ask,
   { homeId = 'home', answerMs = 0 }: { homeId?: string | null; answerMs?: number } = {},
 ) {
   let now = 0;
   let id = 0;
+  shareSession(homeId === null ? null : { homeId, floor: FLOOR });
+  const signals: AbortSignal[] = [];
   const tracking = new ObjectTracking();
   const cuts: { picture: number; at: number; crop: Crop }[] = [];
   const asked: AppearanceRequest[] = [];
@@ -54,9 +59,10 @@ function session(
   const looks = new PetLooks({
     now: () => now,
     cut: (picture, crop) => cuts.push({ picture, at: now, crop }),
-    ask: async (to, request) => {
+    ask: async (to, request, signal) => {
       expect(to).toBe(homeId);
       asked.push(request);
+      signals.push(signal);
       const answer = await ask(request);
       now += answerMs;
       return answer;
@@ -69,7 +75,7 @@ function session(
   const picture = (found: Found[], view: 'middle' | 'whole' = 'whole') => {
     const answers = tracking.answer(now, found, FRAME);
     const pets = answers.map(({ pet }) => pet);
-    looks.see(homeId, { id: id++, view, width: 320, height: 693, found, pets });
+    looks.see(sharedSession(), { id: id++, view, width: 320, height: 693, found, pets });
     const seen = tracking.readings(now, FLOOR);
     now += PICTURE_MS;
     return seen;
@@ -80,6 +86,7 @@ function session(
     looks,
     cuts,
     asked,
+    signals,
     kept,
     picture,
     cutOut,
@@ -347,5 +354,89 @@ describe('an animal that looks like a cat this phone knows', () => {
     );
     expect(lines(known)).toContain('- recognised: an animal had a name after 4 of 6 looks');
     expect(lines([])).toContain('- cats this phone knows: none');
+  });
+});
+
+describe('a crop on its way when Stop sharing is pressed', () => {
+  const deferred = () => {
+    const pending: { resolve: (answer: Appearance) => void; reject: (error: unknown) => void }[] =
+      [];
+    const ask: Ask = () =>
+      new Promise<Appearance>((resolve, reject) => pending.push({ resolve, reject }));
+    return { pending, ask };
+  };
+  const restart = () => {
+    shareSession(null);
+    shareSession({ homeId: 'home', floor: FLOOR });
+  };
+  const untilCut = (s: ReturnType<typeof session>, count: number) => {
+    for (let n = 0; n < 20 && s.cuts.length < count; n++) s.picture([cat()]);
+    expect(s.cuts).toHaveLength(count);
+    return s.cuts[count - 1]?.picture ?? -1;
+  };
+  const jpeg = (s: ReturnType<typeof session>, id: number) =>
+    s.looks.cutOut({ id, ms: 4, jpeg: '/9j/' });
+
+  it('starts no request when the picture is cut after the stop', async () => {
+    const s = session(async () => appearance());
+    const picture = untilCut(s, 1);
+    shareSession(null);
+    await jpeg(s, picture);
+    expect(s.asked).toEqual([]);
+    expect(s.kept).toEqual([]);
+    for (let n = 0; n < 20; n++) s.picture([cat()]);
+    expect(s.cuts).toHaveLength(1);
+  });
+
+  it('is ignored after a restart for the same home, and a fresh crop is answered', async () => {
+    const s = session(async () => appearance());
+    const old = untilCut(s, 1);
+    restart();
+    const fresh = untilCut(s, 2);
+    await jpeg(s, old);
+    expect(s.asked).toEqual([]);
+    await jpeg(s, fresh);
+    expect(s.asked).toHaveLength(1);
+    expect(s.kept).toEqual([1]);
+  });
+
+  it('is ignored when it arrives after a restart and before the next picture', async () => {
+    const s = session(async () => appearance());
+    const old = untilCut(s, 1);
+    restart();
+    await jpeg(s, old);
+    expect(s.asked).toEqual([]);
+    untilCut(s, 2);
+  });
+
+  type Pending = ReturnType<typeof deferred>['pending'];
+  it.each<[string, (pending: Pending) => void]>([
+    ['answer', (pending) => pending[0]?.resolve(appearance())],
+    [
+      'failure',
+      (pending) => pending[0]?.reject(new DOMException('This operation was aborted', 'AbortError')),
+    ],
+  ])('is cancelled, and its late %s changes nothing of the new session', async (_, settle) => {
+    const { pending, ask } = deferred();
+    const s = session(ask);
+    const sendingOld = jpeg(s, untilCut(s, 1));
+    expect(s.signals[0]?.aborted).toBe(false);
+    restart();
+    expect(s.signals[0]?.aborted).toBe(true);
+    const sendingNew = jpeg(s, untilCut(s, 2));
+    expect(s.signals[1]?.aborted).toBe(false);
+    settle(pending);
+    await sendingOld;
+    expect(s.kept).toEqual([]);
+    for (let n = 0; n < 20; n++) s.picture([cat()]);
+    expect(s.cuts).toHaveLength(2);
+    pending[1]?.resolve(appearance());
+    await sendingNew;
+    expect(s.kept).toEqual([1]);
+    const answered = s.now();
+    untilCut(s, 3);
+    expect((s.cuts[2]?.at ?? Infinity) - answered).toBeLessThan(RETRY_MS);
+    expect(s.text()).toContain('2 sent, 1 answered');
+    expect(s.text()).toContain('failures: none');
   });
 });
