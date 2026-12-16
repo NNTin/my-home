@@ -4,6 +4,8 @@ import {
   LIVE_LIFECYCLE,
   LIVE_LIMITS,
   type LiveCategory,
+  type LiveDoor,
+  type LiveDoorObservation,
   type LiveEntity,
   type LiveLease,
   type LiveLeaseRequest,
@@ -12,10 +14,13 @@ import {
   type LivePublish,
   type LivePublished,
   type LiveShownQuality,
+  type LiveSnapshot,
   type LiveSource,
 } from '@my-home/shared/live';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { refused } from '../core/errors';
+import { doorBook } from './doors';
+import { take } from './limit';
 
 export interface LiveClock {
   now(): number;
@@ -121,8 +126,8 @@ export function liveFeed(clock: LiveClock = systemClock) {
     if (!home.leases.size && !home.viewers.size && !home.entities.size) homes.delete(homeId);
   };
 
-  const tell = (home: HomeLive, message: LiveMessage) => {
-    for (const viewer of home.viewers) viewer(message);
+  const tell = (home: HomeLive | undefined, message: LiveMessage) => {
+    for (const viewer of home?.viewers ?? []) viewer(message);
   };
 
   const send = (home: HomeLive, entity: Entity) => {
@@ -287,18 +292,16 @@ export function liveFeed(clock: LiveClock = systemClock) {
     return { home, lease };
   };
 
-  const take = (lease: Lease) => {
-    const at = clock.now();
-    const rate = LIVE_LIMITS.writesPerSecond;
-    lease.tokens = Math.min(rate, lease.tokens + ((at - lease.filledAt) / 1000) * rate);
-    lease.filledAt = at;
-    if (lease.tokens < 1) throw refused('too-many', `At most ${rate} writes a second per lease`);
-    lease.tokens -= 1;
-  };
-
   const snapshot = (homeId: HomeId): LiveEntity[] => {
     const entities = homes.get(homeId)?.entities.values() ?? [];
     return [...entities].flatMap((entity) => publicEntity(entity) ?? []);
+  };
+
+  const book = doorBook(() => clock.now());
+
+  const whole = (homeId: HomeId): LiveSnapshot => {
+    const doors = book.list(homeId);
+    return { entities: snapshot(homeId), ...(doors.length > 0 && { doors }) };
   };
 
   const size = () => {
@@ -309,12 +312,27 @@ export function liveFeed(clock: LiveClock = systemClock) {
       leases: count((home) => home.leases.size),
       entities: count((home) => home.entities.size),
       viewers: count((home) => home.viewers.size),
+      doors: book.count(),
     };
   };
 
   return {
     snapshot,
+    whole,
+    doors: book.list,
     size,
+
+    observeDoor(homeId: HomeId, openingId: string, observed: LiveDoorObservation): LiveDoor {
+      const door = book.observe(homeId, openingId, observed);
+      tell(homes.get(homeId), { type: 'door', door });
+      return door;
+    },
+
+    forgetDoor(homeId: HomeId, openingId: string): boolean {
+      if (!book.forget(homeId, openingId)) return false;
+      tell(homes.get(homeId), { type: 'door-gone', openingId });
+      return true;
+    },
 
     lease(homeId: HomeId, owner: string, request: LiveLeaseRequest): LiveLease {
       const already = homes.get(homeId)?.entities.size ?? 0;
@@ -369,7 +387,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
       const found = held(homeId, leaseId, caller);
       if (!found) return { outcome: 'expired', accepted: false, seq: -1, expired: true };
       const { home, lease } = found;
-      take(lease);
+      take(lease, clock.now(), LIVE_LIMITS.writesPerSecond, 'per lease');
       const touched = [...input.poses.map(({ entityId }) => entityId), ...(input.hide ?? [])];
       const foreign = touched.find((entityId) => !lease.entityIds.has(entityId));
       if (foreign) throw refused('forbidden', `Entity "${foreign}" is not this lease's`);
@@ -404,7 +422,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
     watch(homeId: HomeId, viewer: LiveViewer) {
       const home = homeOf(homeId);
       home.viewers.add(viewer);
-      viewer({ type: 'snapshot', entities: snapshot(homeId) });
+      viewer({ type: 'snapshot', ...whole(homeId) });
       return () => {
         home.viewers.delete(viewer);
         tidy(homeId, home);

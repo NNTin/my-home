@@ -1,6 +1,6 @@
 import type { HomeScene } from '../builder/buildHome';
 import type { Box, Vec2 } from '../geom/types';
-import { add, rotate, type FloorPlan } from '@my-home/shared';
+import { add, rotate, type DoorSwing, type FloorPlan } from '@my-home/shared';
 
 export interface MinimapLevel {
   levelId: string;
@@ -8,6 +8,7 @@ export interface MinimapLevel {
   rooms: { id: string; name: string; outline: Vec2[]; label: Vec2 }[];
   walls: Vec2[][];
   doors: Vec2[][];
+  swings: DoorSwing[];
   windows: Vec2[][];
   stairs: { id: string; fromLevelId: string; toLevelId: string; steps: Vec2[][] }[];
   fences: Vec2[][];
@@ -72,6 +73,7 @@ export function minimapLevels(
       rooms,
       walls: (plan?.walls ?? []).flatMap((w) => w.solids),
       doors: openings.filter((o) => o.type === 'door' || o.type === 'french-door').map(boxOutline),
+      swings: openings.flatMap((o) => o.swing ?? []),
       windows: openings
         .filter((o) => o.type === 'window' || o.type === 'garage-door')
         .map(boxOutline),

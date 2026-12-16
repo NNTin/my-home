@@ -32,3 +32,6 @@ export const liveApi = {
     request('DELETE', leaseUrl(homeId, lease), undefined, { headers: holding(lease) }),
 };
 export type LiveApi = typeof liveApi;
+
+export const forgetLiveDoor = (homeId: string, openingId: string) =>
+  request('DELETE', `${live(homeId)}/doors/${encodeURIComponent(openingId)}`, undefined);

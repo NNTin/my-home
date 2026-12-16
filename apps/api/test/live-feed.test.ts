@@ -107,7 +107,7 @@ describe('the live feed', () => {
     clock.advance(1000 / LIVE_LIFECYCLE.updatesPerSecond);
     expect(heard.map((m) => m.type)).toEqual(['snapshot', 'pose']);
     feed.remove(A, made.leaseId, caller);
-    expect(feed.size()).toEqual({ homes: 0, leases: 0, entities: 0, viewers: 0 });
+    expect(feed.size()).toEqual({ homes: 0, leases: 0, entities: 0, viewers: 0, doors: 0 });
   });
 
   it('shows an entity only once it has a pose', () => {
@@ -312,7 +312,7 @@ describe('the live feed', () => {
     expect(feed.snapshot(A)).toHaveLength(1);
     clock.advance(1);
     expect(heard.at(-1)).toEqual({ type: 'gone', entityId, reason: 'expired' });
-    expect(feed.size()).toEqual({ homes: 1, leases: 0, entities: 0, viewers: 1 });
+    expect(feed.size()).toEqual({ homes: 1, leases: 0, entities: 0, viewers: 1, doors: 0 });
   });
 
   it('keeps the other entity of a lease when one is removed, in the snapshot and in later poses', () => {
@@ -385,7 +385,7 @@ describe('the live feed', () => {
 
   it('leaves nothing behind for a home without a lease or a viewer', () => {
     const { clock, feed, lease, watch } = setUp();
-    const none = { homes: 0, leases: 0, entities: 0, viewers: 0 };
+    const none = { homes: 0, leases: 0, entities: 0, viewers: 0, doors: 0 };
     watch(B)();
     expect(feed.size()).toEqual(none);
     const removed = lease(B);

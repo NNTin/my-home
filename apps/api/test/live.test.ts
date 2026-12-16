@@ -226,3 +226,55 @@ describe('the live feed over HTTP', () => {
     await request('DELETE', url, undefined, headers);
   });
 });
+
+describe('live door angles over HTTP', () => {
+  const doors = `/api/homes/${homeB}/live/doors`;
+  const door = 'souterrain-living-door';
+
+  it('keeps the latest angle of a hinged door until it is forgotten, and streams each change', async () => {
+    expect(
+      (await request('PUT', `${doors}/${door}`, { angle: 30, confidence: 0.9 }, alice)).statusCode,
+    ).toBe(404);
+    const leaf = await request(
+      'PUT',
+      `/api/homes/${homeB}/opening-overrides/${door}`,
+      { version: 0, params: { leaf: 'solid', hingeSide: 'left', swingSide: 'right' } },
+      alice,
+    );
+    expect(leaf.statusCode).toBe(200);
+    const viewer = await stream(homeB);
+    const first = await viewer.next();
+    expect(first.type).toBe('snapshot');
+    expect('doors' in first).toBe(false);
+
+    const opened = await request('PUT', `${doors}/${door}`, { angle: 30, confidence: 0.9 }, alice);
+    expect(opened.statusCode).toBe(200);
+    const observedAt = new Date(clock.now()).toISOString();
+    const state = { openingId: door, angle: 30, confidence: 0.9, observedAt };
+    expect(opened.json()).toEqual(state);
+    expect(await viewer.next()).toEqual({ type: 'door', door: state });
+
+    const shown = LiveSnapshot.parse(
+      (await request('GET', `/api/homes/${homeB}/live`, undefined, bob)).json(),
+    );
+    expect(shown.doors).toEqual([state]);
+
+    for (const [url, body, status] of [
+      [`${doors}/${door}`, { angle: 91, confidence: 0.9 }, 400],
+      [`${doors}/${door}`, { angle: 30 }, 400],
+      [`${doors}/souterrain-kitchen-window`, { angle: 30, confidence: 0.9 }, 404],
+      [`${doors}/no-such-door`, { angle: 30, confidence: 0.9 }, 404],
+      [`/api/homes/${homeA}/live/doors/${door}`, { angle: 30, confidence: 0.9 }, 404],
+    ] as const)
+      expect((await request('PUT', url, body, alice)).statusCode, url).toBe(status);
+
+    expect((await request('DELETE', `${doors}/${door}`, undefined, bob)).statusCode).toBe(204);
+    expect(await viewer.next()).toEqual({ type: 'door-gone', openingId: door });
+    expect((await request('DELETE', `${doors}/${door}`, undefined, bob)).statusCode).toBe(404);
+    const after = LiveSnapshot.parse(
+      (await request('GET', `/api/homes/${homeB}/live`, undefined, bob)).json(),
+    );
+    expect(after.doors).toBeUndefined();
+    viewer.close();
+  });
+});

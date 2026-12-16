@@ -22,7 +22,7 @@ afterEach(() =>
 const map = (level: string) =>
   render(
     <svg>
-      <MapMoving level={level} ground="ground" metre={0.1} turn={30} />
+      <MapMoving level={{ levelId: level, swings: [] }} ground="ground" metre={0.1} turn={30} />
     </svg>,
   ).container;
 

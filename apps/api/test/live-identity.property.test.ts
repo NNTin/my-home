@@ -55,7 +55,7 @@ describe('known cats on the feed', () => {
         feed.watch(A, (message) => {
           if (message.type === 'snapshot') return;
           if (message.type === 'pose') seen.set(message.entity.entityId, message.entity);
-          else seen.delete(message.entityId);
+          else if (message.type === 'gone') seen.delete(message.entityId);
         });
         const open = (owner: number) => {
           const pet = { category: 'pet' as const, source: 'camera-track' as const };

@@ -100,7 +100,7 @@ describe('a pet’s last known place', () => {
     const feed = liveFeed(clock);
     const made = feed.lease(A, 'alice', { entities: [{ ...pet, pose: at(2) }] });
     clock.advance(LIVE_LIFECYCLE.expiryMs);
-    expect(feed.size()).toEqual({ homes: 1, leases: 0, entities: 1, viewers: 0 });
+    expect(feed.size()).toEqual({ homes: 1, leases: 0, entities: 1, viewers: 0, doors: 0 });
     const late: LiveMessage[] = [];
     feed.watch(A, (message) => late.push(message))();
     expect(late).toEqual([

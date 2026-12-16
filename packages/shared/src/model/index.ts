@@ -18,6 +18,7 @@ export * from './android-release';
 export * from './browser-storage';
 export * from './photos';
 export * from './placement-area';
+export * from './door-swing';
 export * from './placement-check';
 export * from './placement-outbox';
 export * from './plan-maths';

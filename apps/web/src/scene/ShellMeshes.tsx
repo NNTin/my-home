@@ -16,6 +16,7 @@ import { finishMaterials } from '../finishes/materials';
 import { batches } from './batches';
 import { onCanvas } from './canvasEvent';
 import { useFrameControl } from './Frame';
+import { useReplacedPieces } from './replacedPieces';
 
 export interface PieceHandlers {
   onSelectPiece(id: string | undefined): void;
@@ -87,6 +88,7 @@ export function ShellMeshes({
   useEffect(() => frame?.materialsChanged(), [frame, shell, pieceDraws]);
   useEffect(() => frame?.castersChanged(), [frame, shell, pieceDraws, visibility]);
   const shown = (group: PieceDraw['group']) => !visibility || groupShown(group, scene, visibility);
+  const replaced = useReplacedPieces(scene);
   const press = useRef<{ id: number; x: number; y: number } | undefined>(undefined);
   const seen = useRef<Event | undefined>(undefined);
   const once = (e: ThreeEvent<PointerEvent>) => {
@@ -140,7 +142,7 @@ export function ShellMeshes({
           />
         ))}
         {pieceDraws.map((p) => (
-          <Piece key={p.id} piece={p} shown={shown(p.group)} />
+          <Piece key={p.id} piece={p} shown={shown(p.group) && !replaced.has(p.id)} />
         ))}
       </group>
     </Pieces.Provider>
