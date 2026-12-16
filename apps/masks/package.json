@@ -8,7 +8,8 @@
     "start": "ORT_DISABLE_TELEMETRY=1 node dist/main.js",
     "models:fetch": "node models/fetch.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "ORT_DISABLE_TELEMETRY=1 tsx eval/eval.ts"
   },
   "dependencies": {
     "onnxruntime-node": "1.31.1",
@@ -19,6 +20,7 @@
     "@my-home/shared": "workspace:*",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
+    "tsx": "4.23.15",
     "vitest": "^5.1.0"
   }
 }

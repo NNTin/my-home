@@ -611,6 +611,30 @@ recording's video on the agents' machine; it ran there under Node at 0.15 s a fr
 Latency and heat are measured on the S23 by the measurement page. Everything else is measured in the replay, on
 the agents' machine, from the recordings. CI checks the same code on synthetic recordings with known answers.
 
+**Running it.** The clips are Locate recordings (the measurement page's "Record this session", with "Detect
+objects" on), copied into `~/my-home-locate/eval/` on the agents' machine and named by what they show:
+`empty-…`, `one-cat-…`, `two-cats-…`, `alone-<cat>-…` (the cat's actor id, `alone-chili-1`) and `person-…`. Nothing
+of them leaves that directory; only the printed numbers go into a pull request.
+
+1. `pnpm locate:eval plan` unpacks each clip into a folder of its own. It replays the phone's tracker and crop rule over
+   the clip's detector answers (`locate/eval/simulate.ts`) and writes the crops the phone would have cut, a
+   `labels.json` to fill in (one frame every 2.5 s, prefilled with the detector's boxes) and, once labelled, the mask jobs.
+2. `ao-heavy pnpm --filter @my-home/masks eval models` fetches the service's models and MediaPipe's two image
+   embedders at pinned checksums; MegaDescriptor-T-224 is exported once to ONNX from its pinned revision
+   (`apps/masks/eval/megadescriptor.py`, in a Python environment beside the models).
+3. `ao-heavy pnpm --filter @my-home/masks eval sheet` draws the numbered boxes on the frames to label. A worker
+   fills in `labels.json` locally: which cat each box is, boxes the detector missed, `visible: false` for a cat
+   less than 30 % in view or nearer than 0.5 m or farther than 4 m, and the places of a still cat from the owner's
+   notes, in home coordinates.
+4. `pnpm locate:eval plan` again writes the mask jobs, and `ao-heavy pnpm --filter @my-home/masks eval all` cuts
+   every crop from the video as the phone cuts it (a JPEG at 0.85), masks it with the service's EdgeTAM, and embeds
+   the masked crop with each embedder: the service's DINOv2-small, MegaDescriptor-T-224 and MediaPipe's MobileNet-V3
+   (small and large, in headless Chromium, as MediaPipe needs WebGL). For each labelled cat it also compares the
+   service's mask with EdgeTAM's from the labelled box on the whole frame.
+5. `pnpm locate:eval score` prints the embedders' table, the masks' intersection over union and the acceptance
+   numbers. Each cat is enrolled from the first half of its alone clip, at most 20 vectors as on the phone, and
+   the replay names the tracks with the service's embedder and the phone's rule.
+
 ## Phases
 
 Each phase is one pull request or a few, in order. The two pipeline issues take their scope from here.
