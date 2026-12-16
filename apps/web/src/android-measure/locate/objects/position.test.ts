@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { toHome } from '../frame';
 import type { DepthSampler } from '../points';
 import { placeBox, type PictureFrame, type Placed } from './position';
+import { ObjectTracking } from './tracking';
 import type { Box } from './types';
 
 const PLAN = { yaw: 0.6, tx: 12, tz: -4, ty: 0 };
 const FLOOR = 0.1;
+const SEAT = 0.45;
 
 function phone(pitchDeg: number) {
   const made = new PerspectiveCamera(60, 9 / 19.5, 0.05, 50);
@@ -90,7 +92,7 @@ describe('where an object of the picture stands in the home', () => {
       boxOf(camera, cat),
       frameOf(camera, sampler(camera, { solids: [cat], wallZ: -4 })),
     );
-    expect(placed).toMatchObject({ how: 'depth', raised: false });
+    expect(placed).toMatchObject({ how: 'depth', raised: false, heightM: 0 });
     expect(off(placed, 0.3, -2)).toBeLessThan(0.25);
     expect(placed?.rangeM).toBeGreaterThan(1.7);
     expect(placed?.rangeM).toBeLessThan(2.2);
@@ -144,5 +146,65 @@ describe('where an object of the picture stands in the home', () => {
     expect(placeBox([0.3, 0.6, 0.4, 0.4], frameOf(camera, null))).toBeNull();
     const high = phone(-20);
     expect(placeBox([0.3, 0.2, 0.3, 0.3], frameOf(high, null))).toBeNull();
+  });
+
+  it.each([10, 20, 30])(
+    'measures the height of the seat a cat sits on, seen %i° down, even with its box cut off below',
+    (pitch) => {
+      const camera = phone(pitch);
+      const chair = solid(0, -1.8, 0, SEAT, 0.45);
+      const cat = solid(0, -1.8, SEAT, SEAT + 0.35, 0.35);
+      const frame = frameOf(camera, sampler(camera, { solids: [chair, cat], wallZ: -4 }));
+      for (const cut of [false, true]) {
+        const placed = placeBox(boxOf(camera, cat), frame, cut);
+        expect(placed).toMatchObject({ how: 'depth', raised: true });
+        expect(placed?.heightM).toBeGreaterThan(SEAT - 0.05);
+        expect(placed?.heightM).toBeLessThan(SEAT + 0.15);
+        expect(off(placed, 0, -1.8)).toBeLessThan(0.3);
+      }
+    },
+  );
+});
+
+describe('a cat seen on a chair, from the picture to its published marker', () => {
+  it('keeps the seat’s height in the recorded place and publishes the cat on it', () => {
+    const camera = phone(20);
+    const chair = solid(0, -1.8, 0, SEAT, 0.45);
+    const cat = solid(0, -1.8, SEAT, SEAT + 0.35, 0.35);
+    const frame = frameOf(camera, sampler(camera, { solids: [chair, cat], wallZ: -4 }));
+    const found = { name: 'cat', score: 0.8, box: boxOf(camera, cat) };
+    const tracking = new ObjectTracking();
+    let t = 0;
+    let answered = tracking.answer(t, [found], frame);
+    for (; t < 1000; t += 200) answered = tracking.answer(t, [found], frame);
+    expect(answered[0]?.at).toMatchObject({ how: 'depth', raised: true });
+    const height = answered[0]?.at?.heightM ?? 0;
+    expect(height).toBeGreaterThan(SEAT - 0.05);
+    expect(height).toBeLessThan(SEAT + 0.15);
+    const floor = { y: -2.6, levelId: 'souterrain' };
+    const [marker] = tracking.readings(t, floor);
+    expect(marker?.pose.position.y).toBeCloseTo(floor.y + height, 2);
+
+    const under = toHome(PLAN, 0, FLOOR, -1.8);
+    const square = (half: number): [number, number][] => [
+      [under.x - half, under.z - half],
+      [under.x + half, under.z - half],
+      [under.x + half, under.z + half],
+      [under.x - half, under.z + half],
+    ];
+    const snapping = new ObjectTracking(false, [{ polygon: square(0.25), top: SEAT }]);
+    const [onSeat] = snapping.answer(0, [found], frame);
+    expect(onSeat?.at?.heightM).toBe(SEAT);
+    const elsewhere = new ObjectTracking(false, [
+      { polygon: square(0.25).map(([x, z]) => [x + 2, z] as [number, number]), top: SEAT },
+    ]);
+    expect(elsewhere.answer(0, [found], frame)[0]?.at?.heightM).toBe(height);
+
+    const onFloor = solid(0.3, -2, 0, 0.25);
+    const below = frameOf(camera, sampler(camera, { solids: [onFloor], wallZ: -4 }));
+    const down = { name: 'cat', score: 0.8, box: boxOf(camera, onFloor) };
+    const [placed] = tracking.answer(t + 200, [down], below);
+    expect(placed?.at).not.toHaveProperty('heightM');
+    expect(tracking.readings(t + 200, floor)[0]?.pose.position.y).toBe(floor.y);
   });
 });

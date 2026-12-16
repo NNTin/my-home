@@ -14,6 +14,7 @@ import {
 import { buildNav, nearestNode, type Nav } from './nav';
 
 const nav = buildNav(twoRooms());
+const SEAT = 0.45;
 const cat = (id: string, x: number, z: number): Actor => ({
   id,
   name: id,
@@ -488,6 +489,70 @@ describe('a cat the home sees live', () => {
     run(engine, 100, 200_000);
     const [chili] = engine.tick(200_050);
     expect(chili).toMatchObject({ x: 1, z: 2.45, moving: false });
+  });
+
+  describe('off the floor', () => {
+    const chairNav = buildNav(
+      twoRooms([{ polygon: box(2.5, 1.8, 3.1, 2.4), bottom: 0, top: SEAT }]),
+    );
+    function seenOnFloor() {
+      const engine = createEngine({ rng: seeded(7), floorOf: () => 0 });
+      engine.setActors([cat('chili', 1, 0.5)]);
+      engine.setNav(chairNav);
+      engine.follow('chili', spot(2, 2.6));
+      engine.tick(50);
+      return engine;
+    }
+
+    it('jumps onto the chair it is seen on, sits on its seat, and jumps down to the floor', () => {
+      const engine = seenOnFloor();
+      engine.follow('chili', spot(2.8, 2.1, SEAT + 0.07));
+      const up = new Set<string>();
+      const [onSeat] = run(engine, 100, 10_000, ([pose]) => pose && up.add(pose.state));
+      expect(up.has('jump-up')).toBe(true);
+      expect(onSeat).toMatchObject({ x: 2.8, z: 2.1, y: SEAT, moving: false });
+
+      engine.follow('chili', spot(2, 2.6));
+      const down = new Set<string>();
+      const [onFloor] = run(engine, 10_050, 20_000, ([pose]) => pose && down.add(pose.state));
+      expect(down.has('jump-down')).toBe(true);
+      expect(onFloor).toMatchObject({ x: 2, z: 2.6, y: 0, moving: false });
+    });
+
+    it('stands on the seat when it is first seen there', () => {
+      const engine = createEngine({ rng: seeded(7), floorOf: () => 0 });
+      engine.setActors([cat('chili', 1, 0.5)]);
+      engine.setNav(chairNav);
+      engine.follow('chili', spot(2.8, 2.1, SEAT + 0.05));
+      const [pose] = engine.tick(50);
+      expect(pose).toMatchObject({ x: 2.8, z: 2.1, y: SEAT, distance: 0 });
+    });
+
+    it('jumps up and down without a navigation, as in Locate', () => {
+      const engine = createEngine({ rng: seeded(7), floorOf: () => 0 });
+      engine.setActors([cat('chili', 1, 0.5)]);
+      engine.follow('chili', spot(2, 2.6));
+      engine.tick(50);
+      engine.follow('chili', spot(2.8, 2.1, SEAT));
+      const states = new Set<string>();
+      const [onSeat] = run(engine, 100, 6000, ([pose]) => pose && states.add(pose.state));
+      expect(states.has('jump-up')).toBe(true);
+      expect(onSeat).toMatchObject({ x: 2.8, z: 2.1, y: SEAT });
+      engine.follow('chili', spot(2, 2.6));
+      states.clear();
+      const [onFloor] = run(engine, 6050, 12_000, ([pose]) => pose && states.add(pose.state));
+      expect(states.has('jump-down')).toBe(true);
+      expect(onFloor).toMatchObject({ x: 2, z: 2.6, y: 0 });
+    });
+
+    it('jumps to the measured height where the home has no furniture top', () => {
+      const engine = seenOnFloor();
+      engine.follow('chili', spot(2, 1.4, 0.5));
+      const states = new Set<string>();
+      const [end] = run(engine, 100, 10_000, ([pose]) => pose && states.add(pose.state));
+      expect(states.has('jump-up')).toBe(true);
+      expect(end).toMatchObject({ x: 2, z: 1.4, y: 0.5 });
+    });
   });
 
   it('wanders again once the home stops seeing it', () => {

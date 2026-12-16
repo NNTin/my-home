@@ -1,3 +1,4 @@
+import { CHAIR_SEAT as SEAT } from '@my-home/shared';
 import type { Vec2 } from '../../../geom/types';
 import { wood } from '../../cabinet';
 import { box, colorParam, endUnder, extrude, shade, slab, strip, tilted } from '../../parts';
@@ -5,7 +6,6 @@ import type { Part } from '../../types';
 import { definePiece } from '../../types';
 import { furnitureDimensions, sizeOf } from '../size';
 
-const SEAT = 0.46;
 const LEG = 0.036;
 const RAKE = 0.045;
 

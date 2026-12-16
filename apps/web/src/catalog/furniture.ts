@@ -5,6 +5,7 @@ import {
   footprintsOf,
   isOutdoorKind,
   isPlacedKind,
+  seatOf,
   type CatalogType,
   type LoosePiece,
   type ParamValues,
@@ -40,6 +41,7 @@ export interface FurnitureType {
 export interface ResolvedFurniture extends FurnitureType {
   values: ParamValues;
   size: ItemSize;
+  standing: number;
   footprint: Vec2[];
   footprints: Vec2[][];
   parts: Part[];
@@ -106,7 +108,8 @@ export function createFurniture(types: readonly CatalogType[] = catalog.types): 
     const ctx = { width: size.width, height: size.height, wallDepth: size.depth };
     const parts = found.piece.parts(values, ctx);
     const emitters = found.piece.emits?.(values, ctx) ?? NO_EMITTERS;
-    return { ...found, values, size, footprint, footprints, parts, emitters };
+    const standing = seatOf(values) ?? size.height;
+    return { ...found, values, size, standing, footprint, footprints, parts, emitters };
   };
   const cache = new Map<string, ResolvedFurniture | undefined>();
   return {

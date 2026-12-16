@@ -57,6 +57,8 @@ export const lamp = defineType({
 - `sharesSpaceWith: [{ with: '<type id>', why: '…' }]` names a type this one may overlap in plan and height (a
   chair under a table): the only exception to the geometry check's overlap rule
   ([furniture.md](furniture.md#the-geometry-check)), both ways, with its reason.
+- A piece one sits on has a design parameter `seat` (`fixedLength('Seat height', 0.46)`): the walk world, and so a
+  cat, stands on it at that height rather than on its top (`seatOf`).
 - **Basic** parameters are what a use may override (within `min`/`max`); **design** parameters belong
   to the type. Furniture sizes come from `width`, `depth` (or `length`) and `height`, or `diameter`
   (`furnitureSize`).

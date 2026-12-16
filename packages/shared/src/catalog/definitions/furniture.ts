@@ -4,6 +4,8 @@ import { displayCabinet } from './display-cabinet';
 import { desk } from './work-room';
 import { angle, choice, color, count, fixedLength, fraction, length } from './specs';
 
+export const CHAIR_SEAT = 0.46;
+
 export const bed = defineType({
   id: 'furniture.bed',
   kind: 'furniture',
@@ -82,6 +84,7 @@ export const chair = defineType({
     width: fixedLength('Width', 0.45),
     depth: fixedLength('Depth', 0.5),
     height: fixedLength('Height', 0.9),
+    seat: fixedLength('Seat height', CHAIR_SEAT),
   },
   snapping: { wall: 'none' },
   footprint: 'rectangle',
@@ -268,6 +271,7 @@ export const cornerSofa = defineType({
     chaise: choice('Chaise (seen from the front)', { left: 'On the left', right: 'On the right' }),
     pullOut: fraction('Bed pulled out', 0),
     height: fixedLength('Height', 0.9),
+    seat: fixedLength('Seat height', CORNER_SOFA.seat),
     footColor: color('Foot colour', '#c9ccd0', 'design'),
   },
   texture: 'The upholstery',

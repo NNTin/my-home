@@ -9,6 +9,7 @@ export interface Sighting {
   x: number;
   z: number;
   score: number;
+  heightM?: number;
 }
 
 export interface Look {
@@ -24,6 +25,7 @@ export interface Track {
   state: TrackState;
   x: number;
   z: number;
+  heightM: number;
   vx: number;
   vz: number;
   score: number;
@@ -201,6 +203,7 @@ export class Tracks {
     if (returned || seconds <= 0) Object.assign(track, { vx: 0, vz: 0 });
     else Object.assign(track, { vx: (x - track.x) / seconds, vz: (z - track.z) / seconds });
     Object.assign(track, returned ? { x: sighting.x, z: sighting.z } : { x, z });
+    track.heightM = sighting.heightM ?? 0;
     track.score += SMOOTH * (sighting.score - track.score);
     track.hits++;
     track.seenAt = t;
@@ -235,6 +238,7 @@ export class Tracks {
         state: 'tentative',
         x,
         z,
+        heightM: sighting.heightM ?? 0,
         vx: 0,
         vz: 0,
         score,

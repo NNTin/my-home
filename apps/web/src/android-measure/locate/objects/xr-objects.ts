@@ -20,11 +20,13 @@ import type { PictureFrame } from './position';
 import { objectLines } from './report';
 import { ObjectsRun } from './run';
 import { peopleWanted } from './setting';
+import type { Surface } from './surfaces';
 import { checkedPlan, ObjectTracking } from './tracking';
 import { message, type FromWorker, type ObjectsLine, type ToWorker } from './types';
 
 export interface ObjectsOptions {
   home: Pick<HomeModel, 'id' | 'actors'>;
+  surfaces: readonly Surface[];
   row: HTMLElement;
   session: XRSession;
   gl: WebGL2RenderingContext;
@@ -38,13 +40,13 @@ export interface Where {
   checked: boolean;
 }
 
-export function startObjects({ session, gl, home, row, record }: ObjectsOptions) {
+export function startObjects({ session, gl, home, surfaces, row, record }: ObjectsOptions) {
   const granted = (session.enabledFeatures ?? []).includes('camera-access');
   const life = createScope();
   const app = nativeClient(nativePort, life);
   const run = new ObjectsRun(granted);
   const people = peopleWanted();
-  const tracking = new ObjectTracking(people);
+  const tracking = new ObjectTracking(people, surfaces);
   const enrolment = new Enrolment(home.id, home.actors ?? []);
   tracking.know(enrolment.known);
   const writes: Record<WriteKind, number> = { pose: 0, hide: 0, keepalive: 0 };

@@ -66,6 +66,10 @@ left to itself (`walking/engine.ts`, `follow`):
 - **Seen somewhere else,** it goes there on the navigation's path, and straight where no node lies within 0.5 m
   of that place. It walks when the way takes less than 3 s at walking speed (0.7 m/s), and runs (`run`, 2 m/s)
   when it takes longer. A move of less than 0.1 m is not followed.
+- **Seen off the floor** (the phone publishes the height it measured, [android.md](android.md)), it goes onto the furniture top it is
+  on: the place snaps to the nearest node within 0.5 m whose height is within 0.2 m of the seen one, so a cat on a
+  chair sits on its seat. Where no such node lies, it goes to the measured height. It jumps up or down
+  (`jump-up`, `jump-down`) wherever its way rises or falls more than a step (0.25 m), also on that last stretch.
 - **It does not wander,** takes no trip or order, and does not wait for the other cat. It can still be petted.
 - **It keeps its age:** "Chili" over a live cat, "Chili, seen 5 min ago" at its last known place, beside its paw
   on the map and in the list of pets.
@@ -77,13 +81,15 @@ map and the list read them from there.
 **In Locate** (`android-measure/locate/ar-cats.tsx`) the phone's AR view follows the live feed too and draws a
 seen cat's model, and no other: not a resting cat, not an unknown one. A cat the phone tracks itself comes back
 over the feed while it shares, like any other source's. There is no label in AR, and no navigation is built on
-the phone: a cat moves straight to where it is seen next, walking or running by the same rule. The model and its
+the phone: a cat moves straight to where it is seen next, walking or running by the same rule, and jumps
+where the height it is seen at differs by more than a step. The model and its
 chunk load when the first cat is seen.
 
 ## Where a cat can go
 
 `apps/web/src/models/walking/` builds the navigation from the walk world the viewer already has
-(`walk/world.ts`: the floors and stair steps, the walls with their doorways, the furniture as boxes), for a cat of
+(`walk/world.ts`: the floors and stair steps, the walls with their doorways, the furniture as boxes up to its seat
+height where it has one, else its height), for a cat of
 0.12 m radius and 0.33 m height:
 
 | What              | How                                                                                                                                                                                                                                                                                  |
