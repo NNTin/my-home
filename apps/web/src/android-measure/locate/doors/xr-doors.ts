@@ -7,7 +7,7 @@ import { raysOf } from './rays';
 import { doorSender, type Observe } from './send';
 import { DoorWatch } from './watch';
 
-export const DOORS_EVERY = 6;
+export const DOORS_EVERY = 4;
 
 export interface DoorsOptions {
   home: HomeModel;

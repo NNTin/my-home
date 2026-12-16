@@ -268,9 +268,11 @@ draws a door, `DOOR_OPEN_DEGREES`), `confidence` 0 to 1 and `observedAt` the api
   again after `LIVE_DOORS.repeatMs` (2 s) while the door is in view, and nothing below
   `LIVE_DOORS.leastConfidence` (0.6).
 
-What a viewer sees: in Orbit and Walk, the door of the model drawn at the live angle, eased over 300 ms, while the
-model's own door is hidden. `live/live-doors.tsx`, in the live layer's chunk, eases the angle and draws the label;
-`scene/door-places.tsx` gives it each door's place and draws the leaf from the door's own catalogue piece. The
+What a viewer sees: in Orbit, Walk and the phone's AR view, the door of the model turning to the live angle over
+300 ms, while the model's own door is hidden. `live/live-doors.tsx`, in the live layer's chunk, draws the label;
+`scene/door-places.tsx` gives it each door's place and builds the door once from its catalogue piece, at closed
+and fully open: the parts that move are the leaf, which turns about the hinge those two give, so a new angle
+turns one group each frame and nothing is built again. Shadows follow once the leaf stops. The
 label says "Open 30°, seen 5 min ago" or "Closed, seen …" and has a **Forget** button. The walk map draws the leaf
 as a line from the hinge at the live angle, and a visually hidden list (`live-doors`) names each door's opening and
 angle.

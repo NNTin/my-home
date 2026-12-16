@@ -200,7 +200,7 @@ export function ArDoors({ home, frame }: { home: ArHomeScene; frame: ArFrame }) 
             rotation={[0, place.rotationY, 0]}
             visible={place.shown}
           >
-            {leaf(openingId, angle)}
+            {leaf(openingId, angle, place.modelAngle)}
           </group>
         );
       })}

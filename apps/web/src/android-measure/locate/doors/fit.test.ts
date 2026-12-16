@@ -12,6 +12,7 @@ const LEFT: DoorSwing = {
   closed: [1, 0],
   opened: [0, 1],
   width: 0.86,
+  thickness: 0.12,
   bottom: 0,
   top: 2.01,
 };
