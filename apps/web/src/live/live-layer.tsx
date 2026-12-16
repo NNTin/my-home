@@ -11,11 +11,10 @@ import {
   type ReactNode,
 } from 'react';
 import type { Group } from 'three';
-import { actorStore, type Seen } from '../actors/store';
 import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
-import { isLastKnown } from '../live-feed/seen';
 import { followLiveFeed } from './follow';
+import { useSeenInStore } from './seen-cats';
 import {
   colourOf,
   GLIDE_MS,
@@ -90,53 +89,6 @@ function useMarked(): readonly LiveEntity[] {
   }, [entities]);
 }
 
-const seenOrder = (entity: LiveEntity) =>
-  [isLastKnown(entity.quality) ? 0 : 1, Date.parse(entity.updatedAt)] as const;
-
-export function seenCats(
-  entities: readonly LiveEntity[],
-  actorIds: readonly string[],
-): ReadonlyMap<string, Seen> {
-  const best = new Map<string, LiveEntity>();
-  for (const entity of entities) {
-    const { category, actorId } = entity;
-    if (category !== 'pet' || actorId === undefined || !actorIds.includes(actorId)) continue;
-    const before = best.get(actorId);
-    const [live, at] = seenOrder(entity);
-    const [liveBefore, atBefore] = before ? seenOrder(before) : [-1, -Infinity];
-    if (live > liveBefore || (live === liveBefore && at >= atBefore)) best.set(actorId, entity);
-  }
-  return new Map(
-    [...best].map(([id, { pose, quality, updatedAt }]) => [
-      id,
-      {
-        x: pose.position.x,
-        y: pose.position.y,
-        z: pose.position.z,
-        levelId: pose.levelId,
-        updatedAt,
-        resting: isLastKnown(quality),
-      },
-    ]),
-  );
-}
-
-function useSeenCats() {
-  const entities = useLiveEntities();
-  const actors = useSyncExternalStore(actorStore.subscribe, actorStore.actors);
-  useEffect(
-    () =>
-      actorStore.see(
-        seenCats(
-          entities,
-          actors.map(({ id }) => id),
-        ),
-      ),
-    [entities, actors],
-  );
-  useEffect(() => () => actorStore.see(new Map()), []);
-}
-
 function Marker({
   entity,
   materials,
@@ -197,7 +149,7 @@ export function LiveMarkers({
   frame?: FrameSource | undefined;
 }) {
   const entities = useMarked();
-  useSeenCats();
+  useSeenInStore();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);
   const view: LevelView = useMemo(
     () => ({

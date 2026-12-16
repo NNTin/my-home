@@ -309,7 +309,7 @@ describe('the actors in the scene', () => {
     const renderer = await mount({ onCanvas });
     await settle();
     await renderer.advanceFrames(2, 16);
-    const [, , pick, ring] = renderer.scene.children.at(-1)?.children[0]?.children ?? [];
+    const [, , ring, pick] = renderer.scene.children.at(-1)?.children[0]?.children ?? [];
     if (!pick || !ring) throw new Error('nothing to click');
     const click = { button: 0, nativeEvent: new Event('click'), stopPropagation: vi.fn() };
     await renderer.fireEvent(pick, 'click', click);

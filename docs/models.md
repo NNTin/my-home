@@ -53,8 +53,9 @@ The home file gives each actor a starting position and pose.
   more than six pixels before the hold gives the gesture to the camera. The **Pet Chili** button in the
   keyboard list gives her a 1.5 s scratch. Both work with wandering turned off.
 - It is drawn in Orbit and in Walk, under the level rules of the live markers, and on the walk map as a paw.
-- It does not block the walker, takes no part in the furniture editor, and is left out of exported pictures, the
-  MCP App's viewer and Locate.
+- It does not block the walker, takes no part in the furniture editor, and is left out of exported pictures and the
+  MCP App's viewer. Locate draws only a cat the home sees
+  ([§ A cat the home sees](#a-cat-the-home-sees)).
 
 ## A cat the home sees
 
@@ -72,6 +73,12 @@ left to itself (`walking/engine.ts`, `follow`):
 
 The live layer (`live/live-layer.tsx`) puts the seen cats into `actors/store.ts` (`see`); the model layer, the
 map and the list read them from there.
+
+**In Locate** (`android-measure/locate/ar-cats.tsx`) the phone's AR view follows the live feed too and draws a
+seen cat's model, and no other: not a resting cat, not an unknown one. A cat the phone tracks itself comes back
+over the feed while it shares, like any other source's. There is no label in AR, and no navigation is built on
+the phone: a cat moves straight to where it is seen next, walking or running by the same rule. The model and its
+chunk load when the first cat is seen.
 
 ## Where a cat can go
 

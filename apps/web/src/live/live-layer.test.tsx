@@ -21,8 +21,8 @@ import {
   MapLive,
   markerStyle,
   rosterText,
-  seenCats,
 } from './live-layer';
+import { seenCats } from './seen-cats';
 import { markerBody, placePhone } from './figures';
 
 const view = {

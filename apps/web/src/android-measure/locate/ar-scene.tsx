@@ -17,6 +17,7 @@ import { useFrameGovernor } from '../../scene/SceneCanvas';
 import { ShellMeshes } from '../../scene/ShellMeshes';
 import { BONES } from '../hands/mesh';
 import { CUBE_SIZE } from '../hands/room';
+import { ArCats } from './ar-cats';
 import type { ArHomeScene } from './ar-home';
 import { HAND_JOINTS, type Point3 } from './hand-joints';
 
@@ -186,6 +187,7 @@ export function ArHome({ home, frame }: { home: ArHomeScene; frame: ArFrame }) {
       <ShellMeshes scene={home.scene} visibility={home.visibility} />
       <FurnitureLayer items={home.furniture} handlers={IDLE} touch editable={false} />
       <ArParts frame={frame} />
+      {home.cats && <ArCats {...home.cats} levels={home.scene.levels} />}
     </FrameLoop>
   );
 }

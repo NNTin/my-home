@@ -59,6 +59,36 @@ function useActorClock() {
   }, []);
 }
 
+function ActorGround({
+  shapes,
+  radius,
+  selected,
+}: {
+  shapes: ReturnType<typeof useActorShapes>;
+  radius: number;
+  selected: boolean;
+}) {
+  return (
+    <>
+      <mesh
+        geometry={shapes.shadow}
+        material={shapes.shadowMaterial}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, SHADOW_LIFT, 0]}
+        scale={[radius * 1.2, radius * 2.2, 1]}
+      />
+      <mesh
+        visible={selected}
+        geometry={shapes.ring}
+        material={shapes.ringMaterial}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 2 * SHADOW_LIFT, 0]}
+        scale={radius}
+      />
+    </>
+  );
+}
+
 export function ActorModels({
   actors,
   levels,
@@ -68,6 +98,7 @@ export function ActorModels({
   onCanvas,
   swallowNextClick,
   onSettled,
+  labels = true,
 }: {
   actors: readonly Actor[];
   levels: LevelView['levels'];
@@ -77,6 +108,7 @@ export function ActorModels({
   onCanvas(event: Event): boolean;
   swallowNextClick(): void;
   onSettled(outcome: ModelsOutcome): void;
+  labels?: boolean;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const view: LevelView = useMemo(
@@ -176,18 +208,14 @@ export function ActorModels({
               void (node ? groups.current.set(actor.id, node) : groups.current.delete(actor.id))
             }
           >
-            <PetLabel actor={actor} seen={seen.get(actor.id)} now={now} height={height} />
+            {labels && (
+              <PetLabel actor={actor} seen={seen.get(actor.id)} now={now} height={height} />
+            )}
             <primitive
               object={instance.root}
               onPointerDown={(event: ThreeEvent<PointerEvent>) => hold(actor.id, event)}
             />
-            <mesh
-              geometry={shapes.shadow}
-              material={shapes.shadowMaterial}
-              rotation={[-Math.PI / 2, 0, 0]}
-              position={[0, SHADOW_LIFT, 0]}
-              scale={[radius * 1.2, radius * 2.2, 1]}
-            />
+            <ActorGround shapes={shapes} radius={radius} selected={selected === actor.id} />
             <mesh
               geometry={shapes.pick}
               material={shapes.pickMaterial}
@@ -199,14 +227,6 @@ export function ActorModels({
                 if (event.delta > DRAG_PIXELS || seen.has(actor.id)) return;
                 actorStore.select(actor.id);
               }}
-            />
-            <mesh
-              visible={selected === actor.id}
-              geometry={shapes.ring}
-              material={shapes.ringMaterial}
-              rotation={[-Math.PI / 2, 0, 0]}
-              position={[0, 2 * SHADOW_LIFT, 0]}
-              scale={radius}
             />
           </group>
         );
