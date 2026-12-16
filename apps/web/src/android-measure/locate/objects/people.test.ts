@@ -1,5 +1,6 @@
 import type { Appearance, AppearanceRequest } from '@my-home/shared/masks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createScope } from '../../../scope/scope';
 import type { CatVectors } from './identity';
 import { alikeTo, claimOf } from './identity';
 import { PetLooks } from './looks';
@@ -39,6 +40,7 @@ function session(people: boolean) {
   tracking.know(CATS);
   const cuts: number[] = [];
   const asked: AppearanceRequest[] = [];
+  const sharing = { homeId: 'home', signal: createScope().signal };
   const looks = new PetLooks({
     now: () => now,
     cut: (picture) => cuts.push(picture),
@@ -59,7 +61,7 @@ function session(people: boolean) {
       recorded.push(at ? { ...one, at } : one);
     });
     const before = cuts.length;
-    looks.see('home', {
+    looks.see(sharing, {
       id: id++,
       view: 'whole',
       width: 320,
