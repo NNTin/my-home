@@ -267,7 +267,7 @@ draws a door, `DOOR_OPEN_DEGREES`), `confidence` 0 to 1 and `observedAt` the api
   the latest state per door in its memory until a new one comes, someone forgets it, or the api restarts. A door
   never observed shows the model's default.
 - **Writes** need a signed-in identity, as every request. At most `LIVE_DOORS.writesPerSecond` (10) a second per
-  home (`429` beyond). A publisher sends a change of more than `LIVE_DOORS.changeDegrees` (5°), or the same angle
+  home, observations and forgets together (`429` beyond); the limit outlives the home's last door. A publisher sends a change of more than `LIVE_DOORS.changeDegrees` (5°), or the same angle
   again after `LIVE_DOORS.repeatMs` (2 s) while the door is in view, and nothing below
   `LIVE_DOORS.leastConfidence` (0.6).
 

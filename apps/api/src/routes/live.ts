@@ -192,7 +192,7 @@ export const liveRoutes =
       {
         schema: {
           params: LiveDoorParams,
-          response: { 204: NoContent, ...fails.forbidden, ...fails.gone },
+          response: { 204: NoContent, ...fails.forbidden, ...fails.gone, ...fails.tooMany },
         },
       },
       async (request, reply) => {

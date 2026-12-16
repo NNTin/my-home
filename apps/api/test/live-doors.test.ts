@@ -74,4 +74,18 @@ describe('live doors in the feed', () => {
     clock.advance(1000 / LIVE_DOORS.writesPerSecond);
     expect(feed.observeDoor(A, 'door-a', { angle: 50, confidence: 0.8 }).angle).toBe(50);
   });
+
+  it('counts a forget as a write, and keeps the limit when the last door is forgotten', () => {
+    const { feed } = setUp();
+    const writes = () => {
+      feed.observeDoor(A, 'door-a', { angle: 30, confidence: 0.8 });
+      feed.forgetDoor(A, 'door-a');
+    };
+    for (let n = 0; n < LIVE_DOORS.writesPerSecond / 2; n++) writes();
+    expect(feed.doors(A)).toEqual([]);
+    expect(() => feed.observeDoor(A, 'door-a', { angle: 30, confidence: 0.8 })).toThrow(
+      /At most 10 writes a second of doors per home/,
+    );
+    expect(feed.forgetDoor(A, 'door-a')).toBe(false);
+  });
 });
