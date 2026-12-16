@@ -929,13 +929,18 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
     and the vectors. No picture, no crop, no mask. The options of § 8 of the measurement page list the cats the
     phone knows, each with a button to forget it. Vectors of another model than the service's are never compared,
     and go when the cat is learned again.
-  - **Recognising.** After every look, the last five are compared with every known cat: a look's likeness to a cat is
-    the mean of its three nearest vectors. The animal is the nearest cat if it has three looks or more, that
-    likeness is 0.5 or more, and the second cat is at least 0.08 less alike. Otherwise it stays "a cat". A name
-    that was given is kept down to 0.42, so it does not flicker, and goes or changes when the looks say so.
+  - **Recognising.** After every look, the latest looks are compared with every known cat: a look's likeness to a cat
+    is the mean of its three nearest vectors. Of two or more known cats, the animal is the nearest cat when its newest
+    look is at least 0.08 more alike to it than to any other, or when its three latest looks are each more alike to
+    it. Otherwise, as with a single known cat, it is the nearest cat over its last five looks when it has three or
+    more and the second cat is at least 0.08 less alike. The likeness must be 0.5 or more; otherwise it stays "a
+    cat". A name that was given is kept down to 0.42, so it does not flicker, and goes or changes with every look
+    that says so. On the owner's two-cat clips of 2026-12-16, a single look 0.08 nearer one cat named 86 of 128
+    looks and none wrong; the two cats are often close together, so looks come slowly and waiting for three left
+    them unnamed most of the time.
   - Of two animals on the map that both look like one cat, only the more alike has the name.
   - An animal that was lost and comes back keeps its name, unless its return was doubtful (above); its looks start
-    again, so it is checked anew after three.
+    again, so it is checked anew from its next look.
   - The name goes out with the marker as `actorId` ([live.md](live.md#a-known-cat)). The vectors never leave the phone.
   - **People** never have a look or a name.
 - **The report**, numbers only: how the detector became ready and for how long it ran; whether the

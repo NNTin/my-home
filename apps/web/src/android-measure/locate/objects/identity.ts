@@ -7,6 +7,7 @@ const NEAREST = 3;
 export const ALIKE_LEAST = 0.5;
 export const ALIKE_KEPT = 0.42;
 export const MARGIN = 0.08;
+export const AGREEING = 3;
 
 interface Vector {
   model: string;
@@ -37,21 +38,67 @@ export function alikeTo(look: Vector, vectors: readonly Vector[]): number | null
   return nearest.length ? mean(nearest) : null;
 }
 
+interface Likeness {
+  actorId: ActorId | null;
+  alike: number;
+}
+
+const ranked = (likeness: readonly Likeness[]) => [...likeness].sort((a, b) => b.alike - a.alike);
+
+function likenessOf(look: Vector, cats: readonly CatVectors[]): Likeness[] {
+  return ranked(
+    cats.flatMap(({ actorId, vectors }) => {
+      const value = alikeTo(look, vectors);
+      return value === null ? [] : [{ actorId, alike: value }];
+    }),
+  );
+}
+
+function decisive(latest: readonly Vector[], cats: readonly CatVectors[]): Likeness | null {
+  const newest = latest.at(-1);
+  const [best, second] = newest ? likenessOf(newest, cats) : [];
+  return best && second && best.alike - second.alike >= MARGIN ? best : null;
+}
+
+function agreeing(latest: readonly Vector[], cats: readonly CatVectors[]): Likeness | null {
+  const run = latest.slice(-AGREEING);
+  if (run.length < AGREEING) return null;
+  const nearest = run.map((look) => likenessOf(look, cats));
+  const actorId = nearest[0]?.[0]?.actorId;
+  const agree = nearest.every(
+    ([best, second]) => best && second && best.actorId === actorId && best.alike > second.alike,
+  );
+  return agree && actorId !== undefined
+    ? { actorId, alike: mean(nearest.map(([best]) => best?.alike ?? 0)) }
+    : null;
+}
+
+function together(latest: readonly Vector[], cats: readonly CatVectors[]): Likeness | null {
+  const [best, second] = ranked(
+    cats.flatMap(({ actorId, vectors }) => {
+      const each = latest.flatMap((look) => alikeTo(look, vectors) ?? []);
+      return each.length >= LOOKS_LEAST ? [{ actorId, alike: mean(each) }] : [];
+    }),
+  );
+  return best && best.alike - (second?.alike ?? -1) >= MARGIN ? best : null;
+}
+
 export function claimOf(
   looks: readonly Vector[],
   cats: readonly CatVectors[],
   held: ActorId | null = null,
 ): Claim | null {
   const latest = looks.slice(-LATEST);
-  const [best, second] = cats
-    .flatMap(({ actorId, vectors }) => {
-      const each = latest.flatMap((look) => alikeTo(look, vectors) ?? []);
-      return each.length >= LOOKS_LEAST ? [{ actorId, alike: mean(each) }] : [];
-    })
-    .sort((a, b) => b.alike - a.alike);
-  if (!best || best.actorId === null || best.alike - (second?.alike ?? -1) < MARGIN) return null;
-  const { actorId, alike: value } = best;
-  return value >= (actorId === held ? ALIKE_KEPT : ALIKE_LEAST) ? { actorId, alike: value } : null;
+  const accepted = (found: Likeness | null): Claim | null => {
+    if (!found || found.actorId === null) return null;
+    const least = found.actorId === held ? ALIKE_KEPT : ALIKE_LEAST;
+    return found.alike >= least ? { actorId: found.actorId, alike: found.alike } : null;
+  };
+  return (
+    accepted(decisive(latest, cats)) ??
+    accepted(agreeing(latest, cats)) ??
+    accepted(together(latest, cats))
+  );
 }
 
 export function mostDifferent<T extends Vector>(vectors: readonly T[], most: number): T[] {
