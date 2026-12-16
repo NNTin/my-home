@@ -40,7 +40,7 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
   const preview = useDeferredValue(after);
   const link = useMemo(() => baseline && cameraFor(baseline.model, selected), [baseline, selected]);
   if (!mode) return null;
-  const hasChanges = draft.dirty || props.placementEdits.length > 0;
+  const { hasChanges } = draft;
   const close = () => {
     if (!busy) onMode(undefined);
   };
@@ -57,8 +57,8 @@ export default function LayoutWorkbench(props: WorkbenchProps) {
           before={before}
           after={review ? after : (preview ?? after)}
           link={link}
-          beforeItems={props.beforeItems}
-          afterItems={props.afterItems}
+          beforeItems={draft.beforeItems}
+          afterItems={draft.afterItems}
           overrides={props.overrides}
           close={close}
         />
@@ -98,7 +98,9 @@ function ReviewActions({
   const [manage, setManage] = useState(false);
   const { reviewed, busy, uncertain, baseline, dirty } = draft;
   const needsManage = dirty && baseline?.managed === false;
-  const canAccept = Boolean(reviewed && (!needsManage || manage) && !uncertain && !busy);
+  const canAccept = Boolean(
+    reviewed && (!needsManage || manage) && !uncertain && !busy && !draft.blocked,
+  );
   return (
     <>
       <ArEvidence proposal={draft.reviewed} />
