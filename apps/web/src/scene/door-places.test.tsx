@@ -11,7 +11,7 @@ import {
 import type { LiveDoor } from '@my-home/shared/live';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { act } from 'react';
-import { BufferGeometry, Euler, Group, Mesh, Vector3 } from 'three';
+import { Euler, Group, Mesh, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import realHomeJson from '../../../../data/homes/home.json';
 import realSeedJson from '../../../../data/homes/home.seed.json';
@@ -141,7 +141,7 @@ describe('a live door in the 3D home', () => {
       new Set(
         drawn.scene
           .findAll((node) => node.instance instanceof Mesh)
-          .map((node) => (node.instance as Mesh).geometry as BufferGeometry),
+          .map((node) => (node.instance as Mesh).geometry),
       );
     const turned = () => {
       const leaf = drawn.scene.findAll(

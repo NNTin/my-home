@@ -144,9 +144,9 @@ function doorway(swing: DoorSwing, { eye, ends }: Rays): Doorway {
   const way: Doorway = {
     toward: 0,
     slab: [],
-    held: Array(BINS).fill(0),
-    passed: Array(BINS).fill(0),
-    aimed: Array(BINS).fill(0),
+    held: new Array<number>(BINS).fill(0),
+    passed: new Array<number>(BINS).fill(0),
+    aimed: new Array<number>(BINS).fill(0),
     near: [],
   };
   for (const end of ends) {
