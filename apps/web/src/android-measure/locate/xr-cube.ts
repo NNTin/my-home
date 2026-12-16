@@ -130,7 +130,7 @@ export function startCubeScene(options: CubeSceneOptions) {
   };
   const openView = (): ArView | null => {
     try {
-      return startArView(gl, options.canvas, arHome(home, placements, overrides));
+      return startArView(gl, options.canvas, arHome(home, placements, overrides, true));
     } catch (error) {
       viewState = `simple shapes (${message(error)})`;
       return null;

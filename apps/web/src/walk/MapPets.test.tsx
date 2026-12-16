@@ -12,7 +12,12 @@ const chili: Actor = {
   rest: { levelId: 'souterrain', x: 2.4, z: -2.6, yaw: 0, state: 'sit' },
 };
 
-afterEach(() => act(() => actorStore.setActors([])));
+afterEach(() =>
+  act(() => {
+    actorStore.setActors([]);
+    actorStore.see(new Map());
+  }),
+);
 
 const map = (level: string) =>
   render(
@@ -47,5 +52,22 @@ describe('pets on the map', () => {
     const pet = shown.querySelector('.map-pet');
     expect(pet?.getAttribute('data-state')).toBe('walk');
     expect(Number(pet?.getAttribute('data-z'))).toBeGreaterThan(-2.6);
+  });
+
+  it('names a cat the home sees, with its age at its last known place', () => {
+    act(() => actorStore.setActors([chili]));
+    const shown = map('souterrain');
+    expect(shown.querySelector('[data-age]')).toBeNull();
+    const seen = {
+      x: 2.4,
+      y: 0,
+      z: -2.6,
+      levelId: 'souterrain',
+      updatedAt: new Date().toISOString(),
+    };
+    act(() => actorStore.see(new Map([['chili', { ...seen, resting: false }]])));
+    expect(shown.querySelector('[data-age]')?.textContent).toBe('Chili');
+    act(() => actorStore.see(new Map([['chili', { ...seen, resting: true }]])));
+    expect(shown.querySelector('[data-age]')?.textContent).toBe('Chili, just now');
   });
 });

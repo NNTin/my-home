@@ -808,7 +808,9 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
   float16 model (7.3 MB), the JPEG worker for the app's detector (`lazy.jpeg-worker`), and before them EdgeTAM,
   ONNX Runtime, MagicTouch and the embedder. What stays is 19.65 MB that only the option "Detect objects" of
   the measurement page fetches: MediaPipe's runtime for a worker 15.0 MB and the 8-bit detector 4.6 MB.
-- **Locate (`lazy.android-locate`): 34 kB** gzipped since 2026-12-15 (32 kB since 2026-12-09, 30 kB before). On
+- **Locate (`lazy.android-locate`): 35 kB** gzipped since 2026-12-16 (34 kB since 2026-12-15, 32 kB since 2026-12-09,
+  30 kB before). On 2026-12-16 the cats the home sees, drawn in AR, brought it from under 34 kB to 34.1 kB: the
+  live feed's stream, the seen cats and the loader of the model chunk. On
   2026-12-15 it stood at 31.7 kB, and the loader of the objects measurement brought it to 32.0 kB; the
   measurement itself is in a chunk of its own, so the 2 kB are room for Locate. Earlier it stood at 27.2 kB, went to
   29.7 kB with the home as walk mode draws it and the hand in AR, and the live pose from the phone's tracking adds
@@ -836,6 +838,7 @@ The rollout adds, in the pull request that ships `sakuga-hud` (§12):
 | 2026-12-12 | `lazy.model-layer`, `lazy.chili` | none → 28 kB, 280 kB     | new: the chunk that loads GLB models (three's `GLTFLoader`, the meshopt decoder and `SkeletonUtils` are 21.4 kB gzipped, measured for `docs/design/glb-models.md`, with the layer on top) and Chili's model, a `.glb` of 255 kB fetched lazily (three poses of 3,000 triangles, a skin, two clips, one 1024² atlas)                                                                                                                                                                                                                |
 | 2026-12-13 | `lazy.model-layer`, `lazy.chili` | 28 → 34 kB, 280 → 285 kB | the cats' navigation, paths, behaviour and orders are in the chunk that draws them (24.1 → 29.2 kB, measured by `check:bundle`); the model has a jump clip (255.2 → 258.9 kB)                                                                                                                                                                                                                                                                                                                                                      |
 | 2026-12-14 | `lazy.chili`                     | 285 kB → 1 MB            | Chili's detailed coat, finer whiskers and a 2048² atlas, which the owner approved for this one model: 20,000 triangles a pose and a larger texture keep the ears, the muzzle and the tabby markings legible up close (`docs/models.md` § The files). The file is fetched lazily and only by a home with the cat                                                                                                                                                                                                                    |
+| 2026-12-16 | `lazy.android-locate`            | 34 → 35 kB               | Locate draws the cats the home sees in AR: it follows the live feed, picks the seen cats and loads the model chunk when the first is seen; the chunk went to 34.1 kB                                                                                                                                                                                                                                                                                                                                                               |
 
 ## 10. Phones and accessibility
 

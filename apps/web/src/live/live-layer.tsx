@@ -14,6 +14,7 @@ import type { Group } from 'three';
 import { chunkLoaded, publisher } from '../published/states';
 import { liveFeed, useLiveEntities } from '../live-feed/feed';
 import { followLiveFeed } from './follow';
+import { useSeenInStore } from './seen-cats';
 import {
   colourOf,
   GLIDE_MS,
@@ -26,7 +27,6 @@ import {
 } from '../live-feed/glide';
 import { figureKind, type FigureKind } from '../live-feed/figures';
 import { markerBody, markerMaterials, placePhone, tint, type MarkerMaterials } from './figures';
-import { age, isLastKnown, PetLabel, useNow, usePetNames } from './last-known';
 import './live.css';
 
 import { MapDoors } from './live-doors';
@@ -73,12 +73,20 @@ const roster = {
 };
 
 export function markerStyle(quality: LiveEntity['quality']) {
-  const resting = isLastKnown(quality);
   return {
-    tracked: quality !== undefined && !resting,
-    limited: quality?.state === 'limited' || resting,
-    resting,
+    tracked: quality !== undefined,
+    limited: quality?.state === 'limited',
   };
+}
+
+const NO_ENTITIES: readonly LiveEntity[] = [];
+
+function useMarked(): readonly LiveEntity[] {
+  const entities = useLiveEntities();
+  return useMemo(() => {
+    const marked = entities.filter(({ category }) => category !== 'pet');
+    return marked.length ? marked : NO_ENTITIES;
+  }, [entities]);
 }
 
 function Marker({
@@ -86,23 +94,16 @@ function Marker({
   materials,
   group,
   phone,
-  name,
-  homeId,
-  now,
 }: {
   entity: LiveEntity;
   materials: MarkerMaterials;
   group(node: Group | null): void;
   phone(node: Group | null): void;
-  name: string | undefined;
-  homeId: string | undefined;
-  now: number;
 }) {
-  const colour = colourOf(entity.actorId ?? entity.entityId);
+  const colour = colourOf(entity.entityId);
   const { tracked, limited } = markerStyle(entity.quality);
   return (
     <group ref={group}>
-      <PetLabel entity={entity} name={name} homeId={homeId} now={now} />
       <Fragment key={limited ? 'limited' : 'clear'}>
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={materials.ring}>
           <ringGeometry args={[0.3, 0.4, 24]} onUpdate={tint(colour, limited)} />
@@ -130,15 +131,8 @@ const ROSTER_TEXT = {
   limited: 'Someone is here, position uncertain',
 };
 
-export function rosterText(
-  { category, quality, updatedAt }: Pick<LiveEntity, 'category' | 'quality' | 'updatedAt'>,
-  now: number,
-  name?: string,
-) {
-  const { tracked, limited, resting } = markerStyle(quality);
-  if (resting)
-    return `${name === undefined ? 'Last seen' : `${name} was last seen`} here ${age(updatedAt, now)}`;
-  if (name !== undefined) return `${name} is here${limited ? ', position uncertain' : ''}`;
+export function rosterText({ category, quality }: Pick<LiveEntity, 'category' | 'quality'>) {
+  const { tracked, limited } = markerStyle(quality);
   if (category !== 'person') return 'Something is moving here';
   return ROSTER_TEXT[limited ? 'limited' : tracked ? 'tracked' : 'walking'];
 }
@@ -154,9 +148,8 @@ export function LiveMarkers({
   visibility?: Pick<LevelView, 'maxLevelIndex' | 'hiddenLevels'> | undefined;
   frame?: FrameSource | undefined;
 }) {
-  const entities = useLiveEntities();
-  const now = useNow(entities.some(({ quality }) => isLastKnown(quality)));
-  const nameOf = usePetNames();
+  const entities = useMarked();
+  useSeenInStore();
   useEffect(() => (homeId === undefined ? undefined : followLiveFeed(homeId)), [homeId]);
   const view: LevelView = useMemo(
     () => ({
@@ -260,9 +253,6 @@ export function LiveMarkers({
           key={entity.entityId}
           entity={entity}
           materials={materials}
-          name={nameOf(entity)}
-          homeId={homeId}
-          now={now}
           group={(node) => {
             if (node) groups.current.set(entity.entityId, node);
             else groups.current.delete(entity.entityId);
@@ -281,9 +271,7 @@ const fixed = (value: number | undefined, digits: number) =>
   value === undefined ? '' : value.toFixed(digits);
 
 export function LiveRoster(): ReactNode {
-  const entities = useLiveEntities();
-  const now = useNow(entities.some(({ quality }) => isLastKnown(quality)));
-  const nameOf = usePetNames();
+  const entities = useMarked();
   useSyncExternalStore(roster.subscribe, roster.version);
   return (
     <ul
@@ -310,7 +298,7 @@ export function LiveRoster(): ReactNode {
             data-shown={at ? String(at.shown) : ''}
             data-to={to.join(' ')}
           >
-            {rosterText(entity, now, nameOf(entity))}
+            {rosterText(entity)}
           </li>
         );
       })}
@@ -349,17 +337,14 @@ export function MapLive({
   metre: number;
   swings?: readonly DoorSwing[];
 }) {
-  const entities = useLiveEntities();
-  const now = useNow(entities.some(({ quality }) => isLastKnown(quality)));
-  const nameOf = usePetNames();
+  const entities = useMarked();
   const marks = entities
     .filter(({ pose }) => (pose.levelId ?? groundLevelId) === levelId)
     .map((entity) => {
       const { entityId, pose, quality } = entity;
       const { x, z } = pose.position;
-      const name = nameOf(entity);
-      const colour = colourOf(entity.actorId ?? entityId);
-      const { tracked, limited, resting } = markerStyle(quality);
+      const colour = colourOf(entityId);
+      const { tracked, limited } = markerStyle(quality);
       const kind = figureKind(entity);
       const turn = pose.yaw === undefined ? 0 : (-pose.yaw * 180) / Math.PI;
       return (
@@ -377,11 +362,6 @@ export function MapLive({
           </g>
           {tracked && (
             <circle cx={x} cy={z} r={5 * metre} fill="none" stroke={colour} strokeWidth={metre} />
-          )}
-          {(resting || name !== undefined) && (
-            <text x={x + 5 * metre} y={z + 2 * metre} fontSize={7 * metre} data-age>
-              {[name, resting && age(entity.updatedAt, now)].filter(Boolean).join(', ')}
-            </text>
           )}
         </g>
       );

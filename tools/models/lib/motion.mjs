@@ -89,7 +89,7 @@ function pose(rest, motion) {
 
 function clip(skeleton, name, { seconds, strideMetres }, motion) {
   const rest = Object.fromEntries(skeleton.joints.map((joint) => [joint.name, joint.position]));
-  const keys = name === 'walk' || name === 'groom' ? 48 : 32;
+  const keys = name === 'walk' || name === 'run' || name === 'groom' ? 48 : 32;
   const times = Array.from({ length: keys + 1 }, (_, k) => (seconds * k) / keys);
   const frames = times.map((_, k) => pose(rest, motion(k / keys)));
   const tracks = [];
@@ -102,7 +102,7 @@ function clip(skeleton, name, { seconds, strideMetres }, motion) {
   return {
     name,
     seconds,
-    loop: name === 'walk' || name === 'idle' || name === 'turn',
+    loop: name === 'walk' || name === 'run' || name === 'idle' || name === 'turn',
     strideMetres,
     tracks,
   };
@@ -129,6 +129,35 @@ function walk({ strideMetres, lift, bob }, t) {
         lift: lift * arc,
         shoulder: travel * (front ? 0.32 : 0.22),
         roll: -0.32 * arc * Math.cos(Math.PI * swing),
+      };
+    },
+  };
+}
+
+const GALLOP = { hindLeft: 0, hindRight: 0.12, frontLeft: 0.5, frontRight: 0.62 };
+const GALLOP_STANCE = 0.3;
+
+function run({ strideMetres, lift, bob }, t) {
+  const angle = t * TAU;
+  return {
+    rise: -0.006 + bob * Math.cos(2 * TAU * (t - 0.46)),
+    tilt: 0.07 * Math.sin(angle - 1.2),
+    nod: -0.05 * Math.sin(angle - 1.2),
+    tail: 0.32 + 0.08 * Math.sin(angle - 2),
+    sway: 0.06 * Math.sin(angle),
+    flick: 0.2 * Math.sin(angle - 1.4),
+    ear: -0.12,
+    step: ({ name, front }) => {
+      const cycle = (t + 1 - GALLOP[name]) % 1;
+      const swing = Math.max(0, (cycle - GALLOP_STANCE) / (1 - GALLOP_STANCE));
+      const travel = strideMetres * (cycle - GALLOP_STANCE / 2 - smooth(0, 1, swing));
+      const arc = Math.sin(Math.PI * swing) ** 2;
+      return {
+        travel,
+        lift: lift * arc,
+        shoulder: travel * (front ? 0.35 : 0.25),
+        roll: -0.5 * arc * Math.cos(Math.PI * swing),
+        tuck: front ? 0.35 * arc : 0,
       };
     },
   };
@@ -279,6 +308,7 @@ function jump(t, up) {
 export function quadrupedClips(rig, skeleton) {
   return [
     clip(skeleton, 'walk', rig.walk, (t) => walk(rig.walk, t)),
+    clip(skeleton, 'run', rig.run, (t) => run(rig.run, t)),
     clip(skeleton, 'turn', rig.turn, pivot),
     clip(skeleton, 'idle', rig.idle, idle),
     clip(skeleton, 'jump-up', rig.jump, (t) => jump(t, true)),

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { forgetLiveDoor } from '../api/live';
 import { useLiveDoors } from '../live-feed/feed';
 import { attempt } from '../save';
-import { age, useNow } from './last-known';
+import { age, useNow } from '../live-feed/seen';
 
 export function doorText(
   { angle, observedAt }: Pick<LiveDoor, 'angle' | 'observedAt'>,

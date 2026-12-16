@@ -48,3 +48,13 @@
   padding: 8px 12px;
   font: inherit;
 }
+
+.pet-seen {
+  padding: 0.15em 0.5em;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--sk-ink);
+  white-space: nowrap;
+  background: var(--sk-card);
+  border-radius: 0.5em;
+}

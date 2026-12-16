@@ -1,0 +1,35 @@
+import type { LiveEntity } from '@my-home/shared/live';
+import { useEffect, useState } from 'react';
+import { inScope } from '../scope/scope';
+
+const TICK_MS = 30_000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+export const isLastKnown = (quality: LiveEntity['quality']): boolean =>
+  quality?.state === 'last-known';
+
+export function age(updatedAt: string, now: number): string {
+  const ms = Math.max(0, now - Date.parse(updatedAt));
+  if (!(ms >= MINUTE_MS)) return 'just now';
+  if (ms < HOUR_MS) return `${Math.floor(ms / MINUTE_MS)} min ago`;
+  if (ms < DAY_MS) return `${Math.floor(ms / HOUR_MS)} h ago`;
+  const days = Math.floor(ms / DAY_MS);
+  return days === 1 ? '1 day ago' : `${days} days ago`;
+}
+
+export function useNow(ticking: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(
+    () =>
+      ticking
+        ? inScope((scope) => {
+            setNow(Date.now());
+            scope.every(TICK_MS, () => setNow(Date.now()));
+          })
+        : undefined,
+    [ticking],
+  );
+  return now;
+}

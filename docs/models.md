@@ -53,8 +53,32 @@ The home file gives each actor a starting position and pose.
   more than six pixels before the hold gives the gesture to the camera. The **Pet Chili** button in the
   keyboard list gives her a 1.5 s scratch. Both work with wandering turned off.
 - It is drawn in Orbit and in Walk, under the level rules of the live markers, and on the walk map as a paw.
-- It does not block the walker, takes no part in the furniture editor, and is left out of exported pictures, the
-  MCP App's viewer and Locate.
+- It does not block the walker, takes no part in the furniture editor, and is left out of exported pictures and the
+  MCP App's viewer. Locate draws only a cat the home sees
+  ([§ A cat the home sees](#a-cat-the-home-sees)).
+
+## A cat the home sees
+
+When the live feed ([live.md](live.md#a-known-cat)) has a pet with the cat's `actorId`, the cat is no longer
+left to itself (`walking/engine.ts`, `follow`):
+
+- **First seen,** it stands where it was seen, without walking there.
+- **Seen somewhere else,** it goes there on the navigation's path, and straight where no node lies within 0.5 m
+  of that place. It walks when the way takes less than 3 s at walking speed (0.7 m/s), and runs (`run`, 2 m/s)
+  when it takes longer. A move of less than 0.1 m is not followed.
+- **It does not wander,** takes no trip or order, and does not wait for the other cat. It can still be petted.
+- **It keeps its age:** "Chili" over a live cat, "Chili, seen 5 min ago" at its last known place, beside its paw
+  on the map and in the list of pets.
+- **When the feed no longer has it** (a restart of the api), it is left to itself again from where it stands.
+
+The live layer (`live/live-layer.tsx`) puts the seen cats into `actors/store.ts` (`see`); the model layer, the
+map and the list read them from there.
+
+**In Locate** (`android-measure/locate/ar-cats.tsx`) the phone's AR view follows the live feed too and draws a
+seen cat's model, and no other: not a resting cat, not an unknown one. A cat the phone tracks itself comes back
+over the feed while it shares, like any other source's. There is no label in AR, and no navigation is built on
+the phone: a cat moves straight to where it is seen next, walking or running by the same rule. The model and its
+chunk load when the first cat is seen.
 
 ## Where a cat can go
 
@@ -114,7 +138,7 @@ The home file gives each actor a starting position and pose.
 The [animation and interaction design](design/chili-animation.md) covers the full plan. The first implementation
 adds resting poses and petting to the walk and jump system.
 
-Chili uses one mesh with 18,672 triangles, 21 joints, ten clips and a blink morph target. The body uses
+Chili uses one mesh with 18,672 triangles, 21 joints, eleven clips and a blink morph target. The body uses
 18,000 triangles and the twelve tapered whiskers use 672. The face, markings and size stay consistent
 as Chili stands up, walks and settles. The manifest maps each state to a pose and clip. The mixer blends clips of the
 same pose over 0.14 s.
@@ -123,6 +147,8 @@ same pose over 0.14 s.
   the chest by the distance the cat travels, then lifts and swings forward. The engine counts horizontal
   metres actually walked, including partial steps on arrival. The mixer uses that distance modulo the
   0.36 m stride to sample the walk. While turning in place the cat steps with the `turn` clip instead.
+- The `run` clip is a rotary gallop of 0.6 m in 0.3 s: the hind paws land 0.12 of a cycle apart, the fore
+  paws half a cycle later, each planted for 0.3 of the cycle, so the reach of a paw stays that of the walk.
 - The engine accelerates to 0.7 m/s and slows on approach to a stop or jump. For both `jump-up` and
   `jump-down` the first and last fifths of 0.8 s stay on the support surface for the crouch and landing.
   The middle three fifths follow the arc. The two clips pitch the body in opposite directions.
