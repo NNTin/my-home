@@ -107,5 +107,17 @@
     "bytes": 937888,
     "sha256": "95f0cf6c460047d3f6dc0e3fd13e97f24a227c882c10c1045dbb6f215f907c4a",
     "extensions": ["EXT_meshopt_compression", "EXT_texture_webp", "KHR_mesh_quantization"]
+  },
+  "cat.pepper": {
+    "base": "cat.chili",
+    "file": "pepper-coat.webp",
+    "kind": "pet",
+    "name": "Pepper",
+    "bytes": 310018,
+    "sha256": "8a86d48ab11dbeeffc2cb85162685c5fc294a742547a71f842fb95934fd6dd48",
+    "provenance": {
+      "tool": "Front, profile and overhead illustrations of Pepper generated with ImageGen and projected onto Chili’s standing mesh",
+      "licence": "the owner's own model, used with permission"
+    }
   }
 }

@@ -2,6 +2,7 @@ import {
   AnimationMixer,
   LoopOnce,
   LoopRepeat,
+  Mesh,
   type AnimationAction,
   type AnimationClip,
   type Material,
@@ -37,6 +38,7 @@ export function createInstance(loaded: LoadedModel): ModelInstance {
   const root = clone(loaded.scene);
   const poses = new Map<string, Object3D>();
   root.traverse((object) => {
+    if (object instanceof Mesh) object.material = loaded.material;
     if (object.name.startsWith(POSE_PREFIX))
       poses.set(object.name.slice(POSE_PREFIX.length), object);
   });

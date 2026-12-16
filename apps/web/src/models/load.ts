@@ -1,5 +1,11 @@
 import type { ModelId } from '@my-home/shared';
-import { MeshLambertMaterial, type Mesh, type MeshStandardMaterial } from 'three';
+import {
+  MeshLambertMaterial,
+  SRGBColorSpace,
+  TextureLoader,
+  type Mesh,
+  type MeshStandardMaterial,
+} from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelLoaded } from '../actors/report';
@@ -8,10 +14,25 @@ import type { LoadedModel } from './instance';
 
 const loading = new Map<ModelId, Promise<LoadedModel>>();
 
+async function loadCoat(url: string) {
+  const started = performance.now();
+  const texture = await new TextureLoader().loadAsync(url);
+  texture.flipY = false;
+  texture.colorSpace = SRGBColorSpace;
+  return { texture, fetchMs: performance.now() - started };
+}
+
 async function load(id: ModelId): Promise<LoadedModel> {
   const row = modelRow(id);
   const url = modelUrl(id);
   if (!row || !url) throw new Error(`no model ${id}`);
+  const triangles = Math.max(0, ...Object.values(row.poses).map((pose) => pose.triangles));
+  if (row.base) {
+    const [rig, { texture, fetchMs }] = await Promise.all([loadModel(row.base), loadCoat(url)]);
+    const material = new MeshLambertMaterial({ name: id, map: texture });
+    modelLoaded({ id, bytes: row.bytes, fetchMs, parseMs: 0, triangles });
+    return { ...rig, row, material, texture };
+  }
   const started = performance.now();
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
@@ -41,7 +62,7 @@ async function load(id: ModelId): Promise<LoadedModel> {
     bytes: bytes.byteLength,
     fetchMs: fetched - started,
     parseMs: performance.now() - fetched,
-    triangles: Math.max(0, ...Object.values(row.poses).map((pose) => pose.triangles)),
+    triangles,
   });
   return { row, scene: gltf.scene, clips: gltf.animations, material, texture };
 }

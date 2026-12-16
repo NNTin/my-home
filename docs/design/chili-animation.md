@@ -12,6 +12,7 @@ That sequence is the test of the design. **Chili should respond straight away, w
 time it needs to transfer weight.** The same rules apply when nobody is interacting with Chili.
 
 ![Nine illustrated poses for Chili, from lounging and grooming to a running stride and an upward jump](chili-animation/poses.webp)
+![Pepper in the same nine poses](chili-animation/pepper-poses.webp)
 
 _Concept sheet generated with ImageGen for pose planning. The illustrations suggest silhouettes. Compare the
 finished mesh and coat with the owner's references, and judge motion in the viewer from several angles._

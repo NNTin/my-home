@@ -61,6 +61,7 @@ describe('an image in the repository', () => {
   it('passes in the folders for icons, textures, design renders and the HUD art', () => {
     for (const file of [
       'apps/web/public/icons/icon-512.png',
+      'apps/web/src/models/assets/pepper-coat.webp',
       'apps/web/src/finishes/textures/a/color-1024.webp',
       'docs/design/hud/a.jpg',
       'packages/sakuga-vfx/toggle/frames.webp',
@@ -71,6 +72,7 @@ describe('an image in the repository', () => {
   it('fails anywhere else, naming the photo store', () => {
     assert.match(problem('docs/kitchen.jpg', jpeg(JFIF)), /outside .*photo store, named by id/);
     assert.match(problem('apps/web/src/a.png', png()), /outside/);
+    assert.match(problem('apps/web/src/models/assets/photo.webp', webp(VP8)), /outside/);
   });
 
   it('fails with camera metadata even in an allowed folder', () => {

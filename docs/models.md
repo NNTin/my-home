@@ -6,13 +6,13 @@ objects and people later. The plan, its measurements and what is still to come a
 
 ## An actor
 
-Chili moves through the home as an actor. Select her to open her page from the inspector, or search for Chili
-under Pets in the catalogue. The playground at `/catalog/pets/cat.chili` loads a separate copy of the skeleton
+Chili and Pepper move through the home as actors. Select either cat in the inspector or search under Pets
+in the catalogue. Each playground (`/catalog/pets/cat.chili` and `/catalog/pets/cat.pepper`) copies the skeleton
 and plays movement in place. Choose a clip to play it, pause, slow down or scrub to a frame. The URL keeps
 the choice, for example `?animation=groom`. Petting layers the viewer’s reaction onto the seated pose.
 
-The page uses `type:cat.chili` for notes shared across the environment and for links to each home's photos.
-Chili stays out of the furniture placement list. The home file gives the actor a starting position and pose.
+The cats have separate notes and photo links under `type:cat.chili` and `type:cat.pepper`.
+The home file gives each actor a starting position and pose.
 
 ```json
 "actors": [
@@ -148,15 +148,21 @@ same pose over 0.14 s.
 | `apps/web/src/models/assets/manifest.json` | a row per model: bytes, checksums, poses, clips, states, collision, provenance |
 | `tools/models/recipes/<name>.json`         | how the model is made from its source                                          |
 
-The default limits are 400 kB, 5,000 triangles per pose and a 1024² atlas. Only Chili may use up to 1 MB,
+The default limits are 400 kB, 5,000 triangles per pose and a 1024² atlas. The shared cat GLB may use up to 1 MB,
 20,000 triangles and a 2048² atlas. The denser mesh rounds the ears and muzzle, and the extra texture
 resolution keeps the tabby markings legible at close range. The source stays outside git. The manifest
 keeps its checksum.
 
 Chili’s approved coat is embedded in her GLB. The front, profile and overhead illustrations were
 projected onto the standing mesh. The white blaze and small ginger mark beside her nose come from
-the front view. Both flanks use the same profile. No owner photos or separate image files ship with
-the model.
+the front view. Both flanks use the same profile.
+
+Pepper uses the same geometry, skeleton and clips. Her separate 2048² WebP (350 kB limit) comes from
+generated illustrations projected onto the same UV layout. Each cat gets her own material on the cloned
+skeleton. [Compare the two rendered coats](design/chili-animation/chili-and-pepper.webp).
+
+Run `pnpm models:build pepper <pepper-coat.webp>` through the heavy queue to check the layout against
+Chili’s recipe, validate the artwork and write just the coat and its manifest entry.
 
 ## The pipeline
 

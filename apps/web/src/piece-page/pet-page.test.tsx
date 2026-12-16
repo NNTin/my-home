@@ -113,3 +113,11 @@ it('keeps notes and linked photos available after a model load failure', async (
   expect(await screen.findByRole('list', { name: 'Photos of Chili' })).toBeVisible();
   expect(await screen.findByText('No notes yet.')).toBeVisible();
 });
+
+it('shows Pepper’s own coat description and playback note', async () => {
+  openPiece('/catalog/pets/cat.pepper?home=mock-home', {}, { editing: false });
+  await screen.findByTestId('preview');
+  expect(loadModel).toHaveBeenCalledWith('cat.pepper');
+  expect(screen.getByText(/White cat with dark tabby markings/)).toBeVisible();
+  expect(screen.getByText(/won’t move Pepper/)).toBeVisible();
+});

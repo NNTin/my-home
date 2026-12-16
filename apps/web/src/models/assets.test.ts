@@ -9,7 +9,11 @@ describe('the model assets', () => {
   it('are the models the shared schema names, each with its file', () => {
     expect(Object.keys(manifest).sort()).toEqual([...MODEL_IDS].sort());
     expect(modelRows().map(([id]) => id)).toEqual([...MODEL_IDS]);
-    for (const id of MODEL_IDS) expect(modelUrl(id), id).toMatch(/\.glb$/);
+    expect(modelUrl('cat.chili')).toMatch(/chili\.glb$/);
+    expect(modelUrl('cat.pepper')).toMatch(/pepper-coat\.webp$/);
+    const pepper = modelRow('cat.pepper');
+    expect(pepper?.base).toBe('cat.chili');
+    expect(pepper?.clips).toBe(modelRow('cat.chili')?.clips);
   });
 
   it('give a pet a clip to idle and to walk, on a pose that is there', () => {
