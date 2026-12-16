@@ -86,7 +86,7 @@ export function useLayoutEditEntry(
         </div>
       }
     >
-      {started && (
+      {started && !placements.loading && (
         <LayoutWorkbench
           homeId={homeId}
           initialFloor={floor}
@@ -94,6 +94,7 @@ export function useLayoutEditEntry(
           onMode={setMode}
           placementEdits={placementEdits}
           beforeItems={placements.before()}
+          savedVersions={placements.versions()}
           afterItems={placements.editor.items}
           overrides={overrides}
           onDirty={setGeometryDirty}

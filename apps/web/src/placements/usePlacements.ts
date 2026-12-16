@@ -132,6 +132,7 @@ export function usePlacements(
     editor,
     syncState: view,
     before: () => sync.savedItems(),
+    versions: () => sync.savedVersions(),
     changes: () => proposal,
     discard: () => change({ type: 'refresh', items: sync.savedItems() }),
     receive: (list: Placement[], created?: Record<string, string>) => {

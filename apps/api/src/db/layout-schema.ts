@@ -18,9 +18,10 @@ export const layoutHeads = userdata.table('layout_heads', {
   model: headColumns.jsonbOf('model', HomeModel).notNull(),
 });
 
-const OldLayoutProposal = LayoutProposalContent.extend({
+const SnapshotContent = LayoutProposalContent.omit({ placements: true });
+const OldLayoutProposal = SnapshotContent.extend({
   status: LayoutProposalStatus,
-  acceptedRevision: LayoutProposalContent.shape.baseRevision.optional(),
+  acceptedRevision: SnapshotContent.shape.baseRevision.optional(),
   createdPlacements: z.record(z.string(), z.string()).optional(),
 });
 const OldLayoutProposalWithoutOperations = OldLayoutProposal.omit({
@@ -28,7 +29,7 @@ const OldLayoutProposalWithoutOperations = OldLayoutProposal.omit({
   consequences: true,
 });
 export const StoredLayoutSnapshot = z.union([
-  LayoutProposalContent,
+  SnapshotContent,
   OldLayoutProposal,
   OldLayoutProposalWithoutOperations,
 ]);

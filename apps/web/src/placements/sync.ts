@@ -146,6 +146,12 @@ export class PlacementSync {
     return [...this.known.values()].filter((row) => !row.removed).map(({ item }) => item);
   }
 
+  savedVersions(): Map<string, number> {
+    return new Map(
+      [...this.known].filter(([, row]) => !row.removed).map(([id, row]) => [id, row.version]),
+    );
+  }
+
   proposal(items: readonly EditorItem[]): PlacementEdit[] {
     const desired = new Map(items.map((item) => [item.id, item]));
     return pendingOps(this.known, desired).flatMap((op) => proposalEdit(this.known, op));

@@ -404,3 +404,61 @@ it('returns a managed home to its layout in git and rejects the proposals still 
     'accepted',
   );
 });
+
+it('serves, counts and commits exactly the stored furniture edits of a proposal', async () => {
+  const saved = await seedBaseline();
+  const placementUrl = `${homeUrl}/placements`;
+  const chairAt = (x: number, z: number) => ({
+    typeId: 'furniture.chair',
+    levelId: LevelId.parse('souterrain'),
+    position: { x, z },
+  });
+  const furniture = async () =>
+    ListPlacementsResponse.parse((await request('GET', placementUrl)).json())
+      .items.map(({ id, position }) => ({ id, position }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  const moved = Placement.parse((await request('POST', placementUrl, chairAt(-3, -2))).json());
+  const removed = Placement.parse((await request('POST', placementUrl, chairAt(-4, -2))).json());
+  const placements = [
+    { kind: 'create', id: 'draft-stool', body: chairAt(-3.5, -1.2) },
+    { kind: 'update', id: moved.id, body: { version: 1, position: { x: -3, z: -1.8 } } },
+    { kind: 'remove', id: removed.id, version: 1 },
+  ];
+  const input = { ...inputFor(saved.revision), operations: [], placements };
+  for (const id of ['stored-furniture', 'unwanted-furniture'])
+    expect((await request('PUT', proposalUrl(id), input)).statusCode).toBe(200);
+  await storeLegacy('stored-furniture', (stored) => ({ ...stored, status: 'pending' }));
+
+  const review = LayoutProposal.parse(
+    (await request('GET', proposalUrl('stored-furniture'))).json(),
+  );
+  expect(review).toMatchObject({ status: 'pending', operations: [], placements });
+  const waiting = LayoutProposalList.parse(
+    (await request('GET', `${url}/proposals?status=pending`)).json(),
+  );
+  expect(waiting.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'stored-furniture', changes: 3 }),
+      expect.objectContaining({ id: 'unwanted-furniture', changes: 3 }),
+    ]),
+  );
+
+  const untouched = await furniture();
+  const rejected = await request('POST', `${proposalUrl('unwanted-furniture')}/decision`, {
+    action: 'reject',
+    version: 1,
+  });
+  expect(rejected.json()).toMatchObject({ status: 'rejected', placements });
+  expect(await furniture()).toEqual(untouched);
+
+  const accepted = acceptedProposal((await take('stored-furniture', 1, false)).json());
+  expect(accepted.placements).toEqual(review.placements);
+  const stool = accepted.createdPlacements['draft-stool'];
+  expect(await furniture()).toEqual(
+    [
+      { id: moved.id, position: { x: -3, z: -1.8 } },
+      { id: stool, position: { x: -3.5, z: -1.2 } },
+    ].sort((a, b) => String(a.id).localeCompare(String(b.id))),
+  );
+  expect((await request('GET', url)).json()).toEqual(saved);
+});
