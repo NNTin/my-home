@@ -208,3 +208,30 @@ describe('a cat seen on a chair, from the picture to its published marker', () =
     expect(tracking.readings(t + 200, floor)[0]?.pose.position.y).toBe(floor.y);
   });
 });
+
+describe('a person seen from the waist up', () => {
+  it('stays on the floor, however high the nearest depth is', () => {
+    const camera = phone(20);
+    const table = solid(0, -1.8, 0, 0.75, 0.8);
+    const body = solid(0, -1.8, 0.75, 1.6, 0.4);
+    const frame = frameOf(camera, sampler(camera, { solids: [table, body], wallZ: -4 }));
+    const found = { name: 'person', score: 0.8, box: boxOf(camera, body) };
+    expect(placeBox(found.box, frame)).toMatchObject({ raised: true });
+    const tracking = new ObjectTracking(true, [
+      {
+        polygon: [
+          [-5, -5],
+          [5, -5],
+          [5, 5],
+          [-5, 5],
+        ],
+        top: 0.75,
+      },
+    ]);
+    let t = 0;
+    for (; t <= 1000; t += 200) tracking.answer(t, [found], frame);
+    const floor = { y: -2.6, levelId: 'souterrain' };
+    const [marker] = tracking.peopleReadings(t, floor);
+    expect(marker?.pose.position.y).toBe(floor.y);
+  });
+});

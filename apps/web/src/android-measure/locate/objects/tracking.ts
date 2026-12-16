@@ -84,9 +84,9 @@ export class ObjectTracking {
     return this.tracks.visible.filter(({ kind }) => kind === 'pet');
   }
 
-  private place(found: Found, picture: PictureFrame | null, counted: boolean): PlacedAt | null {
+  private place(found: Found, picture: PictureFrame | null, pet: boolean): PlacedAt | null {
     const count = (what: Exclude<keyof TrackingReport, 'doubted'>) => {
-      if (counted) this.counts[what]++;
+      if (pet) this.counts[what]++;
     };
     if (!picture) {
       count('noPosition');
@@ -104,9 +104,10 @@ export class ObjectTracking {
       z: round(placed.z),
       how: placed.how,
       raised: placed.raised,
-      ...(placed.raised && {
-        heightM: round(standingHeight(this.surfaces, placed.x, placed.z, placed.heightM)),
-      }),
+      ...(pet &&
+        placed.raised && {
+          heightM: round(standingHeight(this.surfaces, placed.x, placed.z, placed.heightM)),
+        }),
     };
   }
 
