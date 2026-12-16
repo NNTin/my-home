@@ -1,3 +1,4 @@
+import type { ActorId } from '@my-home/shared';
 import type { LiveReading } from '../../../live-feed/publish';
 import type { Floor } from '../live-pose';
 import type { Track } from './tracks';
@@ -6,7 +7,12 @@ export const PET_SLOTS = 4;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
-export function readingOfTrack({ x, z, score }: Track, floor: Floor, held = false): LiveReading {
+export function readingOfTrack(
+  { x, z, score }: Track,
+  floor: Floor,
+  held = false,
+  actorId?: ActorId,
+): LiveReading {
   return {
     pose: {
       position: { x: round(x), y: floor.y, z: round(z) },
@@ -16,6 +22,7 @@ export function readingOfTrack({ x, z, score }: Track, floor: Floor, held = fals
       state: held ? 'limited' : 'tracking',
       confidence: round(Math.min(1, Math.max(0, score))),
     },
+    ...(actorId !== undefined && { actorId }),
   };
 }
 

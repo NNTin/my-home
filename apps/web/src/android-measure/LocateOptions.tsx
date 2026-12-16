@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SkButton } from '../hud/SkButton';
 import { createScope } from '../scope/scope';
+import { KnownCats } from './KnownCats';
 import { objectsWanted, wantObjects } from './locate/objects/setting';
 
 type Check = { state: 'idle' | 'running' } | { state: 'passed' | 'failed'; line: string };
@@ -55,8 +56,11 @@ export function LocateOptions({
         is drawn; its answers go into the report and the recording as numbers; the first time the
         page fetches about 20 MB). No picture leaves the phone, with one exception: while Share
         position is on, a small cut-out of a cat or a dog goes to the home’s own server about once a
-        second, never one with a person close by, and is not kept there
+        second, never one with a person close by, and is not kept there. When one cat is in view for
+        a few seconds, a button “This is …” lets this phone learn that cat; afterwards its marker
+        carries its name
       </label>
+      <KnownCats key={String(busy)} busy={busy} />
       <div className="actions">
         <SkButton disabled={busy || check.state === 'running'} onClick={() => void runCheck()}>
           Check the home’s view here, without AR

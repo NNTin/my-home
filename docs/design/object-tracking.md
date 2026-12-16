@@ -220,6 +220,15 @@ Three different ids, kept apart:
   (MobileNet-V3), DINOv2-small (Apache-2.0) and MegaDescriptor (made for telling individual animals apart, but
   licensed CC BY-NC 4.0), offline. If none tells this home's cats apart, identity rests on continuity alone, and
   the proposal says so rather than guessing.
+- **First numbers, DINOv2-small as the service runs it** (2026-12-16, on the agents' machine): 78 crops of the three
+  recordings of 2026-12-15, assumed to show one cat, and 12 cuts of two cats in one public photo. Learned from one
+  recording, the cat is 0.46 to 0.59 alike (medians over five looks) in another, the public cats 0.32 to 0.37. With a
+  likeness of 0.5 the cat gets its name in 36 % and 71 % of the windows of the two long recordings, a public cat never.
+  But the two public cats, side by side in one photo, are 0.63 alike: **the surroundings weigh as much as the cat**.
+  So a likeness alone never decides between two cats of one room; the margin does, and for that the phone must
+  know both. Hence "This is another cat": looks to compare with, for a cat the home model does not have. The numbers
+  are provisional: the boxes are from before the detector got its picture in true proportion, and the home's second
+  cat is in none of them.
 - **One cat, one marker, across sources.** A recognised cat's pose carries its actor's id, and the feed keeps one
   marker per cat whichever source saw it last ([live.md](../live.md#a-known-cat)). A second camera source needs
   only its own way to recognise the cat. A cat that is not recognised stays "a cat", and never moves a known one's

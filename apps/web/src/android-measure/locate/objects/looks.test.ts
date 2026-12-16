@@ -1,6 +1,7 @@
 import type { Appearance, AppearanceRequest } from '@my-home/shared/masks';
 import { describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../../../api';
+import type { LiveReading } from '../../../live-feed/publish';
 import type { Crop } from './crops';
 import { PetLooks } from './looks';
 import { RETRY_MOST_MS, RETRY_MS, SEND_EVERY_MS } from './plan';
@@ -235,8 +236,8 @@ describe('the answers', () => {
     expect(text).toContain(
       'covers 50 % of its crop, confidence 100 % (medians of 40 kept answers)',
     );
-    expect(text).toContain('of one marker 1.00 median (380 pairs)');
-    expect(text).toContain('of different markers 0.60 median (400 pairs)');
+    expect(text).toContain('of one sighting 1.00 median (380 pairs)');
+    expect(text).toContain('of different sightings 0.60 median (400 pairs)');
   });
 
   it('are gone with a track that is forgotten, and a late one is dropped', async () => {
@@ -257,5 +258,73 @@ describe('the answers', () => {
       '- crops for the masks service: none, Share position was off',
     );
     expect(objectLines(report).join('\n')).not.toContain('masks service');
+  });
+});
+
+describe('an animal that looks like a cat this phone knows', () => {
+  const vector = (values: number[]) => ({ model: 'dinov2-small-int8', values });
+  const CHILI = { actorId: 'chili', vectors: [vector([1, 0, 0])] };
+  const PEPPER = { actorId: 'pepper', vectors: [vector([0, 1, 0])] };
+  const named = (readings: readonly (LiveReading | null)[] | undefined) =>
+    (readings ?? []).flatMap((reading) => (reading ? [reading.actorId ?? null] : []));
+
+  it('has no name at first, then the cat’s, and keeps it out of sight and back', async () => {
+    const s = session(async () => appearance([1, 0, 0]));
+    s.tracking.know([CHILI, PEPPER]);
+    const seen = await s.watch(30, () => [cat()]);
+    expect(named(seen[4])).toEqual([null]);
+    expect(named(seen.at(-1))).toEqual(['chili']);
+    expect(s.tracking.named).toEqual(['chili']);
+    expect(named(s.tracking.readings(s.now() + 3_000, FLOOR))).toEqual([]);
+    await s.watch(20, () => []);
+    const back = await s.watch(2, () => [cat()]);
+    expect(named(back.at(-1))).toEqual(['chili']);
+    expect(s.tracking.alone?.looks).toHaveLength(1);
+  });
+
+  it('loses the name when another animal goes on in its track', async () => {
+    let values = [1, 0, 0];
+    const s = session(async () => appearance(values));
+    s.tracking.know([CHILI, PEPPER]);
+    await s.watch(30, () => [cat()]);
+    values = [0, 0, 1];
+    expect(named((await s.watch(40, () => [cat()])).at(-1))).toEqual([null]);
+    values = [0, 1, 0];
+    expect(named((await s.watch(40, () => [cat()])).at(-1))).toEqual(['pepper']);
+  });
+
+  it('shares a name with nobody: of two alike only the more alike has it', async () => {
+    let turn = 0;
+    const s = session(async () => appearance(turn++ % 2 ? [0.9, 0, 0.436] : [1, 0, 0]));
+    s.tracking.know([CHILI]);
+    const seen = await s.watch(60, () => [cat(0), cat(0.8)]);
+    expect(named(seen.at(-1)).sort()).toEqual(['chili', null].sort());
+    expect(s.tracking.alone).toBeNull();
+  });
+
+  it('is learned at once from the looks it already has', async () => {
+    const s = session(async () => appearance([1, 0, 0]));
+    const before = await s.watch(40, () => [cat()]);
+    expect(named(before.at(-1))).toEqual([null]);
+    expect(s.tracking.alone?.looks.length).toBeGreaterThan(5);
+    s.tracking.know([CHILI]);
+    expect(named(s.picture([cat()]))).toEqual(['chili']);
+  });
+
+  it('is in the report with its likeness, and how often the animal had a name', async () => {
+    const s = session(async () => appearance([0.8, 0.6, 0]));
+    s.tracking.know([CHILI]);
+    await s.watch(28, () => [cat()]);
+    const known = [{ actorId: 'chili', name: 'Chili', kept: 12, added: 5 }];
+    const lines = (cats: { actorId: string; name: string; kept: number; added: number }[]) =>
+      objectLines({
+        ...new ObjectsRun(true).report(),
+        cats: { known: cats, compared: s.tracking.comparison },
+      });
+    expect(lines(known)).toContain(
+      '- cats this phone knows: Chili, 12 looks kept, 5 added in this session; likeness of 6 looks to it 0.80 median, 0.80 or more for 95 %',
+    );
+    expect(lines(known)).toContain('- recognised: an animal had a name after 4 of 6 looks');
+    expect(lines([])).toContain('- cats this phone knows: none');
   });
 });

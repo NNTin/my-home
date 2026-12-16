@@ -1,3 +1,4 @@
+import type { ActorId } from '@my-home/shared';
 import type {
   LiveLease,
   LivePose,
@@ -15,6 +16,7 @@ export type ShareState = 'starting' | 'sharing' | 'unavailable';
 export interface LiveReading {
   pose: LivePose;
   quality?: LiveQuality;
+  actorId?: ActorId;
 }
 
 export type WriteKind = 'pose' | 'hide' | 'keepalive';
@@ -43,6 +45,7 @@ const samePose = (a: LivePose, b: LivePose) =>
 const same = (a: LiveReading | undefined, b: LiveReading) =>
   a !== undefined &&
   samePose(a.pose, b.pose) &&
+  a.actorId === b.actorId &&
   a.quality?.state === b.quality?.state &&
   a.quality?.confidence === b.quality?.confidence;
 
@@ -70,8 +73,13 @@ export function nextWrite(
   keepaliveMs: number,
 ): Write | null {
   if (reading && !same(sent.reading, reading)) {
-    const { pose, quality } = reading;
-    const entry = { entityId, pose, ...(quality && { quality }) };
+    const { pose, quality, actorId } = reading;
+    const entry = {
+      entityId,
+      pose,
+      ...(quality && { quality }),
+      ...(actorId !== undefined && { actorId }),
+    };
     return { kind: 'pose', body: { poses: [entry] }, sent: { reading, visible: true } };
   }
   if (!reading && sent.visible)
