@@ -1,4 +1,4 @@
-import type { HomeId } from '@my-home/shared';
+import type { ActorId, HomeId } from '@my-home/shared';
 import {
   LIVE_LAST_KNOWN,
   LIVE_LIFECYCLE,
@@ -33,13 +33,21 @@ export const systemClock: LiveClock = {
 
 export type LiveViewer = (message: LiveMessage) => void;
 
+interface Shown {
+  pose: LivePose;
+  quality?: LiveShownQuality;
+  actorId?: ActorId;
+  updatedAt: string;
+}
+
 interface Entity {
   readonly entityId: string;
   readonly category: LiveCategory;
   readonly source: LiveSource;
   leaseId: string | null;
-  shown?: { pose: LivePose; quality?: LiveShownQuality; updatedAt: string };
+  shown?: Shown;
   resting?: true;
+  behind?: true;
   sentAt: number;
   pending?: () => void;
 }
@@ -71,14 +79,31 @@ const token = (bytes: number) => randomBytes(bytes).toString('base64url');
 const MIN_GAP_MS = 1000 / LIVE_LIFECYCLE.updatesPerSecond;
 
 const publicEntity = (entity: Entity): LiveEntity | undefined =>
-  entity.shown && {
-    entityId: entity.entityId,
-    category: entity.category,
-    source: entity.source,
-    pose: entity.shown.pose,
-    ...(entity.shown.quality && { quality: entity.shown.quality }),
-    updatedAt: entity.shown.updatedAt,
-  };
+  entity.behind || !entity.shown
+    ? undefined
+    : {
+        entityId: entity.entityId,
+        category: entity.category,
+        source: entity.source,
+        pose: entity.shown.pose,
+        ...(entity.shown.quality && { quality: entity.shown.quality }),
+        ...(entity.shown.actorId !== undefined && { actorId: entity.shown.actorId }),
+        updatedAt: entity.shown.updatedAt,
+      };
+
+const shownOf = (
+  { pose, quality, actorId }: Omit<LivePublish['poses'][number], 'entityId'>,
+  updatedAt: string,
+): Shown => ({
+  pose,
+  ...(quality && { quality }),
+  ...(actorId !== undefined && { actorId }),
+  updatedAt,
+});
+
+const CLAIMS = ['tracking', 'limited', 'last-known'] as const;
+const claimOf = ({ shown, behind }: Entity) =>
+  CLAIMS.indexOf(shown?.quality?.state ?? 'tracking') * 2 + (behind ? 1 : 0);
 
 export function liveFeed(clock: LiveClock = systemClock) {
   const homes = new Map<HomeId, HomeLive>();
@@ -117,16 +142,77 @@ export function liveFeed(clock: LiveClock = systemClock) {
   const forget = (home: HomeLive, entity: Entity, reason: 'removed' | 'expired' | 'replaced') => {
     entity.pending?.();
     delete entity.pending;
-    const shown = entity.shown !== undefined;
+    const shown = publicEntity(entity) !== undefined;
     delete entity.shown;
     delete entity.resting;
+    delete entity.behind;
     if (entity.leaseId === null) home.entities.delete(entity.entityId);
     if (shown) tell(home, { type: 'gone', entityId: entity.entityId, reason });
   };
 
   const resting = (home: HomeLive) =>
     [...home.entities.values()].filter((entity) => entity.resting);
+  const knownOf = (entity: Entity) => entity.shown?.actorId !== undefined;
   const seenAt = (entity: Entity) => Date.parse(entity.shown?.updatedAt ?? '');
+
+  const settle = (home: HomeLive, actorId: ActorId | undefined, writing?: Entity) => {
+    if (actorId === undefined) return;
+    const same = [...home.entities.values()]
+      .filter((entity) => entity.shown?.actorId === actorId)
+      .sort((a, b) => claimOf(a) - claimOf(b) || Number(a === writing) - Number(b === writing));
+    const [first, ...others] = same;
+    for (const other of others) {
+      if (other.resting) forget(home, other, 'replaced');
+      else if (!other.behind) {
+        other.pending?.();
+        delete other.pending;
+        other.behind = true;
+        tell(home, { type: 'gone', entityId: other.entityId, reason: 'replaced' });
+      }
+    }
+    if (!first?.behind) return;
+    delete first.behind;
+    if (first !== writing) show(home, first);
+  };
+
+  const leavePlace = (home: HomeLive, entity: Entity) => {
+    const { category, source, shown } = entity;
+    if (!shown) return;
+    const entityId = token(12);
+    const place: Entity = {
+      entityId,
+      category,
+      source,
+      leaseId: null,
+      shown,
+      resting: true,
+      sentAt: Number.NEGATIVE_INFINITY,
+    };
+    forget(home, entity, 'replaced');
+    home.entities.set(entityId, place);
+    send(home, place);
+  };
+
+  const write = (home: HomeLive, entity: Entity, shown: Shown) => {
+    const { actorId } = shown;
+    const known = entity.shown?.actorId;
+    if (entity.resting && known !== undefined && known !== actorId) leavePlace(home, entity);
+    const before = entity.shown?.actorId;
+    const others = [...home.entities.values()].filter((other) => other !== entity);
+    const elsewhere =
+      actorId !== undefined && others.some((other) => other.shown?.actorId === actorId);
+    if (!entity.shown && entity.category === 'pet' && !elsewhere)
+      replaced(home, entity, shown.pose);
+    if (!entity.shown && elsewhere) entity.behind = true;
+    delete entity.resting;
+    entity.shown = shown;
+    if (before !== actorId) {
+      if (actorId === undefined) delete entity.behind;
+      settle(home, before);
+    }
+    settle(home, actorId, entity);
+    if (!entity.behind) show(home, entity);
+  };
 
   const rest = (home: HomeLive, entity: Entity) => {
     if (!entity.shown || entity.resting) return;
@@ -138,8 +224,11 @@ export function liveFeed(clock: LiveClock = systemClock) {
     };
     entity.shown = { ...entity.shown, quality };
     entity.resting = true;
+    settle(home, entity.shown.actorId);
     send(home, entity);
-    const kept = resting(home).sort((a, b) => seenAt(a) - seenAt(b));
+    const kept = resting(home).sort(
+      (a, b) => Number(knownOf(a)) - Number(knownOf(b)) || seenAt(a) - seenAt(b),
+    );
     for (const oldest of kept.slice(0, Math.max(0, kept.length - LIVE_LAST_KNOWN.perHome)))
       forget(home, oldest, 'expired');
   };
@@ -147,7 +236,7 @@ export function liveFeed(clock: LiveClock = systemClock) {
   const replaced = (home: HomeLive, entity: Entity, { position }: LivePose) => {
     let nearest: { entity: Entity; distance: number } | undefined;
     for (const other of resting(home)) {
-      if (other === entity || !other.shown) continue;
+      if (other === entity || !other.shown || knownOf(other)) continue;
       const at = other.shown.pose.position;
       const distance = Math.hypot(at.x - position.x, at.y - position.y, at.z - position.z);
       const seconds = (clock.now() - seenAt(other)) / 1000;
@@ -244,8 +333,8 @@ export function liveFeed(clock: LiveClock = systemClock) {
         expire: () => {},
       };
       const updatedAt = new Date(clock.now()).toISOString();
-      const shown: Entity[] = [];
-      for (const { category, source, pose, quality } of request.entities) {
+      const placed: { entity: Entity; shown: Shown }[] = [];
+      for (const { category, source, pose, quality, actorId } of request.entities) {
         const entityId = token(12);
         lease.entityIds.add(entityId);
         const entity: Entity = {
@@ -254,15 +343,13 @@ export function liveFeed(clock: LiveClock = systemClock) {
           source,
           leaseId: lease.leaseId,
           sentAt: Number.NEGATIVE_INFINITY,
-          ...(pose && { shown: { pose, ...(quality && { quality }), updatedAt } }),
         };
-        if (pose && category === 'pet') replaced(home, entity, pose);
         home.entities.set(entityId, entity);
-        if (pose) shown.push(entity);
+        if (pose) placed.push({ entity, shown: shownOf({ pose, quality, actorId }, updatedAt) });
       }
       home.leases.set(lease.leaseId, lease);
       renew(homeId, home, lease);
-      for (const entity of shown) show(home, entity);
+      for (const { entity, shown } of placed) write(home, entity, shown);
       return {
         leaseId: lease.leaseId,
         secret,
@@ -283,20 +370,21 @@ export function liveFeed(clock: LiveClock = systemClock) {
       if (!found) return { outcome: 'expired', accepted: false, seq: -1, expired: true };
       const { home, lease } = found;
       take(lease);
-      const named = [...input.poses.map(({ entityId }) => entityId), ...(input.hide ?? [])];
-      const foreign = named.find((entityId) => !lease.entityIds.has(entityId));
+      const touched = [...input.poses.map(({ entityId }) => entityId), ...(input.hide ?? [])];
+      const foreign = touched.find((entityId) => !lease.entityIds.has(entityId));
       if (foreign) throw refused('forbidden', `Entity "${foreign}" is not this lease's`);
+      const named = input.poses.find(
+        ({ entityId, actorId }) =>
+          actorId !== undefined && home.entities.get(entityId)?.category !== 'pet',
+      );
+      if (named) throw refused('invalid', `Entity "${named.entityId}" is not a pet`);
       if (input.seq <= lease.seq) return { outcome: 'stale', accepted: false, seq: lease.seq };
       lease.seq = input.seq;
       renew(homeId, home, lease);
       const updatedAt = new Date(clock.now()).toISOString();
-      for (const { entityId, pose, quality } of input.poses) {
+      for (const { entityId, ...observed } of input.poses) {
         const entity = home.entities.get(entityId);
-        if (!entity) continue;
-        if (entity.category === 'pet' && !entity.shown) replaced(home, entity, pose);
-        delete entity.resting;
-        entity.shown = { pose, ...(quality && { quality }), updatedAt };
-        show(home, entity);
+        if (entity) write(home, entity, shownOf(observed, updatedAt));
       }
       for (const entityId of input.hide ?? []) conceal(home, entityId);
       return { outcome: 'accepted', accepted: true, seq: lease.seq };

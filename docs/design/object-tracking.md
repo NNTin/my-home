@@ -196,11 +196,11 @@ detected: whether something nearer hides it or it left the picture, it is held a
 
 Three different ids, kept apart:
 
-| Id            | What                                  | Lives                                           | Who sees it |
-| ------------- | ------------------------------------- | ----------------------------------------------- | ----------- |
-| the track id  | a number, one per track               | the page's memory, for the session              | nobody      |
-| the entity id | the live feed's opaque id of a marker | issued by the api with the lease, for the lease | viewers     |
-| the identity  | "this is the cat the owner calls so"  | the phone's storage, only for enrolled cats     | the owner   |
+| Id            | What                                                      | Lives                                            | Who sees it |
+| ------------- | --------------------------------------------------------- | ------------------------------------------------ | ----------- |
+| the track id  | a number, one per track                                   | the page's memory, for the session               | nobody      |
+| the entity id | the live feed's opaque id of a marker                     | issued by the api with the lease, for the lease  | viewers     |
+| the identity  | "this is Chili": the id of one of the home model's actors | the live feed, with the pose of a recognised cat | viewers     |
 
 - **A track keeps its entity id** through occlusion and loss: the marker is hidden and comes back under the same
   id (`hide`, built for the phone's own position).
@@ -208,7 +208,9 @@ Three different ids, kept apart:
   new one starts, and the time between fits the distance (a cat does not cross the flat in a second), it is the
   same track. This needs no picture at all, and it settles most re-entries: through a doorway, from behind the
   sofa.
-- **Cats, by appearance.** The owner enrols a cat once: a few seconds of the cat in view, and a label. The page
+- **Cats, by appearance.** The owner enrols a cat once: a few seconds of the cat in view, and which of the home's
+  cats it is. The home model already names them (its `actors`, Chili first), so the owner types no label and every
+  source uses the same id. The page
   keeps, per cat, up to 20 appearance vectors of masked crops (question 1), **not pictures**. A track of a cat is
   compared with the enrolled cats when it opens and about once a second: the nearest cat wins only if it is clearly
   nearer than the second (a margin), over several crops. Otherwise the track stays "a cat": the rule is to
@@ -218,11 +220,15 @@ Three different ids, kept apart:
   (MobileNet-V3), DINOv2-small (Apache-2.0) and MegaDescriptor (made for telling individual animals apart, but
   licensed CC BY-NC 4.0), offline. If none tells this home's cats apart, identity rests on continuity alone, and
   the proposal says so rather than guessing.
+- **One cat, one marker, across sources.** A recognised cat's pose carries its actor's id, and the feed keeps one
+  marker per cat whichever source saw it last ([live.md](../live.md#a-known-cat)). A second camera source needs
+  only its own way to recognise the cat. A cat that is not recognised stays "a cat", and never moves a known one's
+  last known place.
 - **People get no identity.** A person is a track and a marker while seen, and nothing after. No vector of a
   person is computed. The phone's holder is already on the feed as their own entity (`android-tracking`) and is
   never detected: the camera does not see them.
-- **Across sessions** the phone keeps the enrolled cats' vectors and labels, and the feed keeps a pet's last known
-  place in the api's memory until a pet is seen again. A person's entity id never outlives its lease, so a viewer
+- **Across sessions** the phone keeps the enrolled cats' vectors, and the feed keeps a pet's last known
+  place in the api's memory until that pet is seen again. A person's entity id never outlives its lease, so a viewer
   cannot follow a person from one day to the next.
 
 ### 5. Static association
@@ -492,7 +498,7 @@ One registry in the page's memory, for the length of the Locate session. It is t
 | track id   | a number for the session                               | none                                                          |
 | entity id  | the live feed's, while shared                          | none: the placement's id, or the opening's, is the identity   |
 | class      | `person` or `pet`, and the detector's class (cat, dog) | the catalogue type                                            |
-| identity   | for an enrolled cat: its label; else none              | the placement id                                              |
+| identity   | for a recognised cat: its actor's id; else none        | the placement id                                              |
 | position   | the floor-contact point, the level, a velocity         | the model's; observations do not change it                    |
 | confidence | the detector's score, smoothed; the identity's margin  | the shares of there, gone and unclear                         |
 | state      | `tentative`, `visible`, `occluded`, `lost`             | `static`, with `expected`, `seen` or `not seen` for the frame |
@@ -504,7 +510,7 @@ Where things live and for how long:
 | -------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | tracks, positions, states                    | the page's memory                          | the session; a lost track 10 minutes                                                                |
 | the latest pose of a shared entity           | the api's memory (the live feed, as today) | a person: 5 s after the last write; a pet: until it is seen again or forgotten, or the api restarts |
-| an enrolled cat: label and up to 20 vectors  | the page's storage on the phone            | until the owner removes the cat                                                                     |
+| an enrolled cat: up to 20 vectors            | the page's storage on the phone            | until the owner removes the cat                                                                     |
 | observations of placements, and candidates   | the session's report, as Markdown          | until the owner discards it; nothing is stored by the api                                           |
 | pictures, crops, masks                       | the page's memory                          | the frame they are used in                                                                          |
 | a cat's crop sent for its mask and vector    | the model service's memory                 | the request; nothing is stored or logged                                                            |
@@ -521,14 +527,16 @@ decision of its own, with its own retention; the registry's interface does not p
   person is sent:** the page cuts none that touches a person the detector saw in the last second, and the api
   takes only what is said to be a pet. Neither the api nor the service looks for people in a crop, so a person the
   detector misses can be in one.
-- **What leaves the phone** is what the live feed takes today: an entity id, a category, a pose, a quality, and
-  only while **Share position** is on. A viewer cannot tell which cat a marker is. A pet's marker stays at its
-  last known place, with its age, until a pet is seen again (the owner's requirement of 2026-12-15); a person's
-  marker goes with its lease, as before.
+- **What leaves the phone** is what the live feed takes: an entity id, a category, a pose, a quality, and for a
+  recognised cat which of the home's cats it is; only while **Share position** is on. So a viewer of the home,
+  signed in, sees where Chili is and was last seen: the owner's requirement of 2026-12-15 (one marker for a cat,
+  whichever camera sees it) needs the feed to know. A pet's marker stays at its last known place, with its age,
+  until it is seen again; a person's marker goes with its lease, as before, and the contract refuses an identity
+  on it.
 - **People:** detected only when the "people" category is on (it starts off, as for suggestions). No appearance
   vector, no identity, no record.
-- **Cats:** the enrolled cats are vectors, not pictures, on the phone only, and the phone does the matching. The
-  label is the owner's and stays on the phone.
+- **Cats:** the enrolled cats are vectors, not pictures, on the phone only, and the phone does the matching. Only
+  the result, the actor's id, is published.
 - **Recordings** hold video. They stay what they are: the owner's files in a directory of their own on the agents'
   machine, never in git or on GitHub. Detections added to a recording are numbers.
 - **The evaluation set** (below) is such recordings plus labels made from them. It lives beside them and is

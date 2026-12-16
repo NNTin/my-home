@@ -121,6 +121,30 @@ describe('the strict objects of the live contract', () => {
     },
   );
 
+  it('lets a pet be known by its actor, and nobody and nothing else', () => {
+    const actorId = 'chili';
+    const pet = { ...entity, category: 'pet', source: 'camera-track', actorId };
+    expect(LiveEntity.parse(pet)).toEqual(pet);
+    const asked = { category: 'pet', source: 'camera-track', pose, actorId };
+    expect(LiveLeaseRequest.parse({ entities: [asked] })).toEqual({ entities: [asked] });
+    expect(LivePublish.parse({ seq: 1, poses: [{ ...posed, actorId }] }).poses[0]).toEqual({
+      ...posed,
+      actorId,
+    });
+    for (const category of ['person', 'robot']) {
+      const refused = LiveEntity.safeParse({ ...pet, category });
+      expect(refused.error?.issues).toMatchObject([
+        { path: ['actorId'], message: 'Only a pet can be known by its actor' },
+      ]);
+      expect(ok(LiveLeaseRequest, { entities: [{ ...asked, category }] })).toBe(false);
+    }
+    for (const bad of ['', 'Chili', 'chi li', '-chili', id(65)]) {
+      expect(ok(LiveEntity, { ...pet, actorId: bad }), bad).toBe(false);
+      expect(ok(LiveLeaseRequest, { entities: [{ ...asked, actorId: bad }] }), bad).toBe(false);
+      expect(ok(LivePublish, { seq: 1, poses: [{ ...posed, actorId: bad }] }), bad).toBe(false);
+    }
+  });
+
   it('takes a pose with or without a device, and a device only whole', () => {
     const device = { height: 1.3, pitch: -0.2, roll: 0.1 };
     expect(LivePose.parse(pose)).not.toHaveProperty('device');

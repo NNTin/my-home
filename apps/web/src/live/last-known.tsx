@@ -1,6 +1,7 @@
 import type { LiveEntity } from '@my-home/shared/live';
 import { Html } from '@react-three/drei';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { actorStore } from '../actors/store';
 import { forgetLastKnown } from '../api/live';
 import { attempt } from '../save';
 import { inScope } from '../scope/scope';
@@ -37,20 +38,30 @@ export function useNow(ticking: boolean): number {
   return now;
 }
 
-export function LastKnownLabel({
+export function usePetNames(): (entity: Pick<LiveEntity, 'actorId'>) => string | undefined {
+  const actors = useSyncExternalStore(actorStore.subscribe, actorStore.actors);
+  return ({ actorId }) => actors.find(({ id }) => id === actorId)?.name;
+}
+
+export function PetLabel({
   entity,
+  name,
   homeId,
   now,
 }: {
   entity: LiveEntity;
+  name: string | undefined;
   homeId: string | undefined;
   now: number;
 }) {
+  const resting = isLastKnown(entity.quality);
+  if (!resting && name === undefined) return null;
+  const seen = `${name === undefined ? 'Seen' : `${name}, seen`} ${age(entity.updatedAt, now)}`;
   return (
     <Html position={[0, 0.9, 0]} center zIndexRange={[5, 3]}>
       <span className="live-last-known" data-entity={entity.entityId}>
-        Seen {age(entity.updatedAt, now)}
-        {homeId !== undefined && (
+        {resting ? seen : name}
+        {resting && homeId !== undefined && (
           <button
             type="button"
             onClick={() => void attempt(() => forgetLastKnown(homeId, entity.entityId))}

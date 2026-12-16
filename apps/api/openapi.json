@@ -32758,6 +32758,11 @@
                             "required": ["state"],
                             "additionalProperties": false
                           },
+                          "actorId": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$"
+                          },
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -33098,6 +33103,11 @@
                           },
                           "required": ["state"],
                           "additionalProperties": false
+                        },
+                        "actorId": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9-]*$"
                         }
                       },
                       "required": ["category", "source"],
@@ -33486,6 +33496,11 @@
                           },
                           "required": ["state"],
                           "additionalProperties": false
+                        },
+                        "actorId": {
+                          "type": "string",
+                          "maxLength": 64,
+                          "pattern": "^[a-z0-9][a-z0-9-]*$"
                         }
                       },
                       "required": ["entityId", "pose"],
