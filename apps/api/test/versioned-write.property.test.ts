@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { Conflict, ListHistoryResponse, ListPlacementsResponse, Placement } from '@my-home/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { propertyConfig } from '../../../packages/shared/test-fixtures/property';
+import { propertyConfig, propertyTimeout } from '../../../packages/shared/test-fixtures/property';
 import { seedHomes } from '../src/db/seed';
 import { placementCommands } from '../src/db/userdata-schema';
 import { testSeedFiles } from './fixtures';
@@ -203,38 +203,42 @@ describe('versioned writes and receipts, as a state machine over the placement r
       ).json(),
     ).items.reverse();
 
-  it('accepts a write only at the current version, adds one per change, records each in order and replays a key', async () => {
-    await fc.assert(
-      fc.asyncProperty(commands, async (cmds) => {
-        await clearUserdata(ctx);
-        await ctx.database.db.delete(placementCommands);
-        await seedHomes(ctx.database.db, { files: testSeedFiles, replace: true });
-        const model: Model = { rows: [], receipts: new Map() };
-        await fc.asyncModelRun(() => ({ model, real: { app: ctx.app } }), cmds);
+  it(
+    'accepts a write only at the current version, adds one per change, records each in order and replays a key',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(commands, async (cmds) => {
+          await clearUserdata(ctx);
+          await ctx.database.db.delete(placementCommands);
+          await seedHomes(ctx.database.db, { files: testSeedFiles, replace: true });
+          const model: Model = { rows: [], receipts: new Map() };
+          await fc.asyncModelRun(() => ({ model, real: { app: ctx.app } }), cmds);
 
-        const listed = ListPlacementsResponse.parse(
-          (await ctx.app.inject({ method: 'GET', url: `${base}?include=removed` })).json(),
-        ).items;
-        expect(listed.map((p) => p.id).sort()).toEqual(model.rows.map((row) => row.id).sort());
-        for (const row of model.rows) {
-          const now = listed.find((p) => p.id === row.id);
-          expect(now).toMatchObject({ version: row.version, rotationY: row.rotationY });
-          expect(now?.trash !== null).toBe(row.removed);
-          const entries = await historyOf(row.id);
-          expect(
-            entries.map((e) =>
-              'unreadable' in e || e.useKind !== 'placement' || !e.after
-                ? null
-                : { rotationY: e.after.rotationY, removed: e.after.removed },
-            ),
-          ).toEqual(row.states);
-          expect(entries.map((e) => e.before)).toEqual([
-            null,
-            ...entries.slice(0, -1).map((e) => e.after),
-          ]);
-        }
-      }),
-      propertyConfig('pglite'),
-    );
-  });
+          const listed = ListPlacementsResponse.parse(
+            (await ctx.app.inject({ method: 'GET', url: `${base}?include=removed` })).json(),
+          ).items;
+          expect(listed.map((p) => p.id).sort()).toEqual(model.rows.map((row) => row.id).sort());
+          for (const row of model.rows) {
+            const now = listed.find((p) => p.id === row.id);
+            expect(now).toMatchObject({ version: row.version, rotationY: row.rotationY });
+            expect(now?.trash !== null).toBe(row.removed);
+            const entries = await historyOf(row.id);
+            expect(
+              entries.map((e) =>
+                'unreadable' in e || e.useKind !== 'placement' || !e.after
+                  ? null
+                  : { rotationY: e.after.rotationY, removed: e.after.removed },
+              ),
+            ).toEqual(row.states);
+            expect(entries.map((e) => e.before)).toEqual([
+              null,
+              ...entries.slice(0, -1).map((e) => e.after),
+            ]);
+          }
+        }),
+        propertyConfig('pglite'),
+      );
+    },
+    propertyTimeout(15_000),
+  );
 });

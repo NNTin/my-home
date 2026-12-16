@@ -40,6 +40,10 @@ it('gives every route back from its path', () => {
 | `random`         | the nightly            | a new one per run | 1000 / 200          |
 | an integer, `-7` | replaying a night      | that seed         | 1000 / 200          |
 
+A property that runs ten times the cases needs ten times the time: give a PGlite property's `it` the timeout
+`propertyTimeout(15_000)`, which is 15 s on a pull request and 150 s in the nightly. A case that is slow on its own
+is a finding; the timeout grows only with the number of runs.
+
 A pull request always runs the same inputs, so its result never depends on luck. The nightly job `properties` in
 [`nightly.yml`](../.github/workflows/nightly.yml) runs every vitest suite with `PROPERTY_SEED=random`. A failed property
 prints `seed: …, path: "…"` and its counterexample, and the job copies those lines into the run summary.
