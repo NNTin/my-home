@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { actorStore } from '../actors/store';
 import { applyLiveMessage } from '../live-feed/feed';
 import {
   levelShown,
@@ -344,6 +345,53 @@ describe('the live markers', () => {
     ]);
     expect(marks[1]?.getAttribute('opacity')).toBe('0.4');
     expect(marks[1]?.querySelector('circle[fill="none"]')).toBeNull();
+  });
+
+  it('calls a cat the home knows by its name, live and at its last known place, and no other', () => {
+    const pet = (entityId: string, extra: Partial<LiveEntity>): LiveEntity => ({
+      ...entity(entityId),
+      category: 'pet',
+      source: 'camera-track',
+      ...extra,
+    });
+    const rest = { levelId: 'ground', x: 0, z: 0, yaw: 0, state: 'sit' as const };
+    act(() => {
+      actorStore.setActors([{ id: 'chili', name: 'Chili', model: 'cat.chili', rest }]);
+      applyLiveMessage({
+        type: 'snapshot',
+        entities: [
+          pet('pet-00000001', { actorId: 'chili', quality: { state: 'tracking' } }),
+          pet('pet-00000002', { actorId: 'chili', quality: { state: 'limited' } }),
+          pet('pet-00000003', { actorId: 'chili', quality: { state: 'last-known' } }),
+          pet('pet-00000004', { actorId: 'stranger', quality: { state: 'tracking' } }),
+        ],
+      });
+    });
+    render(<LiveRoster />);
+    const texts = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(texts).toEqual([
+      'Chili is here',
+      'Chili is here, position uncertain',
+      expect.stringMatching(/^Chili was last seen here \d+ (min|h|days?) ago$/),
+      'Something is moving here',
+    ]);
+    const { container } = render(
+      <svg>
+        <MapLive levelId="ground" groundLevelId="ground" metre={0.05} />
+      </svg>,
+    );
+    const marks = [...container.querySelectorAll<SVGGElement>('.map-live')];
+    expect(marks.map((mark) => mark.querySelector('text')?.textContent ?? null)).toEqual([
+      'Chili',
+      'Chili',
+      expect.stringMatching(/^Chili, \d+ (min|h|days?) ago$/),
+      null,
+    ]);
+    const colours = marks.map((mark) => mark.style.fill);
+    expect(colours[0]).not.toBe('');
+    expect(new Set(colours.slice(0, 3)).size).toBe(1);
+    expect(colours[3]).not.toBe(colours[0]);
+    act(() => actorStore.setActors([]));
   });
 
   it('draws and lists nothing while nobody shares', async () => {

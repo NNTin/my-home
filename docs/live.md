@@ -12,7 +12,8 @@ message, a client what it reads.
 ## The contract
 
 - **Entity:** an opaque `entityId` (issued by the api), a `category` for drawing it, its latest `pose`, an
-  optional tracking `quality`, `updatedAt` (the api's time of the write that carried the pose) and a `source`.
+  optional tracking `quality`, for a pet an optional `actorId`, `updatedAt` (the api's time of the write that
+  carried the pose) and a `source`.
   A viewer receives exactly these fields: never a lease, a secret, an account name, a device id or a camera frame.
 - **Category:** `person`, and `pet` for a cat or a dog the phone's camera sees during Locate
   ([android.md](android.md#objects-in-ar)); `robot` is reserved.
@@ -30,6 +31,12 @@ message, a client what it reads.
 - **Quality** (optional, for physical sources): `{ state: 'tracking' | 'limited', confidence?: 0..1 }`. A walk
   pose has none. A viewer can also receive the state `last-known`, which only the api sets
   ([§ A pet's last known place](#a-pets-last-known-place)); a publisher that sends it is refused.
+
+- **Actor** (optional, only for a `pet`): `actorId`, the id of one of the home model's `actors`
+  ([models.md](models.md#an-actor)), from a source that recognised the cat. It comes with every pose that is
+  known to be that cat; a pose without it says "a cat". Every source uses the same id for the same cat, so it is
+  what makes two sources' observations one marker ([§ A known cat](#a-known-cat)). A person or a robot
+  with an `actorId` is refused. No source sends one yet.
 
 Identity, credential and source are three things. An **entity** is what viewers see. A **lease** is a
 publisher's credential: it owns a set of entities, from one (a walker) to several (a camera with many cat
@@ -115,19 +122,37 @@ with the time, until it is seen again.
   same `entityId`, its last `pose` and its `updatedAt`, and the quality state `last-known` (the confidence it
   had is kept). Viewers get that as a `pose` message, not a `gone`. A pet that was never shown leaves nothing.
 - **Seen again by the same lease**, it is live again under the same id.
-- **Seen by another lease**, or by another entity of the same one, a pet that is shown for the first time
-  replaces the last known pet nearest to it, if a cat can have walked that far since: 1.5 m plus 1.5 m for every
-  second since it was last seen, measured in all three directions. That one is `gone` with the reason
-  `replaced`. Otherwise the new pet is one more marker. **This rule is provisional:** the feed does not know
-  which cat is which, so two cats can take each other's place. The identity of an enrolled cat replaces it
-  ([design](design/object-tracking.md), phase 2).
+- **Seen by another lease**, or by another entity of the same one, a known cat moves to its new place
+  ([§ A known cat](#a-known-cat)). A pet that is shown for the first time without one replaces the last known
+  _unknown_ pet nearest to it, if a cat can have walked that far since: 1.5 m plus 1.5 m for every second since
+  it was last seen, measured in all three directions. That one is `gone` with the reason `replaced`. Otherwise
+  the new pet is one more marker. Two unknown cats can take each other's place; an unknown cat never takes a
+  known one's.
 - **At most 8** last known places a home (`LIVE_LAST_KNOWN`); a ninth drops the one seen longest ago
-  (`gone`, `expired`).
+  (`gone`, `expired`), an unknown cat's before a known one's.
 - **Forgetting.** Anyone signed in can forget one (`DELETE …/live/last-known/:entityId`): a false detection
   would otherwise stay on the map until a pet is seen near it. Only a last known place can be forgotten that
   way, never a live entity.
 - **Kept in the api's memory**, like the rest of the feed: a restart of the api forgets every last known place.
   The home is kept in memory for them also when nobody watches and no phone shares.
+
+### A known cat
+
+Entities of a home with the same `actorId` are the same cat, whatever lease or source they come from, and
+viewers see **one marker** for it:
+
+- **Seen again** by any source, the cat leaves its last known place, however far away that was (`gone`,
+  `replaced`), and is live where it was seen.
+- **Seen by two sources at once**, it stays the marker of the source that had it. It passes to the other when
+  that one tracks the cat and the first is `limited`, hides it, ends or expires; on a tie it stays where it is. Viewers
+  hear nothing of the entity behind; its lease is written as before.
+- **Recognised late:** a source publishes "a cat" until it is sure, so for that time a second marker stands beside
+  the cat's last known place. With the first pose that carries the `actorId` the two become one.
+- **An entity used for another animal** leaves the known cat behind: when a hidden entity is posed again without its
+  cat's `actorId` or with another's, the last known place stays, under an entity id of its own
+  (`gone`, `replaced`, for the old one).
+- **A corrected identity:** an entity that takes back its `actorId` while it is live frees the cat for
+  another source that sees it. Without one, the cat has no marker until it is recognised again.
 
 ## Adding a source
 
@@ -137,7 +162,8 @@ the feed:
 1. Put its value in `LIVE_SOURCES` (and a new category in `LIVE_CATEGORIES`) if it is not there.
 2. Convert its poses to the home's coordinates before publishing (a device's or a camera's frame is the
    publisher's business), at the floor-contact point, with `yaw` and `levelId` only when it knows them, and a
-   `quality` when it has one.
+   `quality` when it has one. A source that can tell the home's cats apart sends the `actorId`, and leaves it out
+   when it is in doubt.
 3. Take one lease for all its entities, write with an increasing `seq` at most 10 times a second per entity,
    send a keepalive every second while nothing moves, `hide` an entity whose position it has lost, and delete
    the lease when it stops. A lost connection is the expiry's business.
@@ -200,7 +226,7 @@ The layer draws one marker per remote entity in the 3D scene, the same in Orbit 
   - **another person:** the capsule and the cone alone; **anything else:** a short cylinder, the fallback;
 - a second, wider ring when the entity carries a `quality` (a physical source), and the whole marker pale
   while that quality is `limited`;
-- a colour from the entity id, never from an account, carried by the marker's geometry: every marker shares the
+- a colour from the entity id (a known cat's from its `actorId`, so it keeps it), never from an account, carried by the marker's geometry: every marker shares the
   layer's four materials (ring, body, solid, beam), so a marker that comes or goes, turns pale or changes its
   kind never compiles or releases a shader program;
 - hidden on a level the observer cut away or hid; walls hide it like everything else;
@@ -212,11 +238,14 @@ icon per kind: a phone for the phone holder, two footprints for the walker, a do
 ringed and a `limited` one pale. A pet at its last known place is pale, without the rings of a tracked
 entity, and carries its age: "Seen 5 min ago" on a label over the marker in the 3D scene, with a **Forget**
 button, and "5 min ago" beside its dot on the map (`live/last-known.tsx`). The age counts on by itself, in
-whole minutes, hours and days. A photo request is no live entity: it stands as a camera on a tripod
+whole minutes, hours and days. A known cat carries its name from the home model: "Chili", and "Chili, seen 5 min
+ago" at its last known place, in the scene and on the map. An `actorId` the home has no actor for is drawn as
+any other pet. A photo request is no live entity: it stands as a camera on a tripod
 ([photos.md](photos.md#browsing-photos)), on the map as a camera icon.
 For assistive technology and for the checks, a visually hidden list says "Someone is walking here" for each,
 "Someone is here" for a tracked person, "Someone is here, position uncertain" while its quality is `limited`,
-and "Last seen here 5 min ago" for a pet at its last known place.
+and "Last seen here 5 min ago" for a pet at its last known place; for a known cat "Chili is here" and "Chili was
+last seen here 5 min ago".
 
 The browser checks other than `live` get an empty feed in their browser (`infrastructure.mjs` of the
 `my-home-environments` skill), so a figure of a concurrent check never draws into their pictures.

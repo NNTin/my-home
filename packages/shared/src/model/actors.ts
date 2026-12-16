@@ -13,10 +13,11 @@ export type ActorState = (typeof ACTOR_STATES)[number];
 export const REST_STATES = ['sit', 'lie'] as const satisfies readonly ActorState[];
 export type RestState = (typeof REST_STATES)[number];
 
-const ActorId = z
+export const ActorId = z
   .string()
   .regex(/^[a-z0-9][a-z0-9-]*$/)
   .max(64);
+export type ActorId = z.infer<typeof ActorId>;
 
 export const ActorRest = z.strictObject({
   levelId: LevelId,

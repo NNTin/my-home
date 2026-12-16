@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ActorId } from '../model/actors';
 import { HomeId, Id } from '../model/home-model';
 
 export const LIVE_CATEGORIES = ['person', 'robot', 'pet'] as const;
@@ -77,14 +78,23 @@ export const LiveShownQuality = z.strictObject({
 });
 export type LiveShownQuality = z.infer<typeof LiveShownQuality>;
 
-export const LiveEntity = z.strictObject({
-  entityId: LiveEntityId,
-  category: LiveCategory,
-  source: LiveSource,
-  pose: LivePose,
-  quality: LiveShownQuality.optional(),
-  updatedAt: z.iso.datetime(),
-});
+const onlyPetsAreKnown = {
+  check: ({ category, actorId }: { category: LiveCategory; actorId?: ActorId | undefined }) =>
+    category === 'pet' || actorId === undefined,
+  params: { path: ['actorId'], message: 'Only a pet can be known by its actor' },
+};
+
+export const LiveEntity = z
+  .strictObject({
+    entityId: LiveEntityId,
+    category: LiveCategory,
+    source: LiveSource,
+    pose: LivePose,
+    quality: LiveShownQuality.optional(),
+    actorId: ActorId.optional(),
+    updatedAt: z.iso.datetime(),
+  })
+  .refine(onlyPetsAreKnown.check, onlyPetsAreKnown.params);
 export type LiveEntity = z.infer<typeof LiveEntity>;
 
 export const LiveSnapshot = z.strictObject({ entities: z.array(LiveEntity) });
@@ -104,12 +114,15 @@ export type LiveMessage = z.infer<typeof LiveMessage>;
 export const LiveLeaseRequest = z.strictObject({
   entities: z
     .array(
-      z.strictObject({
-        category: LiveCategory,
-        source: LiveSource,
-        pose: LivePose.optional(),
-        quality: LiveQuality.optional(),
-      }),
+      z
+        .strictObject({
+          category: LiveCategory,
+          source: LiveSource,
+          pose: LivePose.optional(),
+          quality: LiveQuality.optional(),
+          actorId: ActorId.optional(),
+        })
+        .refine(onlyPetsAreKnown.check, onlyPetsAreKnown.params),
     )
     .min(1)
     .max(LIVE_LIMITS.entitiesPerLease),
@@ -133,7 +146,12 @@ export const LivePublish = z
     seq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     poses: z
       .array(
-        z.strictObject({ entityId: LiveEntityId, pose: LivePose, quality: LiveQuality.optional() }),
+        z.strictObject({
+          entityId: LiveEntityId,
+          pose: LivePose,
+          quality: LiveQuality.optional(),
+          actorId: ActorId.optional(),
+        }),
       )
       .max(LIVE_LIMITS.entitiesPerLease),
     hide: z.array(LiveEntityId).max(LIVE_LIMITS.entitiesPerLease).optional(),
