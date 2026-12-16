@@ -52,7 +52,7 @@ export async function open(context, base, homeId, walking) {
   const query = new URLSearchParams({ hints: 'off', quality: 'fast', home: homeId });
   if (walking) query.set('walk', 'first');
   await page.goto(new URL(`/?${query}`, base).href, {
-    waitUntil: 'networkidle',
+    waitUntil: 'load',
     timeout: TIMEOUT.PAGE,
   });
   await loadingScreenGone(page, TIMEOUT.SETTLE);
@@ -83,7 +83,7 @@ export async function open(context, base, homeId, walking) {
 
 export async function enterWalk(page, base, homeId) {
   await page.goto(new URL(`/?walk=first&hints=off&quality=fast&home=${homeId}`, base).href, {
-    waitUntil: 'networkidle',
+    waitUntil: 'load',
     timeout: TIMEOUT.PAGE,
   });
   await page.locator(WALK_HUD).waitFor({ timeout: TIMEOUT.APPEARS });
