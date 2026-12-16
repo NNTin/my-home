@@ -6,7 +6,7 @@ my-home: a 3D viewer for a home. pnpm monorepo, TypeScript (strict), Node 24.
 
 - `apps/web`: the Vite + React + `@react-three/fiber` viewer
 - `apps/api`: Fastify + Drizzle; PGlite when `DATABASE_URL` is unset
-- `apps/render`: the MCP App's 3D pictures; `apps/android`: the Android apps (`docs/android.md`)
+- `apps/render`: the MCP App's 3D pictures; `apps/masks` (`docs/masks.md`); `apps/android`: the Android apps (`docs/android.md`)
 - `packages/shared`: zod schemas and types for web and api
 - `packages/sakuga-vfx`: the HUD; read its `AGENTS.md` before touching a HUD element
 - `data/homes/`: `home.json` (the house) and `home.seed.json` (placements, overrides, notes)

@@ -67,9 +67,14 @@ export const packages = [
     lazy: [],
   },
   {
+    root: 'apps/masks',
+    layers: [['(root)']],
+    lazy: [],
+  },
+  {
     root: 'packages/shared',
     layers: [
-      ['finishes', 'access', 'android', 'locate'],
+      ['finishes', 'access', 'android', 'locate', 'masks'],
       ['catalog'],
       ['model'],
       ['viewer', 'layout', 'live'],
@@ -90,6 +95,7 @@ export const sharedEntries = [
   '@my-home/shared/live',
   '@my-home/shared/locate',
   '@my-home/shared/locate-kept',
+  '@my-home/shared/masks',
   '@my-home/shared/viewer',
 ];
 

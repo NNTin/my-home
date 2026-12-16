@@ -377,8 +377,31 @@ beside Locate at all.
 - **Nothing is stored:** no crop, mask or vector, and no log of one. The enrolled cats' vectors stay on the
   phone, and the phone does the matching (question 4).
 - **A marker never waits for it.** With the service off or slow, a cat stays "a cat".
-- **Open until measured:** the model (EdgeTAM costs 1.1 s a picture on two threads of the agents' machine; a
-  mask of a small crop may cost less), the round trip from the phone, and the embedder.
+- **The models, measured** on 2026-12-16 on the agents' machine (through the shared queue, two threads, 22 crops
+  cut from the owner's two recordings; median / 95th percentile):
+
+  | For the mask              | Time                                   | Peak memory | The mask                                               |
+  | ------------------------- | -------------------------------------- | ----------- | ------------------------------------------------------ |
+  | **EdgeTAM**               | 845 / 1123 ms, and 156 / 183 ms a mask | 0.7 GB      | outlines the cat with the detector's box as its prompt |
+  | SlimSAM-77                | 3785 / 4357 ms, and 165 / 202 ms       | 3.8 GB      | not looked at: too slow and too large                  |
+  | SlimSAM-77, 8-bit encoder | 3679 / 4470 ms, and 167 / 207 ms       | 3.8 GB      | the same                                               |
+  | U²-Net-p (salient object) | 576 / 815 ms                           | 0.7 GB      | takes no box; 11 % of the crop in the median           |
+
+  | For the vector          | Time         | Peak memory | Likeness of two cat crops / of a cat crop and another picture |
+  | ----------------------- | ------------ | ----------- | ------------------------------------------------------------- |
+  | DINOv2-small            | 227 / 397 ms | 0.3 GB      | 0.38 / 0.01                                                   |
+  | **DINOv2-small, 8-bit** | 179 / 249 ms | 0.2 GB      | 0.39 / 0.01                                                   |
+  | MobileNetV3-small       | 4 / 5 ms     | 0.2 GB      | 0.88 / 0.78                                                   |
+
+  A small crop costs EdgeTAM as much as a whole picture: its input is always 1024 × 1024. The detector's box
+  together with its middle is the prompt: with the middle alone the mask is often one patch of fur, with the box
+  alone it takes a petting hand along more often. MegaDescriptor, made for telling animals apart, is out: its
+  licence is not commercial, and the only ready file is from an unknown source. **This is no accuracy:** nothing
+  was labelled, and some crops did not show the cat. Whether the vector tells two cats apart is still open and
+  needs the owner's clips; the vector names its model, so another embedder can take its place.
+
+- **The service** is built as [masks.md](../masks.md) describes. **Open until measured:** the round trip from the
+  phone.
 
 Offline is as before: evaluating recordings is a batch job through the shared queue, like the replay today.
 
@@ -635,7 +658,7 @@ card, through the shared queue, which pins a job to two logical processors at lo
 
 - **A mask or a vector on the S23:** the models did not load or did not get the time (question 1), and the plan
   no longer needs them there.
-- **The model service:** not built; its issue measures the model, the round trip and the embedder first.
+- **The model service's round trip** from the phone. Its models are measured (question 8).
 - **The position step, and 10 minutes of heat:** phase 1.
 - **Accuracy** of any model on this home: there is no recording with the cats yet. § Evaluation says how.
 - **Video propagation** of EdgeTAM or SAM 2 (question 2).

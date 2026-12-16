@@ -50,15 +50,23 @@ A folder imports only folders of a layer with a lower number. Folders of one lay
 `paths.ts` is a file of `src` with a layer of its own. It finds the migrations and the homes from its own place
 (`import.meta.url`), and the bundle in `dist/` is at the same depth as `src/`: it cannot move into a folder.
 
+### `apps/masks`
+
+| Layer | Folders  | What is there                                                                                           |
+| ----- | -------- | ------------------------------------------------------------------------------------------------------- |
+| 0     | `(root)` | the service that answers a crop of a cat with its mask and its appearance vector ([masks.md](masks.md)) |
+
+It is bundled like the api. Of the repository's packages it imports `@my-home/shared/masks` alone.
+
 ### `packages/shared`
 
-| Layer | Folders                                   | What is there                                                                                                                                                                                                                                        |
-| ----- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | `finishes`, `access`, `android`, `locate` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`); a Locate recording (the entry `./locate`) and what Locate keeps in the browser (the entry `./locate-kept`) |
-| 1     | `catalog`                                 | the catalogue types                                                                                                                                                                                                                                  |
-| 2     | `model`                                   | the home model, the seed, the api's shapes                                                                                                                                                                                                           |
-| 3     | `viewer`, `layout`, `live`                | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`); the live pose contract (the entry `./live`)                                                                                               |
-| 4     | `(root)`                                  | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                                                                                                                             |
+| Layer | Folders                                            | What is there                                                                                                                                                                                                                                                                                            |
+| ----- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | `finishes`, `access`, `android`, `locate`, `masks` | the finish library; the scopes of an AI's access (the entry `./access`); the shapes of the Android app's channel (the entry `./android`); a Locate recording (the entry `./locate`) and what Locate keeps in the browser (the entry `./locate-kept`); a crop's mask and appearance (the entry `./masks`) |
+| 1     | `catalog`                                          | the catalogue types                                                                                                                                                                                                                                                                                      |
+| 2     | `model`                                            | the home model, the seed, the api's shapes                                                                                                                                                                                                                                                               |
+| 3     | `viewer`, `layout`, `live`                         | the scene the MCP App's viewer loads (the entry `./viewer`); the layout operations (the entry `./layout`); the live pose contract (the entry `./live`)                                                                                                                                                   |
+| 4     | `(root)`                                           | `index.ts`, the entry `.` (`./finish-listing` and `./access` are others)                                                                                                                                                                                                                                 |
 
 `packages/sakuga-vfx` is upstream's code and outside these rules (ESLint ignores it).
 

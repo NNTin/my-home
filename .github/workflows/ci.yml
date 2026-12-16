@@ -269,6 +269,17 @@ jobs:
           tags: ghcr.io/nntin/my-home-render:ci
           cache-from: type=gha,scope=render
           cache-to: type=gha,scope=render,mode=max
+      - name: Build masks image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/masks/Dockerfile
+          load: true
+          tags: ghcr.io/nntin/my-home-masks:ci
+          cache-from: type=gha,scope=masks
+          cache-to: type=gha,scope=masks,mode=max
+      - name: Smoke test the masks service without a network and without a writable file
+        run: node tools/ci/masks-smoke.mjs ghcr.io/nntin/my-home-masks:ci
       - name: Start stack
         run: docker compose up -d --no-build --wait --wait-timeout 120
       - name: Smoke test

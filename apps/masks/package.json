@@ -1,0 +1,24 @@
+{
+  "name": "@my-home/masks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "ORT_DISABLE_TELEMETRY=1 node dist/main.js",
+    "models:fetch": "node models/fetch.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.31.1",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@my-home/shared": "workspace:*",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "vitest": "^5.1.0"
+  }
+}
