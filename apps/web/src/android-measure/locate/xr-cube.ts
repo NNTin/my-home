@@ -26,6 +26,7 @@ import { sceneRenderer } from './scene-renderer';
 import { button } from './xr-overlay';
 
 const NOTHING = { triangles: [], lines: [] };
+const NO_DOORS: ReadonlyMap<string, number> = new Map();
 const WARM_FRAMES = 3;
 
 export const AR_LAYER: XRWebGLLayerInit = {
@@ -209,6 +210,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       hand: seen.joints?.map(({ x, y, z }) => placed(toHome, x, y, z)) ?? null,
       pinching: tracker.closed,
       cube: { ...carry.cube, y: start.y, held: carry.held },
+      doors: doors?.angles ?? NO_DOORS,
     });
     try {
       const drawn = view.render(performance.now() / 1000, {

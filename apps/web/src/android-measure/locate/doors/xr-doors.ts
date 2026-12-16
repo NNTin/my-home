@@ -33,6 +33,7 @@ export function startDoors({ home, overrides, levelId, observe }: DoorsOptions) 
   const took: number[] = [];
   const last = new Map<string, DoorFit & { checks: number }>();
   let sendings = 0;
+  let angles: ReadonlyMap<string, number> = new Map();
 
   return {
     frame(xrView: XRView, frames: number, { frame, plan, floorY, checked }: DoorsWhere) {
@@ -57,8 +58,12 @@ export function startDoors({ home, overrides, levelId, observe }: DoorsOptions) 
         const door = watch.see(fit, now);
         if (!door) continue;
         sendings++;
+        angles = new Map(angles).set(door.openingId, door.angle);
         sender.send(door);
       }
+    },
+    get angles(): ReadonlyMap<string, number> {
+      return angles;
     },
     get text(): string {
       return swings.length ? `Doors: ${sendings} sent` : '';

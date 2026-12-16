@@ -947,6 +947,9 @@ has; no picture is looked at and nothing but the angle leaves the phone ([live.m
   with a confidence of 0.6 or more, make an observation, their mean. The phone sends it when it differs by
   more than 5° from the last one sent, or after 2 s while the door stays in view. One request is in flight;
   the newest angle of each door waits for it.
+- **In the AR view** the phone draws each door it sent at that angle, in place of the model's door
+  (`ArDoors` in `locate/ar-scene.tsx`, with the leaf of the viewers' live doors). Other viewers get it through
+  the live feed.
 - **The report** has a line for the doors: how many on the level, the checks and their time (median and p95,
   the cost on the frame that runs it), and how many were sent; and for each door its last fit.
 - **With a recording.** `pnpm locate:replay --doors <recording>` runs the same fit over the recording's depth

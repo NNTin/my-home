@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Matrix4,
   Object3D,
@@ -13,6 +13,7 @@ import { lampRooms, roomsSwitchedOn, sceneEmitters } from '../../lighting/lamps'
 import { rigFor } from '../../lighting/rig';
 import { FrameLoop } from '../../scene/Frame';
 import { FurnitureLayer, type FurnitureHandlers } from '../../scene/FurnitureLayer';
+import { useDoorLayer } from '../../scene/door-places';
 import { useFrameGovernor } from '../../scene/SceneCanvas';
 import { ShellMeshes } from '../../scene/ShellMeshes';
 import { BONES } from '../hands/mesh';
@@ -26,6 +27,7 @@ export interface ArFrame {
   hand: Point3[] | null;
   pinching: boolean;
   cube: { x: number; y: number; z: number; held: boolean } | null;
+  doors: ReadonlyMap<string, number>;
 }
 
 export const blankFrame = (): ArFrame => ({
@@ -34,6 +36,7 @@ export const blankFrame = (): ArFrame => ({
   hand: null,
   pinching: false,
   cube: null,
+  doors: new Map(),
 });
 
 const IDLE: FurnitureHandlers = {
@@ -174,6 +177,36 @@ export function ArParts({ frame }: { frame: ArFrame }) {
   );
 }
 
+export function ArDoors({ home, frame }: { home: ArHomeScene; frame: ArFrame }) {
+  const { places, leaf, onLive } = useDoorLayer(home.scene, home.visibility);
+  const [doors, setDoors] = useState(frame.doors);
+  useFrame(() => {
+    if (frame.doors !== doors) setDoors(frame.doors);
+  });
+  useEffect(() => {
+    onLive(new Set([...doors.keys()].filter((openingId) => places.has(openingId))));
+    return () => onLive(new Set());
+  }, [doors, places, onLive]);
+  return (
+    <group>
+      {[...doors].map(([openingId, angle]) => {
+        const place = places.get(openingId);
+        if (!place) return null;
+        return (
+          <group
+            key={openingId}
+            position={place.center}
+            rotation={[0, place.rotationY, 0]}
+            visible={place.shown}
+          >
+            {leaf(openingId, angle)}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 export function ArHome({ home, frame }: { home: ArHomeScene; frame: ArFrame }) {
   const governor = useFrameGovernor('fast', false, false);
   const rig = useMemo(() => rigFor({ kind: 'eye' }), []);
@@ -185,6 +218,7 @@ export function ArHome({ home, frame }: { home: ArHomeScene; frame: ArFrame }) {
     <FrameLoop governor={governor} phone rig={rig} emitters={emitters} eye beautiful={false}>
       <ShellMeshes scene={home.scene} visibility={home.visibility} />
       <FurnitureLayer items={home.furniture} handlers={IDLE} touch editable={false} />
+      <ArDoors home={home} frame={frame} />
       <ArParts frame={frame} />
     </FrameLoop>
   );
