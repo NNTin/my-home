@@ -927,6 +927,36 @@ the phone but one kind: the crop of a tracked cat or dog, while **Share position
   runs the tracker over those lines and prints the tracks: when each was seen, shown, lost and
   back, and how far it went.
 
+### Doors in AR
+
+Every Locate session reads how far the doors of the start's level are open, from the depth the phone already
+has; no picture is looked at and nothing but the angle leaves the phone ([live.md](live.md#live-doors)).
+
+- **When.** Every sixth AR frame, while Locate has a checked position, for each hinged door whose hinge is
+  within 4.5 m. The depth is sampled on a 64 × 36 grid and each sample becomes a ray from the camera into the
+  home's plan (`locate/doors/rays.ts`).
+- **The fit** (`locate/doors/fit.ts`). From the door's swing in the model (`doorSwing`), every 3° from closed to
+  90° is scored: a sample on the leaf (between 12 % and 92 % of its width, 0.35 m to 1.9 m above the floor, within
+  5 cm plus 2 cm per metre of range) counts for it, a ray that passes through where the leaf would be counts
+  against it. The best angle is then refined by the main direction of the samples on the leaf, so the leaf's
+  thickness and its offset from the hinge do not tilt it. Its confidence falls when the leaf is seen along its
+  edge, when few samples hold it, when another angle scores nearly as well, and when parts of its length are seen
+  through, which is how a person or a cat standing in the doorway shows: they cover part of the door's
+  width, never all of it.
+- **What is sent** (`locate/doors/watch.ts`, `send.ts`). Two fits within 1.5 s that agree within 5°, both
+  with a confidence of 0.6 or more, make an observation, their mean. The phone sends it when it differs by
+  more than 5° from the last one sent, or after 2 s while the door stays in view. One request is in flight;
+  the newest angle of each door waits for it.
+- **In the AR view** the phone draws each door it sent at that angle, in place of the model's door
+  (`ArDoors` in `locate/ar-scene.tsx`, with the leaf of the viewers' live doors). Other viewers get it through
+  the live feed.
+- **The report** has a line for the doors: how many on the level, the checks and their time (median and p95,
+  the cost on the frame that runs it), and how many were sent; and for each door its last fit.
+- **With a recording.** `pnpm locate:replay --doors <recording>` runs the same fit over the recording's depth
+  frames, those taken while Locate was located, against the doors of the current model and seed, and prints
+  for each door the angles the phone would have sent. The test of the replay is a synthetic recording of a
+  door opening to 90° and closing again.
+
 ## The build
 
 The machine the agents work on has no Android SDK: every Android build runs in CI. The workflow runs

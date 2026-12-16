@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { HomeModel, HomeSeed } from '@my-home/shared';
+import { doorSwings, HomeModel, HomeSeed } from '@my-home/shared';
 import { locateMap } from './src/android-measure/locate/map';
 import { DEFAULT_PARAMS } from './src/android-measure/locate/params';
 import { readRecording } from './src/android-measure/locate/recording';
@@ -7,6 +7,7 @@ import { withTrajectoryObjects } from './src/android-measure/locate/trajectory-o
 import { furnitureOf } from './src/android-measure/locate/walk-evidence-features';
 import { gate } from './src/android-measure/locate/walk-evidence-gate';
 import { cubeMarkdown, replayCube } from './src/android-measure/locate/cube-replay';
+import { doorsMarkdown, replayDoors } from './src/android-measure/locate/doors/replay';
 import { objectsMarkdown, replayObjects } from './src/android-measure/locate/objects/replay';
 import { planesReport } from './src/android-measure/locate/plane-replay';
 import { evidenceMarkdown, passesOf } from './src/android-measure/locate/walk-evidence-replay';
@@ -58,6 +59,23 @@ export async function cubeReplay(
     throw new Error(`${path.basename(file)} was recorded for another home`);
   const { figure } = recording.header.start;
   return `${cubeMarkdown(replayCube(figure, recording.lines, model, placements))}\n`;
+}
+
+export async function doorsReplay(
+  files: readonly string[],
+  read: Read,
+  { home, seed }: { home: string; seed: string },
+): Promise<string> {
+  const [file] = files;
+  if (!file || files.length !== 1) throw new Error('--doors needs one recording');
+  const model = HomeModel.parse(json(await read(home)));
+  const overrides = HomeSeed.parse(json(await read(seed))).openingOverrides;
+  const recording = await readRecording(await read(file));
+  if (recording.header.start.homeId !== model.id)
+    throw new Error(`${path.basename(file)} was recorded for another home`);
+  const { levelId } = recording.header.start.figure;
+  const swings = doorSwings(model, overrides).filter((swing) => swing.levelId === levelId);
+  return `${doorsMarkdown(replayDoors(recording.lines, swings))}\n`;
 }
 
 export async function objectsReplay(files: readonly string[], read: Read): Promise<string> {

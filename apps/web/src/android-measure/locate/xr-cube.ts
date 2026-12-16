@@ -25,6 +25,7 @@ import { sceneRenderer } from './scene-renderer';
 import { button } from './xr-overlay';
 
 const NOTHING = { triangles: [], lines: [] };
+const NO_DOORS: ReadonlyMap<string, number> = new Map();
 const WARM_FRAMES = 3;
 
 export const AR_LAYER: XRWebGLLayerInit = {
@@ -56,6 +57,7 @@ interface Seen {
 
 type ArView = ReturnType<typeof startArView>;
 type Objects = ReturnType<typeof import('./objects/xr-objects').startObjects>;
+type Doors = ReturnType<typeof import('./doors/xr-doors').startDoors>;
 
 const UNSEEN: Seen = { hand: null, ray: null, joints: null };
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -106,6 +108,8 @@ export function startCubeScene(options: CubeSceneOptions) {
   let objects: Objects | null = null;
   let xrFrame: XRFrame | null = null;
   let objectsFailure: string | null = null;
+  let doors: Doors | null = null;
+  let doorsFailure: string | null = null;
   let walked = false;
   const shown = { walk: 0, simple: 0, size: '' };
 
@@ -141,7 +145,16 @@ export function startCubeScene(options: CubeSceneOptions) {
     }
   };
   if (camera) void loadHands();
+  const loadDoors = async (levelId: string) => {
+    try {
+      const { startDoors } = await import('./doors/xr-doors');
+      if (!life.ended) doors = startDoors({ home, overrides, levelId });
+    } catch (error) {
+      doorsFailure = `- doors in AR: not loaded (${message(error)})`;
+    }
+  };
   if (objectsWanted()) void loadObjects();
+  if (start.levelId) void loadDoors(start.levelId);
   const opened = start.levelId ? openView() : null;
   ar = opened;
 
@@ -207,6 +220,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       hand: seen.joints?.map(({ x, y, z }) => placed(toHome, x, y, z)) ?? null,
       pinching: tracker.closed,
       cube: { ...carry.cube, y: start.y, held: carry.held },
+      doors: doors?.angles ?? NO_DOORS,
     });
     try {
       const drawn = view.render(performance.now() / 1000, {
@@ -261,7 +275,8 @@ export function startCubeScene(options: CubeSceneOptions) {
         : objects
           ? `${objects.text} · `
           : '';
-      return `${measuring}${note}${view}`;
+      const watching = doors?.text ? `${doors.text} · ` : '';
+      return `${measuring}${watching}${note}${view}`;
     },
     begin(frame: XRFrame) {
       xrFrame = frame;
@@ -280,6 +295,7 @@ export function startCubeScene(options: CubeSceneOptions) {
       const look = analyse(xrView, time);
       const where = { frame: xrFrame, plan, floorY, checked };
       objects?.frame(xrView, time, frames, viewState !== 'loading the home', where);
+      doors?.frame(xrView, frames, where);
       const { width, height } = xrView.camera ?? { width: 1, height: 1 };
       const pixels = seen.hand?.map(({ x, y }) => ({ x: x * width, y: y * height })) ?? null;
       const at = { plan, floorY, now: performance.now() };
@@ -302,6 +318,7 @@ export function startCubeScene(options: CubeSceneOptions) {
         view: viewState,
         shown,
         objects: objectsFailure ?? objects?.finish() ?? null,
+        doors: doors?.finish() ?? (doorsFailure ? [doorsFailure] : null),
         analysed: readback.length,
         handFrames,
         readback: { median: median(readback), p95: p95(readback) },

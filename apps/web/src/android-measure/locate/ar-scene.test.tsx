@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { useEffect } from 'react';
+import { act, useEffect } from 'react';
 import {
   BoxGeometry,
   InstancedMesh,
@@ -11,10 +11,15 @@ import {
   type Camera,
   type Object3D,
 } from 'three';
+import { HomeModel, HomeSeed } from '@my-home/shared';
 import { describe, expect, it } from 'vitest';
+import realHomeJson from '../../../../../data/homes/home.json';
+import realSeedJson from '../../../../../data/homes/home.seed.json';
+import { replacedPieces } from '../../scene/replacedPieces';
 import { BONES } from '../hands/mesh';
 import { placed, xrToHome } from './ar-camera';
-import { ArParts, blankFrame } from './ar-scene';
+import { arHome } from './ar-home';
+import { ArDoors, ArParts, blankFrame } from './ar-scene';
 import { HAND_JOINTS } from './hand-joints';
 
 const PROJECTION = [1.4, 0, 0, 0, 0, 2.8, 0, 0, 0.02, -0.01, -1.002, -1, 0, 0, -0.2002, 0];
@@ -138,5 +143,31 @@ describe('the home around the phone', () => {
     frame.hand = null;
     await renderer.advanceFrames(1, 0.016);
     expect([joints.visible, bones.visible, cube.visible]).toEqual([false, false, true]);
+  });
+});
+
+describe('the doors around the phone', () => {
+  it('turns a door to the angle the phone sent, in place of the model’s door', async () => {
+    const model = HomeModel.parse(realHomeJson);
+    const seed = HomeSeed.parse(realSeedJson);
+    const home = arHome(model, [], new Map(seed.openingOverrides.map((o) => [o.useId, o.params])));
+    const opening = home.scene.openings.find((o) => o.swing);
+    if (!opening) throw new Error('no hinged door');
+    const frame = blankFrame();
+    const drawn = await ReactThreeTestRenderer.create(<ArDoors home={home} frame={frame} />);
+    const meshes = () => drawn.scene.findAll((node) => node.instance instanceof Mesh).length;
+    expect(meshes()).toBe(0);
+    frame.doors = new Map([
+      [opening.id, 45],
+      ['no-such-door', 30],
+    ]);
+    await act(async () => drawn.advanceFrames(1, 0.016));
+    expect([...replacedPieces.of(home.scene)]).toEqual([opening.id]);
+    expect(meshes()).toBeGreaterThan(0);
+    frame.doors = new Map();
+    await act(async () => drawn.advanceFrames(1, 0.016));
+    expect(replacedPieces.of(home.scene).size).toBe(0);
+    expect(meshes()).toBe(0);
+    await drawn.unmount();
   });
 });

@@ -4,6 +4,8 @@ import {
   LivePublished,
   LiveLeaseRequest,
   LivePublish,
+  LiveDoor,
+  LiveDoorObservation,
 } from '@my-home/shared/live';
 import { request, sent } from '.';
 
@@ -38,3 +40,8 @@ export const forgetLastKnown = (homeId: string, entityId: string) =>
 
 export const forgetLiveDoor = (homeId: string, openingId: string) =>
   request('DELETE', `${live(homeId)}/doors/${encodeURIComponent(openingId)}`, undefined);
+
+export const observeLiveDoor = (homeId: string, openingId: string, body: LiveDoorObservation) =>
+  request('PUT', `${live(homeId)}/doors/${encodeURIComponent(openingId)}`, LiveDoor, {
+    body: sent(LiveDoorObservation, body),
+  });

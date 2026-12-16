@@ -204,6 +204,9 @@ describe('the Locate report', () => {
     ]);
     expect(failed.at(-1)).toBe('- objects in AR: not loaded (chunk missing)');
     expect(locateLines([result({ cube })]).join('\n')).not.toContain('objects in AR');
+    const doors = ['- doors in AR: 7 on this level; 12 checks', '- door d: last 30.0°'];
+    const both = locateLines([result({ cube: { ...cube, objects: lines, doors } })]);
+    expect(both.slice(-4)).toEqual([...lines, ...doors]);
   });
 
   it('puts a failure in a headline above the report', () => {

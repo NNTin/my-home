@@ -47,6 +47,7 @@ export interface CubeReport {
   view: string;
   shown: { walk: number; simple: number; size: string };
   objects?: string[] | string | null;
+  doors?: string[] | null;
   analysed: number;
   handFrames: number;
   readback: Timing;
@@ -237,6 +238,7 @@ function sessionLines(result: LocateOutcome, index: number): string[] {
         ]
       : []),
     ...objectsOf(result.cube?.objects),
+    ...(result.cube?.doors ?? []),
   ];
 }
 

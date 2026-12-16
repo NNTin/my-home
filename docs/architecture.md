@@ -104,6 +104,7 @@ These modules are loaded with `import()`, and each is the entry of a chunk of it
 | `android-measure/hands/android-hands`       | `android-measure/android-measure.tsx`                     |
 | `android-measure/locate/android-locate`     | `android-measure/android-measure.tsx`                     |
 | `android-measure/locate/objects/xr-objects` | `android-measure/locate/xr-cube.ts`                       |
+| `android-measure/locate/doors/xr-doors`     | `android-measure/locate/xr-cube.ts`                       |
 | `live/live-layer`                           | `scene/LiveSlots.tsx`, `walk/MapMarks.tsx`                |
 | `live/live-share`                           | `walk/WalkHud.tsx`                                        |
 | `models/model-layer`                        | `scene/ActorSlots.tsx`                                    |
