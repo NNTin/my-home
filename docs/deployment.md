@@ -86,20 +86,21 @@ before that, the hook Job of the upgrade runs beside the pods of the old release
 never created, the rollout does not progress, and `deploy` reports "did not roll out release … within 900 s"
 with nothing in its own log to say why.
 
-| Moment                              | CPU requests | Memory requests |
-| ----------------------------------- | ------------ | --------------- |
-| the pods as they run                | 85m          | 368Mi           |
-| the hook Job beside them            | 110m         | 464Mi           |
-| while the Deployments roll          | 120m         | 480Mi           |
-| the budget of `upgrade-budget.json` | 150m         | 512Mi           |
+| Moment                              | Production  | Staging (masks on) |
+| ----------------------------------- | ----------- | ------------------ |
+| the pods as they run                | 85m, 368Mi  | 135m, 618Mi        |
+| the hook Job beside them            | 110m, 464Mi | 160m, 714Mi        |
+| while the Deployments roll          | 120m, 480Mi | 170m, 730Mi        |
+| the budget of `upgrade-budget.json` | 150m, 512Mi | 170m, 730Mi        |
 
 - **The render pod is replaced, not doubled** (`maxSurge: 0`, `maxUnavailable: 1`): it requests more memory
   than the api and the web together, and with a surge an upgrade asked for 170m and 736Mi. While its pod
   restarts, a capture is answered as the error it is without the render service; the viewer and the api are
   not affected.
-- **The masks service is off** ([masks.md](masks.md)). Switched on, it adds 50m and 250Mi to every moment, and an
-  upgrade would ask 170m and 730Mi: above the budget, so `tools/check-chart.sh` fails until the budget and the
-  quota on the cluster are raised together. The limits would grow by 1Gi.
+- **The masks service runs on staging only** ([masks.md](masks.md)). It adds 50m and 250Mi to every moment, so a
+  staging upgrade asks 170m and 730Mi, inside staging's quota of 300m and 1Gi. Production's quota (300m, 768Mi)
+  would leave 38Mi during an upgrade: switch masks on there only together with a larger production quota and
+  budget. The limits grow by 1Gi where it runs.
 - **The budget is stated per environment** in `charts/my-home/ci/upgrade-budget.json`, and
   `tools/check-chart.sh` fails a chart whose upgrade asks for more (`tools/chart-upgrade-requests.mjs` sums it
   from the rendered chart and names each part). The budget is what this chart may ask, not the quota: other

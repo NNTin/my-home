@@ -56,7 +56,7 @@ render:
     limits: { cpu: '2', memory: 1536Mi }
 masks:
   enabled:
-    staging: false
+    staging: true
     production: false
   resources:
     requests: { cpu: 50m, memory: 250Mi }

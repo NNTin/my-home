@@ -23,6 +23,8 @@ import {
 export const KUBE_VERSION = '1.36.4';
 export const CHART = 'charts/my-home';
 export const DISTRIBUTION = 'charts/my-home-android-distribution';
+/** @type {Record<string, boolean>} */
+const MASKS_ON = { staging: true, production: false };
 
 /**
  * @typedef {{ input?: string, show?: boolean, quiet?: boolean }} RunOptions
@@ -136,7 +138,11 @@ export function checkMain(deps) {
   for (const environment of ['staging', 'production']) {
     const stamped = rendered(deps, ['--set', `environment=${environment}`]);
     expect(environmentChecks(environment, stamped));
-    expect(masksOffChecks(environment, stamped));
+    expect(
+      MASKS_ON[environment]
+        ? internalChecks(environment, stamped, INTERNAL.masks)
+        : masksOffChecks(environment, stamped),
+    );
     withinBudget(deps, environment, stamped);
     const on = [
       '--set',
