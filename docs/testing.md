@@ -113,3 +113,5 @@ belongs in the nightly: give it fewer runs on pull requests, or lighter inputs.
 The three older harnesses keep their own random generators and fixed seeds:
 `apps/web/src/catalog/properties.test.ts` (with `apps/web/src/test/pieces/`), `apps/web/src/builder/generated.test.ts`
 and `apps/web/src/editor/operations.property.test.ts`.
+
+A probe fix in the lower layer.
