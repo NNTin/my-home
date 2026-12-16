@@ -14,29 +14,26 @@ import type { LoadedModel } from './instance';
 
 const loading = new Map<ModelId, Promise<LoadedModel>>();
 
+async function loadCoat(url: string) {
+  const started = performance.now();
+  const texture = await new TextureLoader().loadAsync(url);
+  texture.flipY = false;
+  texture.colorSpace = SRGBColorSpace;
+  return { texture, fetchMs: performance.now() - started };
+}
+
 async function load(id: ModelId): Promise<LoadedModel> {
   const row = modelRow(id);
   const url = modelUrl(id);
   if (!row || !url) throw new Error(`no model ${id}`);
-  const started = performance.now();
   const triangles = Math.max(0, ...Object.values(row.poses).map((pose) => pose.triangles));
   if (row.base) {
-    const [rig, texture] = await Promise.all([
-      loadModel(row.base),
-      new TextureLoader().loadAsync(url),
-    ]);
-    texture.flipY = false;
-    texture.colorSpace = SRGBColorSpace;
+    const [rig, { texture, fetchMs }] = await Promise.all([loadModel(row.base), loadCoat(url)]);
     const material = new MeshLambertMaterial({ name: id, map: texture });
-    modelLoaded({
-      id,
-      bytes: row.bytes,
-      fetchMs: performance.now() - started,
-      parseMs: 0,
-      triangles,
-    });
+    modelLoaded({ id, bytes: row.bytes, fetchMs, parseMs: 0, triangles });
     return { ...rig, row, material, texture };
   }
+  const started = performance.now();
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   const bytes = await response.arrayBuffer();
