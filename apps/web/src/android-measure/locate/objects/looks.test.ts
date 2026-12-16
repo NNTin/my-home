@@ -288,11 +288,12 @@ describe('an animal that looks like a cat this phone knows', () => {
   const named = (readings: readonly (LiveReading | null)[] | undefined) =>
     (readings ?? []).flatMap((reading) => (reading ? [reading.actorId ?? null] : []));
 
-  it('has no name at first, then the cat’s, and keeps it out of sight and back', async () => {
+  it('has no name before its first look, then the cat’s, and keeps it out of sight and back', async () => {
     const s = session(async () => appearance([1, 0, 0]));
     s.tracking.know([CHILI, PEPPER]);
     const seen = await s.watch(30, () => [cat()]);
-    expect(named(seen[4])).toEqual([null]);
+    const shown = seen.filter((readings) => named(readings).length > 0);
+    expect(named(shown[0])).toEqual([null]);
     expect(named(seen.at(-1))).toEqual(['chili']);
     expect(s.tracking.named).toEqual(['chili']);
     expect(named(s.tracking.readings(s.now() + 3_000, FLOOR))).toEqual([]);

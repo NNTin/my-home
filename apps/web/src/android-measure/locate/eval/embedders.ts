@@ -1,12 +1,5 @@
 import { median } from '../../hands/stats';
-import {
-  alikeTo,
-  claimOf,
-  LATEST,
-  LOOKS_LEAST,
-  mostDifferent,
-  type CatVectors,
-} from '../objects/identity';
+import { alikeTo, claimOf, LATEST, mostDifferent, type CatVectors } from '../objects/identity';
 import type { Look } from '../objects/tracks';
 import type { ClipLabels } from './labels';
 import type { PlannedCrop, Simulated } from './simulate';
@@ -99,7 +92,6 @@ export function scoreEmbedder(embedder: string, clips: readonly ClipLooks[]): Em
       const sequence = sequences.get(crop.track) ?? [];
       sequence.push(look);
       sequences.set(crop.track, sequence);
-      if (sequence.length < LOOKS_LEAST) continue;
       score.windows++;
       const claim = claimOf(sequence.slice(-LATEST), cats);
       if (!claim) score.abstained++;
@@ -118,7 +110,7 @@ export function embeddersMarkdown(scores: readonly EmbedderScore[]): string[] {
   return [
     '### Embedders',
     '',
-    'Enrolled from the first half of each cat-alone clip (at most 20 most different looks per cat); scored on every other look of a known cat. Likeness is the mean of the three nearest enrolled vectors, as on the phone; the rule is the phone’s (five latest looks, 0.5 at least, 0.08 ahead of the other cat).',
+    'Enrolled from the first half of each cat-alone clip (at most 20 most different looks per cat); scored on every other look of a known cat. Likeness is the mean of the three nearest enrolled vectors, as on the phone; the rule is the phone’s (a look 0.08 nearer one cat, or the three latest nearer it, or the five latest together 0.08 ahead; 0.5 at least).',
     '',
     '| Embedder | Enrolled | Looks | Alike, same cat | Alike, other cat | Nearest is right | Windows | Rule: right | Rule: wrong | Rule: abstained |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',

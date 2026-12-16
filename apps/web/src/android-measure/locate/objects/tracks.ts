@@ -1,5 +1,5 @@
 import type { ActorId } from '@my-home/shared';
-import { alikeTo, claimOf, LOOKS_LEAST, type CatVectors, type Claim } from './identity';
+import { alikeTo, claimOf, type CatVectors, type Claim } from './identity';
 
 export type TrackKind = 'pet' | 'person';
 export type TrackState = 'tentative' | 'visible' | 'lost';
@@ -118,7 +118,7 @@ export class Tracks {
   }
 
   private recognise(track: Track) {
-    if (track.looks.length < LOOKS_LEAST) return;
+    if (track.looks.length === 0) return;
     track.claim = claimOf(track.looks, this.cats, track.claim?.actorId ?? null);
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AGREEING,
   ALIKE_KEPT,
   ALIKE_LEAST,
   alikeTo,
@@ -53,17 +54,28 @@ describe('which cat an animal is', () => {
     expect(claimOf(looks(120), cats)).toBeNull();
   });
 
-  it('is left open when two known cats are about as near', () => {
+  it('is said after one look clearly nearer one of two cats, and left open when two are about as near', () => {
     const cats = [cat('chili', 0), cat('pepper', 40)];
-    expect(claimOf(looks(0), cats)).toMatchObject({ actorId: 'chili' });
-    expect(claimOf(looks(40), cats)).toMatchObject({ actorId: 'pepper' });
+    expect(claimOf([at(0)], cats)).toMatchObject({ actorId: 'chili' });
+    expect(claimOf([at(40)], cats)).toMatchObject({ actorId: 'pepper' });
     expect(claimOf(looks(20), cats)).toBeNull();
     const apart = (angle: number) =>
       Math.cos((angle * Math.PI) / 180) - Math.cos(((40 - angle) * Math.PI) / 180);
     const angle = [...Array(21).keys()].find((degrees) => apart(degrees) < MARGIN) ?? 0;
     expect(angle).toBeGreaterThan(0);
-    expect(claimOf(looks(angle - 1), cats)).not.toBeNull();
-    expect(claimOf(looks(angle), cats)).toBeNull();
+    expect(claimOf([at(angle - 1)], cats)).not.toBeNull();
+    expect(claimOf([at(angle)], cats)).toBeNull();
+    expect(claimOf([at(angle), at(40 - angle)], cats)).toBeNull();
+  });
+
+  it('is said when the latest three looks are all nearer one of two cats, however little', () => {
+    const cats = [cat('chili', 0), cat('pepper', 40)];
+    expect(claimOf(looks(18, AGREEING), cats)).toMatchObject({ actorId: 'chili' });
+    expect(claimOf(looks(22, AGREEING - 1), cats)).toBeNull();
+    expect(claimOf([at(18), at(22), at(18)], cats)).toBeNull();
+    expect(claimOf([...looks(22, 2), ...looks(18, AGREEING)], cats)).toMatchObject({
+      actorId: 'chili',
+    });
   });
 
   it('is left open for an animal that is more like another cat, one without a name', () => {
