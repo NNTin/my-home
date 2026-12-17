@@ -39,7 +39,10 @@ checks both with the shared schemas before it passes them on, and adds:
 The api's log says only that the service gave no answer and why (a status or an error's code), once per cause. It
 has nothing of a crop, a mask or a vector.
 
-The page asks about once a second, one crop at a time, and less and less often while there is no answer.
+`GET /api/masks/status` says `{ inference: 'on' }` or `'off'`, from whether the api has `MASKS_URL`. Each time
+Share position starts, the page reads it before it cuts a crop: it cuts and sends nothing while it is `off` or
+unread, and reads again, less and less often, after a failed read. With `on` it asks about once a second, one crop at
+a time, and less and less often while there is no answer.
 
 ## The models
 

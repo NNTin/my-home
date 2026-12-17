@@ -1,7 +1,7 @@
 import type { HomeModel } from '@my-home/shared';
 import { Thermal } from '@my-home/shared/android';
 import urls from 'virtual:object-models';
-import { petAppearance } from '../../../api/masks';
+import { masksStatus, petAppearance } from '../../../api/masks';
 import type { WriteKind } from '../../../live-feed/publish';
 import { nativePort } from '../../../native/port';
 import { createScope } from '../../../scope/scope';
@@ -13,6 +13,7 @@ import { button } from '../xr-overlay';
 import { depthCopy, depthOf } from '../xr-scan';
 import { categoryOf } from './categories';
 import { Enrolment } from './enrolment';
+import { masksInference } from './inference';
 import { PetLooks } from './looks';
 import { startPetFeed } from './pet-feed';
 import { ASK_MOST_MS, detectsNow, NO_ANSWER_MS, READBACK_SHORT_PX, THERMAL_EVERY_MS } from './plan';
@@ -65,6 +66,11 @@ export function startObjects({ session, gl, home, surfaces, row, record }: Objec
   let shared = false;
   const looks = new PetLooks({
     now: () => performance.now(),
+    inference: masksInference({
+      now: () => performance.now(),
+      read: (signal) =>
+        masksStatus(AbortSignal.any([life.signal, signal, AbortSignal.timeout(ASK_MOST_MS)])),
+    }),
     cut: (id, { left, top, width, height }) =>
       worker?.postMessage({ type: 'crop', id, left, top, width, height } satisfies ToWorker),
     ask: (homeId, request, signal) =>
