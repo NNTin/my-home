@@ -84,6 +84,47 @@ export async function explainStuck(page, stop, { where, answerMs, sourceOf, log,
     log(`page CPU ${where}: ${redact(stack)}`);
 }
 
+const MAIN = 'CrRendererMain';
+
+export function longestTaskParts(traceEvents, top = 10) {
+  const mains = new Set(
+    traceEvents
+      .filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === MAIN)
+      .map((e) => `${e.pid}:${e.tid}`),
+  );
+  const spans = traceEvents.filter(
+    (e) => e.ph === 'X' && e.dur > 0 && mains.has(`${e.pid}:${e.tid}`),
+  );
+  const task = spans.reduce((most, e) => (e.dur > (most?.dur ?? 0) ? e : most), undefined);
+  if (!task) return [];
+  const totals = new Map();
+  for (const e of spans) {
+    const inside = e.pid === task.pid && e.tid === task.tid && e !== task;
+    if (!inside || e.ts < task.ts || e.ts + e.dur > task.ts + task.dur) continue;
+    totals.set(e.name, (totals.get(e.name) ?? 0) + e.dur / 1000);
+  }
+  const parts = [...totals].sort((a, b) => b[1] - a[1]).slice(0, top);
+  return [
+    `${task.name} ${Math.round(task.dur / 1000)} ms`,
+    ...parts.map(([name, ms]) => `  ${Math.round(ms)} ms ${name}`),
+  ];
+}
+
+const TRACED = ['toplevel', 'devtools.timeline', 'gpu', 'cc'];
+
+async function traced(page) {
+  const browser = page.context().browser();
+  const started = await browser
+    ?.startTracing(page, { categories: TRACED })
+    .then(() => true)
+    .catch(() => false);
+  return async () => {
+    if (!started) return [];
+    const trace = JSON.parse((await browser.stopTracing()).toString());
+    return longestTaskParts(trace.traceEvents ?? trace);
+  };
+}
+
 const logging = new WeakSet();
 
 const sourceOfSite = (url) =>
@@ -97,6 +138,7 @@ export async function profiled(page, where, answers, load) {
     await addSiteScript(page, longTaskLog);
   }
   const stop = await cpuProfile(page, { intervalUs: 5000 });
+  const stopTrace = answers ? await traced(page) : async () => [];
   try {
     await load();
   } catch (error) {
@@ -107,13 +149,18 @@ export async function profiled(page, where, answers, load) {
       log: (line) => console.log(line),
       redact,
     });
+    for (const part of await stopTrace().catch(() => []))
+      console.log(`page trace ${where}: ${part}`);
     throw error;
   }
   const answer = answers ? await answers() : [true];
+  const parts = await stopTrace().catch(() => []);
   if (answer[0]) await stop(async () => '', 0);
-  else
+  else {
     for (const stack of await stop(sourceOfSite, 8).catch(() => []))
       console.log(`page CPU ${where}: ${redact(stack)}`);
+    for (const part of parts) console.log(`page trace ${where}: ${part}`);
+  }
   return answer;
 }
 
