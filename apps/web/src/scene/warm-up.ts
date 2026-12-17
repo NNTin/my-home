@@ -76,31 +76,42 @@ export function sceneTextures(scene: Object3D): Texture[] {
   return [...found];
 }
 
+export interface Warmed {
+  programs: WeakSet<Linkable>;
+  textures: WeakMap<Texture, number>;
+}
+
+export const warmedState = (): Warmed => ({ programs: new WeakSet(), textures: new WeakMap() });
+
 export async function warmUp(
   renderer: WarmRenderer,
   scene: Object3D,
   camera: Camera,
   steps: WarmSteps,
+  warmed: Warmed,
 ): Promise<void> {
-  const programs = renderer.extensions.has(PARALLEL_COMPILE) ? [] : (renderer.info.programs ?? []);
-  for (const program of [...programs]) {
+  const linked = renderer.extensions.has(PARALLEL_COMPILE) ? [] : (renderer.info.programs ?? []);
+  for (const program of linked.filter((p) => !warmed.programs.has(p))) {
     await steps.next();
     if (steps.ended()) return;
     program.getUniforms();
+    warmed.programs.add(program);
     steps.done();
   }
   scene.updateMatrixWorld();
-  for (const light of shadowLights(scene)) {
+  for (const light of shadowLights(scene).filter((l) => l.shadow.map === null)) {
     await steps.next();
     if (steps.ended()) return;
     light.shadow.needsUpdate = true;
     renderer.shadowMap.render([light], scene, camera);
     steps.done();
   }
-  for (const texture of sceneTextures(scene)) {
+  const fresh = (t: Texture) => t.version > 0 && warmed.textures.get(t) !== t.version;
+  for (const texture of sceneTextures(scene).filter(fresh)) {
     await steps.next();
     if (steps.ended()) return;
     renderer.initTexture(texture);
+    warmed.textures.set(texture, texture.version);
     steps.done();
   }
 }

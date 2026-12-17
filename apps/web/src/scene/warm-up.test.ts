@@ -7,6 +7,7 @@ import {
   PointLight,
   Scene,
   Texture,
+  WebGLRenderTarget,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createScope } from '../scope/scope';
@@ -15,6 +16,8 @@ import {
   compileSteps,
   PARALLEL_COMPILE,
   sceneTextures,
+  shadowLights,
+  warmedState,
   warmUp,
   type WarmRenderer,
 } from './warm-up';
@@ -55,13 +58,17 @@ function sceneWith(...maps: Texture[]) {
   return scene;
 }
 
-const named = (name: string) => Object.assign(new Texture(), { name });
+const named = (name: string) => {
+  const texture = Object.assign(new Texture(), { name });
+  texture.needsUpdate = true;
+  return texture;
+};
 const camera = new PerspectiveCamera();
 
 describe('the warm-up after a compile', () => {
   it('without parallel compile, waits for one shader link per task, then uploads one texture per task', async () => {
     const { renderer, steps, log } = rig({ parallel: false, programs: 3 });
-    await warmUp(renderer, sceneWith(named('oak'), named('tile')), camera, steps);
+    await warmUp(renderer, sceneWith(named('oak'), named('tile')), camera, steps, warmedState());
     expect(log).toEqual([
       'link 0 in step 1',
       'done 1',
@@ -78,7 +85,7 @@ describe('the warm-up after a compile', () => {
 
   it('with parallel compile, leaves the links to compileAsync and only spreads the uploads', async () => {
     const { renderer, steps, log } = rig({ parallel: true, programs: 3 });
-    await warmUp(renderer, sceneWith(named('oak')), camera, steps);
+    await warmUp(renderer, sceneWith(named('oak')), camera, steps, warmedState());
     expect(log).toEqual(['upload oak in step 1', 'done 1']);
   });
 
@@ -89,7 +96,7 @@ describe('the warm-up after a compile', () => {
       done();
       end();
     };
-    await warmUp(renderer, sceneWith(named('oak')), camera, steps);
+    await warmUp(renderer, sceneWith(named('oak')), camera, steps, warmedState());
     expect(log).toEqual(['link 0 in step 1', 'done 1']);
   });
 
@@ -105,7 +112,7 @@ describe('the warm-up after a compile', () => {
       visible: false,
     });
     scene.add(sun, lamp, unlit, hidden);
-    await warmUp(renderer, scene, camera, steps);
+    await warmUp(renderer, scene, camera, steps, warmedState());
     expect(log).toEqual([
       'link 0 in step 1',
       'done 1',
@@ -117,6 +124,22 @@ describe('the warm-up after a compile', () => {
       'done 4',
     ]);
     expect([sun, lamp].map((light) => light.shadow.needsUpdate)).toEqual([true, true]);
+  });
+
+  it('on a later compile, warms only the new: programs, never-drawn shadows and changed textures', async () => {
+    const { renderer, steps, log } = rig({ parallel: false, programs: 2 });
+    const oak = named('oak');
+    const scene = sceneWith(oak, named('tile'));
+    scene.add(Object.assign(new PointLight(), { name: 'lamp', castShadow: true }));
+    const warmed = warmedState();
+    await warmUp(renderer, scene, camera, steps, warmed);
+    for (const light of shadowLights(scene)) light.shadow.map = new WebGLRenderTarget();
+    log.length = 0;
+    oak.needsUpdate = true;
+    const added = { getUniforms: () => void log.push('link new') };
+    renderer.info.programs = [...(renderer.info.programs ?? []), added];
+    await warmUp(renderer, scene, camera, steps, warmed);
+    expect(log).toEqual(['link new', 'done 6', 'upload oak in step 7', 'done 7']);
   });
 
   it('finds each texture of the visible materials once', () => {

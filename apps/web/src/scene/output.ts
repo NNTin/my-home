@@ -26,7 +26,7 @@ import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
-import { warmUp, type WarmSteps } from './warm-up';
+import { warmedState, warmUp, type WarmSteps } from './warm-up';
 
 export const targetSamples = (tier: Tier): number => (tier === 'fast' ? 0 : 4);
 
@@ -103,6 +103,7 @@ export class FrameOutput {
   private shaded: WebGLRenderTarget | undefined;
   private occlusion: AmbientOcclusion | undefined;
   private occlusionWarm = false;
+  private readonly warmed = warmedState();
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly outputMaterial = new RawShaderMaterial({
     name: 'my-home output',
@@ -271,7 +272,7 @@ export class FrameOutput {
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
-    if (steps) await warmUp(renderer, scene, camera, steps);
+    if (steps) await warmUp(renderer, scene, camera, steps, this.warmed);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
       this.draw(scene, camera, 'beautiful');
