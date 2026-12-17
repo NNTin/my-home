@@ -3,6 +3,7 @@ import { atomically, lockSelected } from '../write';
 import { eq } from 'drizzle-orm';
 import type { Database } from './client';
 import { purgeHome } from './purge';
+import { checkSeedNotes } from './seed-note-owners';
 import { layoutHeads } from './layout-schema';
 import { resetDatabase } from './reset';
 import { homes } from './schema';
@@ -61,6 +62,7 @@ export async function runRelease(
       );
     }
   }
+  checkSeedNotes(seeds.map(({ seed }) => seed));
   if (seeds.length > 0) {
     log.info(
       `release: ${seeds.length} seed file(s) valid: ${seeds.map((s) => s.model.id).join(', ')}`,

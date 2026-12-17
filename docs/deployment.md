@@ -171,7 +171,9 @@ The release skips home-scoped seed sync for app-managed homes.
     numbering (`souterrain-tall-cabinet-2`);
   - opening overrides: set to the seed's params; one not in the seed is emptied (the row and its history stay);
   - notes: created with the seed's id, overwritten, or soft-deleted. Type notes are environment-wide: the union of
-    the synced seeds' type notes.
+    the synced seeds' type notes, the same in every seed that holds one. A note id stays with its home (or with
+    the types), deleted or not: a seed that takes another home's note id, or a type note's for a use note or
+    back, fails with that id (step 1 for two seed files, the import with 409) and changes nothing.
   - Every placement and override change is a history row by actor `system` named **`seed`** (`actorName`; an existing actor, so the previous api version reads it), so it shows in the use's history and
     can be undone until the next deploy (notes have no history; the release log names them). The log reads
     `release: home "home" seed applied: placements created 1 (…); moved to the trash 1 (…)`.
