@@ -7,6 +7,7 @@ import xyz.nntin.myhome.bridge.FileTransfers
 import xyz.nntin.myhome.bridge.Ledger
 import xyz.nntin.myhome.bridge.Session
 import xyz.nntin.myhome.bridge.SurfaceBundles
+import xyz.nntin.myhome.camera.MeasureCaptures
 import xyz.nntin.myhome.drafts.Drafts
 import xyz.nntin.myhome.drafts.SqliteDraftStore
 import xyz.nntin.myhome.vision.MlKitAnalyser
@@ -29,6 +30,7 @@ class Services private constructor(
             BuildConfig.ENVIRONMENT,
             System::currentTimeMillis,
         )
+    val measures = MeasureCaptures(File(context.cacheDir, "measurements"))
     val vision = VisionAnalyses(drafts, MlKitAnalyser())
     val acceptedKeys = Session.keysOf(BuildConfig.ACCEPTED_CONTEXT_KEYS)
     val session =

@@ -342,6 +342,12 @@ CameraX preview with the control surface above it in a WebView:
   device or date), hashed, and published by the states above. A prepare made while a principal was
   bound makes a draft of that principal; an unbound one records measurements only, as in the
   feasibility slice.
+- An unbound capture is temporary (`MeasureCaptures`): its JPEG and the normalizer's intermediate
+  live in the app's cache, under `measurements`, and are deleted once the measurements are taken,
+  or once the shot, the normalizing or the analysis fails or the camera closes first. A new process
+  deletes what an interrupted one left there, and only capture files of that directory: never
+  drafts, transfers or anything else. Unbound JPEGs an older version kept under the app's files
+  (`captures`) are not migrated or deleted; clearing the app's storage removes them.
 - Zoom and the light go to CameraX; the capture's rotation follows the phone's orientation.
 - Not built yet, and listed in the design: tap to focus and exposure (and with it selecting an
   outline), the orientation preference, the page's review, export and share, haptics, and the
