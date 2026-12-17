@@ -26,6 +26,7 @@ import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
+import { warmUp, type WarmSteps } from './warm-up';
 
 export const targetSamples = (tier: Tier): number => (tier === 'fast' ? 0 : 4);
 
@@ -256,7 +257,7 @@ export class FrameOutput {
     }
   }
 
-  async compile(scene: Scene, camera: Camera): Promise<void> {
+  async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {
     const { renderer } = this;
     renderer.setRenderTarget(this.target('fast'));
     const sceneReady = renderer.compileAsync(scene, camera);
@@ -270,6 +271,7 @@ export class FrameOutput {
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
+    if (steps) await warmUp(renderer, scene, camera, steps);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
       this.draw(scene, camera, 'beautiful');

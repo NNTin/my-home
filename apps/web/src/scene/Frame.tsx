@@ -14,6 +14,7 @@ import { FrameContext as Context, type FrameControl } from './frameControl';
 import { casterBounds } from '../lighting/sunShadow';
 import { loadingProgress } from '../loading/loading';
 import { frameMarks } from './frameMarks';
+import { compileSteps } from './warm-up';
 import { textureFailed, type FinishTextures } from '../finishes/textures';
 
 function texturesLoading(textures: FinishTextures) {
@@ -37,7 +38,7 @@ const programIds = (gl: WebGLRenderer) => (gl.info.programs ?? []).map((p) => p.
 function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
   const added = (gl.info.programs ?? []).filter(({ id }) => !seen.has(id));
   for (const { id } of added) seen.add(id);
-  return added.map((program) => program.name);
+  return added.map((program) => program.name || program.cacheKey.split(',')[0] || 'unnamed');
 }
 
 const vec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
@@ -332,14 +333,14 @@ export function FrameLoop({
         invalidate();
         remark.current?.();
       };
-      const giveUp = compile.after(COMPILE_TIMEOUT_MS, done);
+      const steps = compileSteps(compile, COMPILE_TIMEOUT_MS, done, () => p.compiling);
       const compiled = async () => {
         try {
-          await output.compile(scene, camera);
+          await output.compile(scene, camera, steps);
         } catch {
           return;
         } finally {
-          giveUp();
+          steps.stop();
           done();
         }
       };
