@@ -28,13 +28,13 @@ const newestOf = (records: Kept[]) =>
     .filter((kept) => ANALYSABLE.has(kept.state))
     .sort((a, b) => b.createdAtMs - a.createdAtMs || (a.captureId < b.captureId ? 1 : -1))[0];
 
-function phone(records: Kept[], principal = 'owner') {
+function phone(records: Kept[], principal = 'owner', answer?: () => unknown) {
   const listeners = new Set<(text: string) => void>();
   const methods: string[] = [];
   const mine = () => records.filter((kept) => kept.principal === principal);
   const result = (method: string, params: { captureId?: string }) => {
-    if (method === 'captures.list') return { captures: mine().map(summary) };
     if (method === 'captures.newest') {
+      if (answer) return answer();
       const newest = newestOf(mine());
       return { capture: newest ? summary(newest) : null };
     }
@@ -106,9 +106,21 @@ describe('the newest photo the page analyses', () => {
     await expect(analyseNewest(app)).resolves.toMatchObject({ captureId: eligible.captureId });
   });
 
-  it('is found behind 500 newer terminal records, 501 in all', async () => {
-    const { app } = phone([eligible, ...terminal(500, eligible.createdAtMs)]);
+  it('is found behind 500 newer terminal records, 501 in all, by one bounded request', async () => {
+    const { app, methods } = phone([eligible, ...terminal(500, eligible.createdAtMs)]);
     await expect(analyseNewest(app)).resolves.toMatchObject({ captureId: eligible.captureId });
+    expect(methods).toEqual(['captures.newest', 'vision.analyze']);
+  });
+
+  it("is never another account's capture", async () => {
+    const theirs: Kept = { ...eligible, captureId: uuid(8_888), principal: 'someone-else' };
+    await expect(analyseNewest(phone([theirs]).app)).rejects.toThrow('no photo of this account');
+  });
+
+  it('is refused when the app answers a capture without an image', async () => {
+    const uploaded: Kept = { ...eligible, state: 'uploaded' };
+    const { app } = phone([uploaded], 'owner', () => ({ capture: summary(uploaded) }));
+    await expect(analyseNewest(app)).rejects.toThrow('captures.newest answered another shape');
   });
 
   it('is none when 501 records hold no eligible capture', async () => {

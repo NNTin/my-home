@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -53,6 +54,33 @@ class DraftsTest {
         return handle
     }
 
+    private fun uuid(n: Int) = "00000000-0000-4000-8000-%012x".format(n)
+
+    private fun kept(
+        id: Int,
+        kind: DraftState,
+        createdAtMs: Long,
+        principal: String = "owner",
+    ) {
+        val upload = Frozen(frozenMeta, sha(prepared), sha(frozenMeta.toByteArray()))
+        store.save(Draft.of(uuid(id), principal, kind, "{}", 5_000, sha(image), null, createdAtMs, upload))
+    }
+
+    private fun terminal(
+        count: Int,
+        from: Int,
+        after: Long,
+        principal: String = "owner",
+    ) = repeat(count) {
+        kept(from + it, if (it % 2 == 0) DraftState.UPLOADED else DraftState.DISCARDED, after + 1 + it, principal)
+    }
+
+    private fun newest(principal: String = "owner"): String? {
+        val answer = drafts.newest(principal)
+        assertEquals(setOf("capture"), answer.keys().asSequence().toSet())
+        return if (answer.isNull("capture")) null else answer.getJSONObject("capture").getString("captureId")
+    }
+
     private fun refused(
         code: String,
         run: () -> Unit,
@@ -94,12 +122,12 @@ class DraftsTest {
     @Test
     fun aCaptureIsSeenOnlyByItsPrincipal() {
         put()
-        assertEquals(0, drafts.list("someone-else").getJSONArray("captures").length())
+        assertTrue(drafts.newest("someone-else").isNull("capture"))
         refused("not-authorized") { drafts.get("someone-else", capture) }
         refused("not-authorized") { drafts.read("someone-else", capture, false, 0, 10) }
         refused("not-authorized") { drafts.discard("someone-else", capture) }
         refused("not-authorized") { drafts.put("someone-else", capture, sent(image, "someone-else"), JSONObject()) }
-        assertEquals(1, drafts.list("owner").getJSONArray("captures").length())
+        assertEquals(capture, newest())
     }
 
     @Test
@@ -187,8 +215,7 @@ class DraftsTest {
         val restarted = restarted()
         assertFalse(File(directory, "stray.jpg").exists())
         assertArrayEquals(image.copyOfRange(0, 50), restarted.read("owner", capture, false, 0, 50))
-        val listed = restarted.list("owner").getJSONArray("captures")
-        assertEquals("ready", listed.getJSONObject(0).getString("state"))
+        assertEquals("ready", restarted.newest("owner").getJSONObject("capture").getString("state"))
     }
 
     private fun restarted(): Drafts {
@@ -217,19 +244,18 @@ class DraftsTest {
     }
 
     @Test
-    fun aCaptureThatFailedHoldsNoFileSaysWhyAndIsStillListedAndDismissed() {
+    fun aCaptureThatFailedHoldsNoFileSaysWhyAndIsDismissed() {
         val file = drafts.begin("owner", capture, JSONObject())
         file.writeBytes(image)
         drafts.failed(capture, "camera-unavailable")
         assertEquals("failed", state())
         assertEquals("camera-unavailable", store.rows[capture]!!.lastFailure)
         assertEquals(0, directory.listFiles()!!.size)
-        val listed = drafts.list("owner").getJSONArray("captures")
-        assertEquals(1, listed.length())
-        assertTrue(listed.getJSONObject(0).isNull("sha256"))
-        assertEquals(0L, listed.getJSONObject(0).getLong("bytes"))
-        assertEquals("camera-unavailable", listed.getJSONObject(0).getString("lastFailure"))
-        assertTrue(drafts.get("owner", capture).isNull("sha256"))
+        assertNull(newest())
+        val failed = drafts.get("owner", capture)
+        assertTrue(failed.isNull("sha256"))
+        assertEquals(0L, failed.getLong("bytes"))
+        assertEquals("camera-unavailable", failed.getString("lastFailure"))
         assertEquals("discarded", drafts.discard("owner", capture).getString("state"))
         refused("not-authorized") { drafts.discard("someone-else", capture) }
     }
@@ -258,8 +284,7 @@ class DraftsTest {
         val again = restarted()
         assertEquals("failed", state())
         assertEquals(0, directory.listFiles()!!.size)
-        val listed = again.list("owner").getJSONArray("captures")
-        assertTrue(listed.getJSONObject(0).isNull("sha256"))
+        assertTrue(again.get("owner", capture).isNull("sha256"))
         assertEquals("discarded", again.discard("owner", capture).getString("state"))
     }
 
@@ -298,5 +323,68 @@ class DraftsTest {
         refused("invalid-request") { drafts.put("owner", capture, sent(image), tooLarge) }
         store.save(Draft("other", "owner", "ready", "{}", Drafts.MAX_PENDING_BYTES, "a".repeat(64)))
         refused("storage-full") { put() }
+    }
+
+    @Test
+    fun theNewestEligibleCaptureIsFoundAt0And1And500And501Records() {
+        assertNull(newest())
+        kept(9_999, DraftState.READY, 1_000)
+        assertEquals(uuid(9_999), newest())
+        terminal(499, 1, 1_000)
+        assertEquals(500, store.of("owner").size)
+        assertEquals(uuid(9_999), newest())
+        terminal(1, 500, 2_000)
+        assertEquals(501, store.of("owner").size)
+        assertEquals(uuid(9_999), newest())
+        terminal(501, 10_001, 0, "no-photo")
+        assertNull(newest("no-photo"))
+    }
+
+    @Test
+    fun anEligibleCaptureBehindMoreThan500NewerTerminalOnesIsStillFoundAndTheAnswerStaysOneCapture() {
+        kept(9_999, DraftState.REFUSED, 1_000)
+        terminal(2_000, 1, 1_000)
+        assertEquals(uuid(9_999), newest())
+        assertTrue(drafts.newest("owner").toString().length < 400)
+    }
+
+    @Test
+    fun equalTimestampsGoToTheGreaterCaptureIdWhateverTheOrderTheyWereKept() {
+        kept(1, DraftState.READY, 5_000, "a")
+        kept(2, DraftState.CONFLICTED, 5_000, "a")
+        kept(4, DraftState.UPLOADING, 5_000, "b")
+        kept(3, DraftState.READY, 5_000, "b")
+        kept(5, DraftState.UPLOADED, 5_000, "b")
+        assertEquals(uuid(2), newest("a"))
+        assertEquals(uuid(4), newest("b"))
+    }
+
+    @Test
+    fun onlyCapturesWithAnImageAreTheNewest() {
+        for (kind in DraftState.entries) {
+            val principal = "only-${kind.wire}"
+            kept(1_000 + kind.ordinal, kind, 1_000, principal)
+            assertEquals(kind.wire, kind in DraftState.analysable, newest(principal) != null)
+        }
+    }
+
+    @Test
+    fun theNewestIsNeverAnotherAccountsCapture() {
+        kept(1, DraftState.READY, 1_000)
+        kept(2, DraftState.READY, 9_000, "someone-else")
+        assertEquals(uuid(1), newest())
+        assertEquals(uuid(2), newest("someone-else"))
+        assertNull(newest("nobody"))
+    }
+
+    @Test
+    fun askingForTheNewestChangesNothingAndDeletesNothing() {
+        put()
+        terminal(3, 1, 20_000)
+        val rows = store.rows.toMap()
+        val files = directory.listFiles()!!.map { it.name to it.length() }.toSet()
+        repeat(3) { assertEquals(capture, newest()) }
+        assertEquals(rows, store.rows.toMap())
+        assertEquals(files, directory.listFiles()!!.map { it.name to it.length() }.toSet())
     }
 }
