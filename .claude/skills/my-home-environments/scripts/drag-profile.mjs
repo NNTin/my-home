@@ -3,10 +3,10 @@ export const MATERIAL_SHARE = 0.1;
 export const MATERIAL_MS = FRAME_MS * MATERIAL_SHARE;
 
 export function dragPath(steps = 60, reach = 0.3) {
-  return Array.from({ length: steps }, (_, k) => [
-    Math.round(reach * Math.sin((2 * Math.PI * (k + 1)) / steps) * 1000) / 1000 + 0,
-    0,
-  ]);
+  return Array.from({ length: steps }, (_, k) => {
+    const along = Math.round(reach * Math.sin((2 * Math.PI * (k + 1)) / steps) * 1000) / 1000 + 0;
+    return [along, along];
+  });
 }
 
 export function stats(values) {
