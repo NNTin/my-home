@@ -43,6 +43,7 @@ function session(people: boolean) {
   const sharing = { homeId: 'home', signal: createScope().signal };
   const looks = new PetLooks({
     now: () => now,
+    inference: () => 'on',
     cut: (picture) => cuts.push(picture),
     ask: (_, request) => {
       asked.push(request);

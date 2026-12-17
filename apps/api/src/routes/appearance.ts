@@ -1,5 +1,5 @@
 import { HomeParams } from '@my-home/shared';
-import { Appearance, AppearanceRequest, MASKS_LIMITS } from '@my-home/shared/masks';
+import { Appearance, AppearanceRequest, MASKS_LIMITS, MasksStatus } from '@my-home/shared/masks';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { signedIn } from '../core/actor';
 import type { Config } from '../core/config';
@@ -18,6 +18,10 @@ export const appearanceRoutes =
   async (app) => {
     const homes = homeStore(db);
     const inTurn = pace();
+
+    app.get('/masks/status', { schema: { response: { 200: MasksStatus } } }, () => ({
+      inference: ask ? ('on' as const) : ('off' as const),
+    }));
 
     app.post(
       '/homes/:id/pets/appearance',
