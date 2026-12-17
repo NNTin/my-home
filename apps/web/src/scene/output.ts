@@ -26,7 +26,7 @@ import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
-import { warmedState, warmUp, type WarmSteps } from './warm-up';
+import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
 
 export const targetSamples = (tier: Tier): number => (tier === 'fast' ? 0 : 4);
 
@@ -62,6 +62,7 @@ const OUTPUT_FRAGMENT = `
 
 const GPU_POLL_MS = 25;
 const WARM_UP_WAIT_MS = 10_000;
+const WARM_STEP_WAIT_MS = 2000;
 
 export function gpuIdle(
   gl: WebGLRenderingContext | WebGL2RenderingContext,
@@ -272,7 +273,8 @@ export class FrameOutput {
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
-    if (steps) await warmUp(renderer, scene, camera, steps, this.warmed);
+    const gpuDone = () => gpuIdle(renderer.getContext(), WARM_STEP_WAIT_MS);
+    if (steps) await warmUp(renderer, scene, camera, paced(steps, gpuDone), this.warmed);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
       this.draw(scene, camera, 'beautiful');

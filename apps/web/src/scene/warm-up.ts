@@ -49,6 +49,16 @@ export function compileSteps(
   };
 }
 
+export function paced(steps: WarmSteps, gpuDone: () => Promise<void>): WarmSteps {
+  return {
+    ...steps,
+    next: async () => {
+      await steps.next();
+      if (!steps.ended()) await gpuDone();
+    },
+  };
+}
+
 const isTexture = (value: unknown): value is Texture =>
   typeof value === 'object' && value !== null && (value as Texture).isTexture === true;
 
@@ -115,4 +125,5 @@ export async function warmUp(
     warmed.textures.set(texture, texture.version);
     steps.done();
   }
+  await steps.next();
 }

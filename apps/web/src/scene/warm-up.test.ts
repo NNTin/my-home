@@ -14,6 +14,7 @@ import { createScope } from '../scope/scope';
 import { manualClock } from '../test/manualClock';
 import {
   compileSteps,
+  paced,
   PARALLEL_COMPILE,
   sceneTextures,
   shadowLights,
@@ -141,7 +142,7 @@ describe('the warm-up after a compile', () => {
     const added = { getUniforms: () => void log.push('link new') };
     renderer.info.programs = [...(renderer.info.programs ?? []), added];
     await warmUp(renderer, scene, camera, steps, warmed);
-    expect(log).toEqual(['link new', 'done 6', 'upload oak in step 7', 'done 7']);
+    expect(log).toEqual(['link new', 'done 7', 'upload oak in step 8', 'done 8']);
   });
 
   it('finds each texture of the visible materials once', () => {
@@ -184,5 +185,23 @@ describe('the warm-up after a compile', () => {
     stopped.stop();
     advance(10_000);
     expect(gaveUp).toBe(1);
+  });
+
+  it('paced, waits for the GPU after each yield, and not once the compile ended', async () => {
+    const log: string[] = [];
+    let ended = false;
+    const steps = paced(
+      {
+        next: async () => void log.push('yield'),
+        done: () => void log.push('done'),
+        ended: () => ended,
+      },
+      async () => void log.push('gpu'),
+    );
+    await steps.next();
+    steps.done();
+    ended = true;
+    await steps.next();
+    expect(log).toEqual(['yield', 'gpu', 'done', 'yield']);
   });
 });
