@@ -174,13 +174,13 @@ class DraftStateTest {
 
     @Test
     fun theNewestCaptureSaysWhatThePageReads() {
-        val newest = fixture.getJSONObject("newest")
         val found = Phone().apply { put() }.drafts.newest("owner")
         assertEquals(setOf("capture"), found.keys().asSequence().toSet())
         sameAs("ready", "drafts", found.getJSONObject("capture"))
+        val expected = fixture.getJSONObject("newest").getJSONObject("none")
         val none = Phone().drafts.newest("owner")
-        assertEquals(newest.getJSONObject("none").keys().asSequence().toSet(), none.keys().asSequence().toSet())
-        assertTrue(newest.getJSONObject("none").isNull("capture"))
+        assertEquals(expected.keys().asSequence().toSet(), none.keys().asSequence().toSet())
+        assertTrue(expected.isNull("capture"))
         assertTrue(none.isNull("capture"))
         val analysable = fixture.getJSONArray("analysable")
         assertEquals((0 until analysable.length()).map(analysable::getString), DraftState.analysable.map { it.wire })
