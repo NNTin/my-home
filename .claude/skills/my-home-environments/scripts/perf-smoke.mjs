@@ -4,6 +4,7 @@ import { addSiteScript, launch } from './browser.mjs';
 import { clearSamples, drawReference, glTally, readTally } from './gl-tally.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
+import { dragProfile } from './perf-drag.mjs';
 import { recordCheck, stopwatch, timed } from './parts.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
@@ -343,6 +344,7 @@ async function main() {
       await viewBudgets(device, viewer);
       await actorBudgets(device, viewer);
       if (device === 'desktop') await liveBudgets(viewer.page, home.id, model);
+      await dragProfile(device, viewer, check);
       await viewer.context.close();
       lap(`perf/${device}`);
     }

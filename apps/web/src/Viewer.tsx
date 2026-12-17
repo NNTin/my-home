@@ -27,7 +27,6 @@ import {
 import { homeSettingsApi, photosApi } from './api';
 import {
   buildHome,
-  groundAt,
   type HomeScene,
   type LevelInfo,
   type RoomFloorDescriptor,
@@ -62,7 +61,6 @@ import {
   setRotation,
   turnPiece,
   typeOf,
-  worldFootprints,
   type EditorSettings,
   type Operation,
 } from './editor/operations';
@@ -124,7 +122,9 @@ import { saveHomeDeclination } from './walk/declination';
 import { WalkHud, type DeclinationSource, type WalkView } from './walk/WalkHud';
 import { loadWalkSession, type WalkSession } from './walk/walkSession';
 import { groundLevelId, minimapLevels } from './walk/minimap';
-import { buildWalkWorld, placeAt, standAt, startPose, type FurnitureBlocker } from './walk/world';
+import { placeAt, standAt, startPose } from './walk/world';
+import { useWalkWorld } from './walk/useWalkWorld';
+import { useDragProbe, useDragProfile } from './walk/useDragProbe';
 import { MeasureBar } from './measure/MeasureBar';
 import { useMeasuring } from './measure/measuring';
 
@@ -323,24 +323,8 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
 
   const { items } = editor;
 
-  const world = useMemo(() => {
-    const blockers = items.flatMap((item): FurnitureBlocker[] => {
-      const type = typeOf(ctx, item);
-      const level = ctx.plans.get(item.levelId);
-      if (!level || mountingOfItem(item) !== 'floor' || type?.open) return [];
-      const ground = type?.outdoor
-        ? groundAt(scene.terrain, [item.position.x, item.position.z], level.elevation) -
-          level.elevation
-        : 0;
-      return worldFootprints(ctx, item).map((polygon) => ({
-        levelId: item.levelId,
-        polygon,
-        height: type?.standing ?? UNKNOWN_SIZE.height,
-        bottom: ground + elevationOfItem(item),
-      }));
-    });
-    return buildWalkWorld(model, scene, blockers);
-  }, [model, scene, ctx, items]);
+  const dragProfile = useDragProfile();
+  const world = useWalkWorld(model, scene, ctx, items, dragProfile);
   const startOfTheWalk = () => {
     const back = restored && (restored.pending?.figure ?? restored.figure);
     if (back) return back;
@@ -742,6 +726,13 @@ export function Viewer({ model, homes, onSelectHome, onLayoutSaved }: Props) {
       dispatch({ type: 'dragEnd' });
     },
   };
+  useDragProbe(dragProfile, {
+    ctx,
+    items,
+    revision: editor.revision,
+    handlers,
+    cancel: () => dispatch({ type: 'dragCancel' }),
+  });
 
   const showFurniture = () => {
     showPanel('furniture');
