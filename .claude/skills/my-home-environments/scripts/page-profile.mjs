@@ -155,12 +155,11 @@ export async function profiled(page, where, answers, load) {
   }
   const answer = answers ? await answers() : [true];
   const parts = await stopTrace().catch(() => []);
+  for (const part of parts) console.log(`page trace ${where}: ${part}`);
   if (answer[0]) await stop(async () => '', 0);
-  else {
+  else
     for (const stack of await stop(sourceOfSite, 8).catch(() => []))
       console.log(`page CPU ${where}: ${redact(stack)}`);
-    for (const part of parts) console.log(`page trace ${where}: ${part}`);
-  }
   return answer;
 }
 
