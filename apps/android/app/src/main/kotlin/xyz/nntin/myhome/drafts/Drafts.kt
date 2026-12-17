@@ -1,6 +1,5 @@
 package xyz.nntin.myhome.drafts
 
-import org.json.JSONArray
 import org.json.JSONObject
 import xyz.nntin.myhome.bridge.Bridge
 import xyz.nntin.myhome.bridge.BridgeFailure
@@ -108,10 +107,13 @@ class Drafts(
     }
 
     @Synchronized
-    fun list(principal: String): JSONObject {
-        val drafts = JSONArray()
-        store.of(principal).sortedByDescending { it.createdAtMs }.forEach { drafts.put(summary(it)) }
-        return JSONObject().put("captures", drafts)
+    fun newest(principal: String): JSONObject {
+        val newest =
+            store
+                .of(principal)
+                .filter { it.kind in DraftState.analysable }
+                .maxWithOrNull(compareBy<Draft>({ it.createdAtMs }, { it.captureId }))
+        return JSONObject().put("capture", newest?.let(::summary) ?: JSONObject.NULL)
     }
 
     @Synchronized

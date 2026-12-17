@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  ANALYSABLE_STATES,
   CaptureList,
-  DraftList,
   DraftSummary,
+  NewestCapture,
   FeasibilityCapture,
   VisionStateEvent,
 } from './index';
@@ -16,6 +17,9 @@ const fixture = JSON.parse(
   frozen: Record<string, Record<string, unknown>>;
   captures: Record<string, Record<string, unknown>>;
   visionStates: unknown[];
+  analysable: string[];
+  newest: Record<string, unknown>;
+  newestInvalid: Record<string, unknown>;
 };
 const named = (group: Record<string, Record<string, unknown>>, name: string) => {
   const message = group[name];
@@ -29,7 +33,8 @@ const frozenUpload = named(fixture.frozen, 'frozen');
 describe("the messages of today's app, which the page reads", () => {
   it('reads a capture, a draft and a frozen upload in every state, and every vision state', () => {
     expect(CaptureList.safeParse({ captures: Object.values(fixture.captures) }).success).toBe(true);
-    expect(DraftList.safeParse({ captures: Object.values(fixture.drafts) }).success).toBe(true);
+    for (const [name, summary] of Object.entries(fixture.drafts))
+      expect(DraftSummary.safeParse(summary).success, name).toBe(true);
     for (const [name, frozen] of Object.entries(fixture.frozen))
       expect(FrozenUpload.safeParse(frozen).success, name).toBe(true);
     for (const event of fixture.visionStates)
@@ -37,6 +42,23 @@ describe("the messages of today's app, which the page reads", () => {
     expect(DraftDetail.safeParse({ ...draft('ready'), meta: { note: 'the bed' } }).success).toBe(
       true,
     );
+  });
+});
+
+describe('the newest capture the app answers', () => {
+  it('is one analysable capture or none, as the app says', () => {
+    expect([...ANALYSABLE_STATES]).toEqual(fixture.analysable);
+    for (const [name, reply] of Object.entries(fixture.newest))
+      expect(NewestCapture.safeParse(reply).success, name).toBe(true);
+    for (const [name, reply] of Object.entries(fixture.newestInvalid))
+      expect(NewestCapture.safeParse(reply).success, name).toBe(false);
+  });
+
+  it('is never a capture without an image', () => {
+    for (const [name, summary] of Object.entries(fixture.drafts))
+      expect(NewestCapture.safeParse({ capture: summary }).success, name).toBe(
+        (ANALYSABLE_STATES as readonly unknown[]).includes(summary.state),
+      );
   });
 });
 
