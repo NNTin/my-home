@@ -164,6 +164,7 @@ export function inputsOf(env: NodeJS.ProcessEnv): ResultInputs {
     tokenSet: env.TOKEN_SET === 'true',
     docsOnly: env.DOCS_ONLY === 'true',
     docsFiles: env.DOCS_FILES ?? '',
+    stackNote: env.STACK_NOTE ?? '',
     preview: env.WHERE === 'preview',
     cloudflareSet: env.CLOUDFLARE_SET === 'true',
   };
@@ -180,13 +181,16 @@ The one result of a CI run's browser checks (the job \`staging-checks-result\` o
   FORK      true for a pull request from a fork             TOKEN_SET  true when NNTIN_BOT_TOKEN is set
   DEPENDABOT true for a pull request Dependabot opened (it gets no secrets)
   DOCS_ONLY true when the pull request changes documentation only (docs-only.sh), DOCS_FILES its files
+  STACK_NOTE set for a pull request below the top of its stack (ci.yml's job changes): its browser checks run on
+            the top pull request's preview, so this one passes, saying so
   RUN_ID, GITHUB_REPOSITORY  to list the run's staging-checks jobs (gh api; GH_TOKEN)
   WHERE     preview for a pull request, whose checks run on its own cluster (DEPLOY is then the result of the
             job that owns it); staging otherwise. CLOUDFLARE_SET true when the secret CLOUDFLARE_API_TOKEN, which opens the
             preview's tunnel, is set
 Writes the verdict, then a table of every staging-checks job (shard) and its conclusion, to
 GITHUB_STEP_SUMMARY (stdout without it). Exit 0 when every shard passed, or when there was nothing to check
-(a push to main, a fork's or Dependabot's pull request, documentation only: said so, never as "passed"); 1 when a shard
+(a push to main, a fork's or Dependabot's pull request, documentation only, a pull request below the top of its
+stack: said so, never as "passed"); 1 when a shard
 failed, was cancelled or skipped though staging was deployed, the deploy did not happen, or the token is not set.`,
     async main(args, io) {
       if (args.length) throw new UsageError('no arguments: the results are in the environment');

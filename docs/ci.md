@@ -63,6 +63,11 @@ Documentation-only PRs still run these jobs. The base branch's allow-list skips 
 preview only when every changed path qualifies. Forks are excluded from publication. Missing credentials
 can also prevent a public preview, including on Dependabot PRs. Read the job summary.
 
+In a stack of pull requests only the top one runs all of this: its head holds every layer, and its mutation
+targets every layer's lines from `main`. A pull request below the top runs light: `check` up to the type check,
+and `chart`; `test-postgres`, `docker`, mutation and the preview are skipped. A merge queue's `merge_group` runs
+the four jobs in full on what lands, without a preview. The `my-home-stacks` skill has the commands.
+
 The [Android workflow](../.github/workflows/android.yml) selects Android changes by path. Mutation
 testing reports survivors on changed lines of selected targets. See [testing](testing.md) for the
 property seeds, mutation targets and nightly thresholds.
