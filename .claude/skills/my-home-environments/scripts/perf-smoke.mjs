@@ -8,7 +8,7 @@ import { dragProfile } from './perf-drag.mjs';
 import { recordCheck, stopwatch, timed } from './parts.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
-import { frozenPage } from './smoke-page.mjs';
+import { fixedDatePage, frozenPage } from './smoke-page.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { reacted, settled, stateIs, until } from './waits.mjs';
 
@@ -63,7 +63,7 @@ function centreOf(model) {
   return { x: span(0), z: span(1) };
 }
 
-async function openViewer(browser, device, homeId) {
+async function openViewer(browser, device, homeId, open = frozenPage) {
   const context = await browser.newContext(DEVICES[device]);
   await addSiteScript(context, glTally, SCENE);
   const requests = { count: 0 };
@@ -76,7 +76,7 @@ async function openViewer(browser, device, homeId) {
     requests.count++;
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
   });
-  const page = await frozenPage(context, REFERENCE_TIME);
+  const page = await open(context, REFERENCE_TIME);
   const query = new URLSearchParams({
     quality: 'fast',
     perf: '1',
@@ -91,9 +91,10 @@ async function openViewer(browser, device, homeId) {
   });
   await loadingScreenGone(page, TIMEOUT.SETTLE);
   await settled(page, { tier: 'fast' });
-  timed(`on a ${device}: from the page's start to a settled first view`, [
-    performance.now() - started,
-  ]);
+  if (open === frozenPage)
+    timed(`on a ${device}: from the page's start to a settled first view`, [
+      performance.now() - started,
+    ]);
   return { context, page, requests, loading };
 }
 
@@ -344,8 +345,10 @@ async function main() {
       await viewBudgets(device, viewer);
       await actorBudgets(device, viewer);
       if (device === 'desktop') await liveBudgets(viewer.page, home.id, model);
-      await dragProfile(device, viewer, check);
       await viewer.context.close();
+      const dragged = await openViewer(browser, device, home.id, fixedDatePage);
+      await dragProfile(device, dragged, check);
+      await dragged.context.close();
       lap(`perf/${device}`);
     }
     const reference = await browser.newContext(DEVICES.desktop);

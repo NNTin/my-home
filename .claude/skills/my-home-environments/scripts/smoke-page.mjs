@@ -137,6 +137,23 @@ export async function frozenPage(context, time) {
   return page;
 }
 
+export async function fixedDatePage(context, time) {
+  const page = await context.newPage();
+  await page.addInitScript((at) => {
+    const Real = Date;
+    class Fixed extends Real {
+      constructor(...args) {
+        super(...(args.length ? args : [at]));
+      }
+      static now() {
+        return at;
+      }
+    }
+    globalThis.Date = Fixed;
+  }, time.getTime());
+  return page;
+}
+
 export async function recordState(page, name) {
   const attribute = `data-app-${name}`;
   await page.evaluate((watched) => {
