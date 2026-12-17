@@ -344,7 +344,7 @@ async function lampWalk(page, { device, base, homeId, perf, settled }) {
   const query = new URLSearchParams({ walk: 'first', perf: '1', hints: 'off', quality: 'fast' });
   if (homeId) query.set('home', homeId);
   const where = `on a ${device}, walking`;
-  await profiled(page, `opening the walk ${where}`, () =>
+  await profiled(page, `opening the walk ${where}`, null, () =>
     page
       .goto(new URL(`/?${query}`, base).href, { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE })
       .then(() => page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS })),
@@ -616,8 +616,8 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   });
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) => settledIn(page, tier);
-  const open = (view) =>
-    profiled(page, `opening ?${view} ${where}`, async () => {
+  const open = (view, answers) =>
+    profiled(page, `opening ?${view} ${where}`, answers, async () => {
       const load = { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE };
       await page.goto(new URL(viewPath(homeId, view), base).href, load);
       await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
@@ -699,14 +699,14 @@ async function viewChecks(browser, { device, base, host, homeId }) {
       );
     }
 
-    await open('view=eye');
+    const eye = await open('view=eye', () => mainThreadAnswers(page, settled));
     check(
       `${where}: ?view=eye opens eye level in a room and settles`,
-      (await settled('fast')) && (await pressed('Eye level')) === 'true',
+      eye[2] && (await pressed('Eye level')) === 'true',
     );
     check(
       `${where}: opening ?view=eye never blocks the main thread for ${TIMEOUT.REACTS / 1000} s`,
-      ...(await mainThreadAnswers(page)),
+      ...eye,
     );
 
     await open('view=cutaway');

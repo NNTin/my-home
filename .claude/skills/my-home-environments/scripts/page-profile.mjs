@@ -86,7 +86,12 @@ export async function explainStuck(page, stop, { where, answerMs, sourceOf, log,
 
 const logging = new WeakSet();
 
-export async function profiled(page, where, load) {
+const sourceOfSite = (url) =>
+  fetch(url, { headers: { authorization: `Bearer ${process.env.SITE_TOKEN ?? ''}` } }).then((r) =>
+    r.text(),
+  );
+
+export async function profiled(page, where, answers, load) {
   if (!logging.has(page)) {
     logging.add(page);
     await addSiteScript(page, longTaskLog);
@@ -95,17 +100,21 @@ export async function profiled(page, where, load) {
   try {
     await load();
   } catch (error) {
-    const authorization = `Bearer ${process.env.SITE_TOKEN ?? ''}`;
     await explainStuck(page, stop, {
       where,
       answerMs: TIMEOUT.REACTS,
-      sourceOf: (url) => fetch(url, { headers: { authorization } }).then((r) => r.text()),
+      sourceOf: sourceOfSite,
       log: (line) => console.log(line),
       redact,
     });
     throw error;
   }
-  await stop(async () => '', 0);
+  const answer = answers ? await answers() : [true];
+  if (answer[0]) await stop(async () => '', 0);
+  else
+    for (const stack of await stop(sourceOfSite, 8).catch(() => []))
+      console.log(`page CPU ${where}: ${redact(stack)}`);
+  return answer;
 }
 
 export function viewPath(homeId, view) {
@@ -114,12 +123,14 @@ export function viewPath(homeId, view) {
   return `/?${query}&${view}`;
 }
 
-export async function mainThreadAnswers(page) {
+export async function mainThreadAnswers(page, settledIn) {
+  const settled = await settledIn('fast');
   const tasks = (await longTasks(page, TIMEOUT.REACTS)) ?? [];
   const longest = tasks.reduce((most, { ms }) => Math.max(most, ms), 0);
   const late = await page.evaluate(() => window.__myHomePerf?.().lateLinks ?? []).catch(() => []);
   return [
     longest < TIMEOUT.REACTS,
     `${tasks.length} long tasks, longest ${longest} ms; linked after the compile: ${late.join(', ') || 'none'}`,
+    settled,
   ];
 }
