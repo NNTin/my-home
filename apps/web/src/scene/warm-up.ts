@@ -104,6 +104,7 @@ export async function warmUp(
     if (steps.ended()) return;
     light.shadow.needsUpdate = true;
     renderer.shadowMap.render([light], scene, camera);
+    light.shadow.needsUpdate = true;
     steps.done();
   }
   const fresh = (t: Texture) => t.version > 0 && warmed.textures.get(t) !== t.version;

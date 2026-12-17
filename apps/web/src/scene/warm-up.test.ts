@@ -34,8 +34,10 @@ function rig({ parallel, programs }: { parallel: boolean; programs: number }) {
     },
     initTexture: (texture) => void log.push(`upload ${texture.name} in step ${step}`),
     shadowMap: {
-      render: (lights) =>
-        void log.push(`shadow of ${lights.map((l) => l.name).join()} in step ${step}`),
+      render: (lights) => {
+        log.push(`shadow of ${lights.map((l) => l.name).join()} in step ${step}`);
+        for (const light of lights.flatMap(shadowLights)) light.shadow.needsUpdate = false;
+      },
     },
   };
   const scope = createScope();
