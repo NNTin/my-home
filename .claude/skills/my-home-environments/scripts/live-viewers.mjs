@@ -191,8 +191,26 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
       `${stopped ?? 'never'} ms; A sent its release ${releasedAfter ?? 'never'} ms after the click`,
     );
     timed("live: leaving Walk to A's marker gone on B", [stopped]);
+    const entered = performance.now();
+    const leased = walker
+      .waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          /\/live\/leases$/.test(new URL(response.url()).pathname),
+        { timeout: TIMEOUT.REACTS },
+      )
+      .then(
+        (response) =>
+          `answered ${response.status()} ${Math.round(performance.now() - entered)} ms after A entered Walk`,
+        () => 'not answered',
+      );
     await enterWalk(walker, base, homeId);
-    await markers(watcher, 1, performance.now());
+    const back = await markers(watcher, 1, entered).catch(() => null);
+    check(
+      'B sees A again after A walks again',
+      back !== null,
+      `${back ?? 'never'} ms; A's lease request ${await leased}`,
+    );
 
     const from = await figure(walker);
     a.state.dropping = true;

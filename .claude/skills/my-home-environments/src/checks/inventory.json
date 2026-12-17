@@ -912,6 +912,12 @@
   },
   {
     "file": "live-viewers.mjs",
+    "name": "B sees A again after A walks again",
+    "home": ["browser"],
+    "note": "a new lease after a released one, through the real edge; it says when the lease request was answered"
+  },
+  {
+    "file": "live-viewers.mjs",
     "name": "sharing again shows A once",
     "home": ["vitest"],
     "note": "roster and marker lifecycle with a fake clock and the api in process",
