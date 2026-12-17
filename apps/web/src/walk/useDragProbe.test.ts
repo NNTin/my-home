@@ -8,7 +8,13 @@ import type { EditorItem } from '../editor/item';
 import { setPerfShown } from '../quality/perfSwitch';
 import { editorItem, mockHome } from '../test/fixtures';
 import { createDragProfile, noDragProfile, type DragProfile } from './dragProfile';
-import { dragItemOf, useDragProbe, useDragProfile, type DragProbeSource } from './useDragProbe';
+import {
+  dragItemOf,
+  useDragMotion,
+  useDragProbe,
+  useDragProfile,
+  type DragProbeSource,
+} from './useDragProbe';
 
 const ctx = createContext(mockHome, furniture);
 const rug = editorItem({ id: 'a-rug', typeId: typeId('furniture.rug') });
@@ -58,12 +64,15 @@ describe('the drag probe of the perf check', () => {
 
   it('drives the real handlers by offsets from the start, counting drags and commits', () => {
     const profile = createDragProfile();
+    const governor = { setMoving: vi.fn() };
+    const motion = renderHook(() => useDragMotion(governor));
     const { handlers, cancel, rerender, unmount } = probe(profile);
     const drag = window.__myHomeDrag;
     if (!drag) throw new Error('no drag probe');
     expect(drag.begin()).toBe('c-bed');
     expect(isEditMode()).toBe(true);
     expect(handlers.onMoveStart).toHaveBeenCalledWith('c-bed');
+    expect(governor.setMoving).toHaveBeenLastCalledWith('drag', true);
     drag.move([0.1, 0]);
     drag.move([0.2, -0.05]);
     rerender({ revision: 1 });
@@ -79,6 +88,8 @@ describe('the drag probe of the perf check', () => {
     expect(drag.where('c-bed')).toEqual([-3, 2.5]);
     act(() => drag.cancel());
     expect(cancel).toHaveBeenCalledOnce();
+    expect(governor.setMoving).toHaveBeenLastCalledWith('drag', false);
+    motion.unmount();
     expect(isEditMode()).toBe(false);
     drag.move([1, 1]);
     expect(handlers.onMove).toHaveBeenCalledTimes(2);

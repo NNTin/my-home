@@ -33,6 +33,16 @@ export interface DragProbeSource {
   cancel(): void;
 }
 
+const motions = new Set<(moving: boolean) => void>();
+
+export function useDragMotion(governor: { setMoving(source: string, moving: boolean): void }) {
+  useEffect(() => {
+    const motion = (moving: boolean) => governor.setMoving('drag', moving);
+    motions.add(motion);
+    return () => void motions.delete(motion);
+  }, [governor]);
+}
+
 export function dragItemOf(ctx: EditorContext, items: EditorItem[]): EditorItem | undefined {
   return items
     .filter((item) => mountingOfItem(item) === 'floor' && !typeOf(ctx, item)?.open)
@@ -63,6 +73,7 @@ export function useDragProbe(profile: DragProfile, source: DragProbeSource): voi
         profile.reset();
         drag = { id: item.id, at: [item.position.x, item.position.z] };
         latest.current.handlers.onMoveStart(item.id);
+        motions.forEach((motion) => motion(true));
         return item.id;
       },
       move([dx, dz]) {
@@ -76,6 +87,7 @@ export function useDragProbe(profile: DragProfile, source: DragProbeSource): voi
       cancel() {
         drag = undefined;
         latest.current.cancel();
+        motions.forEach((motion) => motion(false));
         setEditMode(false);
       },
       where(id) {
