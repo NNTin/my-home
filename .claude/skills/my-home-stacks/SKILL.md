@@ -84,6 +84,18 @@ gh stack link 676 <your-pr-number>
 `gh stack link <stack> <pr>` appends to the top of stack `<stack>` and never removes a pull request. Your pull
 request is now the top: it runs the full pipeline, and the one below switches to light from its next push on.
 
+The run that opening the pull request starts has no stack in its event, even with `gh stack link <stack> <branch>`,
+which opens the pull request before linking it: it runs as a standalone pull request, and its mutation diffs from
+the branch below instead of `main`. Link at once, cancel that run, and let your next push run with the stack:
+
+```sh
+gh run list --branch "$(git branch --show-current)" --workflow CI --limit 1 --json databaseId --jq '.[0].databaseId'
+gh run cancel <run-id>
+```
+
+A re-run replays the same event and doesn't help; only a new push does. Hold back your last commit until the link if
+you have nothing more to push.
+
 ## Update a branch: merge, don't rebase
 
 Pull requests are squash-merged; a branch takes `main`, or the branch below it, by a merge, and is rebased only
