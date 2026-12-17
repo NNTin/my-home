@@ -117,5 +117,9 @@ export function viewPath(homeId, view) {
 export async function mainThreadAnswers(page) {
   const tasks = (await longTasks(page, TIMEOUT.REACTS)) ?? [];
   const longest = tasks.reduce((most, { ms }) => Math.max(most, ms), 0);
-  return [longest < TIMEOUT.REACTS, `${tasks.length} long tasks, longest ${longest} ms`];
+  const late = await page.evaluate(() => window.__myHomePerf?.().lateLinks ?? []).catch(() => []);
+  return [
+    longest < TIMEOUT.REACTS,
+    `${tasks.length} long tasks, longest ${longest} ms; linked after the compile: ${late.join(', ') || 'none'}`,
+  ];
 }

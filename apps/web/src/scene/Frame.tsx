@@ -34,6 +34,12 @@ const BEAUTIFUL_TIMEOUT_MS = 60_000;
 
 const programIds = (gl: WebGLRenderer) => (gl.info.programs ?? []).map((p) => p.id);
 
+function newPrograms(gl: WebGLRenderer, seen: Set<number>): string[] {
+  const added = (gl.info.programs ?? []).filter(({ id }) => !seen.has(id));
+  for (const { id } of added) seen.add(id);
+  return added.map((program) => program.name);
+}
+
 const vec3 = (v: Vector3): Vec3 => [v.x, v.y, v.z];
 
 interface Damped {
@@ -60,6 +66,7 @@ interface Pending {
   compile: boolean;
   compiling: boolean;
   programs: Set<number>;
+  lateLinks: string[];
 }
 
 export type BeautifulChunk = () => Promise<
@@ -119,6 +126,7 @@ export function FrameLoop({
     compile: true,
     compiling: false,
     programs: new Set(),
+    lateLinks: [],
   });
 
   const still = useRef({ ready: () => Promise.resolve(false), draw: (_tier: Tier) => {} });
@@ -343,12 +351,8 @@ export function FrameLoop({
     const lamps = drawFrame(tier);
     lampChanges.current += lamps.reassigned;
 
-    let compiled = false;
-    for (const id of programIds(gl)) {
-      if (p.programs.has(id)) continue;
-      p.programs.add(id);
-      compiled = true;
-    }
+    const late = newPrograms(gl, p.programs);
+    p.lateLinks.push(...late);
     let shadowLights = 0;
     let lightsAtEye = 0;
     scene.traverseVisible((o) => {
@@ -363,7 +367,8 @@ export function FrameLoop({
       triangles: gl.info.render.triangles,
       programs: gl.info.programs?.length ?? 0,
       compiles: p.programs.size,
-      compiled,
+      compiled: late.length > 0,
+      lateLinks: p.lateLinks,
       textures: gl.info.memory.textures,
       textureFiles: finishSet.textures.counts().loaded,
       textureFailures: finishSet.textures.counts().failed,
