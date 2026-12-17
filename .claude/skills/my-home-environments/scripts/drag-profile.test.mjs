@@ -25,12 +25,13 @@ const run = (staticMs) =>
   runOf({ report: report({ static: staticMs }), frames: 3, stamps: [0, 16, 33, 50] });
 
 describe('the drag profile of the perf check', () => {
-  it('drags one fixed path out and back along x, in whole millimetres', () => {
+  it('drags one fixed diagonal path out and back, in whole millimetres, so a wall-snapped item slides', () => {
     const path = dragPath();
     assert.equal(path.length, 60);
-    assert.deepEqual(path[14], [0.3, 0]);
-    assert.deepEqual(path[44], [-0.3, 0]);
+    assert.deepEqual(path[14], [0.3, 0.3]);
+    assert.deepEqual(path[44], [-0.3, -0.3]);
     assert.deepEqual(path.at(-1), [0, 0]);
+    assert.ok(path.every(([x, z]) => x === z));
     assert.deepEqual(dragPath(), path);
   });
 

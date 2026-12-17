@@ -277,7 +277,7 @@ With `S=.claude/skills/my-home-environments/scripts`:
   pixel a fast frame drew into, the shader programs linked and the requests made; on the desktop, the programs
   linked when a live marker leaves and another comes back. A changed budget is changed in that file, in the
   same pull request, with its reason. The job's summary tables both. Last, each device drags the first floor item
-  by id along a fixed 60-step path through `?perf=1`'s `window.__myHomeDrag`, five runs after a warm-up, each with
+  by id along a fixed diagonal 60-step path through `?perf=1`'s `window.__myHomeDrag`, five runs after a warm-up, each with
   a control of as many frames without a drag (the phone with its CPU 4x slower): `drag` lines and a summary table
   give drag events, committed updates, world rebuilds, the static and dynamic rebuild, the collision checks, frame
   intervals, and the go or no-go for reusing the static walking world (a tenth of a 60 Hz frame).
