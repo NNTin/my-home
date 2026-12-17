@@ -17,18 +17,20 @@ async function dragRun(path) {
   await frame();
   const before = drawn();
   const stamps = [await frame()];
+  let farthest = 0;
   for (const offset of path) {
     drag.move(offset);
     stamps.push(await frame());
+    const at = drag.where(id);
+    farthest = Math.max(farthest, Math.hypot(at[0] - start[0], at[1] - start[1]));
   }
   await frame();
-  const moved = drag.where(id);
   const report = drag.report();
   const frames = drawn() - before;
   drag.cancel();
   await frame();
   await frame();
-  return { id, start, moved, back: drag.where(id), report, frames, stamps };
+  return { id, start, farthest, back: drag.where(id), report, frames, stamps };
 }
 
 async function idleRun(steps) {
@@ -70,12 +72,17 @@ export async function dragProfile(device, { context, page }, check) {
     dragged.length === DRAG_RUNS &&
       dragged.every(
         (run) =>
-          !same(run.start, run.moved) &&
+          run.farthest > 0.05 &&
           run.report.commits > 0 &&
           run.report.rebuilds > 0 &&
           run.frames > 0,
       ),
-    dragged.map((run) => `${run.report.commits} commits, ${run.frames} frames`).join('; '),
+    dragged
+      .map(
+        (run) =>
+          `${run.farthest.toFixed(2)} m, ${run.report.commits} commits, ${run.frames} frames`,
+      )
+      .join('; '),
   );
   check(
     `on a ${device}: cancelling the drag put the item back where it started`,
