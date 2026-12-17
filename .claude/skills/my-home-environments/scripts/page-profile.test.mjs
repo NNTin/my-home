@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { explainStuck, hotStacks, stuckLines } from './page-profile.mjs';
+import { explainStuck, hotStacks, longestTaskParts, stuckLines } from './page-profile.mjs';
 
 const frame = (functionName, url = '', lineNumber = 0, columnNumber = 0) => ({
   functionName,
@@ -88,5 +88,33 @@ describe('the profile of a stuck page', () => {
     assert.deepEqual(lines, [
       'page main thread opening ?view=eye: no answer within 0.02 s, it is blocked',
     ]);
+  });
+});
+
+describe('the longest task of a trace', () => {
+  const meta = (tid, name) => ({ ph: 'M', name: 'thread_name', pid: 1, tid, args: { name } });
+  const span = (tid, name, ts, dur) => ({ ph: 'X', name, pid: 1, tid, ts, dur });
+
+  it('lists what the main thread did inside its longest task, longest first', () => {
+    const events = [
+      meta(7, 'CrRendererMain'),
+      meta(8, 'Compositor'),
+      span(7, 'RunTask', 0, 2_000),
+      span(7, 'RunTask', 10_000, 9_000_000),
+      span(7, 'WaitForSyncToken', 20_000, 6_000_000),
+      span(7, 'FunctionCall', 6_100_000, 1_000_000),
+      span(7, 'FunctionCall', 7_200_000, 500_000),
+      span(7, 'Paint', 9_000_000, 2_000_000),
+      span(8, 'Commit', 30_000, 8_000_000),
+    ];
+    assert.deepEqual(longestTaskParts(events), [
+      'RunTask 9000 ms',
+      '  6000 ms WaitForSyncToken',
+      '  1500 ms FunctionCall',
+    ]);
+  });
+
+  it('says nothing without a main thread', () => {
+    assert.deepEqual(longestTaskParts([span(7, 'RunTask', 0, 5)]), []);
   });
 });

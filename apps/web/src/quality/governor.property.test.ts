@@ -58,6 +58,7 @@ const report = (compiled: boolean): FrameReport => ({
   programs: 4,
   compiles: 0,
   compiled,
+  lateLinks: [],
   textures: 0,
   textureFiles: 0,
   textureFailures: 0,

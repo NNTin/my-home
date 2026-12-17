@@ -323,6 +323,7 @@ export function SceneCanvas({
       onCreated={({ camera, size, gl }) => {
         camera.position.set(...initialCamera(scene.bounds, size.width / size.height));
         gl.info.autoReset = false;
+        gl.debug.checkShaderErrors = import.meta.env.DEV;
       }}
       onPointerMissed={(e) => onCanvas(e) && handlers.onSelect(undefined)}
       style={{ touchAction }}

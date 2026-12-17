@@ -84,26 +84,99 @@ export async function explainStuck(page, stop, { where, answerMs, sourceOf, log,
     log(`page CPU ${where}: ${redact(stack)}`);
 }
 
+const MAIN = 'CrRendererMain';
+
+export function longestTaskParts(traceEvents, top = 10) {
+  const mains = new Set(
+    traceEvents
+      .filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === MAIN)
+      .map((e) => `${e.pid}:${e.tid}`),
+  );
+  const spans = traceEvents.filter(
+    (e) => e.ph === 'X' && e.dur > 0 && mains.has(`${e.pid}:${e.tid}`),
+  );
+  const task = spans.reduce((most, e) => (e.dur > (most?.dur ?? 0) ? e : most), undefined);
+  if (!task) return [];
+  const totals = new Map();
+  for (const e of spans) {
+    const inside = e.pid === task.pid && e.tid === task.tid && e !== task;
+    if (!inside || e.ts < task.ts || e.ts + e.dur > task.ts + task.dur) continue;
+    totals.set(e.name, (totals.get(e.name) ?? 0) + e.dur / 1000);
+  }
+  const parts = [...totals].sort((a, b) => b[1] - a[1]).slice(0, top);
+  return [
+    `${task.name} ${Math.round(task.dur / 1000)} ms`,
+    ...parts.map(([name, ms]) => `  ${Math.round(ms)} ms ${name}`),
+  ];
+}
+
+const TRACED = ['toplevel', 'devtools.timeline', 'gpu', 'cc'];
+
+async function traced(page) {
+  const browser = page.context().browser();
+  const started = await browser
+    ?.startTracing(page, { categories: TRACED })
+    .then(() => true)
+    .catch(() => false);
+  return async () => {
+    if (!started) return [];
+    const trace = JSON.parse((await browser.stopTracing()).toString());
+    return longestTaskParts(trace.traceEvents ?? trace);
+  };
+}
+
 const logging = new WeakSet();
 
-export async function profiled(page, where, load) {
+const sourceOfSite = (url) =>
+  fetch(url, { headers: { authorization: `Bearer ${process.env.SITE_TOKEN ?? ''}` } }).then((r) =>
+    r.text(),
+  );
+
+export async function profiled(page, where, answers, load) {
   if (!logging.has(page)) {
     logging.add(page);
     await addSiteScript(page, longTaskLog);
   }
   const stop = await cpuProfile(page, { intervalUs: 5000 });
+  const stopTrace = answers ? await traced(page) : async () => [];
   try {
     await load();
   } catch (error) {
-    const authorization = `Bearer ${process.env.SITE_TOKEN ?? ''}`;
     await explainStuck(page, stop, {
       where,
       answerMs: TIMEOUT.REACTS,
-      sourceOf: (url) => fetch(url, { headers: { authorization } }).then((r) => r.text()),
+      sourceOf: sourceOfSite,
       log: (line) => console.log(line),
       redact,
     });
+    for (const part of await stopTrace().catch(() => []))
+      console.log(`page trace ${where}: ${part}`);
     throw error;
   }
-  await stop(async () => '', 0);
+  const answer = answers ? await answers() : [true];
+  const parts = await stopTrace().catch(() => []);
+  for (const part of parts) console.log(`page trace ${where}: ${part}`);
+  if (answer[0]) await stop(async () => '', 0);
+  else
+    for (const stack of await stop(sourceOfSite, 8).catch(() => []))
+      console.log(`page CPU ${where}: ${redact(stack)}`);
+  return answer;
+}
+
+export function viewPath(homeId, view) {
+  const query = new URLSearchParams('quality=fast&perf=1&hints=off&stepdown=off&panel=view');
+  if (homeId) query.set('home', homeId);
+  return `/?${query}&${view}`;
+}
+
+export async function mainThreadAnswers(page, settledIn) {
+  const settled = await settledIn('fast');
+  const tasks = (await longTasks(page, TIMEOUT.REACTS)) ?? [];
+  const longest = tasks.reduce((most, { ms }) => Math.max(most, ms), 0);
+  const late = await page.evaluate(() => window.__myHomePerf?.().lateLinks ?? []).catch(() => []);
+  return [
+    longest < TIMEOUT.REACTS,
+    `${tasks.length} long tasks, longest ${longest} ms; linked after the compile: ${late.join(', ') || 'none'}`,
+    settled,
+  ];
 }

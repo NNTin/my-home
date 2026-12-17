@@ -26,6 +26,7 @@ import type { AmbientOcclusion } from '../beautiful/render-beautiful';
 import { createScope } from '../scope/scope';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import type { Tier } from '../quality/governor';
+import { paced, warmedState, warmUp, type WarmSteps } from './warm-up';
 
 export const targetSamples = (tier: Tier): number => (tier === 'fast' ? 0 : 4);
 
@@ -61,6 +62,7 @@ const OUTPUT_FRAGMENT = `
 
 const GPU_POLL_MS = 25;
 const WARM_UP_WAIT_MS = 10_000;
+const WARM_STEP_WAIT_MS = 2000;
 
 export function gpuIdle(
   gl: WebGLRenderingContext | WebGL2RenderingContext,
@@ -102,6 +104,7 @@ export class FrameOutput {
   private shaded: WebGLRenderTarget | undefined;
   private occlusion: AmbientOcclusion | undefined;
   private occlusionWarm = false;
+  private readonly warmed = warmedState();
   private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly outputMaterial = new RawShaderMaterial({
     name: 'my-home output',
@@ -256,7 +259,7 @@ export class FrameOutput {
     }
   }
 
-  async compile(scene: Scene, camera: Camera): Promise<void> {
+  async compile(scene: Scene, camera: Camera, steps?: WarmSteps): Promise<void> {
     const { renderer } = this;
     renderer.setRenderTarget(this.target('fast'));
     const sceneReady = renderer.compileAsync(scene, camera);
@@ -270,6 +273,8 @@ export class FrameOutput {
     renderer.setRenderTarget(null);
     ready.push(renderer.compileAsync(this.outputQuad, this.camera));
     await Promise.all(ready);
+    const gpuDone = () => gpuIdle(renderer.getContext(), WARM_STEP_WAIT_MS);
+    if (steps) await warmUp(renderer, scene, camera, paced(steps, gpuDone), this.warmed);
     if (this.occlusion && !this.occlusionWarm) {
       this.occlusionWarm = true;
       this.draw(scene, camera, 'beautiful');
