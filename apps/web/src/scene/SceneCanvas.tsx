@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useThree, type RootState } from '@react-three/fiber';
 import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { PCFShadowMap, WebGLRenderer, type PerspectiveCamera } from 'three';
+import { PCFShadowMap, type PerspectiveCamera } from 'three';
 import type { HomeScene } from '../builder/buildHome';
 import { orbitControls } from '../controls/orbit';
 import type { Visibility } from '../builder/visibility';
@@ -318,15 +318,12 @@ export function SceneCanvas({
       camera={{ position: initialCamera(scene.bounds), fov: ORBIT_FOV, near: NEAR, far: 500 }}
       dpr={touch ? PHONE_DPR : DPR}
       frameloop="demand"
-      gl={(defaults) => {
-        const renderer = new WebGLRenderer({ ...defaults, antialias: false });
-        renderer.debug.checkShaderErrors = import.meta.env.DEV;
-        return renderer;
-      }}
+      gl={{ antialias: false }}
       shadows={{ type: PCFShadowMap }}
       onCreated={({ camera, size, gl }) => {
         camera.position.set(...initialCamera(scene.bounds, size.width / size.height));
         gl.info.autoReset = false;
+        gl.debug.checkShaderErrors = import.meta.env.DEV;
       }}
       onPointerMissed={(e) => onCanvas(e) && handlers.onSelect(undefined)}
       style={{ touchAction }}
