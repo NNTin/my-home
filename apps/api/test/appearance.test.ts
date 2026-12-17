@@ -1,5 +1,11 @@
 import { ApiError, Gone, HomeId, Refused } from '@my-home/shared';
-import { Appearance, MASKS_LIMITS, type AppearanceRequest } from '@my-home/shared/masks';
+import {
+  Appearance,
+  MASKS_LIMITS,
+  MASKS_STATUS_PATH,
+  MasksStatus,
+  type AppearanceRequest,
+} from '@my-home/shared/masks';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpProblem } from '../src/core/errors';
 import { homeStore } from '../src/db/homes';
@@ -184,6 +190,13 @@ describe('POST /api/homes/:id/pets/appearance', () => {
     expect(asked).toEqual([['http://masks:3200/appearance', crop]]);
   });
 
+  it('says inference is on, without asking the service', async () => {
+    const res = await injector(ctx)('GET', MASKS_STATUS_PATH);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(MasksStatus.parse(res.json())).toEqual({ inference: 'on' });
+    expect(asked).toEqual([]);
+  });
+
   it('never asks the service about anything but a pet, or with too large a crop', async () => {
     const person = await post({ ...crop, category: 'person' });
     expect(Refused.parse(person.json())).toMatchObject({ statusCode: 400, reason: 'invalid' });
@@ -242,7 +255,7 @@ describe('POST /api/homes/:id/pets/appearance', () => {
 });
 
 describe('an api without a mask service', () => {
-  it('answers a crop with 503', async () => {
+  it('says inference is off, and still answers a crop with 503', async () => {
     const ctx = await createTestApp({ MASKS_URL: '' });
     const homeId = HomeId.parse('appearance-off');
     try {
@@ -250,6 +263,8 @@ describe('an api without a mask service', () => {
         ...(await readHomeFile(mockHomeFile)),
         id: homeId,
       });
+      const status = await injector(ctx)('GET', MASKS_STATUS_PATH);
+      expect(MasksStatus.parse(status.json())).toEqual({ inference: 'off' });
       const res = await injector(ctx)('POST', `/api/homes/${homeId}/pets/appearance`, crop);
       expect(res.statusCode).toBe(503);
       expect(res.json()).toMatchObject({ message: MASKS_SAYS.off });

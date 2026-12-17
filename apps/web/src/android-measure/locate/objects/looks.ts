@@ -2,6 +2,7 @@ import type { Appearance, AppearanceRequest } from '@my-home/shared/masks';
 import { failureOf } from '../../../api';
 import { categoryOf } from './categories';
 import { cropOf, touches, type Crop, type Size } from './crops';
+import type { Inference } from './inference';
 import { PEOPLE_FOR_MS, RETRY_MOST_MS, RETRY_MS, SEND_EVERY_MS } from './plan';
 import { likeness, runs, type LooksReport } from './report';
 import type { Look } from './tracks';
@@ -16,6 +17,7 @@ export interface Seen extends Size {
 
 export interface LooksDeps {
   now(): number;
+  inference(sharing: Sharing): Inference;
   cut(picture: number, crop: Crop): void;
   ask(homeId: string, request: AppearanceRequest, signal: AbortSignal): Promise<Appearance>;
   keep(track: number, look: Look): void;
@@ -42,6 +44,7 @@ export class PetLooks {
   private job: Job | null = null;
   private nextAt = -Infinity;
   private failedInARow = 0;
+  private inference: Inference = 'unknown';
   private readonly askedAt = new Map<number, number>();
   private people: { at: number; box: Box }[] = [];
   private readonly counts = { sent: 0, withPeople: 0, withAnimals: 0, small: 0 };
@@ -60,6 +63,8 @@ export class PetLooks {
       if (categoryOf(name) === 'people') this.people.push({ at: now, box });
     if (this.job?.sharing.signal.aborted) this.job = null;
     if (sharing === null || sharing.signal.aborted || this.job || now < this.nextAt) return;
+    this.inference = this.deps.inference(sharing);
+    if (this.inference !== 'on') return;
     const waiting = seen.found
       .flatMap(({ box, cut }, index) => {
         const track = seen.pets[index] ?? null;
@@ -135,6 +140,7 @@ export class PetLooks {
     const looks = kept.flat();
     return {
       ...this.counts,
+      inference: this.inference,
       answer: runs(this.roundTrip),
       cut: runs(this.cutMs),
       side: runs(this.sides),

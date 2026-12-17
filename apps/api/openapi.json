@@ -37448,6 +37448,30 @@
         }
       }
     },
+    "/api/masks/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "inference": {
+                      "type": "string",
+                      "enum": ["on", "off"]
+                    }
+                  },
+                  "required": ["inference"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/homes/{id}/pets/appearance": {
       "post": {
         "requestBody": {

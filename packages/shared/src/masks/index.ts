@@ -69,3 +69,7 @@ export type MasksProblem = z.infer<typeof MasksProblem>;
 
 export const MasksHealth = z.strictObject({ status: z.enum(['ok', 'starting']) });
 export type MasksHealth = z.infer<typeof MasksHealth>;
+
+export const MASKS_STATUS_PATH = '/api/masks/status';
+export const MasksStatus = z.strictObject({ inference: z.enum(['on', 'off']) });
+export type MasksStatus = z.infer<typeof MasksStatus>;

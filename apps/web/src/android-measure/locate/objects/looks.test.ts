@@ -1,9 +1,10 @@
-import type { Appearance, AppearanceRequest } from '@my-home/shared/masks';
+import type { Appearance, AppearanceRequest, MasksStatus } from '@my-home/shared/masks';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ApiRequestError } from '../../../api';
 import type { LiveReading } from '../../../live-feed/publish';
 import { sharedSession, shareSession } from '../sharing';
 import type { Crop } from './crops';
+import { masksInference } from './inference';
 import { PetLooks } from './looks';
 import { RETRY_MOST_MS, RETRY_MS, SEND_EVERY_MS } from './plan';
 import { objectLines } from './report';
@@ -46,7 +47,15 @@ afterEach(() => shareSession(null));
 
 function session(
   ask: Ask,
-  { homeId = 'home', answerMs = 0 }: { homeId?: string | null; answerMs?: number } = {},
+  {
+    homeId = 'home',
+    answerMs = 0,
+    read,
+  }: {
+    homeId?: string | null;
+    answerMs?: number;
+    read?: (signal: AbortSignal) => Promise<MasksStatus>;
+  } = {},
 ) {
   let now = 0;
   let id = 0;
@@ -58,6 +67,7 @@ function session(
   const kept: number[] = [];
   const looks = new PetLooks({
     now: () => now,
+    inference: read ? masksInference({ now: () => now, read }) : () => 'on',
     cut: (picture, crop) => cuts.push({ picture, at: now, crop }),
     ask: async (to, request, signal) => {
       expect(to).toBe(homeId);
@@ -249,6 +259,133 @@ describe('a masks service that is off, slow or broken', () => {
     await s.watch(30, () => [cat()]);
     expect(s.asked.length).toBeGreaterThan(0);
     expect(s.text()).toContain('failures: no canvas for a crop (once)');
+  });
+});
+
+describe('a home whose api has the masks service off', () => {
+  const status = (inference: MasksStatus['inference']) => async () => ({ inference });
+  const away = () => Promise.reject(new TypeError('Failed to fetch'));
+  const walk = async (s: ReturnType<typeof session>, pictures: number) => {
+    const seen = [];
+    for (let n = 0; n < pictures; n++) {
+      const before = s.cuts.length;
+      seen.push(s.picture([cat(0.1 + (n % 50) * 0.01)]));
+      for (let tick = 0; tick < 3; tick++) await Promise.resolve();
+      if (s.cuts.length > before) await s.cutOut();
+    }
+    return seen;
+  };
+  const restart = () => {
+    shareSession(null);
+    shareSession({ homeId: 'home', floor: FLOOR });
+  };
+
+  it('cuts no crop, sends none and waits for no retry, however often a cat is seen', async () => {
+    let reads = 0;
+    const s = session(async () => appearance(), {
+      read: (signal) => {
+        reads++;
+        expect(signal).toBe(sharedSession()?.signal);
+        return status('off')();
+      },
+    });
+    const seen = await walk(s, 1000);
+    expect(s.cuts).toEqual([]);
+    expect(s.asked).toEqual([]);
+    expect(reads).toBe(1);
+    expect(s.tracking.visible).toBe(1);
+    const text = s.text();
+    expect(seen).toEqual(
+      await walk(
+        session(async () => appearance()),
+        1000,
+      ),
+    );
+    expect(text).toContain('- crops for the masks service: none, the masks service is off');
+  });
+
+  it('sends nothing while it is unknown, and begins once a later read says on', async () => {
+    let reads = 0;
+    let answer: () => Promise<MasksStatus> = away;
+    const s = session(async () => appearance(), {
+      read: () => {
+        reads++;
+        return answer();
+      },
+    });
+    await walk(s, 200);
+    expect(s.cuts).toEqual([]);
+    expect(s.asked).toEqual([]);
+    expect(reads).toBe(4);
+    answer = status('on');
+    await walk(s, 400);
+    expect(reads).toBe(5);
+    expect(s.cuts.length).toBeGreaterThan(5);
+    expect(s.asked).toHaveLength(s.cuts.length);
+    expect(s.kept.length).toBe(s.cuts.length);
+  });
+
+  it('is read again by a new sharing session, which picks up a changed api', async () => {
+    let inference: MasksStatus['inference'] = 'off';
+    let reads = 0;
+    const s = session(async () => appearance(), {
+      read: async () => {
+        reads++;
+        return { inference };
+      },
+    });
+    await walk(s, 100);
+    expect(s.cuts).toEqual([]);
+    inference = 'on';
+    await walk(s, 100);
+    expect(s.cuts).toEqual([]);
+    restart();
+    await walk(s, 100);
+    expect(reads).toBe(2);
+    expect(s.cuts.length).toBeGreaterThan(5);
+    inference = 'off';
+    restart();
+    const before = s.cuts.length;
+    await walk(s, 100);
+    expect(s.cuts).toHaveLength(before);
+  });
+
+  it('takes no answer of a read from before Stop sharing', async () => {
+    const reads: { signal: AbortSignal; answer: (status: MasksStatus) => void }[] = [];
+    const s = session(async () => appearance(), {
+      read: (signal) => new Promise((answer) => reads.push({ signal, answer })),
+    });
+    await walk(s, 5);
+    expect(reads).toHaveLength(1);
+    shareSession(null);
+    expect(reads[0]?.signal.aborted).toBe(true);
+    reads[0]?.answer({ inference: 'on' });
+    await walk(s, 50);
+    expect(s.cuts).toEqual([]);
+    shareSession({ homeId: 'home', floor: FLOOR });
+    await walk(s, 50);
+    expect(reads).toHaveLength(2);
+    expect(s.cuts).toEqual([]);
+    reads[1]?.answer({ inference: 'off' });
+    reads[0]?.answer({ inference: 'on' });
+    await walk(s, 100);
+    expect(s.cuts).toEqual([]);
+    expect(s.asked).toEqual([]);
+  });
+
+  it('still backs off from a service that is on but failing, and recovers', async () => {
+    let failing = true;
+    const s = session(
+      () => (failing ? Promise.reject(unavailable()) : Promise.resolve(appearance())),
+      { read: status('on') },
+    );
+    await walk(s, 200);
+    const steps = s.cuts.slice(1).map(({ at }, index) => at - (s.cuts[index]?.at ?? 0));
+    expect(steps).toEqual([1, 2, 4].map((times) => times * RETRY_MS + PICTURE_MS));
+    failing = false;
+    const before = s.kept.length;
+    await walk(s, 300);
+    expect(s.kept.length - before).toBeGreaterThan(5);
   });
 });
 
