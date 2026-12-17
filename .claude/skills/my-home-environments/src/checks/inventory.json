@@ -1588,6 +1588,12 @@
   },
   {
     "file": "mobile-smoke.mjs",
+    "name": "${where}: opening ?view=eye never blocks the main thread for ${TIMEOUT.REACTS / 1000} s",
+    "home": ["browser"],
+    "note": "shader links on a browser without parallel compile, timed in the real page"
+  },
+  {
+    "file": "mobile-smoke.mjs",
     "name": "${where}: \"Free\" and \"Cutaway\" switch the view, and the second round compiles no shader",
     "home": ["perf"],
     "note": "counted: programs linked after boot"

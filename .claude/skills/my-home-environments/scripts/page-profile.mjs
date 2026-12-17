@@ -107,3 +107,15 @@ export async function profiled(page, where, load) {
   }
   await stop(async () => '', 0);
 }
+
+export function viewPath(homeId, view) {
+  const query = new URLSearchParams('quality=fast&perf=1&hints=off&stepdown=off&panel=view');
+  if (homeId) query.set('home', homeId);
+  return `/?${query}&${view}`;
+}
+
+export async function mainThreadAnswers(page) {
+  const tasks = (await longTasks(page, TIMEOUT.REACTS)) ?? [];
+  const longest = tasks.reduce((most, { ms }) => Math.max(most, ms), 0);
+  return [longest < TIMEOUT.REACTS, `${tasks.length} long tasks, longest ${longest} ms`];
+}

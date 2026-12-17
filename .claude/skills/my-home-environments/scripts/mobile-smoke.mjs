@@ -31,7 +31,7 @@ import {
   until,
 } from './waits.mjs';
 import { addSiteScript, launch } from './browser.mjs';
-import { profiled } from './page-profile.mjs';
+import { mainThreadAnswers, profiled, viewPath } from './page-profile.mjs';
 
 const token = process.env.SITE_TOKEN ?? '';
 const redact = (text) => {
@@ -616,17 +616,12 @@ async function viewChecks(browser, { device, base, host, homeId }) {
   });
   const perf = () => page.evaluate(() => window.__myHomePerf?.());
   const settled = (tier) => settledIn(page, tier);
-  const open = async (view) => {
-    const query = new URLSearchParams('quality=fast&perf=1&hints=off&stepdown=off&panel=view');
-    if (homeId) query.set('home', homeId);
-    await profiled(page, `opening ?${view} ${where}`, async () => {
-      await page.goto(new URL(`/?${query}&${view}`, base).href, {
-        waitUntil: 'networkidle',
-        timeout: TIMEOUT.PAGE,
-      });
+  const open = (view) =>
+    profiled(page, `opening ?${view} ${where}`, async () => {
+      const load = { waitUntil: 'networkidle', timeout: TIMEOUT.PAGE };
+      await page.goto(new URL(viewPath(homeId, view), base).href, load);
       await page.waitForSelector(SCENE, { timeout: TIMEOUT.APPEARS });
     });
-  };
   const views = page.getByRole('group', { name: 'Views', exact: true });
   const press = async (name) => {
     const button = views.getByRole('radio', { name, exact: true });
@@ -708,6 +703,10 @@ async function viewChecks(browser, { device, base, host, homeId }) {
     check(
       `${where}: ?view=eye opens eye level in a room and settles`,
       (await settled('fast')) && (await pressed('Eye level')) === 'true',
+    );
+    check(
+      `${where}: opening ?view=eye never blocks the main thread for ${TIMEOUT.REACTS / 1000} s`,
+      ...(await mainThreadAnswers(page)),
     );
 
     await open('view=cutaway');
