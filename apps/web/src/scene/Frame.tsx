@@ -187,11 +187,10 @@ export function FrameLoop({
     const marks = frameMarks(canvas);
     const mark = () => {
       const p = pending.current;
-      marks.mark(
-        governor.state,
-        governor.shownTier,
-        p.compile || p.compiling || get().internal.frames > 0,
-      );
+      marks.mark(governor.state, governor.shownTier, {
+        held: p.compile || p.compiling,
+        ahead: get().internal.frames > 0,
+      });
     };
     remark.current = mark;
     mark();
