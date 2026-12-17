@@ -1,0 +1,92 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { setEditMode } from '../editMode/editMode';
+import type { EditorItem } from '../editor/item';
+import { mountingOfItem } from '../editor/item';
+import { typeOf, type EditorContext } from '../editor/operations';
+import type { Vec2 } from '../geom/types';
+import { usePerfShown } from '../quality/perfSwitch';
+import { createDragProfile, noDragProfile, type DragProfile, type DragReport } from './dragProfile';
+
+export interface DragDriver {
+  begin(): string | undefined;
+  move(offset: Vec2): void;
+  cancel(): void;
+  where(id: string): Vec2 | undefined;
+  report(): DragReport;
+  reset(): void;
+}
+
+declare global {
+  interface Window {
+    __myHomeDrag?: DragDriver;
+  }
+}
+
+export interface DragProbeSource {
+  ctx: EditorContext;
+  items: EditorItem[];
+  revision: number;
+  handlers: {
+    onMoveStart(id: string): void;
+    onMove(id: string, target: Vec2): void;
+  };
+  cancel(): void;
+}
+
+export function dragItemOf(ctx: EditorContext, items: EditorItem[]): EditorItem | undefined {
+  return items
+    .filter((item) => mountingOfItem(item) === 'floor' && !typeOf(ctx, item)?.open)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
+}
+
+export function useDragProfile(): DragProfile {
+  const shown = usePerfShown();
+  return useMemo(() => (shown ? createDragProfile() : noDragProfile), [shown]);
+}
+
+export function useDragProbe(profile: DragProfile, source: DragProbeSource): void {
+  const latest = useRef(source);
+  useEffect(() => {
+    latest.current = source;
+  });
+  useEffect(() => {
+    profile.count('commits');
+  }, [profile, source.revision]);
+  useEffect(() => {
+    if (!profile.on) return;
+    let drag: { id: string; at: Vec2 } | undefined;
+    window.__myHomeDrag = {
+      begin() {
+        const item = dragItemOf(latest.current.ctx, latest.current.items);
+        if (!item) return undefined;
+        setEditMode(true);
+        profile.reset();
+        drag = { id: item.id, at: [item.position.x, item.position.z] };
+        latest.current.handlers.onMoveStart(item.id);
+        return item.id;
+      },
+      move([dx, dz]) {
+        if (!drag) return;
+        const { id, at } = drag;
+        profile.count('drags');
+        profile.time('collision', () =>
+          latest.current.handlers.onMove(id, [at[0] + dx, at[1] + dz]),
+        );
+      },
+      cancel() {
+        drag = undefined;
+        latest.current.cancel();
+        setEditMode(false);
+      },
+      where(id) {
+        const item = latest.current.items.find((i) => i.id === id);
+        return item && [item.position.x, item.position.z];
+      },
+      report: () => profile.report(),
+      reset: () => profile.reset(),
+    };
+    return () => {
+      delete window.__myHomeDrag;
+    };
+  }, [profile]);
+}

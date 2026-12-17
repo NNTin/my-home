@@ -28,6 +28,7 @@ const PAGE_GLOBALS = {
   ],
   'overlay-shots.mjs': ['document'],
   'page-profile.mjs': ['window', 'PerformanceObserver'],
+  'perf-drag.mjs': ['window', 'requestAnimationFrame'],
   'perf-smoke.mjs': ['document', 'window'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
   'live-pages.mjs': ['document', 'window'],
