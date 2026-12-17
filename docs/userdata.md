@@ -22,7 +22,9 @@ the shapes in `packages/shared/src/model/userdata.ts`, and the agents' script is
 Placements, overrides and notes are **versioned in git** as the home's seed (`data/homes/home.seed.json`,
 [deployment.md](deployment.md#the-seed-comes-from-git)): every deploy makes the database match it, with history
 rows by actor `system` named `seed`. What the owner and agents change on an environment is a draft until it is exported
-(`seed.sh <env> export`) into a pull request.
+(`seed.sh <env> export`) into a pull request. The exception is a home whose layout is
+[app-managed](#layout-revisions): a deploy leaves its placements, overrides and notes as they are in the database.
+[What survives a deployment](deployment.md#what-survives-a-deployment) has both cases.
 
 A use stores only the **basic** parameters it changes; the type's defaults fill in the rest
 (`effectiveParams`). Design parameters cannot be overridden per use. Staging and production have separate
@@ -52,7 +54,7 @@ constraints: enum values (actions, actors) are validated by the api, so adding o
 ## Persistence
 
 **History, issued ids and home settings survive every deploy of every branch**, like photos; placements,
-overrides and notes are made to match the deployed commit's seed (§ What lives where). Every deploy runs the release job
+overrides and notes of a Git-managed home are made to match the deployed commit's seed (§ What lives where). Every deploy runs the release job
 ([`apps/api/src/db/release.ts`](../apps/api/src/db/release.ts), `dist/release.js`): on staging the reset
 ([`apps/api/src/db/reset.ts`](../apps/api/src/db/reset.ts)) drops only `public` and `drizzle`; then
 `database.migrate()` runs the `public`, `media` and `userdata` migrations, in that order, and the homes are synced
