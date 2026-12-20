@@ -67,11 +67,11 @@ export function startObjects({ session, gl, home, surfaces, row, record }: Objec
     now: () => performance.now(),
     cut: (id, { left, top, width, height }) =>
       worker?.postMessage({ type: 'crop', id, left, top, width, height } satisfies ToWorker),
-    ask: (homeId, request) =>
+    ask: (homeId, request, signal) =>
       petAppearance(
         homeId,
         request,
-        AbortSignal.any([life.signal, AbortSignal.timeout(ASK_MOST_MS)]),
+        AbortSignal.any([life.signal, signal, AbortSignal.timeout(ASK_MOST_MS)]),
       ),
     keep: (track, look) => tracking.keep(track, look),
   });
@@ -128,7 +128,7 @@ export function startObjects({ session, gl, home, surfaces, row, record }: Objec
     });
     const pets = answers.map(({ pet }) => pet);
     const { id, view } = data;
-    looks.see(sharedSession()?.homeId ?? null, {
+    looks.see(sharedSession(), {
       id,
       view,
       width,
