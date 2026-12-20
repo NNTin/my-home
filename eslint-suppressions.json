@@ -1379,11 +1379,6 @@
       "count": 24
     }
   },
-  "apps/web/src/placements/usePlacements.test.ts": {
-    "escapes/no-non-null": {
-      "count": 1
-    }
-  },
   "apps/web/src/published/entries.test.ts": {
     "escapes/no-non-null": {
       "count": 2

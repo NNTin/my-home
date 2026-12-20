@@ -1,6 +1,6 @@
-import { inScope } from '../scope/scope';
+import { useRuns } from '../scope/useRuns';
 import type { Placement } from '@my-home/shared';
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { placementsApi } from '../api';
 import { session } from '../api/session';
 import { editorReducer, initialEditorState, type EditorAction } from '../editor/editorState';
@@ -73,23 +73,35 @@ export function usePlacements(
     sync.edit(editor.items);
   }, [editor.items, editor.drag, loading, staged, sync]);
 
-  const items = useRef(editor.items);
+  const latest = useRef(editor);
   useEffect(() => {
-    items.current = editor.items;
+    latest.current = editor;
   });
+  const resumes = useRuns();
+  const change = useCallback(
+    (action: EditorAction) => {
+      if (action.type !== 'select') resumes.end();
+      dispatch(action);
+    },
+    [resumes],
+  );
   useEffect(() => {
-    if (visibleAgain === 0 || !sync.idle || (staged && sync.proposal(items.current).length)) return;
-    return inScope(async (scope) => {
+    const items = () => latest.current.items;
+    if (visibleAgain === 0 || !sync.idle || (staged && sync.proposal(items()).length)) return;
+    const run = resumes.start();
+    const resume = async () => {
       try {
         const { items: placements } = await api.list(homeId);
-        if (scope.ended) return;
+        if (run.ended || latest.current.drag) return;
         const next = sync.refresh(placements);
-        if (next && !sameItems(next, items.current)) dispatch({ type: 'refresh', items: next });
+        if (next && !sameItems(next, items())) dispatch({ type: 'refresh', items: next });
       } catch {
         return;
       }
-    });
-  }, [api, homeId, staged, sync, visibleAgain]);
+    };
+    void resume();
+    return () => run.end();
+  }, [api, homeId, resumes, staged, sync, visibleAgain]);
 
   const mounted = useRef(false);
   useEffect(() => {
@@ -121,20 +133,20 @@ export function usePlacements(
     syncState: view,
     before: () => sync.savedItems(),
     changes: () => proposal,
-    discard: () => dispatch({ type: 'refresh', items: sync.savedItems() }),
+    discard: () => change({ type: 'refresh', items: sync.savedItems() }),
     receive: (list: Placement[], created?: Record<string, string>) => {
       const received = sync.settle(list);
       if (!received) throw new Error(BUSY);
       const selected = editor.selectedId && created?.[editor.selectedId];
-      dispatch({ type: 'refresh', items: received });
-      if (selected) dispatch({ type: 'select', id: selected });
+      change({ type: 'refresh', items: received });
+      if (selected) change({ type: 'select', id: selected });
     },
     rebase: (list: Placement[]) => {
       const items = rebasePlacements(list, editor.items, proposal);
       if (!sync.settle(list)) throw new Error(BUSY);
-      dispatch({ type: 'refresh', items });
+      change({ type: 'refresh', items });
     },
-    dispatch: dispatch as (action: EditorAction) => void,
+    dispatch: change,
   };
 }
 export type PlacementsController = ReturnType<typeof usePlacements>;
