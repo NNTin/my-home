@@ -17,15 +17,15 @@ export function fakeLayout(
   handle: (url: string, init?: RequestInit) => Promise<Response>,
 ) {
   const layouts = new Map<string, { model: HomeModel; revision: string; managed: boolean }>();
-  const proposals = new Map<string, { proposal: LayoutProposal; edits: LayoutEditInput }>();
+  const proposals = new Map<string, LayoutProposal>();
   const findModel = (home: string) => layouts.get(home)?.model ?? modelOf(home);
 
   async function applyPlacements(
     homeId: HomeId,
-    edits: LayoutEditInput,
+    proposal: LayoutProposal,
     created: Record<string, string>,
   ) {
-    for (const edit of edits.placements ?? []) {
+    for (const edit of proposal.placements) {
       const base = `/api/homes/${homeId}/placements`;
       const url = edit.kind === 'create' ? base : `${base}/${edit.id}`;
       const result = await (edit.kind === 'remove'
@@ -47,21 +47,22 @@ export function fakeLayout(
     const wanted = (key: string, value: string) => !filter.get(key) || filter.get(key) === value;
     return [...proposals.entries()]
       .filter(([key]) => key.startsWith(`${homeId}/`))
-      .map(([, { proposal }]) => proposal)
+      .map(([, proposal]) => proposal)
       .filter(({ status, source }) => wanted('status', status) && wanted('source', source.kind))
-      .map(({ id, version, baseRevision, status, source, operations }) => ({
+      .map(({ id, version, baseRevision, status, source, operations, placements }) => ({
         ...{ id, version, baseRevision, status, source },
-        changes: operations.length,
+        changes: operations.length + placements.length,
       }));
   }
 
   function returnToGit(homeId: HomeId) {
     layouts.delete(homeId);
-    for (const [key, { proposal, edits }] of proposals)
+    for (const [key, proposal] of proposals)
       if (key.startsWith(`${homeId}/`) && proposal.status === 'pending')
         proposals.set(key, {
-          proposal: { ...contentOf(proposal), status: 'rejected', reason: 'returned-to-git' },
-          edits,
+          ...contentOf(proposal),
+          status: 'rejected',
+          reason: 'returned-to-git',
         });
     const git = modelOf(homeId);
     return git ? json({ model: git, revision: 'seed', managed: false }) : json({}, 404);
@@ -86,6 +87,7 @@ export function fakeLayout(
       const key = `${homeId}/${id}`;
       if (method === 'PUT') {
         const edits = LayoutEditInput.parse(body);
+        const placements = edits.placements ?? [];
         const resolved = resolveLayout(model, edits.operations);
         if (!resolved.ok)
           return json(
@@ -105,18 +107,18 @@ export function fakeLayout(
           baseRevision: baseline.revision,
           before: model,
           after: resolved.after,
-          affected: [...resolved.affected, ...(edits.placements ?? []).map(({ id }) => id)],
+          affected: [...resolved.affected, ...placements.map(({ id }) => id)],
           operations: edits.operations,
+          placements,
           consequences: resolved.consequences,
           source: edits.source,
           status: 'pending',
         };
-        proposals.set(key, { proposal, edits });
+        proposals.set(key, proposal);
         return json(proposal);
       }
-      const found = proposals.get(key);
-      if (!found) return json({ message: 'Proposal not found' }, 404);
-      const { proposal, edits } = found;
+      const proposal = proposals.get(key);
+      if (!proposal) return json({ message: 'Proposal not found' }, 404);
       if (!match[3]) return json(proposal);
       const decision = LayoutDecision.parse(body);
       const decided = decide(proposal, decision);
@@ -124,11 +126,11 @@ export function fakeLayout(
         return json({ statusCode: 409, error: 'Conflict', message: decided.message }, 409);
       if (decided.kind === 'repeated') return json(decided.proposal);
       if (decided.kind === 'reject') {
-        proposals.set(key, { proposal: decided.proposal, edits });
+        proposals.set(key, decided.proposal);
         return json(decided.proposal);
       }
       const created: Record<string, string> = {};
-      const failed = await applyPlacements(homeId, edits, created);
+      const failed = await applyPlacements(homeId, proposal, created);
       if (failed) return failed;
       layouts.set(homeId, {
         model: proposal.after,
@@ -137,7 +139,7 @@ export function fakeLayout(
           (decision.action === 'accept' && Boolean(decision.manageLayout)) || baseline.managed,
       });
       const next = accept(decided.proposal, key, created);
-      proposals.set(key, { proposal: next, edits });
+      proposals.set(key, next);
       return json(next);
     },
   };

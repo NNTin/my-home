@@ -43,6 +43,7 @@ export const LayoutProposalContent = z.strictObject({
   after: HomeModel,
   affected: z.array(Id),
   operations: z.array(LayoutOperation),
+  placements: z.array(PlacementEdit),
   consequences: z.array(LayoutConsequence),
   source: ProposalSource,
 });
@@ -122,9 +123,12 @@ export type Decided =
   | { kind: 'reject'; proposal: RejectedProposal };
 
 export const contentOf = (proposal: LayoutProposal): LayoutProposalContent => {
-  const { id, version, baseRevision, before, after, affected, operations, consequences, source } =
-    proposal;
-  return { id, version, baseRevision, before, after, affected, operations, consequences, source };
+  const { id, version, baseRevision, before, after, affected, operations, placements } = proposal;
+  const { consequences, source } = proposal;
+  return {
+    ...{ id, version, baseRevision, before, after, affected },
+    ...{ operations, placements, consequences, source },
+  };
 };
 
 export const outcomeOf = (proposal: LayoutProposal): LayoutProposalOutcome => {
