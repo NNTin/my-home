@@ -265,5 +265,67 @@
       "state": "off",
       "reason": "thermal"
     }
-  ]
+  ],
+  "analysable": ["ready", "uploading", "auth-required", "retryable", "refused", "conflicted"],
+  "newest": {
+    "found": {
+      "capture": {
+        "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+        "state": "ready",
+        "bytes": 5000,
+        "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+        "ageMs": 0,
+        "lastFailure": null
+      }
+    },
+    "none": {
+      "capture": null
+    }
+  },
+  "newestInvalid": {
+    "an uploaded capture": {
+      "capture": {
+        "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+        "state": "uploaded",
+        "bytes": 5000,
+        "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+        "ageMs": 0,
+        "lastFailure": null
+      }
+    },
+    "a failed capture": {
+      "capture": {
+        "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+        "state": "failed",
+        "bytes": 3000,
+        "sha256": "c6b3ff1931a79e57bb8a23f61d2a5332888d7dbd63da48be93cbbea3bbcaac85",
+        "ageMs": 0,
+        "lastFailure": "integrity-failed"
+      }
+    },
+    "a list of captures": {
+      "captures": [
+        {
+          "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+          "state": "ready",
+          "bytes": 5000,
+          "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+          "ageMs": 0,
+          "lastFailure": null
+        }
+      ]
+    },
+    "no capture key": {},
+    "a capture beside another key": {
+      "capture": {
+        "captureId": "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61",
+        "state": "ready",
+        "bytes": 5000,
+        "sha256": "08026c57be31084b60ded63e3101c86365be4d84b87b43bad97b3feb8152e20f",
+        "ageMs": 0,
+        "lastFailure": null
+      },
+      "more": true
+    }
+  }
 }

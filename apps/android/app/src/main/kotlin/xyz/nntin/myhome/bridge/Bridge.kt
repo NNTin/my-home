@@ -72,7 +72,7 @@ class Bridge(
             "measure.echo" -> echo(params)
             "operations.prepare" -> prepare(params)
             "measure.captures" -> host.captures()
-            "captures.list" -> drafts.list(session.requirePrincipal())
+            "captures.newest" -> capturesNewest(params)
             "captures.put" -> capturesPut(params)
             "captures.get" -> captured(params, drafts::get)
             "captures.update" -> capturesUpdate(params)
@@ -292,6 +292,11 @@ class Bridge(
         return JSONObject().put("show", JSONArray(categories))
     }
 
+    private fun capturesNewest(params: JSONObject): JSONObject {
+        exactly(params)
+        return drafts.newest(session.requirePrincipal())
+    }
+
     private fun prepare(params: JSONObject): JSONObject {
         if (only(params, "kind") != "capture") invalid("kind is capture")
         return host.prepareCapture(session.principal())
@@ -307,7 +312,7 @@ class Bridge(
                 "app.log",
                 "measure.echo",
                 "operations.prepare",
-                "captures.list",
+                "captures.newest",
                 "measure.captures",
                 "captures.put",
                 "captures.get",

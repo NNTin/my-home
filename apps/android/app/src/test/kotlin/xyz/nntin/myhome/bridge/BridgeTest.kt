@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import xyz.nntin.myhome.drafts.Draft
+import xyz.nntin.myhome.drafts.DraftState
 import xyz.nntin.myhome.drafts.DraftStore
 import xyz.nntin.myhome.drafts.Drafts
 import xyz.nntin.myhome.vision.Analyser
@@ -169,6 +170,58 @@ class BridgeTest {
         val response = answered(request)
         assertFalse(response.getBoolean("ok"))
         assertEquals("not-authorized", response.getJSONObject("error").getString("code"))
+    }
+
+    @Test
+    fun theNewestCaptureIsTheBoundAccountsAndAnUnboundPageGetsNone() {
+        val contexts = JSONObject(File("../../../packages/shared/test-fixtures/android/context.json").readText())
+        val context = contexts.getJSONObject("context")
+        val keys = Session.keysOf(contexts.getJSONObject("publicKeys").toString())
+        val signed = Session("staging", keys, { 1_000L }) { context.getString("nonce") }
+        signed.challenge()
+        signed.bind(JSONObject(context.toString()))
+        val principal = signed.principal()!!
+
+        fun id(n: Int) = "00000000-0000-4000-8000-%012x".format(n)
+
+        fun row(
+            n: Int,
+            owner: String,
+            kind: DraftState,
+            at: Long,
+        ) = Draft.of(id(n), owner, kind, "{}", 5_000, "a".repeat(64), null, at, null)
+
+        val rows =
+            listOf(row(9_999, principal, DraftState.READY, 10)) +
+                List(501) { row(it + 1, principal, DraftState.UPLOADED, 100L + it) } +
+                row(8_888, "someone-else", DraftState.READY, 10_000)
+        val ledger =
+            object : DraftStore {
+                override fun find(captureId: String) = rows.firstOrNull { it.captureId == captureId }
+
+                override fun save(draft: Draft) = Unit
+
+                override fun of(principal: String) = rows.filter { it.principal == principal }
+
+                override fun all() = rows
+            }
+        val kept = Drafts(ledger, Files.createTempDirectory("bridge-newest").toFile(), transfers, "staging") { 20_000L }
+        val bound = Bridge(host, signed, transfers, kept, surfaces, VisionAnalyses(kept, analyser))
+        val request =
+            JSONObject()
+                .put("protocol", 1)
+                .put("id", "5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e22")
+                .put("pageInstanceId", "0d0f7c9e-3b1c-4e7a-8f0b-6a5f4d3c2b1a")
+                .put("method", "captures.newest")
+                .put("params", JSONObject())
+        val answer = JSONObject(bound.answer(request.toString())!!)
+        assertTrue(answer.toString(), answer.getBoolean("ok"))
+        val result = answer.getJSONObject("result")
+        assertEquals(setOf("capture"), result.keys().asSequence().toSet())
+        assertEquals(id(9_999), result.getJSONObject("capture").getString("captureId"))
+        val unbound = answered(request)
+        assertFalse(unbound.getBoolean("ok"))
+        assertEquals("not-authorized", unbound.getJSONObject("error").getString("code"))
     }
 
     @Test

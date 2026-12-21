@@ -18,7 +18,7 @@ export const NATIVE_METHODS = [
   'app.log',
   'measure.echo',
   'operations.prepare',
-  'captures.list',
+  'captures.newest',
   'measure.captures',
   'captures.put',
   'captures.get',
@@ -244,6 +244,7 @@ export const FileReadParams = z.strictObject({
 });
 export const FileChunk = z.strictObject({ offset: Offset, data: Base64Chunk });
 
+export const NoParams = z.strictObject({});
 export const CaptureIdParams = z.strictObject({ captureId: Uuid });
 export const CapturePutParams = z.strictObject({ captureId: Uuid, handle: Uuid, meta: DraftMeta });
 export const CaptureUpdateParams = z.strictObject({ captureId: Uuid, meta: DraftMeta });
