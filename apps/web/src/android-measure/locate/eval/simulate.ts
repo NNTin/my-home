@@ -78,6 +78,7 @@ export async function simulate(
   const sharing = { homeId: 'home', signal: createScope().signal };
   const looks = new PetLooks({
     now: () => now,
+    inference: () => 'on',
     cut: (_, crop) => {
       cut = [
         crop.left / size.width,

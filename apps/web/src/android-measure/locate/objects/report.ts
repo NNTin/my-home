@@ -2,6 +2,7 @@ import type { ActorId } from '@my-home/shared';
 import { median, p95 } from '../../hands/stats';
 import type { WriteKind } from '../../../live-feed/publish';
 import { CATEGORIES, type ObjectCategory } from './categories';
+import type { Inference } from './inference';
 import { DETECTOR, HOME_WAIT_MS } from './plan';
 import type { TrackingReport } from './tracking';
 import type { Compared, Look } from './tracks';
@@ -19,6 +20,7 @@ export const runs = (values: readonly number[]): Runs => ({
 });
 
 export interface LooksReport {
+  inference: Inference;
   sent: number;
   withPeople: number;
   withAnimals: number;
@@ -116,6 +118,8 @@ function trackingLines({ tracking, shared, people }: ObjectsReport): string[] {
 function looksLines({ looks }: ObjectsReport): string[] {
   if (looks === undefined) return [];
   if (looks === null) return ['- crops for the masks service: none, Share position was off'];
+  if (looks.inference === 'off' && looks.sent === 0)
+    return ['- crops for the masks service: none, the masks service is off here'];
   const { sent, answer, side, kilobytes, cut, within, between, failures } = looks;
   const alike = ({ median: middle, count }: Runs) =>
     middle === null ? NOT : `${middle.toFixed(2)} median (${count} pairs)`;
