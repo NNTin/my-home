@@ -49,12 +49,12 @@ export function compileSteps(
   };
 }
 
-export function paced(steps: WarmSteps, gpuDone: () => Promise<void>): WarmSteps {
+export function paced(steps: WarmSteps, finish: () => void): WarmSteps {
   return {
     ...steps,
     next: async () => {
+      if (!steps.ended()) finish();
       await steps.next();
-      if (!steps.ended()) await gpuDone();
     },
   };
 }

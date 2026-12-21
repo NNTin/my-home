@@ -187,7 +187,7 @@ describe('the warm-up after a compile', () => {
     expect(gaveUp).toBe(1);
   });
 
-  it('paced, waits for the GPU after each yield, and not once the compile ended', async () => {
+  it('paced, finishes the GPU work of the last step before each yield, and not once the compile ended', async () => {
     const log: string[] = [];
     let ended = false;
     const steps = paced(
@@ -196,12 +196,12 @@ describe('the warm-up after a compile', () => {
         done: () => void log.push('done'),
         ended: () => ended,
       },
-      async () => void log.push('gpu'),
+      () => void log.push('gpu'),
     );
     await steps.next();
     steps.done();
     ended = true;
     await steps.next();
-    expect(log).toEqual(['yield', 'gpu', 'done', 'yield']);
+    expect(log).toEqual(['gpu', 'yield', 'done', 'yield']);
   });
 });
