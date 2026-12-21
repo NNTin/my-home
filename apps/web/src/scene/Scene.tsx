@@ -32,6 +32,7 @@ import { RoomOutline } from './RoomOutline';
 import { RoomLabels, RoomLabelTracker } from './RoomLabels';
 import { FrameView, SceneCanvas, SceneOrbit, useFrameGovernor, ViewReset } from './SceneCanvas';
 import { WalkRig, type WalkRigProps } from './WalkRig';
+import { useDragMotion } from '../walk/useDragProbe';
 
 const actorsOf = (moving: SceneProps['moving']) => ({
   actors: moving?.actors,
@@ -145,6 +146,7 @@ export function Scene({
     () => new URLSearchParams(window.location.search).get('stepdown') !== 'off',
   );
   const governor = useFrameGovernor(quality, busy, stepDown);
+  useDragMotion(governor);
   const [hudMeasure] = useState(() => hudMeasureRequested(window.location.search));
   return (
     <>
