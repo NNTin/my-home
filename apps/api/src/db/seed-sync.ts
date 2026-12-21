@@ -32,6 +32,7 @@ import {
   placementValues,
   seedState,
 } from './seed-rows';
+import { checkSeedNotes, noteTaken, ownsNote } from './seed-note-owners';
 import {
   imports,
   issuedIds,
@@ -299,15 +300,17 @@ async function syncNotes(
       updatedAt: new Date(n.updatedAt),
       deletedAt: null,
     };
-    const row = await lockSeedNote(tx, n.id);
-    if (row === 'unreadable') {
-      await tx.update(notes).set(values).where(eq(notes.id, n.id));
-      changes.updated.push(n.id);
-      continue;
-    }
-    if (!row) {
+    const held = await lockSeedNote(tx, n.id);
+    if (!held) {
       await tx.insert(notes).values({ id: n.id, ...values });
       changes.created.push(n.id);
+      continue;
+    }
+    if (!ownsNote(held.owner, homeId)) throw noteTaken(n.id, held.owner, homeId);
+    const { row } = held;
+    if (!row) {
+      await tx.update(notes).set(values).where(eq(notes.id, n.id));
+      changes.updated.push(n.id);
       continue;
     }
     const same =
@@ -340,17 +343,7 @@ export async function syncSeeds(
   inputs: SeedInput[],
   actor: HistoryActor = SEED_ACTOR,
 ): Promise<SeedSyncReport> {
-  const typeNotes = new Map<string, SeedNote>();
-  for (const { seed } of inputs) {
-    for (const note of seed.notes) {
-      if (note.subject.kind !== 'type') continue;
-      const other = typeNotes.get(note.id);
-      if (other && !sameJson(other, note)) {
-        throw new Error(`Type note "${note.id}" differs between two seeds`);
-      }
-      typeNotes.set(note.id, note);
-    }
-  }
+  const typeNotes = checkSeedNotes(inputs.map(({ seed }) => seed));
   return atomically(db, async (tx) => {
     const report: SeedSyncReport = { homes: [], typeNotes: noteChanges() };
     for (const { model, seed } of inputs.map((i) => ({ ...i, seed: normalizeSeed(i.seed) }))) {
@@ -381,7 +374,7 @@ export async function syncSeeds(
       report.homes.push(changes);
     }
     if (inputs.length > 0) {
-      await syncNotes(tx, null, [...typeNotes.values()], actor, report.typeNotes);
+      await syncNotes(tx, null, typeNotes, actor, report.typeNotes);
     }
     return report;
   });

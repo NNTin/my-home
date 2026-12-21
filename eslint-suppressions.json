@@ -177,9 +177,6 @@
   "apps/api/src/db/seed-sync.ts": {
     "escapes/no-non-null": {
       "count": 2
-    },
-    "size/max-lines": {
-      "count": 5
     }
   },
   "apps/api/src/db/sync.ts": {
