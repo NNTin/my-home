@@ -128,6 +128,32 @@ rebuilds the public homes table. The legacy whole-home write endpoints return a 
 next deploy on, and at once in the app.
 See [Layout revisions](userdata.md#layout-revisions) for the review flow.
 
+### What survives a deployment
+
+A home is **Git-managed** until an owner accepts a geometry change with **Save layout revisions in the app for this
+home** ticked; then it is **app-managed**. That decides what the next release does with what was saved:
+
+| Saved on the environment                                  | House structure after the release     | The home's placements, opening overrides and notes after the release |
+| --------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| nothing; the home is Git-managed                          | `data/homes/<home>.json`              | match `<home>.seed.json`                                             |
+| an accepted furniture-only change, Git-managed home       | `data/homes/<home>.json`              | match `<home>.seed.json`: the accepted change is replaced            |
+| an accepted geometry change, with the opt-in              | the accepted revision, not git's file | as they are in the database; the seed is not applied                 |
+| an accepted furniture-only change, app-managed home       | the accepted revision, not git's file | as they are in the database; the seed is not applied                 |
+| **Return to the git layout**, after any of the two before | `data/homes/<home>.json`, at once     | unchanged until the next release, which makes them match the seed    |
+
+So for an app-managed home a pull request to `data/homes` changes nothing on that environment until the home is
+returned to git. For a Git-managed home it is the only way to keep a change. Photos, photo requests, history and
+home settings survive in every row.
+
+### Local startup is not a release
+
+`pnpm dev` runs no release job. With `SEED_ON_START` (on by default in development) the api inserts
+`data/homes/home.json` if the database has no home of that id, and leaves an existing one alone: a changed file is
+not picked up (`pnpm db:seed --replace` loads it) and `home.seed.json` is not applied. The sync described on this
+page is `dist/release.js`, which the chart's hook runs on every Helm release.
+
+### How the homes are synced
+
 - **What is synced:** the chart value `homes.files` (`HOME_FILES`). By default both environments sync only `home.json`; an explicit `homes.files` overrides it.
   Without `HOME_FILES`, `dist/release.js` syncs every `data/homes/*.json`, `home.json` first.
 - **How:** all files are validated first, then every home is inserted or replaced in **one transaction**
