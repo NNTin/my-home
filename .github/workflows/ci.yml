@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -24,7 +25,28 @@ jobs:
     outputs:
       docs-only: ${{ steps.docs.outputs.docs-only }}
       files: ${{ steps.docs.outputs.files }}
+      scope: ${{ steps.stack.outputs.scope || 'full' }}
+      stack-note: ${{ steps.stack.outputs.note }}
     steps:
+      - name: Where the pull request sits in its stack
+        id: stack
+        if: github.event_name == 'pull_request' && github.event.pull_request.stack != null
+        env:
+          STACK: ${{ github.event.pull_request.stack.number }}
+          POSITION: ${{ github.event.pull_request.stack.position }}
+          SIZE: ${{ github.event.pull_request.stack.size }}
+          TOP: ${{ github.event.pull_request.stack.position == github.event.pull_request.stack.size }}
+        run: |
+          set -euo pipefail
+          if [ "$TOP" = true ]; then
+            echo "scope=full" >> "$GITHUB_OUTPUT"
+            echo "### Pull request $POSITION of $SIZE, the top of stack $STACK: every check runs, over the whole stack" >> "$GITHUB_STEP_SUMMARY"
+          else
+            note="pull request $POSITION of $SIZE in stack $STACK: its tests, images, mutation and browser checks run on the top pull request, whose head holds this one"
+            echo "scope=light" >> "$GITHUB_OUTPUT"
+            echo "note=$note" >> "$GITHUB_OUTPUT"
+            echo "### Light checks: $note" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Check out the base's docs-only script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -60,6 +82,8 @@ jobs:
           tail -n1 <<<"$verdict"
 
   check:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -119,11 +143,16 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+        if: needs.changes.outputs.scope != 'light'
       - run: pnpm build
+        if: needs.changes.outputs.scope != 'light'
       - name: Check the bundle budget
+        if: needs.changes.outputs.scope != 'light'
         run: pnpm check:bundle
 
   test-postgres:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'light' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -153,7 +182,8 @@ jobs:
       - run: pnpm --filter @my-home/api test
 
   mutation-plan:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.scope != 'light' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -168,7 +198,7 @@ jobs:
       - name: The mutation targets this pull request changes, with their changed lines
         id: plan
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.stack.base.sha || github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
@@ -235,6 +265,8 @@ jobs:
         run: node tools/mutation/changed.mjs --report "$TARGET" "$MUTATE" "${SECONDS_TAKEN:-}" >> "$GITHUB_STEP_SUMMARY"
 
   docker:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.scope != 'light' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -584,7 +616,8 @@ jobs:
   publish:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && needs.changes.outputs.docs-only != 'true'
+      && github.event_name != 'merge_group'
+      && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.scope != 'light'
     needs: [changes, check, test-postgres, docker, chart]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -825,7 +858,7 @@ jobs:
 
   environment-checks:
     needs: [changes, publish, deploy]
-    if: always()
+    if: always() && github.event_name != 'merge_group'
     uses: ./.github/workflows/environment-checks.yml
     concurrency:
       group: ${{ needs.publish.result == 'success' && needs.publish.outputs.target == 'preview' && 'my-home-pr-preview' || format('my-home-environment-checks-{0}', github.run_id) }}
@@ -849,3 +882,4 @@ jobs:
       staging-release: ${{ needs.deploy.outputs.release-staging }}
       docs-only: ${{ needs.changes.outputs.docs-only }}
       docs-files: ${{ needs.changes.outputs.files }}
+      stack-note: ${{ needs.changes.outputs.stack-note }}

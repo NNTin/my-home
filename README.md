@@ -33,10 +33,18 @@ Copying `.env.example` is optional: every variable has a default.
 The Vite dev server proxies `/api` to the api (`API_URL`). On start-up the api applies migrations and,
 outside production, seeds the home (`data/homes/home.json`). The page renders the home
 loaded from the api (orbit with the mouse) with a panel for the per-level cutaway and visibility
-toggles, and a **Furniture** panel to place, move and rotate the home's furniture, saved piece by piece to the
-api. See [docs/home-model.md](docs/home-model.md) for the model and how to load other
+toggles, and a **Furniture** panel to place, move and rotate the home's furniture.
+
+A change in the viewer is a **draft** in the tab. **Review unsaved changes** shows it before and after; **Accept
+changes** saves it to the environment's database and **Reject changes** discards it. Saved is not the same as
+kept: a deployment makes a Git-managed home's furniture match the seed in git again. Read
+[what an edit saves](docs/furniture.md#what-an-edit-saves),
+[what survives a deployment](docs/deployment.md#what-survives-a-deployment) and
+[when camera data leaves the device](docs/photos.md#when-camera-data-leaves-the-device).
+
+See [docs/home-model.md](docs/home-model.md) for the model and how to load other
 homes, [docs/furniture.md](docs/furniture.md) for the furniture and its editor,
-[docs/adding-piece-type.md](docs/adding-piece-type.md) to add a window, door or furniture type, and
+[docs/adding-piece-type.md](docs/adding-piece-type.md) to add a window, door or furniture type,
 [docs/walking.md](docs/walking.md) for walking a figure through the home and taking photos with it,
 [docs/photos.md](docs/photos.md) for how those photos and photo requests are stored, and
 [docs/mobile.md](docs/mobile.md) for the layout on a phone (top bar and sheet).

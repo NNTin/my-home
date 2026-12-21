@@ -1,5 +1,6 @@
 import type { ActorId } from '@my-home/shared';
 import type { CatVectors } from '../objects/identity';
+import { createScope } from '../../../scope/scope';
 import { PetLooks } from '../objects/looks';
 import { trackKindOf } from '../objects/tracking';
 import { Tracks, type Look, type Sighting, type TrackState } from '../objects/tracks';
@@ -74,8 +75,10 @@ export async function simulate(
   let cut: Box | null = null;
   let asked: Box = [0, 0, 1, 1];
   const crops: PlannedCrop[] = [];
+  const sharing = { homeId: 'home', signal: createScope().signal };
   const looks = new PetLooks({
     now: () => now,
+    inference: () => 'on',
     cut: (_, crop) => {
       cut = [
         crop.left / size.width,
@@ -125,7 +128,7 @@ export async function simulate(
       return made?.state === 'visible' && !tracks.crowded(made) ? made.id : null;
     });
     const view = line.view ?? 'whole';
-    looks.see('home', { id: index, view, ...size, found: line.found, pets });
+    looks.see(sharing, { id: index, view, ...size, found: line.found, pets });
     if (cut) await looks.cutOut({ id: index, ms: 0, jpeg: '' });
     answers.push({ ms: now - start, view, found });
     for (const track of tracks.all) {

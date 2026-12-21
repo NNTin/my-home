@@ -2,6 +2,7 @@ import type { Appearance, AppearanceRequest } from '@my-home/shared/masks';
 import { failureOf } from '../../../api';
 import { categoryOf } from './categories';
 import { cropOf, touches, type Crop, type Size } from './crops';
+import type { Inference } from './inference';
 import { PEOPLE_FOR_MS, RETRY_MOST_MS, RETRY_MS, SEND_EVERY_MS } from './plan';
 import { likeness, runs, type LooksReport } from './report';
 import type { Look } from './tracks';
@@ -16,9 +17,15 @@ export interface Seen extends Size {
 
 export interface LooksDeps {
   now(): number;
+  inference(sharing: Sharing): Inference;
   cut(picture: number, crop: Crop): void;
-  ask(homeId: string, request: AppearanceRequest): Promise<Appearance>;
+  ask(homeId: string, request: AppearanceRequest, signal: AbortSignal): Promise<Appearance>;
   keep(track: number, look: Look): void;
+}
+
+export interface Sharing {
+  homeId: string;
+  signal: AbortSignal;
 }
 
 export type Cut = { id: number; ms: number; jpeg: string } | { id: number; error: string };
@@ -26,7 +33,7 @@ export type Cut = { id: number; ms: number; jpeg: string } | { id: number; error
 interface Job {
   picture: number;
   track: number;
-  homeId: string;
+  sharing: Sharing;
   crop: Crop;
 }
 
@@ -37,6 +44,7 @@ export class PetLooks {
   private job: Job | null = null;
   private nextAt = -Infinity;
   private failedInARow = 0;
+  private inference: Inference = 'unknown';
   private readonly askedAt = new Map<number, number>();
   private people: { at: number; box: Box }[] = [];
   private readonly counts = { sent: 0, withPeople: 0, withAnimals: 0, small: 0 };
@@ -48,12 +56,15 @@ export class PetLooks {
 
   constructor(private readonly deps: LooksDeps) {}
 
-  see(homeId: string | null, seen: Seen) {
+  see(sharing: Sharing | null, seen: Seen) {
     const now = this.deps.now();
     this.people = this.people.filter(({ at }) => now - at < PEOPLE_FOR_MS);
     for (const { name, box } of seen.found)
       if (categoryOf(name) === 'people') this.people.push({ at: now, box });
-    if (homeId === null || this.job || now < this.nextAt) return;
+    if (this.job?.sharing.signal.aborted) this.job = null;
+    if (sharing === null || sharing.signal.aborted || this.job || now < this.nextAt) return;
+    this.inference = this.deps.inference(sharing);
+    if (this.inference !== 'on') return;
     const waiting = seen.found
       .flatMap(({ box, cut }, index) => {
         const track = seen.pets[index] ?? null;
@@ -77,7 +88,7 @@ export class PetLooks {
         this.counts.withAnimals++;
         continue;
       }
-      this.job = { picture: seen.id, track, homeId, crop };
+      this.job = { picture: seen.id, track, sharing, crop };
       this.askedAt.set(track, now);
       this.nextAt = now + SEND_EVERY_MS;
       this.deps.cut(seen.id, crop);
@@ -88,6 +99,11 @@ export class PetLooks {
   async cutOut(cut: Cut): Promise<void> {
     const job = this.job;
     if (job?.picture !== cut.id) return;
+    const { homeId, signal } = job.sharing;
+    if (signal.aborted) {
+      this.job = null;
+      return;
+    }
     try {
       if ('error' in cut) throw new Error(cut.error);
       this.cutMs.push(cut.ms);
@@ -95,11 +111,12 @@ export class PetLooks {
       this.kilobytes.push((cut.jpeg.length * 3) / 4 / 1000);
       this.counts.sent++;
       const from = this.deps.now();
-      const { mask, vector } = await this.deps.ask(job.homeId, {
-        category: 'pet',
-        box: job.crop.box,
-        jpeg: cut.jpeg,
-      });
+      const { mask, vector } = await this.deps.ask(
+        homeId,
+        { category: 'pet', box: job.crop.box, jpeg: cut.jpeg },
+        signal,
+      );
+      if (signal.aborted) return;
       this.roundTrip.push(this.deps.now() - from);
       this.failedInARow = 0;
       this.deps.keep(job.track, {
@@ -109,12 +126,13 @@ export class PetLooks {
         confidence: mask.confidence,
       });
     } catch (error) {
+      if (signal.aborted) return;
       const why = whyOf(error);
       this.failures.set(why, (this.failures.get(why) ?? 0) + 1);
       const wait = Math.min(RETRY_MOST_MS, RETRY_MS * 2 ** this.failedInARow++);
       this.nextAt = this.deps.now() + wait;
     } finally {
-      this.job = null;
+      if (this.job === job) this.job = null;
     }
   }
 
@@ -122,6 +140,7 @@ export class PetLooks {
     const looks = kept.flat();
     return {
       ...this.counts,
+      inference: this.inference,
       answer: runs(this.roundTrip),
       cut: runs(this.cutMs),
       side: runs(this.sides),

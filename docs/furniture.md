@@ -1,11 +1,9 @@
 # Furniture
 
 Each home has **one set of furniture**: its placements, stored per environment in the database (`userdata.placements`,
-[userdata.md](userdata.md)) and **versioned in git as the home's seed** (`data/homes/home.seed.json`,
-[deployment.md](deployment.md#the-seed-comes-from-git)): every deploy makes the set match the seed, so an edit is a
-draft until it is exported (`seed.sh staging export`) into a pull request. The viewer edits that set directly; every
-change is saved per piece of furniture and becomes a history entry with its actor, so agents can read, change and
-undo it too (`uses.sh`, see `SKILL.md`). New furniture and fixtures are catalogue types in git ([adding a
+[userdata.md](userdata.md)) and **versioned in git as the home's seed** (`data/homes/home.seed.json`). The viewer
+stages changes to that set for review ([§ What an edit saves](#what-an-edit-saves)). Every saved change of a piece
+is a history entry with its actor, so agents can read, change and undo it too (`uses.sh`, see `SKILL.md`). New furniture and fixtures are catalogue types in git ([adding a
 type](adding-piece-type.md)), reviewed by PR; their placements and basic parameters never go into `home.json`.
 The named layouts of earlier versions are gone ([§ The named layouts](#the-named-layouts-removed)).
 
@@ -69,36 +67,47 @@ rooms:
 --rotation-deg D`) and export the seed, as for any placement.
 - No database change: placements already allowed `roomId: null`.
 
+## What an edit saves
+
+One chair in a Git-managed home, step by step:
+
+| You                        | In the viewer                  | In the database                                  | After a reload of the page         | After the next deployment |
+| -------------------------- | ------------------------------ | ------------------------------------------------ | ---------------------------------- | ------------------------- |
+| move the chair             | the chair is at the new spot   | nothing changed                                  | the chair is back (the page warns) | the seed's spot           |
+| **Review unsaved changes** | before and after, side by side | a pending proposal; the chair's row is unchanged | the chair is back                  | the seed's spot           |
+| **Reject changes**         | the chair is back              | nothing changed                                  | the chair is back                  | the seed's spot           |
+| or **Accept changes**      | the chair is at the new spot   | the new spot                                     | the chair is at the new spot       | **the seed's spot again** |
+
+**Continue editing** closes the review and keeps the draft. Accepting makes an edit saved, not permanent: to keep
+the chair there, export the seed (`seed.sh staging export`) into a pull request to `data/homes`. For a home whose
+layout is app-managed the last cell is different:
+[what survives a deployment](deployment.md#what-survives-a-deployment).
+
+This is the viewer. Other writes have no draft and no review, and are saved when they are made: a piece page's
+**Save**, **Place**, **Remove**, **Restore** and **Undo** ([catalog.md](catalog.md#uses-on-the-piece-page)), and a
+direct call of the api (`uses.sh`, `POST`/`PATCH`/`DELETE /placements`). They survive a deployment on the same
+terms as an accepted edit.
+
 ## Saving in the web app
 
-`apps/web/src/placements/`: `usePlacements` loads `GET /placements?include=removed` into the editor;
-`PlacementSync` (`sync.ts`) saves.
+`apps/web/src/placements/`: `usePlacements` loads `GET /placements?include=removed` into the editor.
 
-- After every **committed** edit (a drag counts once it ends) the editor's items are compared by id with the
-  server's last known copy:
-  - a new item is `POST`ed under a temporary id (`new-…`); the server's id and name replace it in the items and in
-    the undo/redo stacks (`remapId` in `editor/history.ts`);
-  - a changed one (position, rotation, level, params, name) is `PATCH`ed with its `version`, changed fields only;
-  - a removed one is `DELETE`d: it goes to the 30-day trash. Undoing the delete **restores** it (same id).
-- **One call at a time.** Edits made while a call is on its way are sent next, as the latest state (two quick
-  rotations become one `PATCH`).
-- **Offline or a 5xx:** the pending changes are kept in localStorage (`my-home:placement-ops:<homeId>`) and
-  retried every 5 s; status "Offline". A reload replays them on the server copy, so a reload or a short offline
-  period loses nothing. A replayed change to an item that was changed elsewhere meanwhile is dropped.
-- **A 409** (an agent or another tab changed the item): the item is reloaded from the server and the panel says
-  "Changed elsewhere … reloaded: <name>" until the next edit.
-- **Another 4xx** (e.g. a size that does not fit, 422): "Not saved" with the server's reason, and the item goes back
-  to the server's copy (a refused new item is dropped). Nothing stays pending, so the change neither blocks the
-  reload of the tab nor comes back on the next visit.
-- Status (`saved | pending | saving | offline | rejected | conflict`) shows in the panel and, on a phone, in the
-  chip at the foot of the 3D view.
-- When the tab becomes visible again and nothing is pending, the placements and the opening overrides are reloaded,
-  so an agent's edits show up.
+- The viewer uses `useStagedPlacements`: its edits stay in memory. `PlacementSync.proposal` (`sync.ts`) compares
+  the items by id with the server's last known copy and gives the creates, updates (with their `version`) and
+  removals as the placement edits of a [layout proposal](userdata.md#layout-revisions).
+- **Accept changes** applies the reviewed edits, with any geometry of the same draft, in one transaction on the
+  api. A new item gets the server's id and name, and a removed one goes to the 30-day trash.
+- A draft is not stored: closing or reloading the tab loses it, so the page asks before it unloads.
+- When the tab becomes visible again and there is no draft, the placements are reloaded, so an agent's edits show
+  up.
+- `PlacementSync` can also write per piece through [the save path](userdata.md#the-save-path-of-the-page), with an
+  outbox in localStorage (`my-home:placement-ops:<homeId>`). The viewer hands it no edits; on load it still sends
+  what an outbox holds, except a change to a piece that was changed elsewhere since.
 
 ### History and undo
 
-The local undo/redo (`Ctrl+Z`, ↶ ↷) edits the items, and the sync writes the inverse change; each is also a server
-history entry (`uses.sh history <id>`). Per-use history and undo across sessions are on the piece page.
+The viewer's undo/redo (`Ctrl+Z`, ↶ ↷) edits the draft and writes nothing. Once saved, each change of a piece is a
+server history entry (`uses.sh history <id>`); per-use history and undo across sessions are on the piece page.
 
 ## Opening overrides in the house
 
@@ -197,8 +206,8 @@ set, as one placement.
 - In edit mode, dragging the loose piece moves only it; the small ring round it turns it (in the rotation step,
   or freely). The rest of the set stays put. Dragging the rest moves the whole set, and the big ring turns it.
 - The move writes the loose piece's offset (centimetres) and turn (whole degrees) relative to the set into the
-  placement's parameters (`sideX`, `sideZ`, `sideTurn` for the tables), a `PATCH` like any other change of
-  parameters, so the seed's export keeps it. The piece page's per-use editor shows them as sliders.
+  placement's parameters (`sideX`, `sideZ`, `sideTurn` for the tables), like any other change of
+  parameters, so once saved, the seed's export keeps it. The piece page's per-use editor shows them as sliders.
 - The geometry check takes each part of the set: the loose piece may not stand in a wall or in another piece,
   but the two parts of one set may stand over each other.
 
@@ -213,7 +222,7 @@ A type whose light is RGB names its colour parameter in its catalogue metadata (
 - A drag on the wheel colours the strip and its light live and is one step of the history ("Light colour") when
   it ends; each key on the wheel's sliders and a hex confirmed with `Enter` (or by leaving the field) is a step
   of its own. A hex that is not `#rgb` or `#rrggbb` is refused and changes nothing.
-- The colour is a parameter of the placement: saved with a `PATCH` like any other, kept by the seed's export,
+- The colour is a parameter of the placement: saved like any other, kept by the seed's export,
   shown on the strip (it glows in that colour) and in the light it casts.
 - The piece page's playground and per-use editor show the same wheel for that parameter; the preview there is
   lit by the piece's own lights.
@@ -238,7 +247,7 @@ ceiling; every other piece may stand on the floor or hang on a wall.
   ceiling or a box where the home model has one (`ceilingHeightAt`, [home-model.md](home-model.md)): 2.15 m
   under the corridor's suspended ceiling, 2.00 m under the box. It has no elevation of its own (always 0).
 - **Height**: the selected item's **Mounting** (floor or wall) and **Height above the floor** in cm are in the
-  panel (Enter or leaving the field saves; one undo step); on a phone the toolbar's **▲ ▼** move it 5 cm. A
+  panel (Enter or leaving the field applies it; one undo step); on a phone the toolbar's **▲ ▼** move it 5 cm. A
   piece must not reach above the ceiling over it: the editor raises it at most until its top meets the ceiling,
   a drag stops before a lower ceiling, and the api refuses a create or a change that would (422, unless it
   already did). A piece outside every room of its level (a satellite dish on the facade) has no ceiling over it.

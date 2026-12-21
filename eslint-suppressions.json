@@ -177,9 +177,6 @@
   "apps/api/src/db/seed-sync.ts": {
     "escapes/no-non-null": {
       "count": 2
-    },
-    "size/max-lines": {
-      "count": 5
     }
   },
   "apps/api/src/db/sync.ts": {
@@ -468,10 +465,10 @@
       "count": 197
     },
     "size/max-component-lines": {
-      "count": 1211
+      "count": 1202
     },
     "size/max-lines": {
-      "count": 1147
+      "count": 1138
     },
     "size/max-state": {
       "count": 16
@@ -487,10 +484,10 @@
       "count": 5
     },
     "size/max-component-lines": {
-      "count": 321
+      "count": 311
     },
     "size/max-lines": {
-      "count": 140
+      "count": 129
     },
     "size/max-state": {
       "count": 22
@@ -1377,11 +1374,6 @@
   "apps/web/src/placements/sync.test.ts": {
     "escapes/no-non-null": {
       "count": 24
-    }
-  },
-  "apps/web/src/placements/usePlacements.test.ts": {
-    "escapes/no-non-null": {
-      "count": 1
     }
   },
   "apps/web/src/published/entries.test.ts": {

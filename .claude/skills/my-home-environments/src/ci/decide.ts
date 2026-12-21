@@ -56,6 +56,7 @@ export interface ResultInputs {
   readonly tokenSet: boolean;
   readonly docsOnly: boolean;
   readonly docsFiles: string;
+  readonly stackNote: string;
   readonly preview: boolean;
   readonly cloudflareSet: boolean;
 }
@@ -82,7 +83,16 @@ export function docsOnlyResult(files: string): Result {
   };
 }
 
+export function lowerInStackResult(note: string): Result {
+  return {
+    passed: true,
+    summary: `### browser checks skipped: ${note}\n\nNot deployed, nothing checked here: the top pull request's run checks this change.\n`,
+    annotation: `::notice::browser checks skipped: ${note}`,
+  };
+}
+
 export function needsShards(inputs: ResultInputs): boolean {
+  if (inputs.stackNote !== '') return false;
   if (inputs.docsOnly || inputs.fork || inputs.channel === 'main') return false;
   if (inputs.publish !== 'success' || inputs.deploy !== 'success') return false;
   if (!inputs.tokenSet) return false;
@@ -91,6 +101,7 @@ export function needsShards(inputs: ResultInputs): boolean {
 
 export function result(inputs: ResultInputs, shards: Shards | null): Result {
   if (inputs.docsOnly) return docsOnlyResult(inputs.docsFiles);
+  if (inputs.stackNote !== '') return lowerInStackResult(inputs.stackNote);
   const where = inputs.preview ? 'the preview' : 'staging';
   let table = '';
   const verdict = (passed: boolean, text: string, detail: string, notice = ''): Result => ({

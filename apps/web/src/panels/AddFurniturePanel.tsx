@@ -3,6 +3,7 @@ import { SkCard } from '../hud/SkCard';
 import { SkField } from '../hud/SkField';
 import { SkIconButton } from '../hud/SkIconButton';
 import { SkPanel } from '../hud/SkPanel';
+import { useLayoutMode } from '../hud/useLayoutMode';
 
 export interface AddProps {
   loading: boolean;
@@ -17,8 +18,13 @@ export interface AddProps {
 }
 
 export function AddFurniturePanel(props: AddProps) {
+  const phone = useLayoutMode() !== 'desktop';
   return (
-    <SkPanel className="overlay panel panel-right add-furniture" label="Add furniture" arrive>
+    <SkPanel
+      className="overlay panel panel-right add-furniture"
+      label="Add furniture"
+      arrive={!phone}
+    >
       <div className="contextual-inspector-heading">
         <h1>Add furniture</h1>
         <SkIconButton

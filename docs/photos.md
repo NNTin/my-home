@@ -183,6 +183,21 @@ ring around a camera marks a measured heading. The ring faces the viewer and, li
 from far away, so it reads from every angle and in an overview of the whole home; the view cone stays true to
 scale. `photos.sh <env> sensors <photo-id>` prints it.
 
+## When camera data leaves the device
+
+"Leaves" means it is sent to the environment's api. Only the first three rows send a picture.
+
+| Camera use                                                                  | What is sent                                                    | When                                                                                                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| A photo taken or chosen in the viewer                                       | the photo, with the pose it is saved at                         | on **Save photo** ([walking.md](walking.md)); the api strips its metadata before storing it                                         |
+| A photo kept as a draft by the Android app                                  | the photo, with its upload metadata                             | when the page uploads the draft; until then it stays on the phone ([android.md](android.md#drafts-captures-that-stay-on-the-phone)) |
+| A cat or dog in Walk's **Automatic**, or in Locate with object detection on | a small JPEG crop around the animal, which is not stored        | while the position is shared (always in Automatic) and the environment's [masks service](masks.md) is on: staging, not production   |
+| Locate or Walk's **Automatic** otherwise                                    | no picture and no depth: poses, and numbers such as door angles | while the position is shared ([live.md](live.md#sharing-from-the-phones-tracking))                                                  |
+| Walk in **Manual**                                                          | no camera data: the figure's position in the model              | the whole time walk mode is open ([walking.md](walking.md#sharing-and-moving))                                                      |
+| **Objects** and **Names** in the Android app's camera                       | nothing                                                         | frames, crops and labels stay in the camera ([android.md](android.md#objects-live-detection-in-the-camera))                         |
+| An Android capture for measurements only, without a bound account           | nothing                                                         | the JPEG is temporary and deleted once it is measured ([android.md](android.md#the-camera-activity))                                |
+| A Locate recording                                                          | nothing                                                         | it is a file on the phone until the owner shares it                                                                                 |
+
 ## Images and privacy
 
 Uploads are processed by [`apps/api/src/photos/image.ts`](../apps/api/src/photos/image.ts) (sharp):

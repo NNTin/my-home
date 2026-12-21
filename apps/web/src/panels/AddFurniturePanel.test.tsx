@@ -1,0 +1,55 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { furniture } from '../catalog/furniture';
+import { stubScreen } from '../test/screen';
+import type { LayoutMode } from '../hud/useLayoutMode';
+import { AddFurniturePanel } from './AddFurniturePanel';
+
+const arrivals = vi.hoisted(() => [] as (boolean | undefined)[]);
+
+vi.mock('../hud/SkPanel', async (original) => {
+  const real = await original<typeof import('../hud/SkPanel')>();
+  return {
+    SkPanel: (props: Parameters<typeof real.SkPanel>[0]) => {
+      arrivals.push(props.arrive);
+      return real.SkPanel(props);
+    },
+  };
+});
+
+function open(mode: LayoutMode) {
+  stubScreen(mode);
+  arrivals.length = 0;
+  const onPlace = vi.fn();
+  render(
+    <AddFurniturePanel
+      loading={false}
+      error={undefined}
+      levelName="Souterrain"
+      rooms={[]}
+      roomId={undefined}
+      onRoomChange={vi.fn()}
+      categories={furniture.categories}
+      onPlace={onPlace}
+      onClose={vi.fn()}
+    />,
+  );
+  return onPlace;
+}
+
+describe('the Add furniture picker', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('opens in place in a phone sheet, so a tap on a card is not moved onto its neighbour', () => {
+    const onPlace = open('portrait');
+    expect(arrivals.length).toBeGreaterThan(0);
+    expect(arrivals.every((arrive) => arrive === false)).toBe(true);
+    screen.getByRole('button', { name: /Wall cabinet/ }).click();
+    expect(onPlace).toHaveBeenCalledWith('kitchen.wall-cabinet');
+  });
+
+  it('still lands as a floating panel on a desktop', () => {
+    open('desktop');
+    expect(arrivals.every((arrive) => arrive === true)).toBe(true);
+  });
+});

@@ -116,9 +116,19 @@ export async function lockSeedOverrides(
   return { rows: (await lockTolerant(tx, openingOverrides, where)).readable, ...fixed };
 }
 
+export interface NoteOwner {
+  homeId: unknown;
+  subjectKind: unknown;
+}
+
 export async function lockSeedNote(tx: Tx, id: string) {
   const held = await lockTolerant(tx, notes, eq(notes.id, id));
-  return held.unreadable.length > 0 ? ('unreadable' as const) : held.readable[0];
+  const [raw] = held.unreadable;
+  const [row] = held.readable;
+  const owner = raw ?? row;
+  if (!owner) return undefined;
+  const found: NoteOwner = { homeId: owner.homeId, subjectKind: owner.subjectKind };
+  return { row, owner: found };
 }
 
 export async function lockActiveNotes(tx: Tx, homeId: HomeId | null) {

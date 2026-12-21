@@ -1,3 +1,4 @@
+import { addSiteScript } from './browser.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { panelAtRest, sheetAt } from './waits.mjs';
 
@@ -135,6 +136,24 @@ export async function frozenPage(context, time) {
   const page = await context.newPage();
   await page.clock.setFixedTime(time);
   return page;
+}
+
+function fixDate(at) {
+  const Real = Date;
+  class Fixed extends Real {
+    constructor(...args) {
+      super(...(args.length ? args : [at]));
+    }
+    static now() {
+      return at;
+    }
+  }
+  globalThis.Date = Fixed;
+}
+
+export async function fixedDatePage(context, time) {
+  await addSiteScript(context, fixDate, time.getTime());
+  return context.newPage();
 }
 
 export async function recordState(page, name) {

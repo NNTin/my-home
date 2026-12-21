@@ -42,7 +42,7 @@ export const seedRoutes =
         schema: {
           params: SeedParams,
           body: HomeSeed,
-          response: { 200: SeedSyncReport, ...fails.invalid, ...fails.gone },
+          response: { 200: SeedSyncReport, ...fails.invalid, ...fails.gone, ...fails.conflict },
         },
       },
       async (request, reply) => {

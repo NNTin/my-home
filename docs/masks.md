@@ -3,8 +3,9 @@
 `apps/masks` answers a crop of a cat with two things: a **mask** (which of its pixels are the cat) and an
 **appearance vector** (a point that lies near the points of other crops of the same cat). It is the model service
 of the object tracking ([design](design/object-tracking.md#8-where-inference-runs)): the phone cannot hold these
-models beside Locate. Only the api reaches it, and **it is off in every environment**. The Locate session asks it about the
-cats and dogs on the map, and works the same without it ([android.md](android.md#objects-in-ar)).
+models beside Locate. Only the api reaches it. **It runs on staging and is off in production**
+([In the chart](#in-the-chart)). The Locate session asks it about the cats and dogs on the map, and works the same
+without it ([android.md](android.md#objects-in-ar)).
 
 ## The request and the answer
 
@@ -39,7 +40,13 @@ checks both with the shared schemas before it passes them on, and adds:
 The api's log says only that the service gave no answer and why (a status or an error's code), once per cause. It
 has nothing of a crop, a mask or a vector.
 
-The page asks about once a second, one crop at a time, and less and less often while there is no answer.
+`GET /api/masks/status` says `{ inference: 'on' }` or `'off'`, from whether the api has `MASKS_URL`. Each time
+Share position starts, the page reads it before it cuts a crop: it cuts and sends nothing while it is `off` or
+unread, and reads again, less and less often, after a failed read. With `on` it asks about once a second, one crop at
+a time, and less and less often while there is no answer.
+
+So where the service is off, the page sends the api no crop. A client that sends one anyway still reaches the api,
+crop included, and is answered `503`: the api has no address to pass it on to.
 
 ## The models
 

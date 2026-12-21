@@ -10,7 +10,7 @@ import {
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fetchHome } from '../api';
 import { inScope, type Scope } from '../scope/scope';
-import { levelOf, loadStored, waitingProposals } from './storedProposal';
+import { furnitureLevel, levelOf, loadStored, waitingProposals } from './storedProposal';
 
 export interface ArLoad {
   operations: LayoutOperation[];
@@ -23,6 +23,8 @@ interface ArOptions {
   baseline: LayoutBaseline | undefined;
   run(task: (scope: Scope) => Promise<void>): Promise<void>;
   dirty: boolean;
+  unsaved(): boolean;
+  beforeItems: readonly { id: string; levelId: string }[];
   storedProposal?: string | undefined;
   onLoad(load: ArLoad): void;
 }
@@ -51,6 +53,8 @@ export function useArProposals({
   baseline,
   run,
   dirty,
+  unsaved,
+  beforeItems,
   storedProposal,
   onLoad,
 }: ArOptions) {
@@ -62,11 +66,16 @@ export function useArProposals({
   function openProposal(wanted: string) {
     void run(async (scope) => {
       if (!baseline) return;
+      if (unsaved())
+        throw new Error(
+          'Accept or reject your unsaved changes before opening a stored layout proposal.',
+        );
       const proposal = await loadStored(homeId, wanted, baseline, scope.signal);
       if (scope.ended) return;
       setScan(undefined);
       setStored(proposal.source);
-      onLoad({ operations: proposal.operations, levelId: levelOf(proposal), proposal });
+      const levelId = levelOf(proposal) ?? furnitureLevel(proposal.placements, beforeItems);
+      onLoad({ operations: proposal.operations, levelId, proposal });
     });
   }
 

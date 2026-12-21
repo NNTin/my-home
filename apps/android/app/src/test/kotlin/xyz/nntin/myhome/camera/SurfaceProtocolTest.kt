@@ -134,7 +134,7 @@ class SurfaceProtocolTest {
     @Test
     fun aMethodOutsideTheSurfaceProtocolIsUnsupported() {
         send(11, "files.read")
-        send(12, "captures.list")
+        send(12, "captures.newest")
         val other = JSONObject().put("surface", 2).put("id", 13).put("method", "camera.close")
         protocol.receive(other.put("params", JSONObject()).toString())
         assertEquals(listOf("unsupported", "unsupported", "unsupported"), replies.map(::code))

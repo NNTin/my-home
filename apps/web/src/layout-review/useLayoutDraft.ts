@@ -1,13 +1,14 @@
 import type { HomeModel, Placement, PlacementEdit } from '@my-home/shared';
-import type { LayoutBaseline, LayoutDecision, LayoutProposal } from '@my-home/shared/layout';
+import type { LayoutBaseline, LayoutProposal } from '@my-home/shared/layout';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { placementsApi } from '../api';
 import { layoutApi } from '../api/layout';
 import { attempt, savedOrThrow, SaveFailed } from '../save';
 import { createScope, inScope, type Scope } from '../scope/scope';
 import { requireArBaseline, useArProposals } from './useArProposals';
-import { backToGit, levelIn, refreshed, type Refreshed } from './gitLayout';
-import { createdBy } from './storedProposal';
+import { levelIn } from './gitLayout';
+import { layoutDecisions } from './layoutDecisions';
+import { furnitureReview } from './storedProposal';
 import { useOperationDraft } from './useOperationDraft';
 import type { WorkbenchMode } from '../editMode/editMode';
 import type { EditorItem } from '../editor/item';
@@ -20,6 +21,7 @@ export interface WorkbenchProps {
   onMode(mode: WorkbenchMode | undefined): void;
   placementEdits: PlacementEdit[];
   beforeItems: EditorItem[];
+  savedVersions: ReadonlyMap<string, number>;
   afterItems: EditorItem[];
   overrides: OverrideMap;
   onDirty(dirty: boolean): void;
@@ -39,6 +41,8 @@ function layoutMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
+const misfit = (issue: string | undefined) =>
+  issue && `The draft no longer fits the saved layout: ${issue}`;
 const newProposal = () => `proposal-${crypto.randomUUID()}`;
 const MANUAL = { kind: 'manual' as const };
 
@@ -71,30 +75,40 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const [baseline, setBaseline] = useState<LayoutBaseline>();
   const [floor, setFloor] = useState(props.initialFloor ?? '');
   const [id, setId] = useState(newProposal);
-  const [prepared, setPrepared] = useState<{ proposal: LayoutProposal; key: string }>();
+  const [prepared, setPrepared] = useState<{
+    proposal: LayoutProposal;
+    key: string;
+    stored: boolean;
+  }>();
   const { busy, error, run, setError } = useOperation();
   const draft = useOperationDraft(baseline?.model);
   const { operations, setOperations, staged, after, issues } = draft;
   const dirty = operations.length > 0;
-  const keyOf = (ops: unknown, from: unknown) =>
-    JSON.stringify([ops, placementEdits, from, baseline?.revision]);
+  const pinned = prepared?.stored ? prepared.proposal.placements : undefined;
+  const furniture = pinned ?? placementEdits;
+  const keyOf = (ops: unknown, edits: unknown, from: unknown) =>
+    JSON.stringify([ops, edits, from, baseline?.revision]);
   const ar = useArProposals({
     ...props,
     baseline,
     run,
     dirty,
+    unsaved: () => unsaved,
     onLoad({ operations: loaded, levelId, proposal }) {
       setFloor(levelId ?? floor);
       setOperations(loaded);
       if (!proposal) return;
       setId(proposal.id);
-      setPrepared({ proposal, key: keyOf(loaded, proposal.source) });
+      const key = keyOf(loaded, proposal.placements, proposal.source);
+      setPrepared({ proposal, key, stored: true });
       onMode('review');
     },
   });
   const source = ar.source ?? MANUAL;
-  const changes = keyOf(operations, source);
+  const changes = keyOf(operations, furniture, source);
   const reviewed = prepared?.key === changes ? prepared.proposal : undefined;
+  const unsaved = placementEdits.length > 0 || (dirty && !reviewed);
+  const items = furnitureReview(props, pinned, reviewed);
 
   const loadBaseline = useEffectEvent(async (scope: Scope) => {
     try {
@@ -110,7 +124,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
   const selected = levelIn(baseline, floor);
 
   const prepare = useEffectEvent(() => {
-    if (!baseline || reviewed || (!dirty && !placementEdits.length)) return;
+    if (!baseline || reviewed || (!dirty && !furniture.length)) return;
     void run(async (scope) => {
       await requireArBaseline(homeId, ar.scan?.modelSha256, scope.signal);
       const result = await attempt(() =>
@@ -121,7 +135,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
             baseRevision: baseline.revision,
             version: prepared?.proposal.version ?? 0,
             operations,
-            placements: placementEdits,
+            placements: furniture,
             source,
             ...(ar.scan && { levelId: ar.scan.levelId }),
           },
@@ -129,7 +143,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
         ),
       );
       const proposal = savedOrThrow(result);
-      if (!scope.ended) setPrepared({ proposal, key: changes });
+      if (!scope.ended) setPrepared({ proposal, key: changes, stored: pinned !== undefined });
     });
   });
   const review = mode === 'review';
@@ -146,38 +160,15 @@ export function useLayoutDraft(props: WorkbenchProps) {
     onMode(undefined);
   }
 
-  function decide(decision: LayoutDecision) {
-    void run(async (scope) => {
-      const decided = savedOrThrow(
-        await attempt(() => layoutApi.decide(homeId, id, decision, scope.signal)),
-      );
-      if (scope.ended) return;
-      if (decision.action === 'reject') {
-        props.onReject();
-        reset();
-        return;
-      }
-      adopt(await refreshed(homeId, scope, dirty), scope, createdBy(decided));
-    });
-  }
-
-  function adopt(
-    { model, items, saved }: Refreshed,
-    scope: Scope,
-    created?: Record<string, string>,
-  ) {
-    if (scope.ended) return;
-    setBaseline(saved);
-    reset();
-    props.onAccept(model, items, created);
-  }
-  const returnToGit = () => run(async (scope) => adopt(await backToGit(homeId, scope), scope));
-
-  function reject() {
-    if (prepared) return decide({ action: 'reject', version: prepared.proposal.version });
-    props.onReject();
-    reset();
-  }
+  const decisions = layoutDecisions({
+    ...props,
+    id,
+    dirty,
+    prepared,
+    run,
+    reset,
+    adopted: setBaseline,
+  });
 
   function reload() {
     void run(async (scope) => {
@@ -200,12 +191,14 @@ export function useLayoutDraft(props: WorkbenchProps) {
     baseline,
     before: reviewed?.before ?? baseline?.model,
     after: review ? (reviewed?.after ?? after) : after,
+    ...items,
+    hasChanges: dirty || furniture.length > 0 || placementEdits.length > 0,
     staged,
     selected,
     setFloor,
     dirty,
     busy,
-    error: error ?? (issues[0] && `The draft no longer fits the saved layout: ${issues[0]}`),
+    error: error ?? items.blocked ?? misfit(issues[0]),
     review,
     reviewed,
     uncertain: source.kind === 'ar' && source.alignment === 'uncertain',
@@ -216,9 +209,7 @@ export function useLayoutDraft(props: WorkbenchProps) {
     undo: draft.undo,
     previewDrag: draft.setGesture,
     commitDrag: draft.commit,
-    decide,
-    returnToGit,
-    reject,
+    ...decisions,
     reload,
     importScan: ar.importScan,
     waiting: ar.waiting,

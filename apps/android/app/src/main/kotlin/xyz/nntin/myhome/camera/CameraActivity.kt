@@ -48,6 +48,7 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 class CameraActivity :
     ComponentActivity(),
@@ -260,7 +261,12 @@ class CameraActivity :
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                     val captureMs = SystemClock.elapsedRealtime() - startedMs
-                    worker.execute { persist(id, target, captureMs, told) }
+                    try {
+                        worker.execute { persist(id, target, captureMs, told) }
+                    } catch (_: RejectedExecutionException) {
+                        services.drafts.failed(id, "cancelled")
+                        services.measures.finish(id)
+                    }
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -427,11 +433,23 @@ class CameraActivity :
     private fun targetOf(id: String): File {
         val owner = principal
         if (owner != null) return services.drafts.begin(owner, id, JSONObject().put("source", "android-camerax"))
-        val directory = File(filesDir, "captures").apply { mkdirs() }
-        return File(directory, "$id.jpg")
+        return services.measures.begin(id)
     }
 
     private fun persist(
+        id: String,
+        file: File,
+        captureMs: Long,
+        done: (BridgeFailure?) -> Unit,
+    ) {
+        try {
+            kept(id, file, captureMs, done)
+        } finally {
+            services.measures.finish(id)
+        }
+    }
+
+    private fun kept(
         id: String,
         file: File,
         captureMs: Long,
@@ -475,6 +493,7 @@ class CameraActivity :
         done: (BridgeFailure?) -> Unit,
     ) {
         services.drafts.failed(id, code)
+        services.measures.finish(id)
         services.ledger.fail(id, code)
         settled = true
         runOnUiThread { done(BridgeFailure(code, "the photo was not kept")) }

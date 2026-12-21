@@ -19,6 +19,7 @@ import {
   NATIVE_METHODS,
   NativeRequest,
   NativeResponse,
+  NoParams,
   PrepareParams,
   PreparedOperation,
   SessionBindParams,
@@ -47,6 +48,7 @@ const PARAMS: Record<string, { safeParse(value: unknown): { success: boolean } }
   'files.commit': FileHandle,
   'files.read': FileReadParams,
   'files.release': FileHandle,
+  'captures.newest': NoParams,
   'captures.put': CapturePutParams,
   'captures.get': CaptureIdParams,
   'captures.update': CaptureUpdateParams,
@@ -368,9 +370,9 @@ describe('the analysis of a photo', () => {
   });
 });
 
-describe('a draft in a list', () => {
-  it('may have failed before its image existed: no hash, no bytes, and the list still reads', async () => {
-    const { DraftList } = await import('./index');
+describe('a draft summary', () => {
+  it('may have failed before its image existed: no hash, no bytes', async () => {
+    const { DraftSummary } = await import('./index');
     const kept = {
       captureId: '5c6f0a52-6a0f-4a57-9d55-0f3a5a1d2e61',
       state: 'ready',
@@ -387,7 +389,8 @@ describe('a draft in a list', () => {
       ageMs: 20,
       lastFailure: 'camera-unavailable',
     };
-    expect(DraftList.safeParse({ captures: [kept, failed] }).success).toBe(true);
-    expect(DraftList.safeParse({ captures: [{ ...failed, sha256: '' }] }).success).toBe(false);
+    expect(DraftSummary.safeParse(kept).success).toBe(true);
+    expect(DraftSummary.safeParse(failed).success).toBe(true);
+    expect(DraftSummary.safeParse({ ...failed, sha256: '' }).success).toBe(false);
   });
 });

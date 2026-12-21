@@ -29,6 +29,8 @@ on:
         type: string
       docs-files:
         type: string
+      stack-note:
+        type: string
 
 jobs:
   preview-head:
@@ -446,4 +448,5 @@ jobs:
           DEPENDABOT: ${{ github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' }}
           DOCS_ONLY: ${{ inputs.docs-only }}
           DOCS_FILES: ${{ inputs.docs-files }}
+          STACK_NOTE: ${{ inputs.stack-note }}
         run: .claude/skills/my-home-environments/scripts/staging-checks-result.sh
