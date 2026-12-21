@@ -29,6 +29,7 @@ export class RenderProblem extends Error {
 }
 
 const refused = (message) => new RenderProblem('invalid', message);
+const superseded = () => new RenderProblem('busy', 'Another view or a shutdown replaced this one');
 
 export function checkedView(body) {
   if (body === null || typeof body !== 'object') throw refused('The request is no object');
@@ -183,7 +184,13 @@ export function createCapturer({
     const view = { key, context: undefined };
     const opening = (async () => {
       await before?.context?.close().catch(() => {});
-      view.context = await (await browser()).newContext({ viewport: VIEWPORT, offline: true });
+      if (kept !== view) throw superseded();
+      const context = await (await browser()).newContext({ viewport: VIEWPORT, offline: true });
+      if (kept !== view) {
+        await context.close().catch(() => {});
+        throw superseded();
+      }
+      view.context = context;
       view.context.setDefaultTimeout(0);
       view.context.setDefaultNavigationTimeout(0);
       return opened(view.context, request);

@@ -27,12 +27,24 @@ function standInBrowser({
   opens = Promise.resolve(),
   stuck = false,
   says = [],
+  creating = () => undefined,
 } = {}) {
-  const seen = { contexts: 0, closedContexts: 0, closed: 0, mounted: [], options: [], waits: [] };
+  const seen = {
+    contexts: 0,
+    closedContexts: 0,
+    closed: 0,
+    mounted: [],
+    options: [],
+    waits: [],
+    open: new Set(),
+  };
   const browser = new EventEmitter();
   browser.newContext = async (options) => {
+    const index = seen.contexts;
     seen.contexts += 1;
     seen.options.push(options);
+    await creating(index);
+    seen.open.add(index);
     const listeners = {};
     const locator = {
       locator: () => locator,
@@ -60,7 +72,10 @@ function standInBrowser({
       route: async () => {},
       setDefaultTimeout: (ms) => void seen.waits.push(['wait', ms]),
       setDefaultNavigationTimeout: (ms) => void seen.waits.push(['navigation', ms]),
-      close: async () => void (seen.closedContexts += 1),
+      close: async () => {
+        seen.closedContexts += 1;
+        seen.open.delete(index);
+      },
     };
   };
   browser.close = async () => {
@@ -69,6 +84,9 @@ function standInBrowser({
   };
   return { browser, seen };
 }
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+const moved = () => ({ ...request(), scene: { contract: 1, moved: true } });
 
 const problem = (kind) => (error) => error instanceof RenderProblem && error.kind === kind;
 
@@ -327,4 +345,104 @@ test('a browser that does not start, or that went away, is started again', async
   assert.equal((await capturer.shots(request())).length, 1);
   assert.deepEqual([calls, again.seen.contexts], [3, 1]);
   await capturer.close();
+});
+
+test('a view replaced while its context is made closes that context when it comes, in either order', async () => {
+  for (const aFirst of [false, true]) {
+    const made = [Promise.withResolvers(), Promise.withResolvers()];
+    const { browser, seen } = standInBrowser({ creating: (index) => made[index].promise });
+    const capturer = createCapturer({ launch: async () => browser });
+    capturer.warm(request());
+    await settle();
+    capturer.warm(moved());
+    await settle();
+    const [first, second] = aFirst ? made : [made[1], made[0]];
+    first.resolve();
+    await settle();
+    second.resolve();
+    await settle();
+    assert.deepEqual([...seen.open], [1], aFirst ? 'A first' : 'B first');
+    assert.deepEqual(await capturer.shots(moved()), [pictureOf(shot())]);
+    assert.deepEqual(
+      seen.mounted.map(({ scene }) => scene),
+      [moved().scene],
+    );
+    assert.deepEqual([seen.contexts, seen.closed], [2, 0]);
+    await capturer.close();
+  }
+});
+
+test('a replaced view that fails late leaves the new view usable and no rejection unhandled', async () => {
+  const unhandled = [];
+  const listen = (reason) => unhandled.push(reason);
+  process.on('unhandledRejection', listen);
+  try {
+    for (const aFirst of [false, true]) {
+      const made = [Promise.withResolvers(), Promise.withResolvers()];
+      const { browser, seen } = standInBrowser({ creating: (index) => made[index].promise });
+      const capturer = createCapturer({ launch: async () => browser });
+      capturer.warm(request());
+      await settle();
+      capturer.warm(moved());
+      await settle();
+      if (aFirst) made[0].reject(new Error('context lost'));
+      made[1].resolve();
+      await settle();
+      if (!aFirst) made[0].reject(new Error('context lost'));
+      await settle();
+      await settle();
+      assert.deepEqual(await capturer.shots(moved()), [pictureOf(shot())]);
+      assert.deepEqual([[...seen.open], seen.closed], [[1], 0]);
+      await capturer.close();
+    }
+  } finally {
+    process.off('unhandledRejection', listen);
+  }
+  assert.deepEqual(unhandled, []);
+});
+
+test('two warm-ups of one scene share the context being made, and the capture waiting for it uses it', async () => {
+  const made = Promise.withResolvers();
+  const { browser, seen } = standInBrowser({ creating: () => made.promise });
+  let launched = 0;
+  const capturer = createCapturer({ launch: async () => (launched += 1) && browser });
+  capturer.warm(request());
+  await settle();
+  capturer.warm(request());
+  const taking = capturer.shots(request());
+  await settle();
+  made.resolve();
+  assert.deepEqual(await taking, [pictureOf(shot())]);
+  assert.deepEqual([launched, seen.contexts, [...seen.open], seen.mounted.length], [1, 1, [0], 1]);
+  await capturer.close();
+});
+
+test('closing while a view opens leaves no context or browser behind, and the next capture starts anew', async () => {
+  for (const when of ['before the browser is asked', 'while the context is made']) {
+    const made = Promise.withResolvers();
+    const browsers = [];
+    const capturer = createCapturer({
+      launch: async () => {
+        const standIn = standInBrowser({
+          creating: browsers.length === 0 ? () => made.promise : undefined,
+        });
+        browsers.push(standIn);
+        return standIn.browser;
+      },
+    });
+    capturer.warm(request());
+    if (when === 'while the context is made') await settle();
+    const closing = capturer.close();
+    made.resolve();
+    await closing;
+    await settle();
+    for (const { seen } of browsers) {
+      assert.deepEqual([[...seen.open], seen.closed], [[], 1], when);
+    }
+    const before = browsers.length;
+    assert.deepEqual(await capturer.shots(request()), [pictureOf(shot())]);
+    assert.equal(browsers.length, before + 1, when);
+    assert.deepEqual([...browsers.at(-1).seen.open], [0], when);
+    await capturer.close();
+  }
 });
