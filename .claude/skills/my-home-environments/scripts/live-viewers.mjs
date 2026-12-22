@@ -2,6 +2,7 @@ import { atDoor, doorRoutes } from './brightness.mjs';
 import { enterWalk, open, viewerContext } from './live-pages.mjs';
 import { letGo, moveOnMap, stairOf } from './live-walker.mjs';
 import { launch } from './browser.mjs';
+import { traceExit } from './live-exit-trace.mjs';
 import { timed } from './parts.mjs';
 import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureCondition, figureStill, until } from './waits.mjs';
@@ -171,7 +172,10 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
 
     await enterWalk(watcher, base, homeId);
     await markers(walker, 1, performance.now());
-    const stop = performance.now();
+    await markers(watcher, 1, performance.now());
+    const [walkerId] = (await watcher.evaluate(readRoster)).map((entry) => entry.id);
+    const trace = await traceExit({ walker, watcher, homeId });
+    const stop = trace.begin();
     const released = walker
       .waitForRequest(
         (request) =>
@@ -185,10 +189,11 @@ export async function checkViewers(check, { base, host, token, homeId, model }) 
     await leaveWalk(walker);
     const stopped = await markers(watcher, 0, stop).catch(() => null);
     const releasedAfter = await released;
+    const gone = await trace.end(walkerId);
     check(
       "leaving Walk removes A's marker",
       stopped !== null,
-      `${stopped ?? 'never'} ms; A sent its release ${releasedAfter ?? 'never'} ms after the click`,
+      `${stopped ?? 'never'} ms; A sent its release ${releasedAfter ?? 'never'} ms after the click; B's stream: ${gone.join('; ') || 'no gone'}`,
     );
     timed("live: leaving Walk to A's marker gone on B", [stopped]);
     const entered = performance.now();

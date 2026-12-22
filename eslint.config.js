@@ -31,6 +31,7 @@ const PAGE_GLOBALS = {
   'perf-drag.mjs': ['window', 'requestAnimationFrame'],
   'perf-smoke.mjs': ['document', 'window'],
   'light-smoke.mjs': ['document', 'window', 'Image', 'HTMLElement'],
+  'live-exit-trace.mjs': ['window'],
   'live-pages.mjs': ['document', 'window'],
   'live-viewers.mjs': ['document', 'window'],
   'live-walker.mjs': ['document', 'window'],
