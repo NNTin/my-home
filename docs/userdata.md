@@ -153,23 +153,19 @@ The parts are also there alone, for a write that is not one versioned row:
 The page saves through one module, `apps/web/src/save`, and nothing else decides what a failed write means or
 when to try again.
 
-| What                   | For                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| `attempt(write)`       | one write from a button: it answers `{ saved }` or `{ failure }`, by kind, and never throws |
-| `draftQueue({ save })` | a draft that changes while it is saved: `edit(draft)` as often as it changes                |
-| `saveLoop({ next })`   | the loop under both: `PlacementSync` gives it one piece of work at a time                   |
+| What                 | For                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `attempt(write)`     | one write from a button: it answers `{ saved }` or `{ failure }`, by kind, and never throws |
+| `saveLoop({ next })` | a queue of changes: `PlacementSync` gives it one piece of work at a time                    |
 
-What the queue guarantees, tested once in `save/drafts.test.ts`:
+What the loop guarantees, tested in `save/loop.test.ts`, and for its one caller, `PlacementSync`, in
+`placements/sync.test.ts` and `placements/sync.property.test.ts`:
 
-- one request is in flight at a time, and a draft that arrives meanwhile replaces the one that waits: N rapid
-  changes end in the last one;
-- a save that returns after a newer edit reports `latest: false` and the newer draft is saved next: an answer
-  never replaces a newer edit;
-- only `offline` is tried again (`retryMs`, a timer of the queue's scope, with the newest draft);
-- a `signed-out` draft is kept and nothing is tried meanwhile; it is saved once the sign-in is back;
-- a `refused` draft leaves the queue and the owner keeps it to show the reason; a draft that arrived after it
-  is still saved;
-- a `conflict` or a `gone` row stops the queue and the owner reloads;
+- one request is in flight at a time, and an edit made meanwhile is saved after it;
+- only `offline` is tried again (`retryMs`, a timer of the loop's scope);
+- a `signed-out` change is kept and nothing is tried meanwhile; it is saved once the sign-in is back;
+- a `refused` change is handed to its owner, which shows the reason; the changes after it are still saved;
+- a `conflict` or a `gone` row is handed to its owner, which reloads it;
 - `close()` ends its scope: no timer fires and nothing starts after it.
 
 ### The lint rules
@@ -192,7 +188,7 @@ code as it is now.
 `client` or a `…Api` that was handed in) and its name is not one of the reads (`list`, `get`, `history`,
 `usage`, `whoami`, `poseHistory`, `requests`, `trash`, `imageUrl`, `thumbnailUrl`, `fetchHome`, `fetchHomes`,
 `failureOf`): a new method is a write until it is listed as a read. Such a call is allowed inside an argument
-of a function imported from `save`: `attempt(() => …)`, `work({ run })`, `draftQueue({ save })`. The photo
+of a function imported from `save`: `attempt(() => …)`, `work({ run })`. The photo
 upload is no exception: it goes through `attempt` like every other write.
 
 ### Failures

@@ -340,6 +340,59 @@ describe('edit mode on a desktop', () => {
     expect(furniture().find(({ id }) => id === 'bed-1')?.position).toEqual(dragged);
   });
 
+  const placementWrites = (api: ReturnType<typeof fakeApi>) =>
+    writes(api).filter(([url]) => String(url).includes('/placements'));
+  const stageMoves = async () => {
+    const api = await open();
+    fireEvent.click(toggle());
+    drag([-2, -2]);
+    act(() => lastScene?.handlers.onSelect('bed-1'));
+    key('r');
+    drag([-1, -1]);
+    expect(writes(api)).toEqual([]);
+    fireEvent.click(toggle());
+    await screen.findByRole('region', { name: 'Before' });
+    return api;
+  };
+  const stagedBatch = (api: ReturnType<typeof fakeApi>) => {
+    const stored = api.calls('PUT', /proposals/);
+    expect(stored).toHaveLength(1);
+    const { placements } = JSON.parse(String(stored[0]?.[1]?.body)) as {
+      placements: { kind: string; id: string; body: { position: { x: number; z: number } } }[];
+    };
+    return placements;
+  };
+
+  it('stages furniture moves without a per-piece write and publishes them as one batch on Accept', async () => {
+    const api = await stageMoves();
+    const accept = screen.getByRole('button', { name: 'Accept changes' });
+    await vi.waitFor(() => expect(accept).toBeEnabled());
+    expect(placementWrites(api)).toEqual([]);
+    const batch = stagedBatch(api);
+    expect(batch.map(({ kind, id }) => `${kind} ${id}`)).toEqual(['update bed-1']);
+    expect(api.calls('POST', /decision$/)).toHaveLength(0);
+    fireEvent.click(accept);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(stagedBatch(api)).toEqual(batch);
+    expect(api.calls('POST', /decision$/)).toHaveLength(1);
+    expect(placementWrites(api)).toEqual([]);
+    const [moved] = batch;
+    if (!moved) throw new Error('the batch moved nothing');
+    const { x, z } = moved.body.position;
+    expect(await savedItems()).toEqual([`bed-1@${x},${z}`]);
+  });
+
+  it('rejects staged furniture moves and leaves the stored placements unchanged', async () => {
+    const api = await stageMoves();
+    const reject = screen.getByRole('button', { name: 'Reject changes' });
+    await vi.waitFor(() => expect(reject).toBeEnabled());
+    fireEvent.click(reject);
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(placementWrites(api)).toEqual([]);
+    expect(await savedItems()).toEqual(['bed-1@-3,2.5']);
+    expect(furniture()[0]?.rotationY).toBe(bed.rotationY);
+  });
+
   it('keeps a local furniture draft out of a waiting proposal it opens', async () => {
     const api = await open();
     await arProposal('ar-souterrain-waiting');
