@@ -9,7 +9,8 @@ import { TIMEOUT } from './timeouts.mjs';
 import { figure, figureStill, holding, imagesShown, settled as viewSettled } from './waits.mjs';
 import { addSiteScript, launch, playwright, playwrightVersion } from './browser.mjs';
 
-const SETTLE_MS = 1000;
+const COAST_FRAMES = 4;
+const COAST_FRAME_MS = 6000;
 const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 const JITTER_MS = Number(process.env.SCREENSHOT_JITTER_MS ?? 0);
 
@@ -101,6 +102,10 @@ async function hold(page, key, amount, press, release) {
   await figureStill(page);
 }
 
+async function coastToRest(page) {
+  for (let frame = 0; frame < COAST_FRAMES; frame++) await page.clock.fastForward(COAST_FRAME_MS);
+}
+
 async function runActions(page, actions, settle, viewer) {
   let paused = false;
   for (const action of actions) {
@@ -146,7 +151,7 @@ async function runActions(page, actions, settle, viewer) {
       await page.mouse.move(x + dx, y + dy, { steps: 20 });
       await page.mouse.up();
     }
-    if (paused) await page.clock.runFor(SETTLE_MS);
+    if (paused) await coastToRest(page);
     else await shown(page, viewer);
   }
   return paused;
@@ -157,6 +162,7 @@ async function shoot([out, target, width, height, actions = '[]', touch = '', ca
   const host = new URL(base).host;
   const lap = stopwatch();
   const browser = await launch();
+  console.log(`browser chromium ${browser.version()}`);
   try {
     const context = await browser.newContext({
       viewport: { width: Number(width), height: Number(height) },

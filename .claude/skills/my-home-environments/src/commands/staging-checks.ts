@@ -26,6 +26,9 @@ import {
 import { parseEnvironment, type Site } from '../environment';
 import { CheckError, type Command, UsageError } from '../exit';
 import { readDefinitions, touchedPieces } from '../checks/touched';
+import { parseAnswer } from '../client/api';
+import { Baseline, BASELINE_FILE, judgeBaseline } from '../visual-diff/baseline';
+import { Manifest, VIEWS } from '../visual-diff/views';
 import { type Connect, connector } from './context';
 import { REPO } from './smoke';
 
@@ -64,8 +67,9 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
                medians, reported only; CI runs its two shards, the desktop and the phone, one after the other and
                alone, before the other checks start)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
-               finish in another order), and compare: every view must come out byte-identical both times,
-               except orbit-180 and its beautiful twin (a drag view whose camera angle is known to vary now and then). It counts only
+               finish in another order), and compare: every view must come out byte-identical both times, and
+               its sha256 must equal the baseline's (${BASELINE_FILE}; a view the nightly alone shoots
+               is reported). A baseline for another browser is named and not judged, never failed. It counts only
                if the placements, overrides and notes on staging (the seed export) stayed the same meanwhile
 --shard I/N runs one shard of light, mobile, catalog, visual-diff or perf (parts.mjs balances them by shard-weights.json; each
 part is in exactly one shard), with its own reads of the commit and the data before and after.
@@ -121,6 +125,7 @@ export interface ChecksDeps {
   readonly reads: (site: Site) => Reads;
   readonly spawnToFile: SpawnToFile;
   readonly scripts: string;
+  readonly baseline: string;
   readonly env: NodeJS.ProcessEnv;
   readonly sleep: (ms: number) => Promise<void>;
   readonly clock: () => number;
@@ -132,6 +137,7 @@ export function processChecksDeps(): ChecksDeps {
     reads: (site) => siteReads(connect, site),
     spawnToFile,
     scripts: process.env.STAGING_CHECKS_SCRIPTS || SCRIPTS,
+    baseline: path.join(REPO, BASELINE_FILE),
     env: process.env,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     clock: () => performance.now(),
@@ -260,6 +266,18 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
   };
 }
 
+async function againstBaseline(file: string, manifest: string) {
+  if (!existsSync(manifest))
+    return {
+      table: 'Against the baseline: the first shoot wrote no manifest.\n',
+      fails: true,
+      otherBrowser: false,
+    };
+  const baseline = parseAnswer(file, await readText(file), Baseline).value;
+  const shot = parseAnswer(manifest, await readText(manifest), Manifest).value;
+  return judgeBaseline(baseline, shot, VIEWS);
+}
+
 async function piecesTouched(env: NodeJS.ProcessEnv, log: string): Promise<Record<string, string>> {
   if (!env.CATALOG_CHANGED) return {};
   const files = (await readText(env.CATALOG_CHANGED)).split('\n').filter(Boolean);
@@ -302,10 +320,18 @@ async function visualDiffTwice(
       table,
       log,
     );
-    const compare = await readText(table);
+    const shots = await readText(table);
+    const judged = await againstBaseline(run.baseline, path.join(out, 'first', 'manifest.json'));
+    const compare = shots.length ? `${shots}\n${judged.table}` : '';
     await writeFile(path.join(out, 'compare.md'), compare);
     await appendFile(log, compare);
-    return { status: compareFails(compare) ? 1 : 0, compare: compare.length ? compare : null };
+    if (judged.otherBrowser)
+      await appendFile(
+        log,
+        '::warning::visual-diff: the baseline is for another browser, update it\n',
+      );
+    const fails = compareFails(shots) || judged.fails;
+    return { status: fails ? 1 : 0, compare: compare.length ? compare : null };
   } finally {
     await rm(work, { recursive: true, force: true });
   }

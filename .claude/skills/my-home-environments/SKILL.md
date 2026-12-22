@@ -140,8 +140,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   shot waits until the view has opened (it comes with a lazy chunk) and settled.
 - `screenshot.sh --canvas` shoots only the 3D canvas: every other element is hidden and the shot is clipped to
   the canvas, so UI text (photo count, room names, panels) cannot make two shots differ. With a `--drag`, page
-  time is paused before the first drag and runs exactly 1 s of frames after each action (Playwright's fake
-  clock), so the orbit controls' damping ends in the same place however slow the renderer is.
+  time is paused before the first drag (Playwright's fake clock) and each action is followed by four frames of
+  6 s: the orbit damps by the frame time, so from the second frame on the rest of the coast is applied at once and
+  the view stops where the drag ends, whatever frame time the app measured before it, in four frames on any renderer.
 - `visual-diff.sh <env> shoot --out DIR [--only VIEW]...`: pixel-exact visual regression of the 3D view,
   read-only. Shoots canvas-only screenshots of fixed views (desktop 1280x800: `default`, the cutaways
   `souterrain`, `ground-floor` and `first-floor`, `orbit-180` (`--drag 600,0`), `steep` (`--drag 0,250`, from above),
@@ -154,6 +155,9 @@ With `S=.claude/skills/my-home-environments/scripts`:
   identical (same sha256) or the number of differing pixels, how many of them differ by more than 2 levels of
   255 in a channel, the largest difference, and `DIR_B/diff-<view>.png` (those larger differences red, the smaller
   ones, which are rounding, amber, over a faded copy of A), decoded in headless Chromium. Exit 0 all identical, 5 some differ, 1 on an error.
+  `visual-diff.sh baseline DIR...` writes the known-good hashes (`scripts/visual-baseline.json`, with the browser
+  they were shot in) from shoots' manifests, e.g. every shard's `first/` of a run's artifact: hashes only, no
+  screenshot is committed.
   Two shoots of the same commit are byte-identical, so a renderer refactor is checked by shooting `main` and
   the PR's branch on staging (dispatch it there, `docs/deployment.md` § Deploy something to staging; shared: do
   both in one go and re-shoot if another deploy lands in between).
@@ -305,7 +309,8 @@ With `S=.claude/skills/my-home-environments/scripts`:
 - `staging-checks.sh <walk|camera|compass|light|mobile|catalog|visual-diff|mcp|mcp-app|live> <commit> [--out DIR] [--shard I/N]`: what CI's `staging-checks`
   job runs. One check, or one shard of it (`--shard`; the scripts take it too: `parts.mjs` splits the parts, balanced
   by their measured seconds in `shard-weights.json`, every part in exactly one shard), counted only if staging ran `<commit>` (full sha) before and after it (exit 6 otherwise). `visual-diff`
-  shoots every view twice and fails if any but `orbit-180` differs; it is not counted either when the seed
+  shoots every view twice and fails if any view differs, or if a view's hash is not the baseline's
+  (`scripts/visual-baseline.json`; a baseline for another browser is named and not judged); it is not counted either when the seed
   export of staging changed between the shoots. Appends a Markdown result (with the shard's parts and the time
   of each part) to `GITHUB_STEP_SUMMARY` when set. `staging-checks-result.sh` is the last job's: every shard passed,
   or why nothing was checked; when one did not pass, its summary and the end of its log name each such shard with

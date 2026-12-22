@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ownModules, piecesIn, unnamed } from './check-named.mjs';
+import { ownModules, piecesIn, unnamed, unnamedViews, viewsIn } from './check-named.mjs';
 
 const line = (piece, n) =>
   `{"id":"${piece}/${n}","group":{"kind":"placement","id":"${piece}"},"piece":"${piece}","shape":{"kind":"box"}}`;
@@ -91,6 +91,40 @@ describe('a type changed by another module', () => {
       unnamed({ files: ['apps/web/src/catalog/cabinet.ts'], goldenDiff: '', body: '' }),
       [],
     );
+  });
+});
+
+describe('a view changed in the visual baseline', () => {
+  const sha = (c) => c.repeat(64);
+  const baselineDiff = [
+    'diff --git a/.claude/skills/my-home-environments/scripts/visual-baseline.json b/.claude/skills/my-home-environments/scripts/visual-baseline.json',
+    '--- a/.claude/skills/my-home-environments/scripts/visual-baseline.json',
+    '+++ b/.claude/skills/my-home-environments/scripts/visual-baseline.json',
+    '@@ -9,1 +9,1 @@',
+    `-    "phone": "${sha('a')}",`,
+    `+    "phone": "${sha('b')}",`,
+    `-    "orbit-180": "${sha('c')}",`,
+    `+    "orbit-180": "${sha('d')}",`,
+    '-  "browser": "chromium 159.0.8154.6",',
+  ].join('\n');
+
+  it('is read from the hash lines, not from the browser line or the file headers', () => {
+    assert.deepEqual([...viewsIn(baselineDiff)].sort(), ['orbit-180', 'phone']);
+  });
+
+  it('fails until the description names it in backticks', () => {
+    assert.deepEqual(unnamedViews({ baselineDiff, body: 'The phone is lit again.' }), [
+      'orbit-180',
+      'phone',
+    ]);
+    assert.deepEqual(
+      unnamedViews({
+        baselineDiff,
+        body: '`phone`: lit again. `orbit-180`: the coast now ends where the drag does.',
+      }),
+      [],
+    );
+    assert.deepEqual(unnamedViews({ baselineDiff: '', body: '' }), []);
   });
 });
 

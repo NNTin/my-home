@@ -10,20 +10,25 @@ import { heavy, spawnInherit, type SpawnToFile, spawnToFile } from '../client/to
 import { ensurePlaywright, type PlaywrightDeps } from '../browser/playwright';
 import { parseEnvironment } from '../environment';
 import { CheckError, type Command, EXIT, type Io, UsageError } from '../exit';
+import { Baseline, BASELINE_FILE, mergedBaseline } from '../visual-diff/baseline';
 import {
+  browserOf,
   Manifest,
   screenshotErrors,
   seconds,
   shotAt,
   timeLines,
   viewArgs,
+  VIEWS,
   viewsOf,
 } from '../visual-diff/views';
 import { type Connect, connector } from './context';
 import { SCRIPTS } from './screenshot';
+import { REPO } from './smoke';
 
 const USAGE = `visual-diff.sh <staging|production> shoot --out DIR [--only VIEW]... [--shard I/N]
 visual-diff.sh compare [--common] [--report] DIR_A DIR_B
+visual-diff.sh baseline [--out FILE] DIR...
 
 Pixel-exact visual regression of the 3D view, read-only. \`shoot\` takes canvas-only screenshots
 (screenshot.sh --canvas) of a fixed set of views and writes DIR/<view>.png plus DIR/manifest.json (deployed
@@ -42,7 +47,11 @@ The deployed commit is read before and after: a deploy in between fails the shoo
 DIR_B/diff-<view>.png for those (differing pixels red over a faded copy of A). With --common it compares the
 views both shot and names the others (the nightly compares a night with the last green one this way). With --report
 differing views are reported, not failed: exit 0 unless the comparison itself fails. The diff runs in headless
-Chromium, so no npm package is needed. Exit 0 all identical, 5 some differ, 1 on an error, 2 on usage errors.`;
+Chromium, so no npm package is needed. Exit 0 all identical, 5 some differ, 1 on an error, 2 on usage errors.
+\`baseline\` writes the known-good hashes (default FILE: ${BASELINE_FILE}) from the manifests of shoots, e.g. every
+shard's first/ of a pull request's artifact (gh run download <run> -n visual-diff-<commit>): the views shot replace
+theirs, the others are kept; a shoot in another browser replaces the whole baseline and needs every view. The
+manifests hold hashes only: no screenshot is committed. staging-checks.sh judges every shot against it.`;
 
 export interface VisualDiffDeps extends PlaywrightDeps {
   readonly connect: Connect;
@@ -122,6 +131,7 @@ async function shoot(deps: VisualDiffDeps, envArg: string, rest: readonly string
   if (!before) throw new CheckError(`no commit from /api/health/live on ${site.env}`);
   io.out(`shooting ${selected.length} views of ${site.env} at commit ${before} into ${out}\n`);
   const views: Manifest['views'] = [];
+  let browser = '';
   for (const view of selected) {
     const args = viewArgs(view);
     const start = deps.clock();
@@ -133,6 +143,11 @@ async function shoot(deps: VisualDiffDeps, envArg: string, rest: readonly string
       deps.env,
     );
     if (shot.code !== 0) throw new CheckError(`screenshot of ${view} failed: ${shot.text.trim()}`);
+    const ran = browserOf(shot.text);
+    if (!ran) throw new CheckError(`screenshot of ${view} printed no 'browser' line`);
+    if (browser && ran !== browser)
+      throw new CheckError(`${view} ran ${ran}, the views before it ${browser}`);
+    browser = ran;
     const errors = screenshotErrors(shot.text);
     if (errors !== null)
       io.err(`visual-diff.sh: ${view} logged errors:\n${errors ? `${errors}\n` : ''}`);
@@ -149,7 +164,13 @@ async function shoot(deps: VisualDiffDeps, envArg: string, rest: readonly string
       `${site.env} changed from ${before} to ${after} during the shoot; shoot again`,
     );
   }
-  const manifest: Manifest = { env: site.env, commit: before, shotAt: shotAt(deps.now()), views };
+  const manifest: Manifest = {
+    env: site.env,
+    commit: before,
+    shotAt: shotAt(deps.now()),
+    browser,
+    views,
+  };
   await writeFile(path.join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   io.out(`manifest ${path.join(out, 'manifest.json')}\n`);
   return 'ok' as const;
@@ -206,6 +227,29 @@ async function compare(deps: VisualDiffDeps, given: readonly string[], io: Io) {
   return 'ok' as const;
 }
 
+async function baseline(given: readonly string[], io: Io) {
+  const options = parseOptions(given, { out: 'value' });
+  const dirs = options.positionals;
+  if (!dirs.length) throw new UsageError('baseline takes the directories of one or more shoots');
+  const file = path.resolve(last(options, 'out') ?? path.join(REPO, BASELINE_FILE));
+  const current = existsSync(file)
+    ? parseAnswer(file, await readFile(file, 'utf8'), Baseline).value
+    : null;
+  const shots = await Promise.all(dirs.map(readManifest));
+  let next: Baseline;
+  try {
+    next = mergedBaseline(current, shots, VIEWS);
+  } catch (error) {
+    throw new CheckError(error instanceof Error ? error.message : String(error));
+  }
+  await writeFile(file, `${JSON.stringify(next, null, 2)}\n`);
+  const changed = VIEWS.filter((view) => current?.views[view] !== next.views[view]);
+  io.out(
+    `baseline ${file}: ${next.browser}; ${changed.length ? `changed: ${changed.join(', ')}` : 'unchanged'}\n`,
+  );
+  return 'ok' as const;
+}
+
 export function visualDiff(deps: () => VisualDiffDeps = processVisualDiffDeps): Command {
   return {
     name: 'visual-diff.sh',
@@ -213,8 +257,9 @@ export function visualDiff(deps: () => VisualDiffDeps = processVisualDiffDeps): 
     async main(args, io) {
       const [first, second, ...rest] = args;
       if (first === 'compare') return compare(deps(), args.slice(1), io);
+      if (first === 'baseline') return baseline(args.slice(1), io);
       if (second !== 'shoot' || first === undefined)
-        throw new UsageError('compare, or <env> shoot');
+        throw new UsageError('compare, baseline, or <env> shoot');
       return shoot(deps(), first, rest, io);
     },
   };
