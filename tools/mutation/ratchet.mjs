@@ -159,8 +159,12 @@ export function main(
     const target = argv[1] ?? '';
     const file = reportFile(target);
     if (!existsSync(file)) {
+      const reportOnly = today < floors.reportOnlyUntil;
+      out(
+        `### Mutation: ${target}, no score\n\nThe run did not finish within its time${reportOnly ? ' (reported only until the floors hold)' : ''}.\n`,
+      );
       error(`${target}: no report at ${path.relative(REPO, file)}: the run did not finish`);
-      return 1;
+      return reportOnly ? 0 : 1;
     }
     const result = scoreOf(JSON.parse(readFileSync(file, 'utf8')));
     const judged = verdict({

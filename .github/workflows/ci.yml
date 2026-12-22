@@ -207,19 +207,16 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: The mutation targets this pull request changes, with their changed lines
+      - name: The mutation targets this pull request changes, with their changed lines, or in full when their tests change
         id: plan
-        env:
-          BASE: ${{ github.event.pull_request.stack.base.sha || github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          targets=$(node tools/mutation/changed.mjs --plan "$BASE" "$HEAD")
+          targets=$(node tools/mutation/changed.mjs --plan --event "$GITHUB_EVENT_PATH")
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
           echo "$targets"
 
   mutation:
-    name: mutation of the changed lines (${{ matrix.target }})
+    name: mutation ${{ matrix.full && 'in full' || 'of the changed lines' }} (${{ matrix.target }})
     needs: mutation-plan
     if: needs.mutation-plan.outputs.targets != '' && needs.mutation-plan.outputs.targets != '[]'
     runs-on: ubuntu-latest
@@ -246,6 +243,7 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
       MUTATE: ${{ matrix.mutate }}
+      FULL: ${{ matrix.full && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -260,7 +258,7 @@ jobs:
           path: reports/mutation/${{ matrix.target }}.incremental.json
           key: mutation-${{ matrix.target }}-pr
           restore-keys: mutation-${{ matrix.target }}-
-      - name: Stryker on the changed lines, two workers, at most 9 minutes
+      - name: Stryker on the changed lines, or the whole target, two workers, at most 9 minutes
         continue-on-error: true
         working-directory: ${{ matrix.package }}
         env:
@@ -268,13 +266,18 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$POSTGRES" = true ]; then export DATABASE_URL=postgres://myhome:myhome@localhost:5432/myhome; fi
+          lines=(--mutate "$MUTATE")
+          if [ "$FULL" = true ]; then lines=(); fi
           start=$(date +%s)
-          timeout 9m "$GITHUB_WORKSPACE/node_modules/.bin/stryker" run "$GITHUB_WORKSPACE/tools/mutation/$TARGET.stryker.mjs" --mutate "$MUTATE" || status=$?
+          timeout 9m "$GITHUB_WORKSPACE/node_modules/.bin/stryker" run "$GITHUB_WORKSPACE/tools/mutation/$TARGET.stryker.mjs" "${lines[@]}" || status=$?
           echo "SECONDS_TAKEN=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
           exit "${status:-0}"
       - name: The survivors on the changed lines, reported only
-        if: always()
+        if: always() && matrix.full != true
         run: node tools/mutation/changed.mjs --report "$TARGET" "$MUTATE" "${SECONDS_TAKEN:-}" >> "$GITHUB_STEP_SUMMARY"
+      - name: The whole target's score against its floor, blocking from the floors' reportOnlyUntil
+        if: always() && matrix.full == true
+        run: node tools/mutation/ratchet.mjs --report "$TARGET" >> "$GITHUB_STEP_SUMMARY"
 
   docker:
     needs: changes

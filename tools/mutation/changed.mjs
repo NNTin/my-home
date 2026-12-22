@@ -1,6 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  baseOf,
+  pullRequestOf,
+} from '../../.claude/skills/my-home-environments/src/client/docs-only.ts';
 import { scoreOf } from './ratchet.mjs';
 import { mutateEntries, REPO, reportFile, TARGETS } from './targets.mjs';
 
@@ -22,9 +28,41 @@ export function changedLines(diff) {
   return lines;
 }
 
-export function plan(lines, targets = TARGETS) {
+const globOf = (pattern) =>
+  new RegExp(
+    `^${pattern
+      .split(/(\*\*\/|\*)/)
+      .map((part) =>
+        part === '**/'
+          ? '(?:.*/)?'
+          : part === '*'
+            ? '[^/]*'
+            : part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'),
+      )
+      .join('')}$`,
+  );
+
+export function testsChanged(name, files, targets, before) {
+  const target = targets[name];
+  const was = before[name];
+  if (!was || JSON.stringify([...was.tests].sort()) !== JSON.stringify([...target.tests].sort()))
+    return true;
+  if (files.includes(`${target.package}/mutation/${name}.vitest.mts`)) return true;
+  const tests = [...target.tests, ...was.tests].map(globOf);
+  return files.some(
+    (file) =>
+      file.startsWith(`${target.package}/`) &&
+      tests.some((test) => test.test(file.slice(target.package.length + 1))),
+  );
+}
+
+export function plan(lines, targets = TARGETS, files = [], before = targets) {
   const entries = [];
   for (const [target, { package: dir, mutate, postgres }] of Object.entries(targets)) {
+    if (testsChanged(target, files, targets, before)) {
+      entries.push({ target, package: dir, postgres: Boolean(postgres), mutate: '', full: true });
+      continue;
+    }
     const ranges = mutateEntries({ mutate }).flatMap(({ file, from: start, to: end }) =>
       (lines[`${dir}/${file}`] ?? []).flatMap(([from, to]) => {
         const [a, b] = [Math.max(from, start), Math.min(to, end)];
@@ -32,7 +70,13 @@ export function plan(lines, targets = TARGETS) {
       }),
     );
     if (ranges.length > 0)
-      entries.push({ target, package: dir, postgres: Boolean(postgres), mutate: ranges.join(',') });
+      entries.push({
+        target,
+        package: dir,
+        postgres: Boolean(postgres),
+        mutate: ranges.join(','),
+        full: false,
+      });
   }
   return entries;
 }
@@ -77,10 +121,32 @@ const git = (args) =>
     maxBuffer: 64 << 20,
   });
 
-export function main(argv = process.argv.slice(2), { out = console.log } = {}) {
+export function rangeOf(event) {
+  const pullRequest = pullRequestOf(event);
+  return { base: baseOf(pullRequest), head: pullRequest.head };
+}
+
+async function targetsAt(commit) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'mutation-targets-'));
+  try {
+    const file = path.join(dir, 'targets.mjs');
+    writeFileSync(file, git(['show', `${commit}:tools/mutation/targets.mjs`]));
+    return (await import(pathToFileURL(file).href)).TARGETS;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export async function main(argv = process.argv.slice(2), { out = console.log } = {}) {
   if (argv[0] === '--plan') {
-    const base = git(['merge-base', argv[1], argv[2]]).trim();
-    out(JSON.stringify(plan(changedLines(git(['diff', '-U0', base, argv[2]])))));
+    const { base: from, head } =
+      argv[1] === '--event'
+        ? rangeOf(JSON.parse(readFileSync(argv[2], 'utf8')))
+        : { base: argv[1], head: argv[2] };
+    const base = git(['merge-base', from, head]).trim();
+    const files = git(['diff', '--name-only', '--no-renames', base, head]).split('\n');
+    const lines = changedLines(git(['diff', '-U0', base, head]));
+    out(JSON.stringify(plan(lines, TARGETS, files, await targetsAt(base))));
     return 0;
   }
   if (argv[0] === '--report') {
@@ -102,8 +168,10 @@ export function main(argv = process.argv.slice(2), { out = console.log } = {}) {
     );
     return 0;
   }
-  out('Usage: changed.mjs --plan <base> <head> | --report <target> <ranges> [seconds]');
+  out(
+    'Usage: changed.mjs --plan <base> <head> | --plan --event <path> | --report <target> <ranges> [seconds]',
+  );
   return 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = await main();

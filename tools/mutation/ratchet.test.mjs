@@ -207,3 +207,25 @@ describe('the targets, floors, configs and nightly', () => {
       assert.equal(Boolean(target.postgres), target.package === 'apps/api', name);
   });
 });
+
+describe('a run that did not finish', () => {
+  const { reportOnlyUntil } = JSON.parse(
+    readFileSync(path.join(REPO, 'tools/mutation/floors.json'), 'utf8'),
+  );
+  const run = (today) => {
+    const said = [];
+    const code = main(['--report', 'no-such-target-report'], {
+      out: (text) => said.push(text),
+      error: () => {},
+      today,
+    });
+    return { code, said: said.join('\n') };
+  };
+
+  it('is reported only until the floors hold, and blocks from then on', () => {
+    const before = run('2000-01-01');
+    assert.equal(before.code, 0);
+    assert.match(before.said, /did not finish within its time \(reported only/);
+    assert.equal(run(reportOnlyUntil).code, 1);
+  });
+});

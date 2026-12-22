@@ -6,6 +6,7 @@
     "api-write": 88,
     "web-scope": 97,
     "web-save": 98,
+    "web-escape": 100,
     "web-operations-1": 91,
     "web-operations-2": 86
   }
