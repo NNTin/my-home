@@ -15,6 +15,8 @@ const data: PerfData = {
   tier: 'beautiful',
   state: 'settled',
   frames: 412,
+  compileRuns: 3,
+  heldFrames: 2,
   recentDrawCalls: 0,
   recentFrames: 0,
   medianFrameMs: 16.66,

@@ -74,6 +74,12 @@ export type BeautifulChunk = () => Promise<
   Pick<typeof import('../beautiful/render-beautiful'), 'createAmbientOcclusion'>
 >;
 
+function holdForCompile(p: Pending, governor: FrameGovernor) {
+  p.compile = false;
+  p.compiling = true;
+  governor.compileStarted();
+}
+
 export function FrameLoop({
   governor,
   phone,
@@ -320,8 +326,7 @@ export function FrameLoop({
   useFrame(({ scene, camera }) => {
     const p = pending.current;
     if (p.compile) {
-      p.compile = false;
-      p.compiling = true;
+      holdForCompile(p, governor);
       remark.current?.();
       const compile = (compiles.current ??= latestWins()).start();
       const done = () => {
@@ -345,7 +350,7 @@ export function FrameLoop({
       };
       void compiled();
     }
-    if (p.compiling) return;
+    if (p.compiling) return void governor.frameHeld();
 
     const tier = governor.frameStarted();
     const lamps = drawFrame(tier);
