@@ -9,6 +9,7 @@ import { type SpawnToFile, spawnToFile } from '../client/tool';
 import {
   anotherDeploy,
   unanswered,
+  type Check,
   checkOf,
   compareFails,
   type Counted,
@@ -24,7 +25,7 @@ import {
   summaryOf,
 } from '../checks/decide';
 import { parseEnvironment, type Site } from '../environment';
-import { CheckError, type Command, UsageError } from '../exit';
+import { CheckError, type Command, type Io, UsageError } from '../exit';
 import { readDefinitions, touchedPieces } from '../checks/touched';
 import { parseAnswer } from '../client/api';
 import { Baseline, BASELINE_FILE, judgeBaseline } from '../visual-diff/baseline';
@@ -64,8 +65,9 @@ STAGING_SETTLE_TRIES (60) times STAGING_SETTLE_SLEEP (5) seconds:
   live         live-smoke.sh (the live pose feed through the edge and the web's API proxy, then two walkers and
                a late viewer in three browsers: markers within 500 ms, no duplicate or lingering one)
   perf         perf-smoke.sh (the counted budgets of scripts/perf-budgets.json, exactly, and the timed values as
-               medians, reported only; CI runs its two shards, the desktop and the phone, one after the other and
-               alone, before the other checks start)
+               medians, reported only; CI runs its two shards, the desktop and the phone, alone, before the
+               other checks start: both at once on a pull request's preview, one after the other on staging.
+               PERF_ONLY=drag runs the drag profile alone, as CI does on staging after a merge)
   visual-diff  visual-diff.sh shoot, twice (the second with each request held back 0-300 ms at random, so loads
                finish in another order), and compare: every view must come out byte-identical both times, and
                its sha256 must equal the baseline's (${BASELINE_FILE}; a view the nightly alone shoots
@@ -77,6 +79,8 @@ CHECK_ENV=preview runs it on a pull request's own cluster (PREVIEW_HOST; docs/de
 pull request) instead of staging: the same checks, the same counting.
 The canvas shots and the smoke's screenshot go to DIR (default: a new temp directory), and the result and name
 of every check to DIR/<check>.names; with GITHUB_STEP_SUMMARY set, the result is appended to it as Markdown.
+A check prints its lines as they come, so one that is stopped shows how far it got (visual-diff prints its two
+shoots and their comparison at the end).
 Exit 0 passed, 1 the check failed or could not run, 2 on usage errors, 6 not counted: staging ran another
 commit before or after, or its data was edited during a visual-diff.`;
 
@@ -231,21 +235,12 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
         if (check === 'visual-diff') {
           ({ status, compare } = await visualDiffTwice(run, env, site.env, out, shard, log));
         } else {
-          const step = stepOf(check, site.env, out, shard, run.env);
-          const pieces = check === 'catalog' ? await piecesTouched(run.env, log) : {};
-          status = await run.spawnToFile(
-            path.join(run.scripts, step.script),
-            step.args,
-            { ...env, ...step.env, ...pieces },
-            log,
-          );
+          status = await smokeAsItComes(run, check, { where: site.env, out, shard, log }, env, io);
         }
-        await appendFile(
-          log,
-          `time  ${check}${shard ? `/${shard}` : ''} ${((run.clock() - started) / 1000).toFixed(1)} s\n`,
-        );
+        const took = `time  ${check}${shard ? `/${shard}` : ''} ${((run.clock() - started) / 1000).toFixed(1)} s\n`;
+        await appendFile(log, took);
         const text = await readText(log);
-        io.out(text);
+        io.out(check === 'visual-diff' ? text : took);
         await sameCommit('after');
         if (mark) {
           const now = await reads.dataMark().catch(() => '');
@@ -264,6 +259,26 @@ export function stagingChecks(deps: () => ChecksDeps = processChecksDeps): Comma
       }
     },
   };
+}
+
+async function smokeAsItComes(
+  run: ChecksDeps,
+  check: Exclude<Check, 'visual-diff'>,
+  at: { where: string; out: string; shard: string; log: string },
+  env: NodeJS.ProcessEnv,
+  io: Io,
+): Promise<number> {
+  const step = stepOf(check, at.where, at.out, at.shard, run.env);
+  const pieces = check === 'catalog' ? await piecesTouched(run.env, at.log) : {};
+  io.out(await readText(at.log));
+  return run.spawnToFile(
+    path.join(run.scripts, step.script),
+    step.args,
+    { ...env, ...step.env, ...pieces },
+    at.log,
+    undefined,
+    (said) => io.out(said),
+  );
 }
 
 async function againstBaseline(file: string, manifest: string) {

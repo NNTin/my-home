@@ -6,7 +6,15 @@ import { type CiDeps, failedChecks, stagingChecksResult } from '../commands/ci';
 import { EXIT, execute } from '../exit';
 import { captureIo, fakeFetch, fakeGh } from '../testing';
 import type { Shard } from './decide';
-import { explanation, failLines, LINE_LENGTH, LINES_PER_CHECK, notPassed } from './failed';
+import {
+  explanation,
+  failLines,
+  holdOf,
+  holdTimedOut,
+  LINE_LENGTH,
+  LINES_PER_CHECK,
+  notPassed,
+} from './failed';
 
 const ESC = String.fromCharCode(27);
 const TOKEN = 'ghs_abcdefghijklmnopqrstuvwxyz0123456789';
@@ -267,5 +275,63 @@ describe('the commands read the failed shards’ logs and print their FAIL lines
       ),
     ).toBe(EXIT.error);
     expect(err.output()).toContain('could not be listed');
+  });
+
+  it('failed-checks.sh says plainly that the hold timed out and names the open checks, never that all passed', async () => {
+    const held = {
+      HOLD_TIMED_OUT: 'true',
+      HOLD_SECONDS: '1320',
+      HOLD_OPEN: 'staging-checks (light), staging-checks (mobile 3/3)',
+    };
+    const d = deps(held);
+    d.ci = { ...d.ci, gh: fakeGh(() => ({ jobs: [jobs.jobs[0]] })).gh };
+    const io = captureIo();
+    expect(
+      await execute(
+        failedChecks(() => d.ci),
+        [],
+        io,
+      ),
+    ).toBe(EXIT.ok);
+    expect(io.output()).not.toContain('passed or was skipped');
+    expect(io.output()).toContain(
+      "The preview's hold timed out after 1320 s: this job failed because the checks did not finish in time",
+    );
+    expect(io.output()).toContain(
+      'Still open then: staging-checks (light), staging-checks (mobile 3/3).',
+    );
+    expect(io.output().trimEnd().split('\n').at(-1)).toBe(
+      'No staging-checks job had failed by then: the timeout is the only failure so far.',
+    );
+    expect(d.summary()).toContain("#### The preview's hold timed out");
+    expect(d.summary()).toContain('Still open then: staging-checks (light)');
+
+    const both = deps(held);
+    const out = captureIo();
+    expect(
+      await execute(
+        failedChecks(() => both.ci),
+        [],
+        out,
+      ),
+    ).toBe(EXIT.ok);
+    const text = out.output();
+    expect(text).toContain('1 staging-checks job(s) had not passed by then, below.');
+    expect(text.indexOf("The preview's hold timed out")).toBeLessThan(
+      text.indexOf('The checks that did not pass, and what they said:'),
+    );
+    expect(text).toContain('staging-checks (mobile 2/3): failure');
+  });
+
+  it('reads the hold from the environment of the step, and only a timeout', () => {
+    expect(holdOf({})).toBeNull();
+    expect(holdOf({ HOLD_TIMED_OUT: '', HOLD_OPEN: 'staging-checks (light)' })).toBeNull();
+    expect(holdOf({ HOLD_TIMED_OUT: 'true' })).toEqual({ seconds: '', open: [] });
+    const unnamed = holdTimedOut({ seconds: '', open: [] }, 0, []);
+    expect(unnamed.log).toContain("The preview's hold timed out: this job failed");
+    expect(unnamed.log).toContain('It named no check as still open');
+    const secret = holdTimedOut({ seconds: '60', open: [`staging-checks (${TOKEN})`] }, 2, [TOKEN]);
+    expect(secret.log).not.toContain(TOKEN);
+    expect(secret.summary).toContain('2 staging-checks job(s) had not passed by then, below.');
   });
 });

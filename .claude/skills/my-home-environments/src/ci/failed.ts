@@ -86,3 +86,41 @@ export function explanation(
   }
   return { summary: summary.join(''), log: `${log.join('\n')}\n` };
 }
+
+export interface Hold {
+  readonly seconds: string;
+  readonly open: readonly string[];
+}
+
+export function holdOf(env: NodeJS.ProcessEnv): Hold | null {
+  if (env.HOLD_TIMED_OUT !== 'true') return null;
+  return {
+    seconds: env.HOLD_SECONDS ?? '',
+    open: (env.HOLD_OPEN ?? '')
+      .split(', ')
+      .map((name) => name.trim())
+      .filter(Boolean),
+  };
+}
+
+export function holdTimedOut(
+  hold: Hold,
+  failed: number,
+  secrets: readonly (string | undefined)[],
+): { summary: string; log: string } {
+  const after = hold.seconds ? ` after ${hold.seconds} s` : '';
+  const open = hold.open.map((name) => clean(name, secrets));
+  const lines = [
+    `The preview's hold timed out${after}: this job failed because the checks did not finish in time, and the preview was destroyed.`,
+    open.length
+      ? `Still open then: ${open.join(', ')}. What they report from here on is the missing preview.`
+      : 'It named no check as still open: read the error of the step that keeps the preview.',
+    failed
+      ? `${failed} staging-checks job(s) had not passed by then, below.`
+      : 'No staging-checks job had failed by then: the timeout is the only failure so far.',
+  ];
+  return {
+    summary: `\n#### The preview's hold timed out\n\n${lines.map((line) => `${line}\n`).join('\n')}`,
+    log: `\n${lines.join('\n')}\n`,
+  };
+}

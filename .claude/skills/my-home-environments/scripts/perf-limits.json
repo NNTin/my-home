@@ -1,0 +1,6 @@
+{
+  "_about": "Seconds a part of the perf check (perf-smoke.mjs) may take before the check stops and names it. Sized on 22 Dec 2026 from the time lines of 15 pull request runs (51010597939 to 51167994204): a device's limit is 1.7 times its median, for a runner that much slower than a usual one; the reference's is 1.7 times its slowest run. Measured: desktop 203 to 434 s, median 329; phone 176 to 324 s, median 258; reference 3 to 15 s. MY_HOME_SLOW multiplies them like every timeout. A limit that is reached names a part to make faster: raise one only with new measurements, stated here.",
+  "desktop": 560,
+  "phone": 440,
+  "reference": 30
+}

@@ -6,10 +6,11 @@ import { answeredInfrastructure } from './infrastructure.mjs';
 import { apiOf } from './live-feed-check.mjs';
 import { dragProfile } from './perf-drag.mjs';
 import { recordCheck, selectParts, stopwatch, timed } from './parts.mjs';
+import { partLimits, perfPlan, sharesLive } from './perf-plan.mjs';
 import { loadingScreenGone, SCENE } from './scene.mjs';
 import { siteBase } from './site-base.mjs';
 import { fixedDatePage, frozenPage } from './smoke-page.mjs';
-import { TIMEOUT } from './timeouts.mjs';
+import { slowFactor, TIMEOUT } from './timeouts.mjs';
 import { reacted, settled, stateIs, until } from './waits.mjs';
 
 const { SITE_TOKEN: token = '' } = process.env;
@@ -17,12 +18,12 @@ const base = siteBase();
 const host = new URL(base).host;
 const api = apiOf(base);
 const BUDGETS = JSON.parse(readFileSync(new URL('perf-budgets.json', import.meta.url), 'utf8'));
+const LIMITS = JSON.parse(readFileSync(new URL('perf-limits.json', import.meta.url), 'utf8'));
 const REFERENCE_TIME = new Date('2026-06-15T11:00:00Z');
 const NUDGES = 5;
 const MOVES = 5;
 const KEEP_ALIVE_MS = 1000;
 const EXPIRED_MS = 15_000;
-const LIMIT_MS_PER_DEVICE = 8 * 60_000;
 const DEVICES = {
   phone: {
     viewport: { width: 390, height: 844 },
@@ -63,7 +64,7 @@ function centreOf(model) {
   return { x: span(0), z: span(1) };
 }
 
-async function openViewer(browser, device, homeId, open = frozenPage) {
+async function openViewer(browser, device, homeId, { open = frozenPage, live = false } = {}) {
   const context = await browser.newContext(DEVICES[device]);
   await addSiteScript(context, glTally, SCENE);
   const requests = { count: 0 };
@@ -71,7 +72,7 @@ async function openViewer(browser, device, homeId, open = frozenPage) {
   await context.route('**/*', (route) => {
     const request = route.request();
     if (new URL(request.url()).host !== host) return route.continue();
-    if (answeredInfrastructure(route, host, { live: true })) return;
+    if (answeredInfrastructure(route, host, { live })) return;
     if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
     requests.count++;
     return route.continue({ headers: { ...request.headers(), authorization: `Bearer ${token}` } });
@@ -338,28 +339,46 @@ async function main() {
   if (!home) throw new Error('the environment has no home');
   const model = await api('GET', `/api/homes/${home.id}`);
   const lap = stopwatch();
+  limits.next(plan.parts[0]);
+  limits.doing('starting the browser');
   const browser = await launch();
   try {
-    for (const device of devices) {
-      const viewer = await openViewer(browser, device, home.id);
-      await viewBudgets(device, viewer);
-      await actorBudgets(device, viewer);
-      if (device === 'desktop') await liveBudgets(viewer.page, home.id, model);
-      await viewer.context.close();
-      const dragged = await openViewer(browser, device, home.id, fixedDatePage);
+    for (const [index, device] of devices.entries()) {
+      if (!plan.dragOnly) {
+        limits.doing('opening the viewer');
+        const viewer = await openViewer(browser, device, home.id, { live: sharesLive(device) });
+        limits.doing('measuring the first view and moving it');
+        await viewBudgets(device, viewer);
+        limits.doing('petting an actor and sending it for a walk');
+        await actorBudgets(device, viewer);
+        if (sharesLive(device)) {
+          limits.doing('sharing a live marker');
+          await liveBudgets(viewer.page, home.id, model);
+        }
+        await viewer.context.close();
+      }
+      limits.doing('opening the viewer for the drag profile');
+      const dragged = await openViewer(browser, device, home.id, { open: fixedDatePage });
+      limits.doing('profiling a drag');
       await dragProfile(device, dragged, check);
       await dragged.context.close();
       lap(`perf/${device}`);
+      limits.next(plan.parts[index + 1]);
     }
-    const reference = await browser.newContext(DEVICES.desktop);
-    const page = await reference.newPage();
-    await page.setContent('<canvas id="reference" width="1280" height="800"></canvas>');
-    timed('reference: a fixed WebGL scene, one frame', await page.evaluate(drawReference));
-    await reference.close();
-    lap('perf/reference');
+    if (!plan.dragOnly) {
+      limits.doing('drawing the reference scene');
+      const reference = await browser.newContext(DEVICES.desktop);
+      const page = await reference.newPage();
+      await page.setContent('<canvas id="reference" width="1280" height="800"></canvas>');
+      timed('reference: a fixed WebGL scene, one frame', await page.evaluate(drawReference));
+      await reference.close();
+      lap('perf/reference');
+    }
   } finally {
+    limits.stop();
     await browser.close();
   }
+  if (plan.dragOnly) return;
   const unmeasured = Object.entries(BUDGETS)
     .filter(([device]) => devices.includes(device))
     .flatMap(([device, names]) => Object.keys(names).map((name) => `${device}: ${name}`))
@@ -373,14 +392,17 @@ async function main() {
 
 const mine = selectParts('perf', Object.keys(DEVICES));
 const devices = Object.keys(DEVICES).filter((device) => mine.has(device));
-const limitMs = LIMIT_MS_PER_DEVICE * devices.length;
-
-setTimeout(() => {
-  console.log(`FAILED: the perf check ran over ${limitMs / 60_000} min`);
-  process.exit(1);
-}, limitMs).unref();
+const limits = partLimits(LIMITS, {
+  factor: slowFactor(),
+  fail: (message) => {
+    console.log(`FAILED: ${message}`);
+    process.exit(1);
+  },
+});
+let plan;
 
 try {
+  plan = perfPlan(devices, process.env.PERF_ONLY);
   await main();
 } catch (error) {
   failures.push(error.message);

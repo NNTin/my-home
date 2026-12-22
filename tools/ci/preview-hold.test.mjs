@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { finished, main, stateOf, UNKNOWN } from './preview-hold.mjs';
+import { finished, main, stateOf, UNKNOWN, waitingFor } from './preview-hold.mjs';
 
 const SINCE = '2026-12-02T10:00:00Z';
 /**
@@ -46,6 +46,8 @@ async function hold(answers, env = {}) {
   const asked = [];
   /** @type {string[]} */
   const out = [];
+  /** @type {Record<string, string>} */
+  const outputs = {};
   let clock = 1000;
   let polls = 0;
   const code = await main(
@@ -62,9 +64,12 @@ async function hold(answers, env = {}) {
         clock += seconds;
       },
       out: (line) => out.push(line),
+      output: (name, value) => {
+        outputs[name] = value;
+      },
     },
   );
-  return { code, out: out.join('\n'), asked, polls };
+  return { code, out: out.join('\n'), asked, polls, outputs };
 }
 
 describe('preview-hold', () => {
@@ -185,7 +190,30 @@ describe('preview-hold', () => {
       PREVIEW_HOLD_SECONDS: '60',
     });
     assert.equal(never.code, 1, never.out);
-    assert.match(never.out, /0 of 1 checks were still running after 60 s/);
+    assert.match(
+      never.out,
+      /The hold timed out after 60 s: perf's 1 shards had finished and GitHub listed none of the checks that follow them/,
+    );
+    assert.deepEqual(never.outputs, { 'timed-out': 'true', seconds: '60', open: '' });
+  });
+
+  it('on a pull request, where both perf shards run at once, waits for the slower one and then for the checks', async () => {
+    const done = gate('completed', 'success');
+    /** @param {number} n @param {string} status @param {string | null} [conclusion] */
+    const perf = (n, status, conclusion) =>
+      job(`environment-checks / staging-checks (perf ${n}/2)`, status, conclusion);
+    const both = [perf(1, 'completed', 'success'), perf(2, 'completed', 'success')];
+    const held = await hold([
+      listed(done, perf(1, 'in_progress'), perf(2, 'in_progress')),
+      listed(done, perf(1, 'in_progress'), perf(2, 'completed', 'success')),
+      listed(done, perf(1, 'in_progress'), perf(2, 'completed', 'failure')),
+      listed(done, ...both),
+      listed(done, ...both, check(1, 'in_progress')),
+      listed(done, ...both, check(1, 'completed', 'success')),
+    ]);
+    assert.equal(held.code, 0, held.out);
+    assert.equal(held.polls, 6);
+    assert.match(held.out, /the 3 checks of this attempt have finished/);
   });
 
   it('keeps holding while the jobs cannot be listed', async () => {
@@ -219,6 +247,7 @@ describe('preview-hold', () => {
           clock += seconds;
         },
         out: () => {},
+        output: () => {},
       },
     );
     assert.equal(code, 0);
@@ -241,8 +270,48 @@ describe('preview-hold', () => {
     );
     assert.equal(held.code, 1);
     assert.equal(held.polls, 5);
-    assert.match(held.out, /1 of 2 checks were still running after 60 s/);
+    assert.match(
+      held.out,
+      /^::error::The hold timed out after 60 s: 1 of 2 checks were still open: staging-checks \(mobile 1\/4\)\. The preview is destroyed at this limit/m,
+    );
     assert.match(held.out, /split it into more shards/);
+    assert.doesNotMatch(held.out, /have finished|did not pass/);
+    assert.deepEqual(held.outputs, {
+      'timed-out': 'true',
+      seconds: '60',
+      open: 'staging-checks (mobile 1/4)',
+    });
+  });
+
+  it('writes no output when the checks finish, passed or not', async () => {
+    const passed = await hold([
+      listed(gate('completed', 'success'), check(1, 'completed', 'success')),
+    ]);
+    const failed = await hold([
+      listed(gate('completed', 'success'), check(1, 'completed', 'failure')),
+    ]);
+    assert.deepEqual(passed.outputs, {});
+    assert.deepEqual(failed.outputs, {});
+  });
+
+  it('says what it was still waiting for when it times out', async () => {
+    const waiting = await hold([listed(gate('in_progress'))], { PREVIEW_HOLD_SECONDS: '30' });
+    assert.match(waiting.out, /timed out after 30 s: the job preview-ready had not finished/);
+    const unread = await hold([null], { PREVIEW_HOLD_SECONDS: '30' });
+    assert.match(unread.out, /timed out after 30 s: the jobs of this attempt could not be listed/);
+    assert.equal(unread.outputs['timed-out'], 'true');
+    assert.equal(
+      waitingFor({ ...UNKNOWN, listed: true, gateOpen: 0 }),
+      'no check of this attempt was listed',
+    );
+    const two = stateOf(
+      JSON.parse(listed(gate('completed', 'success'), check(1, 'queued'), check(2, 'in_progress'))),
+      SINCE,
+    );
+    assert.equal(
+      waitingFor(two),
+      '2 of 2 checks were still open: staging-checks (mobile 1/4), staging-checks (mobile 2/4)',
+    );
   });
 
   it('counts nothing as finished while it cannot tell', () => {

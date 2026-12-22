@@ -58,6 +58,34 @@ describe('the preview workflow', () => {
     );
   });
 
+  it('tells the last step that the hold timed out, and which checks were open', () => {
+    const last = environmentJob('preview').split('\n      - ').at(-1) ?? '';
+    assert.match(last, /^ {10}HOLD_TIMED_OUT: \$\{\{ steps\.hold\.outputs\.timed-out \}\}$/m);
+    assert.match(last, /^ {10}HOLD_SECONDS: \$\{\{ steps\.hold\.outputs\.seconds \}\}$/m);
+    assert.match(last, /^ {10}HOLD_OPEN: \$\{\{ steps\.hold\.outputs\.open \}\}$/m);
+  });
+
+  it("runs perf's two shards at once on a preview only: on staging, and in the night, one after the other", () => {
+    const perf = environmentJob('perf');
+    assert.match(perf, /^ {6}max-parallel: \$\{\{ inputs\.target == 'preview' && 2 \|\| 1 \}\}$/m);
+    assert.match(perf, /^ {8}shard: \[1\/2, 2\/2\]$/m);
+    assert.match(environmentJob('staging-checks'), /^ {4}needs: \[preview-ready, perf\]$/m);
+    const nightly = readFileSync(new URL('nightly-staging.yml', workflows), 'utf8');
+    const night = nightly.split('\n  perf:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
+    assert.match(night, /^ {6}max-parallel: 1$/m);
+    assert.match(night, /^ {8}shard: \[1\/2, 2\/2\]$/m);
+  });
+
+  it('profiles a drag on staging after a merge, in the job that has a browser already, and nothing else of perf', () => {
+    const job = ci.split('\n  staging-after-merge:\n')[1]?.split(/\n {2}\S/)[0] ?? '';
+    const step = job.split('\n      - ').at(-1) ?? '';
+    assert.match(step, /^name: The drag profile on staging, the baseline of main$/m);
+    assert.match(step, /^ {10}PERF_ONLY: drag$/m);
+    assert.match(step, /staging-checks\.sh" perf "\$REVISION" --out staging-checks$/m);
+    assert.doesNotMatch(step, /--shard/);
+    assert.match(job, /^ {4}if: needs\.publish\.outputs\.target == 'main'$/m);
+  });
+
   it('only allows preview jobs for the current PR head', () => {
     for (const id of ['preview', 'preview-ready']) {
       const definition = environmentJob(id);

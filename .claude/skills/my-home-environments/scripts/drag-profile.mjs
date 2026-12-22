@@ -78,3 +78,21 @@ export function table(sections) {
     ...rows,
   ].join('\n');
 }
+
+export const noLinks = (runs) => runs.every((run) => run.linked === 0);
+
+export function linksTold(runs) {
+  return runs
+    .map((run) => {
+      if (run.linked === null) return 'not counted: the page has no tally of linkProgram';
+      const notes = [
+        run.programsNet === run.linked ? '' : `programs alive ${signed(run.programsNet)}`,
+        run.linkedNames.length ? `linked: ${run.linkedNames.join(', ')}` : '',
+        run.late.length ? `late: ${run.late.join(', ')}` : '',
+      ].filter(Boolean);
+      return `${run.linked}${notes.length ? ` (${notes.join('; ')})` : ''}`;
+    })
+    .join(', ');
+}
+
+const signed = (value) => (value > 0 ? `+${value}` : String(value));
