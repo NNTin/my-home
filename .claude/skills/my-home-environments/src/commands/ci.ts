@@ -13,7 +13,15 @@ import {
   shardsOf,
   type Shards,
 } from '../ci/decide';
-import { CHECKS_SHOWN, type Explained, explanation, type JobLog, notPassed } from '../ci/failed';
+import {
+  CHECKS_SHOWN,
+  type Explained,
+  explanation,
+  holdOf,
+  holdTimedOut,
+  type JobLog,
+  notPassed,
+} from '../ci/failed';
 import { type GhRunner, ghJson, ghRun } from '../client/gh';
 import { publicJson } from '../client/public';
 import { type Command, type Io, UsageError } from '../exit';
@@ -217,6 +225,9 @@ runs it last when its hold failed, so the end of its log and its summary show th
 staging-checks-result.sh does for its own. Tokens and long encoded runs (data: URIs, base64) are cut out of
 every line. In the environment:
   RUN_ID, GITHUB_REPOSITORY  the run (gh api and its jobs' logs; GH_TOKEN with actions: read)
+  HOLD_TIMED_OUT             true when preview-hold.sh timed out, with HOLD_SECONDS (its limit) and HOLD_OPEN
+                             (the checks still open then): it then says first that the hold timed out and names
+                             them, and never that every job passed
 Appends a section to GITHUB_STEP_SUMMARY when set; prints the same as the last lines of the log.
 Exit 0 when the jobs could be listed (whether or not one failed), 1 when they could not.`,
     async main(args, io) {
@@ -227,7 +238,14 @@ Exit 0 when the jobs could be listed (whether or not one failed), 1 when they co
         io.out(`::warning::the jobs of run ${run.env.RUN_ID ?? ''} could not be listed\n`);
         return 'error';
       }
-      if (!(await explainFailures(run, shards.shards, io)))
+      const hold = holdOf(run.env);
+      if (hold) {
+        const told = holdTimedOut(hold, notPassed(shards.shards).length, secretsOf(run.env));
+        if (run.env.GITHUB_STEP_SUMMARY)
+          await appendFile(run.env.GITHUB_STEP_SUMMARY, told.summary);
+        io.out(told.log);
+      }
+      if (!(await explainFailures(run, shards.shards, io)) && !hold)
         io.out('every staging-checks job of this run that finished passed or was skipped\n');
       return 'ok';
     },

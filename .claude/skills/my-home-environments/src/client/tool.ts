@@ -3,6 +3,7 @@ import { accessSync, constants as fs, createWriteStream } from 'node:fs';
 import { constants } from 'node:os';
 import path from 'node:path';
 import { Writable } from 'node:stream';
+import { StringDecoder } from 'node:string_decoder';
 import { CheckError } from '../exit';
 
 export type ToolResult = { readonly code: number } | { readonly missing: string };
@@ -66,15 +67,21 @@ export type SpawnToFile = (
   env: NodeJS.ProcessEnv,
   log: string,
   errorLog?: string,
+  live?: (text: string) => void,
 ) => Promise<number>;
 
-export const spawnToFile: SpawnToFile = (command, args, env, log, errorLog) =>
+export const spawnToFile: SpawnToFile = (command, args, env, log, errorLog, live) =>
   new Promise((resolve, reject) => {
     const file = createWriteStream(log, { flags: 'a' });
     const errors = errorLog ? createWriteStream(errorLog, { flags: 'a' }) : file;
     const child = spawn(command, [...args], { stdio: ['ignore', 'pipe', 'pipe'], env });
     child.stdout.pipe(file, { end: false });
     child.stderr.pipe(errors, { end: false });
+    if (live)
+      for (const stream of [child.stdout, child.stderr]) {
+        const decoder = new StringDecoder('utf8');
+        stream.on('data', (chunk: Buffer) => live(decoder.write(chunk)));
+      }
     const done = (then: () => void) => {
       if (errors !== file) errors.end();
       file.end(then);

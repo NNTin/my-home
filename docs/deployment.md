@@ -231,9 +231,11 @@ seed). A rollback deploys the older commit's seed too (§ Roll back production).
 The CI job **`staging-checks`** runs the browser checks in headless Chromium, the long ones in shards on several
 runners (below). For a pull request it runs them on the pull request's preview (`CHECK_ENV=preview`, next
 section); after a tag or a dispatch is deployed to staging, on staging. The checks and their counting are the
-same on both; the table names them as on staging. After a push to `main` two checks run on staging, in the
-job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate, and
-`mcp-app`, whose 3D pictures staging's own render service draws on staging's own machine.
+same on both; the table names them as on staging. After a push to `main` three things run on staging, in the
+job `staging-after-merge`: `mcp`, which asks the real edge what the preview's stand-in can only imitate,
+`mcp-app`, whose 3D pictures staging's own render service draws on staging's own machine, and `perf`'s drag
+profile alone (`PERF_ONLY=drag`, both devices, in the browser the job already has), so every commit of `main`
+leaves a drag profile to compare a pull request's with.
 
 ### What runs where, and what fails what
 
@@ -253,7 +255,7 @@ against its own past.
 | Pixels                                | `visual-diff`: every view shot twice, and against the baseline                                                         | shot against shot, or a shot against the baseline, fails (until the nightly has been green for a week) | every view in both tiers: shot against shot fails; against the last green night, reported                                       |
 | Piece pages                           | the 3D page of each catalogue type                                                                                     | the pages the pull request touched                                                                     | every one                                                                                                                       |
 | Mutation                              | StrykerJS on the audited targets ([`testing.md`](testing.md#mutation-testing))                                         | the changed lines, reported; a lowered floor fails `check`                                             | every target; floors held from 2026-12-27                                                                                       |
-| After the merge                       | `mcp` and `mcp-app` on staging (`staging-after-merge`)                                                                 | —                                                                                                      | —                                                                                                                               |
+| After the merge                       | `mcp`, `mcp-app` and the drag profile on staging (`staging-after-merge`)                                               | —                                                                                                      | —                                                                                                                               |
 
 A red night blocks no pull request, merge or deploy; it is read the next morning and fixed before new work. No
 check is retried on its own and none is quarantined: a re-run is a step of a diagnosis, never the fix.
@@ -277,12 +279,19 @@ check is retried on its own and none is quarantined: a re-run is a step of a dia
 - Each is `staging-checks.sh <check> <commit>` of the `my-home-environments` skill. All are read-only; `live`
   and `perf` write only to the api's in-memory live feed, and every other check gets an empty feed in its browser.
 - **`perf` runs first, alone.** Its two shards, `staging-checks (perf 1/2)` (the desktop) and `(perf 2/2)` (the
-  phone), run one after the other once the preview answers, each stopping after 8 min, and the other checks wait
-  for both and then run whatever their result, so it never measures the load they make. Each shard ends with the
+  phone), start once the preview answers, and the other checks wait for both and then run whatever their result,
+  so it never measures the load they make. On a pull request's preview the two run at once, each in its own
+  browser on its own runner: what gates a pull request is counted, and a count does not depend on load. Only
+  the desktop's first viewer, which shares a marker, reads the real live feed; the phone's and both drag
+  profiles get the empty feed of the other checks, so one shard's marker never draws into the other. On
+  staging and in the night, whose timed budgets do, they run one after the other. Each part of a shard has its
+  own time limit (`scripts/perf-limits.json`: the desktop 560 s, the phone 440 s, the reference 30 s, 1.7 times
+  what a usual runner takes); a part that runs over stops the check, named with the step it was in. Each shard ends with the
   reference scene, so a time bound to the GPU is judged against its own runner. A counted budget
   is exact: a change in either direction fails, and the budget is changed in `perf-budgets.json` in the same pull
   request, with its reason. A timed value (the first view, an input to a settled view, a marker drawn, a pose in
-  the roster) is the median of its samples and only reported. The job's summary tables both.
+  the roster) is the median of its samples and only reported. The job's summary tables both. A check prints
+  its lines as they come, so a job that is stopped shows how far it got.
 - **Playwright is a dependency of the workspace package `@my-home/skills`**, pinned in `pnpm-lock.yaml`
   (Dependabot raises its updates); a version change is a lockfile change only. A browser shard gets it from the
   `pnpm install` of the `skills` action, and caches Chromium (`~/.cache/ms-playwright`) with `actions/cache`, keyed
@@ -429,7 +438,9 @@ grows:
 
 1. Read the shard's "Time per part" table in its summary (every `staging-checks` job has one): the part that grew.
 2. Refresh `shard-weights.json` from that run's tables. A new part (a new piece type, a new view) weighs the median
-   until then; nothing is left out.
+   until then; nothing is left out. This stays a step by hand, for `perf` too: its two parts get a shard each
+   whatever they weigh, a part's time differs twofold between runners, and a weight that changed on its own
+   could swap which shard is the desktop's.
 3. More shards: renumber all of a check's rows in the matrix of `environment-checks.yml` to the new `n`. Catalog from 3 to 4
    shards is `1/4`, `2/4`, `3/4` and `4/4`: every split changes with `n`. Each job pays about a minute of start-up;
    the account runs 20 jobs at once.
@@ -514,7 +525,11 @@ including the runner hosting kind. Each pull request keeps its own preview and r
   is skipped for a pull request: a job that runs "always" ignores the cancel and holds the next run back.
 - **30 minutes at most.** The job has the limit of every job. `preview-hold.sh` gives the shards what is left
   after the cluster is up (22 minutes) and fails when they need longer: the slowest check is then made faster
-  or split into more shards (§ Changing the shards), never given more time.
+  or split into more shards (§ Changing the shards), never given more time. A hold that timed out says so, in
+  its error and in the job's last step, and names the checks that were still open: the preview is destroyed
+  under them, so what they report afterwards is the missing preview. With `perf`'s shards one after the other
+  the hold took 1033 to 1315 s of its 1320 s on 14 runs, and timed out on a fifteenth; with both at once it
+  waits for the slower shard only.
 - **What differs from staging:** the edge is the stand-in, not Authentik (so `staging-after-merge` asks the
   real one after the merge); the runner is faster than staging's machine (so the same job takes the 3D
   pictures there); the database is new and holds no photo, no generated image and no history; the

@@ -1,16 +1,26 @@
 import { appendFileSync } from 'node:fs';
-import { dragPath, MATERIAL_MS, runOf, spread, table, verdict } from './drag-profile.mjs';
+import {
+  dragPath,
+  linksTold,
+  MATERIAL_MS,
+  noLinks,
+  runOf,
+  spread,
+  table,
+  verdict,
+} from './drag-profile.mjs';
 
 const { GITHUB_STEP_SUMMARY: summary } = process.env;
 const DRAG_RUNS = 5;
 const PHONE_CPU_SLOWDOWN = 4;
 const DRAG_PATH = dragPath();
 
-async function dragRun(path) {
+export async function dragRun(path) {
   const drag = window.__myHomeDrag;
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   const drawn = () => window.__myHomePerf?.().frames ?? 0;
   const programs = () => window.__myHomePerf?.().programs ?? 0;
+  const tally = () => window.__glTally;
   const counts = () => {
     const perf = window.__myHomePerf?.();
     return {
@@ -25,7 +35,9 @@ async function dragRun(path) {
   await frame();
   await frame();
   const before = drawn();
-  const linkedBefore = programs();
+  const programsBefore = programs();
+  const linksBefore = tally()?.links;
+  const namedBefore = tally()?.linked.length ?? 0;
   const countsBefore = counts();
   const stamps = [await frame()];
   let farthest = 0;
@@ -38,7 +50,11 @@ async function dragRun(path) {
   await frame();
   const report = drag.report();
   const frames = drawn() - before;
-  const linked = programs() - linkedBefore;
+  const programsNet = programs() - programsBefore;
+  const linksAfter = tally()?.links;
+  const linked =
+    linksBefore === undefined || linksAfter === undefined ? null : linksAfter - linksBefore;
+  const linkedNames = [...(tally()?.linked ?? [])].slice(namedBefore);
   const countsAfter = counts();
   const compiles = countsAfter.compiles - countsBefore.compiles;
   const held = countsAfter.held - countsBefore.held;
@@ -54,6 +70,8 @@ async function dragRun(path) {
     report,
     frames,
     linked,
+    linkedNames,
+    programsNet,
     compiles,
     held,
     late,
@@ -112,13 +130,7 @@ export async function dragProfile(device, { context, page }, check) {
       )
       .join('; '),
   );
-  check(
-    `on a ${device}: a drag links no shader program`,
-    dragged.every((run) => run.linked === 0),
-    dragged
-      .map((run) => `${run.linked}${run.late.length ? ` (late: ${run.late.join(', ')})` : ''}`)
-      .join(', '),
-  );
+  check(`on a ${device}: a drag links no shader program`, noLinks(dragged), linksTold(dragged));
   check(
     `on a ${device}: cancelling the drag put the item back where it started`,
     dragged.every((run) => same(run.start, run.back)),

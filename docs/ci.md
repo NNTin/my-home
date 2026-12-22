@@ -88,7 +88,7 @@ flowchart TD
   queue --> host[GitHub runner starts kind, Postgres and Helm]
   host --> tunnel[Open the tunnel to the edge stand-in]
   tunnel --> ready[Verify the public commit and release]
-  ready --> perf[Run perf alone]
+  ready --> perf[Run perf's two shards alone]
   perf -->|After success or failure| matrix[Run the staging checks on separate runners]
   matrix --> hold[Wait for all shards in this attempt]
   hold --> cleanup[Remove the tunnel, DNS record and cluster]
@@ -99,11 +99,13 @@ The [environment workflow](../.github/workflows/environment-checks.yml) queues t
 across PRs. A newer push cancels the previous run on that PR. Up to 14 shards run concurrently
 against the active preview. Collect commits before pushing to avoid rebuilding it unnecessarily.
 
-- **Measure first.** `perf` runs alone, its desktop and phone shards one after the other, so the other
-  browsers cannot distort its measurements. Exact
-  counts such as shader links, requests and samples per pixel gate the PR. Free runners use Chromium
-  with SwiftShader, so elapsed times vary with CPU load. CI reports those measurements on PRs.
-  Browser timeouts still catch stalled journeys.
+- **Measure first.** `perf` runs alone, so the other browsers cannot distort its measurements. On a PR
+  its desktop and phone shards run at the same time, each on its own runner. Exact
+  counts such as shader links, requests and samples per pixel gate the PR, and a count does not depend
+  on load. Free runners use Chromium with SwiftShader, so elapsed times vary with CPU load. CI reports
+  those measurements on PRs. The nightly enforces timed budgets, so it runs the shards one after the other.
+  Browser timeouts still catch stalled journeys. Each part of a shard has its own time limit, so a slow
+  runner names the part that was slow.
 - **Exercise the application.** Walk, camera, compass, lighting, mobile, catalogue, live sharing,
   MCP and the MCP App check the deployed system. The catalogue selects affected piece pages.
   Visual diffs compare two captures of the same revision to detect inconsistent rendering.
@@ -111,7 +113,9 @@ against the active preview. Collect commits before pushing to avoid rebuilding i
   jobs builds a fresh preview. Read the shard's error first: the end of the preview's log and of
   `staging-checks-result` names the failed shard and repeats its FAIL lines. The hold must account for the gap
   between `perf`'s shards finishing and GitHub listing the matrix jobs. Tearing down during that gap once
-  left every shard waiting for a DNS record that had already been deleted.
+  left every shard waiting for a DNS record that had already been deleted. A hold that runs out of time
+  says that it timed out and names the checks still open. Those checks then fail against a preview that
+  is gone, so read the hold's message before theirs.
 
 ## Why broad checks still earn their time
 
@@ -138,7 +142,7 @@ validation. Cache dependencies and browser binaries, and run the checks against 
 
 | Trigger                                     | Destination and purpose                                                                                                                                         |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service.                                                |
+| Push to `main`                              | Deploy to production and staging. Check MCP and the MCP App on staging against the real edge and render service. Profile a drag there as the baseline for PRs.  |
 | Version tag or manual CI dispatch           | Deploy to staging and run the staging checks there.                                                                                                             |
 | [Nightly](../.github/workflows/nightly.yml) | Run random-seed properties and mutation testing on GitHub runners. Exercise the full catalogue, live timing, performance and both visual tiers against staging. |
 

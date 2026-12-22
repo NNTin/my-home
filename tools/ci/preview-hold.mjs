@@ -1,5 +1,6 @@
 // @ts-check
 import { spawnSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -11,22 +12,34 @@ are the jobs whose name starts with "staging-checks (", and only those that ran 
 failed jobs" GitHub lists the jobs it did not run again too, as finished, with the times of the attempt before,
 so a job counts when it started after this attempt did or has not finished. The hold also waits for the job
 "preview-ready" of this attempt: the checks exist only once it has finished. The shards need the shards of
-"staging-checks (perf I/N)" as well, and GitHub lists them only after those finished, whether they passed or
-failed: while perf's shards are the only checks and finished, none cancelled nor skipped, the hold waits for them.
+"staging-checks (perf I/N)" as well (on a pull request both run at once), and GitHub lists them only after those
+finished, whether they passed or failed: while perf's shards are the only checks and finished, none cancelled nor
+skipped, the hold waits for them.
 Environment: GITHUB_REPOSITORY, RUN_ID, RUN_ATTEMPT, GH_TOKEN (actions: read); PREVIEW_HOLD_SECONDS (1320: what
 a 30-minute job has left after it built the cluster) and PREVIEW_HOLD_SLEEP (15).
 Exit 0 when every check of this attempt passed (or none ran: this attempt only built the preview again).
 Exit 3 when one failed, was cancelled or was skipped: the job then fails too, so that "Re-run failed jobs"
-runs it again with the checks and they find a preview. Exit 1 when the checks did not finish in time: a check
-suite that does not fit is made faster or split into shards, never given a longer limit.`;
+runs it again with the checks and they find a preview. Exit 1 when the hold timed out: the checks did not finish
+in time. It says so, names the checks still open, and writes timed-out=true, seconds= and open= (their names) to
+GITHUB_OUTPUT for the job's last step (failed-checks.sh). A check suite that does not fit is made faster or split
+into shards, never given a longer limit.`;
 
 /**
  * @typedef {{ name: string, status: string, conclusion: string | null, started_at: string | null }} Job
- * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, bad: number, shardsDue: boolean }} State
+ * @typedef {{ gateOpen: number, gateRan: number, all: number, open: number, bad: number, shardsDue: boolean, openNames: string[], listed: boolean }} State
  */
 
 /** @type {State} */
-export const UNKNOWN = { gateOpen: 1, gateRan: 1, all: 0, open: 0, bad: 0, shardsDue: false };
+export const UNKNOWN = {
+  gateOpen: 1,
+  gateRan: 1,
+  all: 0,
+  open: 0,
+  bad: 0,
+  shardsDue: false,
+  openNames: [],
+  listed: false,
+};
 
 export const PERF = 'staging-checks (perf ';
 
@@ -50,11 +63,14 @@ export function stateOf(listing, since) {
     .map((job) => ({ ...job, name: job.name.split(' / ').at(-1) ?? job.name }));
   const checks = mine.filter((job) => job.name.startsWith('staging-checks ('));
   const gates = mine.filter((job) => job.name === 'preview-ready');
+  const open = checks.filter((job) => job.status !== 'completed');
   return {
+    listed: true,
+    openNames: open.map((job) => job.name.replace(/[\r\n]+/g, ' ')),
     gateOpen: gates.filter((job) => job.status !== 'completed').length,
     gateRan: gates.length,
     all: checks.length,
-    open: checks.filter((job) => job.status !== 'completed').length,
+    open: open.length,
     bad: checks.filter((job) => job.status === 'completed' && job.conclusion !== 'success').length,
     shardsDue:
       checks.length > 0 &&
@@ -75,9 +91,21 @@ export const finished = (state) =>
   !state.shardsDue &&
   (state.all > 0 || state.gateRan === 0);
 
+/** @param {State} state */
+export function waitingFor(state) {
+  if (!state.listed) return 'the jobs of this attempt could not be listed';
+  if (state.gateOpen > 0) return 'the job preview-ready had not finished';
+  if (state.open > 0)
+    return `${state.open} of ${state.all} checks were still open: ${state.openNames.join(', ')}`;
+  if (state.shardsDue)
+    return `perf's ${state.all} shards had finished and GitHub listed none of the checks that follow them`;
+  return 'no check of this attempt was listed';
+}
+
 /**
  * @typedef {{
  *   gh: (path: string) => string | null,
+ *   output: (name: string, value: string) => void,
  *   now: () => number,
  *   sleep: (seconds: number) => Promise<void>,
  *   out: (line: string) => void,
@@ -131,8 +159,11 @@ export async function main(args, env, deps) {
     }
     if (deps.now() - started >= limit) {
       deps.out(
-        `::error::${state.open} of ${state.all} checks were still running after ${limit} s: the preview is destroyed at its limit. Make the slowest check faster or split it into more shards (docs/deployment.md § Shards).`,
+        `::error::The hold timed out after ${limit} s: ${waitingFor(state)}. The preview is destroyed at this limit, so what an open check reports from here on is the missing preview. Make the slowest check faster or split it into more shards (docs/deployment.md § Shards).`,
       );
+      deps.output('timed-out', 'true');
+      deps.output('seconds', String(limit));
+      deps.output('open', state.openNames.join(', '));
       return 1;
     }
     await deps.sleep(pause);
@@ -147,6 +178,9 @@ export const realDeps = () => ({
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     return ran.status === 0 ? ran.stdout : null;
+  },
+  output: (name, value) => {
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`);
   },
   now: () => Math.floor(Date.now() / 1000),
   sleep: (seconds) => sleep(seconds * 1000),

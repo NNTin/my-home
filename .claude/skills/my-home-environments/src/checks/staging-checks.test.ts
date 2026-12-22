@@ -182,6 +182,21 @@ describe('staging-checks.sh (staging-checks.test.sh)', () => {
     expect(w.summary()).toMatch(/^\| walk \| [0-9]+\.[0-9] \|$/m);
   });
 
+  it('prints what the check says once, as it comes, and then the time it took', async () => {
+    const w = world({ smokeExit: 1 });
+    const { code, io } = await w.run('perf', 'abc', '--shard', '1/2');
+    expect(code).toBe(EXIT.error);
+    const said = io.output().split('\n');
+    expect(said.filter((line) => line === 'ok    the view is on screen')).toHaveLength(1);
+    expect(said.filter((line) => line === 'FAIL  the sheet opens')).toHaveLength(1);
+    expect(said.indexOf('FAIL  the sheet opens')).toBeLessThan(
+      said.findIndex((line) => /^time {2}perf\/1\/2 [0-9.]+ s$/.test(line)),
+    );
+    expect(io.output()).toBe(
+      `edge  staging is served to this machine by Cloudflare's location FRA\n${w.log('perf')}`,
+    );
+  });
+
   it("says which of Cloudflare's locations serves this machine, and tells the check", async () => {
     const served = world({ location: 'DFW' });
     const { code, io } = await served.run('walk', 'abc');

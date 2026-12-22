@@ -870,6 +870,13 @@ jobs:
           STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
         run: |
           "$SCRIPTS/staging-checks.sh" mcp-app "$REVISION" --out staging-checks
+      - name: The drag profile on staging, the baseline of main
+        env:
+          GH_TOKEN: ${{ secrets.NNTIN_BOT_TOKEN }}
+          STAGING_RELEASE: ${{ needs.deploy.outputs.release-staging }}
+          PERF_ONLY: drag
+        run: |
+          "$SCRIPTS/staging-checks.sh" perf "$REVISION" --out staging-checks
 
   environment-checks:
     needs: [changes, publish, deploy]

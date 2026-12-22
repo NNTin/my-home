@@ -233,6 +233,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
+          HOLD_TIMED_OUT: ${{ steps.hold.outputs.timed-out }}
+          HOLD_SECONDS: ${{ steps.hold.outputs.seconds }}
+          HOLD_OPEN: ${{ steps.hold.outputs.open }}
         run: .claude/skills/my-home-environments/scripts/failed-checks.sh
 
   preview-ready:
@@ -279,7 +282,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: ${{ inputs.target == 'preview' && 2 || 1 }}
       matrix:
         shard: [1/2, 2/2]
     env:
