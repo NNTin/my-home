@@ -74,11 +74,11 @@ night. A night started by hand (`gh workflow run nightly.yml`) does not take the
 Mutation testing changes the code one small step at a time (a condition to `true`, a string to `""`) and runs the
 tests: a change no test notices is a surviving mutant, behaviour nothing checks.
 
-| Where          | What runs                                                                                                                                                                           |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a pull request | the job `mutation` in `ci.yml`, only on the lines it changes in a target file, reported, never blocking; and `check` refuses a floor in `tools/mutation/floors.json` that went down |
-| locally        | one target at a time in a `/tmp` copy, through the heavy queue: `MUTATION_IN_PLACE=1 stryker run`                                                                                   |
-| the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target                                                                                               |
+| Where          | What runs                                                                                                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a pull request | the job `mutation` in `ci.yml`: the lines it changes in a target file, reported, never blocking; a target whose tests it changes, in full, against its floor; and `check` refuses a floor in `tools/mutation/floors.json` that went down |
+| locally        | one target at a time in a `/tmp` copy, through the heavy queue: `MUTATION_IN_PLACE=1 stryker run`                                                                                                                                        |
+| the nightly    | the job `mutation` in [`nightly.yml`](../.github/workflows/nightly.yml): every target                                                                                                                                                    |
 
 The targets are in [`tools/mutation/targets.mjs`](../tools/mutation/targets.mjs): the files to mutate, the tests that
 kill them, and whether they need Postgres. Each has a Stryker config (`tools/mutation/<target>.stryker.mjs`) and a
@@ -100,6 +100,13 @@ On a pull request that changes a target file, `mutation-plan` turns its diff int
 incremental file of `main`, two workers, at most 9 minutes. The summary lists the survivors on the changed lines and
 the time it took. It never fails the pull request; whether it ever blocks is decided once the nightly floors have held
 for four weeks.
+
+A pull request that changes a target's tests (a file its `tests` match, before or after, its test list in
+`targets.mjs`, or its vitest config; a new target too) runs that target in full instead, in the same job and budget,
+and judges its score against its floor like the nightly: reported only until `reportOnlyUntil`, blocking from then on,
+and a run that did not finish counts as below its floor. The diff runs from the merge base with the pull request's base,
+the stack's base at the top of a stack, and `origin/<default branch>` when the event has no stack but a base other
+than the default branch (a stack top's first run), the rule `docs-only.ts` decides with (`baseOf`).
 
 A target is added in `targets.mjs`, with its two configs, a floor and a matrix entry in the job;
 `node tools/mutation/ratchet.mjs` (in `pnpm lint`) checks that the four agree.
