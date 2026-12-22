@@ -1,3 +1,4 @@
+import { watchClicks } from './click-readout.mjs';
 import { answeredInfrastructure } from './infrastructure.mjs';
 import { siteBase } from './site-base.mjs';
 import { catalogueParts, recordCheck, stopwatch } from './parts.mjs';
@@ -583,15 +584,14 @@ async function smoke(out, homeId) {
         await deep.page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
         const reloaded = await shows(pieceHeading);
         check(`${label}: a reload keeps the piece page`, reloaded && path(deep.page) === PIECE);
+        const clicks = await watchClicks(deep.page, '← Catalogue');
         await press(deep.page.getByRole('link', { name: '← Catalogue' }));
-        const backHome = await shows(
-          deep.page.getByRole('heading', { level: 1, name: 'Catalogue' }),
-        );
-        check(
-          `${label}: "← Catalogue" keeps the home`,
-          backHome && path(deep.page) === '/catalog' && new URL(deep.page.url()).search === query,
-          deep.page.url(),
-        );
+        const keptHome =
+          (await shows(deep.page.getByRole('heading', { level: 1, name: 'Catalogue' }))) &&
+          path(deep.page) === '/catalog' &&
+          new URL(deep.page.url()).search === query;
+        check(`${label}: "← Catalogue" keeps the home`, keptHome, deep.page.url());
+        await clicks.explain(keptHome);
         await deep.page.reload({ waitUntil: 'networkidle', timeout: TIMEOUT.PAGE });
         const again = await shows(deep.page.getByRole('heading', { level: 1, name: 'Catalogue' }));
         check(`${label}: a reload keeps /catalog`, again);

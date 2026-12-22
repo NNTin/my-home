@@ -18,6 +18,16 @@ import { WRITES_BLOCKS } from './tools/eslint/writes/index.mjs';
 const PAGE_GLOBALS = {
   'camera-smoke.mjs': ['window', 'document'],
   'catalog-smoke.mjs': ['document', 'window', 'caches'],
+  'click-readout.mjs': [
+    'window',
+    'document',
+    'location',
+    'history',
+    'customElements',
+    'performance',
+    'Element',
+    'ShadowRoot',
+  ],
   'compass-smoke.mjs': ['window', 'screen', 'DeviceOrientationEvent', 'document'],
   'gl-tally.mjs': [
     'window',
