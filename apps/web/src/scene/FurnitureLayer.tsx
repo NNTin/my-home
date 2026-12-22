@@ -2,7 +2,15 @@ import { Html } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { useRuns } from '../scope/useRuns';
-import { DoubleSide, Plane, Vector3, type Camera, type Object3D, type Ray } from 'three';
+import {
+  DoubleSide,
+  MeshBasicMaterial,
+  Plane,
+  Vector3,
+  type Camera,
+  type Object3D,
+  type Ray,
+} from 'three';
 import type { Vec2, Vec3 } from '../geom/types';
 import type { ItemSize } from '../catalog/furniture';
 import { PartsMesh, SELECTION_COLOR } from './PartsMesh';
@@ -48,6 +56,24 @@ const LONG_PRESS_SLOP = 10;
 
 const RING_WIDTH = 0.12;
 const TOUCH_RING_WIDTH = 0.34;
+
+const RING_MATERIAL = new MeshBasicMaterial({
+  color: SELECTION_COLOR,
+  side: DoubleSide,
+  transparent: true,
+  opacity: 0.8,
+});
+
+const splits = new WeakMap<readonly Part[], readonly [Part[], Part[]]>();
+
+function splitLoose(parts: Part[]): readonly [Part[], Part[]] {
+  let split = splits.get(parts);
+  if (!split) {
+    split = [parts.filter((p) => !p.loose), parts.filter((p) => p.loose)];
+    splits.set(parts, split);
+  }
+  return split;
+}
 
 const TOOLBAR_HALF_WIDTH = 160;
 const TOOLBAR_HEIGHT = 48;
@@ -203,9 +229,7 @@ function FurnitureItem({
   const state = { selected: item.selected, colliding: item.colliding };
   const ring = Math.max(size.width, size.depth) / 2 + 0.2;
   const ringWidth = touch ? TOUCH_RING_WIDTH : RING_WIDTH;
-  const [fixed, moving] = loose
-    ? [item.parts.filter((p) => !p.loose), item.parts.filter((p) => p.loose)]
-    : [item.parts, []];
+  const [fixed, moving] = loose ? splitLoose(item.parts) : [item.parts, []];
   const pointer = (kind: Drag['kind']) =>
     editable
       ? {
@@ -225,6 +249,7 @@ function FurnitureItem({
     <mesh
       rotation={[-Math.PI / 2, 0, 0]}
       position={[0, 0.02, 0]}
+      material={RING_MATERIAL}
       userData={{ overlay: true }}
       onPointerDown={start(kind)}
       onPointerMove={move}
@@ -232,7 +257,6 @@ function FurnitureItem({
       onPointerCancel={end}
     >
       <ringGeometry args={[radius, radius + ringWidth, 48]} />
-      <meshBasicMaterial color={SELECTION_COLOR} side={DoubleSide} transparent opacity={0.8} />
     </mesh>
   );
   return (

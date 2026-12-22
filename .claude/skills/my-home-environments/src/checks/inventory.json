@@ -2501,7 +2501,7 @@
     "file": "perf-drag.mjs",
     "name": "on a ${device}: a drag links no shader program",
     "home": ["perf"],
-    "note": "counted: a collision or selection glow changes only uniforms, so a drag compiles nothing and holds no frame"
+    "note": "counted: the selection ring keeps one material across selections and a drag rebuilds no batch, so after the warm-up drag no program is linked or released"
   },
   {
     "file": "perf-drag.mjs",
