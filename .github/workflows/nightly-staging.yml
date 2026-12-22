@@ -173,6 +173,16 @@ jobs:
           for night in last-night/*/; do
             { echo '```'; "$SCRIPTS/visual-diff.sh" compare --common --report "$night" staging-checks/first 2>&1; echo '```'; } | summary
           done
+      - name: Keep both shoots and their diffs when the views differ
+        if: failure() && matrix.check == 'visual-diff'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diff-${{ strategy.job-index }}
+          path: |
+            staging-checks/first
+            staging-checks/second
+            staging-checks/compare.md
+          if-no-files-found: ignore
       - name: Keep this night's shots for the night after
         if: always() && matrix.check == 'visual-diff'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
