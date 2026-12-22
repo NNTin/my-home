@@ -114,6 +114,50 @@ describe('the longest task of a trace', () => {
     ]);
   });
 
+  it('names what holds a wait: its task, the script before it and the GPU process meanwhile', () => {
+    const at = (ph, tid, name, ts) => ({ ph, name, pid: 1, tid, ts });
+    const gpu = (name, ts, dur) => ({ ...span(3, name, ts, dur), pid: 2 });
+    const call = {
+      ...span(7, 'FunctionCall', 600, 300),
+      args: {
+        data: { functionName: 'next', url: 'https://site/assets/index.js', lineNumber: 4559 },
+      },
+    };
+    const frame = {
+      ...span(7, 'FireAnimationFrame', 1_000, 9_500_000),
+      args: { data: { id: 12 } },
+    };
+    const events = [
+      meta(7, 'CrRendererMain'),
+      { ...meta(3, 'CrGpuMain'), pid: 2 },
+      at('B', 7, 'ThreadControllerImpl::RunTask', 0),
+      span(7, 'TimerFire', 100, 400),
+      call,
+      frame,
+      span(7, 'RasterImplementation::Finish', 1_200, 9_000_000),
+      at('E', 7, 'ThreadControllerImpl::RunTask', 10_000_000),
+      gpu('Scheduler::RunNextTask', 0, 6_000_000),
+      gpu('GLES2DecoderImpl::HandleDrawElements', 6_000_000, 8_000_000),
+    ];
+    assert.deepEqual(longestTaskParts(events), [
+      'ThreadControllerImpl::RunTask 10000 ms',
+      '  9500 ms FireAnimationFrame (frame 12)',
+      '  9000 ms RasterImplementation::Finish',
+      '  0 ms TimerFire',
+      '  0 ms FunctionCall (next index.js:4560)',
+      '  gpu: 6000 ms Scheduler::RunNextTask',
+      '  gpu: 4000 ms GLES2DecoderImpl::HandleDrawElements',
+    ]);
+    const unframed = events.filter((e) => e.ph !== 'B' && e.ph !== 'E' && e !== frame);
+    assert.deepEqual(longestTaskParts(unframed), [
+      'RasterImplementation::Finish 9000 ms',
+      '  before: FunctionCall (next index.js:4560) 0 ms, 1 ms earlier',
+      '  before: TimerFire 0 ms, 1 ms earlier',
+      '  gpu: 5999 ms Scheduler::RunNextTask',
+      '  gpu: 3001 ms GLES2DecoderImpl::HandleDrawElements',
+    ]);
+  });
+
   it('says nothing without a main thread', () => {
     assert.deepEqual(longestTaskParts([span(7, 'RunTask', 0, 5)]), []);
   });
